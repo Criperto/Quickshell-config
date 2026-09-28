@@ -270,7 +270,7 @@ Scope {
             // updates frescos del _clientsMap para asegurar que settle ocurre
             // DESPUÉS de que los datos estén disponibles.
             property bool _settled: false
-            readonly property bool isFullyShown: _shouldShow && (dockWin._slide > -5)
+            readonly property bool isFullyShown: _shouldShow && (_slide > -5)
 
             onIsFullyShownChanged: {
                 if (!isFullyShown) {
@@ -759,16 +759,25 @@ Scope {
                 }
                 return base
             }
+
+            readonly property int _topBarClearance: (BarStyleConfig.barPosition === "top" ? (BarStyleConfig.barHeight + 24) : 16)
+            readonly property int _bottomBarClearance: (BarStyleConfig.barPosition === "bottom" ? (BarStyleConfig.barHeight + 24) : 16)
+            readonly property int _maxVerticalLen: Math.max(100, (modelData?.height ?? 1080) - _topBarClearance - _bottomBarClearance)
+            readonly property int _maxHorizontalLen: Math.max(100, (modelData?.width ?? 1920) - 40)
+            readonly property int _verticalCenterOffset: Math.round((_topBarClearance - _bottomBarClearance) / 2)
+
             readonly property int _dynLen: DockConfig.widthMode === "fixed"
-                ? Math.min(DockConfig.fixedSize, isHorizontal ? (modelData?.width ?? 1920) - 40 : (modelData?.height ?? 1080) - 40)
-                : Math.min(_contentLen, isHorizontal ? (modelData?.width ?? 1920) - 40 : (modelData?.height ?? 1080) - 40)
+                ? Math.min(DockConfig.fixedSize, isHorizontal ? _maxHorizontalLen : _maxVerticalLen)
+                : Math.min(_contentLen, isHorizontal ? _maxHorizontalLen : _maxVerticalLen)
 
             // ── Magnificación macOS (efecto onda parabólica) ──────────────
             property real _mouseCoordFromCenter: 0
             property bool _isHoveringDock: false
             property int pressedIndex: -1
+            readonly property int _baseThick: screenScope._itemH + 6
             readonly property int _extraHeadroom: Math.round((DockConfig.iconSize + 8) * (DockConfig.macosScale - 1.0)) + 48
-            readonly property int _previewOffset: dockWin._baseThick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? (Math.round((DockConfig.iconSize + 8) * (DockConfig.macosScale - 1.0)) + 14) : 0)
+            readonly property int _thick: _baseThick + (DockConfig.macosAnimation ? screenScope._extraHeadroom : 0)
+            readonly property int _previewOffset: _baseThick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? (Math.round((DockConfig.iconSize + 8) * (DockConfig.macosScale - 1.0)) + 14) : 0)
 
             readonly property real _magHoverTarget: (DockConfig.macosAnimation && _isHoveringDock && !dragActive && !previewMenu.isMenuMode) ? 1.0 : 0.0
             property real _magHoverProgress: _magHoverTarget
@@ -795,7 +804,7 @@ Scope {
                 for (var i = 0; i < n; i++) {
                     var it = items[i]
                     var sz = it.isSeparator
-                        ? (screenScope._showSep ? (isHoriz ? screenScope._sepSize : baseSz) : 0)
+                        ? (screenScope._showSep ? screenScope._sepSize : 0)
                         : baseSz
                     w0[i] = sz
                     restCenters[i] = curRest + sz / 2
@@ -921,11 +930,12 @@ Scope {
                 var thick = _itemH + 8
                 var len = screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen
                 var gap = DockConfig.effectiveEdgeGap
+                var vertY = monY + (sh - len)/2 + _verticalCenterOffset
                 switch (effectivePosition) {
                     case "top":    return Qt.rect(monX + (sw - len)/2, monY + gap,                len,   thick)
                     case "bottom": return Qt.rect(monX + (sw - len)/2, monY + sh - thick - gap,  len,   thick)
-                    case "left":   return Qt.rect(monX + gap,           monY + (sh - len)/2,      thick, len)
-                    case "right":  return Qt.rect(monX + sw - thick - gap, monY + (sh - len)/2,   thick, len)
+                    case "left":   return Qt.rect(monX + gap,           vertY,                    thick, len)
+                    case "right":  return Qt.rect(monX + sw - thick - gap, vertY,                 thick, len)
                 }
                 return Qt.rect(0,0,0,0)
             }
@@ -1054,7 +1064,20 @@ Scope {
                 }
             }
 
+            // ── Slide & Visibility ───────────────────────────────────────────
             readonly property bool _shouldShow: root._isReady && (!DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active)
+            readonly property real _hideTarget: -(screenScope._baseThick + DockConfig.effectiveEdgeGap + 8)
+            property real _slide: screenScope._shouldShow ? 0 : _hideTarget
+            Behavior on _slide {
+                enabled: Theme.animationsEnabled
+                NumberAnimation {
+                    duration: screenScope._animSlideResizeDuration
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            property bool isDockHovered: false
+            property bool isEdgeSensorHovered: false
 
             // Retardo de dwell/debounce para multimonitor (evita aperturas accidentales al cruzar entre pantallas)
             readonly property int _effectiveDwellInterval: {
@@ -1077,7 +1100,7 @@ Scope {
                 onTriggered: {
                     var fMon = Hyprland.focusedMonitor?.name ?? ""
                     var isThisMon = !fMon || fMon === (screenScope.modelData?.name ?? "")
-                    if (edgeSensor.isHoveredNow && isThisMon) {
+                    if (screenScope.isEdgeSensorHovered && isThisMon) {
                         screenScope._activateHover()
                     }
                 }
@@ -1095,7 +1118,7 @@ Scope {
                 target: previewMenu
                 function onActiveChanged() {
                     if (!previewMenu.active) {
-                        if (!dockWin.isHoveredNow && !edgeSensor.isHoveredNow) {
+                        if (!screenScope.isDockHovered && !screenScope.isEdgeSensorHovered) {
                             hideDebounce.restart()
                         } else {
                             hideDebounce.stop()
@@ -1113,7 +1136,7 @@ Scope {
                     if (currentMon && currentMon !== (screenScope.modelData?.name ?? "")) {
                         edgeDwellTimer.stop()
                         if (screenScope._hovered && !previewMenu.active) {
-                            edgeSensor.isHoveredNow = false
+                            screenScope.isEdgeSensorHovered = false
                             hideDebounce.restart()
                         }
                     }
@@ -1127,950 +1150,915 @@ Scope {
                 repeat: false
                 onTriggered: {
                     // Al terminar la animación de apertura, si el mouse ya no está en el dock ni en el sensor, ocultar
-                    if (!dockWin.isHoveredNow && !edgeSensor.isHoveredNow && !previewMenu.active) {
+                    if (!screenScope.isDockHovered && !screenScope.isEdgeSensorHovered && !previewMenu.active) {
                         hideDebounce.restart()
                     }
                 }
             }
 
-            // ── Edge sensor invisible ──────────────────────────────────────
-            // Activo en autoHide para detectar la entrada por el borde y mantener
-            // abierto el dock si el cursor se desplaza por la separación inferior/lateral.
-            PanelWindow {
-                id: edgeSensor
-                screen: screenScope.modelData
-                visible: root._isReady && DockConfig.autoHide && DockConfig.enabled && screenScope.visibleItems.length > 0
-                color: "transparent"
-                WlrLayershell.namespace: "qs-dock-edge"
-                WlrLayershell.exclusiveZone: 0
-                exclusionMode: ExclusionMode.Ignore
-                anchors.top:    screenScope.effectivePosition === "top"    || !screenScope.isHorizontal
-                anchors.bottom: screenScope.effectivePosition === "bottom" || !screenScope.isHorizontal
-                anchors.left:   screenScope.effectivePosition === "left"   || screenScope.isHorizontal
-                anchors.right:  screenScope.effectivePosition === "right"  || screenScope.isHorizontal
-                implicitWidth:  screenScope.isHorizontal ? 0 : Math.max(4, DockConfig.effectiveEdgeGap + 4)
-                implicitHeight: screenScope.isHorizontal ? Math.max(4, DockConfig.effectiveEdgeGap + 4) : 0
+            // ── Dual Loaders para Transición Limpia de Posición ─────────────
+            property bool _hadPositionChange: false
+            property bool _aActive: true
+            property bool _bActive: false
 
-                property bool isHoveredNow: false
-
-                // El HoverHandler no notifica hovered=false cuando la ventana se oculta.
-                // Resetear manualmente para que hideDebounce no quede bloqueado.
-                onVisibleChanged: {
-                    if (!visible) {
-                        isHoveredNow = false
-                        edgeDwellTimer.stop()
-                    }
-                }
-
-                Item {
-                    id: edgeHoverItem
-                    width:  screenScope.isHorizontal ? Math.max(dockWin._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + 24) : parent.width
-                    height: screenScope.isHorizontal ? parent.height : Math.max(dockWin._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + 24)
-                    anchors.centerIn: parent
-
-                    HoverHandler {
-                        id: edgeHoverHandler
-                        onHoveredChanged: {
-                            edgeSensor.isHoveredNow = hovered
-                            if (hovered) {
-                                hideDebounce.stop()
-                                if (screenScope._hovered || screenScope._effectiveDwellInterval <= 0) {
-                                    screenScope._activateHover()
-                                } else {
-                                    edgeDwellTimer.restart()
-                                }
-                            } else {
-                                edgeDwellTimer.stop()
-                                if (!dockWin.isHoveredNow && !revealGuard.running && !previewMenu.active)
-                                    hideDebounce.restart()
-                            }
+            Connections {
+                target: DockConfig
+                function onPositionChanged() {
+                    screenScope._hadPositionChange = true
+                    if (screenScope._aActive && !screenScope._bActive) {
+                        screenScope._bActive = true
+                    } else if (!screenScope._aActive && screenScope._bActive) {
+                        screenScope._aActive = true
+                    } else if (screenScope._aActive && screenScope._bActive) {
+                        if (dockLoaderA.item && dockLoaderA.item._exiting) {
+                            screenScope._aActive = false
+                            screenScope._aActive = true
+                        } else if (dockLoaderB.item && dockLoaderB.item._exiting) {
+                            screenScope._bActive = false
+                            screenScope._bActive = true
                         }
                     }
-                }
 
-                mask: Region {
-                    item: edgeHoverItem
+                    Qt.callLater(() => {
+                        if (dockLoaderA.item && dockLoaderA.item.myPosition !== DockConfig.position)
+                            dockLoaderA.item.startExitAnimation()
+                        if (dockLoaderB.item && dockLoaderB.item.myPosition !== DockConfig.position)
+                            dockLoaderB.item.startExitAnimation()
+                    })
                 }
             }
 
-            // ── Dock principal ────────────────────────────────────────────
-            PanelWindow {
-                id: dockWin
-                screen: screenScope.modelData
-                visible: root._isReady && screenScope.visibleItems.length > 0
-                color: "transparent"
-                WlrLayershell.namespace: "qs-dock"
-                WlrLayershell.layer: WlrLayer.Top
-                exclusionMode: DockConfig.autoHide ? ExclusionMode.Ignore : ExclusionMode.Normal
-                // Reserva espacio físico cuando autoHide=false.
-                //   • top/bottom: exclusiveZone normal (no colisiona con MainPanel)
-                //   • left/right: 0 aquí, usamos hyprctl addreserved para reservar
-                //     solo contra ventanas-cliente sin afectar a MainPanel
-                WlrLayershell.exclusiveZone: {
-                    if (DockConfig.autoHide) return 0
-                    if (!screenScope.isHorizontal) return 0
-                    return _baseThick + DockConfig.effectiveEdgeGap
-                }
-                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            // ── Componente Reutilizable de Superficie de Dock ─────────────
+            Component {
+                id: dockSurfaceComponent
 
-                // ── Reservation lateral via Hyprland (solo izquierda/derecha) ──
-                // hyprctl monitor addreserved reserva pixeles para ventanas-cliente
-                // sin afectar capas (MainPanel). Se aplica delta vs anterior.
-                readonly property int _sideReserve: {
-                    if (DockConfig.autoHide) return 0
-                    if (screenScope.isHorizontal) return 0
-                    return _baseThick + DockConfig.effectiveEdgeGap
-                }
-                readonly property string _sideMonName: screenScope.modelData?.name ?? ""
-                readonly property string _sidePos: screenScope.effectivePosition
-                property int _appliedReserve: 0
-                property string _appliedMon: ""
-                property string _appliedPos: ""
-                function _applySideReserve() {
-                    var newRes = _sideReserve
-                    var newMon = _sideMonName
-                    var newPos = _sidePos
-                    // Revertir lo anterior si difiere
-                    if (_appliedReserve > 0 && _appliedMon) {
-                        var L = _appliedPos === "left"  ? -_appliedReserve : 0
-                        var R = _appliedPos === "right" ? -_appliedReserve : 0
-                        Hyprland.dispatch("keyword monitor " + _appliedMon + ",addreserved,0 0 " + L + " " + R)
-                    }
-                    if (newRes > 0 && newMon) {
-                        var nL = newPos === "left"  ? newRes : 0
-                        var nR = newPos === "right" ? newRes : 0
-                        Hyprland.dispatch("keyword monitor " + newMon + ",addreserved,0 0 " + nL + " " + nR)
-                    }
-                    _appliedReserve = newRes
-                    _appliedMon = newMon
-                    _appliedPos = newPos
-                }
-                on_SideReserveChanged: _applySideReserve()
-                on_SidePosChanged:     _applySideReserve()
-                on_SideMonNameChanged: _applySideReserve()
-                Component.onCompleted: _applySideReserve()
-                Component.onDestruction: {
-                    if (_appliedReserve > 0 && _appliedMon) {
-                        var L = _appliedPos === "left"  ? -_appliedReserve : 0
-                        var R = _appliedPos === "right" ? -_appliedReserve : 0
-                        Hyprland.dispatch("keyword monitor " + _appliedMon + ",addreserved,0 0 " + L + " " + R)
-                    }
-                }
+                Item {
+                    id: surfaceRoot
 
-                anchors.top:    screenScope.effectivePosition === "top"
-                anchors.bottom: screenScope.effectivePosition === "bottom"
-                anchors.left:   screenScope.effectivePosition === "left"  || screenScope.isHorizontal
-                anchors.right:  screenScope.effectivePosition === "right" || screenScope.isHorizontal
+                    property string myPosition: DockConfig.position
+                    readonly property bool isHorizontal: myPosition === "bottom" || myPosition === "top"
+                    property bool _exiting: false
+                    readonly property real _offscreenTarget: -(screenScope._baseThick + DockConfig.effectiveEdgeGap + 30)
+                    property real _posOffset: screenScope._hadPositionChange ? _offscreenTarget : 0
+                    readonly property real _effectiveSlide: screenScope._slide + _posOffset
 
-                // Tamaño total del PanelWindow: base + headroom si la animación macOS está activa
-                readonly property int _baseThick: screenScope._itemH + 6
-                readonly property int _thick: _baseThick + (DockConfig.macosAnimation ? screenScope._extraHeadroom : 0)
-                implicitWidth:  screenScope.isHorizontal ? (screenScope.modelData ? screenScope.modelData.width : 1920) : _thick
-                implicitHeight: screenScope.isHorizontal ? _thick : (screenScope.modelData ? screenScope.modelData.height : 1080)
-
-                mask: Region {
-                    item: dockHitArea
-                }
-
-                // Slide-out interruptible: usar real (no int) para que los valores
-                // intermedios de la animacion no se trunquen. El Behavior en QML
-                // anima desde el valor actual incluso si el binding cambia a mitad.
-                readonly property real _hideTarget: -(_baseThick + DockConfig.effectiveEdgeGap + 8)
-                property real _slide: screenScope._shouldShow ? 0 : _hideTarget
-                Behavior on _slide {
-                    enabled: Theme.animationsEnabled
                     NumberAnimation {
-                        duration: screenScope._animSlideResizeDuration
+                        id: entryPosAnim
+                        target: surfaceRoot
+                        property: "_posOffset"
+                        to: 0
+                        duration: Theme.animationsEnabled ? 280 : 0
                         easing.type: Easing.OutCubic
                     }
-                }
 
-                // margin incluye edgeGap siempre; _slide empuja fuera cuando oculto.
-                WlrLayershell.margins.bottom: screenScope.effectivePosition === "bottom" ? Math.round(DockConfig.effectiveEdgeGap + _slide) : 0
-                WlrLayershell.margins.top:    screenScope.effectivePosition === "top"    ? Math.round(DockConfig.effectiveEdgeGap + _slide) : 0
-                WlrLayershell.margins.left:   screenScope.effectivePosition === "left"   ? Math.round(DockConfig.effectiveEdgeGap + _slide) : 0
-                WlrLayershell.margins.right:  screenScope.effectivePosition === "right"  ? Math.round(DockConfig.effectiveEdgeGap + _slide) : 0
-
-                readonly property bool isHoveredNow: dockHoverHandler.hovered
-
-                // ── Contenedor interactivo unificado (base + headroom de magnificación) ──
-                Item {
-                    id: dockHitArea
-                    anchors.horizontalCenter: screenScope.isHorizontal ? parent.horizontalCenter : undefined
-                    anchors.verticalCenter:   !screenScope.isHorizontal ? parent.verticalCenter : undefined
-                    anchors.bottom: screenScope.effectivePosition === "bottom" ? parent.bottom : undefined
-                    anchors.top:    screenScope.effectivePosition === "top"    ? parent.top    : undefined
-                    anchors.left:   screenScope.effectivePosition === "left"   ? parent.left   : undefined
-                    anchors.right:  screenScope.effectivePosition === "right"  ? parent.right  : undefined
-
-                    width:  card.width
-                    height: card.height
-
-                    HoverHandler {
-                        id: dockHoverHandler
-                        onPointChanged: {
-                            screenScope._mouseCoordFromCenter = screenScope.isHorizontal
-                                ? (point.position.x - dockHitArea.width / 2)
-                                : (point.position.y - dockHitArea.height / 2)
+                    NumberAnimation {
+                        id: exitPosAnim
+                        target: surfaceRoot
+                        property: "_posOffset"
+                        to: surfaceRoot._offscreenTarget
+                        duration: Theme.animationsEnabled ? 240 : 0
+                        easing.type: Easing.InCubic
+                        onFinished: {
+                            if (dockLoaderA.item === surfaceRoot) screenScope._aActive = false
+                            else if (dockLoaderB.item === surfaceRoot) screenScope._bActive = false
                         }
-                        onHoveredChanged: {
-                            if (hovered) {
-                                edgeDwellTimer.stop()
-                                hideDebounce.stop()
-                                revealGuard.stop()
-                                screenScope._hovered = true
-                                screenScope._isHoveringDock = true
-                                screenScope._mouseCoordFromCenter = screenScope.isHorizontal
-                                    ? (point.position.x - dockHitArea.width / 2)
-                                    : (point.position.y - dockHitArea.height / 2)
-                            } else {
-                                screenScope._isHoveringDock = false
-                                if (!edgeSensor.isHoveredNow && !revealGuard.running && !previewMenu.active)
-                                    hideDebounce.restart()
+                    }
 
-                                if (previewMenu.active)
-                                    previewMenu.scheduleClose()
+                    function startExitAnimation() {
+                        if (_exiting) return
+                        _exiting = true
+                        exitPosAnim.restart()
+                    }
+
+                    Component.onCompleted: {
+                        myPosition = DockConfig.position // Snapshot inmutable al instanciar
+                        if (screenScope._hadPositionChange) {
+                            entryPosAnim.restart()
+                        }
+                    }
+
+                    // ── Edge sensor invisible ──────────────────────────────────────
+                    PanelWindow {
+                        id: edgeSensor
+                        screen: screenScope.modelData
+                        visible: root._isReady && DockConfig.autoHide && DockConfig.enabled && screenScope.visibleItems.length > 0 && !surfaceRoot._exiting
+                        color: "transparent"
+                        WlrLayershell.namespace: "qs-dock-edge"
+                        WlrLayershell.exclusiveZone: 0
+                        exclusionMode: ExclusionMode.Ignore
+
+                        anchors.top:    surfaceRoot.myPosition === "top"    || !surfaceRoot.isHorizontal
+                        anchors.bottom: surfaceRoot.myPosition === "bottom" || !surfaceRoot.isHorizontal
+                        anchors.left:   surfaceRoot.myPosition === "left"   || surfaceRoot.isHorizontal
+                        anchors.right:  surfaceRoot.myPosition === "right"  || surfaceRoot.isHorizontal
+
+                        implicitWidth:  surfaceRoot.isHorizontal ? 0 : Math.max(4, DockConfig.effectiveEdgeGap + 4)
+                        implicitHeight: surfaceRoot.isHorizontal ? Math.max(4, DockConfig.effectiveEdgeGap + 4) : 0
+
+                        onVisibleChanged: {
+                            if (!visible) {
+                                screenScope.isEdgeSensorHovered = false
+                                edgeDwellTimer.stop()
                             }
                         }
-                    }
 
-                    // ─ Fondo visual de la barra (tarjeta translúcida con blur) ───
-                    Rectangle {
-                        id: card
-                        radius: DockConfig.radius
-                        clip: !DockConfig.macosAnimation
-                        color: Qt.hsva(Theme.surface.hsvHue,
-                                       Math.min(1, Theme.surface.hsvSaturation * 1.05),
-                                       Math.min(1, Theme.surface.hsvValue + 0.1),
-                                       DockConfig.effectiveBgOpacity)
-                        border.width: DockConfig.borderEnabled ? DockConfig.borderWidth : 0
-                        border.color: screenScope._dockBorderColor
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                            ColorAnimation { duration: screenScope._animDragHoverDuration }
-                        }
-                        Behavior on border.color {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            ColorAnimation { duration: 220 }
-                        }
+                        Item {
+                            id: edgeHoverItem
+                            width:  surfaceRoot.isHorizontal ? Math.max(screenScope._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + 24) : parent.width
+                            height: surfaceRoot.isHorizontal ? parent.height : Math.max(screenScope._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + 24)
+                            anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
+                            anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
+                            anchors.verticalCenterOffset: !surfaceRoot.isHorizontal ? screenScope._verticalCenterOffset : 0
 
-                        readonly property real _extraCardLen: (DockConfig.macosAnimation && screenScope._magData) ? Math.round(screenScope._magData.totalExpansion) : 0
-                        width:  screenScope.isHorizontal ? Math.max(dockWin._baseThick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen) : dockWin._baseThick
-                        height: screenScope.isHorizontal ? dockWin._baseThick : Math.max(dockWin._baseThick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen)
-
-                        anchors.horizontalCenter: screenScope.isHorizontal ? parent.horizontalCenter : undefined
-                        anchors.verticalCenter:   !screenScope.isHorizontal ? parent.verticalCenter : undefined
-                        anchors.bottom: screenScope.effectivePosition === "bottom" ? parent.bottom : undefined
-                        anchors.top:    screenScope.effectivePosition === "top"    ? parent.top    : undefined
-                        anchors.left:   screenScope.effectivePosition === "left"   ? parent.left   : undefined
-                        anchors.right:  screenScope.effectivePosition === "right"  ? parent.right  : undefined
-                    }
-
-                    // ── Layout dinámico para los slots de los iconos ───
-                    Item {
-                        id: itemsArea
-                        anchors.horizontalCenter: screenScope.isHorizontal ? parent.horizontalCenter : undefined
-                        anchors.verticalCenter:   !screenScope.isHorizontal ? parent.verticalCenter : undefined
-                        anchors.bottom: screenScope.effectivePosition === "bottom" ? parent.bottom : undefined
-                        anchors.top:    screenScope.effectivePosition === "top"    ? parent.top    : undefined
-                        anchors.left:   screenScope.effectivePosition === "left"   ? parent.left   : undefined
-                        anchors.right:  screenScope.effectivePosition === "right"  ? parent.right  : undefined
-
-                        width:  card.width
-                        height: card.height
-
-                        GridLayout {
-                            id: itemsLayout
-                            anchors.horizontalCenter: screenScope.isHorizontal ? parent.horizontalCenter : undefined
-                            anchors.verticalCenter:   !screenScope.isHorizontal ? parent.verticalCenter : undefined
-                            anchors.bottom: screenScope.effectivePosition === "bottom" ? parent.bottom : undefined
-                            anchors.top:    screenScope.effectivePosition === "top"    ? parent.top    : undefined
-                            anchors.left:   screenScope.effectivePosition === "left"   ? parent.left   : undefined
-                            anchors.right:  screenScope.effectivePosition === "right"  ? parent.right  : undefined
-
-                            rows:    screenScope.isHorizontal ? 1 : Math.max(1, screenScope.visibleItems.length)
-                            columns: screenScope.isHorizontal ? Math.max(1, screenScope.visibleItems.length) : 1
-                            rowSpacing:    screenScope.isHorizontal ? 0 : DockConfig.iconSpacing
-                            columnSpacing: screenScope.isHorizontal ? DockConfig.iconSpacing : 0
-
-                        Repeater {
-                            model: screenScope.visibleItems
-
-                            delegate: Item {
-                                id: dockItem
-                                required property var modelData
-                                required property int index
-
-                                readonly property var item: modelData
-                                readonly property bool isSeparator: !!modelData.isSeparator
-                                readonly property bool hasInstance: !isSeparator && item.toplevels && item.toplevels.length > 0
-                                readonly property string fallbackIcon: (!isSeparator && item.windowClass) || ""
-                                property real _closeScale: (modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
-                                property real _closeOpacity: (modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
-
-                                onModelDataChanged: {
-                                    _snapping = false
-                                    _dragOffX = 0
-                                    _dragOffY = 0
-                                    _reflowOffX = 0
-                                    _reflowOffY = 0
-                                }
-
-                                Connections {
-                                    target: screenScope
-                                    function onDragActiveChanged() {
-                                        if (!screenScope.dragActive) {
-                                            dockItem._snapping = false
-                                            dockItem._dragOffX = 0
-                                            dockItem._dragOffY = 0
-                                            dockItem._reflowOffX = 0
-                                            dockItem._reflowOffY = 0
-                                        }
-                                    }
-                                }
-
-                                // ── Separator size animado ──────────────
-                                // Cuando _showSep=false, el separador colapsa a 0
-                                // con animación de fade (opacidad + tamaño).
-                                readonly property int _sepFullW: screenScope.isHorizontal ? screenScope._sepSize : DockConfig.iconSize + 8
-                                readonly property int _sepFullH: screenScope.isHorizontal ? DockConfig.iconSize + 8 : screenScope._sepSize
-                                property real _sepAnimW: isSeparator ? (screenScope._showSep ? _sepFullW : 0) : (DockConfig.iconSize + 8)
-                                property real _sepAnimH: isSeparator ? (screenScope._showSep ? _sepFullH : 0) : (DockConfig.iconSize + 8)
-                                Behavior on _sepAnimW { enabled: Theme.animationsEnabled && isSeparator; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
-                                Behavior on _sepAnimH { enabled: Theme.animationsEnabled && isSeparator; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
-
-                                readonly property real _scaleVal: (DockConfig.macosAnimation && screenScope._magData.scales && screenScope._magData.scales.length > index)
-                                    ? screenScope._magData.scales[index]
-                                    : 1.0
-
-                                Layout.preferredWidth:  (DockConfig.macosAnimation && !isSeparator) ? Math.round((DockConfig.iconSize + 8) * _scaleVal) : _sepAnimW
-                                Layout.preferredHeight: (DockConfig.macosAnimation && !isSeparator) ? Math.round((DockConfig.iconSize + 8) * _scaleVal) : _sepAnimH
-                                Layout.alignment: {
-                                    switch (screenScope.effectivePosition) {
-                                        case "bottom": return Qt.AlignBottom
-                                        case "top":    return Qt.AlignTop
-                                        case "left":   return Qt.AlignLeft
-                                        case "right":  return Qt.AlignRight
-                                        default:       return Qt.AlignBottom
-                                    }
-                                }
-                                // Cuando el separador colapsa a 0, sacarlo del layout
-                                // completamente. Si solo ponemos preferredWidth=0, el
-                                // GridLayout sigue aplicando columnSpacing a ambos lados
-                                // del ítem → ocupa espacio fantasma. Con visible=false el
-                                // GridLayout lo ignora por completo y el spacing desaparece.
-                                // _showSep=true reactiva la visibilidad de inmediato (antes
-                                // de que _sepAnimW suba) para que la anim de apertura funcione.
-                                visible: !isSeparator || screenScope._showSep || _sepAnimW > 0.5
-
-                                // ── Drag-reorder state (solo pinned) ──────
-                                readonly property bool _isDragged: screenScope.dragSourceIdx === index
-                                readonly property bool _canDrag:
-                                    !isSeparator && modelData.pinned && !DockConfig.lockPinned
-
-                                // visualIdx: índice donde el item DEBERÍA estar visualmente
-                                // dado el drag activo. Solo pinned no-dragged reflowan.
-                                readonly property int _visualIdx: {
-                                    if (!screenScope.dragActive) return index
-                                    if (isSeparator || !modelData.pinned) return index
-                                    if (index === screenScope.dragSourceIdx) return index
-                                    var src = screenScope.dragSourceIdx
-                                    var tgt = screenScope.dragTargetIdx
-                                    if (src < tgt) {
-                                        if (index > src && index <= tgt) return index - 1
-                                    } else if (src > tgt) {
-                                        if (index >= tgt && index < src) return index + 1
-                                    }
-                                    return index
-                                }
-                                readonly property real _reflowDelta: screenScope.dragActive ? (_visualIdx - index) * screenScope._cellPitch : 0
-                                property real _reflowOffX: 0
-                                property real _reflowOffY: 0
-                                on_ReflowDeltaChanged: {
-                                    if (_isDragged || !screenScope.dragActive) {
-                                        _reflowOffX = 0
-                                        _reflowOffY = 0
-                                        return
-                                    }
-                                    if (screenScope.isHorizontal) {
-                                        _reflowOffX = _reflowDelta
-                                        _reflowOffY = 0
-                                    } else {
-                                        _reflowOffX = 0
-                                        _reflowOffY = _reflowDelta
-                                    }
-                                }
-                                Behavior on _reflowOffX { enabled: Theme.animationsEnabled && !_isDragged && screenScope.dragActive; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
-                                Behavior on _reflowOffY { enabled: Theme.animationsEnabled && !_isDragged && screenScope.dragActive; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
-
-                                property real _dragOffX: 0
-                                property real _dragOffY: 0
-                                property bool _snapping: false
-                                Behavior on _dragOffX { enabled: Theme.animationsEnabled && _snapping && screenScope.dragActive; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
-                                Behavior on _dragOffY { enabled: Theme.animationsEnabled && _snapping && screenScope.dragActive; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
-
-                                 z: _isDragged ? 100 : 0
-                                 scale: _isDragged ? 1.10 : 1.0
-                                 Behavior on scale {
-                                     enabled: Theme.animationsEnabled
-                                      NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
-
-                                transform: Translate {
-                                    x: dockItem._reflowOffX + dockItem._dragOffX
-                                    y: dockItem._reflowOffY + dockItem._dragOffY
-                                }
-
-                                NumberAnimation {
-                                    id: _spawnScaleAnim
-                                    target: dockItem
-                                    property: "_closeScale"
-                                    to: 1.0
-                                    duration: Math.max(60, Math.round(screenScope._animSpawnCloseDuration * 0.60))
-                                    easing.type: Easing.OutBack
-                                }
-                                NumberAnimation {
-                                    id: _spawnFadeAnim
-                                    target: dockItem
-                                    property: "_closeOpacity"
-                                    to: 1.0
-                                    duration: Math.max(40, Math.round(screenScope._animSpawnCloseDuration * 0.45))
-                                    easing.type: Easing.OutCubic
-                                }
-
-                                Timer {
-                                    id: _spawnDelayTimer
-                                    interval: 50
-                                    repeat: false
-                                    onTriggered: {
-                                        _spawnScaleAnim.restart()
-                                        _spawnFadeAnim.restart()
-                                    }
-                                }
-
-                                // ── Animación de cierre unificada ────────────────────────
-                                NumberAnimation {
-                                    id: _closeScaleAnim
-                                    target: dockItem
-                                    property: "_closeScale"
-                                    to: 0
-                                    duration: screenScope._animSpawnCloseDuration
-                                    easing.type: Easing.InBack
-                                    onFinished: _purgeDelayTimer.restart()
-                                }
-                                NumberAnimation {
-                                    id: _closeFadeAnim
-                                    target: dockItem
-                                    property: "_closeOpacity"
-                                    to: 0
-                                    duration: Math.round(screenScope._animSpawnCloseDuration * 0.75)
-                                    easing.type: Easing.InCubic
-                                }
-
-                                // Timer de 50ms entre fin de anim de cierre y purga del ghost.
-                                // Efecto: icono desaparece → breve pausa → iconos reflowan
-                                // y el fondo empieza a encoger juntos, con offset perceptible.
-                                Timer {
-                                    id: _purgeDelayTimer
-                                    interval: 50
-                                    repeat: false
-                                    onTriggered: {
-                                        var aid = modelData.appId
-                                        if (!screenScope._purgeGuard[aid]) {
-                                            screenScope._purgeGuard[aid] = true
-                                            screenScope._purgeClosing(aid)
-                                        }
-                                    }
-                                }
-                                Component.onCompleted: {
-                                    if (modelData.pinned || isSeparator) return
-                                    if (modelData.closing) {
-                                        _closeScaleAnim.start()
-                                        _closeFadeAnim.start()
-                                        return
-                                    }
-                                    if (screenScope._animatedIds[modelData.appId]) return
-                                    screenScope._animatedIds[modelData.appId] = true
-                                    // Durante settle inicial no animar: las ventanas ya existían.
-                                    if (!screenScope._settled) return
-
-                                    dockItem._closeScale = 0.0
-                                    dockItem._closeOpacity = 0.0
-                                    _spawnDelayTimer.restart()
-                                }
-
-                                // Separator visual: línea fina en el eje
-                                // perpendicular al dock. Opacidad animada según
-                                // _showSep. No bloquea eventos.
-                                Rectangle {
-                                    visible: dockItem.isSeparator && !DockConfig.macosAnimation
-                                    anchors.centerIn: parent
-                                    width:  screenScope.isHorizontal ? 1 : Math.round((DockConfig.iconSize + 8) * 0.55)
-                                    height: screenScope.isHorizontal ? Math.round((DockConfig.iconSize + 8) * 0.55) : 1
-                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
-                                    radius: 1
-                                    opacity: screenScope._showSep ? 1.0 : 0.0
-                                    Behavior on opacity {
-                                        enabled: Theme.animationsEnabled
-                                         NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
-                                }
-
-                                // MouseArea invisible para capturar eventos (hover, click, drag)
-                                MouseArea {
-                                    id: itemMa
-                                    anchors.fill: parent
-                                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                                    cursorShape: dockItem._isDragged
-                                        ? Qt.DragMoveCursor
-                                        : Qt.PointingHandCursor
-                                    readonly property bool containsPress: pressed && containsMouse
-                                    hoverEnabled: true
-
-                                    onPressedChanged: {
-                                        if (pressed) screenScope.pressedIndex = index
-                                        else if (screenScope.pressedIndex === index) screenScope.pressedIndex = -1
-                                    }
-
-                                    // Drag-reorder solo para pinned no bloqueados.
-                                    pressAndHoldInterval: 280
-                                    property real _pressMouseAxis: 0
-                                    property real _pressItemAxis: 0
-
-                                    onPressAndHold: (mouse) => {
-                                        if (!dockItem._canDrag) return
-                                        screenScope._dragMode = true
-                                        var p = mapToItem(itemsLayout, mouse.x, mouse.y)
-                                        _pressMouseAxis = screenScope.isHorizontal ? p.x : p.y
-                                        _pressItemAxis  = dockItem.index * screenScope._cellPitch
-                                        dockItem._snapping = false
-                                        dockItem._dragOffX = 0
-                                        dockItem._dragOffY = 0
-                                        screenScope.dragSourceIdx = dockItem.index
-                                        screenScope.dragTargetIdx = dockItem.index
-                                    }
-
-                                    onPositionChanged: (mouse) => {
-                                        if (!dockItem._isDragged) return
-                                        var p = mapToItem(itemsLayout, mouse.x, mouse.y)
-                                        var cur = screenScope.isHorizontal ? p.x : p.y
-                                        var delta = cur - _pressMouseAxis
-                                        if (screenScope.isHorizontal) {
-                                            dockItem._dragOffX = delta
-                                            dockItem._dragOffY = 0
+                            HoverHandler {
+                                id: edgeHoverHandler
+                                onHoveredChanged: {
+                                    screenScope.isEdgeSensorHovered = hovered
+                                    if (hovered) {
+                                        hideDebounce.stop()
+                                        if (screenScope._hovered || screenScope._effectiveDwellInterval <= 0) {
+                                            screenScope._activateHover()
                                         } else {
-                                            dockItem._dragOffX = 0
-                                            dockItem._dragOffY = delta
+                                            edgeDwellTimer.restart()
                                         }
-                                        // Slot destino: redondear posición visual.
-                                        var visualPos = _pressItemAxis + delta + screenScope._cellPitch / 2
-                                        var idx = Math.floor(visualPos / screenScope._cellPitch)
-                                        idx = Math.max(screenScope._pinnedIndexStart, Math.min(screenScope._pinnedIndexEnd, idx))
-                                        screenScope.dragTargetIdx = idx
+                                    } else {
+                                        edgeDwellTimer.stop()
+                                        if (!screenScope.isDockHovered && !revealGuard.running && !previewMenu.active)
+                                            hideDebounce.restart()
                                     }
+                                }
+                            }
+                        }
 
-                                    onReleased: (mouse) => {
-                                        if (dockItem._isDragged) {
-                                            // Capturar appIds AHORA (antes de que dockItems cambie).
-                                            var srcId = dockItems[screenScope.dragSourceIdx]?.appId || ""
-                                            var tgtIdx = Math.max(screenScope._pinnedIndexStart, Math.min(screenScope._pinnedIndexEnd, screenScope.dragTargetIdx))
-                                            var tgtId = dockItems[tgtIdx]?.appId || ""
-                                            // Snap animado al slot target, luego commit
-                                            var src = screenScope.dragSourceIdx
-                                            var tgt = screenScope.dragTargetIdx
-                                            var snapDelta = (tgt - src) * screenScope._cellPitch
-                                            dockItem._snapping = true
-                                            if (screenScope.isHorizontal) {
-                                                dockItem._dragOffX = snapDelta
-                                            } else {
-                                                dockItem._dragOffY = snapDelta
+                        mask: Region {
+                            item: edgeHoverItem
+                        }
+                    }
+
+                    // ── Dock principal ────────────────────────────────────────────
+                    PanelWindow {
+                        id: dockWin
+                        screen: screenScope.modelData
+                        visible: root._isReady && screenScope.visibleItems.length > 0
+                        color: "transparent"
+                        WlrLayershell.namespace: "qs-dock"
+                        WlrLayershell.layer: WlrLayer.Top
+                        exclusionMode: DockConfig.autoHide ? ExclusionMode.Ignore : ExclusionMode.Normal
+                        WlrLayershell.exclusiveZone: {
+                            if (surfaceRoot._exiting) return 0
+                            if (DockConfig.autoHide) return 0
+                            return screenScope._baseThick + DockConfig.effectiveEdgeGap
+                        }
+                        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+                        anchors.top:    surfaceRoot.myPosition === "top"    || !surfaceRoot.isHorizontal
+                        anchors.bottom: surfaceRoot.myPosition === "bottom" || !surfaceRoot.isHorizontal
+                        anchors.left:   surfaceRoot.myPosition === "left"   || surfaceRoot.isHorizontal
+                        anchors.right:  surfaceRoot.myPosition === "right"  || surfaceRoot.isHorizontal
+
+                        implicitWidth:  surfaceRoot.isHorizontal ? (screenScope.modelData ? screenScope.modelData.width : 1920) : screenScope._thick
+                        implicitHeight: surfaceRoot.isHorizontal ? screenScope._thick : (screenScope.modelData ? screenScope.modelData.height : 1080)
+
+                        mask: Region {
+                            item: dockHitArea
+                        }
+
+                        WlrLayershell.margins.bottom: surfaceRoot.myPosition === "bottom" ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+                        WlrLayershell.margins.top:    surfaceRoot.myPosition === "top"    ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+                        WlrLayershell.margins.left:   surfaceRoot.myPosition === "left"   ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+                        WlrLayershell.margins.right:  surfaceRoot.myPosition === "right"  ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+
+                        onVisibleChanged: {
+                            if (!visible) screenScope.isDockHovered = false
+                        }
+                        Component.onDestruction: {
+                            screenScope.isDockHovered = false
+                        }
+
+                        // ── Contenedor interactivo unificado ──
+                        Item {
+                            id: dockHitArea
+                            anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
+                            anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
+                            anchors.verticalCenterOffset: !surfaceRoot.isHorizontal ? screenScope._verticalCenterOffset : 0
+                            anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : undefined
+                            anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : undefined
+                            anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : undefined
+                            anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : undefined
+
+                            width:  card.width
+                            height: card.height
+
+                            HoverHandler {
+                                id: dockHoverHandler
+                                onPointChanged: {
+                                    screenScope._mouseCoordFromCenter = surfaceRoot.isHorizontal
+                                        ? (point.position.x - dockHitArea.width / 2)
+                                        : (point.position.y - dockHitArea.height / 2)
+                                }
+                                onHoveredChanged: {
+                                    screenScope.isDockHovered = hovered
+                                    if (hovered) {
+                                        edgeDwellTimer.stop()
+                                        hideDebounce.stop()
+                                        revealGuard.stop()
+                                        screenScope._hovered = true
+                                        screenScope._isHoveringDock = true
+                                        screenScope._mouseCoordFromCenter = surfaceRoot.isHorizontal
+                                            ? (point.position.x - dockHitArea.width / 2)
+                                            : (point.position.y - dockHitArea.height / 2)
+                                    } else {
+                                        screenScope._isHoveringDock = false
+                                        if (!screenScope.isEdgeSensorHovered && !revealGuard.running && !previewMenu.active)
+                                            hideDebounce.restart()
+
+                                        if (previewMenu.active)
+                                            previewMenu.scheduleClose()
+                                    }
+                                }
+                            }
+
+                            // ─ Fondo visual de la barra (tarjeta translúcida con blur) ───
+                            Rectangle {
+                                id: card
+                                radius: DockConfig.radius
+                                clip: !DockConfig.macosAnimation
+                                color: Qt.hsva(Theme.surface.hsvHue,
+                                               Math.min(1, Theme.surface.hsvSaturation * 1.05),
+                                               Math.min(1, Theme.surface.hsvValue + 0.1),
+                                               DockConfig.effectiveBgOpacity)
+                                border.width: DockConfig.borderEnabled ? DockConfig.borderWidth : 0
+                                border.color: screenScope._dockBorderColor
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled
+                                    ColorAnimation { duration: screenScope._animDragHoverDuration }
+                                }
+                                Behavior on border.color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 220 }
+                                }
+
+                                readonly property real _extraCardLen: (DockConfig.macosAnimation && screenScope._magData) ? Math.round(screenScope._magData.totalExpansion) : 0
+                                width:  surfaceRoot.isHorizontal ? Math.max(screenScope._baseThick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen) : screenScope._baseThick
+                                height: surfaceRoot.isHorizontal ? screenScope._baseThick : Math.max(screenScope._baseThick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen)
+
+                                anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
+                                anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
+                                anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : undefined
+                                anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : undefined
+                                anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : undefined
+                                anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : undefined
+                            }
+
+                            // ── Layout dinámico para los slots de los iconos ───
+                            Item {
+                                id: itemsArea
+                                width:  card.width
+                                height: card.height
+                                anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
+                                anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
+                                anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : undefined
+                                anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : undefined
+                                anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : undefined
+                                anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : undefined
+
+                                GridLayout {
+                                    id: itemsLayout
+                                    anchors.centerIn: parent
+
+                                    rows:    surfaceRoot.isHorizontal ? 1 : Math.max(1, screenScope.visibleItems.length)
+                                    columns: surfaceRoot.isHorizontal ? Math.max(1, screenScope.visibleItems.length) : 1
+                                    rowSpacing:    surfaceRoot.isHorizontal ? 0 : DockConfig.iconSpacing
+                                    columnSpacing: surfaceRoot.isHorizontal ? DockConfig.iconSpacing : 0
+
+                                    Repeater {
+                                        model: screenScope.visibleItems
+
+                                        delegate: Item {
+                                            id: dockItem
+                                            required property var modelData
+                                            required property int index
+
+                                            readonly property var item: modelData
+                                            readonly property bool isSeparator: !!modelData.isSeparator
+                                            readonly property bool hasInstance: !isSeparator && item.toplevels && item.toplevels.length > 0
+                                            readonly property string fallbackIcon: (!isSeparator && item.windowClass) || ""
+                                            property real _closeScale: (modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
+                                            property real _closeOpacity: (modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
+
+                                            onModelDataChanged: {
+                                                _snapping = false
+                                                _dragOffX = 0
+                                                _dragOffY = 0
+                                                _reflowOffX = 0
+                                                _reflowOffY = 0
                                             }
-                                            dropCommitTimer.srcAppId = srcId
-                                            dropCommitTimer.tgtAppId = tgtId
-                                            dropCommitTimer.restart()
-                                            // FIX: Limpiar dragMode después de un delay para evitar
-                                            // que el hover se active inmediatamente al soltar
-                                            dropCommitTimerDone.restart()
-                                            return
-                                        }
-                                    }
 
-                                     onCanceled: {
-                                         if (dockItem._isDragged) {
-                                             screenScope.dragSourceIdx = -1
-                                             screenScope.dragTargetIdx = -1
-                                             dockItem._snapping = false
-                                             dockItem._dragOffX = 0
-                                             dockItem._dragOffY = 0
-                                             dockItem._reflowOffX = 0
-                                             dockItem._reflowOffY = 0
-                                             screenScope._dragMode = false
-                                         }
-                                     }
-
-                                     // Timer para limpiar dragMode después de que el commit termine
-                                    Timer {
-                                        id: dropCommitTimerDone
-                                        interval: 200
-                                        repeat: false
-                                        onTriggered: screenScope._dragMode = false
-                                    }
-
-                                    onClicked: (mouse) => {
-                                        if (screenScope.dragActive) return
-                                        if (dockItem.isSeparator) return
-                                        if (mouse.button === Qt.LeftButton) {
-                                            if (previewMenu.isMenuMode) previewMenu.close()
-                                            if (dockItem.hasInstance) {
-                                                var addr = dockItem.item.toplevels[0].address || ""
-                                                if (addr) {
-                                                    if (!addr.startsWith("0x")) addr = "0x" + addr
-                                                    if (DockConfig.focusRestoreCursor) {
-                                                        // Obtener cursor position via hyprctl, parsear en QML, luego dispatch.
-                                                        cursorPosProc.pendingAddr = addr
-                                                        cursorPosProc.command = ["hyprctl", "cursorpos"]
-                                                        cursorPosProc.running = false
-                                                        cursorPosProc.running = true
-                                                    } else {
-                                                        Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
+                                            Connections {
+                                                target: screenScope
+                                                function onDragActiveChanged() {
+                                                    if (!screenScope.dragActive) {
+                                                        dockItem._snapping = false
+                                                        dockItem._dragOffX = 0
+                                                        dockItem._dragOffY = 0
+                                                        dockItem._reflowOffX = 0
+                                                        dockItem._reflowOffY = 0
                                                     }
                                                 }
-                                            } else if (dockItem.item.app) {
-                                                AppService.launch(dockItem.item.app)
                                             }
-                                        } else if (mouse.button === Qt.MiddleButton) {
-                                            if (dockItem.hasInstance) {
-                                                var a = dockItem.item.toplevels[0].address || ""
-                                                if (a) {
-                                                    if (!a.startsWith("0x")) a = "0x" + a
-                                                    if (mouse.modifiers & Qt.ShiftModifier)
-                                                        Hyprland.dispatch("killwindow address:" + a)
-                                                    else
-                                                        Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + a + "\"})")
+
+                                            // ── Separator size animado ──────────────
+                                            readonly property int _sepFullW: surfaceRoot.isHorizontal ? screenScope._sepSize : (DockConfig.iconSize + 8)
+                                            readonly property int _sepFullH: surfaceRoot.isHorizontal ? (DockConfig.iconSize + 8) : screenScope._sepSize
+                                            property real _sepAnimW: isSeparator ? (screenScope._showSep ? _sepFullW : 0) : (DockConfig.iconSize + 8)
+                                            property real _sepAnimH: isSeparator ? (screenScope._showSep ? _sepFullH : 0) : (DockConfig.iconSize + 8)
+                                            Behavior on _sepAnimW { enabled: Theme.animationsEnabled && isSeparator; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                            Behavior on _sepAnimH { enabled: Theme.animationsEnabled && isSeparator; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+
+                                            readonly property real _scaleVal: (DockConfig.macosAnimation && screenScope._magData.scales && screenScope._magData.scales.length > index)
+                                                ? screenScope._magData.scales[index]
+                                                : 1.0
+
+                                            Layout.preferredWidth:  (DockConfig.macosAnimation && !isSeparator) ? Math.round((DockConfig.iconSize + 8) * _scaleVal) : _sepAnimW
+                                            Layout.preferredHeight: (DockConfig.macosAnimation && !isSeparator) ? Math.round((DockConfig.iconSize + 8) * _scaleVal) : _sepAnimH
+                                            Layout.alignment: {
+                                                switch (surfaceRoot.myPosition) {
+                                                    case "bottom": return Qt.AlignBottom
+                                                    case "top":    return Qt.AlignTop
+                                                    case "left":   return Qt.AlignLeft
+                                                    case "right":  return Qt.AlignRight
+                                                    default:       return Qt.AlignBottom
                                                 }
                                             }
-                                        } else if (mouse.button === Qt.RightButton) {
-                                            var curId = previewMenu.currentItem ? (previewMenu.currentItem.appId || previewMenu.currentItem.windowClass) : null
-                                            var thisId = dockItem.item ? (dockItem.item.appId || dockItem.item.windowClass) : null
-                                            if (previewMenu.isMenuMode && curId && thisId && curId === thisId) {
-                                                previewMenu.close()
+
+                                            visible: !isSeparator || screenScope._showSep || _sepAnimW > 0.5
+
+                                            readonly property bool _isDragged: screenScope.dragSourceIdx === index
+                                            readonly property bool _canDrag: !isSeparator && modelData.pinned && !DockConfig.lockPinned
+
+                                            readonly property int _visualIdx: {
+                                                if (!screenScope.dragActive) return index
+                                                if (isSeparator || !modelData.pinned) return index
+                                                if (index === screenScope.dragSourceIdx) return index
+                                                var src = screenScope.dragSourceIdx
+                                                var tgt = screenScope.dragTargetIdx
+                                                if (src < tgt) {
+                                                    if (index > src && index <= tgt) return index - 1
+                                                } else if (src > tgt) {
+                                                    if (index >= tgt && index < src) return index + 1
+                                                }
+                                                return index
+                                            }
+                                            readonly property real _reflowDelta: screenScope.dragActive ? (_visualIdx - index) * screenScope._cellPitch : 0
+                                            property real _reflowOffX: 0
+                                            property real _reflowOffY: 0
+                                            on_ReflowDeltaChanged: {
+                                                if (_isDragged || !screenScope.dragActive) {
+                                                    _reflowOffX = 0
+                                                    _reflowOffY = 0
+                                                    return
+                                                }
+                                                if (surfaceRoot.isHorizontal) {
+                                                    _reflowOffX = _reflowDelta
+                                                    _reflowOffY = 0
+                                                } else {
+                                                    _reflowOffX = 0
+                                                    _reflowOffY = _reflowDelta
+                                                }
+                                            }
+                                            Behavior on _reflowOffX { enabled: Theme.animationsEnabled && !_isDragged && screenScope.dragActive; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                            Behavior on _reflowOffY { enabled: Theme.animationsEnabled && !_isDragged && screenScope.dragActive; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+
+                                            property real _dragOffX: 0
+                                            property real _dragOffY: 0
+                                            property bool _snapping: false
+                                            Behavior on _dragOffX { enabled: Theme.animationsEnabled && _snapping && screenScope.dragActive; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                            Behavior on _dragOffY { enabled: Theme.animationsEnabled && _snapping && screenScope.dragActive; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+
+                                            z: _isDragged ? 100 : 0
+                                            scale: _isDragged ? 1.10 : 1.0
+                                            Behavior on scale {
+                                                enabled: Theme.animationsEnabled
+                                                NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic }
+                                            }
+
+                                            transform: Translate {
+                                                x: dockItem._reflowOffX + dockItem._dragOffX
+                                                y: dockItem._reflowOffY + dockItem._dragOffY
+                                            }
+
+                                            NumberAnimation {
+                                                id: _spawnScaleAnim
+                                                target: dockItem
+                                                property: "_closeScale"
+                                                to: 1.0
+                                                duration: Math.max(60, Math.round(screenScope._animSpawnCloseDuration * 0.60))
+                                                easing.type: Easing.OutBack
+                                            }
+                                            NumberAnimation {
+                                                id: _spawnFadeAnim
+                                                target: dockItem
+                                                property: "_closeOpacity"
+                                                to: 1.0
+                                                duration: Math.max(40, Math.round(screenScope._animSpawnCloseDuration * 0.45))
+                                                easing.type: Easing.OutCubic
+                                            }
+
+                                            Timer {
+                                                id: _spawnDelayTimer
+                                                interval: 50
+                                                repeat: false
+                                                onTriggered: {
+                                                    _spawnScaleAnim.restart()
+                                                    _spawnFadeAnim.restart()
+                                                }
+                                            }
+
+                                            NumberAnimation {
+                                                id: _closeScaleAnim
+                                                target: dockItem
+                                                property: "_closeScale"
+                                                to: 0
+                                                duration: screenScope._animSpawnCloseDuration
+                                                easing.type: Easing.InBack
+                                                onFinished: _purgeDelayTimer.restart()
+                                            }
+                                            NumberAnimation {
+                                                id: _closeFadeAnim
+                                                target: dockItem
+                                                property: "_closeOpacity"
+                                                to: 0
+                                                duration: Math.round(screenScope._animSpawnCloseDuration * 0.75)
+                                                easing.type: Easing.InCubic
+                                            }
+
+                                            Timer {
+                                                id: _purgeDelayTimer
+                                                interval: 50
+                                                repeat: false
+                                                onTriggered: {
+                                                    var aid = modelData.appId
+                                                    if (!screenScope._purgeGuard[aid]) {
+                                                        screenScope._purgeGuard[aid] = true
+                                                        screenScope._purgeClosing(aid)
+                                                    }
+                                                }
+                                            }
+                                            Component.onCompleted: {
+                                                if (modelData.pinned || isSeparator) return
+                                                if (modelData.closing) {
+                                                    _closeScaleAnim.start()
+                                                    _closeFadeAnim.start()
+                                                    return
+                                                }
+                                                if (screenScope._animatedIds[modelData.appId]) return
+                                                screenScope._animatedIds[modelData.appId] = true
+                                                if (!screenScope._settled) return
+
+                                                dockItem._closeScale = 0.0
+                                                dockItem._closeOpacity = 0.0
+                                                _spawnDelayTimer.restart()
+                                            }
+
+                                            Rectangle {
+                                                visible: dockItem.isSeparator && !DockConfig.macosAnimation
+                                                anchors.centerIn: parent
+                                                width:  surfaceRoot.isHorizontal ? 1 : Math.round((DockConfig.iconSize + 8) * 0.55)
+                                                height: surfaceRoot.isHorizontal ? Math.round((DockConfig.iconSize + 8) * 0.55) : 1
+                                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                                                radius: 1
+                                                opacity: screenScope._showSep ? 1.0 : 0.0
+                                                Behavior on opacity {
+                                                    enabled: Theme.animationsEnabled
+                                                    NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic }
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: itemMa
+                                                anchors.fill: parent
+                                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                                                cursorShape: dockItem._isDragged
+                                                    ? Qt.DragMoveCursor
+                                                    : Qt.PointingHandCursor
+                                                readonly property bool containsPress: pressed && containsMouse
+                                                hoverEnabled: true
+
+                                                onPressedChanged: {
+                                                    if (pressed) screenScope.pressedIndex = index
+                                                    else if (screenScope.pressedIndex === index) screenScope.pressedIndex = -1
+                                                }
+
+                                                pressAndHoldInterval: 280
+                                                property real _pressMouseAxis: 0
+                                                property real _pressItemAxis: 0
+
+                                                onPressAndHold: (mouse) => {
+                                                    if (!dockItem._canDrag) return
+                                                    screenScope._dragMode = true
+                                                    var p = mapToItem(itemsLayout, mouse.x, mouse.y)
+                                                    _pressMouseAxis = surfaceRoot.isHorizontal ? p.x : p.y
+                                                    _pressItemAxis  = dockItem.index * screenScope._cellPitch
+                                                    dockItem._snapping = false
+                                                    dockItem._dragOffX = 0
+                                                    dockItem._dragOffY = 0
+                                                    screenScope.dragSourceIdx = dockItem.index
+                                                    screenScope.dragTargetIdx = dockItem.index
+                                                }
+
+                                                onPositionChanged: (mouse) => {
+                                                    if (!dockItem._isDragged) return
+                                                    var p = mapToItem(itemsLayout, mouse.x, mouse.y)
+                                                    var cur = surfaceRoot.isHorizontal ? p.x : p.y
+                                                    var delta = cur - _pressMouseAxis
+                                                    if (surfaceRoot.isHorizontal) {
+                                                        dockItem._dragOffX = delta
+                                                        dockItem._dragOffY = 0
+                                                    } else {
+                                                        dockItem._dragOffX = 0
+                                                        dockItem._dragOffY = delta
+                                                    }
+                                                    var visualPos = _pressItemAxis + delta + screenScope._cellPitch / 2
+                                                    var idx = Math.floor(visualPos / screenScope._cellPitch)
+                                                    idx = Math.max(screenScope._pinnedIndexStart, Math.min(screenScope._pinnedIndexEnd, idx))
+                                                    screenScope.dragTargetIdx = idx
+                                                }
+
+                                                onReleased: (mouse) => {
+                                                    if (dockItem._isDragged) {
+                                                        var srcId = dockItems[screenScope.dragSourceIdx]?.appId || ""
+                                                        var tgtIdx = Math.max(screenScope._pinnedIndexStart, Math.min(screenScope._pinnedIndexEnd, screenScope.dragTargetIdx))
+                                                        var tgtId = dockItems[tgtIdx]?.appId || ""
+                                                        var src = screenScope.dragSourceIdx
+                                                        var tgt = screenScope.dragTargetIdx
+                                                        var snapDelta = (tgt - src) * screenScope._cellPitch
+                                                        dockItem._snapping = true
+                                                        if (surfaceRoot.isHorizontal) {
+                                                            dockItem._dragOffX = snapDelta
+                                                        } else {
+                                                            dockItem._dragOffY = snapDelta
+                                                        }
+                                                        dropCommitTimer.srcAppId = srcId
+                                                        dropCommitTimer.tgtAppId = tgtId
+                                                        dropCommitTimer.restart()
+                                                        dropCommitTimerDone.restart()
+                                                        return
+                                                    }
+                                                }
+
+                                                onCanceled: {
+                                                    if (dockItem._isDragged) {
+                                                        screenScope.dragSourceIdx = -1
+                                                        screenScope.dragTargetIdx = -1
+                                                        dockItem._snapping = false
+                                                        dockItem._dragOffX = 0
+                                                        dockItem._dragOffY = 0
+                                                        dockItem._reflowOffX = 0
+                                                        dockItem._reflowOffY = 0
+                                                        screenScope._dragMode = false
+                                                    }
+                                                }
+
+                                                Timer {
+                                                    id: dropCommitTimerDone
+                                                    interval: 200
+                                                    repeat: false
+                                                    onTriggered: screenScope._dragMode = false
+                                                }
+
+                                                onClicked: (mouse) => {
+                                                    if (screenScope.dragActive) return
+                                                    if (dockItem.isSeparator) return
+                                                    if (mouse.button === Qt.LeftButton) {
+                                                        if (previewMenu.isMenuMode) previewMenu.close()
+                                                        if (dockItem.hasInstance) {
+                                                            var addr = dockItem.item.toplevels[0].address || ""
+                                                            if (addr) {
+                                                                if (!addr.startsWith("0x")) addr = "0x" + addr
+                                                                if (DockConfig.focusRestoreCursor) {
+                                                                    cursorPosProc.pendingAddr = addr
+                                                                    cursorPosProc.command = ["hyprctl", "cursorpos"]
+                                                                    cursorPosProc.running = false
+                                                                    cursorPosProc.running = true
+                                                                } else {
+                                                                    Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
+                                                                }
+                                                            }
+                                                        } else if (dockItem.item.app) {
+                                                            AppService.launch(dockItem.item.app)
+                                                        }
+                                                    } else if (mouse.button === Qt.MiddleButton) {
+                                                        if (dockItem.hasInstance) {
+                                                            var a = dockItem.item.toplevels[0].address || ""
+                                                            if (a) {
+                                                                if (!a.startsWith("0x")) a = "0x" + a
+                                                                if (mouse.modifiers & Qt.ShiftModifier)
+                                                                    Hyprland.dispatch("killwindow address:" + a)
+                                                                else
+                                                                    Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + a + "\"})")
+                                                            }
+                                                        }
+                                                    } else if (mouse.button === Qt.RightButton) {
+                                                        var curId = previewMenu.currentItem ? (previewMenu.currentItem.appId || previewMenu.currentItem.windowClass) : null
+                                                        var thisId = dockItem.item ? (dockItem.item.appId || dockItem.item.windowClass) : null
+                                                        if (previewMenu.isMenuMode && curId && thisId && curId === thisId) {
+                                                            previewMenu.close()
+                                                            return
+                                                        }
+                                                        var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
+                                                        var off = screenScope._previewOffset
+                                                        previewMenu.openMenuFor(dockItem.item, screenScope.modelData,
+                                                                                pos.x, pos.y, surfaceRoot.myPosition,
+                                                                                off)
+                                                    }
+                                                }
+                                            }
+
+                                            Timer {
+                                                id: previewOpenTimer
+                                                interval: 50
+                                                repeat: false
+                                                onTriggered: {
+                                                    if (!DockConfig.showWindowPreviews) return
+                                                    if (!dockItem.hasInstance) return
+                                                    if (modelData.closing) return
+                                                    if (previewMenu.isMenuMode) return
+                                                    var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
+                                                    var off = screenScope._previewOffset
+                                                    previewMenu.openFor(dockItem.item, screenScope.modelData,
+                                                                        pos.x, pos.y, surfaceRoot.myPosition,
+                                                                        off)
+                                                }
+                                            }
+
+                                            HoverHandler {
+                                                id: itemHov
+                                                onHoveredChanged: {
+                                                    if (screenScope._dragMode) return
+                                                    if (previewMenu.isMenuMode) return
+
+                                                    if (hovered) {
+                                                        if (DockConfig.showWindowPreviews && dockItem.hasInstance && !modelData.closing) {
+                                                            previewMenu.cancelClose()
+                                                            previewOpenTimer.stop()
+                                                            var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
+                                                            var off = screenScope._previewOffset
+                                                            previewMenu.openFor(dockItem.item, screenScope.modelData,
+                                                                                pos.x, pos.y, surfaceRoot.myPosition,
+                                                                                off)
+                                                        } else if (previewMenu.active) {
+                                                            previewMenu.cancelClose()
+                                                            previewOpenTimer.stop()
+                                                            previewMenu.scheduleClose()
+                                                        }
+                                                    } else {
+                                                        previewOpenTimer.stop()
+                                                    }
+                                                }
+                                            }
+
+                                            onHasInstanceChanged: {
+                                                if (hasInstance && item && item.appId) {
+                                                    AppService.markFinished(item.appId)
+                                                }
+                                            }
+
+                                            DockIconVisual {
+                                                visible: !dockItem.isSeparator && !DockConfig.macosAnimation
+                                                anchors.centerIn: parent
+                                                item: dockItem.item
+                                                isLaunching: AppService.isAppLaunching(dockItem.item.appId, dockItem.fallbackIcon)
+                                                isPressed: itemMa.containsPress
+                                                closeScale: dockItem._closeScale
+                                                closeOpacity: dockItem._closeOpacity
+                                                fallbackIcon: dockItem.fallbackIcon
+                                                hovered: itemHov.hovered
+                                                showIndicators: true
+                                                effectivePosition: surfaceRoot.myPosition
+                                                isHorizontal: surfaceRoot.isHorizontal
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ── Capa Wayland de Render Independiente (qs-dock-icons) ───────────
+                    PanelWindow {
+                        id: dockIconsWin
+                        screen: screenScope.modelData
+                        visible: root._isReady && DockConfig.enabled && DockConfig.macosAnimation
+                                 && screenScope.visibleItems.length > 0 && dockWin.visible && !surfaceRoot._exiting
+                        color: "transparent"
+                        WlrLayershell.namespace: "qs-dock-icons"
+                        WlrLayershell.layer: WlrLayer.Top
+                        exclusionMode: ExclusionMode.Ignore
+                        WlrLayershell.exclusiveZone: -1
+                        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+                        mask: Region {}
+
+                        anchors.top:    surfaceRoot.myPosition === "top"    || !surfaceRoot.isHorizontal
+                        anchors.bottom: surfaceRoot.myPosition === "bottom" || !surfaceRoot.isHorizontal
+                        anchors.left:   surfaceRoot.myPosition === "left"   || surfaceRoot.isHorizontal
+                        anchors.right:  surfaceRoot.myPosition === "right"  || surfaceRoot.isHorizontal
+
+                        implicitWidth:  surfaceRoot.isHorizontal ? (screenScope.modelData ? screenScope.modelData.width : 1920) : screenScope._thick
+                        implicitHeight: surfaceRoot.isHorizontal ? screenScope._thick : (screenScope.modelData ? screenScope.modelData.height : 1080)
+
+                        WlrLayershell.margins.bottom: surfaceRoot.myPosition === "bottom" ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+                        WlrLayershell.margins.top:    surfaceRoot.myPosition === "top"    ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+                        WlrLayershell.margins.left:   surfaceRoot.myPosition === "left"   ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+                        WlrLayershell.margins.right:  surfaceRoot.myPosition === "right"  ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+
+                        Item {
+                            id: overlayCard
+                            anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
+                            anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
+                            anchors.verticalCenterOffset: !surfaceRoot.isHorizontal ? screenScope._verticalCenterOffset : 0
+                            anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : undefined
+                            anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : undefined
+                            anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : undefined
+                            anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : undefined
+
+                            width:  surfaceRoot.isHorizontal ? card.width : screenScope._thick
+                            height: surfaceRoot.isHorizontal ? screenScope._thick : card.height
+
+                            Item {
+                                id: overlayItemsArea
+                                anchors.fill: parent
+
+                                Repeater {
+                                    model: screenScope.visibleItems
+
+                                    delegate: Item {
+                                        id: overlayItem
+                                        required property var modelData
+                                        required property int index
+
+                                        readonly property var item: modelData
+                                        readonly property bool isSeparator: !!modelData.isSeparator
+                                        readonly property bool hasInstance: !isSeparator && item.toplevels && item.toplevels.length > 0
+                                        readonly property string fallbackIcon: (!isSeparator && item.windowClass) ? item.windowClass : ""
+
+                                        readonly property real currentScale: (screenScope._magData.scales && screenScope._magData.scales.length > index)
+                                            ? screenScope._magData.scales[index]
+                                            : 1.0
+                                        readonly property real currentCenter: (screenScope._magData.centers && screenScope._magData.centers.length > index)
+                                            ? screenScope._magData.centers[index]
+                                            : 0
+                                        readonly property real _sepDim: screenScope._showSep ? screenScope._sepSize : 0
+                                        readonly property real baseDim: isSeparator ? _sepDim : (DockConfig.iconSize + 8)
+
+                                        visible: !isSeparator || screenScope._showSep || currentScale > 0.5
+
+                                        width:  surfaceRoot.isHorizontal ? baseDim : (DockConfig.iconSize + 8)
+                                        height: surfaceRoot.isHorizontal ? (DockConfig.iconSize + 8) : baseDim
+
+                                        readonly property real _startOff: {
+                                            var cardLen = surfaceRoot.isHorizontal ? card.width : card.height
+                                            var restLen = 0
+                                            if (screenScope._magData.w0) {
+                                                for (var w = 0; w < screenScope._magData.w0.length; w++) {
+                                                    restLen += screenScope._magData.w0[w] + DockConfig.iconSpacing
+                                                }
+                                                if (restLen > 0) restLen -= DockConfig.iconSpacing
+                                            }
+                                            return Math.max(screenScope._pad, (cardLen - restLen) / 2)
+                                        }
+
+                                        x: surfaceRoot.isHorizontal
+                                           ? Math.round(_startOff + currentCenter - width / 2)
+                                           : (surfaceRoot.myPosition === "right"
+                                              ? (parent.width - Math.round((screenScope._baseThick + width) / 2))
+                                              : Math.round((screenScope._baseThick - width) / 2))
+                                        y: surfaceRoot.isHorizontal
+                                           ? (surfaceRoot.myPosition === "top"
+                                              ? Math.round((screenScope._baseThick - height) / 2)
+                                              : (parent.height - Math.round((screenScope._baseThick + height) / 2)))
+                                           : Math.round(_startOff + currentCenter - height / 2)
+
+                                        transformOrigin: {
+                                            switch (surfaceRoot.myPosition) {
+                                                case "bottom": return Item.Bottom
+                                                case "top":    return Item.Top
+                                                case "left":   return Item.Left
+                                                case "right":  return Item.Right
+                                                default:       return Item.Bottom
+                                            }
+                                        }
+
+                                        scale: isSeparator ? 1.0 : currentScale
+
+                                        property real _animScale: (modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
+                                        property real _animOpacity: (modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
+
+                                        NumberAnimation {
+                                            id: _overlaySpawnScaleAnim
+                                            target: overlayItem
+                                            property: "_animScale"
+                                            to: 1.0
+                                            duration: Math.max(60, Math.round(screenScope._animSpawnCloseDuration * 0.60))
+                                            easing.type: Easing.OutBack
+                                        }
+                                        NumberAnimation {
+                                            id: _overlaySpawnOpacityAnim
+                                            target: overlayItem
+                                            property: "_animOpacity"
+                                            to: 1.0
+                                            duration: Math.max(40, Math.round(screenScope._animSpawnCloseDuration * 0.45))
+                                            easing.type: Easing.OutCubic
+                                        }
+                                        Timer {
+                                            id: _overlaySpawnDelayTimer
+                                            interval: 50
+                                            repeat: false
+                                            onTriggered: {
+                                                _overlaySpawnScaleAnim.restart()
+                                                _overlaySpawnOpacityAnim.restart()
+                                            }
+                                        }
+
+                                        NumberAnimation {
+                                            id: _overlayCloseScaleAnim
+                                            target: overlayItem
+                                            property: "_animScale"
+                                            to: 0
+                                            duration: screenScope._animSpawnCloseDuration
+                                            easing.type: Easing.InBack
+                                        }
+                                        NumberAnimation {
+                                            id: _overlayCloseFadeAnim
+                                            target: overlayItem
+                                            property: "_animOpacity"
+                                            to: 0
+                                            duration: Math.round(screenScope._animSpawnCloseDuration * 0.75)
+                                            easing.type: Easing.InCubic
+                                        }
+
+                                        onModelDataChanged: {
+                                            if (modelData && modelData.closing) {
+                                                _overlayCloseScaleAnim.restart()
+                                                _overlayCloseFadeAnim.restart()
+                                            }
+                                        }
+
+                                        Component.onCompleted: {
+                                            if (modelData.pinned || isSeparator) return
+                                            if (modelData.closing) {
+                                                _overlayCloseScaleAnim.start()
+                                                _overlayCloseFadeAnim.start()
                                                 return
                                             }
-                                            var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                            var off = screenScope._previewOffset
-                                            previewMenu.openMenuFor(dockItem.item, screenScope.modelData,
-                                                                    pos.x, pos.y, screenScope.effectivePosition,
-                                                                    off)
+                                            if (screenScope._animatedIds[modelData.appId]) return
+                                            screenScope._animatedIds[modelData.appId] = true
+                                            if (!screenScope._settled) return
+
+                                            _animScale = 0.0
+                                            _animOpacity = 0.0
+                                            _overlaySpawnDelayTimer.restart()
                                         }
-                                    }
-                                }
 
-                                // ── Preview instant con throttling ─────────────────────────────────
-                                // Para cambios rápidos de hover entre iconos, no usar delay.
-                                // Simplemente cancelar el cierre pendiente y abrir inmediatamente.
-                                Timer {
-                                    id: previewOpenTimer
-                                    interval: 50  // Delay ultra-corto para respuesta instantánea al pasar sobre iconos
-                                    repeat: false
-                                    onTriggered: {
-                                        if (!DockConfig.showWindowPreviews) return
-                                        if (!dockItem.hasInstance) return
-                                        if (modelData.closing) return
-                                        if (previewMenu.isMenuMode) return
-                                        var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                        var off = screenScope._previewOffset
-                                        previewMenu.openFor(dockItem.item, screenScope.modelData,
-                                                            pos.x, pos.y, screenScope.effectivePosition,
-                                                            off)
-                                    }
-                                }
-
-                                HoverHandler {
-                                    id: itemHov
-                                    onHoveredChanged: {
-                                        // FIX: No procesar hover si estamos en modo drag
-                                        if (screenScope._dragMode) return
-                                        // Si el menú contextual está activo, IGNORAR hover para no reemplazarlo por preview
-                                        if (previewMenu.isMenuMode) return
-
-                                        if (hovered) {
-                                            if (DockConfig.showWindowPreviews && dockItem.hasInstance && !modelData.closing) {
-                                                // Preview abierta: cambiar inmediatamente al nuevo ícono sin delay.
-                                                // El previewMenu.openFor() ya maneja el caso de transición animada internamente.
-                                                previewMenu.cancelClose()
-                                                previewOpenTimer.stop()
-                                                var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                                var off = screenScope._previewOffset
-                                                previewMenu.openFor(dockItem.item, screenScope.modelData,
-                                                                    pos.x, pos.y, screenScope.effectivePosition,
-                                                                    off)
-                                            } else if (previewMenu.active) {
-                                                // Ícono sin instancias activas (pinned sin ventanas):
-                                                // Programar cierre en vez de solo cancelar.
-                                                // Esto evita que la preview se quede fija cuando pasas
-                                                // de un icono abierto a uno cerrado.
-                                                previewMenu.cancelClose()
-                                                previewOpenTimer.stop()
-                                                previewMenu.scheduleClose()
+                                        Rectangle {
+                                            visible: overlayItem.isSeparator
+                                            anchors.centerIn: parent
+                                            width:  surfaceRoot.isHorizontal ? 1 : Math.round((DockConfig.iconSize + 8) * 0.55)
+                                            height: surfaceRoot.isHorizontal ? Math.round((DockConfig.iconSize + 8) * 0.55) : 1
+                                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                                            radius: 1
+                                            opacity: screenScope._showSep ? 1.0 : 0.0
+                                            Behavior on opacity {
+                                                enabled: Theme.animationsEnabled
+                                                NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic }
                                             }
-                                        } else {
-                                            previewOpenTimer.stop()
+                                        }
+
+                                        DockIconVisual {
+                                            visible: !overlayItem.isSeparator
+                                            anchors.centerIn: parent
+                                            item: overlayItem.item
+                                            isLaunching: AppService.isAppLaunching(overlayItem.item.appId, overlayItem.fallbackIcon)
+                                            renderScale: Math.max(2.0, DockConfig.macosScale)
+                                            isPressed: screenScope.pressedIndex === index
+                                            closeScale: overlayItem._animScale
+                                            closeOpacity: overlayItem._animOpacity
+                                            fallbackIcon: overlayItem.fallbackIcon
+                                            hovered: false
+                                            showIndicators: true
+                                            effectivePosition: surfaceRoot.myPosition
+                                            isHorizontal: surfaceRoot.isHorizontal
                                         }
                                     }
-                                }
-
-                                onHasInstanceChanged: {
-                                    if (hasInstance && item && item.appId) {
-                                        AppService.markFinished(item.appId)
-                                    }
-                                }
-
-                                // ── Renderizado visual (modo normal sin magnificación macOS) ──
-                                DockIconVisual {
-                                    visible: !dockItem.isSeparator && !DockConfig.macosAnimation
-                                    anchors.centerIn: parent
-                                    item: dockItem.item
-                                    isLaunching: AppService.isAppLaunching(dockItem.item.appId, dockItem.fallbackIcon)
-                                    isPressed: itemMa.containsPress
-                                    closeScale: dockItem._closeScale
-                                    closeOpacity: dockItem._closeOpacity
-                                    fallbackIcon: dockItem.fallbackIcon
-                                    hovered: itemHov.hovered
-                                    showIndicators: true
-                                    effectivePosition: screenScope.effectivePosition
-                                    isHorizontal: screenScope.isHorizontal
                                 }
                             }
                         }
                     }
                 }
             }
-            }
 
-            // ── Capa Wayland de Render Independiente (qs-dock-icons) ───────────
-            // Capa dedicada al renderizado de iconos con magnificación macOS.
-            // Cuenta con mask: Region {} para un 100% pass-through de mouse y mayor altura
-            // para que los iconos no se corten al crecer y elevarse fuera del dock bar.
-            PanelWindow {
-                id: dockIconsWin
-                screen: screenScope.modelData
-                visible: root._isReady && DockConfig.enabled && DockConfig.macosAnimation
-                         && screenScope.visibleItems.length > 0 && dockWin.visible
-                color: "transparent"
-                WlrLayershell.namespace: "qs-dock-icons"
-                WlrLayershell.layer: WlrLayer.Top
-                exclusionMode: ExclusionMode.Ignore
-                WlrLayershell.exclusiveZone: 0
-                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-                // Cero intercepción de mouse: 100% pass-through para ventanas de escritorio y dockWin
-                mask: Region {}
-
-                anchors.top:    screenScope.effectivePosition === "top"
-                anchors.bottom: screenScope.effectivePosition === "bottom"
-                anchors.left:   screenScope.effectivePosition === "left"  || screenScope.isHorizontal
-                anchors.right:  screenScope.effectivePosition === "right" || screenScope.isHorizontal
-
-                readonly property int _thick: dockWin._thick
-                implicitWidth:  screenScope.isHorizontal ? (screenScope.modelData ? screenScope.modelData.width : 1920) : _thick
-                implicitHeight: screenScope.isHorizontal ? _thick : (screenScope.modelData ? screenScope.modelData.height : 1080)
-
-                // Lockstep absoluto con el auto-hide de dockWin
-                WlrLayershell.margins.bottom: screenScope.effectivePosition === "bottom" ? Math.round(DockConfig.effectiveEdgeGap + dockWin._slide) : 0
-                WlrLayershell.margins.top:    screenScope.effectivePosition === "top"    ? Math.round(DockConfig.effectiveEdgeGap + dockWin._slide) : 0
-                WlrLayershell.margins.left:   screenScope.effectivePosition === "left"   ? Math.round(DockConfig.effectiveEdgeGap + dockWin._slide) : 0
-                WlrLayershell.margins.right:  screenScope.effectivePosition === "right"  ? Math.round(DockConfig.effectiveEdgeGap + dockWin._slide) : 0
-
-                Item {
-                    id: overlayCard
-                    anchors.horizontalCenter: screenScope.isHorizontal ? parent.horizontalCenter : undefined
-                    anchors.verticalCenter:   !screenScope.isHorizontal ? parent.verticalCenter : undefined
-                    anchors.bottom: screenScope.effectivePosition === "bottom" ? parent.bottom : undefined
-                    anchors.top:    screenScope.effectivePosition === "top"    ? parent.top    : undefined
-                    anchors.left:   screenScope.effectivePosition === "left"   ? parent.left   : undefined
-                    anchors.right:  screenScope.effectivePosition === "right"  ? parent.right  : undefined
-
-                    width:  screenScope.isHorizontal ? card.width : dockIconsWin._thick
-                    height: screenScope.isHorizontal ? dockIconsWin._thick : card.height
-
-                    Item {
-                        id: overlayItemsArea
-                        anchors.horizontalCenter: screenScope.isHorizontal ? parent.horizontalCenter : undefined
-                        anchors.verticalCenter:   !screenScope.isHorizontal ? parent.verticalCenter : undefined
-                        anchors.bottom: screenScope.effectivePosition === "bottom" ? parent.bottom : undefined
-                        anchors.top:    screenScope.effectivePosition === "top"    ? parent.top    : undefined
-                        anchors.left:   screenScope.effectivePosition === "left"   ? parent.left   : undefined
-                        anchors.right:  screenScope.effectivePosition === "right"  ? parent.right  : undefined
-
-                        width:  screenScope.isHorizontal ? card.width : dockWin._thick
-                        height: screenScope.isHorizontal ? dockWin._thick : card.height
-
-                        Repeater {
-                            model: screenScope.visibleItems
-
-                            delegate: Item {
-                                id: overlayItem
-                                required property var modelData
-                                required property int index
-
-                                readonly property var item: modelData
-                                readonly property bool isSeparator: !!modelData.isSeparator
-                                readonly property bool hasInstance: !isSeparator && item.toplevels && item.toplevels.length > 0
-                                readonly property string fallbackIcon: (!isSeparator && item.windowClass) ? item.windowClass : ""
-
-                                readonly property real currentScale: (screenScope._magData.scales && screenScope._magData.scales.length > index)
-                                    ? screenScope._magData.scales[index]
-                                    : 1.0
-                                readonly property real currentCenter: (screenScope._magData.centers && screenScope._magData.centers.length > index)
-                                    ? screenScope._magData.centers[index]
-                                    : 0
-                                readonly property real baseDim: isSeparator
-                                    ? (screenScope._showSep ? (screenScope.isHorizontal ? screenScope._sepSize : (DockConfig.iconSize + 8)) : 0)
-                                    : (DockConfig.iconSize + 8)
-
-                                visible: !isSeparator || screenScope._showSep || currentScale > 0.5
-
-                                width:  screenScope.isHorizontal ? baseDim : (DockConfig.iconSize + 8)
-                                height: screenScope.isHorizontal ? (DockConfig.iconSize + 8) : baseDim
-
-                                readonly property real _startOff: {
-                                    var cardLen = screenScope.isHorizontal ? card.width : card.height
-                                    var restLen = 0
-                                    if (screenScope._magData.w0) {
-                                        for (var w = 0; w < screenScope._magData.w0.length; w++) {
-                                            restLen += screenScope._magData.w0[w] + DockConfig.iconSpacing
-                                        }
-                                        if (restLen > 0) restLen -= DockConfig.iconSpacing
-                                    }
-                                    return Math.max(screenScope._pad, (cardLen - restLen) / 2)
-                                }
-
-                                x: screenScope.isHorizontal
-                                   ? Math.round(_startOff + currentCenter - width / 2)
-                                   : (screenScope.effectivePosition === "right"
-                                      ? (parent.width - Math.round((dockWin._baseThick + width) / 2))
-                                      : Math.round((dockWin._baseThick - width) / 2))
-                                y: screenScope.isHorizontal
-                                   ? (screenScope.effectivePosition === "top"
-                                      ? Math.round((dockWin._baseThick - height) / 2)
-                                      : (parent.height - Math.round((dockWin._baseThick + height) / 2)))
-                                   : Math.round(_startOff + currentCenter - height / 2)
-
-                                transformOrigin: {
-                                    switch (screenScope.effectivePosition) {
-                                        case "bottom": return Item.Bottom
-                                        case "top":    return Item.Top
-                                        case "left":   return Item.Left
-                                        case "right":  return Item.Right
-                                        default:       return Item.Bottom
-                                    }
-                                }
-
-                                scale: isSeparator ? 1.0 : currentScale
-
-                                property real _animScale: (modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
-                                property real _animOpacity: (modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
-
-                                NumberAnimation {
-                                    id: _overlaySpawnScaleAnim
-                                    target: overlayItem
-                                    property: "_animScale"
-                                    to: 1.0
-                                    duration: Math.max(60, Math.round(screenScope._animSpawnCloseDuration * 0.60))
-                                    easing.type: Easing.OutBack
-                                }
-                                NumberAnimation {
-                                    id: _overlaySpawnOpacityAnim
-                                    target: overlayItem
-                                    property: "_animOpacity"
-                                    to: 1.0
-                                    duration: Math.max(40, Math.round(screenScope._animSpawnCloseDuration * 0.45))
-                                    easing.type: Easing.OutCubic
-                                }
-                                Timer {
-                                    id: _overlaySpawnDelayTimer
-                                    interval: 50
-                                    repeat: false
-                                    onTriggered: {
-                                        _overlaySpawnScaleAnim.restart()
-                                        _overlaySpawnOpacityAnim.restart()
-                                    }
-                                }
-
-                                NumberAnimation {
-                                    id: _overlayCloseScaleAnim
-                                    target: overlayItem
-                                    property: "_animScale"
-                                    to: 0
-                                    duration: screenScope._animSpawnCloseDuration
-                                    easing.type: Easing.InBack
-                                }
-                                NumberAnimation {
-                                    id: _overlayCloseFadeAnim
-                                    target: overlayItem
-                                    property: "_animOpacity"
-                                    to: 0
-                                    duration: Math.round(screenScope._animSpawnCloseDuration * 0.75)
-                                    easing.type: Easing.InCubic
-                                }
-
-                                onModelDataChanged: {
-                                    if (modelData && modelData.closing) {
-                                        _overlayCloseScaleAnim.restart()
-                                        _overlayCloseFadeAnim.restart()
-                                    }
-                                }
-
-                                Component.onCompleted: {
-                                    if (modelData.pinned || isSeparator) return
-                                    if (modelData.closing) {
-                                        _overlayCloseScaleAnim.start()
-                                        _overlayCloseFadeAnim.start()
-                                        return
-                                    }
-                                    if (screenScope._animatedIds[modelData.appId]) return
-                                    screenScope._animatedIds[modelData.appId] = true
-                                    if (!screenScope._settled) return
-
-                                    _animScale = 0.0
-                                    _animOpacity = 0.0
-                                    _overlaySpawnDelayTimer.restart()
-                                }
-
-                                // Separador visual en capa overlay
-                                Rectangle {
-                                    visible: overlayItem.isSeparator
-                                    anchors.centerIn: parent
-                                    width:  screenScope.isHorizontal ? 1 : Math.round((DockConfig.iconSize + 8) * 0.55)
-                                    height: screenScope.isHorizontal ? Math.round((DockConfig.iconSize + 8) * 0.55) : 1
-                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
-                                    radius: 1
-                                    opacity: screenScope._showSep ? 1.0 : 0.0
-                                    Behavior on opacity {
-                                        enabled: Theme.animationsEnabled
-                                        NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic }
-                                    }
-                                }
-
-                                // Visual del Icono en capa overlay
-                                DockIconVisual {
-                                    visible: !overlayItem.isSeparator
-                                    anchors.centerIn: parent
-                                    item: overlayItem.item
-                                    isLaunching: AppService.isAppLaunching(overlayItem.item.appId, overlayItem.fallbackIcon)
-                                    renderScale: Math.max(2.0, DockConfig.macosScale)
-                                    isPressed: screenScope.pressedIndex === index
-                                    closeScale: overlayItem._animScale
-                                    closeOpacity: overlayItem._animOpacity
-                                    fallbackIcon: overlayItem.fallbackIcon
-                                    hovered: false
-                                    showIndicators: true
-                                    effectivePosition: screenScope.effectivePosition
-                                    isHorizontal: screenScope.isHorizontal
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            Loader { id: dockLoaderA; active: screenScope._aActive; sourceComponent: dockSurfaceComponent }
+            Loader { id: dockLoaderB; active: screenScope._bActive; sourceComponent: dockSurfaceComponent }
         }
     }
 
