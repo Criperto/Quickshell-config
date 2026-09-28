@@ -61,20 +61,50 @@ Singleton {
           comment: I18n.t("config.dock.border_width_comment"),
           disabledWhen: { key: "borderEnabled", equals: false } },
         { key: "borderColorMode", type: "enum",
-          values: ["ambient", "accent", "glass", "custom"],
+          values: ["ambient", "accent", "custom"],
           default: "ambient",
           labels: [I18n.t("config.dock.border_mode_ambient"),
                    I18n.t("config.dock.border_mode_accent"),
-                   I18n.t("config.dock.border_mode_glass"),
                    I18n.t("config.dock.border_mode_custom")],
           label: I18n.t("config.dock.border_color_mode"),
           comment: I18n.t("config.dock.border_color_mode_comment"),
           disabledWhen: { key: "borderEnabled", equals: false } },
+        { key: "borderGradientEnabled", type: "bool", default: false,
+          label: I18n.t("config.dock.border_gradient_enabled"),
+          comment: I18n.t("config.dock.border_gradient_enabled_comment"),
+          showIf: ["borderEnabled", "!borderColorMode:ambient"],
+          disabledWhen: { key: "borderEnabled", equals: false } },
+        { key: "borderGradientAngle", type: "int", min: 0, max: 360, default: 90, suffix: "°",
+          label: I18n.t("config.dock.border_gradient_angle"),
+          comment: I18n.t("config.dock.border_gradient_angle_comment"),
+          showIf: ["borderEnabled", "!borderColorMode:ambient", "borderGradientEnabled"],
+          disabledWhen: { key: "borderGradientEnabled", equals: false } },
+        { key: "borderAccentColor1", type: "enum", widget: "combobox",
+          values: ["color1", "color2", "color3", "color4", "color5", "color6", "color7", "color8", "color9", "color10", "color11", "color12", "color13", "color14", "color15"],
+          default: "color1",
+          labels: ["Color 1 (" + I18n.t("config.dock.border_mode_accent") + ")", "Color 2", "Color 3", "Color 4", "Color 5", "Color 6", "Color 7", "Color 8", "Color 9", "Color 10", "Color 11", "Color 12", "Color 13", "Color 14", "Color 15"],
+          label: I18n.t("config.dock.border_accent_color1"),
+          comment: I18n.t("config.dock.border_accent_color1_comment"),
+          showIf: ["borderEnabled", "borderColorMode:accent"],
+          disabledWhen: { key: "borderEnabled", equals: false } },
+        { key: "borderAccentColor2", type: "enum", widget: "combobox",
+          values: ["color1", "color2", "color3", "color4", "color5", "color6", "color7", "color8", "color9", "color10", "color11", "color12", "color13", "color14", "color15"],
+          default: "color2",
+          labels: ["Color 1 (" + I18n.t("config.dock.border_mode_accent") + ")", "Color 2", "Color 3", "Color 4", "Color 5", "Color 6", "Color 7", "Color 8", "Color 9", "Color 10", "Color 11", "Color 12", "Color 13", "Color 14", "Color 15"],
+          label: I18n.t("config.dock.border_accent_color2"),
+          comment: I18n.t("config.dock.border_accent_color2_comment"),
+          showIf: ["borderEnabled", "borderColorMode:accent", "borderGradientEnabled"],
+          disabledWhen: { key: "borderGradientEnabled", equals: false } },
         { key: "customBorderColor", type: "color", default: "#ffffff",
           label: I18n.t("config.dock.custom_border_color"),
           comment: I18n.t("config.dock.custom_border_color_comment"),
           showIf: ["borderEnabled", "borderColorMode:custom"],
           disabledWhen: { key: "borderEnabled", equals: false } },
+        { key: "customBorderColor2", type: "color", default: "#5599ff",
+          label: I18n.t("config.dock.custom_border_color2"),
+          comment: I18n.t("config.dock.custom_border_color2_comment"),
+          showIf: ["borderEnabled", "borderColorMode:custom", "borderGradientEnabled"],
+          disabledWhen: { key: "borderGradientEnabled", equals: false } },
 
         { header: I18n.t("config.dock.header_layout"),
           key: "iconSize", type: "int", min: 24, max: 80, default: 40,
@@ -164,7 +194,12 @@ Singleton {
     property bool borderEnabled: false
     property int borderWidth: 1
     property string borderColorMode: "ambient"
+    property bool borderGradientEnabled: false
+    property int borderGradientAngle: 90
+    property string borderAccentColor1: "color1"
+    property string borderAccentColor2: "color2"
     property color customBorderColor: "#ffffff"
+    property color customBorderColor2: "#5599ff"
     property int iconSize: 40
     property int iconSpacing: 10
     property int edgeGap: 8
@@ -201,6 +236,8 @@ Singleton {
     function postApply(raw) {
         if (root.position === BarStyleConfig.barPosition)
             root.position = root._opposite(BarStyleConfig.barPosition)
+        if (root.borderColorMode === "glass")
+            root.borderColorMode = "ambient"
     }
 
     // ── Helpers para pinned apps ─────────────────────────────────────────
