@@ -65,6 +65,7 @@ Singleton {
     // Usá estos en los componentes en vez de color1/color2/etc. directamente.
     // Si el esquema pywal cambia, solo ajustás acá.
     readonly property color accent:  color1   // color destacado / acento principal
+    readonly property color primary: accent   // alias semántico de compatibilidad
     readonly property color success: color2   // conectado, activo, positivo
     readonly property color warning: color3   // advertencia, workspace inactivo con ventanas
     readonly property color danger:  color1   // peligro / error / delete

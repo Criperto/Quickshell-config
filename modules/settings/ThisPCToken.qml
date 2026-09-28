@@ -520,10 +520,10 @@ Item {
             width: 8
             height: 8
             radius: 4
-            color: Theme.primary
+            color: Theme.accent
             opacity: Math.min(1.0, 0.4 + root.slingshotPullDist / 100.0)
             border.width: 1
-            border.color: Qt.lighter(Theme.primary, 1.4)
+            border.color: Qt.lighter(Theme.accent, 1.4)
         }
 
         // Tira de goma tensada
@@ -533,7 +533,7 @@ Item {
             width: slingshotBandVisual.bandLen
             height: Math.max(1.8, Math.min(4.0, 4.0 - root.slingshotPullDist * 0.025))
             radius: height / 2
-            color: Theme.primary
+            color: Theme.accent
             opacity: Math.min(0.85, 0.35 + root.slingshotPullDist / 120.0)
             transformOrigin: Item.Left
             rotation: slingshotBandVisual.bandAngle
