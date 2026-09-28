@@ -373,8 +373,8 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         height: Math.round(4 * root.renderScale)
         y: root.effectivePosition === "top"
-           ? Math.round((itemBg.y + (itemBg.height - Math.round(DockConfig.iconSize * root.renderScale)) / 2) / 2 - height / 2)
-           : Math.round(((itemBg.y + (itemBg.height + Math.round(DockConfig.iconSize * root.renderScale)) / 2) + root.height) / 2 - height / 2)
+           ? Math.round(2 * root.renderScale)
+           : Math.round(root.height - 6 * root.renderScale)
 
         Repeater {
             model: DockConfig.indicators === "single"
@@ -396,8 +396,8 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: Math.round(4 * root.renderScale)
         x: root.effectivePosition === "right"
-           ? Math.round(((itemBg.x + (itemBg.width + Math.round(DockConfig.iconSize * root.renderScale)) / 2) + root.width) / 2 - width / 2)
-           : Math.round((itemBg.x + (itemBg.width - Math.round(DockConfig.iconSize * root.renderScale)) / 2) / 2 - width / 2)
+           ? Math.round(root.width - 6 * root.renderScale)
+           : Math.round(2 * root.renderScale)
 
         Repeater {
             model: DockConfig.indicators === "single"
