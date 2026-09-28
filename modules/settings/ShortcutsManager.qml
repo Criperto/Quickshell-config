@@ -298,10 +298,16 @@ Item {
         radius: 8
         
         color: !btn.active ? btn.bgDisabled : (ma.pressed ? btn.bgPressed : (hov.hovered ? btn.bgHover : btn.bgNormal))
-        scale: btn.active && ma.pressed ? 0.96 : 1
+        scale: btn.active && ma.pressed ? 0.94 : (btn.active && hov.hovered ? 1.02 : 1.0)
 
-        Behavior on color { ColorAnimation { duration: 80 } }
-        Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+        Behavior on color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 80 }
+        }
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+        }
 
         Text {
             id: btnText
@@ -713,13 +719,13 @@ Item {
                 }
             }
 
-            // ── Barra de Búsqueda (Copiado de SchemaForm) ──────────────────────
+            // ── Barra de Búsqueda ──────────────────────────────────────────────
             Rectangle {
                 Layout.fillWidth: true
                 height: 38
                 radius: 10
-                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
-                border.color: searchInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                border.color: searchInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                 border.width: 1
 
                 RowLayout {
@@ -793,8 +799,10 @@ Item {
 
                 delegate: ColumnLayout {
                     id: catLayout
+                    required property string modelData
+                    required property int index
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: 6
                     visible: filteredShortcuts.length > 0
 
                     property string catId: modelData
@@ -817,30 +825,47 @@ Item {
                         return list;
                     }
 
-                    // Encabezado de Categoría
-                    Text {
-                        text: getCategoryTitle(catId).toUpperCase()
-                        color: Theme.accent
-                        font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 0.8 }
-                        Layout.topMargin: 12
+                    // Separador sutil entre categorías
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 1
+                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        Layout.topMargin: 8
                         Layout.bottomMargin: 4
+                        visible: catLayout.index > 0
                     }
 
-                    // Contenedor de Tarjetas de la Categoría
+                    // Encabezado de Categoría
+                    Text {
+                        text: getCategoryTitle(catLayout.catId).toUpperCase()
+                        color: Theme.accent
+                        font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 0.8 }
+                        Layout.topMargin: catLayout.index === 0 ? 8 : 4
+                        Layout.bottomMargin: 2
+                    }
+
+                    // Contenedor de Atajos de la Categoría (suelto)
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 6
+                        spacing: 2
 
                         Repeater {
                             model: catLayout.filteredShortcuts
                             delegate: Rectangle {
                                 id: card
+                                required property var modelData
+                                required property int index
                                 Layout.fillWidth: true
-                                height: 58 // Aumentado a 58px para dar cabida a los keycaps 3D
+                                height: 56
                                 radius: 8
-                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1.0)
-                                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                border.width: 1
+                                color: cardHov.hovered
+                                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                                    : "transparent"
+
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 100 }
+                                }
 
                                 property var shortcutKeys: modelData.keys
 
@@ -1003,9 +1028,18 @@ Item {
                                             id: editBtn
                                             flat: true
                                             implicitWidth: 32; implicitHeight: 32
+                                            scale: pressed ? 0.90 : (hovered ? 1.08 : 1.0)
+                                            Behavior on scale {
+                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
+                                            }
                                             background: Rectangle {
                                                 radius: 6
                                                 color: parent.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent"
+                                                Behavior on color {
+                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                    ColorAnimation { duration: 80 }
+                                                }
                                             }
                                             contentItem: Image {
                                                 source: Theme.iconsPath + "edit.svg"
@@ -1046,9 +1080,18 @@ Item {
                                             flat: true
                                             visible: !modelData.is_system && modelData.is_assigned
                                             implicitWidth: 32; implicitHeight: 32
+                                            scale: pressed ? 0.90 : (hovered ? 1.08 : 1.0)
+                                            Behavior on scale {
+                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
+                                            }
                                             background: Rectangle {
                                                 radius: 6
                                                 color: parent.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent"
+                                                Behavior on color {
+                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                    ColorAnimation { duration: 80 }
+                                                }
                                             }
                                             contentItem: Image {
                                                 source: Theme.iconsPath + "close.svg"
@@ -1089,9 +1132,18 @@ Item {
                                             flat: true
                                             visible: !modelData.is_system
                                             implicitWidth: 32; implicitHeight: 32
+                                            scale: pressed ? 0.90 : (hovered ? 1.08 : 1.0)
+                                            Behavior on scale {
+                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
+                                            }
                                             background: Rectangle {
                                                 radius: 6
                                                 color: parent.hovered ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.12) : "transparent"
+                                                Behavior on color {
+                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                    ColorAnimation { duration: 80 }
+                                                }
                                             }
                                             contentItem: Image {
                                                 source: Theme.iconsPath + "delete.svg"
@@ -1149,11 +1201,17 @@ Item {
                     implicitWidth: wikiLbl.implicitWidth + 24
                     implicitHeight: 32
                     radius: 8
-                    color: wikiMa.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.6) : wikiHov.containsMouse ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
-                    scale: wikiMa.pressed ? 0.96 : 1
+                    color: wikiMa.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.6) : wikiHov.hovered ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
+                    scale: wikiMa.pressed ? 0.94 : (wikiHov.hovered ? 1.02 : 1.0)
 
-                    Behavior on color { ColorAnimation { duration: 80 } }
-                    Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 80 }
+                    }
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                    }
 
                     HoverHandler { id: wikiHov }
 
@@ -1179,11 +1237,17 @@ Item {
                     implicitWidth: addAppLbl.implicitWidth + 24
                     implicitHeight: 32
                     radius: 8
-                    color: addAppMa.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.6) : addAppHov.containsMouse ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
-                    scale: addAppMa.pressed ? 0.96 : 1
+                    color: addAppMa.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.6) : addAppHov.hovered ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
+                    scale: addAppMa.pressed ? 0.94 : (addAppHov.hovered ? 1.02 : 1.0)
 
-                    Behavior on color { ColorAnimation { duration: 80 } }
-                    Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 80 }
+                    }
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                    }
 
                     HoverHandler { id: addAppHov }
 
