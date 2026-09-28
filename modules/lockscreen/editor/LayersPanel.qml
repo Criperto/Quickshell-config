@@ -903,6 +903,25 @@ Item {
                                     previewFontBold: false
                                 },
                                 {
+                                    name: "Temperatura",
+                                    type: "weather_temp",
+                                    baseWidth: 80,
+                                    baseHeight: 40,
+                                    baseFontSize: 32,
+                                    previewText: (typeof WeatherService !== "undefined" && WeatherService.currentTemp !== undefined && !isNaN(WeatherService.currentTemp)) ? Math.round(WeatherService.currentTemp) + "°" : "20°",
+                                    previewSub: "Clima Actual",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Icono de Clima",
+                                    type: "weather_icon",
+                                    baseWidth: 36,
+                                    baseHeight: 36,
+                                    previewIcon: "weather/sunny.svg",
+                                    previewSub: "Condición",
+                                    previewFontBold: true
+                                },
+                                {
                                     name: "Rectángulo / Card",
                                     type: "shape",
                                     shapeType: "rectangle",
@@ -1667,7 +1686,7 @@ Item {
                                                 Image {
                                                     anchors.centerIn: parent
                                                     width: 16; height: 16
-                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (itemObj.type === "wallpaper_mask" ? "wallpaper.svg" : (isMask ? "adjust.svg" : (itemObj.type === "password_input" ? "lock.svg" : (itemObj.type === "password_submit" ? "send.svg" : (itemObj.type === "auth_feedback" ? "alert.svg" : (itemObj.type === "weather_temp" || itemObj.type === "weather_icon" ? "weather/sunny.svg" : (WidgetRegistry.isPowerButton(itemObj.type) ? ((itemObj.powerAction === "reboot" || itemObj.type === "power_reboot") ? "reboot.svg" : ((itemObj.powerAction === "suspend" || itemObj.type === "power_suspend") ? "suspend.svg" : ((itemObj.powerAction === "logout" || itemObj.type === "power_logout") ? "logout.svg" : "shutdown.svg"))) : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg"))))))))))))
+                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (itemObj.type === "wallpaper_mask" ? "wallpaper.svg" : (isMask ? "adjust.svg" : (itemObj.type === "password_input" ? "lock.svg" : (itemObj.type === "password_submit" ? "send.svg" : (itemObj.type === "auth_feedback" ? "alert.svg" : (itemObj.type === "weather_temp" ? "weather/thermostat.svg" : (itemObj.type === "weather_icon" ? "weather/sunny.svg" : (WidgetRegistry.isPowerButton(itemObj.type) ? ((itemObj.powerAction === "reboot" || itemObj.type === "power_reboot") ? "reboot.svg" : ((itemObj.powerAction === "suspend" || itemObj.type === "power_suspend") ? "suspend.svg" : ((itemObj.powerAction === "logout" || itemObj.type === "power_logout") ? "logout.svg" : "shutdown.svg"))) : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg")))))))))))))
                                                     sourceSize: Qt.size(16, 16)
                                                     layer.enabled: true
                                                     layer.effect: MultiEffect {
@@ -2577,7 +2596,7 @@ Item {
                                                                 // Icono SVG según tipo de capa
                                                                 Image {
                                                                     width: 12; height: 12
-                                                                    source: Theme.iconsPath + (modelData.type === "group" ? "folder.svg" : (modelData.type === "clock" ? "watch.svg" : (modelData.type === "date" ? "calendar.svg" : (modelData.type === "weather_temp" || modelData.type === "weather_icon" ? "weather/sunny.svg" : (modelData.type === "custom_text" ? "edit.svg" : (modelData.type === "password_input" ? "lock.svg" : (modelData.type === "password_submit" ? "send.svg" : (modelData.type === "auth_feedback" ? "alert.svg" : (modelData.type === "power_shutdown" ? "shutdown.svg" : (modelData.type === "power_reboot" ? "reboot.svg" : (modelData.type === "power_suspend" ? "suspend.svg" : (modelData.type === "power_logout" ? "logout.svg" : (modelData.type === "shape" ? "crop.svg" : (modelData.type === "wallpaper_mask" ? "wallpaper.svg" : "adjust.svg"))))))))))))))
+                                                                    source: Theme.iconsPath + (modelData.type === "group" ? "folder.svg" : (modelData.type === "clock" ? "watch.svg" : (modelData.type === "date" ? "calendar.svg" : (modelData.type === "weather_temp" ? "weather/thermostat.svg" : (modelData.type === "weather_icon" ? "weather/sunny.svg" : (modelData.type === "custom_text" ? "edit.svg" : (modelData.type === "password_input" ? "lock.svg" : (modelData.type === "password_submit" ? "send.svg" : (modelData.type === "auth_feedback" ? "alert.svg" : (modelData.type === "power_shutdown" ? "shutdown.svg" : (modelData.type === "power_reboot" ? "reboot.svg" : (modelData.type === "power_suspend" ? "suspend.svg" : (modelData.type === "power_logout" ? "logout.svg" : (modelData.type === "shape" ? "crop.svg" : (modelData.type === "wallpaper_mask" ? "wallpaper.svg" : "adjust.svg"))))))))))))))
                                                                     sourceSize: Qt.size(12, 12)
                                                                     layer.enabled: true
                                                                     layer.effect: MultiEffect {
