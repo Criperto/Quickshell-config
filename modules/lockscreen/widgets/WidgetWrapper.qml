@@ -27,6 +27,11 @@ Item {
     property real unscaledContentWidth: contentWidth
     property real unscaledContentHeight: contentHeight
 
+    property real visualGraphicWidth: contentWidth
+    property real visualGraphicHeight: contentHeight
+    readonly property alias contentW: wrapper.visualGraphicWidth
+    readonly property alias contentH: wrapper.visualGraphicHeight
+
     property real monitorScaleFactor: 1.0
 
     readonly property bool isSelected: wrapper.objectData ? (wrapper.stateRef && wrapper.stateRef.selectedObjectId === wrapper.objectData.id && wrapper.visible) : true
