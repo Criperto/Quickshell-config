@@ -29,6 +29,7 @@ Item {
     property var    _xhr:        null
     property int    _retryCount: 0
     property var    _pendingFetch: null
+    property string _pendingCacheJson: ""
 
     // ── _sync(): decide si buscar letras ─────────────────────────────────
     function _sync() {
@@ -89,16 +90,11 @@ Item {
                 toSave[k] = impl._cache[k]
             }
         }
-        var json = JSON.stringify(toSave)
-        // Atomic: escribe a .tmp y mv. Evita JSON corrupto si shell muere mid-write.
-        cacheWriter.command = [
-            "sh", "-c",
-            "printf '%s' \"$1\" > \"$2.tmp\" && mv \"$2.tmp\" \"$2\"",
-            "_",
-            json,
-            impl.cachePath
-        ]
-        cacheWriter.running = true
+        impl._pendingCacheJson = JSON.stringify(toSave)
+        if (!cacheWriter.running) {
+            cacheWriter.stdinEnabled = true
+            cacheWriter.running = true
+        }
     }
 
     function _load(artist, title, album, length) {
@@ -309,7 +305,7 @@ Item {
 
     Process {
         id: ensureCacheProc
-        command: ["sh", "-c", "[ -f \"$1\" ] || echo '{}' > \"$1\"", "_", impl.cachePath]
+        command: ["/bin/sh", "-c", "[ -f \"$1\" ] || echo '{}' > \"$1\"", "_", impl.cachePath]
         running: false
         onExited: cacheFile.path = impl.cachePath
         Component.onDestruction: running = false
@@ -346,11 +342,31 @@ Item {
         }
     }
 
-    // Process reusable pa write atómico de cache de letras.
+    // Process reusable pa write atómico de cache de letras vía stdin (sin límite de longitud de argumentos).
     Process {
         id: cacheWriter
         running: false
-        command: ["true"]
+        command: [
+            "/bin/sh", "-c",
+            "cat > \"$1.tmp\" && mv -f \"$1.tmp\" \"$1\"",
+            "_",
+            impl.cachePath
+        ]
+        stdinEnabled: true
+
+        onStarted: {
+            cacheWriter.write(impl._pendingCacheJson)
+            impl._pendingCacheJson = ""
+            cacheWriter.stdinEnabled = false
+        }
+
+        onExited: (code, status) => {
+            cacheWriter.stdinEnabled = true
+            if (impl._pendingCacheJson !== "") {
+                cacheWriter.running = true
+            }
+        }
+
         Component.onDestruction: running = false
     }
 }
