@@ -32,7 +32,7 @@ Item {
     }
 
     property var currentWsToplevels: []
-    readonly property bool hasFullscreenWindow: monitor?.activeWorkspace?.hasFullscreen ?? false
+    readonly property bool hasFullscreenWindow: (monitor && monitor.activeWorkspace && monitor.activeWorkspace.hasFullscreen) ? true : false
     property bool anyOverlap: false
 
     // ── Timers ──────────────────────────────────────────────────────────
