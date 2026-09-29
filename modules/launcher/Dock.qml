@@ -942,14 +942,19 @@ Scope {
             }
 
             // ── Proximidad de ventanas y rebote de luz ambiental (macOS) ──
-            readonly property real _windowProximityRaw: {
-                if (!DockConfig.borderEnabled || DockConfig.borderColorMode === "custom") return 0.0
+            // Devuelve { proximity, toplevel, client } para muestreo de color.
+            readonly property var _closestWindowInfo: {
+                if (!DockConfig.borderEnabled || DockConfig.borderColorMode === "custom")
+                    return { proximity: 0.0, toplevel: null, client: null }
                 var tls = screenScope._currentWsToplevels
-                if (!tls || tls.length === 0) return 0.0
+                if (!tls || tls.length === 0)
+                    return { proximity: 0.0, toplevel: null, client: null }
                 var _map = root._clientsMap
                 var dr = screenScope._dockRect
                 var maxSenseDist = 180.0
                 var minDistance = maxSenseDist
+                var closestTl = null
+                var closestClient = null
 
                 for (var i = 0; i < tls.length; i++) {
                     var t = tls[i]
@@ -957,11 +962,13 @@ Scope {
                     if (addr && !addr.startsWith("0x")) addr = "0x" + addr
                     var c = _map[addr] || t.lastIpcObject
                     if (!c || !c.at || !c.size || c.at.length < 2 || c.size.length < 2) continue
+                    if (c.fullscreen) continue // Ignorar fullscreen
 
                     var wx = c.at[0]
                     var wy = c.at[1]
                     var ww = c.size[0]
                     var wh = c.size[1]
+                    if (ww <= 0 || wh <= 0) continue
 
                     var dx = 0
                     if (dr.x > wx + ww) dx = dr.x - (wx + ww)
@@ -974,13 +981,18 @@ Scope {
                     var dist = Math.sqrt(dx * dx + dy * dy)
                     if (dist < minDistance) {
                         minDistance = dist
+                        closestTl = t
+                        closestClient = c
                         if (minDistance <= 0) break
                     }
                 }
 
-                if (minDistance >= maxSenseDist) return 0.0
-                return Math.max(0.0, Math.min(1.0, 1.0 - (minDistance / maxSenseDist)))
+                if (minDistance >= maxSenseDist || !closestTl)
+                    return { proximity: 0.0, toplevel: null, client: null }
+                var prox = Math.max(0.0, Math.min(1.0, 1.0 - (minDistance / maxSenseDist)))
+                return { proximity: prox, toplevel: closestTl, client: closestClient }
             }
+            readonly property real _windowProximityRaw: _closestWindowInfo.proximity
 
             property real _windowProximity: _windowProximityRaw
             Behavior on _windowProximity {
@@ -991,6 +1003,13 @@ Scope {
             readonly property bool _dockBorderIsGradient: DockConfig.borderEnabled
                 && DockConfig.borderGradientEnabled
                 && DockConfig.borderColorMode !== "ambient"
+
+            // Color muestreado de la ventana más cercana (via ScreencopyView)
+            property color _ambientSampledColor: Qt.rgba(0.5, 0.5, 0.5, 1.0)
+            Behavior on _ambientSampledColor {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                ColorAnimation { duration: 600; easing.type: Easing.OutCubic }
+            }
 
             readonly property color _dockBorderColor: {
                 if (!DockConfig.borderEnabled) return "transparent"
@@ -1008,12 +1027,21 @@ Scope {
                     return Qt.rgba(acc.r, acc.g, acc.b, a)
                 }
 
-                // Modo "ambient" (macOS Sonoma / Sequoia light bounce)
-                var baseH = Math.max(0, Theme.accent.hsvHue)
-                var baseS = Math.max(0.08, Math.min(0.35, Theme.accent.hsvSaturation))
-                var baseV = Math.min(1.0, (Theme.isDark ? 0.85 : 0.92) + 0.15 * prox)
-                var baseA = Math.min(1.0, (Theme.isDark ? 0.22 : 0.35) + 0.28 * prox)
-                return Qt.hsva(baseH, baseS, baseV, baseA)
+                // Modo "ambient" — mezcla color real muestreado con accent del tema
+                var sampled = screenScope._ambientSampledColor
+                var accent = Theme.accent
+                // Cuando prox alto, más peso del color muestreado (máx 70%)
+                var blendFactor = prox * 0.7
+                var r = accent.r * (1 - blendFactor) + sampled.r * blendFactor
+                var g = accent.g * (1 - blendFactor) + sampled.g * blendFactor
+                var b = accent.b * (1 - blendFactor) + sampled.b * blendFactor
+                var baseA = Math.min(1.0, (Theme.isDark ? 0.22 : 0.35) + 0.35 * prox)
+                return Qt.rgba(
+                    Math.min(1.0, r * 1.1),
+                    Math.min(1.0, g * 1.1),
+                    Math.min(1.0, b * 1.1),
+                    baseA
+                )
             }
 
             readonly property color _dockBorderColor1: {
@@ -1602,6 +1630,131 @@ Scope {
                                     }
                                 }
                             }
+
+                                // ── Muestreador de color ambiental (ScreencopyView oculto) ──
+                                // Captura la textura de la ventana más cercana al dock y
+                                // extrae el color promedio de la franja cercana al dock.
+                                // Costo 0 si: border off, modo ≠ ambient, sin ventanas
+                                // cerca, dock oculto, o fullscreen activo.
+                                Item {
+                                    id: ambientColorSampler
+                                    width: 1; height: 1
+                                    visible: true    // Necesita scene graph activo para grabToImage
+                                    opacity: 0       // Invisible al usuario
+                                    x: -2000; y: -2000  // Fuera de pantalla
+
+                                    readonly property bool _shouldCapture:
+                                        DockConfig.borderEnabled
+                                        && DockConfig.borderColorMode === "ambient"
+                                        && screenScope._windowProximity > 0.05
+                                        && !screenScope._rawOverlap
+
+                                    ScreencopyView {
+                                        id: ambientCapture
+                                        width: 60; height: 60
+                                        visible: true
+                                        opacity: 0
+                                        captureSource: ambientColorSampler._shouldCapture
+                                            ? (screenScope._closestWindowInfo.toplevel?.wayland ?? null)
+                                            : null
+                                        live: false
+                                        paintCursor: false
+
+                                        onHasContentChanged: {
+                                            if (hasContent && ambientColorSampler._shouldCapture)
+                                                _colorSampleTimer.restart()
+                                        }
+                                    }
+
+                                    // Throttle: máx 1 muestreo cada 2 segundos
+                                    Timer {
+                                        id: _colorSampleTimer
+                                        interval: 2000
+                                        repeat: false
+                                        onTriggered: {
+                                            if (!ambientColorSampler._shouldCapture || !ambientCapture.hasContent) return
+                                            ambientCapture.grabToImage(function(result) {
+                                                if (!result) return
+                                                _colorCanvas._grabUrl = result.url
+                                                _colorCanvas.requestPaint()
+                                            }, Qt.size(20, 20))
+                                        }
+                                    }
+
+                                    // Re-muestrear cuando _clientsMap cambia (ventana se movió/abrió/cerró)
+                                    Connections {
+                                        target: root
+                                        function on_ClientsMapChanged() {
+                                            if (!ambientColorSampler._shouldCapture) return
+                                            if (ambientCapture.hasContent) {
+                                                ambientCapture.captureFrame()
+                                            }
+                                            _colorSampleTimer.restart()
+                                        }
+                                    }
+
+                                    Canvas {
+                                        id: _colorCanvas
+                                        width: 20; height: 20
+                                        visible: true
+                                        opacity: 0
+                                        renderTarget: Canvas.Image
+
+                                        property string _grabUrl: ""
+
+                                        onPaint: {
+                                            if (!_grabUrl) return
+                                            var ctx = getContext("2d")
+                                            ctx.clearRect(0, 0, width, height)
+
+                                            if (!isImageLoaded(_grabUrl)) {
+                                                loadImage(_grabUrl)
+                                                return
+                                            }
+
+                                            ctx.drawImage(_grabUrl, 0, 0, width, height)
+                                            var pos = surfaceRoot.myPosition || "bottom"
+                                            var sX = 0, sY = 0, sW = width, sH = height
+                                            var stripFrac = 0.3  // 30% de la ventana más cercano al dock
+
+                                            if (pos === "bottom") {
+                                                sH = Math.max(2, Math.floor(height * stripFrac))
+                                                sY = height - sH
+                                            } else if (pos === "top") {
+                                                sH = Math.max(2, Math.floor(height * stripFrac))
+                                                sY = 0
+                                            } else if (pos === "left") {
+                                                sW = Math.max(2, Math.floor(width * stripFrac))
+                                                sX = 0
+                                            } else { // right
+                                                sW = Math.max(2, Math.floor(width * stripFrac))
+                                                sX = width - sW
+                                            }
+
+                                            var data = ctx.getImageData(sX, sY, sW, sH)
+                                            if (!data || !data.data || data.data.length === 0) return
+
+                                            var px = data.data
+                                            var totalR = 0, totalG = 0, totalB = 0
+                                            var count = px.length / 4
+
+                                            for (var i = 0; i < px.length; i += 4) {
+                                                totalR += px[i] / 255
+                                                totalG += px[i + 1] / 255
+                                                totalB += px[i + 2] / 255
+                                            }
+
+                                            screenScope._ambientSampledColor = Qt.rgba(
+                                                totalR / count,
+                                                totalG / count,
+                                                totalB / count,
+                                                1.0
+                                            )
+                                        }
+
+                                        onImageLoaded: requestPaint()
+                                    }
+                                }
 
                             // ── Layout dinámico para los slots de los iconos ───
                             Item {
