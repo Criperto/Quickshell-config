@@ -960,7 +960,7 @@ Singleton {
     // ─────────────────────────────────────────────────────────────────────────
     // AUTO-DND: Detección reactiva en tiempo real vía Hyprland.focusedWorkspace.hasFullscreen
     // ─────────────────────────────────────────────────────────────────────────
-    readonly property bool activeWorkspaceHasFullscreen: Hyprland.focusedWorkspace?.hasFullscreen ?? false
+    readonly property bool activeWorkspaceHasFullscreen: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
 
     onActiveWorkspaceHasFullscreenChanged: {
         if (NotifOsdConfig.autoDndEnabled) {

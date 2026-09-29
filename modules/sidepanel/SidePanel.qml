@@ -34,7 +34,7 @@ Scope {
     property bool active: false
     property bool _windowVisible: false
     property bool _panelOpen: false
-    readonly property bool hasFullscreenWindow: Hyprland.focusedWorkspace?.hasFullscreen ?? false
+    readonly property bool hasFullscreenWindow: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
     readonly property bool trayMenuOpen: _panelOpen && sidePanelContent !== null && sidePanelContent.trayMenuOpen
     readonly property bool barVisible: !hasFullscreenWindow
     readonly property int sideMarginGap: SidePanelConfig.effectiveMargin

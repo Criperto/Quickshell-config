@@ -58,15 +58,21 @@ Singleton {
         if (!scrs || scrs.length === 0) return true
         var scr = scrs[0]
         if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
-            var found = scrs.find(s => s.name === Hyprland.focusedMonitor.name)
-            if (found) scr = found
+            for (var i = 0; i < scrs.length; i++) {
+                if (scrs[i] && scrs[i].name === Hyprland.focusedMonitor.name) {
+                    scr = scrs[i]
+                    break
+                }
+            }
         }
         var name = (scr && scr.name) ? scr.name : ""
         var isFs = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
         if (isFs) return false
         if (!name) return true
-        var vis = BarStyleConfig.barVisibleByScreen[name]
-        return (vis !== undefined) ? vis : (!BarStyleConfig.autoHide)
+        var vis = (typeof BarStyleConfig !== "undefined" && BarStyleConfig.barVisibleByScreen)
+            ? BarStyleConfig.barVisibleByScreen[name]
+            : undefined
+        return (vis !== undefined) ? Boolean(vis) : (typeof BarStyleConfig !== "undefined" ? !BarStyleConfig.autoHide : true)
     }
 
     // ── Timer de ocultación ────────────────────────────────────────────────
