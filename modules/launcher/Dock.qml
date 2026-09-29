@@ -1848,7 +1848,7 @@ Scope {
                                                             if (a) {
                                                                 if (!a.startsWith("0x")) a = "0x" + a
                                                                 if (mouse.modifiers & Qt.ShiftModifier)
-                                                                    Hyprland.dispatch("killwindow address:" + a)
+                                                                    Hyprland.dispatch("hl.dsp.window.kill({window=\"address:" + a + "\"})")
                                                                 else
                                                                     Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + a + "\"})")
                                                             }

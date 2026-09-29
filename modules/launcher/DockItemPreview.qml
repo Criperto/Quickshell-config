@@ -727,7 +727,7 @@ Scope {
                                         if (mouse.button === Qt.MiddleButton) {
                                             tileClip.isClosing = true
                                             if (mouse.modifiers & Qt.ShiftModifier)
-                                                Hyprland.dispatch("killwindow address:" + addr)
+                                                Hyprland.dispatch("hl.dsp.window.kill({window=\"address:" + addr + "\"})")
                                             else
                                                 Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + addr + "\"})")
                                         } else {
