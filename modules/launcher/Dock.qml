@@ -962,7 +962,8 @@ Scope {
                     if (addr && !addr.startsWith("0x")) addr = "0x" + addr
                     var c = _map[addr] || t.lastIpcObject
                     if (!c || !c.at || !c.size || c.at.length < 2 || c.size.length < 2) continue
-                    if (c.fullscreen) continue // Ignorar fullscreen
+                    if (c.fullscreen) continue
+                    if (!c.floating) continue // Solo flotantes para ambient
 
                     var wx = c.at[0]
                     var wy = c.at[1]
@@ -1553,7 +1554,16 @@ Scope {
                                             y2: surfaceRoot.isHorizontal ? (surfaceRoot.myPosition === "top" ? 0 : innerGlassBevel.height) : (innerGlassBevel.height / 2)
                                             GradientStop {
                                                 position: 0.0
-                                                color: Qt.rgba(1.0, 1.0, 1.0, (Theme.isDark ? 0.12 : 0.22) + 0.15 * screenScope._windowProximity)
+                                                color: {
+                                                    var prox = screenScope._windowProximity
+                                                    var s = screenScope._ambientSampledColor
+                                                    var blend = prox * 0.4
+                                                    var r = 1.0 * (1 - blend) + Math.min(1.0, s.r * 1.2) * blend
+                                                    var g = 1.0 * (1 - blend) + Math.min(1.0, s.g * 1.2) * blend
+                                                    var b = 1.0 * (1 - blend) + Math.min(1.0, s.b * 1.2) * blend
+                                                    var a = (Theme.isDark ? 0.12 : 0.22) + 0.15 * prox
+                                                    return Qt.rgba(r, g, b, a)
+                                                }
                                                 Behavior on color {
                                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                     ColorAnimation { duration: 220 }
@@ -1605,7 +1615,17 @@ Scope {
                                     height: surfaceRoot.isHorizontal ? 1 : undefined
                                     width: !surfaceRoot.isHorizontal ? 1 : undefined
 
-                                    readonly property color _highlightColor: Qt.rgba(1.0, 1.0, 1.0, (Theme.isDark ? 0.32 : 0.50) + 0.35 * screenScope._windowProximity)
+                                    readonly property color _highlightColor: {
+                                        var prox = screenScope._windowProximity
+                                        var s = screenScope._ambientSampledColor
+                                        // Mezcla: blanco base + tinte del color muestreado según proximidad
+                                        var blend = prox * 0.5  // Máx 50% tinte de color
+                                        var r = 1.0 * (1 - blend) + Math.min(1.0, s.r * 1.3) * blend
+                                        var g = 1.0 * (1 - blend) + Math.min(1.0, s.g * 1.3) * blend
+                                        var b = 1.0 * (1 - blend) + Math.min(1.0, s.b * 1.3) * blend
+                                        var a = (Theme.isDark ? 0.32 : 0.50) + 0.35 * prox
+                                        return Qt.rgba(r, g, b, Math.min(1.0, a))
+                                    }
 
                                     gradient: Gradient {
                                         orientation: surfaceRoot.isHorizontal ? Gradient.Horizontal : Gradient.Vertical
@@ -1648,7 +1668,7 @@ Scope {
                                         DockConfig.borderEnabled
                                         && DockConfig.borderColorMode === "ambient"
                                         && screenScope._windowProximityRaw > 0.05
-                                        && !screenScope._rawOverlap
+                                        && screenScope._shouldShow
 
                                     ScreencopyView {
                                         id: ambientCapture
@@ -1684,11 +1704,7 @@ Scope {
                                         onTriggered: {
                                             if (!ambientColorSampler._shouldCapture || !ambientCapture.hasContent) return
                                             ambientCapture.grabToImage(function(result) {
-                                                if (!result) {
-                                                    console.warn("[Dock] Ambient capture: grabToImage returned null")
-                                                    return
-                                                }
-                                                console.log("[Dock] Ambient capture: grabbed image, url =", result.url)
+                                                if (!result) return
                                                 _colorCanvas._grabUrl = result.url
                                                 _colorCanvas.requestPaint()
                                             }, Qt.size(20, 20))
