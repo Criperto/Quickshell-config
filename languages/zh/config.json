@@ -359,7 +359,9 @@
     "border_accent_color2": "主题颜色 2",
     "border_accent_color2_comment": "用于边框渐变的第二个主题颜色。",
     "custom_border_color2": "第二个边框颜色",
-    "custom_border_color2_comment": "自定义渐变边框的第二个颜色。"
+    "custom_border_color2_comment": "自定义渐变边框的第二个颜色。",
+    "specular_highlight": "镜面高光 (macOS)",
+    "specular_highlight_comment": "模拟顶部光线在 Dock 抛光玻璃边框上的折射倒角反光。"
   },
   "icontheme": {
     "header_icons": "图标主题",

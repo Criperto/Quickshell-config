@@ -359,7 +359,9 @@
     "border_accent_color2": "Цвет темы 2",
     "border_accent_color2_comment": "Второй цвет темы для градиента рамки.",
     "custom_border_color2": "Второй цвет рамки",
-    "custom_border_color2_comment": "Второй цвет для пользовательского градиента рамки."
+    "custom_border_color2_comment": "Второй цвет для пользовательского градиента рамки.",
+    "specular_highlight": "Зеркальный блик (macOS)",
+    "specular_highlight_comment": "Имитирует полированную стеклянную фаску с отражением верхнего света на рамке дока."
   },
   "icontheme": {
     "header_icons": "Иконки",

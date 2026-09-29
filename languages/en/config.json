@@ -359,7 +359,9 @@
     "border_accent_color2": "Theme color 2",
     "border_accent_color2_comment": "Second theme color used for the border gradient.",
     "custom_border_color2": "Second border color",
-    "custom_border_color2_comment": "Second color for the custom gradient border."
+    "custom_border_color2_comment": "Second color for the custom gradient border.",
+    "specular_highlight": "Specular highlight (macOS)",
+    "specular_highlight_comment": "Simulates a polished glass bevel with overhead light reflection on the dock border."
   },
   "icontheme": {
     "header_icons": "Icons",

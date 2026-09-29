@@ -1503,6 +1503,104 @@ Scope {
                                         }
                                     }
                                 }
+
+                                // ── Bisel interno de refracción óptica (Liquid Glass) ────
+                                Shape {
+                                    id: innerGlassBevel
+                                    anchors.fill: parent
+                                    anchors.margins: 1
+                                    visible: DockConfig.borderEnabled && (DockConfig.borderColorMode === "ambient")
+                                    layer.enabled: true
+                                    layer.samples: 4
+                                    z: 1
+
+                                    ShapePath {
+                                        strokeWidth: 0
+                                        strokeColor: "transparent"
+                                        fillRule: ShapePath.OddEvenFill
+                                        fillGradient: LinearGradient {
+                                            x1: surfaceRoot.isHorizontal ? (innerGlassBevel.width / 2) : (surfaceRoot.myPosition === "left" ? innerGlassBevel.width : 0)
+                                            y1: surfaceRoot.isHorizontal ? (surfaceRoot.myPosition === "top" ? innerGlassBevel.height : 0) : (innerGlassBevel.height / 2)
+                                            x2: surfaceRoot.isHorizontal ? (innerGlassBevel.width / 2) : (surfaceRoot.myPosition === "left" ? 0 : innerGlassBevel.width)
+                                            y2: surfaceRoot.isHorizontal ? (surfaceRoot.myPosition === "top" ? 0 : innerGlassBevel.height) : (innerGlassBevel.height / 2)
+                                            GradientStop {
+                                                position: 0.0
+                                                color: Qt.rgba(1.0, 1.0, 1.0, (Theme.isDark ? 0.12 : 0.22) + 0.15 * screenScope._windowProximity)
+                                                Behavior on color {
+                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                    ColorAnimation { duration: 220 }
+                                                }
+                                            }
+                                            GradientStop {
+                                                position: 0.35
+                                                color: "transparent"
+                                            }
+                                            GradientStop {
+                                                position: 1.0
+                                                color: Qt.rgba(0.0, 0.0, 0.0, Theme.isDark ? 0.10 : 0.05)
+                                                Behavior on color {
+                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                    ColorAnimation { duration: 220 }
+                                                }
+                                            }
+                                        }
+                                        PathRectangle {
+                                            x: 0; y: 0
+                                            width: innerGlassBevel.width; height: innerGlassBevel.height
+                                            radius: Math.max(0, card.radius - 1)
+                                        }
+                                        PathRectangle {
+                                            x: 2; y: 2
+                                            width: Math.max(0, innerGlassBevel.width - 4)
+                                            height: Math.max(0, innerGlassBevel.height - 4)
+                                            radius: Math.max(0, card.radius - 3)
+                                        }
+                                    }
+                                }
+
+                                // ── Destello especular cenital (macOS Specular Rim) ──────
+                                Rectangle {
+                                    id: specularHighlightLine
+                                    visible: DockConfig.borderEnabled && (DockConfig.borderColorMode === "ambient") && DockConfig.specularHighlight
+                                    z: 2
+
+                                    anchors.top: surfaceRoot.isHorizontal ? (surfaceRoot.myPosition === "bottom" ? parent.top : undefined) : parent.top
+                                    anchors.bottom: surfaceRoot.isHorizontal ? (surfaceRoot.myPosition === "top" ? parent.bottom : undefined) : parent.bottom
+                                    anchors.left: surfaceRoot.isHorizontal ? parent.left : (surfaceRoot.myPosition === "right" ? parent.left : undefined)
+                                    anchors.right: surfaceRoot.isHorizontal ? parent.right : (surfaceRoot.myPosition === "left" ? parent.right : undefined)
+
+                                    anchors.leftMargin: surfaceRoot.isHorizontal ? Math.max(14, card.radius) : 0
+                                    anchors.rightMargin: surfaceRoot.isHorizontal ? Math.max(14, card.radius) : 0
+                                    anchors.topMargin: !surfaceRoot.isHorizontal ? Math.max(14, card.radius) : 0
+                                    anchors.bottomMargin: !surfaceRoot.isHorizontal ? Math.max(14, card.radius) : 0
+
+                                    height: surfaceRoot.isHorizontal ? 1 : undefined
+                                    width: !surfaceRoot.isHorizontal ? 1 : undefined
+
+                                    readonly property color _highlightColor: Qt.rgba(1.0, 1.0, 1.0, (Theme.isDark ? 0.32 : 0.50) + 0.35 * screenScope._windowProximity)
+
+                                    gradient: Gradient {
+                                        orientation: surfaceRoot.isHorizontal ? Gradient.Horizontal : Gradient.Vertical
+                                        GradientStop { position: 0.0; color: "transparent" }
+                                        GradientStop {
+                                            position: 0.12
+                                            color: specularHighlightLine._highlightColor
+                                            Behavior on color {
+                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                ColorAnimation { duration: 220 }
+                                            }
+                                        }
+                                        GradientStop {
+                                            position: 0.88
+                                            color: specularHighlightLine._highlightColor
+                                            Behavior on color {
+                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                ColorAnimation { duration: 220 }
+                                            }
+                                        }
+                                        GradientStop { position: 1.0; color: "transparent" }
+                                    }
+                                }
                             }
 
                             // ── Layout dinámico para los slots de los iconos ───

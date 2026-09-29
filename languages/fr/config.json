@@ -359,7 +359,9 @@
     "border_accent_color2": "Couleur 2 du thème",
     "border_accent_color2_comment": "Deuxième couleur du thème utilisée pour le dégradé de la bordure.",
     "custom_border_color2": "Deuxième couleur de bordure",
-    "custom_border_color2_comment": "Deuxième couleur pour la bordure en dégradé personnalisé."
+    "custom_border_color2_comment": "Deuxième couleur pour la bordure en dégradé personnalisé.",
+    "specular_highlight": "Reflet spéculaire (macOS)",
+    "specular_highlight_comment": "Simule un biseau en verre poli avec réflexion de la lumière zénithale sur la bordure du dock."
   },
   "icontheme": {
     "header_icons": "Icônes",
