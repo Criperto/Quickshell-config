@@ -1638,15 +1638,16 @@ Scope {
                                 // cerca, dock oculto, o fullscreen activo.
                                 Item {
                                     id: ambientColorSampler
+                                    // Dentro del card bounds para no ser culled del scene graph
                                     width: 1; height: 1
-                                    visible: true    // Necesita scene graph activo para grabToImage
-                                    opacity: 0       // Invisible al usuario
-                                    x: -2000; y: -2000  // Fuera de pantalla
+                                    visible: true
+                                    opacity: 0
+                                    clip: true  // Evita que los hijos se dibujen fuera
 
                                     readonly property bool _shouldCapture:
                                         DockConfig.borderEnabled
                                         && DockConfig.borderColorMode === "ambient"
-                                        && screenScope._windowProximity > 0.05
+                                        && screenScope._windowProximityRaw > 0.05
                                         && !screenScope._rawOverlap
 
                                     ScreencopyView {
@@ -1657,24 +1658,37 @@ Scope {
                                         captureSource: ambientColorSampler._shouldCapture
                                             ? (screenScope._closestWindowInfo.toplevel?.wayland ?? null)
                                             : null
-                                        live: false
+                                        live: true  // Stream continuo para que hasContent se active
                                         paintCursor: false
 
                                         onHasContentChanged: {
-                                            if (hasContent && ambientColorSampler._shouldCapture)
+                                            if (hasContent && ambientColorSampler._shouldCapture) {
+                                                if (!_colorSampleTimer.running)
+                                                    _colorSampleTimer.restart()
+                                            }
+                                        }
+
+                                        onCaptureSourceChanged: {
+                                            if (captureSource !== null && !_colorSampleTimer.running) {
                                                 _colorSampleTimer.restart()
+                                            }
                                         }
                                     }
 
-                                    // Throttle: máx 1 muestreo cada 2 segundos
+                                    // Throttle: muestreo cada 3 segundos mientras hay ventana cerca
                                     Timer {
                                         id: _colorSampleTimer
-                                        interval: 2000
-                                        repeat: false
+                                        interval: ambientCapture.hasContent ? 3000 : 500
+                                        repeat: ambientColorSampler._shouldCapture && ambientCapture.hasContent
+                                        running: false
                                         onTriggered: {
                                             if (!ambientColorSampler._shouldCapture || !ambientCapture.hasContent) return
                                             ambientCapture.grabToImage(function(result) {
-                                                if (!result) return
+                                                if (!result) {
+                                                    console.warn("[Dock] Ambient capture: grabToImage returned null")
+                                                    return
+                                                }
+                                                console.log("[Dock] Ambient capture: grabbed image, url =", result.url)
                                                 _colorCanvas._grabUrl = result.url
                                                 _colorCanvas.requestPaint()
                                             }, Qt.size(20, 20))
@@ -1686,9 +1700,6 @@ Scope {
                                         target: root
                                         function on_ClientsMapChanged() {
                                             if (!ambientColorSampler._shouldCapture) return
-                                            if (ambientCapture.hasContent) {
-                                                ambientCapture.captureFrame()
-                                            }
                                             _colorSampleTimer.restart()
                                         }
                                     }
