@@ -310,7 +310,7 @@ Scope {
                 if (tls[i].title !== "qs-config") continue
                 var tlWs = tls[i].workspace?.id ?? -1
                 if (tlWs !== curWs) {
-                    Hyprland.dispatch("movetoworkspacesilent " + curWs + ",address:" + tls[i].address)
+                    Hyprland.dispatch("hl.dsp.window.move({workspace=" + curWs + ",window=\"address:" + tls[i].address + "\",silent=true})")
                 }
                 running = false
                 return
