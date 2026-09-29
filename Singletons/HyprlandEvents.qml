@@ -241,6 +241,15 @@ Singleton {
                 root.monitorChanged()
                 root.saveState()
             }
+            else if (name === "dpms") {
+                var dpmsParts = (event.data || "").split(",")
+                var dpmsState = dpmsParts.length > 1 ? dpmsParts[1].trim() : ""
+                if (dpmsState === "1") {
+                    root.monitorsVersion++
+                    root.monitorChanged()
+                    root.saveState()
+                }
+            }
             else if (name === "configreloaded") {
                 root.monitorsVersion++
                 root.configReloaded()

@@ -15,9 +15,14 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
 
     readonly property int pillTargetWidth: Math.max(100, Math.round(150 * (BarStyleConfig.barHeight / 30.0)))
-    readonly property bool isTargetMonitor: (MediaPlayerState.targetScreen !== null && screenScopeData !== null)
-        ? (MediaPlayerState.targetScreen.name === screenScopeData.name)
-        : false
+    readonly property bool isTargetMonitor: {
+        if (!MediaPlayerState.targetScreen || !screenScopeData) return true
+        try {
+            return MediaPlayerState.targetScreen.name === screenScopeData.name
+        } catch (e) {
+            return true
+        }
+    }
 
     width:  mediaRef.player !== null ? pillTargetWidth : 0
     height: BarStyleConfig.barHeight

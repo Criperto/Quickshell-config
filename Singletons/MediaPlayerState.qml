@@ -21,17 +21,50 @@ Singleton {
     property var targetScreen: null
 
     function resolveFocusedScreen(): ShellScreen {
-        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
-            var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name);
-            if (found) return found;
+        var scrs = Quickshell.screens
+        if (!scrs || scrs.length === 0) return null
+        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
+            for (var i = 0; i < scrs.length; i++) {
+                if (scrs[i] && scrs[i].name === Hyprland.focusedMonitor.name) {
+                    return scrs[i]
+                }
+            }
         }
-        return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null;
+        return scrs[0]
+    }
+
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            if (root.targetScreen) {
+                var oldName = ""
+                try {
+                    oldName = (root.targetScreen && root.targetScreen.name) ? root.targetScreen.name : ""
+                } catch (e) {
+                    oldName = ""
+                }
+                var found = null
+                if (oldName && Quickshell.screens) {
+                    for (var i = 0; i < Quickshell.screens.length; i++) {
+                        if (Quickshell.screens[i] && Quickshell.screens[i].name === oldName) {
+                            found = Quickshell.screens[i]
+                            break
+                        }
+                    }
+                }
+                root.targetScreen = found
+            }
+        }
     }
 
     function toggle(pillItem, screen, barWindow) {
         var resolvedScreen = screen || resolveFocusedScreen()
         if (isExpanded) {
-            if (targetScreen && resolvedScreen && targetScreen.name !== resolvedScreen.name) {
+            var curName = ""
+            var resName = ""
+            try { curName = targetScreen ? targetScreen.name : "" } catch(e) {}
+            try { resName = resolvedScreen ? resolvedScreen.name : "" } catch(e) {}
+            if (curName && resName && curName !== resName) {
                 open(pillItem, resolvedScreen, barWindow)
                 return
             }
