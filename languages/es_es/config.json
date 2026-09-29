@@ -359,7 +359,9 @@
     "border_accent_color2": "Color 2 del tema",
     "border_accent_color2_comment": "Segundo color del tema utilizado para el degradado del borde.",
     "custom_border_color2": "Segundo color de borde",
-    "custom_border_color2_comment": "Segundo color para el borde con degradado personalizado."
+    "custom_border_color2_comment": "Segundo color para el borde con degradado personalizado.",
+    "specular_highlight": "Destello especular (macOS)",
+    "specular_highlight_comment": "Simula un bisel de cristal pulido con reflejo de luz cenital en el borde del dock."
   },
   "icontheme": {
     "header_icons": "Iconos",

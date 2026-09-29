@@ -359,7 +359,9 @@
     "border_accent_color2": "テーマカラー 2",
     "border_accent_color2_comment": "境界線グラデーションに使用する2番目のテーマカラー。",
     "custom_border_color2": "2番目の境界線カラー",
-    "custom_border_color2_comment": "カスタムグラデーション境界線の2番目の色。"
+    "custom_border_color2_comment": "カスタムグラデーション境界線の2番目の色。",
+    "specular_highlight": "鏡面ハイライト (macOS)",
+    "specular_highlight_comment": "ドックの境界線に上からの光を反射する研磨ガラスの面取りをシミュレートします。"
   },
   "icontheme": {
     "header_icons": "アイコン",
