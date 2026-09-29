@@ -359,7 +359,9 @@
     "border_accent_color2": "Design-Farbe 2",
     "border_accent_color2_comment": "Zweite Design-Farbe für den Randverlauf.",
     "custom_border_color2": "Zweite Rahmenfarbe",
-    "custom_border_color2_comment": "Zweite Farbe für den benutzerdefinierten Verlauf."
+    "custom_border_color2_comment": "Zweite Farbe für den benutzerdefinierten Verlauf.",
+    "specular_highlight": "Spiegelglanz (macOS)",
+    "specular_highlight_comment": "Simuliert eine polierte Glasfase mit Deckenlichtreflexion am Rand des Docks."
   },
   "icontheme": {
     "header_icons": "Symbole",

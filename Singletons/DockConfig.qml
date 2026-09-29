@@ -69,6 +69,11 @@ Singleton {
           label: I18n.t("config.dock.border_color_mode"),
           comment: I18n.t("config.dock.border_color_mode_comment"),
           disabledWhen: { key: "borderEnabled", equals: false } },
+        { key: "specularHighlight", type: "bool", default: true,
+          label: I18n.t("config.dock.specular_highlight"),
+          comment: I18n.t("config.dock.specular_highlight_comment"),
+          showIf: ["borderEnabled", "borderColorMode:ambient"],
+          disabledWhen: { key: "borderEnabled", equals: false } },
         { key: "borderGradientEnabled", type: "bool", default: false,
           label: I18n.t("config.dock.border_gradient_enabled"),
           comment: I18n.t("config.dock.border_gradient_enabled_comment"),
@@ -194,6 +199,7 @@ Singleton {
     property bool borderEnabled: false
     property int borderWidth: 1
     property string borderColorMode: "ambient"
+    property bool specularHighlight: true
     property bool borderGradientEnabled: false
     property int borderGradientAngle: 90
     property string borderAccentColor1: "color1"

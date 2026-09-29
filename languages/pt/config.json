@@ -359,7 +359,9 @@
     "border_accent_color2": "Cor 2 do tema",
     "border_accent_color2_comment": "Segunda cor do tema usada para o gradiente da borda.",
     "custom_border_color2": "Segunda cor da borda",
-    "custom_border_color2_comment": "Segunda cor para a borda com gradiente personalizado."
+    "custom_border_color2_comment": "Segunda cor para a borda com gradiente personalizado.",
+    "specular_highlight": "Brilho especular (macOS)",
+    "specular_highlight_comment": "Simula um bisel de vidro polido com reflexo de luz superior na borda do dock."
   },
   "icontheme": {
     "header_icons": "Ícones",
