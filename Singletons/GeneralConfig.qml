@@ -43,6 +43,10 @@ Singleton {
         { key: "classicThisPc", type: "bool", default: false,
           label: I18n.t("config.general.classic_thispc"),
           comment: I18n.t("config.general.classic_thispc_comment") },
+        { header: I18n.t("config.general.header_game_overlay", "Game Overlay"),
+          key: "gameOverlayRight", type: "bool", default: false,
+          label: I18n.t("config.general.game_overlay_right", "Game Overlay a la derecha"),
+          comment: I18n.t("config.general.game_overlay_right_comment", "Ubica la barra lateral y los paneles del Game Overlay en el lateral derecho de la pantalla en lugar del izquierdo") },
         { header: I18n.t("config.general.header_privacy"),
           key: "privacyAuditEnabled", type: "bool", default: true,
           label: I18n.t("config.general.privacy_audit_enabled"),
@@ -58,6 +62,7 @@ Singleton {
     property bool hideScrollbars: false
     property int iconRadius: 45
     property bool classicThisPc: false
+    property bool gameOverlayRight: false
     property bool privacyAuditEnabled: true
 
     readonly property bool effectiveClassicThisPc: classicThisPc || GamemodeService.gamemodeActive
@@ -75,6 +80,65 @@ Singleton {
             return HyprlandConfig.gapsOut
         }
         return Math.max(0, osdEdgeGap)
+    }
+
+    // ── Sincronización bidireccional con side.conf del Game Overlay ───────
+    readonly property string sideConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/modules/game_overlay/side.conf"
+    property bool _syncingSideConf: false
+
+    FileView {
+        id: sideConfFile
+        path: root.sideConfPath
+        watchChanges: true
+        preload: true
+        onLoaded: root._applySideConf(text())
+        onFileChanged: reload()
+    }
+
+    function _applySideConf(txt) {
+        if (!txt) return
+        var lines = txt.split("\n")
+        for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].replace(/#.*$/, "").trim()
+            if (!line) continue
+            var eq = line.indexOf("=")
+            if (eq < 0) continue
+            var key = line.substring(0, eq).trim()
+            var val = line.substring(eq + 1).trim()
+            if (key === "side") {
+                var isRight = (val === "right")
+                if (root.gameOverlayRight !== isRight) {
+                    root._syncingSideConf = true
+                    root.gameOverlayRight = isRight
+                    root._syncingSideConf = false
+                }
+                break
+            }
+        }
+    }
+
+    Process {
+        id: writeSideConfProc
+        running: false
+    }
+
+    function _writeSideConf(isRight) {
+        if (root._syncingSideConf) return
+        var sideStr = isRight ? "right" : "left"
+        var cmd = "FILE='" + root.sideConfPath + "'; " +
+            "if [ -f \"$FILE\" ]; then " +
+            "  sed -i 's/^side[[:space:]]*=.*/side = " + sideStr + "/' \"$FILE\"; " +
+            "else " +
+            "  printf '# Game Overlay config\\nside = " + sideStr + "\\n' > \"$FILE\"; " +
+            "fi"
+        writeSideConfProc.command = ["bash", "-c", cmd]
+        writeSideConfProc.running = true
+    }
+
+    onGameOverlayRightChanged: {
+        if (!_syncingSideConf) {
+            _writeSideConf(gameOverlayRight)
+        }
     }
 
     ConfigBinder { target: root; configName: "general" }
