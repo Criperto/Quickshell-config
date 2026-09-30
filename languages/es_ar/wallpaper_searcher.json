@@ -31,5 +31,13 @@
     "wallpaper_title": "Fondo de pantalla aplicado",
     "wallpaper_progress": "Descargando y aplicando fondo de pantalla...",
     "error_title": "Error al descargar"
+  },
+  "comment": "Buscador y explorador interactivo de fondos de pantalla online (Booru / Wallhaven)",
+  "actions": {
+    "yande_re": "yande.re",
+    "konachan": "Konachan",
+    "safebooru": "Safebooru",
+    "danbooru": "Danbooru",
+    "wallhaven": "Wallhaven"
   }
 }

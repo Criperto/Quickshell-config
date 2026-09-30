@@ -31,5 +31,13 @@
     "wallpaper_title": "壁纸已应用",
     "wallpaper_progress": "正在下载并应用壁纸...",
     "error_title": "下载出错"
+  },
+  "comment": "在线壁纸探索与搜索器（Booru / Wallhaven）",
+  "actions": {
+    "yande_re": "yande.re",
+    "konachan": "Konachan",
+    "safebooru": "Safebooru",
+    "danbooru": "Danbooru",
+    "wallhaven": "Wallhaven"
   }
 }
