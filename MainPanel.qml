@@ -304,6 +304,10 @@ PanelWindow {
     readonly property int barCurveR: Math.min(60, Math.max(0, HyprlandConfig.rounding + Math.max(0, HyprlandConfig.gapsOut)))
     property bool singleBar: true
 
+    readonly property int barSideMargin: BarStyleConfig.barStyle === "floating"
+        ? Math.round(BarStyleConfig.floatingMargin * 1.5 + Math.max(14, BarStyleConfig.floatingRadius + 4))
+        : 14
+
     property color computedBgColor: Qt.hsva(Theme.surface.hsvHue,
                                             Math.min(1, Theme.surface.hsvSaturation),
                                             Math.min(1, Theme.surface.hsvValue + 0.1),
@@ -538,7 +542,7 @@ PanelWindow {
         anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
             ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
             : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.floatingMargin / 2) : (BarStyleConfig.floatingMargin / 2)) : 0)
-        anchors.leftMargin:           BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.floatingMargin * 1.5 + 6) : 10
+        anchors.leftMargin:           mainBar.barSideMargin
         spacing:                      3
 
         // BOTON DE WLOGOUT
@@ -609,7 +613,7 @@ PanelWindow {
         anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
             ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
             : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.floatingMargin / 2) : (BarStyleConfig.floatingMargin / 2)) : 0)
-        anchors.rightMargin:          BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.floatingMargin * 1.5 + 6) : 10
+        anchors.rightMargin:          mainBar.barSideMargin
         spacing:                      3
 
 
@@ -1058,6 +1062,7 @@ PanelWindow {
 
         // ── PÍLDORA DE PRIVACIDAD ─────────────────────────────────────────────
         Item {
+            visible: PrivacyState.iconCount > 0 || width > 0
             width: PrivacyState.iconCount > 0 ? 7 : 0
             height: 1
             Behavior on width {
@@ -1070,6 +1075,7 @@ PanelWindow {
         // ── ClippingRectangle: clip correcto con radius ───────────────────────
         ClippingRectangle {
             id:                     privacyPill
+            visible:                PrivacyState.iconCount > 0 || width > 0
             anchors.verticalCenter: parent.verticalCenter
             height:                 Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
             radius:                 height / 2
