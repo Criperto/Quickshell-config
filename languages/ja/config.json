@@ -1069,6 +1069,11 @@
     "applet_opacity_comment": "アプレットカードおよびポップアップの背景不透明度 (%)",
     "icon_radius": "アイコンの角丸",
     "icon_radius_comment": "0 = 角丸なし (正方形), 100 = 円形アイコン",
+    "classic_thispc": "クラシックな「このPC」表示",
+    "classic_thispc_comment": "インタラクティブな2.5Dデスクの代わりに従来のリスト形式の仕様を表示します",
+    "header_game_overlay": "Game Overlay",
+    "game_overlay_right": "Game Overlayを右側に配置",
+    "game_overlay_right_comment": "Game Overlayのサイドバーとパネルを画面の左側ではなく右側に配置します",
     "header_privacy": "プライバシーと監査",
     "privacy_audit_enabled": "プライバシー監査ログを保存",
     "privacy_audit_enabled_comment": "カメラとマイクの使用状況をローカルのテキストファイルに記録します (~/.local/state/quickshell/privacy_audit.txt)"

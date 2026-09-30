@@ -1069,6 +1069,11 @@
     "applet_opacity_comment": "Opacité de fond pour les cartes et fenêtres d'applet (%)",
     "icon_radius": "Rognage des icônes",
     "icon_radius_comment": "0 = pas de rognage (carré), 100 = icône circulaire",
+    "classic_thispc": "Vue classique de 'Ce PC'",
+    "classic_thispc_comment": "Utilise la liste traditionnelle des spécifications au lieu du bureau interactif 2.5D",
+    "header_game_overlay": "Game Overlay",
+    "game_overlay_right": "Game Overlay à droite",
+    "game_overlay_right_comment": "Positionne la barre latérale et les panneaux du Game Overlay sur le bord droit de l'écran au lieu du gauche",
     "header_privacy": "Confidentialité et audit",
     "privacy_audit_enabled": "Enregistrer le journal d'audit",
     "privacy_audit_enabled_comment": "Enregistre l'utilisation de la caméra et du micro dans un fichier texte local (~/.local/state/quickshell/privacy_audit.txt)"

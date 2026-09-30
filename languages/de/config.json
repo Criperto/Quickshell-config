@@ -1069,6 +1069,11 @@
     "applet_opacity_comment": "Hintergrunddeckkraft für Applet-Karten und Popups (%)",
     "icon_radius": "Icon-Beschneidung",
     "icon_radius_comment": "0 = keine Beschneidung (Quadrat), 100 = kreisförmiges Icon",
+    "classic_thispc": "Klassische 'Dieser PC'-Ansicht",
+    "classic_thispc_comment": "Verwendet die traditionelle listenbasierte Spezifikation anstelle des interaktiven 2.5D-Desks",
+    "header_game_overlay": "Game Overlay",
+    "game_overlay_right": "Game Overlay auf der rechten Seite",
+    "game_overlay_right_comment": "Platziert die Seitenleiste und Panels des Game Overlays am rechten statt am linken Bildschirmrand",
     "header_privacy": "Datenschutz & Überwachung",
     "privacy_audit_enabled": "Überwachungsprotokoll speichern",
     "privacy_audit_enabled_comment": "Protokolliert die Nutzung von Kamera und Mikrofon in einer lokalen Textdatei (~/.local/state/quickshell/privacy_audit.txt)"
