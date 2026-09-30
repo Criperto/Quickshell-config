@@ -7,6 +7,7 @@ import QtQuick
 import quickshell 1.0
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
 ShellRoot {
     id: root
@@ -122,14 +123,94 @@ ShellRoot {
         root.savedOrder = result.order
     }
 
+    // ── Resolución de pantalla prioritaria (Fullscreen > Focused > Screen0) ───
+    function resolveTargetScreenName(): string {
+        var scrs = Quickshell.screens;
+        if (!scrs || scrs.length === 0) return "";
+
+        // 1. Pantalla con ventana Fullscreen
+        if (typeof Hyprland !== "undefined") {
+            var focusedName = (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name)
+                ? Hyprland.focusedMonitor.name : "";
+
+            if (focusedName) {
+                var focusedMon = (typeof HyprlandEvents !== "undefined") ? HyprlandEvents.getMonitor(focusedName) : null;
+                if (focusedMon && focusedMon.activeWorkspace && focusedMon.activeWorkspace.hasFullscreen) {
+                    return focusedName;
+                }
+                if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) {
+                    return focusedName;
+                }
+            }
+
+            var hyprMons = (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : [];
+            for (var i = 0; i < hyprMons.length; i++) {
+                var hm = hyprMons[i];
+                if (hm && hm.activeWorkspace && hm.activeWorkspace.hasFullscreen && hm.name) {
+                    for (var j = 0; j < scrs.length; j++) {
+                        if (scrs[j] && scrs[j].name === hm.name) {
+                            return hm.name;
+                        }
+                    }
+                }
+            }
+
+            // 2. Pantalla enfocada
+            if (focusedName) {
+                for (var k = 0; k < scrs.length; k++) {
+                    if (scrs[k] && scrs[k].name === focusedName) {
+                        return focusedName;
+                    }
+                }
+            }
+        }
+
+        // 3. Fallback a la primera pantalla disponible
+        return (scrs && scrs.length > 0 && scrs[0] && scrs[0].name) ? scrs[0].name : "";
+    }
+
+    readonly property string targetScreenName: resolveTargetScreenName()
+
+    // ── Persistencia reactiva del último submenú en RAM (tmpfs) ─────────────
+    readonly property string lastMenuCachePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs-gameoverlay-lastmenu.txt"
+    property string lastMenuName: ""
+
+    FileView {
+        id: lastMenuReader
+        path: root.lastMenuCachePath
+        preload: true
+        watchChanges: false
+        onLoaded: {
+            var txt = (text() || "").trim();
+            if (txt) root.lastMenuName = txt;
+        }
+    }
+
+    FileView {
+        id: lastMenuWriter
+        path: root.lastMenuCachePath
+        preload: false
+        watchChanges: false
+    }
+
+    function setLastMenu(name) {
+        var clean = (name || "").trim();
+        if (lastMenuName === clean) return;
+        lastMenuName = clean;
+        lastMenuWriter.setText(clean);
+    }
+
     Variants {
         model: Quickshell.screens
         GameOverlay {
             property var modelData
-            screen:       modelData
-            side:         root.side
-            sideFilePath: root.sideFilePath
-            savedOrder:   root.savedOrder
+            screen:           modelData
+            side:             root.side
+            sideFilePath:     root.sideFilePath
+            savedOrder:       root.savedOrder
+            targetScreenName: root.targetScreenName
+            initialMenuName:  root.lastMenuName
+            onMenuSelected:   (menuFile) => root.setLastMenu(menuFile)
             onCloseRequested: Qt.quit()
         }
     }

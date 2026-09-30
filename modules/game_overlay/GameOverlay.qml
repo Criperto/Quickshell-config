@@ -12,6 +12,16 @@ PanelWindow {
     property string side: "left"
 
     signal closeRequested()
+    signal menuSelected(string menuFile)
+
+    property string targetScreenName: ""
+    readonly property bool isTargetScreen: targetScreenName !== ""
+        ? (screen && screen.name === targetScreenName)
+        : (screen === Quickshell.screens[0])
+    readonly property bool isPrimary: isTargetScreen
+
+    property string initialMenuName: ""
+    property bool _initialized: false
 
     // Índice del menú activo (-1 = ninguno)
     property int activeMenu: -1
@@ -28,6 +38,16 @@ PanelWindow {
         if (activeMenu < 0) inputInChild = false
         // Salir del modo reordenamiento al abrir un panel
         if (activeMenu >= 0) reorderMode = false
+
+        if (_initialized && isTargetScreen) {
+            if (activeMenu >= 0 && activeMenu < menuItems.length) {
+                var src = menuItems[activeMenu].source.toString()
+                var base = src.substring(src.lastIndexOf("/") + 1)
+                w.menuSelected(base)
+            } else {
+                w.menuSelected("")
+            }
+        }
     }
 
     // ── Reordenamiento de íconos ────
@@ -38,7 +58,7 @@ PanelWindow {
     property int    dragTargetIdx: -1
 
     function saveOrder() {
-        if (!w.sideFilePath || !w.isPrimary) return
+        if (!w.sideFilePath || !w.isTargetScreen) return
         var order = w.menuItems.map(function(item) {
             var src = item.source.toString()
             return src.substring(src.lastIndexOf("/") + 1)
@@ -65,8 +85,6 @@ PanelWindow {
         Math.max(0.0, Math.min(1.0, Theme.surface.hsvValue + (Theme.isDark ? 0.08 : -0.08))),
         0.95
     )
-
-    readonly property bool isPrimary: screen === Quickshell.screens[0]
 
     // Item del loader activo (usado para reenvío de teclas)
     readonly property var activeLoaderItem: {
@@ -127,6 +145,20 @@ PanelWindow {
                 items = ordered.concat(remaining)
             }
             w.menuItems = items
+
+            // Restaurar submenú previo guardado en RAM
+            if (w.initialMenuName && w.initialMenuName !== "") {
+                for (var k = 0; k < items.length; k++) {
+                    var itemSrc = items[k].source.toString()
+                    var itemBase = itemSrc.substring(itemSrc.lastIndexOf("/") + 1)
+                    if (itemBase === w.initialMenuName) {
+                        w.activeMenu = k
+                        w.sidebarCursor = k
+                        break
+                    }
+                }
+            }
+            w._initialized = true
         }
     }
 
@@ -137,7 +169,7 @@ PanelWindow {
     Process {
         id: hyprctlProc
         command: ["hyprctl", "activewindow", "-j"]
-        running: true
+        running: w.isTargetScreen
         stdout: SplitParser {
             onRead: (line) => { w._hyprBuf += line + "\n" }
         }
@@ -153,7 +185,7 @@ PanelWindow {
     // Con WlrKeyboardFocus.Exclusive el usuario no puede cambiar de ventana
     // mientras el overlay esté abierto, así que un disparo al abrir basta.
     onVisibleChanged: {
-        if (visible) {
+        if (visible && w.isTargetScreen) {
             w._hyprBuf = ""
             if (!hyprctlProc.running) hyprctlProc.running = true
         }
@@ -168,7 +200,7 @@ PanelWindow {
     screen: modelData
     exclusionMode:               ExclusionMode.Ignore
     WlrLayershell.layer:         WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: (w.visible && w.isTargetScreen) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.namespace:     "gameoverlay"
     color: "transparent"
     anchors { top: true; left: true; bottom: true; right: true }
@@ -204,7 +236,7 @@ PanelWindow {
                 return
             }
 
-            if (!w.isPrimary) return
+            if (!w.isTargetScreen) return
 
             var n = w.menuItems.length
             if (n === 0) return
@@ -320,9 +352,9 @@ PanelWindow {
         }
     }
 
-    // ── UI: solo en pantalla primaria ────
+    // ── UI: solo en pantalla seleccionada ────
     Item {
-        visible: w.isPrimary
+        visible: w.isTargetScreen
         anchors.fill: parent
 
         // ── Extractor de color de portada (SIEMPRE VISIBLE) ────
