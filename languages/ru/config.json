@@ -1069,6 +1069,11 @@
     "applet_opacity_comment": "Прозрачность фона для карточек и всплывающих окон апплетов (%)",
     "icon_radius": "Скругление иконок",
     "icon_radius_comment": "0 = без скругления (квадрат), 100 = круглые иконки",
+    "classic_thispc": "Классический вид «Этот компьютер»",
+    "classic_thispc_comment": "Использовать традиционный список характеристик вместо интерактивного 2.5D-стола",
+    "header_game_overlay": "Game Overlay",
+    "game_overlay_right": "Game Overlay справа",
+    "game_overlay_right_comment": "Располагать боковую панель и меню Game Overlay у правого края экрана вместо левого",
     "header_privacy": "Конфиденциальность и аудит",
     "privacy_audit_enabled": "Сохранять журнал аудита",
     "privacy_audit_enabled_comment": "Записывает использование камеры и микрофона в локальный текстовый файл (~/.local/state/quickshell/privacy_audit.txt)"

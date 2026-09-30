@@ -1106,6 +1106,11 @@
     "applet_opacity_comment": "Background opacity for applet cards and popups (%)",
     "icon_radius": "Icon clipping",
     "icon_radius_comment": "0 = no clipping (natural square), 100 = circular clipping.",
+    "classic_thispc": "Classic 'This PC' view",
+    "classic_thispc_comment": "Use traditional list-based specifications instead of the interactive 2.5D desk",
+    "header_game_overlay": "Game Overlay",
+    "game_overlay_right": "Game Overlay on the right",
+    "game_overlay_right_comment": "Position the Game Overlay sidebar and panels on the right edge of the screen instead of the left",
     "header_privacy": "",
     "privacy_audit_enabled": "",
     "privacy_audit_enabled_comment": ""

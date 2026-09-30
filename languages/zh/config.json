@@ -1069,6 +1069,11 @@
     "applet_opacity_comment": "小部件卡片和弹出窗口的背景不透明度 (%)",
     "icon_radius": "图标裁剪",
     "icon_radius_comment": "0 = 不裁剪（自然方形），100 = 圆形图标",
+    "classic_thispc": "经典“此电脑”视图",
+    "classic_thispc_comment": "使用传统的列表规格而不是交互式2.5D桌面",
+    "header_game_overlay": "Game Overlay",
+    "game_overlay_right": "Game Overlay 居右",
+    "game_overlay_right_comment": "将 Game Overlay 侧边栏和面板放置在屏幕右边缘而不是左边缘",
     "header_privacy": "隐私与审计",
     "privacy_audit_enabled": "保存隐私审计日志",
     "privacy_audit_enabled_comment": "将摄像头和麦克风的使用记录到本地文本文件 (~/.local/state/quickshell/privacy_audit.txt)"
