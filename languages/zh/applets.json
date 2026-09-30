@@ -5,7 +5,8 @@
     "title": "当前正在使用",
     "screen_share": "屏幕共享",
     "ssh_access": "SSH 访问",
-    "no_activity": "未检测到活动"
+    "no_activity": "未检测到活动",
+    "view_history": "查看审计历史"
   },
   "recording": {
     "start": "开始录屏",

@@ -43,6 +43,10 @@ Singleton {
         { key: "classicThisPc", type: "bool", default: false,
           label: I18n.t("config.general.classic_thispc"),
           comment: I18n.t("config.general.classic_thispc_comment") },
+        { header: I18n.t("config.general.header_privacy"),
+          key: "privacyAuditEnabled", type: "bool", default: true,
+          label: I18n.t("config.general.privacy_audit_enabled"),
+          comment: I18n.t("config.general.privacy_audit_enabled_comment") },
     ]
 
     // ── Properties tunables ──────────────────────────────────────────────
@@ -54,6 +58,7 @@ Singleton {
     property bool hideScrollbars: false
     property int iconRadius: 45
     property bool classicThisPc: false
+    property bool privacyAuditEnabled: true
 
     readonly property bool effectiveClassicThisPc: classicThisPc || GamemodeService.gamemodeActive
     readonly property real effectiveAppletOpacity: GamemodeService.gamemodeActive ? 1.0 : (appletOpacity / 100.0)

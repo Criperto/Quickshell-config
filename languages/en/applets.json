@@ -5,7 +5,8 @@
     "title": "In use now",
     "screen_share": "Screen sharing",
     "ssh_access": "SSH access",
-    "no_activity": "No activity detected"
+    "no_activity": "No activity detected",
+    "view_history": "View audit history"
   },
   "recording": {
     "start": "Start recording",

@@ -1068,7 +1068,10 @@
     "applet_opacity": "Opacidade dos applets (%)",
     "applet_opacity_comment": "Opacidade de fundo para cartões de applets e janelas (%)",
     "icon_radius": "Recorte de ícones",
-    "icon_radius_comment": "0 = sem recorte (quadrado natural), 100 = ícone circular"
+    "icon_radius_comment": "0 = sem recorte (quadrado natural), 100 = ícone circular",
+    "header_privacy": "Privacidade e auditoria",
+    "privacy_audit_enabled": "Salvar histórico de auditoria",
+    "privacy_audit_enabled_comment": "Registra o uso de câmera e microfone em um archivo de texto local (~/.local/state/quickshell/privacy_audit.txt)"
   },
   "sidepanel": {
     "header_position": "Position",

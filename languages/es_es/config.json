@@ -1106,7 +1106,10 @@
     "hide_scrollbars": "Desactivar barras de desplazamiento",
     "hide_scrollbars_comment": "Oculta visualmente las barras de desplazamiento (scrollbars) en toda la interfaz sin afectar el desplazamiento con ratón o gestos",
     "icon_radius": "Recorte de iconos",
-    "icon_radius_comment": "0 = sin recorte (cuadrado natural), 100 = recorte circular."
+    "icon_radius_comment": "0 = sin recorte (cuadrado natural), 100 = recorte circular.",
+    "header_privacy": "Privacidad y auditoría",
+    "privacy_audit_enabled": "Guardar historial de auditoría",
+    "privacy_audit_enabled_comment": "Registra el uso de cámara y micrófono en un archivo de texto local (~/.local/state/quickshell/privacy_audit.txt)"
   },
   "weather": {
     "title": "Clima",

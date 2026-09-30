@@ -5,7 +5,8 @@
     "title": "使用中",
     "screen_share": "画面共有",
     "ssh_access": "SSH アクセス",
-    "no_activity": "アクティビティは検出されませんでした"
+    "no_activity": "アクティビティは検出されませんでした",
+    "view_history": "監査履歴を表示"
   },
   "recording": {
     "start": "録画を開始",

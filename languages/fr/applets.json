@@ -5,7 +5,8 @@
     "title": "En cours d'utilisation",
     "screen_share": "Partage d'écran",
     "ssh_access": "Accès SSH",
-    "no_activity": "Aucune activité détectée"
+    "no_activity": "Aucune activité détectée",
+    "view_history": "Voir l'historique d'audit"
   },
   "recording": {
     "start": "Démarrer l'enregistrement",

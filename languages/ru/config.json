@@ -1068,7 +1068,10 @@
     "applet_opacity": "Прозрачность апплетов (%)",
     "applet_opacity_comment": "Прозрачность фона для карточек и всплывающих окон апплетов (%)",
     "icon_radius": "Скругление иконок",
-    "icon_radius_comment": "0 = без скругления (квадрат), 100 = круглые иконки"
+    "icon_radius_comment": "0 = без скругления (квадрат), 100 = круглые иконки",
+    "header_privacy": "Конфиденциальность и аудит",
+    "privacy_audit_enabled": "Сохранять журнал аудита",
+    "privacy_audit_enabled_comment": "Записывает использование камеры и микрофона в локальный текстовый файл (~/.local/state/quickshell/privacy_audit.txt)"
   },
   "sidepanel": {
     "header_position": "Position",
