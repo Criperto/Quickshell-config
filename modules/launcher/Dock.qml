@@ -49,6 +49,15 @@ Scope {
             _refreshDebounce.restart()
         }
     }
+    Connections {
+        target: HyprlandEvents
+        function onWindowChanged() {
+            _refreshDebounce.restart()
+        }
+        function onWorkspaceChanged() {
+            _refreshDebounce.restart()
+        }
+    }
     Timer {
         id: _refreshDebounce
         interval: 40
@@ -941,15 +950,21 @@ Scope {
                 return Qt.rect(0,0,0,0)
             }
 
-            // ── Proximidad de ventanas y rebote de luz ambiental (macOS) ──
+            // ── Proximidad de ventanas flotantes y rebote de luz ambiental (macOS) ──
             readonly property real _windowProximityRaw: {
                 if (!DockConfig.borderEnabled || DockConfig.borderColorMode === "custom") return 0.0
+                // Cortocircuito: costo cero si el dock está oculto por auto-hide
+                if (!screenScope._shouldShow) return 0.0
+
                 var tls = screenScope._currentWsToplevels
                 if (!tls || tls.length === 0) return 0.0
                 var _map = root._clientsMap
                 var dr = screenScope._dockRect
+                if (dr.width <= 0 || dr.height <= 0) return 0.0
+
                 var maxSenseDist = 180.0
                 var minDistance = maxSenseDist
+                var floatingCount = 0
 
                 for (var i = 0; i < tls.length; i++) {
                     var t = tls[i]
@@ -958,10 +973,16 @@ Scope {
                     var c = _map[addr] || t.lastIpcObject
                     if (!c || !c.at || !c.size || c.at.length < 2 || c.size.length < 2) continue
 
+                    // Solo ventanas flotantes, no fullscreen ni ocultas
+                    if (c.fullscreen || !c.floating) continue
+
                     var wx = c.at[0]
                     var wy = c.at[1]
                     var ww = c.size[0]
                     var wh = c.size[1]
+                    if (ww <= 0 || wh <= 0) continue
+
+                    floatingCount++
 
                     var dx = 0
                     if (dr.x > wx + ww) dx = dr.x - (wx + ww)
@@ -978,7 +999,7 @@ Scope {
                     }
                 }
 
-                if (minDistance >= maxSenseDist) return 0.0
+                if (floatingCount === 0 || minDistance >= maxSenseDist) return 0.0
                 return Math.max(0.0, Math.min(1.0, 1.0 - (minDistance / maxSenseDist)))
             }
 
@@ -1440,54 +1461,31 @@ Scope {
                                 anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : undefined
                                 anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : undefined
 
-                                readonly property var _gradientGeom: {
-                                    var w = width
-                                    var h = height
-                                    var ang = (DockConfig.borderGradientAngle !== undefined ? DockConfig.borderGradientAngle : 90) % 360
-                                    var rad = ang * Math.PI / 180.0
-                                    var ux = Math.cos(rad)
-                                    var uy = Math.sin(rad)
-                                    var cx = w / 2.0
-                                    var cy = h / 2.0
-                                    return {
-                                        x1: cx - ux * (w / 2.0),
-                                        y1: cy - uy * (h / 2.0),
-                                        x2: cx + ux * (w / 2.0),
-                                        y2: cy + uy * (h / 2.0)
-                                    }
-                                }
+                                readonly property real _gradAngleRad: ((DockConfig.borderGradientAngle !== undefined ? DockConfig.borderGradientAngle : 90) % 360) * Math.PI / 180.0
+                                readonly property real _gradUx: Math.cos(_gradAngleRad)
+                                readonly property real _gradUy: Math.sin(_gradAngleRad)
 
                                 Shape {
                                     id: cardBorderGradient
                                     anchors.fill: parent
                                     visible: DockConfig.borderEnabled && screenScope._dockBorderIsGradient
-                                    layer.enabled: true
-                                    layer.samples: 4
 
                                     ShapePath {
                                         strokeWidth: 0
                                         strokeColor: "transparent"
                                         fillRule: ShapePath.OddEvenFill
                                         fillGradient: LinearGradient {
-                                            x1: card._gradientGeom.x1
-                                            y1: card._gradientGeom.y1
-                                            x2: card._gradientGeom.x2
-                                            y2: card._gradientGeom.y2
+                                            x1: (card.width / 2.0) - card._gradUx * (card.width / 2.0)
+                                            y1: (card.height / 2.0) - card._gradUy * (card.height / 2.0)
+                                            x2: (card.width / 2.0) + card._gradUx * (card.width / 2.0)
+                                            y2: (card.height / 2.0) + card._gradUy * (card.height / 2.0)
                                             GradientStop {
                                                 position: 0.0
                                                 color: screenScope._dockBorderColor1
-                                                Behavior on color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 220 }
-                                                }
                                             }
                                             GradientStop {
                                                 position: 1.0
                                                 color: screenScope._dockBorderColor2
-                                                Behavior on color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 220 }
-                                                }
                                             }
                                         }
                                         PathRectangle {
@@ -1508,10 +1506,8 @@ Scope {
                                 Shape {
                                     id: innerGlassBevel
                                     anchors.fill: parent
-                                    anchors.margins: 1
+                                    anchors.margins: DockConfig.borderEnabled ? DockConfig.borderWidth : 0
                                     visible: DockConfig.borderEnabled && (DockConfig.borderColorMode === "ambient")
-                                    layer.enabled: true
-                                    layer.samples: 4
                                     z: 1
 
                                     ShapePath {
@@ -1526,10 +1522,6 @@ Scope {
                                             GradientStop {
                                                 position: 0.0
                                                 color: Qt.rgba(1.0, 1.0, 1.0, (Theme.isDark ? 0.12 : 0.22) + 0.15 * screenScope._windowProximity)
-                                                Behavior on color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 220 }
-                                                }
                                             }
                                             GradientStop {
                                                 position: 0.35
@@ -1538,22 +1530,18 @@ Scope {
                                             GradientStop {
                                                 position: 1.0
                                                 color: Qt.rgba(0.0, 0.0, 0.0, Theme.isDark ? 0.10 : 0.05)
-                                                Behavior on color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 220 }
-                                                }
                                             }
                                         }
                                         PathRectangle {
                                             x: 0; y: 0
                                             width: innerGlassBevel.width; height: innerGlassBevel.height
-                                            radius: Math.max(0, card.radius - 1)
+                                            radius: Math.max(0, card.radius - (DockConfig.borderEnabled ? DockConfig.borderWidth : 0))
                                         }
                                         PathRectangle {
                                             x: 2; y: 2
                                             width: Math.max(0, innerGlassBevel.width - 4)
                                             height: Math.max(0, innerGlassBevel.height - 4)
-                                            radius: Math.max(0, card.radius - 3)
+                                            radius: Math.max(0, card.radius - (DockConfig.borderEnabled ? DockConfig.borderWidth : 0) - 2)
                                         }
                                     }
                                 }
@@ -1561,7 +1549,10 @@ Scope {
                                 // ── Destello especular cenital (macOS Specular Rim) ──────
                                 Rectangle {
                                     id: specularHighlightLine
-                                    visible: DockConfig.borderEnabled && (DockConfig.borderColorMode === "ambient") && DockConfig.specularHighlight
+                                    visible: DockConfig.borderEnabled
+                                             && (DockConfig.borderColorMode === "ambient")
+                                             && DockConfig.specularHighlight
+                                             && (surfaceRoot.isHorizontal ? (card.width > 0) : (card.height > 0))
                                     z: 2
 
                                     anchors.top: surfaceRoot.isHorizontal ? (surfaceRoot.myPosition === "bottom" ? parent.top : undefined) : parent.top
@@ -1569,10 +1560,10 @@ Scope {
                                     anchors.left: surfaceRoot.isHorizontal ? parent.left : (surfaceRoot.myPosition === "right" ? parent.left : undefined)
                                     anchors.right: surfaceRoot.isHorizontal ? parent.right : (surfaceRoot.myPosition === "left" ? parent.right : undefined)
 
-                                    anchors.leftMargin: surfaceRoot.isHorizontal ? Math.max(14, card.radius) : 0
-                                    anchors.rightMargin: surfaceRoot.isHorizontal ? Math.max(14, card.radius) : 0
-                                    anchors.topMargin: !surfaceRoot.isHorizontal ? Math.max(14, card.radius) : 0
-                                    anchors.bottomMargin: !surfaceRoot.isHorizontal ? Math.max(14, card.radius) : 0
+                                    anchors.leftMargin: surfaceRoot.isHorizontal ? (card.radius > 0 ? Math.max(12, card.radius) : 0) : 0
+                                    anchors.rightMargin: surfaceRoot.isHorizontal ? (card.radius > 0 ? Math.max(12, card.radius) : 0) : 0
+                                    anchors.topMargin: !surfaceRoot.isHorizontal ? (card.radius > 0 ? Math.max(12, card.radius) : 0) : 0
+                                    anchors.bottomMargin: !surfaceRoot.isHorizontal ? (card.radius > 0 ? Math.max(12, card.radius) : 0) : 0
 
                                     height: surfaceRoot.isHorizontal ? 1 : undefined
                                     width: !surfaceRoot.isHorizontal ? 1 : undefined
@@ -1585,18 +1576,10 @@ Scope {
                                         GradientStop {
                                             position: 0.12
                                             color: specularHighlightLine._highlightColor
-                                            Behavior on color {
-                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                ColorAnimation { duration: 220 }
-                                            }
                                         }
                                         GradientStop {
                                             position: 0.88
                                             color: specularHighlightLine._highlightColor
-                                            Behavior on color {
-                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                ColorAnimation { duration: 220 }
-                                            }
                                         }
                                         GradientStop { position: 1.0; color: "transparent" }
                                     }
