@@ -60,6 +60,9 @@ Rectangle {
             if (title === "qs-config" || cls === "qs-config") {
                 matchHay += " configuracion settings config ajustes preferencias"
             }
+            if (title === "qs-wallpaper-searcher" || cls === "qs-wallpaper-searcher") {
+                matchHay += " wallpaper wallpapers fondos booru danbooru yande konachan safebooru wallhaven arte imagenes fotos buscador"
+            }
             if (OverviewState.matchTokens(matchHay, q)) {
                 var a = t.address
                 if (a && !a.startsWith("0x")) a = "0x" + a

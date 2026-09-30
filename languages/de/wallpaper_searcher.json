@@ -31,5 +31,13 @@
     "wallpaper_title": "Hintergrundbild angewendet",
     "wallpaper_progress": "Hintergrundbild wird heruntergeladen und angewendet...",
     "error_title": "Download-Fehler"
+  },
+  "comment": "Interaktiver Online-Wallpaper-Explorer (Booru / Wallhaven)",
+  "actions": {
+    "yande_re": "yande.re",
+    "konachan": "Konachan",
+    "safebooru": "Safebooru",
+    "danbooru": "Danbooru",
+    "wallhaven": "Wallhaven"
   }
 }

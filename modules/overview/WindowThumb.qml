@@ -83,6 +83,7 @@ Item {
         var cls = (freshInfo?.class ?? ipc.class ?? "").toString()
         var ttl = (toplevel?.title ?? "").toString()
         if (ttl === "qs-config" || cls === "qs-config") return "qs-config"
+        if (ttl === "qs-wallpaper-searcher" || cls === "qs-wallpaper-searcher") return "qs-wallpaper-searcher"
         return cls
     }
 
@@ -97,6 +98,14 @@ Item {
             var cGen = (meta && meta.generic) ? meta.generic.toLowerCase() : ""
             var cKw = (meta && meta.kw) ? meta.kw.join(" ").toLowerCase() : ""
             base += " " + cName + " " + cGen + " " + cKw
+        }
+        if (root.windowClass === "qs-wallpaper-searcher") {
+            var wsApp = AppService.appById("quickshell-wallpaper-searcher.desktop")
+            var wsMeta = AppService.appMeta["quickshell-wallpaper-searcher.desktop"] || {}
+            var wName = (wsApp && wsApp.name) ? wsApp.name.toLowerCase() : ""
+            var wGen = (wsMeta && wsMeta.generic) ? wsMeta.generic.toLowerCase() : ""
+            var wKw = (wsMeta && wsMeta.kw) ? wsMeta.kw.join(" ").toLowerCase() : ""
+            base += " " + wName + " " + wGen + " " + wKw
         }
         return OverviewState.matchTokens(base, OverviewState.searchQuery)
     }
@@ -570,6 +579,10 @@ Item {
         if (topTtl === "qs-config" || root.windowClass === "qs-config") {
             var cfgApp = AppService.appById("quickshell-config.desktop")
             return cfgApp ? cfgApp.name : I18n.t("config.schema.title", "Configuración")
+        }
+        if (topTtl === "qs-wallpaper-searcher" || root.windowClass === "qs-wallpaper-searcher") {
+            var wsApp = AppService.appById("quickshell-wallpaper-searcher.desktop")
+            return wsApp ? wsApp.name : I18n.t("wallpaper_searcher.header.title", "Buscador de Wallpapers")
         }
         return topTtl || root.windowClass
     }
