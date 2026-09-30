@@ -21,7 +21,23 @@ PanelWindow {
     readonly property bool isPrimary: isTargetScreen
 
     property string initialMenuName: ""
+    onInitialMenuNameChanged: applyInitialMenu()
     property bool _initialized: false
+
+    function applyInitialMenu() {
+        if (!w.initialMenuName || w.initialMenuName === "" || w.menuItems.length === 0) return
+        for (var k = 0; k < w.menuItems.length; k++) {
+            var itemSrc = w.menuItems[k].source.toString()
+            var itemBase = itemSrc.substring(itemSrc.lastIndexOf("/") + 1)
+            if (itemBase === w.initialMenuName) {
+                if (w.activeMenu !== k) {
+                    w.activeMenu = k
+                    w.sidebarCursor = k
+                }
+                break
+            }
+        }
+    }
 
     // Índice del menú activo (-1 = ninguno)
     property int activeMenu: -1
@@ -44,8 +60,6 @@ PanelWindow {
                 var src = menuItems[activeMenu].source.toString()
                 var base = src.substring(src.lastIndexOf("/") + 1)
                 w.menuSelected(base)
-            } else {
-                w.menuSelected("")
             }
         }
     }
@@ -147,17 +161,7 @@ PanelWindow {
             w.menuItems = items
 
             // Restaurar submenú previo guardado en RAM
-            if (w.initialMenuName && w.initialMenuName !== "") {
-                for (var k = 0; k < items.length; k++) {
-                    var itemSrc = items[k].source.toString()
-                    var itemBase = itemSrc.substring(itemSrc.lastIndexOf("/") + 1)
-                    if (itemBase === w.initialMenuName) {
-                        w.activeMenu = k
-                        w.sidebarCursor = k
-                        break
-                    }
-                }
-            }
+            w.applyInitialMenu()
             w._initialized = true
         }
     }
@@ -188,6 +192,9 @@ PanelWindow {
         if (visible && w.isTargetScreen) {
             w._hyprBuf = ""
             if (!hyprctlProc.running) hyprctlProc.running = true
+            if (w.activeMenu < 0 && w.initialMenuName !== "") {
+                w.applyInitialMenu()
+            }
         }
     }
 
@@ -365,14 +372,14 @@ PanelWindow {
             id: mediaColorSource
         }
 
-        // ── Reloj (pegado al lado opuesto al sidebar, arriba) ────
+        // ── Reloj y Fecha (pegado al lado opuesto al sidebar, arriba) ────
         Item {
             id: clockBox
             anchors.top: parent.top
             anchors.topMargin: 24
             x: w.side === "left" ? parent.width - width - 24 : 24
-            width: clockText.implicitWidth
-            height: clockText.implicitHeight
+            width: Math.max(clockText.implicitWidth, dateText.implicitWidth)
+            height: clockText.implicitHeight + dateText.implicitHeight - 12
 
             property string timeStr: "--:--"
             property var dateObj: new Date()
@@ -396,39 +403,40 @@ PanelWindow {
 
             Text {
                 id: clockText
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
                 text: clockBox.timeStr
                 color: Theme.text
                 font.family: Theme.fontFamilyDisplay
                 font.pointSize: 128
                 font.weight: Font.Medium
             }
-        }
 
-        // ── Fecha (pegada debajo del reloj, centrada al reloj) ────
-        Text {
-            id: dateText
-            anchors.top: clockBox.bottom
-            anchors.topMargin: -12
-            anchors.horizontalCenter: clockBox.horizontalCenter
-            font.pointSize: 26
-            font.family: Theme.fontFamily
-            color: Theme.text
-            opacity: 0.75
-            text: {
-                var days = I18n.tArr("common.calendar.days_long")
-                if (days.length === 0) days = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"]
-                var months = I18n.tArr("common.calendar.months_long")
-                if (months.length === 0) months = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"]
-                var d = clockBox.dateObj
-                var dayName = days[d.getDay()]
-                var monthName = months[d.getMonth()]
-                if (I18n.currentLanguage === "en") {
-                    var monthsTitle = I18n.tArr("common.calendar.months_title")
-                    if (monthsTitle.length > 0) monthName = monthsTitle[d.getMonth()]
-                    return dayName + ", " + monthName + " " + d.getDate()
-                } else {
-                    var ofStr = I18n.t("common.calendar.of", "de")
-                    return dayName + " " + d.getDate() + " " + ofStr + " " + monthName
+            Text {
+                id: dateText
+                anchors.top: clockText.bottom
+                anchors.topMargin: -12
+                anchors.horizontalCenter: parent.horizontalCenter
+                font.pointSize: 26
+                font.family: Theme.fontFamily
+                color: Theme.text
+                opacity: 0.75
+                text: {
+                    var days = I18n.tArr("common.calendar.days_long")
+                    if (days.length === 0) days = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"]
+                    var months = I18n.tArr("common.calendar.months_long")
+                    if (months.length === 0) months = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"]
+                    var d = clockBox.dateObj
+                    var dayName = days[d.getDay()]
+                    var monthName = months[d.getMonth()]
+                    if (I18n.currentLanguage === "en") {
+                        var monthsTitle = I18n.tArr("common.calendar.months_title")
+                        if (monthsTitle.length > 0) monthName = monthsTitle[d.getMonth()]
+                        return dayName + ", " + monthName + " " + d.getDate()
+                    } else {
+                        var ofStr = I18n.t("common.calendar.of", "de")
+                        return dayName + " " + d.getDate() + " " + ofStr + " " + monthName
+                    }
                 }
             }
         }
