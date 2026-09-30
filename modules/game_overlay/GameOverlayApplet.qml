@@ -65,11 +65,12 @@ Scope {
         id: lastMenuReader
         path: root.lastMenuCachePath
         preload: true
-        watchChanges: false
+        watchChanges: true
         onLoaded: {
             var txt = (text() || "").trim();
             if (txt) root.lastMenuName = txt;
         }
+        onFileChanged: reload()
     }
 
     FileView {
@@ -81,6 +82,7 @@ Scope {
 
     function setLastMenu(name) {
         var clean = (name || "").trim();
+        if (!clean) return;
         if (lastMenuName === clean) return;
         lastMenuName = clean;
         lastMenuWriter.setText(clean);
@@ -128,6 +130,9 @@ Scope {
     function requestOpen() {
         lingerTimer.stop();
         targetScreenName = resolveTargetScreenName();
+
+        var cached = (lastMenuReader.text() || "").trim();
+        if (cached) root.lastMenuName = cached;
 
         // Si ya está activo en memoria (< 5 min de inactividad): apertura instantánea
         if (loader.active && !isWarmingUp) {

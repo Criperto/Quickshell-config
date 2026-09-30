@@ -179,11 +179,12 @@ ShellRoot {
         id: lastMenuReader
         path: root.lastMenuCachePath
         preload: true
-        watchChanges: false
+        watchChanges: true
         onLoaded: {
             var txt = (text() || "").trim();
             if (txt) root.lastMenuName = txt;
         }
+        onFileChanged: reload()
     }
 
     FileView {
@@ -195,6 +196,7 @@ ShellRoot {
 
     function setLastMenu(name) {
         var clean = (name || "").trim();
+        if (!clean) return;
         if (lastMenuName === clean) return;
         lastMenuName = clean;
         lastMenuWriter.setText(clean);
