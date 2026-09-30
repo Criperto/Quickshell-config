@@ -5,7 +5,8 @@
     "title": "En uso ahora",
     "screen_share": "Pantalla compartida",
     "ssh_access": "Acceso SSH",
-    "no_activity": "Sin actividad detectada"
+    "no_activity": "Sin actividad detectada",
+    "view_history": "Ver historial de auditoría"
   },
   "recording": {
     "start": "Iniciar grabación",
