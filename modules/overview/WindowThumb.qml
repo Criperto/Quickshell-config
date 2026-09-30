@@ -234,7 +234,7 @@ Item {
                     var sendDW = siblingIsCloser ? -dW : dW
                     var sendDH = siblingIsCloser ? -dH : dH
 
-                    var origFocused = Hyprland.activeToplevel?.address || ""
+                    var origFocused = HyprlandEvents.activeWindowAddress || ""
                     if (origFocused && !origFocused.startsWith("0x")) origFocused = "0x" + origFocused
 
                     if (closerAddr === origFocused) {
@@ -370,8 +370,11 @@ Item {
     }
 
     // Es la ventana actualmente focuseada en Hyprland?
-    readonly property bool isFocused:
-        Hyprland.activeToplevel?.address === root.toplevel?.address
+    readonly property bool isFocused: {
+        var a = root.address
+        if (a && !a.startsWith("0x")) a = "0x" + a
+        return HyprlandEvents.activeWindowAddress !== "" && HyprlandEvents.activeWindowAddress === a
+    }
 
     // Highlight Alt+Tab: la ventana apuntada por el cycle. Comparación contra
     // address normalizada con "0x" prefix.

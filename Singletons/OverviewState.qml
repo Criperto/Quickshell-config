@@ -144,7 +144,10 @@ Singleton {
         onFileChanged: { reload(); wsRulesRefresh.running = true }
     }
 
-    Component.onCompleted: wsRulesRefresh.running = true
+    Component.onCompleted: {
+        wsRulesRefresh.running = true
+        clientsRefresh.running = true
+    }
 
     function _parseHyprWorkspaces(src) {
         var map = ({})
@@ -194,6 +197,7 @@ Singleton {
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
+                if (!text || text.trim() === "") return
                 try {
                     var arr = JSON.parse(text)
                     var map = ({})
@@ -202,6 +206,9 @@ Singleton {
                         var a = c.address
                         if (a && !a.startsWith("0x")) a = "0x" + a
                         map[a] = c
+                        if (c.focusHistoryID === 0 && (!HyprlandEvents.activeWindowAddress || HyprlandEvents.activeWindowAddress === "")) {
+                            HyprlandEvents.activeWindowAddress = a
+                        }
                     }
                     root.clientsByAddr = map
                 } catch (e) {
