@@ -5,7 +5,8 @@
     "title": "Jetzt verwendet",
     "screen_share": "Bildschirmfreigabe",
     "ssh_access": "SSH-Zugriff",
-    "no_activity": "Keine Aktivität erkannt"
+    "no_activity": "Keine Aktivität erkannt",
+    "view_history": "Überwachungsprotokoll anzeigen"
   },
   "recording": {
     "start": "Aufnahme starten",

@@ -1068,7 +1068,10 @@
     "applet_opacity": "Applet-Deckkraft (%)",
     "applet_opacity_comment": "Hintergrunddeckkraft für Applet-Karten und Popups (%)",
     "icon_radius": "Icon-Beschneidung",
-    "icon_radius_comment": "0 = keine Beschneidung (Quadrat), 100 = kreisförmiges Icon"
+    "icon_radius_comment": "0 = keine Beschneidung (Quadrat), 100 = kreisförmiges Icon",
+    "header_privacy": "Datenschutz & Überwachung",
+    "privacy_audit_enabled": "Überwachungsprotokoll speichern",
+    "privacy_audit_enabled_comment": "Protokolliert die Nutzung von Kamera und Mikrofon in einer lokalen Textdatei (~/.local/state/quickshell/privacy_audit.txt)"
   },
   "sidepanel": {
     "header_position": "Position",

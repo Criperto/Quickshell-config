@@ -1068,7 +1068,10 @@
     "applet_opacity": "アプレットの不透明度 (%)",
     "applet_opacity_comment": "アプレットカードおよびポップアップの背景不透明度 (%)",
     "icon_radius": "アイコンの角丸",
-    "icon_radius_comment": "0 = 角丸なし (正方形), 100 = 円形アイコン"
+    "icon_radius_comment": "0 = 角丸なし (正方形), 100 = 円形アイコン",
+    "header_privacy": "プライバシーと監査",
+    "privacy_audit_enabled": "プライバシー監査ログを保存",
+    "privacy_audit_enabled_comment": "カメラとマイクの使用状況をローカルのテキストファイルに記録します (~/.local/state/quickshell/privacy_audit.txt)"
   },
   "sidepanel": {
     "header_position": "Position",

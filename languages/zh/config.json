@@ -1068,7 +1068,10 @@
     "applet_opacity": "小部件不透明度 (%)",
     "applet_opacity_comment": "小部件卡片和弹出窗口的背景不透明度 (%)",
     "icon_radius": "图标裁剪",
-    "icon_radius_comment": "0 = 不裁剪（自然方形），100 = 圆形图标"
+    "icon_radius_comment": "0 = 不裁剪（自然方形），100 = 圆形图标",
+    "header_privacy": "隐私与审计",
+    "privacy_audit_enabled": "保存隐私审计日志",
+    "privacy_audit_enabled_comment": "将摄像头和麦克风的使用记录到本地文本文件 (~/.local/state/quickshell/privacy_audit.txt)"
   },
   "sidepanel": {
     "header_position": "Position",

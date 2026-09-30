@@ -1127,7 +1127,10 @@
     "icon_radius": "Recorte de íconos",
     "icon_radius_comment": "0 = sin recorte (cuadrado natural), 100 = recorte circular.",
     "classic_thispc": "Vista clásica de Esta PC",
-    "classic_thispc_comment": "Usa la lista tradicional de especificaciones en lugar de la mesa interactiva 2.5D"
+    "classic_thispc_comment": "Usa la lista tradicional de especificaciones en lugar de la mesa interactiva 2.5D",
+    "header_privacy": "Privacidad y auditoría",
+    "privacy_audit_enabled": "Guardar historial de auditoría",
+    "privacy_audit_enabled_comment": "Registra el uso de cámara y micrófono en un archivo de texto local (~/.local/state/quickshell/privacy_audit.txt)"
   },
   "weather": {
     "title": "Clima",
