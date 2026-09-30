@@ -46,6 +46,7 @@ Singleton {
     // ── Contadores reactivos para bindings de QML ───────────────────────────
     property int monitorsVersion: 0
     property int workspacesVersion: 0
+    property string activeWindowAddress: ""
 
     // ── Persistencia ultra-rápida de estado en tmpfs (0ms startup sync) ─────
     readonly property string _cachePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs-hyprland-workspaces.json"
@@ -267,7 +268,23 @@ Singleton {
                     root.windowOpened(wAddr, wWs, wCls, wTitle)
                 }
             }
-            else if (name === "activewindow" || name === "activewindowv2" || name === "closewindow" || name === "movewindow" || name === "movewindowv2") root.windowChanged()
+            else if (name === "activewindowv2") {
+                var rawAddr = (event.data || "").trim()
+                if (rawAddr !== "") {
+                    root.activeWindowAddress = rawAddr.startsWith("0x") ? rawAddr : "0x" + rawAddr
+                } else {
+                    root.activeWindowAddress = ""
+                }
+                root.windowChanged()
+            }
+            else if (name === "closewindow") {
+                var closedAddr = (event.data || "").trim()
+                if (closedAddr && (root.activeWindowAddress === closedAddr || root.activeWindowAddress === "0x" + closedAddr)) {
+                    root.activeWindowAddress = ""
+                }
+                root.windowChanged()
+            }
+            else if (name === "activewindow" || name === "movewindow" || name === "movewindowv2") root.windowChanged()
             else if (name === "activelayout") {
                 // data: "keyboard_name,layout_name" (coma como separador)
                 var data = event.data || ""

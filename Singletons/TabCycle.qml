@@ -28,13 +28,10 @@ Singleton {
     readonly property bool cycleReverse: OverviewState.tabCycleReverse
 
     // Detecta cambio externo de ventana/workspace durante ciclo activo → reset.
-    readonly property string watchedToplevelAddr: {
-        var a = Hyprland.activeToplevel?.address ?? ""
-        return (a && !a.startsWith("0x")) ? "0x" + a : a
-    }
+    readonly property string watchedToplevelAddr: HyprlandEvents.activeWindowAddress
     onWatchedToplevelAddrChanged: {
         if (!root.active) return
-        if (watchedToplevelAddr !== root.address) root._reset()
+        if (watchedToplevelAddr !== "" && watchedToplevelAddr !== root.address) root._reset()
     }
 
     // ── Ordenamiento ─────────────────────────────────────────────────────
@@ -75,11 +72,23 @@ Singleton {
         if (!root.active) {
             root.list = buildList()
             if (root.list.length === 0) return
-            var focusedAddr = Hyprland.activeToplevel?.address || ""
+            var focusedAddr = HyprlandEvents.activeWindowAddress || ""
+            if (!focusedAddr) {
+                var clients = OverviewState.clientsByAddr || {}
+                for (var a in clients) {
+                    if (clients[a] && clients[a].focusHistoryID === 0) {
+                        focusedAddr = a
+                        break
+                    }
+                }
+            }
             if (focusedAddr && !focusedAddr.startsWith("0x")) focusedAddr = "0x" + focusedAddr
             var start = -1
             for (var i = 0; i < root.list.length; i++) {
                 if (root.list[i].address === focusedAddr) { start = i; break }
+            }
+            if (start === -1 && root.cycleOrder === "mru" && root.list.length > 0) {
+                start = 0
             }
             root.index = start
             root.active = true
@@ -169,6 +178,7 @@ Singleton {
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
+                if (!text || text.trim() === "") return
                 try {
                     var arr = JSON.parse(text)
                     var map = ({})
@@ -177,6 +187,9 @@ Singleton {
                         var a = c.address
                         if (a && !a.startsWith("0x")) a = "0x" + a
                         map[a] = c
+                        if (c.focusHistoryID === 0 && (!HyprlandEvents.activeWindowAddress || HyprlandEvents.activeWindowAddress === "")) {
+                            HyprlandEvents.activeWindowAddress = a
+                        }
                     }
                     OverviewState.clientsByAddr = map
                 } catch (e) {
@@ -185,4 +198,6 @@ Singleton {
             }
         }
     }
+
+    Component.onCompleted: clientsRefresh.running = true
 }
