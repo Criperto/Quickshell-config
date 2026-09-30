@@ -31,5 +31,13 @@
     "wallpaper_title": "Обои применены",
     "wallpaper_progress": "Загрузка и применение обоев...",
     "error_title": "Ошибка загрузки"
+  },
+  "comment": "Интерактивный онлайн-поиск обоев (Booru / Wallhaven)",
+  "actions": {
+    "yande_re": "yande.re",
+    "konachan": "Konachan",
+    "safebooru": "Safebooru",
+    "danbooru": "Danbooru",
+    "wallhaven": "Wallhaven"
   }
 }

@@ -90,19 +90,42 @@ Singleton {
         id: stateFile
         path: root.statePath
         preload: true
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: {
             try {
                 const s = JSON.parse(text())
                 if (typeof s.allowNsfw === "boolean") root.allowNsfw = s.allowNsfw
-                if (typeof s.provider === "string" && providers[s.provider]) root.currentProvider = s.provider
+                if (typeof s.provider === "string" && providers[s.provider]) {
+                    if (root.stateLoaded && root.currentProvider !== s.provider) {
+                        root.currentProvider = s.provider
+                        root.currentPage = 1
+                        makeRequest("", 1)
+                        return
+                    } else {
+                        root.currentProvider = s.provider
+                    }
+                }
             } catch (e) { /* archivo vacío o corrupto: ignorar */ }
-            root.stateLoaded = true
-            makeRequest("", 1)
+            if (!root.stateLoaded) {
+                root.stateLoaded = true
+                makeRequest("", 1)
+            }
         }
         onLoadFailed: function(error) {
-            root.stateLoaded = true
-            makeRequest("", 1)
+            if (!root.stateLoaded) {
+                root.stateLoaded = true
+                makeRequest("", 1)
+            }
         }
+    }
+
+    function setProvider(providerName) {
+        if (!providerName || !providers[providerName]) return
+        if (currentProvider === providerName) return
+        currentProvider = providerName
+        currentPage = 1
+        makeRequest("", 1)
     }
 
     function _persistState() {

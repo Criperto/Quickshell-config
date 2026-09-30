@@ -757,6 +757,71 @@ done
         }
     }
 
+    function _buildWallpaperSearcherActions() {
+        var actions = []
+        var wsPath = Quickshell.shellDir.toString().replace("file://", "") + "/wallpaper_searcher/shell.qml"
+        var serviceDefs = [
+            { id: "yande.re", name: I18n.t("wallpaper_searcher.actions.yande_re", "yande.re") },
+            { id: "konachan", name: I18n.t("wallpaper_searcher.actions.konachan", "Konachan") },
+            { id: "safebooru", name: I18n.t("wallpaper_searcher.actions.safebooru", "Safebooru") },
+            { id: "danbooru", name: I18n.t("wallpaper_searcher.actions.danbooru", "Danbooru") },
+            { id: "wallhaven.cc", name: I18n.t("wallpaper_searcher.actions.wallhaven", "Wallhaven") }
+        ]
+
+        for (var i = 0; i < serviceDefs.length; i++) {
+            var s = serviceDefs[i]
+            actions.push({
+                id: "ws-action-" + s.id,
+                name: s.name,
+                exec: "qs --no-duplicate -p " + wsPath,
+                execute: (function(targetProvider) {
+                    return function() { root.launchWallpaperSearcher(targetProvider) }
+                })(s.id)
+            })
+        }
+        return actions
+    }
+
+    function launchWallpaperSearcher(provider) {
+        var wsPath = Quickshell.shellDir.toString().replace("file://", "") + "/wallpaper_searcher/shell.qml"
+        var home = Quickshell.env("HOME") || ""
+        var statePath = home + "/.config/quickshell/wallpaper_searcher/state.json"
+        var targetProvider = (provider && typeof provider === "string") ? provider : ""
+
+        if (targetProvider) {
+            var script = "F='" + statePath + "'; " +
+                         "DIR=$(dirname \"$F\"); mkdir -p \"$DIR\"; " +
+                         "ALLOW=$(grep -oP '\"allowNsfw\":\\s*\\K(true|false)' \"$F\" 2>/dev/null || echo false); " +
+                         "printf '{\"allowNsfw\":%s,\"provider\":\"" + targetProvider + "\"}' \"$ALLOW\" > \"$F\""
+            Quickshell.execDetached(["sh", "-c", script])
+        }
+
+        var isRunning = false
+        if (root.isHyprland) {
+            var tls = Hyprland.toplevels ? Hyprland.toplevels.values : []
+            for (var i = 0; i < tls.length; i++) {
+                var t = tls[i]
+                var ttl = (t && t.title) ? t.title.toString() : ""
+                var cls = (t && t.lastIpcObject && t.lastIpcObject.class) ? t.lastIpcObject.class.toString() : ""
+                if (ttl === "qs-wallpaper-searcher" || cls === "qs-wallpaper-searcher") {
+                    isRunning = true
+                    var a = t.address || ""
+                    if (a && !a.startsWith("0x")) a = "0x" + a
+                    if (a) {
+                        Hyprland.dispatch("hl.dsp.focus({window=\"address:" + a + "\"})")
+                    } else {
+                        Hyprland.dispatch("hl.dsp.focus({window=\"title:qs-wallpaper-searcher\"})")
+                    }
+                    break
+                }
+            }
+        }
+
+        if (!isRunning) {
+            Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "-p", wsPath])
+        }
+    }
+
     function _getVirtualDesktopEntries() {
         var vEntries = []
 
@@ -801,6 +866,50 @@ done
             entry: configEntry,
             meta: configMeta,
             aliases: ["qs-config.desktop", "quickshell-config", "qs-config"]
+        })
+
+        // ── Wallpaper Searcher Virtual Desktop Entry ──
+        var wsPath = Quickshell.shellDir.toString().replace("file://", "") + "/wallpaper_searcher/shell.qml"
+        var wsName = I18n.t("wallpaper_searcher.header.title", "Buscador de Wallpapers")
+        var wsGeneric = I18n.t("wallpaper_searcher.header.subtitle", "Explorador interactivo de wallpapers y arte")
+        var wsComment = I18n.t("wallpaper_searcher.comment", "Buscador y explorador interactivo de wallpapers online (Booru / Wallhaven)")
+        var wsActions = _buildWallpaperSearcherActions()
+
+        var wsEntry = {
+            id: "quickshell-wallpaper-searcher.desktop",
+            name: wsName,
+            generic: wsGeneric,
+            comment: wsComment,
+            icon: "preferences-desktop-wallpaper",
+            command: ["qs", "--no-duplicate", "-p", wsPath],
+            exec: "qs --no-duplicate -p " + wsPath,
+            startupClass: "qs-wallpaper-searcher",
+            noDisplay: false,
+            runInTerminal: false,
+            isVirtual: true,
+            execute: function() {
+                root.launchWallpaperSearcher()
+            },
+            actions: wsActions
+        }
+
+        var wsMeta = {
+            id: "quickshell-wallpaper-searcher.desktop",
+            name: wsName,
+            generic: wsGeneric,
+            cats: ["Graphics", "Network", "Settings"],
+            kw: ["wallpaper", "wallpapers", "fondos", "fondo", "booru", "yande.re", "konachan",
+                 "safebooru", "danbooru", "wallhaven", "anime", "arte", "imagenes", "fotos",
+                 "descargar", "searcher", "buscador", "qs-wallpaper-searcher"],
+            icon: "preferences-desktop-wallpaper",
+            startup_class: "qs-wallpaper-searcher",
+            is_local: true
+        }
+
+        vEntries.push({
+            entry: wsEntry,
+            meta: wsMeta,
+            aliases: ["qs-wallpaper-searcher.desktop", "quickshell-wallpaper-searcher", "qs-wallpaper-searcher", "wallpaper-searcher"]
         })
 
         return vEntries
@@ -1080,6 +1189,9 @@ done
         if (tStr === "qs-config" || cStr === "qs-config" || (cStr === "org.quickshell" && tStr === "qs-config")) {
             return root.appById("quickshell-config.desktop")
         }
+        if (tStr === "qs-wallpaper-searcher" || cStr === "qs-wallpaper-searcher" || (cStr === "org.quickshell" && tStr === "qs-wallpaper-searcher")) {
+            return root.appById("quickshell-wallpaper-searcher.desktop")
+        }
         var clsLower = cStr.toLowerCase()
 
         if (clsLower in root._windowClassCache) {
@@ -1100,6 +1212,9 @@ done
 
         if (clsLower === "qs-config" || clsLower === "quickshell-config") {
             return root.appById("quickshell-config.desktop")
+        }
+        if (clsLower === "qs-wallpaper-searcher" || clsLower === "quickshell-wallpaper-searcher") {
+            return root.appById("quickshell-wallpaper-searcher.desktop")
         }
 
         var isSteamApp = /^steam[-_]app[-_]\d+$/i.test(clsLower)
@@ -1217,6 +1332,15 @@ done
             for (var pi = 0; pi < prefCands.length; pi++) add(prefCands[pi])
             var fallbackSvg = Theme.iconsPath.startsWith("file://") ? (Theme.iconsPath + "settings.svg") : ("file://" + Theme.iconsPath + "settings.svg")
             add(fallbackSvg)
+            return srcs
+        }
+        if (cidLower === "qs-wallpaper-searcher" || cidLower === "quickshell-wallpaper-searcher" || cidLower === "quickshell-wallpaper-searcher.desktop" || cidLower === "qs-wallpaper-searcher.desktop" || cidLower === "wallpaper-searcher") {
+            var wsPrefCands = iconNameCandidates("preferences-desktop-wallpaper")
+            for (var wpi = 0; wpi < wsPrefCands.length; wpi++) add(wsPrefCands[wpi])
+            var wsImgCands = iconNameCandidates("image-x-generic")
+            for (var wii = 0; wii < wsImgCands.length; wii++) add(wsImgCands[wii])
+            var wsFallbackSvg = Theme.iconsPath.startsWith("file://") ? (Theme.iconsPath + "wallpaper.svg") : ("file://" + Theme.iconsPath + "wallpaper.svg")
+            add(wsFallbackSvg)
             return srcs
         }
 

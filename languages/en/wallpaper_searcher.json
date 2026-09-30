@@ -31,5 +31,13 @@
     "wallpaper_title": "Wallpaper applied",
     "wallpaper_progress": "Downloading and applying wallpaper...",
     "error_title": "Download error"
+  },
+  "comment": "Online wallpaper searcher and explorer (Booru / Wallhaven)",
+  "actions": {
+    "yande_re": "yande.re",
+    "konachan": "Konachan",
+    "safebooru": "Safebooru",
+    "danbooru": "Danbooru",
+    "wallhaven": "Wallhaven"
   }
 }

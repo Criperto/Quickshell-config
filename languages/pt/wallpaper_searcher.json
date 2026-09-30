@@ -31,5 +31,13 @@
     "wallpaper_title": "Plano de fundo aplicado",
     "wallpaper_progress": "Baixando e aplicando plano de fundo...",
     "error_title": "Erro ao baixar"
+  },
+  "comment": "Explorador interativo de papéis de parede online (Booru / Wallhaven)",
+  "actions": {
+    "yande_re": "yande.re",
+    "konachan": "Konachan",
+    "safebooru": "Safebooru",
+    "danbooru": "Danbooru",
+    "wallhaven": "Wallhaven"
   }
 }

@@ -31,5 +31,13 @@
     "wallpaper_title": "壁紙を適用しました",
     "wallpaper_progress": "壁紙をダウンロードして適用しています...",
     "error_title": "ダウンロードエラー"
+  },
+  "comment": "オンライン壁紙エクスプローラー（Booru / Wallhaven）",
+  "actions": {
+    "yande_re": "yande.re",
+    "konachan": "Konachan",
+    "safebooru": "Safebooru",
+    "danbooru": "Danbooru",
+    "wallhaven": "Wallhaven"
   }
 }

@@ -31,5 +31,13 @@
     "wallpaper_title": "",
     "wallpaper_progress": "",
     "error_title": ""
+  },
+  "comment": "",
+  "actions": {
+    "yande_re": "",
+    "konachan": "",
+    "safebooru": "",
+    "danbooru": "",
+    "wallhaven": ""
   }
 }
