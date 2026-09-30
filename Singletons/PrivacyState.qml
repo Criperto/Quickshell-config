@@ -2,9 +2,10 @@
 // PrivacyState.qml  —  Singleton de estado de privacidad (REACTIVO Y ANTI-FLICKER)
 //
 // Arquitectura de eventos en tiempo real con histéresis anti-parpadeo:
-//   • Cámara:     inotifywait sobre /dev/ + grace period (400ms) en CLOSE
+//   • Cámara:     inotifywait sobre /dev/ + query de app real + histéresis (400ms)
 //   • Mic + Cast: pactl subscribe + pw-dump seguro + histéresis (400ms) en removal
 //   • SSH:        gdbus monitor sobre login1 + loginctl seguro + histéresis
+//   • Auditoría:  Seguimiento de sesiones y registro persistente en ~/.local/state
 //
 // Procesos de suscripción bloquean en llamadas del kernel — CPU 0% en reposo.
 // Queries se ejecutan de forma segura sin abortar procesos en vuelo.
@@ -41,10 +42,41 @@ Singleton {
                                    + (sshActive ? 1 : 0)
                                    + (castActive ? 1 : 0)
 
+    // ── Historial / Auditoría de sesiones activas ────────────────────────────
+    property var _activeSessions: ({})
+
+    function _trackSessionStart(deviceType, appName) {
+        var sessKey = deviceType + "::" + appName
+        if (!root._activeSessions[sessKey]) {
+            root._activeSessions[sessKey] = Math.floor(Date.now() / 1000)
+        }
+    }
+
+    function _logAuditSession(deviceType, appName) {
+        var sessKey = deviceType + "::" + appName
+        var startEpoch = root._activeSessions[sessKey]
+        if (startEpoch) {
+            delete root._activeSessions[sessKey]
+            var endEpoch = Math.floor(Date.now() / 1000)
+            var duration = endEpoch - startEpoch
+            // Descartar micro-sesiones < 1 segundo (sondas del sistema / udev)
+            if (duration >= 1) {
+                var loggerPath = (Quickshell.env("HOME") || "") + "/.config/quickshell/scripts/privacy_audit_logger.py"
+                Quickshell.execDetached([
+                    "python3", loggerPath,
+                    "--app", appName,
+                    "--device", deviceType,
+                    "--start", "" + startEpoch,
+                    "--end", "" + endEpoch
+                ])
+            }
+        }
+    }
+
     // ── Grace Period / Histéresis Anti-Flicker (400ms) ────────────────────────
     // Evita que reconexiones transitorias de nodos V4L2 / PipeWire (<400ms)
     // causen parpadeos de 1 cuadro o microsegundos en la píldora.
-    property var _pendingCamClose:      ({})
+    property var _pendingCamRemovals:   ({})
     property var _pendingMicRemovals:   ({})
     property var _pendingCastRemovals:  ({})
     property var _pendingSshRemovals:   ({})
@@ -66,12 +98,13 @@ Singleton {
         var hasPending = false
 
         // 1. Cámara
-        var camKeys = Object.keys(_pendingCamClose)
+        var camKeys = Object.keys(_pendingCamRemovals)
         for (var c = 0; c < camKeys.length; c++) {
-            var camDev = camKeys[c]
-            if (now - _pendingCamClose[camDev] >= 400) {
-                _removeIfExists(cameraAppsModel, camDev, "appName")
-                delete _pendingCamClose[camDev]
+            var camApp = camKeys[c]
+            if (now - _pendingCamRemovals[camApp] >= 400) {
+                root._logAuditSession("Cámara", camApp)
+                _removeIfExists(cameraAppsModel, camApp, "appName")
+                delete _pendingCamRemovals[camApp]
             } else {
                 hasPending = true
             }
@@ -82,6 +115,7 @@ Singleton {
         for (var m = 0; m < micKeys.length; m++) {
             var micApp = micKeys[m]
             if (now - _pendingMicRemovals[micApp] >= 400) {
+                root._logAuditSession("Micrófono", micApp)
                 _removeIfExists(micAppsModel, micApp, "appName")
                 delete _pendingMicRemovals[micApp]
             } else {
@@ -117,7 +151,7 @@ Singleton {
     }
 
     // ── Helpers para actualizar modelos con histéresis ───────────────────────
-    function _syncModelWithHysteresis(model, newBuf, key, pendingMap) {
+    function _syncModelWithHysteresis(model, newBuf, key, pendingMap, deviceType) {
         var now = Date.now()
 
         // Añadir/conservar elementos presentes en newBuf
@@ -126,7 +160,11 @@ Singleton {
             if (pendingMap[val] !== undefined) {
                 delete pendingMap[val]
             }
-            _addIfMissing(model, val, key)
+            if (_addIfMissing(model, val, key)) {
+                if (deviceType) root._trackSessionStart(deviceType, val)
+            } else if (deviceType) {
+                root._trackSessionStart(deviceType, val)
+            }
         }
 
         // Marcar para eliminación pendiente los elementos que no están en newBuf
@@ -143,17 +181,40 @@ Singleton {
 
     function _addIfMissing(model, val, key) {
         for (var i = 0; i < model.count; i++) {
-            if (model.get(i)[key] === val) return
+            if (model.get(i)[key] === val) return false
         }
         var entry = {}
         entry[key] = val
         model.append(entry)
+        return true
     }
 
     function _removeIfExists(model, val, key) {
         for (var i = model.count - 1; i >= 0; i--) {
             if (model.get(i)[key] === val) model.remove(i)
         }
+    }
+
+    // ── Debounce + trigger seguro para Cámara ────────────────────────────────
+    property bool _camDirty: false
+
+    Timer {
+        id: camDebounceTimer
+        interval: 250
+        repeat: false
+        onTriggered: {
+            if (camQueryProc.running) {
+                root._camDirty = true
+            } else {
+                root._camDirty = false
+                camQueryProc.running = true
+            }
+        }
+    }
+
+    function _scheduleCamQuery() {
+        root._camDirty = true
+        camDebounceTimer.restart()
     }
 
     // ── Debounce + trigger seguro para pw-dump ───────────────────────────────
@@ -166,8 +227,6 @@ Singleton {
         repeat: false
         onTriggered: {
             if (pwQueryProc.running) {
-                // Si el proceso ya está corriendo, dejamos la marca _pwDirty para que
-                // se vuelva a ejecutar automáticamente al finalizar, sin abortarlo.
                 root._pwDirty = true
             } else {
                 root._pwDirty = false
@@ -204,29 +263,47 @@ Singleton {
     }
 
     // =========================================================================
-    // 1. CAMARA — inotifywait sobre /dev/ con filtro video[0-9]
+    // 1. CAMARA — inotifywait reactivo sobre /dev/ + query de app real
     // =========================================================================
     Process {
         id: camEventProc
         command: ["sh", "-c",
-            "exec inotifywait -m -e open -e close --format '%e:%f' --include 'video[0-9]' /dev/ 2>/dev/null"]
+            "exec inotifywait -m -e open -e close -e delete -e create --format '%e:%f' --include 'video[0-9]' /dev/ 2>/dev/null"]
         running: true
         stdout: SplitParser {
             onRead: line => {
-                var parts = line.trim().split(":")
-                if (parts.length < 2) return
-                var event = parts[0]
-                var device = parts[1]
+                root._scheduleCamQuery()
+            }
+        }
+    }
 
-                if (event.indexOf("OPEN") !== -1) {
-                    if (root._pendingCamClose[device] !== undefined) {
-                        delete root._pendingCamClose[device]
-                    }
-                    root._addIfMissing(cameraAppsModel, device, "appName")
-                } else if (event.indexOf("CLOSE") !== -1) {
-                    root._pendingCamClose[device] = Date.now()
-                    root._scheduleHysteresisCheck()
+    Process {
+        id: camQueryProc
+        property var tempCamBuf: []
+        command: [(Quickshell.env("HOME") || "") + "/.config/quickshell/scripts/privacy_camera_query.py"]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                var name = line.trim()
+                if (name && camQueryProc.tempCamBuf.indexOf(name) === -1) {
+                    camQueryProc.tempCamBuf.push(name)
                 }
+            }
+        }
+        onRunningChanged: {
+            if (running) {
+                tempCamBuf = []
+                return
+            }
+
+            // Sincronizar modelo con histéresis anti-parpadeo
+            root._syncModelWithHysteresis(cameraAppsModel, tempCamBuf, "appName", root._pendingCamRemovals, "Cámara")
+            root._flushPendingRemovals()
+            tempCamBuf = []
+
+            if (root._camDirty) {
+                root._camDirty = false
+                camDebounceTimer.restart()
             }
         }
     }
@@ -236,14 +313,14 @@ Singleton {
     // =========================================================================
     Process {
         id: pwSubscribeProc
-        command: ["pactl", "subscribe"]
+        command: ["sh", "-c", "LC_ALL=C exec pactl subscribe 2>/dev/null"]
         running: true
         stdout: SplitParser {
             onRead: line => {
-                // Filtrar eventos 'change' (volumen, picos de audio, buffers) para evitar spam de pw-dump
-                var isChange = line.indexOf("change") !== -1 || line.indexOf("cambio") !== -1
+                var isChange = line.indexOf("change") !== -1
                 if (!isChange && (line.indexOf("source-output") !== -1 || line.indexOf("sink-input") !== -1 ||
-                    line.indexOf("client") !== -1 || line.indexOf("source") !== -1)) {
+                    line.indexOf("client") !== -1 || line.indexOf("source") !== -1 ||
+                    line.indexOf("card") !== -1 || line.indexOf("server") !== -1)) {
                     root._schedulePwQuery()
                 }
             }
@@ -288,7 +365,7 @@ Singleton {
             }
 
             // Sincronizar modelos con histéresis anti-parpadeo
-            root._syncModelWithHysteresis(micAppsModel,  tempMicBuf,  "appName", root._pendingMicRemovals)
+            root._syncModelWithHysteresis(micAppsModel,  tempMicBuf,  "appName", root._pendingMicRemovals, "Micrófono")
             root._syncModelWithHysteresis(castAppsModel, tempCastBuf, "appName", root._pendingCastRemovals)
             root._flushPendingRemovals()
 
@@ -358,27 +435,49 @@ Singleton {
     // 4. INICIALIZACION Y LIMPIEZA DE PROCESOS
     // =========================================================================
     Component.onCompleted: {
+        camQueryProc.running = true
         pwQueryProc.running = true
         sshQueryProc.running = true
     }
 
     Component.onDestruction: {
+        // Registrar cualquier sesión que siga activa al cerrar/recargar
+        var nowEpoch = Math.floor(Date.now() / 1000)
+        var keys = Object.keys(root._activeSessions)
+        var loggerPath = (Quickshell.env("HOME") || "") + "/.config/quickshell/scripts/privacy_audit_logger.py"
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i]
+            var parts = k.split("::")
+            var startEpoch = root._activeSessions[k]
+            if (parts.length >= 2 && startEpoch && (nowEpoch - startEpoch >= 1)) {
+                Quickshell.execDetached([
+                    "python3", loggerPath,
+                    "--app", parts[1],
+                    "--device", parts[0],
+                    "--start", "" + startEpoch,
+                    "--end", "" + nowEpoch
+                ])
+            }
+        }
+
         if (camEventProc.running)     camEventProc.running     = false
+        if (camQueryProc.running)     camQueryProc.running     = false
         if (pwSubscribeProc.running)  pwSubscribeProc.running  = false
         if (pwQueryProc.running)      pwQueryProc.running      = false
         if (sshSubscribeProc.running) sshSubscribeProc.running = false
         if (sshQueryProc.running)     sshQueryProc.running     = false
     }
 
+    // Sondeo de respaldo (10 segundos) para reconciliación y limpieza
     Timer {
-        interval: 30000
+        interval: 10000
         repeat: true
         running: true
         triggeredOnStart: false
         onTriggered: {
+            root._scheduleCamQuery()
             root._schedulePwQuery()
             root._scheduleSshQuery()
         }
     }
 }
-

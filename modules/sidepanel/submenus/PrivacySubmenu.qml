@@ -441,6 +441,57 @@ Item {
             height: 4
         }
 
+        // ── BOTÓN HISTORIAL DE AUDITORÍA ───────────────────────────────────────
+        Rectangle {
+            Layout.fillWidth: true
+            height: 32
+            radius: 8
+            color: auditMa.containsPress ? Qt.rgba(0, 0, 0, 0.25) : (auditMa.containsMouse ? Qt.rgba(0, 0, 0, 0.15) : Qt.rgba(0, 0, 0, 0.08))
+
+            RowLayout {
+                anchors.centerIn: parent
+                spacing: 6
+
+                Image {
+                    width: 14
+                    height: 14
+                    source: Theme.iconsPath + "recent.svg"
+                    sourceSize: Qt.size(14, 14)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1
+                        colorizationColor: root.contentColor
+                    }
+                }
+
+                Text {
+                    text: I18n.t("applets.privacy.view_history", "Ver historial de auditoría")
+                    color: root.contentColor
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSizeCaption
+                        bold: true
+                    }
+                }
+            }
+
+            MouseArea {
+                id: auditMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    var auditPath = (Quickshell.env("HOME") || "") + "/.local/state/quickshell/privacy_audit.txt"
+                    Quickshell.execDetached(["xdg-open", auditPath])
+                }
+            }
+
+            Behavior on color {
+                enabled: Theme.animationsEnabled
+                ColorAnimation { duration: 150 }
+            }
+        }
+
     }
 
 }
