@@ -46,6 +46,7 @@ Singleton {
     property var _activeSessions: ({})
 
     function _trackSessionStart(deviceType, appName) {
+        if (!GeneralConfig.privacyAuditEnabled) return
         var sessKey = deviceType + "::" + appName
         if (!root._activeSessions[sessKey]) {
             root._activeSessions[sessKey] = Math.floor(Date.now() / 1000)
@@ -53,6 +54,10 @@ Singleton {
     }
 
     function _logAuditSession(deviceType, appName) {
+        if (!GeneralConfig.privacyAuditEnabled) {
+            delete root._activeSessions[deviceType + "::" + appName]
+            return
+        }
         var sessKey = deviceType + "::" + appName
         var startEpoch = root._activeSessions[sessKey]
         if (startEpoch) {
@@ -61,9 +66,9 @@ Singleton {
             var duration = endEpoch - startEpoch
             // Descartar micro-sesiones < 1 segundo (sondas del sistema / udev)
             if (duration >= 1) {
-                var loggerPath = (Quickshell.env("HOME") || "") + "/.config/quickshell/scripts/privacy_audit_logger.py"
+                var loggerPath = (Quickshell.env("HOME") || "") + "/.config/quickshell/scripts/privacy_audit_logger.sh"
                 Quickshell.execDetached([
-                    "python3", loggerPath,
+                    loggerPath,
                     "--app", appName,
                     "--device", deviceType,
                     "--start", "" + startEpoch,
@@ -280,7 +285,7 @@ Singleton {
     Process {
         id: camQueryProc
         property var tempCamBuf: []
-        command: [(Quickshell.env("HOME") || "") + "/.config/quickshell/scripts/privacy_camera_query.py"]
+        command: [(Quickshell.env("HOME") || "") + "/.config/quickshell/scripts/privacy_camera_query.sh"]
         running: false
         stdout: SplitParser {
             onRead: line => {
@@ -441,22 +446,24 @@ Singleton {
     }
 
     Component.onDestruction: {
-        // Registrar cualquier sesión que siga activa al cerrar/recargar
-        var nowEpoch = Math.floor(Date.now() / 1000)
-        var keys = Object.keys(root._activeSessions)
-        var loggerPath = (Quickshell.env("HOME") || "") + "/.config/quickshell/scripts/privacy_audit_logger.py"
-        for (var i = 0; i < keys.length; i++) {
-            var k = keys[i]
-            var parts = k.split("::")
-            var startEpoch = root._activeSessions[k]
-            if (parts.length >= 2 && startEpoch && (nowEpoch - startEpoch >= 1)) {
-                Quickshell.execDetached([
-                    "python3", loggerPath,
-                    "--app", parts[1],
-                    "--device", parts[0],
-                    "--start", "" + startEpoch,
-                    "--end", "" + nowEpoch
-                ])
+        // Registrar cualquier sesión que siga activa al cerrar/recargar si la auditoría está activa
+        if (GeneralConfig.privacyAuditEnabled) {
+            var nowEpoch = Math.floor(Date.now() / 1000)
+            var keys = Object.keys(root._activeSessions)
+            var loggerPath = (Quickshell.env("HOME") || "") + "/.config/quickshell/scripts/privacy_audit_logger.sh"
+            for (var i = 0; i < keys.length; i++) {
+                var k = keys[i]
+                var parts = k.split("::")
+                var startEpoch = root._activeSessions[k]
+                if (parts.length >= 2 && startEpoch && (nowEpoch - startEpoch >= 1)) {
+                    Quickshell.execDetached([
+                        loggerPath,
+                        "--app", parts[1],
+                        "--device", parts[0],
+                        "--start", "" + startEpoch,
+                        "--end", "" + nowEpoch
+                    ])
+                }
             }
         }
 

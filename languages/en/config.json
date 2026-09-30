@@ -1127,7 +1127,10 @@
     "icon_radius": "Icon clipping",
     "icon_radius_comment": "0 = no clipping (natural square), 100 = circular clipping.",
     "classic_thispc": "Classic 'This PC' view",
-    "classic_thispc_comment": "Use traditional list-based specifications instead of the interactive 2.5D desk"
+    "classic_thispc_comment": "Use traditional list-based specifications instead of the interactive 2.5D desk",
+    "header_privacy": "Privacy & Audit",
+    "privacy_audit_enabled": "Save privacy audit log",
+    "privacy_audit_enabled_comment": "Logs camera and microphone usage to a local text file (~/.local/state/quickshell/privacy_audit.txt)"
   },
   "weather": {
     "title": "Weather",

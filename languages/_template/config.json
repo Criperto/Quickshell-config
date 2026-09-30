@@ -1105,6 +1105,9 @@
     "applet_opacity": "Applet opacity (%)",
     "applet_opacity_comment": "Background opacity for applet cards and popups (%)",
     "icon_radius": "Icon clipping",
-    "icon_radius_comment": "0 = no clipping (natural square), 100 = circular clipping."
+    "icon_radius_comment": "0 = no clipping (natural square), 100 = circular clipping.",
+    "header_privacy": "",
+    "privacy_audit_enabled": "",
+    "privacy_audit_enabled_comment": ""
   }
 }
