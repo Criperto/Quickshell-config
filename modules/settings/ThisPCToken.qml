@@ -65,7 +65,8 @@ Item {
     property real slingshotPullY: 0
     property real slingshotAnchorX: 0
     property real slingshotAnchorY: 0
-    readonly property bool isSlingshotActive: isDragging && slingshotPullDist > 12
+    readonly property bool isSlingshotActive: isDragging && slingshotPullDist > 6
+    property bool isEnteringDesk: false
 
     // Sincroniza normU y normV a la posición actual de reposo tras lanzamiento o arrastre
     function updateNormalizedPos() {
@@ -202,6 +203,7 @@ Item {
         root.vx = initVx
         root.vy = initVy
         root.vRot = initVRot
+        root.isEnteringDesk = true
         root.isPhysicsMoving = true
         root.tossFinished = true
         root.opacity = 0.0
@@ -355,6 +357,7 @@ Item {
             } else if (mouse.button === Qt.LeftButton) {
                 // Atrapa el token si estaba en movimiento
                 root.isPhysicsMoving = false
+                root.isEnteringDesk = false
                 root.vx = 0
                 root.vy = 0
                 root.vRot = 0
@@ -446,6 +449,7 @@ Item {
 
                     // Activar modo Súper-Rebote para los próximos 4 impactos
                     root.slingshotBounces = 4
+                    root.isEnteringDesk = true
                     root.isPhysicsMoving = true
 
                     root.slingshotPullDist = 0
@@ -454,6 +458,7 @@ Item {
                     root.requestPhysics()
                 } else {
                     // ── Soltado / Tiro Inercial Normal ───────────────────────
+                    root.isEnteringDesk = false
                     root.slingshotPullDist = 0
                     root.slingshotPullX = 0
                     root.slingshotPullY = 0
