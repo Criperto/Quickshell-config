@@ -85,25 +85,23 @@ Singleton {
 
     // ── Gestión y Descubrimiento de Presets ────────────────────────────────────
     readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/presets/lockscreens"
-    property var availablePresets: ["default"]
+    property var availablePresets: []
 
     Process {
         id: listPresetsProc
         property var tempPresets: []
-        command: ["bash", "-c", "mkdir -p \"" + root.presetsDir + "\" && find \"" + root.presetsDir + "\" -maxdepth 1 -name \"*.json\" ! -name \"active.json\" -printf \"%f\\n\" | sed 's/\\.json$//' | sort"]
+        command: ["bash", "-c", "mkdir -p \"" + root.presetsDir + "\" && find \"" + root.presetsDir + "\" -maxdepth 1 -name \"*.json\" ! -name \"active.json\" ! -name \"default.json\" -printf \"%f\\n\" | sed 's/\\.json$//' | sort"]
         running: false
         onRunningChanged: {
             if (!running) {
-                var list = listPresetsProc.tempPresets.slice()
-                if (list.indexOf("default") === -1) list.unshift("default")
-                root.availablePresets = list
+                root.availablePresets = listPresetsProc.tempPresets.slice()
                 listPresetsProc.tempPresets = []
             }
         }
         stdout: SplitParser {
             onRead: line => {
                 var p = line.trim()
-                if (p !== "" && p !== "active" && listPresetsProc.tempPresets.indexOf(p) === -1) {
+                if (p !== "" && p !== "active" && p !== "default" && listPresetsProc.tempPresets.indexOf(p) === -1) {
                     listPresetsProc.tempPresets.push(p)
                 }
             }
