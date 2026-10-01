@@ -403,7 +403,13 @@ Item {
                 iconSource: Theme.iconsPath + "delete-red.svg"
                 shortcutText: "Supr"
                 isDestructive: true
-                onTriggered: root.stateRef.removeSelectedObjects()
+                onTriggered: {
+                    if (root.targetObj && root.targetObj.type === "group") {
+                        root.stateRef.deleteGroupAndChildren(root.targetId)
+                    } else {
+                        root.stateRef.removeSelectedObjects()
+                    }
+                }
             }
 
             // ═════════════════════════════════════════════════════════════════

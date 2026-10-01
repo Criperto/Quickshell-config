@@ -4286,5 +4286,8 @@ Item {
             }
         }
         refreshPresetsList()
+        root.selectedObjectId = ""
+        root.selectedObjectIds = []
+        root.syncFromSelectedObject()
     }
 }
