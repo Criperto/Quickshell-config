@@ -1485,17 +1485,28 @@ Item {
                                             id: cardMouseArea
                                             anchors.fill: parent
                                             cursorShape: root.isDraggingLayer ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                                            acceptedButtons: Qt.LeftButton | Qt.RightButton
                                             property real startX: 0
                                             property real startY: 0
                                             property bool moved: false
 
                                             onPressed: mouse => {
+                                                if (mouse.button === Qt.RightButton) {
+                                                    if (!root.stateRef.isObjectSelected(itemObj.id)) {
+                                                        root.stateRef.selectObject(itemObj.id, false)
+                                                    }
+                                                    var gPos = cardMouseArea.mapToItem(null, mouse.x, mouse.y)
+                                                    root.stateRef.showContextMenu(gPos.x, gPos.y, itemObj.id)
+                                                    mouse.accepted = true
+                                                    return
+                                                }
                                                 startX = mouse.x
                                                 startY = mouse.y
                                                 moved = false
                                             }
 
                                             onPositionChanged: mouse => {
+                                                if (mouse.buttons & Qt.RightButton) return
                                                 if (!moved) {
                                                     var dx = mouse.x - startX
                                                     var dy = mouse.y - startY
@@ -1514,6 +1525,7 @@ Item {
                                             }
 
                                             onReleased: mouse => {
+                                                if (mouse.button === Qt.RightButton) return
                                                 if (root.isDraggingLayer) {
                                                     root.completeDrop()
                                                 } else if (!moved) {
@@ -1810,11 +1822,25 @@ Item {
                                                             anchors.fill: parent
                                                             enabled: !layerDelegate.isRenaming
                                                             cursorShape: Qt.PointingHandCursor
-                                                            onDoubleClicked: {
-                                                                renameInput.text = itemObj.name || ("Objeto " + (realIndex + 1))
-                                                                layerDelegate.isRenaming = true
-                                                                renameInput.forceActiveFocus()
-                                                                renameInput.selectAll()
+                                                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                                            onClicked: mouse => {
+                                                                if (mouse.button === Qt.RightButton) {
+                                                                    if (!root.stateRef.isObjectSelected(itemObj.id)) {
+                                                                        root.stateRef.selectObject(itemObj.id, false)
+                                                                    }
+                                                                    var gPos = mapToItem(null, mouse.x, mouse.y)
+                                                                    root.stateRef.showContextMenu(gPos.x, gPos.y, itemObj.id)
+                                                                    return
+                                                                }
+                                                                root.stateRef.selectObject(itemObj.id, (mouse.modifiers & Qt.ShiftModifier))
+                                                            }
+                                                            onDoubleClicked: mouse => {
+                                                                if (mouse.button === Qt.LeftButton) {
+                                                                    renameInput.text = itemObj.name || ("Objeto " + (realIndex + 1))
+                                                                    layerDelegate.isRenaming = true
+                                                                    renameInput.forceActiveFocus()
+                                                                    renameInput.selectAll()
+                                                                }
                                                             }
                                                         }
                                                     }
