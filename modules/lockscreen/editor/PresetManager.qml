@@ -87,7 +87,8 @@ Item {
             }
             es.objects = [single]
         }
-        if (es.objects.length > 0) es.selectedObjectId = es.objects[0].id
+        es.selectedObjectId = ""
+        es.selectedObjectIds = []
         es.syncFromSelectedObject()
         if (typeof es.resetHistory === "function") {
             es.resetHistory()
