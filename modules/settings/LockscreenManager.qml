@@ -84,7 +84,7 @@ Item {
             onClicked: sbtn.clicked()
         }
 
-        RowLayout {
+        Row {
             id: btnRow
             anchors.centerIn: parent
             spacing: 6
@@ -94,6 +94,7 @@ Item {
                 width: 14; height: 14
                 sourceSize: Qt.size(14, 14)
                 source: sbtn.iconSource
+                anchors.verticalCenter: parent.verticalCenter
                 smooth: true
                 layer.enabled: true
                 layer.effect: MultiEffect {
@@ -105,6 +106,7 @@ Item {
             Text {
                 text: sbtn.text
                 color: sbtn.btnColor
+                anchors.verticalCenter: parent.verticalCenter
                 font {
                     pixelSize: 12
                     bold: true
@@ -611,107 +613,113 @@ Item {
                             anchors.rightMargin: 14
                             spacing: 12
 
-                            // Ícono de carpeta / preset
-                            Rectangle {
-                                width: 34; height: 34; radius: 6
-                                Layout.alignment: Qt.AlignVCenter
-                                color: prow.isActive
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                            // ── GRUPO IZQUIERDO: Ícono + Nombre + Flags (Anclados a la izquierda) ──
+                            RowLayout {
+                                Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
+                                spacing: 10
 
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 18; height: 18
-                                    sourceSize: Qt.size(18, 18)
-                                    source: Theme.iconsPath + "folder.svg"
-                                    smooth: true
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect {
-                                        colorization: 1.0
-                                        colorizationColor: prow.isActive ? Theme.accent : Theme.muted
+                                // Ícono de carpeta / preset
+                                Rectangle {
+                                    implicitWidth: 34
+                                    implicitHeight: 34
+                                    radius: 6
+                                    color: prow.isActive
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 18; height: 18
+                                        sourceSize: Qt.size(18, 18)
+                                        source: Theme.iconsPath + "folder.svg"
+                                        smooth: true
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1.0
+                                            colorizationColor: prow.isActive ? Theme.accent : Theme.muted
+                                        }
                                     }
                                 }
-                            }
 
-                            // Nombre del preset y badge de activo
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                spacing: 2
+                                // Nombre del preset
+                                Text {
+                                    text: prow.presetName
+                                    color: prow.isActive ? Theme.accent : Theme.text
+                                    font {
+                                        pixelSize: Theme.fontSizeSubheading
+                                        bold: true
+                                        family: Theme.fontFamily
+                                    }
+                                }
 
-                                RowLayout {
-                                    spacing: 8
+                                // Badge de Activo
+                                Rectangle {
+                                    visible: prow.isActive
+                                    implicitWidth: activeBadgeTxt.implicitWidth + 12
+                                    implicitHeight: 20
+                                    radius: 10
+                                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                    border.width: 1
+
                                     Text {
-                                        text: prow.presetName
-                                        color: prow.isActive ? Theme.accent : Theme.text
+                                        id: activeBadgeTxt
+                                        anchors.centerIn: parent
+                                        text: I18n.t("config.lockscreen.active_badge", "✓ Activo")
+                                        color: Theme.accent
                                         font {
-                                            pixelSize: Theme.fontSizeSubheading
+                                            pixelSize: 10
                                             bold: true
                                             family: Theme.fontFamily
                                         }
                                     }
+                                }
+                            }
 
-                                    // Badge de Activo
-                                    Rectangle {
-                                        visible: prow.isActive
-                                        implicitWidth: activeBadgeTxt.implicitWidth + 12
-                                        implicitHeight: 20
-                                        radius: 10
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
-                                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                                        border.width: 1
+                            // ── ESPACIADOR EXPANSIVO CENTRAL ──
+                            Item {
+                                Layout.fillWidth: true
+                            }
 
-                                        Text {
-                                            id: activeBadgeTxt
-                                            anchors.centerIn: parent
-                                            text: I18n.t("config.lockscreen.active_badge", "✓ Activo")
-                                            color: Theme.accent
-                                            font {
-                                                pixelSize: 10
-                                                bold: true
-                                                family: Theme.fontFamily
-                                            }
-                                        }
+                            // ── GRUPO DERECHO: Botones (Anclados a la derecha) ──
+                            RowLayout {
+                                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                spacing: 8
+
+                                // Botón "Aplicar" (solo visible si no está activo)
+                                StyledButton {
+                                    visible: !prow.isActive
+                                    text: I18n.t("config.lockscreen.apply_preset", "Aplicar")
+                                    btnColor: Theme.accent
+                                    onClicked: LockscreenConfig.applyPreset(prow.presetName)
+                                }
+
+                                // Botón "Editar" (abre el editor con QS_LOCK_EDIT=1 QS_LOCK_PRESET=<name>)
+                                IconButton {
+                                    iconSource: Theme.iconsPath + "edit.svg"
+                                    iconColor: Theme.text
+                                    tooltipText: I18n.t("config.lockscreen.edit_preset_tip", "Editar preset en lockscreen editor")
+                                    onClicked: {
+                                        Quickshell.execDetached([
+                                            "env",
+                                            "QS_LOCK_EDIT=1",
+                                            "QS_LOCK_PRESET=" + prow.presetName,
+                                            "qs",
+                                            "-p",
+                                            Quickshell.shellDir + "/modules/lockscreen/shell.qml"
+                                        ])
                                     }
                                 }
-                            }
 
-                            // Botón "Aplicar" (solo visible si no está activo)
-                            StyledButton {
-                                visible: !prow.isActive
-                                Layout.alignment: Qt.AlignVCenter
-                                text: I18n.t("config.lockscreen.apply_preset", "Aplicar")
-                                btnColor: Theme.accent
-                                onClicked: LockscreenConfig.applyPreset(prow.presetName)
-                            }
-
-                            // Botón "Editar" (abre el editor con QS_LOCK_EDIT=1 QS_LOCK_PRESET=<name>)
-                            IconButton {
-                                Layout.alignment: Qt.AlignVCenter
-                                iconSource: Theme.iconsPath + "edit.svg"
-                                iconColor: Theme.text
-                                tooltipText: I18n.t("config.lockscreen.edit_preset_tip", "Editar preset en lockscreen editor")
-                                onClicked: {
-                                    Quickshell.execDetached([
-                                        "env",
-                                        "QS_LOCK_EDIT=1",
-                                        "QS_LOCK_PRESET=" + prow.presetName,
-                                        "qs",
-                                        "-p",
-                                        Quickshell.shellDir + "/modules/lockscreen/shell.qml"
-                                    ])
-                                }
-                            }
-
-                            // Botón "Borrar" (visible si no es el preset 'default')
-                            IconButton {
-                                visible: !prow.isDefault
-                                Layout.alignment: Qt.AlignVCenter
-                                iconSource: Theme.iconsPath + "delete.svg"
-                                iconColor: Theme.danger
-                                tooltipText: I18n.t("config.lockscreen.delete_preset_tip", "Eliminar preset")
-                                onClicked: {
-                                    LockscreenConfig.deletePreset(prow.presetName)
+                                // Botón "Borrar" (visible si no es el preset 'default')
+                                IconButton {
+                                    visible: !prow.isDefault
+                                    iconSource: Theme.iconsPath + "delete.svg"
+                                    iconColor: Theme.danger
+                                    tooltipText: I18n.t("config.lockscreen.delete_preset_tip", "Eliminar preset")
+                                    onClicked: {
+                                        LockscreenConfig.deletePreset(prow.presetName)
+                                    }
                                 }
                             }
                         }
