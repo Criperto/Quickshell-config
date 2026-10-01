@@ -248,14 +248,56 @@ Item {
                     }
                 }
 
-                Text {
+                Item {
+                    id: menuLabelClip
                     Layout.fillWidth: true
-                    text: itemRoot.label
-                    color: itemMA.containsMouse && itemRoot.enabled 
-                        ? (itemRoot.isDestructive ? Theme.danger : Theme.accent)
-                        : Theme.text
-                    font { family: Theme.fontFamily; pixelSize: 13 }
-                    elide: Text.ElideRight
+                    height: menuLabelA.implicitHeight
+                    clip: true
+
+                    readonly property bool overflows: menuLabelA.implicitWidth > menuLabelClip.width
+                    readonly property real gap: 24
+                    readonly property real stride: menuLabelA.implicitWidth + gap
+                    property real offset: 0
+
+                    SequentialAnimation on offset {
+                        running: menuLabelClip.overflows && itemMA.containsMouse && Theme.animationsEnabled && !(typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
+                        loops: Animation.Infinite
+                        PauseAnimation { duration: 800 }
+                        NumberAnimation {
+                            from: 0; to: -menuLabelClip.stride
+                            duration: Math.max(1000, menuLabelClip.stride * 16)
+                            easing.type: Easing.Linear
+                        }
+                    }
+
+                    Connections {
+                        target: itemMA
+                        function onContainsMouseChanged() {
+                            if (!itemMA.containsMouse)
+                                menuLabelClip.offset = 0
+                        }
+                    }
+
+                    Text {
+                        id: menuLabelA
+                        x: menuLabelClip.overflows ? menuLabelClip.offset : 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: itemRoot.label
+                        color: itemMA.containsMouse && itemRoot.enabled 
+                            ? (itemRoot.isDestructive ? Theme.danger : Theme.accent)
+                            : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 13 }
+                        onTextChanged: menuLabelClip.offset = 0
+                    }
+
+                    Text {
+                        x: menuLabelClip.offset + menuLabelClip.stride
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: menuLabelClip.overflows
+                        text: menuLabelA.text
+                        color: menuLabelA.color
+                        font: menuLabelA.font
+                    }
                 }
 
                 Text {

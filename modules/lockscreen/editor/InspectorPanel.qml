@@ -57,56 +57,6 @@ Item {
     readonly property real wallpaperH: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
     readonly property bool isSelectedWallpaperMask: !!(root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "wallpaper_mask")
 
-    Item {
-        id: panelMask
-        anchors.fill: parent
-        visible: false
-        layer.enabled: true
-        layer.smooth: true
-        Rectangle {
-            anchors.fill: parent
-            radius: 14
-            color: "#ffffff"
-        }
-    }
-
-    Item {
-        id: blurContainer
-        anchors.fill: parent
-        clip: true
-        visible: root.visible && root.underLayer !== null && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-        layer.enabled: root.visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-        layer.smooth: true
-        layer.effect: MultiEffect {
-            maskEnabled: true
-            maskSource: panelMask
-        }
-
-        ShaderEffectSource {
-            id: inspectorBlurSrc
-            anchors.fill: parent
-            sourceItem: root.underLayer
-            sourceRect: {
-                if (!root.underLayer) return Qt.rect(0, 0, 0, 0)
-                var sx = Math.max(0, Math.min(root.wallpaperW - root.width, root.x - root.wallpaperX))
-                var sy = Math.max(0, Math.min(root.wallpaperH - root.height, root.y - root.wallpaperY))
-                var sw = Math.min(root.width, Math.max(0, root.wallpaperW - sx))
-                var sh = Math.min(root.height, Math.max(0, root.wallpaperH - sy))
-                return Qt.rect(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh))
-            }
-            live: root.visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-            hideSource: false
-            layer.enabled: root.visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-            layer.smooth: true
-            layer.effect: MultiEffect {
-                blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                blur: 1.0
-                blurMax: HyprlandConfig.quickshellBlurMax
-                saturation: 0.2
-            }
-        }
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // 2. CONTENEDOR PRINCIPAL DEL PANEL INSPECTOR
     // ─────────────────────────────────────────────────────────────────────────
@@ -114,14 +64,10 @@ Item {
         id: panelCard
         anchors.fill: parent
         radius: 14
-        color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
-            ? Qt.hsva(Theme.surface.hsvHue,
-                      Math.min(1, Theme.surface.hsvSaturation),
-                      Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
-            : Qt.hsva(Theme.surface.hsvHue,
-                      Math.min(1, Theme.surface.hsvSaturation),
-                      Math.min(1, Theme.surface.hsvValue + 0.05),
-                      Theme.panelOpacity)
+        color: Qt.hsva(Theme.surface.hsvHue,
+                       Math.min(1, Theme.surface.hsvSaturation),
+                       Math.min(1, Theme.surface.hsvValue + 0.05),
+                       1.0)
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
         border.width: 1
 
@@ -438,6 +384,7 @@ Item {
                         model: tabNavContainer.tabs
 
                         delegate: Rectangle {
+                            id: tabDelegateRoot
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             color: "transparent"
@@ -445,29 +392,88 @@ Item {
                             readonly property bool isActive: root.stateRef ? (root.stateRef.activeTab === index) : false
 
                             RowLayout {
+                                width: Math.min(implicitWidth, tabDelegateRoot.width - 6)
                                 anchors.centerIn: parent
-                                spacing: 4
+                                spacing: 3
 
                                 Image {
-                                    width: 12; height: 12
+                                    Layout.alignment: Qt.AlignVCenter
+                                    Layout.preferredWidth: 12
+                                    Layout.preferredHeight: 12
                                     source: Theme.iconsPath + modelData.icon
                                     sourceSize: Qt.size(12, 12)
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
-                                        colorizationColor: isActive ? Theme.accent : Theme.muted
+                                        colorizationColor: tabDelegateRoot.isActive ? Theme.accent : Theme.muted
                                     }
                                 }
 
-                                Text {
-                                    text: modelData.label
-                                    color: isActive ? Theme.accent : Theme.muted
-                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isActive }
+                                Item {
+                                    id: tabTextClip
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    implicitWidth: tabLabelA.implicitWidth
+                                    height: tabLabelA.implicitHeight
+                                    clip: true
+
+                                    readonly property bool overflows: tabLabelA.implicitWidth > tabTextClip.width
+                                    readonly property real gap: 16
+                                    readonly property real stride: tabLabelA.implicitWidth + gap
+                                    property real offset: 0
+
+                                    SequentialAnimation on offset {
+                                        running: tabTextClip.overflows && (tabDelegateRoot.isActive || tabMA.containsMouse) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                        loops: Animation.Infinite
+                                        PauseAnimation { duration: 1200 }
+                                        NumberAnimation {
+                                            from: 0; to: -tabTextClip.stride
+                                            duration: Math.max(1200, tabTextClip.stride * 18)
+                                            easing.type: Easing.Linear
+                                        }
+                                    }
+
+                                    Connections {
+                                        target: tabMA
+                                        function onContainsMouseChanged() {
+                                            if (!tabMA.containsMouse && !tabDelegateRoot.isActive)
+                                                tabTextClip.offset = 0
+                                        }
+                                    }
+
+                                    Connections {
+                                        target: tabDelegateRoot
+                                        function onIsActiveChanged() {
+                                            if (!tabDelegateRoot.isActive && !tabMA.containsMouse)
+                                                tabTextClip.offset = 0
+                                        }
+                                    }
+
+                                    Text {
+                                        id: tabLabelA
+                                        x: tabTextClip.overflows ? tabTextClip.offset : 0
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.label
+                                        color: tabDelegateRoot.isActive ? Theme.accent : Theme.muted
+                                        font { family: Theme.fontFamily; pixelSize: 10; bold: tabDelegateRoot.isActive }
+                                        onTextChanged: tabTextClip.offset = 0
+                                    }
+
+                                    Text {
+                                        x: tabTextClip.offset + tabTextClip.stride
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: tabTextClip.overflows
+                                        text: tabLabelA.text
+                                        color: tabLabelA.color
+                                        font: tabLabelA.font
+                                    }
                                 }
                             }
 
                             MouseArea {
+                                id: tabMA
                                 anchors.fill: parent
+                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: root.stateRef.activeTab = index
                             }

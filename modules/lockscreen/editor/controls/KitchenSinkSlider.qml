@@ -64,6 +64,19 @@ ColumnLayout {
                 font { family: Theme.fontFamily; pixelSize: 11; bold: true }
             }
 
+            ContextMenu {
+                id: sliderContextMenu
+            }
+
+            Connections {
+                target: sliderContextMenu
+                function onVisibleChanged() {
+                    if (!sliderContextMenu.visible && !inlineInput.activeFocus && slRoot.isEditing) {
+                        slRoot.commitDirectInput(inlineInput.text)
+                    }
+                }
+            }
+
             Rectangle {
                 anchors.fill: parent
                 visible: slRoot.isEditing
@@ -77,17 +90,41 @@ ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 2
                     color: Theme.text
+                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                    selectedTextColor: Theme.text
                     font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                     horizontalAlignment: TextInput.AlignRight
                     verticalAlignment: TextInput.AlignVCenter
                     selectByMouse: true
+                    clip: true
+
+                    cursorDelegate: Component {
+                        Rectangle {
+                            width: 2
+                            radius: 1
+                            color: Theme.accent
+                        }
+                    }
+
                     onAccepted: slRoot.commitDirectInput(text)
                     onActiveFocusChanged: {
                         if (!activeFocus && slRoot.isEditing) {
+                            if (sliderContextMenu.visible) return
                             slRoot.commitDirectInput(text)
                         }
                     }
                     Keys.onEscapePressed: slRoot.isEditing = false
+
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.RightButton) {
+                                inlineInput.forceActiveFocus()
+                                sliderContextMenu.open(inlineInput)
+                            }
+                        }
+                    }
                 }
             }
 

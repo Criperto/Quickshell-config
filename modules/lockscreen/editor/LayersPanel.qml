@@ -458,56 +458,6 @@ Item {
         return treeList
     }
 
-    Item {
-        id: cardMask
-        anchors.fill: parent
-        visible: false
-        layer.enabled: true
-        layer.smooth: true
-        Rectangle {
-            anchors.fill: parent
-            radius: 14
-            color: "#ffffff"
-        }
-    }
-
-    Item {
-        id: blurContainer
-        anchors.fill: parent
-        clip: true
-        visible: root.visible && root.underLayer !== null && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-        layer.enabled: root.visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-        layer.smooth: true
-        layer.effect: MultiEffect {
-            maskEnabled: true
-            maskSource: cardMask
-        }
-
-        ShaderEffectSource {
-            id: blurShaderSrc
-            anchors.fill: parent
-            sourceItem: root.underLayer
-            sourceRect: {
-                if (!root.underLayer) return Qt.rect(0, 0, 0, 0)
-                var sx = Math.max(0, Math.min(root.wallpaperW - root.width, root.x - root.wallpaperX))
-                var sy = Math.max(0, Math.min(root.wallpaperH - root.height, root.y - root.wallpaperY))
-                var sw = Math.min(root.width, Math.max(0, root.wallpaperW - sx))
-                var sh = Math.min(root.height, Math.max(0, root.wallpaperH - sy))
-                return Qt.rect(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh))
-            }
-            live: root.visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-            hideSource: false
-            layer.enabled: root.visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-            layer.smooth: true
-            layer.effect: MultiEffect {
-                blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                blur: 1.0
-                blurMax: HyprlandConfig.quickshellBlurMax
-                saturation: 0.2
-            }
-        }
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // 2. CONTENEDOR PRINCIPAL DEL PANEL DE CAPAS
     // ─────────────────────────────────────────────────────────────────────────
@@ -515,14 +465,10 @@ Item {
         id: panelCard
         anchors.fill: parent
         radius: 14
-        color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
-            ? Qt.hsva(Theme.surface.hsvHue,
-                      Math.min(1, Theme.surface.hsvSaturation),
-                      Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
-            : Qt.hsva(Theme.surface.hsvHue,
-                      Math.min(1, Theme.surface.hsvSaturation),
-                      Math.min(1, Theme.surface.hsvValue + 0.05),
-                      Theme.panelOpacity)
+        color: Qt.hsva(Theme.surface.hsvHue,
+                       Math.min(1, Theme.surface.hsvSaturation),
+                       Math.min(1, Theme.surface.hsvValue + 0.05),
+                       1.0)
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
         border.width: 1
 
@@ -1705,11 +1651,43 @@ Item {
                                                 Layout.alignment: Qt.AlignVCenter
                                                 clip: true
 
+                                                readonly property bool overflows: layerTitleText.implicitWidth > layerTitleClip.width
+                                                readonly property real gap: 24
+                                                readonly property real stride: layerTitleText.implicitWidth + gap
+                                                property real offset: 0
+
+                                                SequentialAnimation on offset {
+                                                    running: layerTitleClip.overflows && (layerDelegate.isSelected || layerHover.hovered) && !layerDelegate.isRenaming && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                    loops: Animation.Infinite
+                                                    PauseAnimation { duration: 1200 }
+                                                    NumberAnimation {
+                                                        from: 0; to: -layerTitleClip.stride
+                                                        duration: Math.max(1200, layerTitleClip.stride * 18)
+                                                        easing.type: Easing.Linear
+                                                    }
+                                                }
+
+                                                Connections {
+                                                    target: layerHover
+                                                    function onHoveredChanged() {
+                                                        if (!layerHover.hovered && !layerDelegate.isSelected)
+                                                            layerTitleClip.offset = 0
+                                                    }
+                                                }
+
+                                                Connections {
+                                                    target: layerDelegate
+                                                    function onIsSelectedChanged() {
+                                                        if (!layerDelegate.isSelected && !layerHover.hovered)
+                                                            layerTitleClip.offset = 0
+                                                    }
+                                                }
+
                                                 Text {
                                                     id: layerTitleText
                                                     visible: !layerDelegate.isRenaming
-                                                    anchors.fill: parent
-                                                    verticalAlignment: Text.AlignVCenter
+                                                    x: layerTitleClip.overflows ? layerTitleClip.offset : 0
+                                                    anchors.verticalCenter: parent.verticalCenter
                                                     text: itemObj.name || (isGroupHeader ? ("Grupo " + (realIndex + 1)) : ("Objeto " + (realIndex + 1)))
                                                     color: isSelected
                                                         ? Theme.accent
@@ -1723,7 +1701,16 @@ Item {
                                                         pixelSize: 11
                                                         bold: isGroupHeader || isSelected
                                                     }
-                                                    elide: Text.ElideRight
+                                                    onTextChanged: layerTitleClip.offset = 0
+                                                }
+
+                                                Text {
+                                                    x: layerTitleClip.offset + layerTitleClip.stride
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    visible: !layerDelegate.isRenaming && layerTitleClip.overflows
+                                                    text: layerTitleText.text
+                                                    color: layerTitleText.color
+                                                    font: layerTitleText.font
                                                 }
 
                                                 Rectangle {
