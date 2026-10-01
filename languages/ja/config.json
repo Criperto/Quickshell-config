@@ -448,7 +448,8 @@
     "theme": "テーマと配色",
     "storage": "ストレージ",
     "general": "一般",
-    "weather": "天気"
+    "weather": "天気",
+    "lockscreen": "ロック画面"
   },
   "users": {
     "title": "ユーザー",
@@ -649,7 +650,26 @@
     "dev_mode_locked": "Developer options locked",
     "laptop_screen": "ノートPCディスプレイ",
     "status": "ステータス",
-    "status_active": "アクティブ"
+    "status_active": "アクティブ",
+    "bios_version": "BIOS version",
+    "bios_vendor": "BIOS vendor",
+    "boot_mode": "Boot mode",
+    "secure_boot": "Secure Boot",
+    "displays": "Displays",
+    "display": "Display",
+    "resolution": "Resolution",
+    "scale": "Scale",
+    "battery": "Battery",
+    "technology": "Technology",
+    "battery_level": "Current level",
+    "battery_health": "Health",
+    "energy_capacity": "Capacity",
+    "charging": "Charging",
+    "full": "Full",
+    "discharging": "Discharging",
+    "charge_rate": "Charge rate",
+    "power_draw": "Power draw",
+    "cycle_count": "Cycle count"
   },
   "wallpaper": {
     "header_parallax": "視差",
@@ -1158,5 +1178,30 @@
     "coords_label": "座標:",
     "use_colored_icons": "カラー気象アイコン",
     "use_colored_icons_comment": "単色アクセントではなくフルカラーのイラストアイコンを表示します"
+  },
+  "lockscreen": {
+    "title": "ロック画面",
+    "subtitle": "外観のカスタマイズ、テスト、電源アクションの認証",
+    "actions_header": "クイックアクション",
+    "open_editor": "エディターを開く",
+    "open_editor_desc": "ロック画面の要素をカスタマイズして配置するビジュアルエディターを起動します",
+    "start_test": "テストを開始",
+    "start_test_desc": "セッションをロックせずにオーバーレイでロック画面をテストします（Escapeで終了）",
+    "lock_screen": "画面をロック",
+    "lock_screen_desc": "安全なWaylandプロトコルを使用して直ちにセッションをロックします",
+    "security_header": "セキュリティと認証",
+    "require_power_auth": "電源アクションにパスワードを要求",
+    "require_power_auth_desc": "シャットダウン、再起動、サスペンド、ログアウトの前にパスワードを要求します",
+    "preset_header": "アクティブなプリセット",
+    "active_preset_label": "使用中のプリセット:",
+    "open_btn": "起動",
+    "test_btn": "テスト",
+    "lock_btn": "ロック",
+    "presets_header": "ロック画面のプリセット",
+    "presets_desc": "保存された構成の管理、編集、適用",
+    "apply_preset": "適用",
+    "active_badge": "✓ 有効",
+    "edit_preset_tip": "エディターでプリセットを編集",
+    "delete_preset_tip": "プリセットを削除"
   }
 }

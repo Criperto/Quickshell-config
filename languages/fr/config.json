@@ -448,7 +448,8 @@
     "storage": "Stockage",
     "theme": "Thème ou couleurs",
     "general": "Général",
-    "weather": "Météo"
+    "weather": "Météo",
+    "lockscreen": "Écran de verrouillage"
   },
   "users": {
     "title": "Utilisateurs",
@@ -649,7 +650,26 @@
     "dev_mode_locked": "Options développeur verrouillées",
     "laptop_screen": "Écran d'ordinateur portable",
     "status": "État",
-    "status_active": "Actif"
+    "status_active": "Actif",
+    "bios_version": "BIOS version",
+    "bios_vendor": "BIOS vendor",
+    "boot_mode": "Boot mode",
+    "secure_boot": "Secure Boot",
+    "displays": "Displays",
+    "display": "Display",
+    "resolution": "Resolution",
+    "scale": "Scale",
+    "battery": "Battery",
+    "technology": "Technology",
+    "battery_level": "Current level",
+    "battery_health": "Health",
+    "energy_capacity": "Capacity",
+    "charging": "Charging",
+    "full": "Full",
+    "discharging": "Discharging",
+    "charge_rate": "Charge rate",
+    "power_draw": "Power draw",
+    "cycle_count": "Cycle count"
   },
   "wallpaper": {
     "header_parallax": "Parallaxe",
@@ -1158,5 +1178,30 @@
     "coords_label": "Coordonnées :",
     "use_colored_icons": "Icônes météo en couleur",
     "use_colored_icons_comment": "Afficher des icônes illustrées en couleur plutôt que le style monochrome"
+  },
+  "lockscreen": {
+    "title": "Écran de verrouillage",
+    "subtitle": "Personnalisation visuelle, tests et authentification des actions d alimentation",
+    "actions_header": "Actions rapides",
+    "open_editor": "Ouvrir l éditeur",
+    "open_editor_desc": "Lancer l éditeur visuel pour personnaliser et positionner les éléments de l écran",
+    "start_test": "Lancer un test",
+    "start_test_desc": "Tester l écran de verrouillage en superposition sans bloquer la session (Échap pour quitter)",
+    "lock_screen": "Verrouiller l écran",
+    "lock_screen_desc": "Verrouiller la session immédiatement via le protocole sécurisé Wayland",
+    "security_header": "Sécurité et authentification",
+    "require_power_auth": "Exiger un mot de passe pour les actions d alimentation",
+    "require_power_auth_desc": "Demander le mot de passe avant d éteindre, redémarrer, suspendre ou déconnecter",
+    "preset_header": "Préréglage actif",
+    "active_preset_label": "Préréglage utilisé :",
+    "open_btn": "Lancer",
+    "test_btn": "Tester",
+    "lock_btn": "Verrouiller",
+    "presets_header": "Préréglages de l écran",
+    "presets_desc": "Gérer, modifier et appliquer les configurations enregistrées",
+    "apply_preset": "Appliquer",
+    "active_badge": "✓ Actif",
+    "edit_preset_tip": "Modifier le préréglage dans l éditeur",
+    "delete_preset_tip": "Supprimer le préréglage"
   }
 }
