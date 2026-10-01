@@ -23,11 +23,11 @@ Item {
         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
     }
 
-    readonly property int hintFontSize: Math.max(9, Math.min(11, Math.round(root.screenWidth * 0.0072)))
-    readonly property int hintSpacing: Math.max(6, Math.min(10, Math.round(root.screenWidth * 0.006)))
+    readonly property int hintFontSize: Math.max(8, Math.min(9, Math.round(root.screenWidth * 0.0054)))
+    readonly property int hintSpacing: Math.max(4, Math.min(7, Math.round(root.screenWidth * 0.0045)))
 
-    width: Math.min(Math.max(row1.implicitWidth, row2.implicitWidth) + 36, root.screenWidth - 32)
-    height: Math.max(56, Math.min(68, Math.round(root.screenHeight * 0.064)))
+    width: Math.min(Math.max(row1.implicitWidth, row2.implicitWidth) + 26, root.screenWidth - 24)
+    height: Math.max(42, Math.min(51, Math.round(root.screenHeight * 0.048)))
 
     readonly property real wallpaperX: root.wallpaperItem ? root.wallpaperItem.x : 0
     readonly property real wallpaperY: root.wallpaperItem ? root.wallpaperItem.y : 0
@@ -45,7 +45,7 @@ Item {
         layer.smooth: true
         Rectangle {
             anchors.fill: parent
-            radius: 18
+            radius: 14
             color: "#ffffff"
         }
     }
@@ -93,7 +93,7 @@ Item {
     Rectangle {
         id: hintCard
         anchors.fill: parent
-        radius: 18
+        radius: 14
         color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
             ? Qt.hsva(Theme.surface.hsvHue,
                       Math.min(1, Theme.surface.hsvSaturation),
@@ -116,7 +116,7 @@ Item {
         Column {
             id: hintCol
             anchors.centerIn: parent
-            spacing: 5
+            spacing: 3
 
             // ── FILA 1: Modos, Paneles y Herramientas ──
             Row {

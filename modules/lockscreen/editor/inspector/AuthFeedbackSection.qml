@@ -99,6 +99,42 @@ ColumnLayout {
                     }
                 }
             }
+
+            Rectangle {
+                Layout.fillWidth: true
+                height: 30
+                radius: 6
+                readonly property bool isActive: (root.stateRef && root.stateRef.authPreviewState === "action")
+                color: isActive
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                    : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.40)
+                border.color: isActive ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                border.width: isActive ? 1.5 : 1
+
+                RowLayout {
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Rectangle {
+                        width: 8; height: 8; radius: 4
+                        color: root.stateRef ? root.stateRef.authActionRequiredColor : Theme.warning
+                    }
+
+                    Text {
+                        text: I18n.t("lockscreen.editor.auth_feedback.preview_action", "Acción de Energía")
+                        color: parent.parent.isActive ? Theme.accent : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: parent.parent.isActive }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.stateRef) root.stateRef.authPreviewState = "action"
+                    }
+                }
+            }
         }
     }
 
@@ -229,6 +265,65 @@ ColumnLayout {
         }
     }
 
+    // ── 4b. Color Acción Requerida ───────────────────────────────────────────
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                text: I18n.t("lockscreen.editor.auth_feedback.action_color", "Color Acción Requerida")
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                Layout.fillWidth: true
+            }
+            Rectangle {
+                width: 20; height: 20; radius: 10
+                color: root.stateRef ? root.stateRef.authActionRequiredColor : Theme.warning
+                border.color: "#ffffff"
+                border.width: 1
+            }
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+
+            readonly property var actionPalette: [
+                Theme.warning, "#fab387", "#f9e2af", "#eed49f", "#e5c07b", Theme.accent, Theme.text, "#89b4fa"
+            ]
+
+            Repeater {
+                model: parent.actionPalette
+                delegate: Rectangle {
+                    width: 20; height: 20; radius: 10
+                    color: modelData
+                    border.color: (root.stateRef && root.stateRef.authActionRequiredColor === modelData) ? "#ffffff" : Qt.rgba(1, 1, 1, 0.2)
+                    border.width: (root.stateRef && root.stateRef.authActionRequiredColor === modelData) ? 2 : 1
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.stateRef) root.stateRef.authActionRequiredColor = modelData
+                        }
+                    }
+                }
+            }
+        }
+
+        Rule9TextInput {
+            text: root.stateRef ? ("" + root.stateRef.authActionRequiredColor) : "#fab387"
+            placeholder: "#fab387"
+            onTextModified: newText => {
+                if (newText.length >= 4 && newText.indexOf("#") === 0) {
+                    if (root.stateRef) root.stateRef.authActionRequiredColor = newText
+                }
+            }
+        }
+    }
+
     // ── 5. Textos Personalizados (Opcional) ───────────────────────────────────
     ColumnLayout {
         Layout.fillWidth: true
@@ -266,6 +361,26 @@ ColumnLayout {
             showClearBtn: true
             onTextModified: newText => {
                 if (root.stateRef) root.stateRef.authCapsLockText = newText
+            }
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+
+        Text {
+            text: I18n.t("lockscreen.editor.auth_feedback.custom_action_text", "Texto personalizado de acción")
+            color: Theme.muted
+            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+        }
+
+        Rule9TextInput {
+            text: root.stateRef ? root.stateRef.authActionRequiredText : ""
+            placeholder: I18n.t("lockscreen.editor.auth_feedback.placeholder_action", "Por defecto: Ingrese su contraseña para continuar")
+            showClearBtn: true
+            onTextModified: newText => {
+                if (root.stateRef) root.stateRef.authActionRequiredText = newText
             }
         }
     }

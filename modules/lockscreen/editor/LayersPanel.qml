@@ -20,8 +20,8 @@ Item {
 
     property bool addMenuOpen: false
 
-    width: Math.min(360, Math.max(260, Math.round(root.screenWidth * 0.26)))
-    height: Math.min(700, Math.max(260, root.screenHeight - 116))
+    width: Math.min(270, Math.max(195, Math.round(root.screenWidth * 0.195)))
+    height: Math.min(525, Math.max(195, Math.round((root.screenHeight - 116) * 0.75)))
 
     visible: root.stateRef.layersPanelVisible && root.stateRef.hudVisible
 
@@ -466,7 +466,7 @@ Item {
         layer.smooth: true
         Rectangle {
             anchors.fill: parent
-            radius: 18
+            radius: 14
             color: "#ffffff"
         }
     }
@@ -514,7 +514,7 @@ Item {
     Rectangle {
         id: panelCard
         anchors.fill: parent
-        radius: 18
+        radius: 14
         color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
             ? Qt.hsva(Theme.surface.hsvHue,
                       Math.min(1, Theme.surface.hsvSaturation),
@@ -536,31 +536,32 @@ Item {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 12
+            anchors.margins: 10
+            spacing: 8
 
             // ── Header del Panel ─────────────────────────────────────────────
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 6
 
                 Rectangle {
-                    width: 8; height: 8; radius: 4
+                    width: 7; height: 7; radius: 3.5
                     color: Theme.accent
                 }
 
                 Text {
                     text: "Capas y Elementos"
                     color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                     Layout.fillWidth: true
+                    elide: Text.ElideRight
                 }
 
                 // Botón "+ Grupo"
                 Rectangle {
-                    height: 28
-                    implicitWidth: grpBtnRow.implicitWidth + 14
-                    radius: 8
+                    height: 24
+                    implicitWidth: grpBtnRow.implicitWidth + 10
+                    radius: 6
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                     border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
                     border.width: 1
@@ -568,18 +569,18 @@ Item {
                     RowLayout {
                         id: grpBtnRow
                         anchors.centerIn: parent
-                        spacing: 4
+                        spacing: 3
                         Image {
-                            width: 13; height: 13
+                            width: 11; height: 11
                             source: Theme.iconsPath + "folder.svg"
-                            sourceSize: Qt.size(13, 13)
+                            sourceSize: Qt.size(11, 11)
                             layer.enabled: true
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
                         }
                         Text {
                             text: "+ Grupo"
                             color: Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                         }
                     }
 
@@ -598,9 +599,9 @@ Item {
                 // Botón "+ Agregar" con Menú Desplegable
                 Rectangle {
                     id: addBtnContainer
-                    height: 28
-                    implicitWidth: addBtnRow.implicitWidth + 18
-                    radius: 8
+                    height: 24
+                    implicitWidth: addBtnRow.implicitWidth + 12
+                    radius: 6
                     color: root.addMenuOpen
                         ? Theme.accent
                         : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
@@ -610,18 +611,18 @@ Item {
                     RowLayout {
                         id: addBtnRow
                         anchors.centerIn: parent
-                        spacing: 6
+                        spacing: 4
                         Image {
-                            width: 14; height: 14
+                            width: 12; height: 12
                             source: Theme.iconsPath + "add.svg"
-                            sourceSize: Qt.size(14, 14)
+                            sourceSize: Qt.size(12, 12)
                             layer.enabled: true
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: root.addMenuOpen ? Theme.surface : Theme.accent }
                         }
                         Text {
                             text: "Agregar"
                             color: root.addMenuOpen ? Theme.surface : Theme.accent
-                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                            font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                         }
                     }
 
@@ -641,12 +642,12 @@ Item {
             // ── Filtro de Pantalla para Capas ──
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 5
 
                 Text {
                     text: "Ver:"
                     color: Theme.muted
-                    font { family: Theme.fontFamily; pixelSize: 10 }
+                    font { family: Theme.fontFamily; pixelSize: 9 }
                 }
 
                 component FilterTabBtn: Rectangle {
@@ -654,9 +655,9 @@ Item {
                     required property string filterId
                     required property string label
                     readonly property bool isCur: (root.stateRef.layersFilterScreen ?? "all") === filterId
-                    height: 22
-                    implicitWidth: ftbTxt.implicitWidth + 12
-                    radius: 6
+                    height: 19
+                    implicitWidth: ftbTxt.implicitWidth + 8
+                    radius: 5
                     color: isCur ? Theme.accent : (ftbHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
                     border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                     border.width: 1
@@ -667,7 +668,7 @@ Item {
                         anchors.centerIn: parent
                         text: ftb.label
                         color: ftb.isCur ? Theme.surface : Theme.text
-                        font { family: Theme.fontFamily; pixelSize: 10; bold: ftb.isCur }
+                        font { family: Theme.fontFamily; pixelSize: 9; bold: ftb.isCur }
                     }
                     MouseArea {
                         anchors.fill: parent
