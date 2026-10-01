@@ -17,6 +17,8 @@ WidgetWrapper {
     readonly property bool isAuthFeedback: root.objType === "auth_feedback"
     readonly property bool isWrongPassword: root.context ? (root.context.showFailure ?? false) : false
     readonly property bool isCapsLockOn: root.context ? (root.context.capsLockActive ?? false) : false
+    readonly property string pendingPowerAction: root.context ? (root.context.pendingPowerAction ?? "") : ""
+    readonly property bool hasPendingPowerAction: pendingPowerAction !== ""
 
     property real authShakeX: 0
 
@@ -135,6 +137,11 @@ WidgetWrapper {
                         ? effectiveData.capsLockText
                         : I18n.t("lockscreen.capslock_on", "⇪ Bloq Mayús activado")
                 }
+                if (pState === "action") {
+                    return (effectiveData && effectiveData.actionRequiredText && effectiveData.actionRequiredText !== "")
+                        ? effectiveData.actionRequiredText
+                        : I18n.t("lockscreen.action_auth_shutdown", "Ingrese la contraseña para apagar el equipo")
+                }
                 return (effectiveData && effectiveData.wrongPasswordText && effectiveData.wrongPasswordText !== "")
                     ? effectiveData.wrongPasswordText
                     : I18n.t("lockscreen.wrong_password", "Contraseña incorrecta")
@@ -143,6 +150,17 @@ WidgetWrapper {
                 return (effectiveData && effectiveData.wrongPasswordText && effectiveData.wrongPasswordText !== "")
                     ? effectiveData.wrongPasswordText
                     : I18n.t("lockscreen.wrong_password", "Contraseña incorrecta")
+            }
+            if (root.hasPendingPowerAction) {
+                if (effectiveData && effectiveData.actionRequiredText && effectiveData.actionRequiredText !== "") {
+                    return effectiveData.actionRequiredText
+                }
+                var act = root.pendingPowerAction
+                if (act === "shutdown") return I18n.t("lockscreen.action_auth_shutdown", "Ingrese la contraseña para apagar el equipo")
+                if (act === "reboot") return I18n.t("lockscreen.action_auth_reboot", "Ingrese la contraseña para reiniciar")
+                if (act === "suspend") return I18n.t("lockscreen.action_auth_suspend", "Ingrese la contraseña para suspender")
+                if (act === "logout") return I18n.t("lockscreen.action_auth_logout", "Ingrese la contraseña para cerrar sesión")
+                return I18n.t("lockscreen.action_auth_generic", "Ingrese su contraseña para continuar")
             }
             if (root.isCapsLockOn) {
                 return (effectiveData && effectiveData.capsLockText && effectiveData.capsLockText !== "")
@@ -320,10 +338,16 @@ WidgetWrapper {
                 if (pState === "caps") {
                     return effectiveData && effectiveData.capsLockColor ? effectiveData.capsLockColor : Theme.warning
                 }
+                if (pState === "action") {
+                    return effectiveData && effectiveData.actionRequiredColor ? effectiveData.actionRequiredColor : (Theme.warning || Theme.accent)
+                }
                 return effectiveData && effectiveData.wrongPasswordColor ? effectiveData.wrongPasswordColor : Theme.danger
             }
             if (root.isWrongPassword) {
                 return effectiveData && effectiveData.wrongPasswordColor ? effectiveData.wrongPasswordColor : Theme.danger
+            }
+            if (root.hasPendingPowerAction) {
+                return effectiveData && effectiveData.actionRequiredColor ? effectiveData.actionRequiredColor : (Theme.warning || Theme.accent)
             }
             if (root.isCapsLockOn) {
                 return effectiveData && effectiveData.capsLockColor ? effectiveData.capsLockColor : Theme.warning
@@ -362,7 +386,7 @@ WidgetWrapper {
         var baseVis = clockData ? (clockData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
         if (!baseVis) return false
         if (root.isEditMode) return true
-        if (root.isAuthFeedback) return (root.isWrongPassword || root.isCapsLockOn)
+        if (root.isAuthFeedback) return (root.isWrongPassword || root.isCapsLockOn || root.hasPendingPowerAction)
         if (root.isMediaText && effectiveData && effectiveData.hideWhenNoMedia) {
             if (!root.hasPlayer || !root.player.trackTitle) return false
         }

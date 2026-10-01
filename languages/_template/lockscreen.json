@@ -41,7 +41,11 @@
       "custom_fail_text": "",
       "custom_caps_text": "",
       "placeholder_fail": "",
-      "placeholder_caps": ""
+      "placeholder_caps": "",
+      "preview_action": "Power Action",
+      "action_color": "Action Required Color",
+      "custom_action_text": "Custom action text",
+      "placeholder_action": "Default: Enter password to continue"
     },
     "depth_cutout": {
       "title": "Depth Effect Cutout",
@@ -56,7 +60,18 @@
     },
     "new_media_art": "Music Cover",
     "new_media_title": "Song Title",
-    "new_media_play_pause": "Play / Pause Button"
+    "new_media_play_pause": "Play / Pause Button",
+    "rename": "Rename",
+    "save": "Save",
+    "unlink_mask": "Unlink from mask",
+    "disable_mask": "Disable mask",
+    "new_weather_temp": "Temperature",
+    "new_weather_icon": "Weather Icon"
   },
-  "media_no_playback": "No Playback"
+  "media_no_playback": "No Playback",
+  "action_auth_shutdown": "Enter password to shut down",
+  "action_auth_reboot": "Enter password to reboot",
+  "action_auth_suspend": "Enter password to suspend",
+  "action_auth_logout": "Enter password to log out",
+  "action_auth_generic": "Enter password to continue"
 }

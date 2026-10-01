@@ -97,12 +97,27 @@
       "custom_fail_text": "Custom error text",
       "custom_caps_text": "Custom Caps Lock text",
       "placeholder_fail": "Default: Incorrect password",
-      "placeholder_caps": "Default: ⇪ Caps Lock active"
+      "placeholder_caps": "Default: ⇪ Caps Lock active",
+      "preview_action": "电源操作",
+      "action_color": "操作请求颜色",
+      "custom_action_text": "自定义操作文本",
+      "placeholder_action": "默认: 输入密码以继续"
     },
     "new_media_art": "音乐封面",
     "new_media_title": "歌曲标题",
-    "new_media_play_pause": "播放 / 暂停按钮"
+    "new_media_play_pause": "播放 / 暂停按钮",
+    "rename": "重命名",
+    "save": "保存",
+    "unlink_mask": "从遮罩取消链接",
+    "disable_mask": "禁用遮罩",
+    "new_weather_temp": "温度",
+    "new_weather_icon": "天气图标"
   },
   "wrong_password": "Incorrect password",
-  "media_no_playback": "无播放"
+  "media_no_playback": "无播放",
+  "action_auth_shutdown": "输入密码以关机",
+  "action_auth_reboot": "输入密码以重启",
+  "action_auth_suspend": "输入密码以睡眠",
+  "action_auth_logout": "输入密码以注销",
+  "action_auth_generic": "输入密码以继续"
 }

@@ -236,9 +236,9 @@ Item {
 
         anchors {
             left: parent.left
-            leftMargin: Math.max(12, Math.min(24, Math.round(root.screenWidth * 0.015)))
+            leftMargin: Math.max(10, Math.min(18, Math.round(root.screenWidth * 0.012)))
             top: parent.top
-            topMargin: Math.max(12, Math.round((root.screenHeight - (hintBar.height + 28) - height) / 2))
+            topMargin: Math.max(10, Math.round((root.screenHeight - (hintBar.height + 20) - height) / 2))
         }
     }
 
@@ -256,9 +256,9 @@ Item {
 
         anchors {
             right: parent.right
-            rightMargin: Math.max(12, Math.min(24, Math.round(root.screenWidth * 0.015)))
+            rightMargin: Math.max(10, Math.min(18, Math.round(root.screenWidth * 0.012)))
             top: parent.top
-            topMargin: Math.max(12, Math.round((root.screenHeight - (hintBar.height + 28) - height) / 2))
+            topMargin: Math.max(10, Math.round((root.screenHeight - (hintBar.height + 20) - height) / 2))
         }
     }
 
@@ -276,7 +276,7 @@ Item {
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
-            bottomMargin: Math.max(10, Math.min(16, Math.round(root.screenHeight * 0.015)))
+            bottomMargin: Math.max(8, Math.min(12, Math.round(root.screenHeight * 0.012)))
         }
     }
 

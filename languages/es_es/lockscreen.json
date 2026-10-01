@@ -87,7 +87,11 @@
       "custom_fail_text": "Texto personalizado de error",
       "custom_caps_text": "Texto personalizado de Bloq Mayús",
       "placeholder_fail": "Por defecto: Contraseña incorrecta",
-      "placeholder_caps": "Por defecto: ⇪ Bloq Mayús activado"
+      "placeholder_caps": "Por defecto: ⇪ Bloq Mayús activado",
+      "preview_action": "Acción de energía",
+      "action_color": "Color acción requerida",
+      "custom_action_text": "Texto personalizado de acción",
+      "placeholder_action": "Por defecto: Introduzca la contraseña para continuar"
     },
     "depth_cutout": {
       "title": "Recorte de Profundidad (Depth Effect)",
@@ -102,7 +106,18 @@
     },
     "new_media_art": "Portada de Música",
     "new_media_title": "Título de Canción",
-    "new_media_play_pause": "Botón Play / Pausa"
+    "new_media_play_pause": "Botón Play / Pausa",
+    "rename": "Renombrar",
+    "save": "Guardar",
+    "unlink_mask": "Desvincular de máscara",
+    "disable_mask": "Desactivar máscara",
+    "new_weather_temp": "Temperatura",
+    "new_weather_icon": "Icono del tiempo"
   },
-  "media_no_playback": "Sin Reproducción"
+  "media_no_playback": "Sin Reproducción",
+  "action_auth_shutdown": "Introduzca la contraseña para apagar el equipo",
+  "action_auth_reboot": "Introduzca la contraseña para reiniciar",
+  "action_auth_suspend": "Introduzca la contraseña para suspender",
+  "action_auth_logout": "Introduzca la contraseña para cerrar sesión",
+  "action_auth_generic": "Introduzca su contraseña para continuar"
 }
