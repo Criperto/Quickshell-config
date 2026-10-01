@@ -461,24 +461,32 @@ Item {
         // Límites verticales del trapecio de la mesa
         var topY = deskContainer.topY
         var botY = deskContainer.botY
+        var minY = 0
+        var maxY = 0
         if (topY && botY && botY > topY) {
-            var minY = topY + Math.max(10, Math.round((botY - topY) * 0.08))
-            var maxY = botY - token.height - Math.max(8, Math.round((botY - topY) * 0.06))
+            minY = topY + Math.max(10, Math.round((botY - topY) * 0.08))
+            maxY = botY - token.height - Math.max(8, Math.round((botY - topY) * 0.06))
             if (token.y < minY) {
-                // Solo rebotar si se mueve alejándose de la mesa hacia arriba
-                if (token.vy < 0) {
+                // Solo omitir clamp si el token viene lanzado desde afuera hacia adentro de la mesa (hacia abajo)
+                if (token.isEnteringDesk && token.vy > 0) {
+                    // Permitir ingreso
+                } else {
                     token.y = minY
                     token.vy = Math.abs(token.vy) * effRestitution
                     token.vRot = -token.vRot * 0.4 + token.vx * 0.15
                     hadCollision = true
+                    if (token.isEnteringDesk) token.isEnteringDesk = false
                 }
             } else if (token.y > maxY) {
-                // Solo rebotar si se mueve alejándose de la mesa hacia abajo
-                if (token.vy > 0) {
+                // Solo omitir clamp si el token viene lanzado desde afuera hacia adentro de la mesa (hacia arriba)
+                if (token.isEnteringDesk && token.vy < 0) {
+                    // Permitir ingreso
+                } else {
                     token.y = maxY
                     token.vy = -Math.abs(token.vy) * effRestitution
                     token.vRot = -token.vRot * 0.4 - token.vx * 0.15
                     hadCollision = true
+                    if (token.isEnteringDesk) token.isEnteringDesk = false
                 }
             }
         }
@@ -525,21 +533,34 @@ Item {
             var curMaxX = Math.round(root.deskRightAt(token.y) - token.width - 10)
             if (curMaxX > curMinX) {
                 if (token.x < curMinX) {
-                    // Solo rebotar si se mueve alejándose de la mesa hacia la izquierda
-                    if (token.vx < 0) {
+                    // Solo omitir clamp si el token viene lanzado desde afuera hacia adentro de la mesa (hacia la derecha)
+                    if (token.isEnteringDesk && token.vx > 0) {
+                        // Permitir ingreso
+                    } else {
                         token.x = curMinX
                         token.vx = Math.abs(token.vx) * effRestitution
                         token.vRot = -token.vRot * 0.4 + token.vy * 0.15
                         hadCollision = true
+                        if (token.isEnteringDesk) token.isEnteringDesk = false
                     }
                 } else if (token.x > curMaxX) {
-                    // Solo rebotar si se mueve alejándose de la mesa hacia la derecha
-                    if (token.vx > 0) {
+                    // Solo omitir clamp si el token viene lanzado desde afuera hacia adentro de la mesa (hacia la izquierda)
+                    if (token.isEnteringDesk && token.vx < 0) {
+                        // Permitir ingreso
+                    } else {
                         token.x = curMaxX
                         token.vx = -Math.abs(token.vx) * effRestitution
                         token.vRot = -token.vRot * 0.4 - token.vy * 0.15
                         hadCollision = true
+                        if (token.isEnteringDesk) token.isEnteringDesk = false
                     }
+                }
+
+                // Si el proyectil/token ya cruzó completamente al interior de los límites de la mesa
+                if (token.isEnteringDesk &&
+                    token.x >= curMinX && token.x <= curMaxX &&
+                    token.y >= minY && token.y <= maxY) {
+                    token.isEnteringDesk = false
                 }
             }
         }
@@ -651,12 +672,16 @@ Item {
                 // 2. Colisión elástica círculo-círculo entre fichas
                 for (var a = 0; a < tokens.length; a++) {
                     var ta = tokens[a]
+                    // Un token siendo estirado en resortera fuera de la mesa no empuja fichas de la mesa
+                    if (ta.isDragging && ta.isSlingshotActive) continue
+
                     var caX = ta.x + ta.width / 2
                     var caY = ta.y + ta.height / 2
                     var ra = ta.width * 0.44
 
                     for (var b = a + 1; b < tokens.length; b++) {
                         var tb = tokens[b]
+                        if (tb.isDragging && tb.isSlingshotActive) continue
                         var cbX = tb.x + tb.width / 2
                         var cbY = tb.y + tb.height / 2
                         var rb = tb.width * 0.44
@@ -754,6 +779,7 @@ Item {
                         tk.vy = 0
                         tk.vRot = 0
                         tk.isPhysicsMoving = false
+                        tk.isEnteringDesk = false
                         tk.updateNormalizedPos()
                     } else {
                         stillActive = true
