@@ -1202,6 +1202,8 @@
     "apply_preset": "Apply",
     "active_badge": "✓ Active",
     "edit_preset_tip": "Edit preset in lockscreen editor",
-    "delete_preset_tip": "Delete preset"
+    "delete_preset_tip": "Delete preset",
+    "restore_default_preset": "Restore default preset",
+    "no_custom_presets": "No custom presets saved"
   }
 }

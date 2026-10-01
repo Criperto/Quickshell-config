@@ -1202,6 +1202,8 @@
     "apply_preset": "適用",
     "active_badge": "✓ 有効",
     "edit_preset_tip": "エディターでプリセットを編集",
-    "delete_preset_tip": "プリセットを削除"
+    "delete_preset_tip": "プリセットを削除",
+    "restore_default_preset": "デフォルトのプリセットに戻す",
+    "no_custom_presets": "保存されたカスタムプリセットはありません"
   }
 }

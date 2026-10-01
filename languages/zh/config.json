@@ -1202,6 +1202,8 @@
     "apply_preset": "应用",
     "active_badge": "✓ 当前生效",
     "edit_preset_tip": "在编辑器中编辑预设",
-    "delete_preset_tip": "删除预设"
+    "delete_preset_tip": "删除预设",
+    "restore_default_preset": "恢复默认预设",
+    "no_custom_presets": "没有已保存的自定义预设"
   }
 }

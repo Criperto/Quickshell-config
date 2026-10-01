@@ -1202,6 +1202,8 @@
     "apply_preset": "Appliquer",
     "active_badge": "✓ Actif",
     "edit_preset_tip": "Modifier le préréglage dans l éditeur",
-    "delete_preset_tip": "Supprimer le préréglage"
+    "delete_preset_tip": "Supprimer le préréglage",
+    "restore_default_preset": "Restaurer le préréglage par défaut",
+    "no_custom_presets": "Aucun préréglage personnalisé enregistré"
   }
 }
