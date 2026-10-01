@@ -448,7 +448,8 @@
     "storage": "Speicher",
     "theme": "Theme oder Farben",
     "general": "Allgemein",
-    "weather": "Wetter"
+    "weather": "Wetter",
+    "lockscreen": "Sperrbildschirm"
   },
   "users": {
     "title": "Benutzer",
@@ -649,7 +650,26 @@
     "dev_mode_locked": "Entwickleroptionen gesperrt",
     "laptop_screen": "Laptop-Bildschirm",
     "status": "Status",
-    "status_active": "Aktiv"
+    "status_active": "Aktiv",
+    "bios_version": "BIOS version",
+    "bios_vendor": "BIOS vendor",
+    "boot_mode": "Boot mode",
+    "secure_boot": "Secure Boot",
+    "displays": "Displays",
+    "display": "Display",
+    "resolution": "Resolution",
+    "scale": "Scale",
+    "battery": "Battery",
+    "technology": "Technology",
+    "battery_level": "Current level",
+    "battery_health": "Health",
+    "energy_capacity": "Capacity",
+    "charging": "Charging",
+    "full": "Full",
+    "discharging": "Discharging",
+    "charge_rate": "Charge rate",
+    "power_draw": "Power draw",
+    "cycle_count": "Cycle count"
   },
   "wallpaper": {
     "header_parallax": "Parallax",
@@ -1158,5 +1178,30 @@
     "coords_label": "Koordinaten:",
     "use_colored_icons": "Farbige Wettersymbole",
     "use_colored_icons_comment": "Vollfarbige illustrierte Wettersymbole statt monochromem Akzent anzeigen"
+  },
+  "lockscreen": {
+    "title": "Sperrbildschirm",
+    "subtitle": "Visuelle Anpassung, Tests und Authentifizierung für Energieaktionen",
+    "actions_header": "Schnellaktionen",
+    "open_editor": "Editor öffnen",
+    "open_editor_desc": "Visuellen Editor zum Anpassen und Positionieren von Elementen starten",
+    "start_test": "Einen Test starten",
+    "start_test_desc": "Sperrbildschirm im Overlay-Modus testen, ohne die Sitzung zu sperren (Escape zum Beenden)",
+    "lock_screen": "Bildschirm sperren",
+    "lock_screen_desc": "Sitzung sofort über das sichere Wayland-Protokoll sperren",
+    "security_header": "Sicherheit und Authentifizierung",
+    "require_power_auth": "Passwort für Energieaktionen anfordern",
+    "require_power_auth_desc": "Benutzerpasswort vor Herunterfahren, Neustart, Bereitschaft oder Abmelden abfragen",
+    "preset_header": "Aktives Profil",
+    "active_preset_label": "Verwendetes Profil:",
+    "open_btn": "Starten",
+    "test_btn": "Testen",
+    "lock_btn": "Sperren",
+    "presets_header": "Sperrbildschirm-Profile",
+    "presets_desc": "Gespeicherte Konfigurationen verwalten, bearbeiten und anwenden",
+    "apply_preset": "Anwenden",
+    "active_badge": "✓ Aktiv",
+    "edit_preset_tip": "Profil im Editor bearbeiten",
+    "delete_preset_tip": "Profil löschen"
   }
 }

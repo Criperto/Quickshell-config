@@ -485,7 +485,8 @@
     "theme": "Тема или цвета",
     "storage": "Хранилище",
     "general": "Общие",
-    "weather": "Погода"
+    "weather": "Погода",
+    "lockscreen": "Экран блокировки"
   },
   "app": {
     "select_module": "Выберите модуль на боковой панели"
@@ -649,7 +650,26 @@
     "dev_mode_locked": "Developer options locked",
     "laptop_screen": "Экран ноутбука",
     "status": "Статус",
-    "status_active": "Активен"
+    "status_active": "Активен",
+    "bios_version": "BIOS version",
+    "bios_vendor": "BIOS vendor",
+    "boot_mode": "Boot mode",
+    "secure_boot": "Secure Boot",
+    "displays": "Displays",
+    "display": "Display",
+    "resolution": "Resolution",
+    "scale": "Scale",
+    "battery": "Battery",
+    "technology": "Technology",
+    "battery_level": "Current level",
+    "battery_health": "Health",
+    "energy_capacity": "Capacity",
+    "charging": "Charging",
+    "full": "Full",
+    "discharging": "Discharging",
+    "charge_rate": "Charge rate",
+    "power_draw": "Power draw",
+    "cycle_count": "Cycle count"
   },
   "wallpaper": {
     "header_parallax": "Параллакс",
@@ -1158,5 +1178,30 @@
     "coords_label": "Координаты:",
     "use_colored_icons": "Цветные значки погоды",
     "use_colored_icons_comment": "Отображать полноцветные иллюстрированные значки вместо монохромного стиля"
+  },
+  "lockscreen": {
+    "title": "Экран блокировки",
+    "subtitle": "Визуальная настройка, тестирование и аутентификация действий питания",
+    "actions_header": "Быстрые действия",
+    "open_editor": "Открыть редактор",
+    "open_editor_desc": "Запустить визуальный редактор для настройки и размещения элементов экрана блокировки",
+    "start_test": "Запустить тест",
+    "start_test_desc": "Проверить экран блокировки в режиме оверлея без блокировки сессии (Escape для выхода)",
+    "lock_screen": "Заблокировать экран",
+    "lock_screen_desc": "Немедленно заблокировать сессию через защищённый протокол Wayland",
+    "security_header": "Безопасность и аутентификация",
+    "require_power_auth": "Запрашивать пароль для действий питания",
+    "require_power_auth_desc": "Запрашивать подтверждение паролем перед выключением, перезагрузкой, сном или выходом",
+    "preset_header": "Активный пресет",
+    "active_preset_label": "Используемый пресет:",
+    "open_btn": "Запуск",
+    "test_btn": "Тест",
+    "lock_btn": "Блок",
+    "presets_header": "Пресеты экрана блокировки",
+    "presets_desc": "Управление, редактирование и применение сохраненных конфигураций",
+    "apply_preset": "Применить",
+    "active_badge": "✓ Активен",
+    "edit_preset_tip": "Редактировать пресет в редакторе",
+    "delete_preset_tip": "Удалить пресет"
   }
 }

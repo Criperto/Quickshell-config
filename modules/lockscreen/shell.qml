@@ -20,8 +20,12 @@ ShellRoot {
 		|| Quickshell.env("TEST") === "1"
 
 
+	readonly property string editPreset: isEdit
+		? (Quickshell.env("QS_LOCK_PRESET") || Quickshell.env("LOCK_PRESET") || "")
+		: ""
+
 	Component.onCompleted: {
-		LockBenchmark.log("ShellRoot", "Launched - Mode: " + (root.isEdit ? "Editor" : (root.isTest ? "Test" : "Normal (WlSessionLock)")) + " - Screens available: " + (Quickshell.screens ? Quickshell.screens.length : 0))
+		LockBenchmark.log("ShellRoot", "Launched - Mode: " + (root.isEdit ? ("Editor (" + (root.editPreset || "active") + ")") : (root.isTest ? "Test" : "Normal (WlSessionLock)")) + " - Screens available: " + (Quickshell.screens ? Quickshell.screens.length : 0))
 	}
 
 	LockContext {
@@ -63,6 +67,13 @@ ShellRoot {
 		property: "activeScreen"
 		value: lockContext.activeScreen
 		when: root.isEdit && editorStateLoader.status === Loader.Ready
+	}
+
+	Binding {
+		target: editorStateLoader.item
+		property: "initialPresetOverride"
+		value: root.editPreset
+		when: root.isEdit && root.editPreset !== "" && editorStateLoader.status === Loader.Ready
 	}
 
 	readonly property var sharedEditorState: (root.isEdit && editorStateLoader.item) ? editorStateLoader.item : normalState

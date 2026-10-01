@@ -1,0 +1,723 @@
+// LockscreenManager.qml — Vista "Pantalla de bloqueo" para la Config App.
+//
+// Proporciona:
+//   • 3 botones de acción rápida: Abrir editor, Iniciar una prueba y Bloquear pantalla.
+//   • Switch para alternar la persistencia de requirePowerAuth en config/lockscreen.conf.
+//   • Lista dinámica de presets con botones para Aplicar, Editar en editor y Borrar.
+
+import "."
+import quickshell 1.0
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Io
+import Quickshell.Widgets
+
+Item {
+    id: root
+
+    Component.onCompleted: {
+        LockscreenConfig.refreshPresets()
+    }
+
+    // ── Invocaciones de Procesos Desacoplados ──────────────────────────────────
+    function openEditor() {
+        Quickshell.execDetached(["env", "QS_LOCK_EDIT=1", "qs", "-p", Quickshell.shellDir + "/modules/lockscreen/shell.qml"])
+    }
+
+    function startTest() {
+        Quickshell.execDetached(["env", "QS_LOCK_TEST=1", "qs", "-p", Quickshell.shellDir + "/modules/lockscreen/shell.qml"])
+    }
+
+    function lockScreen() {
+        Quickshell.execDetached(["loginctl", "lock-session"])
+    }
+
+    // ── Componentes Reutilizables de Interfaz ──────────────────────────────────
+
+    // 1. Botón Estilizado Rectangular (Estilo Restaurar / Acción con feedback elástico)
+    component StyledButton: Rectangle {
+        id: sbtn
+        property string text: ""
+        property string iconSource: ""
+        property color btnColor: Theme.accent
+        signal clicked()
+
+        implicitHeight: 32
+        implicitWidth: Math.max(72, btnRow.implicitWidth + 28)
+        radius: 8
+
+        color: sbtnMouse.pressed
+            ? Qt.hsva(sbtn.btnColor.hsvHue, sbtn.btnColor.hsvSaturation, sbtn.btnColor.hsvValue, 0.26)
+            : sbtnHov.hovered
+              ? Qt.hsva(sbtn.btnColor.hsvHue, sbtn.btnColor.hsvSaturation, sbtn.btnColor.hsvValue, 0.16)
+              : Qt.hsva(sbtn.btnColor.hsvHue, sbtn.btnColor.hsvSaturation, sbtn.btnColor.hsvValue, 0.08)
+
+        border.color: sbtnHov.hovered
+            ? Qt.hsva(sbtn.btnColor.hsvHue, sbtn.btnColor.hsvSaturation, sbtn.btnColor.hsvValue, 0.45)
+            : Qt.hsva(sbtn.btnColor.hsvHue, sbtn.btnColor.hsvSaturation, sbtn.btnColor.hsvValue, 0.22)
+        border.width: 1
+
+        scale: sbtnMouse.pressed ? 0.94 : (sbtnHov.hovered ? 1.02 : 1.0)
+
+        Behavior on color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 150 }
+        }
+        Behavior on border.color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 150 }
+        }
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+        }
+
+        HoverHandler { id: sbtnHov }
+
+        MouseArea {
+            id: sbtnMouse
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: sbtn.clicked()
+        }
+
+        RowLayout {
+            id: btnRow
+            anchors.centerIn: parent
+            spacing: 6
+
+            Image {
+                visible: sbtn.iconSource !== ""
+                width: 14; height: 14
+                sourceSize: Qt.size(14, 14)
+                source: sbtn.iconSource
+                smooth: true
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: sbtn.btnColor
+                }
+            }
+
+            Text {
+                text: sbtn.text
+                color: sbtn.btnColor
+                font {
+                    pixelSize: 12
+                    bold: true
+                    family: Theme.fontFamily
+                }
+            }
+        }
+    }
+
+    // 2. Botón de Ícono Compacto Cuadrado con Tooltip (Editar / Borrar)
+    component IconButton: Rectangle {
+        id: ibtn
+        property string iconSource: ""
+        property color iconColor: Theme.text
+        property string tooltipText: ""
+        signal clicked()
+
+        implicitWidth: 32
+        implicitHeight: 32
+        radius: 6
+
+        color: ibtnMouse.pressed
+            ? Qt.hsva(ibtn.iconColor.hsvHue, ibtn.iconColor.hsvSaturation, ibtn.iconColor.hsvValue, 0.22)
+            : ibtnHov.hovered
+              ? Qt.hsva(ibtn.iconColor.hsvHue, ibtn.iconColor.hsvSaturation, ibtn.iconColor.hsvValue, 0.14)
+              : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+
+        border.color: ibtnHov.hovered
+            ? Qt.hsva(ibtn.iconColor.hsvHue, ibtn.iconColor.hsvSaturation, ibtn.iconColor.hsvValue, 0.35)
+            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+        border.width: 1
+
+        scale: ibtnMouse.pressed ? 0.90 : (ibtnHov.hovered ? 1.08 : 1.0)
+
+        Behavior on color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 150 }
+        }
+        Behavior on border.color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 150 }
+        }
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+        }
+
+        HoverHandler { id: ibtnHov }
+
+        MouseArea {
+            id: ibtnMouse
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: ibtn.clicked()
+        }
+
+        Image {
+            anchors.centerIn: parent
+            width: 16; height: 16
+            sourceSize: Qt.size(16, 16)
+            source: ibtn.iconSource
+            smooth: true
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: ibtn.iconColor
+            }
+        }
+
+        ToolTip {
+            visible: ibtnHov.hovered && ibtn.tooltipText !== ""
+            text: ibtn.tooltipText
+            delay: 350
+            padding: 6
+            leftPadding: 10
+            rightPadding: 10
+            background: Rectangle {
+                radius: 6
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 0.95)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                border.width: 1
+            }
+            contentItem: Text {
+                text: ibtn.tooltipText
+                color: Theme.text
+                font {
+                    family: Theme.fontFamily
+                    pixelSize: Theme.fontSizeSmall
+                }
+            }
+        }
+    }
+
+    // 3. Separador de Sección (idéntico a SchemaForm / WeatherManager)
+    component FormHeader: ColumnLayout {
+        id: hf
+        property string title: ""
+        Layout.fillWidth: true
+        spacing: 0
+
+        Item { Layout.fillWidth: true; height: 12 }
+
+        Text {
+            text: hf.title
+            color: Theme.accent
+            font {
+                pixelSize: Theme.fontSizeBodySecondary
+                bold: true
+                family: Theme.fontFamily
+                capitalization: Font.AllUppercase
+                letterSpacing: 1.2
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true; height: 1
+            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+        }
+
+        Item { Layout.fillWidth: true; height: 6 }
+    }
+
+    // 4. Tarjeta Interactiva de Acción Rápida
+    component ActionCard: Rectangle {
+        id: card
+        property string title: ""
+        property string description: ""
+        property string actionText: ""
+        property string iconSource: ""
+        property color accentColor: Theme.accent
+        signal clicked()
+
+        Layout.fillWidth: true
+        implicitHeight: cardContent.implicitHeight + 24
+        radius: 10
+        color: cardMouse.pressed
+            ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.40)
+            : cardHov.hovered
+              ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.25)
+              : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.12)
+
+        border.color: cardHov.hovered
+            ? Qt.hsva(card.accentColor.hsvHue, card.accentColor.hsvSaturation, card.accentColor.hsvValue, 0.40)
+            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+        border.width: 1
+
+        scale: cardMouse.pressed ? 0.985 : 1.0
+
+        Behavior on color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 150 }
+        }
+        Behavior on border.color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 150 }
+        }
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+        }
+
+        HoverHandler { id: cardHov }
+
+        MouseArea {
+            id: cardMouse
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: card.clicked()
+        }
+
+        RowLayout {
+            id: cardContent
+            anchors.fill: parent
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
+            spacing: 14
+
+            // Ícono ilustrativo en contenedor
+            Rectangle {
+                width: 42; height: 42; radius: 8
+                Layout.alignment: Qt.AlignVCenter
+                color: Qt.hsva(card.accentColor.hsvHue, card.accentColor.hsvSaturation, card.accentColor.hsvValue, 0.15)
+                border.color: Qt.hsva(card.accentColor.hsvHue, card.accentColor.hsvSaturation, card.accentColor.hsvValue, 0.25)
+                border.width: 1
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 22; height: 22
+                    sourceSize: Qt.size(22, 22)
+                    source: card.iconSource
+                    smooth: true
+                    mipmap: true
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: card.accentColor
+                    }
+                }
+            }
+
+            // Textos informativos
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 3
+
+                Text {
+                    text: card.title
+                    color: Theme.text
+                    font {
+                        pixelSize: Theme.fontSizeSubheading
+                        bold: true
+                        family: Theme.fontFamily
+                    }
+                }
+
+                Text {
+                    text: card.description
+                    color: Theme.muted
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    font {
+                        pixelSize: Theme.fontSizeBodySecondary
+                        family: Theme.fontFamily
+                    }
+                }
+            }
+
+            // Botón de acción con estilo rectangular refinado
+            StyledButton {
+                Layout.alignment: Qt.AlignVCenter
+                text: card.actionText
+                btnColor: card.accentColor
+                onClicked: card.clicked()
+            }
+        }
+    }
+
+    // 5. Fila Booleana con Switch Líquido a la Derecha (FormBoolRow)
+    component FormBoolRow: Rectangle {
+        id: bf
+        property string title: ""
+        property string comment: ""
+        property bool checked: false
+        signal toggled()
+
+        Layout.fillWidth: true
+        implicitHeight: bf.comment !== "" ? 54 : 46
+        radius: 8
+        color: bfHov.hovered
+            ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.20)
+            : "transparent"
+        border.color: bfHov.hovered
+            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+        border.width: 1
+
+        Behavior on color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 150 }
+        }
+        Behavior on border.color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 150 }
+        }
+
+        HoverHandler { id: bfHov }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: bf.toggled()
+        }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
+            spacing: 12
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 3
+
+                Text {
+                    text: bf.title
+                    color: Theme.text
+                    font {
+                        pixelSize: Theme.fontSizeSubheading
+                        bold: true
+                        family: Theme.fontFamily
+                    }
+                }
+
+                Text {
+                    visible: bf.comment !== ""
+                    text: bf.comment
+                    color: Theme.muted
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    font {
+                        pixelSize: Theme.fontSizeBodySecondary
+                        family: Theme.fontFamily
+                    }
+                }
+            }
+
+            // Switch líquido elástico de SchemaForm
+            Rectangle {
+                id: swRect
+                width: 40; height: 22; radius: 11
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                color: bf.checked
+                    ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
+                    : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
+
+                Behavior on color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    ColorAnimation { duration: 200 }
+                }
+
+                Rectangle {
+                    id: swThumb
+                    width: swMouse.pressed ? 18 : 14
+                    height: 14
+                    radius: 7
+                    color: Theme.text
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: bf.checked ? parent.width - width - 4 : 4
+
+                    Behavior on x {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 220; easing.type: Easing.OutBack }
+                    }
+
+                    Behavior on width {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                    }
+                }
+
+                MouseArea {
+                    id: swMouse
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: bf.toggled()
+                }
+            }
+        }
+    }
+
+    // ── Layout Principal ──────────────────────────────────────────────────────
+    Flickable {
+        id: scroll
+        anchors.fill: parent
+        contentHeight: mainCol.implicitHeight + 36
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        ScrollBar.vertical: ScrollBar {
+            policy: ScrollBar.AsNeeded
+            visible: !Theme.hideScrollbars && (size < 1.0)
+            contentItem: Rectangle {
+                implicitWidth: 4; radius: 2
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+            }
+        }
+
+        ColumnLayout {
+            id: mainCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 10
+            spacing: 12
+
+            // Cabecera del Módulo
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 2
+                Layout.bottomMargin: 4
+                spacing: 4
+
+                Text {
+                    text: I18n.t("config.lockscreen.title", "Pantalla de bloqueo")
+                    color: Theme.text
+                    font {
+                        pixelSize: 22
+                        bold: true
+                        family: Theme.fontFamilyDisplay
+                    }
+                }
+
+                Text {
+                    text: I18n.t("config.lockscreen.subtitle", "Personalización visual, pruebas y autenticación de energía")
+                    color: Theme.muted
+                    font {
+                        pixelSize: Theme.fontSizeBodySecondary
+                        family: Theme.fontFamily
+                    }
+                }
+            }
+
+            // Sección 1: Acciones Rápidas
+            FormHeader {
+                title: I18n.t("config.lockscreen.actions_header", "Acciones rápidas")
+            }
+
+            ActionCard {
+                title: I18n.t("config.lockscreen.open_editor", "Abrir editor")
+                description: I18n.t("config.lockscreen.open_editor_desc", "Inicia el entorno visual para personalizar y posicionar elementos del lockscreen")
+                actionText: I18n.t("config.lockscreen.open_btn", "Lanzar")
+                iconSource: Theme.iconsPath + "edit.svg"
+                accentColor: Theme.accent
+                onClicked: root.openEditor()
+            }
+
+            ActionCard {
+                title: I18n.t("config.lockscreen.start_test", "Iniciar una prueba")
+                description: I18n.t("config.lockscreen.start_test_desc", "Prueba el lockscreen en modo overlay sin bloquear la sesión (Escape para salir)")
+                actionText: I18n.t("config.lockscreen.test_btn", "Probar")
+                iconSource: Theme.iconsPath + "play.svg"
+                accentColor: Theme.success
+                onClicked: root.startTest()
+            }
+
+            ActionCard {
+                title: I18n.t("config.lockscreen.lock_screen", "Bloquear pantalla")
+                description: I18n.t("config.lockscreen.lock_screen_desc", "Bloquea la sesión inmediatamente mediante el protocolo seguro de Wayland")
+                actionText: I18n.t("config.lockscreen.lock_btn", "Bloquear")
+                iconSource: Theme.iconsPath + "lock.svg"
+                accentColor: Theme.warning
+                onClicked: root.lockScreen()
+            }
+
+            // Sección 2: Seguridad y Autenticación
+            FormHeader {
+                title: I18n.t("config.lockscreen.security_header", "Seguridad y Autenticación")
+            }
+
+            FormBoolRow {
+                title: I18n.t("config.lockscreen.require_power_auth", "Requerir contraseña para acciones de energía")
+                comment: I18n.t("config.lockscreen.require_power_auth_desc", "Solicitar confirmación de contraseña antes de apagar, reiniciar, suspender o cerrar sesión")
+                checked: LockscreenConfig.requirePowerAuth
+                onToggled: LockscreenConfig.requirePowerAuth = !LockscreenConfig.requirePowerAuth
+            }
+
+            // Sección 3: Presets del Lockscreen
+            FormHeader {
+                title: I18n.t("config.lockscreen.presets_header", "Presets del Lockscreen")
+            }
+
+            Text {
+                text: I18n.t("config.lockscreen.presets_desc", "Administra, edita y aplica configuraciones guardadas")
+                color: Theme.muted
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                font {
+                    pixelSize: Theme.fontSizeBodySecondary
+                    family: Theme.fontFamily
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Repeater {
+                    model: LockscreenConfig.availablePresets
+
+                    delegate: Rectangle {
+                        id: prow
+                        readonly property string presetName: modelData
+                        readonly property bool isActive: LockscreenConfig.activePreset === presetName
+                        readonly property bool isDefault: presetName === "default"
+
+                        Layout.fillWidth: true
+                        implicitHeight: 52
+                        radius: 8
+                        color: prowHov.hovered
+                            ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.25)
+                            : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.12)
+                        border.color: prow.isActive
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                            : (prowHov.hovered
+                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06))
+                        border.width: 1
+
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 150 }
+                        }
+                        Behavior on border.color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 150 }
+                        }
+
+                        HoverHandler { id: prowHov }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 14
+                            anchors.rightMargin: 14
+                            spacing: 12
+
+                            // Ícono de carpeta / preset
+                            Rectangle {
+                                width: 34; height: 34; radius: 6
+                                Layout.alignment: Qt.AlignVCenter
+                                color: prow.isActive
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: 18; height: 18
+                                    sourceSize: Qt.size(18, 18)
+                                    source: Theme.iconsPath + "folder.svg"
+                                    smooth: true
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: prow.isActive ? Theme.accent : Theme.muted
+                                    }
+                                }
+                            }
+
+                            // Nombre del preset y badge de activo
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                spacing: 2
+
+                                RowLayout {
+                                    spacing: 8
+                                    Text {
+                                        text: prow.presetName
+                                        color: prow.isActive ? Theme.accent : Theme.text
+                                        font {
+                                            pixelSize: Theme.fontSizeSubheading
+                                            bold: true
+                                            family: Theme.fontFamily
+                                        }
+                                    }
+
+                                    // Badge de Activo
+                                    Rectangle {
+                                        visible: prow.isActive
+                                        implicitWidth: activeBadgeTxt.implicitWidth + 12
+                                        implicitHeight: 20
+                                        radius: 10
+                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                        border.width: 1
+
+                                        Text {
+                                            id: activeBadgeTxt
+                                            anchors.centerIn: parent
+                                            text: I18n.t("config.lockscreen.active_badge", "✓ Activo")
+                                            color: Theme.accent
+                                            font {
+                                                pixelSize: 10
+                                                bold: true
+                                                family: Theme.fontFamily
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Botón "Aplicar" (solo visible si no está activo)
+                            StyledButton {
+                                visible: !prow.isActive
+                                Layout.alignment: Qt.AlignVCenter
+                                text: I18n.t("config.lockscreen.apply_preset", "Aplicar")
+                                btnColor: Theme.accent
+                                onClicked: LockscreenConfig.applyPreset(prow.presetName)
+                            }
+
+                            // Botón "Editar" (abre el editor con QS_LOCK_EDIT=1 QS_LOCK_PRESET=<name>)
+                            IconButton {
+                                Layout.alignment: Qt.AlignVCenter
+                                iconSource: Theme.iconsPath + "edit.svg"
+                                iconColor: Theme.text
+                                tooltipText: I18n.t("config.lockscreen.edit_preset_tip", "Editar preset en lockscreen editor")
+                                onClicked: {
+                                    Quickshell.execDetached([
+                                        "env",
+                                        "QS_LOCK_EDIT=1",
+                                        "QS_LOCK_PRESET=" + prow.presetName,
+                                        "qs",
+                                        "-p",
+                                        Quickshell.shellDir + "/modules/lockscreen/shell.qml"
+                                    ])
+                                }
+                            }
+
+                            // Botón "Borrar" (visible si no es el preset 'default')
+                            IconButton {
+                                visible: !prow.isDefault
+                                Layout.alignment: Qt.AlignVCenter
+                                iconSource: Theme.iconsPath + "delete.svg"
+                                iconColor: Theme.danger
+                                tooltipText: I18n.t("config.lockscreen.delete_preset_tip", "Eliminar preset")
+                                onClicked: {
+                                    LockscreenConfig.deletePreset(prow.presetName)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -82,4 +82,85 @@ Singleton {
         target: root
         configName: "lockscreen"
     }
+
+    // ── Gestión y Descubrimiento de Presets ────────────────────────────────────
+    readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/presets/lockscreens"
+    property var availablePresets: ["default"]
+
+    Process {
+        id: listPresetsProc
+        property var tempPresets: []
+        command: ["bash", "-c", "mkdir -p \"" + root.presetsDir + "\" && find \"" + root.presetsDir + "\" -maxdepth 1 -name \"*.json\" ! -name \"active.json\" -printf \"%f\\n\" | sed 's/\\.json$//' | sort"]
+        running: false
+        onRunningChanged: {
+            if (!running) {
+                var list = listPresetsProc.tempPresets.slice()
+                if (list.indexOf("default") === -1) list.unshift("default")
+                root.availablePresets = list
+                listPresetsProc.tempPresets = []
+            }
+        }
+        stdout: SplitParser {
+            onRead: line => {
+                var p = line.trim()
+                if (p !== "" && p !== "active" && listPresetsProc.tempPresets.indexOf(p) === -1) {
+                    listPresetsProc.tempPresets.push(p)
+                }
+            }
+        }
+    }
+
+    Process {
+        id: applyPresetProc
+        property string presetToApply: ""
+        command: ["bash", "-c", "ln -sf \"$1/$2.json\" \"$1/active.json\"", "_", root.presetsDir, presetToApply]
+        running: false
+        onRunningChanged: {
+            if (!running) root.refreshPresets()
+        }
+    }
+
+    Process {
+        id: deletePresetProc
+        property string targetFile: ""
+        command: ["rm", "-f", targetFile]
+        running: false
+        onRunningChanged: {
+            if (!running) root.refreshPresets()
+        }
+    }
+
+    function refreshPresets() {
+        listPresetsProc.tempPresets = []
+        listPresetsProc.running = false
+        listPresetsProc.running = true
+    }
+
+    function applyPreset(name) {
+        if (!name || name === "") return
+        applyPresetProc.presetToApply = name
+        applyPresetProc.running = false
+        applyPresetProc.running = true
+        root.activePreset = name
+    }
+
+    function deletePreset(name) {
+        if (!name || name === "default") return
+        deletePresetProc.targetFile = root.presetsDir + "/" + name + ".json"
+        deletePresetProc.running = false
+        deletePresetProc.running = true
+        if (root.activePreset === name) {
+            root.applyPreset("default")
+        }
+    }
+
+    Component.onCompleted: {
+        refreshPresets()
+    }
+
+    Component.onDestruction: {
+        listPresetsProc.running = false
+        applyPresetProc.running = false
+        deletePresetProc.running = false
+    }
 }

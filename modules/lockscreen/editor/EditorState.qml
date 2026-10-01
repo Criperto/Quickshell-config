@@ -52,6 +52,14 @@ Item {
     readonly property string lockscreenConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/config/lockscreen.conf"
     property var availablePresets: []
     property string activePresetName: LockscreenConfig.activePreset || ""
+    property string initialPresetOverride: (Quickshell.env("QS_LOCK_EDIT") === "1" || Quickshell.env("LOCK_EDIT") === "1") ? (Quickshell.env("QS_LOCK_PRESET") || Quickshell.env("LOCK_PRESET") || "") : ""
+
+    onInitialPresetOverrideChanged: {
+        if (initialPresetOverride !== "" && initialPresetOverride !== activePresetName) {
+            activePresetName = initialPresetOverride
+            loadPreset(initialPresetOverride)
+        }
+    }
 
     // ── Sistema de Historial (Undo / Redo) ──────────────────────────────────
     HistoryManager {
@@ -115,7 +123,7 @@ Item {
                         if (LockscreenConfig.activePreset !== act) {
                             LockscreenConfig.activePreset = act
                         }
-                        if (root.activePresetName !== act) {
+                        if (root.initialPresetOverride === "" && root.activePresetName !== act) {
                             root.activePresetName = act
                             root.loadPreset(act)
                         }
@@ -4258,19 +4266,24 @@ Item {
 
     // ── Carga Inicial al Completar el Componente ──
     Component.onCompleted: {
-        var txt = ""
-        try { txt = lockscreenConfFile.text() } catch(e) {}
-        var confAct = ""
-        if (txt && txt.trim() !== "") {
-            var m = txt.match(/^activePreset\s*=\s*([^\r\n#]+)/m)
-            if (m && m[1]) confAct = m[1].trim().replace(/^['"]|['"]$/g, "")
-        }
-        var initial = confAct || LockscreenConfig.activePreset || ""
-        if (initial !== "") {
-            root.activePresetName = initial
-            loadPreset(initial)
+        if (root.initialPresetOverride !== "") {
+            root.activePresetName = root.initialPresetOverride
+            loadPreset(root.initialPresetOverride)
         } else {
-            loadPreset("default")
+            var txt = ""
+            try { txt = lockscreenConfFile.text() } catch(e) {}
+            var confAct = ""
+            if (txt && txt.trim() !== "") {
+                var m = txt.match(/^activePreset\s*=\s*([^\r\n#]+)/m)
+                if (m && m[1]) confAct = m[1].trim().replace(/^['"]|['"]$/g, "")
+            }
+            var initial = confAct || LockscreenConfig.activePreset || ""
+            if (initial !== "") {
+                root.activePresetName = initial
+                loadPreset(initial)
+            } else {
+                loadPreset("default")
+            }
         }
         refreshPresetsList()
     }

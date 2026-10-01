@@ -448,7 +448,8 @@
     "storage": "Armazenamento",
     "theme": "Tema ou cores",
     "general": "Geral",
-    "weather": "Clima"
+    "weather": "Clima",
+    "lockscreen": "Tela de bloqueio"
   },
   "users": {
     "title": "Usuários",
@@ -649,7 +650,26 @@
     "dev_mode_locked": "Opções de desenvolvedor bloqueadas",
     "laptop_screen": "Tela do laptop",
     "status": "Status",
-    "status_active": "Ativo"
+    "status_active": "Ativo",
+    "bios_version": "BIOS version",
+    "bios_vendor": "BIOS vendor",
+    "boot_mode": "Boot mode",
+    "secure_boot": "Secure Boot",
+    "displays": "Displays",
+    "display": "Display",
+    "resolution": "Resolution",
+    "scale": "Scale",
+    "battery": "Battery",
+    "technology": "Technology",
+    "battery_level": "Current level",
+    "battery_health": "Health",
+    "energy_capacity": "Capacity",
+    "charging": "Charging",
+    "full": "Full",
+    "discharging": "Discharging",
+    "charge_rate": "Charge rate",
+    "power_draw": "Power draw",
+    "cycle_count": "Cycle count"
   },
   "wallpaper": {
     "header_parallax": "Parallax",
@@ -1158,5 +1178,30 @@
     "coords_label": "Coordenadas:",
     "use_colored_icons": "Ícones meteorológicos coloridos",
     "use_colored_icons_comment": "Exibir ícones ilustrados coloridos em vez do estilo monocromático"
+  },
+  "lockscreen": {
+    "title": "Tela de bloqueio",
+    "subtitle": "Personalização visual, testes e autenticação de energia",
+    "actions_header": "Ações rápidas",
+    "open_editor": "Abrir editor",
+    "open_editor_desc": "Inicia o editor visual para personalizar e posicionar elementos da tela de bloqueio",
+    "start_test": "Iniciar um teste",
+    "start_test_desc": "Testa a tela de bloqueio em sobreposição sem bloquear a sessão (Escape para sair)",
+    "lock_screen": "Bloquear tela",
+    "lock_screen_desc": "Bloqueia a sessão imediatamente através do protocolo seguro Wayland",
+    "security_header": "Segurança e Autenticação",
+    "require_power_auth": "Exigir senha para ações de energia",
+    "require_power_auth_desc": "Solicitar confirmação de senha antes de desligar, reiniciar, suspender ou encerrar sessão",
+    "preset_header": "Predefinição Ativa",
+    "active_preset_label": "Predefinição em uso:",
+    "open_btn": "Iniciar",
+    "test_btn": "Testar",
+    "lock_btn": "Bloquear",
+    "presets_header": "Predefinições da tela",
+    "presets_desc": "Gerencie, edite e aplique configurações salvas",
+    "apply_preset": "Aplicar",
+    "active_badge": "✓ Ativo",
+    "edit_preset_tip": "Editar predefinição no editor",
+    "delete_preset_tip": "Excluir predefinição"
   }
 }
