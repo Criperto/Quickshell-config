@@ -36,8 +36,8 @@ Item {
     onVisibleChanged: if (!visible) activeTooltipVisible = false
 
 
-    width: Math.min(380, Math.max(290, Math.round(root.screenWidth * 0.28)))
-    height: Math.min(840, Math.max(280, root.screenHeight - 116))
+    width: Math.min(285, Math.max(218, Math.round(root.screenWidth * 0.21)))
+    height: Math.min(630, Math.max(210, Math.round((root.screenHeight - 116) * 0.75)))
 
     visible: root.stateRef ? (root.stateRef.panelVisible && root.stateRef.hudVisible) : false
 
@@ -65,7 +65,7 @@ Item {
         layer.smooth: true
         Rectangle {
             anchors.fill: parent
-            radius: 18
+            radius: 14
             color: "#ffffff"
         }
     }
@@ -113,7 +113,7 @@ Item {
     Rectangle {
         id: panelCard
         anchors.fill: parent
-        radius: 18
+        radius: 14
         color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
             ? Qt.hsva(Theme.surface.hsvHue,
                       Math.min(1, Theme.surface.hsvSaturation),
@@ -135,36 +135,39 @@ Item {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 12
+            anchors.margins: 10
+            spacing: 8
 
             // ── Header del Inspector ─────────────────────────────────────────
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 6
 
                 Rectangle {
-                    width: 8; height: 8; radius: 4
+                    width: 7; height: 7; radius: 3.5
                     color: Theme.accent
                 }
 
                 Text {
                     text: "Editor de Lockscreen"
                     color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                     Layout.fillWidth: true
+                    elide: Text.ElideRight
                 }
 
                 Text {
                     text: root.stateRef.selectedObject ? (root.stateRef.selectedObject.name || "Elemento") : "Sin Selección"
                     color: Theme.accent
-                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                    font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: 100
                 }
 
                 Rectangle {
                     visible: root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1
-                    height: 16; radius: 8
-                    implicitWidth: multiTxt.implicitWidth + 10
+                    height: 15; radius: 7.5
+                    implicitWidth: multiTxt.implicitWidth + 8
                     color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                     Text {
                         id: multiTxt
@@ -176,13 +179,13 @@ Item {
                 }
 
                 Rectangle {
-                    width: 22; height: 22; radius: 6
+                    width: 20; height: 20; radius: 5
                     color: closeHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
                     Image {
                         anchors.centerIn: parent
-                        width: 12; height: 12
+                        width: 11; height: 11
                         source: Theme.iconsPath + "close.svg"
-                        sourceSize: Qt.size(12, 12)
+                        sourceSize: Qt.size(11, 11)
                         layer.enabled: true
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
                     }
@@ -199,16 +202,16 @@ Item {
             Rectangle {
                 id: quickActionToolbar
                 Layout.fillWidth: true
-                height: 32
-                radius: 8
+                height: 26
+                radius: 6
                 color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.03, 0.40)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                 border.width: 1
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.margins: 3
-                    spacing: 2
+                    anchors.margins: 2
+                    spacing: 1
 
                     // Componente de botón de herramienta compacto
                     component ToolBtn: Rectangle {
@@ -220,16 +223,16 @@ Item {
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: 5
+                        radius: 4
                         color: tbHov.hovered && toolEnabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
                         opacity: toolEnabled ? 1.0 : 0.28
 
                         Image {
                             anchors.centerIn: parent
-                            width: 14
-                            height: 14
+                            width: 12
+                            height: 12
                             source: Theme.iconsPath + tbRoot.iconName
-                            sourceSize: Qt.size(14, 14)
+                            sourceSize: Qt.size(12, 12)
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization: 1.0
@@ -393,8 +396,8 @@ Item {
             Rectangle {
                 id: tabNavContainer
                 Layout.fillWidth: true
-                height: 36
-                radius: 8
+                height: 28
+                radius: 6
                 color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.03, 0.40)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                 border.width: 1
@@ -410,11 +413,11 @@ Item {
                 Rectangle {
                     id: tabSliderIndicator
                     z: 1
-                    y: 3
-                    height: 30
-                    radius: 6
-                    width: tabNavContainer.width > 6 ? (tabNavContainer.width - 6) / 4 : 80
-                    x: 3 + (root.stateRef ? root.stateRef.activeTab : 0) * width
+                    y: 2
+                    height: 24
+                    radius: 5
+                    width: tabNavContainer.width > 4 ? (tabNavContainer.width - 4) / 4 : 60
+                    x: 2 + (root.stateRef ? root.stateRef.activeTab : 0) * width
                     color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
                     border.color: Theme.accent
                     border.width: 1
@@ -427,7 +430,7 @@ Item {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.margins: 3
+                    anchors.margins: 2
                     spacing: 0
                     z: 2
 
@@ -443,12 +446,12 @@ Item {
 
                             RowLayout {
                                 anchors.centerIn: parent
-                                spacing: 6
+                                spacing: 4
 
                                 Image {
-                                    width: 14; height: 14
+                                    width: 12; height: 12
                                     source: Theme.iconsPath + modelData.icon
-                                    sourceSize: Qt.size(14, 14)
+                                    sourceSize: Qt.size(12, 12)
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
@@ -459,7 +462,7 @@ Item {
                                 Text {
                                     text: modelData.label
                                     color: isActive ? Theme.accent : Theme.muted
-                                    font { family: Theme.fontFamily; pixelSize: 11; bold: isActive }
+                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isActive }
                                 }
                             }
 
@@ -491,7 +494,7 @@ Item {
                 ColumnLayout {
                     id: tabContentColumn
                     width: parent.width
-                    spacing: 12
+                    spacing: 8
 
                     // ═════════════════════════════════════════════════════════
                     // TAB 0: PRESETS

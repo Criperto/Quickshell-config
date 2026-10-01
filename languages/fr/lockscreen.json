@@ -97,12 +97,27 @@
       "custom_fail_text": "Custom error text",
       "custom_caps_text": "Custom Caps Lock text",
       "placeholder_fail": "Default: Incorrect password",
-      "placeholder_caps": "Default: ⇪ Caps Lock active"
+      "placeholder_caps": "Default: ⇪ Caps Lock active",
+      "preview_action": "Action d'alimentation",
+      "action_color": "Couleur d'action requise",
+      "custom_action_text": "Texte personnalisé d'action",
+      "placeholder_action": "Par défaut : Entrez votre mot de passe pour continuer"
     },
     "new_media_art": "Pochette musicale",
     "new_media_title": "Titre de la chanson",
-    "new_media_play_pause": "Bouton Lecture / Pause"
+    "new_media_play_pause": "Bouton Lecture / Pause",
+    "rename": "Renommer",
+    "save": "Enregistrer",
+    "unlink_mask": "Dissocier du masque",
+    "disable_mask": "Désactiver le masque",
+    "new_weather_temp": "Température",
+    "new_weather_icon": "Icône météo"
   },
   "wrong_password": "Incorrect password",
-  "media_no_playback": "Aucune lecture"
+  "media_no_playback": "Aucune lecture",
+  "action_auth_shutdown": "Entrez le mot de passe pour éteindre",
+  "action_auth_reboot": "Entrez le mot de passe pour redémarrer",
+  "action_auth_suspend": "Entrez le mot de passe pour mettre en veille",
+  "action_auth_logout": "Entrez le mot de passe pour fermer la session",
+  "action_auth_generic": "Entrez votre mot de passe pour continuer"
 }

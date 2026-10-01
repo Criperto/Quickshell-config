@@ -503,10 +503,12 @@ Item {
             textAlign: "center",
             wrongPasswordColor: Theme.danger ?? "#ff5555",
             capsLockColor: Theme.warning ?? "#f5a97f",
+            actionRequiredColor: Theme.warning ?? "#fab387",
             shakeOnFail: true,
             previewState: "fail",
             wrongPasswordText: "",
             capsLockText: "",
+            actionRequiredText: "",
             hideWhenNoCover: false,
             hideWhenNoMedia: false,
             coverPlaceholderColor: Theme.surface ?? "#2a2a2a",
@@ -3056,10 +3058,12 @@ Item {
     // ── Propiedades de Feedback de Autenticación ──
     property color authWrongPasswordColor: Theme.danger ?? "#ff5555"
     property color authCapsLockColor: Theme.warning ?? "#f5a97f"
+    property color authActionRequiredColor: Theme.warning ?? "#fab387"
     property bool authShakeOnFail: true
     property string authPreviewState: "fail"
     property string authWrongPasswordText: ""
     property string authCapsLockText: ""
+    property string authActionRequiredText: ""
     property bool isPasswordShapesGroup: false
     property string passwordInputId: ""
 
@@ -3281,10 +3285,12 @@ Item {
 
         authWrongPasswordColor = obj.wrongPasswordColor ?? (Theme.danger ?? "#ff5555")
         authCapsLockColor = obj.capsLockColor ?? (Theme.warning ?? "#f5a97f")
+        authActionRequiredColor = obj.actionRequiredColor ?? (Theme.warning ?? "#fab387")
         authShakeOnFail = obj.shakeOnFail ?? true
         authPreviewState = obj.previewState ?? "fail"
         authWrongPasswordText = obj.wrongPasswordText ?? ""
         authCapsLockText = obj.capsLockText ?? ""
+        authActionRequiredText = obj.actionRequiredText ?? ""
         isSyncing = false
     }
 
@@ -3451,10 +3457,12 @@ Item {
         if (obj.type === "auth_feedback") {
             obj.wrongPasswordColor = authWrongPasswordColor
             obj.capsLockColor = authCapsLockColor
+            obj.actionRequiredColor = authActionRequiredColor
             obj.shakeOnFail = authShakeOnFail
             obj.previewState = authPreviewState
             obj.wrongPasswordText = authWrongPasswordText
             obj.capsLockText = authCapsLockText
+            obj.actionRequiredText = authActionRequiredText
         }
 
         // ── Multi-select batch property propagation ──────────────────────────

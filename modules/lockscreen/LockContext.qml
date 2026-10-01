@@ -195,6 +195,10 @@ Scope {
 			executePowerAction(action)
 			return
 		}
+		if (pendingPowerAction === action) {
+			pendingPowerAction = ""
+			return
+		}
 		pendingPowerAction = action
 	}
 
