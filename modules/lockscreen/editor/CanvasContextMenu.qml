@@ -319,6 +319,18 @@ Item {
 
             ContextMenuItem {
                 visible: root.hasTarget
+                label: I18n.t("lockscreen.editor.rename") || "Renombrar"
+                iconSource: Theme.iconsPath + "edit.svg"
+                shortcutText: "F2"
+                onTriggered: {
+                    if (root.stateRef && root.stateRef.requestRenameObject) {
+                        root.stateRef.requestRenameObject(root.targetId)
+                    }
+                }
+            }
+
+            ContextMenuItem {
+                visible: root.hasTarget
                 label: I18n.t("common.actions.paste") || "Pegar"
                 iconSource: Theme.iconsPath + "content-paste.svg"
                 shortcutText: "Ctrl+V"
@@ -393,6 +405,38 @@ Item {
                 iconSource: Theme.iconsPath + "adjust.svg"
                 shortcutText: "H"
                 onTriggered: root.stateRef.toggleObjectVisibility(root.targetId)
+            }
+
+            ContextMenuItem {
+                readonly property string parentMaskId: {
+                    if (!root.targetId || !root.stateRef || !root.stateRef.objects) return ""
+                    for (var i = 0; i < root.stateRef.objects.length; i++) {
+                        var o = root.stateRef.objects[i]
+                        if (o.isMask) {
+                            var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
+                            if (targets.indexOf(root.targetId) !== -1) return o.id
+                        }
+                    }
+                    return ""
+                }
+                visible: root.hasTarget && (parentMaskId !== "")
+                label: "Desvincular de máscara"
+                iconSource: Theme.iconsPath + "close.svg"
+                isDestructive: true
+                onTriggered: {
+                    if (parentMaskId !== "") {
+                        root.stateRef.removeMaskTarget(parentMaskId, root.targetId)
+                    }
+                }
+            }
+
+            ContextMenuItem {
+                visible: root.hasTarget && (root.targetObj && (root.targetObj.isMask ?? false))
+                label: "Desactivar máscara"
+                iconSource: Theme.iconsPath + "adjust.svg"
+                onTriggered: {
+                    root.stateRef.setObjectMask(root.targetId, false)
+                }
             }
 
             MenuSeparator { visible: root.hasTarget }

@@ -46,6 +46,7 @@ Item {
     property string layersFilterScreen: "all" // "all" | "<screenName>"
     property var clipboardObjects: []
     signal requestEditorFocus()
+    signal requestRenameObject(string objId)
 
     // ── Rutas del Sistema de Presets ─────────────────────────────────────────
     readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/presets/lockscreens"
