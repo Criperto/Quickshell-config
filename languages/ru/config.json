@@ -1202,6 +1202,8 @@
     "apply_preset": "Применить",
     "active_badge": "✓ Активен",
     "edit_preset_tip": "Редактировать пресет в редакторе",
-    "delete_preset_tip": "Удалить пресет"
+    "delete_preset_tip": "Удалить пресет",
+    "restore_default_preset": "Восстановить пресет по умолчанию",
+    "no_custom_presets": "Нет сохраненных пользовательских пресетов"
   }
 }

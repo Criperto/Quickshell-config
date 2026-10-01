@@ -1202,6 +1202,8 @@
     "apply_preset": "Anwenden",
     "active_badge": "✓ Aktiv",
     "edit_preset_tip": "Profil im Editor bearbeiten",
-    "delete_preset_tip": "Profil löschen"
+    "delete_preset_tip": "Profil löschen",
+    "restore_default_preset": "Standard-Voreinstellung wiederherstellen",
+    "no_custom_presets": "Keine benutzerdefinierten Voreinstellungen gespeichert"
   }
 }

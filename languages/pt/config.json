@@ -1202,6 +1202,8 @@
     "apply_preset": "Aplicar",
     "active_badge": "✓ Ativo",
     "edit_preset_tip": "Editar predefinição no editor",
-    "delete_preset_tip": "Excluir predefinição"
+    "delete_preset_tip": "Excluir predefinição",
+    "restore_default_preset": "Restaurar perfil padrão",
+    "no_custom_presets": "Nenhum perfil personalizado salvo"
   }
 }

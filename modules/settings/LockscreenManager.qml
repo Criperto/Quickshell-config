@@ -570,9 +570,78 @@ Item {
                 }
             }
 
+            // Indicador de Preset Activo y Reversión a Default
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 48
+                radius: 8
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.15)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                border.width: 1
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    spacing: 10
+
+                    Text {
+                        text: I18n.t("config.lockscreen.active_preset_label", "Preset en uso:")
+                        color: Theme.muted
+                        font {
+                            pixelSize: Theme.fontSizeBodySecondary
+                            family: Theme.fontFamily
+                        }
+                    }
+
+                    Rectangle {
+                        implicitWidth: curBadgeTxt.implicitWidth + 14
+                        implicitHeight: 22
+                        radius: 11
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                        border.width: 1
+
+                        Text {
+                            id: curBadgeTxt
+                            anchors.centerIn: parent
+                            text: (LockscreenConfig.activePreset || "default") + " (" + I18n.t("config.lockscreen.active_badge", "✓ Activo") + ")"
+                            color: Theme.accent
+                            font {
+                                pixelSize: Theme.fontSizeSmall
+                                bold: true
+                                family: Theme.fontFamily
+                            }
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    // Botón para volver al preset por defecto si un preset personalizado está activo
+                    StyledButton {
+                        visible: LockscreenConfig.activePreset !== "default"
+                        text: I18n.t("config.lockscreen.restore_default_preset", "Restaurar preset por defecto")
+                        btnColor: Theme.warning
+                        onClicked: LockscreenConfig.applyPreset("default")
+                    }
+                }
+            }
+
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
+
+                Text {
+                    visible: LockscreenConfig.availablePresets.length === 0
+                    text: I18n.t("config.lockscreen.no_custom_presets", "No hay presets personalizados guardados")
+                    color: Theme.muted
+                    font {
+                        pixelSize: Theme.fontSizeBodySecondary
+                        family: Theme.fontFamily
+                    }
+                    Layout.topMargin: 4
+                    Layout.bottomMargin: 4
+                }
 
                 Repeater {
                     model: LockscreenConfig.availablePresets
@@ -582,6 +651,7 @@ Item {
                         readonly property string presetName: modelData
                         readonly property bool isActive: LockscreenConfig.activePreset === presetName
                         readonly property bool isDefault: presetName === "default"
+                        visible: !isDefault
 
                         Layout.fillWidth: true
                         implicitHeight: 52
