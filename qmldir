@@ -64,6 +64,7 @@ ShortcutsManager     1.0 modules/settings/ShortcutsManager.qml
 StorageManager        1.0 modules/settings/StorageManager.qml
 AppLauncherManager    1.0 modules/settings/AppLauncherManager.qml
 WeatherManager       1.0 modules/settings/WeatherManager.qml
+LockscreenManager    1.0 modules/settings/LockscreenManager.qml
 MainPanel        1.0 MainPanel.qml
 Background       1.0 Background.qml
 AppLauncher      1.0 modules/launcher/AppLauncher.qml

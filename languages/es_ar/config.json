@@ -485,7 +485,8 @@
     "storage": "Almacenamiento",
     "theme": "Tema o colores",
     "general": "General",
-    "weather": "Clima"
+    "weather": "Clima",
+    "lockscreen": "Pantalla de bloqueo"
   },
   "app": {
     "select_module": "Seleccioná un módulo en la barra lateral"
@@ -1177,5 +1178,30 @@
     "coords_label": "Coordenadas:",
     "use_colored_icons": "Íconos meteorológicos en color",
     "use_colored_icons_comment": "Muestra íconos ilustrados a todo color en lugar del estilo monocromático"
+  },
+  "lockscreen": {
+    "title": "Pantalla de bloqueo",
+    "subtitle": "Personalización visual, pruebas y autenticación de energía",
+    "actions_header": "Acciones rápidas",
+    "open_editor": "Abrir editor",
+    "open_editor_desc": "Inicia el entorno visual para personalizar y posicionar elementos del lockscreen",
+    "start_test": "Iniciar una prueba",
+    "start_test_desc": "Prueba el lockscreen en modo overlay sin bloquear la sesión (Escape para salir)",
+    "lock_screen": "Bloquear pantalla",
+    "lock_screen_desc": "Bloquea la sesión inmediatamente mediante el protocolo seguro de Wayland",
+    "security_header": "Seguridad y Autenticación",
+    "require_power_auth": "Requerir contraseña para acciones de energía",
+    "require_power_auth_desc": "Solicitar confirmación de contraseña antes de apagar, reiniciar, suspender o cerrar sesión",
+    "preset_header": "Preset Activo",
+    "active_preset_label": "Preset en uso:",
+    "open_btn": "Lanzar",
+    "test_btn": "Probar",
+    "lock_btn": "Bloquear",
+    "presets_header": "Presets del Lockscreen",
+    "presets_desc": "Administra, edita y aplica configuraciones guardadas",
+    "apply_preset": "Aplicar",
+    "active_badge": "✓ Activo",
+    "edit_preset_tip": "Editar preset en el editor",
+    "delete_preset_tip": "Eliminar preset"
   }
 }

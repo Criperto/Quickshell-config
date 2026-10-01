@@ -484,7 +484,8 @@
     "shortcuts": "",
     "storage": "",
     "theme": "",
-    "general": ""
+    "general": "",
+    "lockscreen": "Lock screen"
   },
   "app": {
     "select_module": ""
@@ -1114,5 +1115,30 @@
     "header_privacy": "",
     "privacy_audit_enabled": "",
     "privacy_audit_enabled_comment": ""
+  },
+  "lockscreen": {
+    "title": "Lock Screen",
+    "subtitle": "Visual customization, testing, and power action authentication",
+    "actions_header": "Quick Actions",
+    "open_editor": "Open editor",
+    "open_editor_desc": "Launch the visual editor to customize and position lockscreen elements",
+    "start_test": "Start a test",
+    "start_test_desc": "Test the lockscreen in an overlay layer without locking the session (Escape to exit)",
+    "lock_screen": "Lock screen",
+    "lock_screen_desc": "Lock the session immediately using the secure Wayland protocol",
+    "security_header": "Security and Authentication",
+    "require_power_auth": "Require password for power actions",
+    "require_power_auth_desc": "Prompt for user password before shutting down, rebooting, suspending, or logging out",
+    "preset_header": "Active Preset",
+    "active_preset_label": "Preset in use:",
+    "open_btn": "Launch",
+    "test_btn": "Test",
+    "lock_btn": "Lock",
+    "presets_header": "Lockscreen Presets",
+    "presets_desc": "Manage, edit, and apply saved configurations",
+    "apply_preset": "Apply",
+    "active_badge": "✓ Active",
+    "edit_preset_tip": "Edit preset in lockscreen editor",
+    "delete_preset_tip": "Delete preset"
   }
 }

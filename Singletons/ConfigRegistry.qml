@@ -141,6 +141,12 @@ QtObject {
                 "singleton": WallpaperConfig,
                 "view": "WallpaperManager",
                 "icon": "wallpaper.svg"
+            }, {
+                "id": "lockscreen",
+                "title": I18n.t("config.modules.lockscreen"),
+                "singleton": LockscreenConfig,
+                "view": "LockscreenManager",
+                "icon": "lock.svg"
             }]
         }, {
             "id": "launcher",

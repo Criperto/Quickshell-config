@@ -448,7 +448,8 @@
     "theme": "主题与配色",
     "storage": "存储",
     "general": "常规",
-    "weather": "天气"
+    "weather": "天气",
+    "lockscreen": "锁屏"
   },
   "users": {
     "title": "用户",
@@ -649,7 +650,26 @@
     "dev_mode_locked": "Developer options locked",
     "laptop_screen": "笔记本屏幕",
     "status": "状态",
-    "status_active": "活跃"
+    "status_active": "活跃",
+    "bios_version": "BIOS version",
+    "bios_vendor": "BIOS vendor",
+    "boot_mode": "Boot mode",
+    "secure_boot": "Secure Boot",
+    "displays": "Displays",
+    "display": "Display",
+    "resolution": "Resolution",
+    "scale": "Scale",
+    "battery": "Battery",
+    "technology": "Technology",
+    "battery_level": "Current level",
+    "battery_health": "Health",
+    "energy_capacity": "Capacity",
+    "charging": "Charging",
+    "full": "Full",
+    "discharging": "Discharging",
+    "charge_rate": "Charge rate",
+    "power_draw": "Power draw",
+    "cycle_count": "Cycle count"
   },
   "wallpaper": {
     "header_parallax": "视差",
@@ -1158,5 +1178,30 @@
     "coords_label": "坐标:",
     "use_colored_icons": "彩色天气图标",
     "use_colored_icons_comment": "显示全彩插图天气图标而非单色主题强调色"
+  },
+  "lockscreen": {
+    "title": "锁屏",
+    "subtitle": "视觉自定义、测试及电源操作认证",
+    "actions_header": "快捷操作",
+    "open_editor": "打开编辑器",
+    "open_editor_desc": "启动可视化编辑器以自定义和排布锁屏元素",
+    "start_test": "开始测试",
+    "start_test_desc": "以叠加层模式测试锁屏而不锁定会话（按 Escape 退出）",
+    "lock_screen": "锁定屏幕",
+    "lock_screen_desc": "通过安全的 Wayland 协议立即锁定会话",
+    "security_header": "安全与认证",
+    "require_power_auth": "电源操作需要密码",
+    "require_power_auth_desc": "在关机、重启、挂起或注销前要求输入密码",
+    "preset_header": "当前预设",
+    "active_preset_label": "使用的预设:",
+    "open_btn": "启动",
+    "test_btn": "测试",
+    "lock_btn": "锁定",
+    "presets_header": "锁屏预设",
+    "presets_desc": "管理、编辑并应用已保存的配置",
+    "apply_preset": "应用",
+    "active_badge": "✓ 当前生效",
+    "edit_preset_tip": "在编辑器中编辑预设",
+    "delete_preset_tip": "删除预设"
   }
 }
