@@ -111,7 +111,8 @@
     "unlink_mask": "Dissocier du masque",
     "disable_mask": "Désactiver le masque",
     "new_weather_temp": "Température",
-    "new_weather_icon": "Icône météo"
+    "new_weather_icon": "Icône météo",
+    "mask_disabled_by_blur": "Le découpage de masque est désactivé car 'Flouter les fonds d'écran' est activé dans les paramètres."
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Aucune lecture",

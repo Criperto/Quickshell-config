@@ -112,7 +112,8 @@
     "unlink_mask": "Desvincular de máscara",
     "disable_mask": "Desactivar máscara",
     "new_weather_temp": "Temperatura",
-    "new_weather_icon": "Icono de Clima"
+    "new_weather_icon": "Icono de Clima",
+    "mask_disabled_by_blur": "El recorte de máscara está desactivado porque 'Difuminar wallpapers' está activo en la configuración."
   },
   "media_no_playback": "Sin Reproducción",
   "action_auth_shutdown": "Ingrese la contraseña para apagar el equipo",

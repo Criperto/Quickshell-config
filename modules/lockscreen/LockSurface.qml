@@ -24,6 +24,7 @@ Item {
     property bool isTestMode: false
     property bool _elementsReady: false
     readonly property bool wallpaperReady: (root.monitorWallpaperPath === "" || wallpaper.status === Image.Ready || wallpaper.status === Image.Error)
+    readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
 
     function _tryTriggerElements() {
         if (!root._elementsReady && root.hyprlandReady && root.wallpaperReady && root.maskReady && (root.editorState ? (root.editorState.objects && root.editorState.objects.length > 0) : true)) {
@@ -489,7 +490,7 @@ Item {
 
     onMonitorWallpaperPathChanged: {
         // En modo normal nunca pedir inferencia de IA. Solo en modo editor.
-        if (!root.isEditMode) return
+        if (!root.isEditMode || root.isWallpaperBlurred) return
 
         if (root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined" && root.editorState && root.editorState.objects) {
             for (var i = 0; i < root.editorState.objects.length; i++) {
@@ -654,6 +655,7 @@ Item {
 
     // ── Pre-carga y Sincronización de Máscaras de Fondo (Depth Cutout) ────────
     readonly property var _activeWpMaskObj: {
+        if (root.isWallpaperBlurred) return null
         if (!root.editorState || !root.editorState.objects) return null
         for (var i = 0; i < root.editorState.objects.length; i++) {
             var o = root.editorState.objects[i]
@@ -672,6 +674,7 @@ Item {
     }
 
     readonly property string activeMaskPath: {
+        if (root.isWallpaperBlurred) return ""
         var _v = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.cacheVersion : 0
 
         // 1. Primero intentar la máscara exacta del modelo solicitado desde WallpaperMaskService (memoria O(1))
@@ -706,7 +709,7 @@ Item {
     property bool _maskTimeoutReached: false
 
     onActiveMaskPathChanged: {
-        if (!root.isEditMode) return
+        if (!root.isEditMode || root.isWallpaperBlurred) return
 
         if (root.activeMaskPath === "" && root.hasActiveMask && root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined") {
             var modelFromObj = (_activeWpMaskObj.screenModels && _activeWpMaskObj.screenModels[root.screenName])
@@ -985,6 +988,13 @@ Item {
                 cache: true
                 sourceSize.width: Math.round(root.sWidth * (root.effectiveParallaxEnabled ? 1.5 : 1.1) * (root.zoomPercent > 100 ? root.zoomPercent / 100 : 1.0))
 
+                layer.enabled: root.isWallpaperBlurred && !GamemodeService.gamemodeActive
+                layer.effect: MultiEffect {
+                    blurEnabled: root.isWallpaperBlurred && !GamemodeService.gamemodeActive
+                    blur: 1.0
+                    blurMax: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.quickshellBlurMax > 0) ? HyprlandConfig.quickshellBlurMax : 48.0
+                }
+
                 readonly property real _imgW: implicitWidth  > 0 ? implicitWidth  : root.sWidth
                 readonly property real _imgH: implicitHeight > 0 ? implicitHeight : root.sHeight
 
@@ -1099,6 +1109,13 @@ Item {
                 }
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
+
+                layer.enabled: root.isWallpaperBlurred && !GamemodeService.gamemodeActive
+                layer.effect: MultiEffect {
+                    blurEnabled: root.isWallpaperBlurred && !GamemodeService.gamemodeActive
+                    blur: 1.0
+                    blurMax: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.quickshellBlurMax > 0) ? HyprlandConfig.quickshellBlurMax : 48.0
+                }
             }
 
             // Tinte de contraste sutil para el artboard

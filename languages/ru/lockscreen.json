@@ -111,7 +111,8 @@
     "unlink_mask": "Отвязать от маски",
     "disable_mask": "Отключить маску",
     "new_weather_temp": "Температура",
-    "new_weather_icon": "Значок погоды"
+    "new_weather_icon": "Значок погоды",
+    "mask_disabled_by_blur": "Вырезание маски отключено, так как в настройках включено 'Размывать обои'."
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Нет воспроизведения",

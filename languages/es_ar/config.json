@@ -1204,6 +1204,9 @@
     "edit_preset_tip": "Editar preset en el editor",
     "delete_preset_tip": "Eliminar preset",
     "restore_default_preset": "Restaurar preset por defecto",
-    "no_custom_presets": "No hay presets personalizados guardados"
+    "no_custom_presets": "No hay presets personalizados guardados",
+    "appearance_header": "Fondo y Apariencia",
+    "blur_wallpaper": "Difuminar wallpapers",
+    "blur_wallpaper_desc": "Difumina el fondo de pantalla en el lockscreen en todos los modos (desactiva el recorte de máscara)"
   }
 }

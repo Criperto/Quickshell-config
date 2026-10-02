@@ -111,7 +111,8 @@
     "unlink_mask": "Von Maske trennen",
     "disable_mask": "Maske deaktivieren",
     "new_weather_temp": "Temperatur",
-    "new_weather_icon": "Wettersymbol"
+    "new_weather_icon": "Wettersymbol",
+    "mask_disabled_by_blur": "Der Maskenausschnitt ist deaktiviert, da 'Hintergrundbilder weichzeichnen' in den Einstellungen aktiviert ist."
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Keine Wiedergabe",

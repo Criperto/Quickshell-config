@@ -1204,6 +1204,9 @@
     "edit_preset_tip": "在编辑器中编辑预设",
     "delete_preset_tip": "删除预设",
     "restore_default_preset": "恢复默认预设",
-    "no_custom_presets": "没有已保存的自定义预设"
+    "no_custom_presets": "没有已保存的自定义预设",
+    "appearance_header": "背景与外观",
+    "blur_wallpaper": "模糊壁纸",
+    "blur_wallpaper_desc": "在所有模式下模糊锁屏壁纸（禁用壁纸遮罩抠图）"
   }
 }
