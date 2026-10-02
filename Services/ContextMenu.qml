@@ -14,11 +14,40 @@ PanelWindow {
     property var target: null
     property real menuX: 0
     property real menuY: 0
+    property real anchorX: 0
+    property real anchorY: 0
+    property bool flipH: false
+    property bool flipV: false
     property bool isExpanded: false
     property bool isClosing: false
+    property ShellScreen targetScreen: null
     readonly property real targetMenuWidth: 272
     readonly property real targetMenuHeight: menuLayout.implicitHeight + 12
     readonly property int windowRadius: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding >= 0) ? HyprlandConfig.rounding : 12
+    readonly property real edgeMargin: Math.max(8, (typeof HyprlandConfig !== "undefined" && HyprlandConfig.gapsOut > 0) ? HyprlandConfig.gapsOut : 10)
+
+    function resolveFocusedScreen(): ShellScreen {
+        var scrs = Quickshell.screens;
+        if (!scrs || scrs.length === 0) return null;
+        if (scrs.length === 1) return scrs[0];
+        if (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
+            var found = scrs.find(s => s.name === Hyprland.focusedMonitor.name);
+            if (found) return found;
+        }
+        return scrs[0];
+    }
+
+    function resolveScreenForPoint(x, y): ShellScreen {
+        var scrs = Quickshell.screens;
+        if (!scrs || scrs.length === 0) return null;
+        for (var i = 0; i < scrs.length; i++) {
+            var s = scrs[i];
+            if (x >= s.x && x < s.x + s.width && y >= s.y && y < s.y + s.height) {
+                return s;
+            }
+        }
+        return resolveFocusedScreen();
+    }
 
     function open(targetInput) {
         closeTimer.stop()
@@ -45,6 +74,7 @@ PanelWindow {
         isExpanded = false
         visible = false
         target = null
+        targetScreen = null
     }
 
     Timer {
@@ -54,11 +84,12 @@ PanelWindow {
         onTriggered: {
             menuWindow.visible = false
             menuWindow.target = null
+            menuWindow.targetScreen = null
             menuWindow.isClosing = false
         }
     }
 
-    screen: (target && target.Window && target.Window.window && target.Window.window.screen) ? target.Window.window.screen : null
+    screen: targetScreen ?? resolveFocusedScreen()
 
     Connections {
         target: menuWindow.target && menuWindow.target.Window.window ? menuWindow.target.Window.window : null
@@ -112,6 +143,10 @@ PanelWindow {
     anchors.right: true
     exclusionMode: ExclusionMode.Ignore
 
+    Component.onDestruction: {
+        cursorposProc.running = false
+    }
+
     Process {
         id: cursorposProc
         command: ["hyprctl", "cursorpos"]
@@ -122,33 +157,77 @@ PanelWindow {
                 var output = text.trim()
                 var parts = output.split(",")
                 if (parts.length === 2) {
-                    var cx = parseInt(parts[0].trim())
-                    var cy = parseInt(parts[1].trim())
+                    var gx = parseInt(parts[0].trim())
+                    var gy = parseInt(parts[1].trim())
 
-                    var screenWidth = 1920
-                    var screenHeight = 1080
-                    if (target.Window.window && target.Window.window.screen) {
-                        screenWidth = target.Window.window.screen.geometry.width
-                        screenHeight = target.Window.window.screen.geometry.height
-                    }
+                    var scr = menuWindow.resolveScreenForPoint(gx, gy)
+                    menuWindow.targetScreen = scr
 
-                    var px = cx
-                    var py = cy
+                    var screenWidth = scr ? scr.width : 1920
+                    var screenHeight = scr ? scr.height : 1080
+                    var screenX = scr ? scr.x : 0
+                    var screenY = scr ? scr.y : 0
+
+                    // Convertir de coordenadas globales del compositor a locales de la pantalla
+                    var cx = gx - screenX
+                    var cy = gy - screenY
+
                     var menuWidth = menuWindow.targetMenuWidth
                     var menuHeight = menuWindow.targetMenuHeight
+                    var margin = menuWindow.edgeMargin
 
-                    if (px + menuWidth > screenWidth) {
-                        px = cx - menuWidth
+                    // Detección horizontal adaptativa:
+                    // ¿Hay espacio hacia la derecha?
+                    var canRight = (cx + menuWidth + margin <= screenWidth)
+                    var canLeft = (cx - menuWidth - margin >= 0)
+                    var shouldFlipH = false
+
+                    if (!canRight) {
+                        if (canLeft) {
+                            shouldFlipH = true
+                        } else {
+                            // Si en ningún lado cabe completo, elegir el lado que tenga mayor espacio disponible
+                            shouldFlipH = (cx > (screenWidth - cx))
+                        }
+                    } else {
+                        shouldFlipH = false
                     }
-                    if (py + menuHeight > screenHeight) {
-                        py = cy - menuHeight
+
+                    // Detección vertical adaptativa:
+                    // ¿Hay espacio hacia abajo?
+                    var canDown = (cy + menuHeight + margin <= screenHeight)
+                    var canUp = (cy - menuHeight - margin >= 0)
+                    var shouldFlipV = false
+
+                    if (!canDown) {
+                        if (canUp) {
+                            shouldFlipV = true
+                        } else {
+                            // Si en ningún lado cabe completo, elegir el lado que tenga mayor espacio disponible
+                            shouldFlipV = (cy > (screenHeight - cy))
+                        }
+                    } else {
+                        shouldFlipV = false
                     }
 
-                    px = Math.max(6, Math.min(screenWidth - menuWidth - 6, px))
-                    py = Math.max(6, Math.min(screenHeight - menuHeight - 6, py))
+                    menuWindow.flipH = shouldFlipH
+                    menuWindow.flipV = shouldFlipV
 
-                    menuWindow.menuX = px
-                    menuWindow.menuY = py
+                    // Cálculo del punto de anclaje (en coordenadas locales de pantalla):
+                    if (!shouldFlipH) {
+                        menuWindow.anchorX = Math.max(margin, Math.min(screenWidth - menuWidth - margin, cx))
+                    } else {
+                        menuWindow.anchorX = Math.max(margin + menuWidth, Math.min(screenWidth - margin, cx))
+                    }
+
+                    if (!shouldFlipV) {
+                        menuWindow.anchorY = Math.max(margin, Math.min(screenHeight - menuHeight - margin, cy))
+                    } else {
+                        menuWindow.anchorY = Math.max(margin + menuHeight, Math.min(screenHeight - margin, cy))
+                    }
+
+                    menuWindow.menuX = shouldFlipH ? (menuWindow.anchorX - menuWidth) : menuWindow.anchorX
+                    menuWindow.menuY = shouldFlipV ? (menuWindow.anchorY - menuHeight) : menuWindow.anchorY
 
                     if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
                         menuWindow.isExpanded = true
@@ -173,31 +252,13 @@ PanelWindow {
 
     Rectangle {
         id: menuBox
-        x: menuWindow.menuX
-        y: menuWindow.menuY
+        x: menuWindow.flipH ? (menuWindow.anchorX - width) : menuWindow.anchorX
+        y: menuWindow.flipV ? (menuWindow.anchorY - height) : menuWindow.anchorY
         width: menuWindow.isExpanded ? menuWindow.targetMenuWidth : 1
         height: menuWindow.isExpanded ? menuWindow.targetMenuHeight : 1
         radius: menuWindow.windowRadius
         opacity: menuWindow.isExpanded ? 1.0 : 0.0
 
-        Behavior on x {
-            enabled: menuWindow.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation {
-                spring:  10.00
-                damping: 0.65
-                mass:    1.00
-                epsilon: 1.00
-            }
-        }
-        Behavior on y {
-            enabled: menuWindow.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation {
-                spring:  10.00
-                damping: 0.65
-                mass:    1.00
-                epsilon: 1.00
-            }
-        }
         Behavior on width {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             SpringAnimation {
@@ -271,6 +332,8 @@ PanelWindow {
 
             Item {
                 id: menuContentWrapper
+                x: menuWindow.flipH ? (menuBox.width - menuWindow.targetMenuWidth) : 0
+                y: menuWindow.flipV ? (menuBox.height - menuWindow.targetMenuHeight) : 0
                 width: menuWindow.targetMenuWidth
                 height: menuWindow.targetMenuHeight
                 opacity: menuWindow.isExpanded ? 1.0 : 0.0
