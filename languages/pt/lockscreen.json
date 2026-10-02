@@ -111,7 +111,8 @@
     "unlink_mask": "Desvincular da máscara",
     "disable_mask": "Desativar máscara",
     "new_weather_temp": "Temperatura",
-    "new_weather_icon": "Ícone do clima"
+    "new_weather_icon": "Ícone do clima",
+    "mask_disabled_by_blur": "O recorte de máscara está desativado porque 'Desfocar papéis de parede' está ativo nas configurações."
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Sem reprodução",

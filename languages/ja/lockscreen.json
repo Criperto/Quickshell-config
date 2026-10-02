@@ -111,7 +111,8 @@
     "unlink_mask": "マスクからリンク解除",
     "disable_mask": "マスクを無効化",
     "new_weather_temp": "気温",
-    "new_weather_icon": "天気アイコン"
+    "new_weather_icon": "天気アイコン",
+    "mask_disabled_by_blur": "設定で「壁紙をぼかす」が有効になっているため、壁紙マスクの切り抜きは無効です。"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "再生停止中",

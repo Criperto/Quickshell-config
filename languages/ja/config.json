@@ -1204,6 +1204,9 @@
     "edit_preset_tip": "エディターでプリセットを編集",
     "delete_preset_tip": "プリセットを削除",
     "restore_default_preset": "デフォルトのプリセットに戻す",
-    "no_custom_presets": "保存されたカスタムプリセットはありません"
+    "no_custom_presets": "保存されたカスタムプリセットはありません",
+    "appearance_header": "背景と外観",
+    "blur_wallpaper": "壁紙をぼかす",
+    "blur_wallpaper_desc": "すべてのモードでロック画面の壁紙をぼかします（壁紙マスクの切り抜きを無効化）"
   }
 }

@@ -27,6 +27,7 @@ Item {
     property bool effectiveParallaxEnabled: false
     property bool elementsReady: true
     property bool isSecondaryArtboard: false
+    readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
 
     readonly property bool hasSpecificScreenWallpaperMask: {
         var objs = (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
@@ -197,6 +198,7 @@ Item {
             readonly property real oPosY: bPosY + effParY
 
             readonly property bool isWpMask: modelData.type === "wallpaper_mask"
+            visible: !(isWpMask && layerRoot.isWallpaperBlurred)
 
             x: isWpMask ? Math.round(wallpaperItem ? wallpaperItem.x : 0) : Math.round(oPosX - cW / 2)
             y: isWpMask ? Math.round(wallpaperItem ? wallpaperItem.y : 0) : Math.round(oPosY - cH / 2)
@@ -524,6 +526,7 @@ Item {
                     var o = layerRoot.editorState.objects[i]
                     if (o.isMask === true && o.visible !== false) {
                         if (o.type === "wallpaper_mask") {
+                            if (layerRoot.isWallpaperBlurred) continue
                             // Si no coincide directamente con la pantalla, permitirlo si no hay otra wallpaper_mask específica para esta pantalla
                             if (!layerRoot.isScreenTargetMatch(o.targetScreen)) {
                                 if (layerRoot.hasSpecificScreenWallpaperMask) continue

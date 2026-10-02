@@ -49,6 +49,7 @@ ColumnLayout {
 
     readonly property bool isGenerating: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.isGenerating : false
     readonly property string lastError: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.lastError : ""
+    readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
 
     // Ruta reactiva pura de la máscara para este monitor específico
     readonly property string maskPath: {
@@ -67,6 +68,7 @@ ColumnLayout {
 
     // Solicitud imperativa de verificación / generación para todos los monitores
     function triggerEnsure() {
+        if (root.isWallpaperBlurred) return
         if (typeof WallpaperMaskService === "undefined") return
 
         var ensured = {}
@@ -124,16 +126,54 @@ ColumnLayout {
         Layout.fillWidth: true
     }
 
+    // Banner de advertencia cuando difuminar wallpapers está activo
+    Rectangle {
+        Layout.fillWidth: true
+        visible: root.isWallpaperBlurred
+        implicitHeight: blurBannerRow.implicitHeight + 16
+        radius: 8
+        color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.15)
+        border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.40)
+        border.width: 1
+
+        RowLayout {
+            id: blurBannerRow
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                margins: 8
+            }
+            spacing: 8
+
+            Text {
+                text: "⚠️"
+                font.pixelSize: 14
+                Layout.alignment: Qt.AlignVCenter
+            }
+
+            Text {
+                text: I18n.t("lockscreen.editor.mask_disabled_by_blur", "El recorte de máscara está desactivado porque 'Difuminar wallpapers' está activo en la configuración.")
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: 11; bold: false }
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+        }
+    }
+
     // ── 1. Estado de Inferencia y Previsualización de la Máscara ──
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: cardLayout.implicitHeight + 20
         radius: 10
         color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.03, 0.60)
-        border.color: root.isGenerating
-            ? Theme.warning
-            : (root.maskPath !== "" ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12))
-        border.width: root.isGenerating ? 1.5 : 1
+        border.color: root.isWallpaperBlurred
+            ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.40)
+            : (root.isGenerating
+                ? Theme.warning
+                : (root.maskPath !== "" ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)))
+        border.width: (root.isGenerating || root.isWallpaperBlurred) ? 1.5 : 1
         clip: true
 
         Behavior on implicitHeight {
@@ -160,7 +200,7 @@ ColumnLayout {
                     width: 12
                     height: 12
                     radius: 6
-                    color: root.isGenerating ? Theme.warning : (root.maskPath !== "" ? Theme.accent : Theme.muted)
+                    color: root.isWallpaperBlurred ? Theme.warning : (root.isGenerating ? Theme.warning : (root.maskPath !== "" ? Theme.accent : Theme.muted))
 
                     SequentialAnimation on opacity {
                         running: root.isGenerating
@@ -175,21 +215,25 @@ ColumnLayout {
                     spacing: 1
 
                     Text {
-                        text: root.isGenerating
-                            ? "Generando máscara con IA..."
-                            : (root.maskPath !== ""
-                                ? "✓ Máscara lista en caché"
-                                : (root.lastError !== "" ? "❌ Error en generación" : "Máscara pendiente"))
-                        color: root.isGenerating ? Theme.warning : (root.maskPath !== "" ? Theme.accent : (root.lastError !== "" ? Theme.danger : Theme.text))
+                        text: root.isWallpaperBlurred
+                            ? (I18n.t("config.lockscreen.blur_wallpaper", "Difuminar wallpapers") + " activo")
+                            : (root.isGenerating
+                                ? "Generando máscara con IA..."
+                                : (root.maskPath !== ""
+                                    ? "✓ Máscara lista en caché"
+                                    : (root.lastError !== "" ? "❌ Error en generación" : "Máscara pendiente")))
+                        color: root.isWallpaperBlurred ? Theme.warning : (root.isGenerating ? Theme.warning : (root.maskPath !== "" ? Theme.accent : (root.lastError !== "" ? Theme.danger : Theme.text)))
                         font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                     }
 
                     Text {
-                        text: root.isGenerating
-                            ? ("Modelo: " + root.curModel + " • procesando en segundo plano...")
-                            : (root.maskPath !== ""
-                                ? (root.curInvert ? "Fondo Invertido" : "Sujeto") + " • " + root.curModel
-                                : (root.lastError !== "" ? root.lastError : "Haz clic en Regenerar para procesar"))
+                        text: root.isWallpaperBlurred
+                            ? "El recorte no tiene efecto con fondo difuminado"
+                            : (root.isGenerating
+                                ? ("Modelo: " + root.curModel + " • procesando en segundo plano...")
+                                : (root.maskPath !== ""
+                                    ? (root.curInvert ? "Fondo Invertido" : "Sujeto") + " • " + root.curModel
+                                    : (root.lastError !== "" ? root.lastError : "Haz clic en Regenerar para procesar")))
                         color: Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 9 }
                         elide: Text.ElideRight
@@ -205,7 +249,7 @@ ColumnLayout {
                     color: regenMa.containsMouse ? Theme.accent : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
                     border.color: Theme.accent
                     border.width: 1
-                    enabled: !root.isGenerating
+                    enabled: !root.isGenerating && !root.isWallpaperBlurred
                     opacity: enabled ? 1.0 : 0.4
 
                     Text {

@@ -23,6 +23,7 @@ Item {
     z: 50 // Por encima de las guías y selección, por debajo del gizmo y paneles
 
     readonly property var selObj: root.stateRef ? root.stateRef.selectedObject : null
+    readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
 
     // Lista reactiva de conexiones activas máscara <-> objetivo
     readonly property var activeConnections: {
@@ -30,6 +31,7 @@ Item {
         if (!selObj || !root.stateRef || !root.stateRef.objects) return list
 
         if (selObj.isMask) {
+            if (selObj.type === "wallpaper_mask" && root.isWallpaperBlurred) return list
             var targets = selObj.maskTargetIds || (selObj.maskTargetId ? [selObj.maskTargetId] : [])
             for (var t = 0; t < targets.length; t++) {
                 var tObj = root.stateRef.getObjectById(targets[t])
@@ -42,6 +44,7 @@ Item {
             for (var i = 0; i < root.stateRef.objects.length; i++) {
                 var o = root.stateRef.objects[i]
                 if (o.isMask) {
+                    if (o.type === "wallpaper_mask" && root.isWallpaperBlurred) continue
                     var oTargets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
                     if (oTargets.indexOf(selObj.id) !== -1) {
                         list.push({ mask: o, target: selObj })

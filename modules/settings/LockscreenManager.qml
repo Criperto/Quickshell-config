@@ -554,6 +554,18 @@ Item {
                 onToggled: LockscreenConfig.requirePowerAuth = !LockscreenConfig.requirePowerAuth
             }
 
+            // Sección: Fondo y Apariencia
+            FormHeader {
+                title: I18n.t("config.lockscreen.appearance_header", "Fondo y Apariencia")
+            }
+
+            FormBoolRow {
+                title: I18n.t("config.lockscreen.blur_wallpaper", "Difuminar wallpapers")
+                comment: I18n.t("config.lockscreen.blur_wallpaper_desc", "Difumina el fondo de pantalla en el lockscreen en todos los modos (desactiva el recorte de máscara)")
+                checked: LockscreenConfig.blurWallpaper
+                onToggled: LockscreenConfig.blurWallpaper = !LockscreenConfig.blurWallpaper
+            }
+
             // Sección 3: Presets del Lockscreen
             FormHeader {
                 title: I18n.t("config.lockscreen.presets_header", "Presets del Lockscreen")

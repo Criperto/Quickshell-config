@@ -111,7 +111,8 @@
     "unlink_mask": "从遮罩取消链接",
     "disable_mask": "禁用遮罩",
     "new_weather_temp": "温度",
-    "new_weather_icon": "天气图标"
+    "new_weather_icon": "天气图标",
+    "mask_disabled_by_blur": "由于设置中启用了“模糊壁纸”，壁纸遮罩抠图已被禁用。"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "无播放",
