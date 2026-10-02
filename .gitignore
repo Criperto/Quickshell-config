@@ -17,3 +17,4 @@ presets/lockscreens/*
 # Agent configurations & skills
 .agents/
 battery_sim.txt
+modules/lockscreen/editor/EXPRESIONES_GUIA.md
