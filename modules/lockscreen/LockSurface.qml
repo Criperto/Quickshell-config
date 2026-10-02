@@ -737,7 +737,7 @@ Item {
 
     Image {
         id: maskPreload
-        source: root.activeMaskPath !== "" ? ("file://" + root.activeMaskPath) : ""
+        source: (!root.isWallpaperBlurred && root.activeMaskPath !== "") ? ("file://" + root.activeMaskPath) : ""
         sourceSize.width: Math.round(root.sWidth * (root.effectiveParallaxEnabled ? 1.5 : 1.1) * (root.zoomPercent > 100 ? root.zoomPercent / 100 : 1.0))
         fillMode: Image.PreserveAspectCrop
         smooth: true
@@ -756,6 +756,9 @@ Item {
     function isObjectVisibleForScreen(obj) {
         if (!obj || obj.type === "group") return false
         if (obj.visible === false) return false
+
+        // Si el wallpaper está difuminado, no renderizar wallpaper_mask en modo normal ni test
+        if (obj.type === "wallpaper_mask" && root.isWallpaperBlurred && !root.isEditMode) return false
 
         // Si no está en modo edición, ocultar objetos pertenecientes a la paleta de Formas de Contraseña
         if (!root.isEditMode) {
