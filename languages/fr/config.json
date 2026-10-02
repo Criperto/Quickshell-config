@@ -1204,6 +1204,9 @@
     "edit_preset_tip": "Modifier le préréglage dans l éditeur",
     "delete_preset_tip": "Supprimer le préréglage",
     "restore_default_preset": "Restaurer le préréglage par défaut",
-    "no_custom_presets": "Aucun préréglage personnalisé enregistré"
+    "no_custom_presets": "Aucun préréglage personnalisé enregistré",
+    "appearance_header": "Arrière-plan et apparence",
+    "blur_wallpaper": "Flouter les fonds d'écran",
+    "blur_wallpaper_desc": "Floute le fond d'écran sur l'écran de verrouillage dans tous les modes (désactive le découpage de masque)"
   }
 }

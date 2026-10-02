@@ -23,6 +23,13 @@ Singleton {
             "label": "Require Auth for Power Actions",
             "comment": "Solicitar contraseña antes de apagar, reiniciar, suspender o cerrar sesión"
         },
+        {
+            "key": "blurWallpaper",
+            "type": "bool",
+            "default": false,
+            "label": "Blur Wallpaper",
+            "comment": "Difuminar el fondo de pantalla en el lockscreen en todos los modos (desactiva el recorte de máscara)"
+        },
         { "header": "Editor Guides & Snapping" },
         {
             "key": "guidelinesVisible",
@@ -70,6 +77,7 @@ Singleton {
 
     property string activePreset: "default"
     property bool requirePowerAuth: true
+    property bool blurWallpaper: false
     property bool guidelinesVisible: false
     property bool showThirds: true
     property bool showCenter: true
