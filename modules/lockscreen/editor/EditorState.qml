@@ -45,6 +45,7 @@ Item {
     property string previewFocusFilter: "all" // "all" | "realistic"
     property string layersFilterScreen: "all" // "all" | "<screenName>"
     property var clipboardObjects: []
+    property var expressions: ({})
     signal requestEditorFocus()
     signal requestRenameObject(string objId)
 
@@ -552,7 +553,8 @@ Item {
             glyphGroupId: "",
             glyphDistribution: "cycle",
             glyphSize: 14,
-            glyphSpacing: 10
+            glyphSpacing: 10,
+            expressions: {}
         }
     }
 
@@ -3120,6 +3122,7 @@ Item {
             glyphOffsetX = 0.0
             isPasswordShapesGroup = false
             passwordInputId = ""
+            expressions = ({})
             isSyncing = false
             return
         }
@@ -3291,6 +3294,7 @@ Item {
         authWrongPasswordText = obj.wrongPasswordText ?? ""
         authCapsLockText = obj.capsLockText ?? ""
         authActionRequiredText = obj.actionRequiredText ?? ""
+        expressions = (obj.expressions && typeof obj.expressions === "object") ? Object.assign({}, obj.expressions) : ({})
         isSyncing = false
     }
 
@@ -3497,11 +3501,41 @@ Item {
             }
         }
 
+        if (expressions && Object.keys(expressions).length > 0) {
+            obj.expressions = Object.assign({}, expressions)
+        } else {
+            delete obj.expressions
+        }
+
         if (immediate === true) {
             commitObjectsNow()
         } else if (!commitObjectsTimer.running) {
             commitObjectsTimer.restart()
         }
+    }
+
+    function setPropertyExpression(propKey, exprStr) {
+        if (!selectedObject || !propKey) return
+        var exprs = expressions ? Object.assign({}, expressions) : ({})
+        var clean = (exprStr !== undefined && exprStr !== null) ? exprStr.trim() : ""
+        if (clean === "") {
+            delete exprs[propKey]
+        } else {
+            exprs[propKey] = clean
+        }
+        expressions = exprs
+        syncToSelectedObject(true)
+        commitObjectsNow()
+        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Expresión")
+    }
+
+    function getPropertyExpression(propKey) {
+        if (!selectedObject || !propKey) return ""
+        var exprs = expressions
+        if (exprs && exprs[propKey]) {
+            return exprs[propKey]
+        }
+        return ""
     }
 
     onUseCustomShapesChanged: syncToSelectedObject()
