@@ -89,6 +89,9 @@ Item {
         if (!obj || obj.type === "group") return false
         if (obj.visible === false) return false
 
+        // Si el wallpaper está difuminado, no renderizar wallpaper_mask en modo normal ni test
+        if (obj.type === "wallpaper_mask" && layerRoot.isWallpaperBlurred && !layerRoot.isEditMode) return false
+
         // Si no está en modo edición, ocultar objetos pertenecientes a Formas de Contraseña
         if (!layerRoot.isEditMode) {
             if (obj.isPasswordShapesGroup) return false
@@ -433,6 +436,7 @@ Item {
 
             readonly property var maskTargetObjs: {
                 if (!modelData.isMask) return []
+                if (modelData.type === "wallpaper_mask" && layerRoot.isWallpaperBlurred) return []
                 var targets = modelData.maskTargetIds || (modelData.maskTargetId ? [modelData.maskTargetId] : [])
                 if (!targets || targets.length === 0 || !layerRoot.editorState || !layerRoot.editorState.objects) return []
                 var allTargetIds = {}
@@ -592,6 +596,7 @@ Item {
             }
 
             readonly property var activeWallpaperMask: {
+                if (layerRoot.isWallpaperBlurred) return null
                 for (var m = 0; m < activeMasks.length; m++) {
                     if (activeMasks[m].type === "wallpaper_mask") {
                         return activeMasks[m]
@@ -628,7 +633,7 @@ Item {
             }
 
             readonly property real occlusionRatio: {
-                if (!activeWallpaperMask || typeof WallpaperMaskService === "undefined" || !layerRoot.wallpaperItem || layerRoot.wallpaperItem.width <= 0 || layerRoot.wallpaperItem.height <= 0) return 0.0
+                if (layerRoot.isWallpaperBlurred || !activeWallpaperMask || typeof WallpaperMaskService === "undefined" || !layerRoot.wallpaperItem || layerRoot.wallpaperItem.width <= 0 || layerRoot.wallpaperItem.height <= 0) return 0.0
                 var modelFromObj = (activeWallpaperMask.screenModels && activeWallpaperMask.screenModels[layerRoot.screenName])
                     || (activeWallpaperMask.wallpaperModels && activeWallpaperMask.wallpaperModels[layerRoot.wallpaperPath])
                     || activeWallpaperMask.maskModelName
@@ -724,7 +729,7 @@ Item {
                 sourceComponent: {
                     var t = itemContainer.modelData.type
                     if (WidgetRegistry.isGroup(t)) return null
-                    if (WidgetRegistry.isWallpaperMask(t)) return wallpaperMaskComp
+                    if (WidgetRegistry.isWallpaperMask(t)) return (layerRoot.isWallpaperBlurred && !layerRoot.isEditMode) ? null : wallpaperMaskComp
                     if (WidgetRegistry.isMediaArt(t)) return mediaArtComp
                     if (WidgetRegistry.isMediaButton(t)) return mediaButtonComp
                     if (WidgetRegistry.isShape(t)) return shapeComp
@@ -747,7 +752,7 @@ Item {
 
                     Image {
                         id: cutoutLayer
-                        visible: (!layerRoot.isEditMode || layerRoot.isSecondaryArtboard) && itemContainer.maskTargetObjs.length > 0
+                        visible: !layerRoot.isWallpaperBlurred && (!layerRoot.isEditMode || layerRoot.isSecondaryArtboard) && itemContainer.maskTargetObjs.length > 0
                         x: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.x : 0)
                         y: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.y : 0)
                         width: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.width : parent.width)
@@ -757,7 +762,7 @@ Item {
                         asynchronous: true
                         cache: true
                         source: {
-                            if ((layerRoot.isEditMode && !layerRoot.isSecondaryArtboard) || layerRoot.wallpaperPath === "") return ""
+                            if (layerRoot.isWallpaperBlurred || (layerRoot.isEditMode && !layerRoot.isSecondaryArtboard) || layerRoot.wallpaperPath === "") return ""
                             var modelFromObj = (itemContainer.modelData.screenModels && itemContainer.modelData.screenModels[layerRoot.screenName])
                                 || (itemContainer.modelData.wallpaperModels && itemContainer.modelData.wallpaperModels[layerRoot.wallpaperPath])
                                 || itemContainer.modelData.maskModelName
@@ -785,7 +790,7 @@ Item {
                     }
 
                     Component.onCompleted: {
-                        if (!layerRoot.isEditMode) return
+                        if (!layerRoot.isEditMode || layerRoot.isWallpaperBlurred) return
                         if (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
                             var modelFromObj = (itemContainer.modelData.screenModels && itemContainer.modelData.screenModels[layerRoot.screenName])
                                 || (itemContainer.modelData.wallpaperModels && itemContainer.modelData.wallpaperModels[layerRoot.wallpaperPath])
