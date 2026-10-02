@@ -156,8 +156,16 @@ Item {
     // ── Expresiones Dinámicas (LockExpressionEngine) ──
     readonly property var objExpressions: effectiveData ? (effectiveData.expressions || null) : null
     function getExpr(key) {
-        if (!objExpressions) return ""
-        return objExpressions[key] || ""
+        if (wrapper.isSelected && wrapper.stateRef && wrapper.stateRef.expressions && wrapper.stateRef.expressions[key] !== undefined) {
+            return wrapper.stateRef.expressions[key] || ""
+        }
+        if (wrapper.objectData && wrapper.objectData.expressions && wrapper.objectData.expressions[key] !== undefined) {
+            return wrapper.objectData.expressions[key] || ""
+        }
+        if (objExpressions && objExpressions[key]) {
+            return objExpressions[key] || ""
+        }
+        return ""
     }
 
     property bool isInteractivelyHovered: false

@@ -184,12 +184,35 @@ Item {
     }
 
     function selectObject(id, isMulti) {
-        commitObjectsNow()
+        if (!isMulti && selectedObjectId === id && selectedObjectIds && selectedObjectIds.length === 1 && selectedObjectIds[0] === id) {
+            requestEditorFocus()
+            return
+        }
+
+        if (commitObjectsTimer.running) {
+            commitObjectsNow()
+        }
+
         if (!id) {
             selectedObjectId = ""
             selectedObjectIds = []
             syncFromSelectedObject()
             return
+        }
+
+        var targetObj = getObjectById(id)
+        if (targetObj) {
+            var targetExprs = (targetObj.expressions && typeof targetObj.expressions === "object") ? targetObj.expressions : ({})
+            if (JSON.stringify(expressions) !== JSON.stringify(targetExprs)) {
+                expressions = Object.assign({}, targetExprs)
+            }
+            rotation = targetObj.rotation ?? 0.0
+            scaleX = targetObj.scaleX ?? 1.0
+            scaleY = targetObj.scaleY ?? 1.0
+            uniformScale = targetObj.uniformScale ?? 1.0
+            elementOpacity = targetObj.elementOpacity ?? 1.0
+            posX_ratio = targetObj.posX_ratio ?? 0.5
+            posY_ratio = targetObj.posY_ratio ?? 0.38
         }
 
         if (isMulti) {
@@ -214,7 +237,9 @@ Item {
     }
 
     function selectMultipleObjects(ids, isAdditive) {
-        commitObjectsNow()
+        if (commitObjectsTimer.running) {
+            commitObjectsNow()
+        }
         if (!ids || ids.length === 0) {
             if (!isAdditive) {
                 selectedObjectId = ""
@@ -3294,7 +3319,10 @@ Item {
         authWrongPasswordText = obj.wrongPasswordText ?? ""
         authCapsLockText = obj.capsLockText ?? ""
         authActionRequiredText = obj.actionRequiredText ?? ""
-        expressions = (obj.expressions && typeof obj.expressions === "object") ? Object.assign({}, obj.expressions) : ({})
+        var targetExprs = (obj.expressions && typeof obj.expressions === "object") ? obj.expressions : ({})
+        if (JSON.stringify(expressions) !== JSON.stringify(targetExprs)) {
+            expressions = Object.assign({}, targetExprs)
+        }
         isSyncing = false
     }
 
