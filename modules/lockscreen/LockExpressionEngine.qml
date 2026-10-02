@@ -1,23 +1,96 @@
 pragma Singleton
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import quickshell 1.0
 
 Item {
     id: engine
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 1. CLASIFICACIÓN Y VALIDACIÓN DE EXPRESIONES
+    // 1. RESOLUCIÓN DE IDENTIDAD DE SISTEMA ($USER, $HOST)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    FileView {
+        id: hostnameFile
+        path: "/etc/hostname"
+        preload: true
+        printErrors: false
+    }
+
+    readonly property string resolvedUsername: {
+        var fromEnv = Quickshell.env("USER")
+        if (fromEnv && fromEnv.trim() !== "") return fromEnv.trim()
+        if (typeof UserInfo !== "undefined" && UserInfo.username) return UserInfo.username
+        return "user"
+    }
+
+    readonly property string resolvedHostname: {
+        var fromEnv = Quickshell.env("HOSTNAME") || Quickshell.env("HOST")
+        if (fromEnv && fromEnv.trim() !== "") return fromEnv.trim()
+        var fromFile = hostnameFile.text()
+        if (fromFile && fromFile.trim() !== "") return fromFile.trim()
+        return "localhost"
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 2. PARSER Y CLASIFICACIÓN DE EXPRESIONES (COMPUESTAS & SIMPLES)
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * Comprueba si una cadena es una invocación de función sintácticamente válida
-     * o una macro de texto (ej. "hover(1, 2)", "spin(45)", "$USER").
+     * Divide expresiones encadenadas por coma (',') o sumadas ('+', '-')
+     * respetando paréntesis anidados.
+     * Ejemplo: "hover(1, 1.15), press(0.88)" -> [{ expr: "hover(1, 1.15)", op: "+" }, { expr: "press(0.88)", op: "," }]
+     */
+    function splitChained(exprStr) {
+        if (!exprStr || typeof exprStr !== "string") return []
+        var tokens = []
+        var depth = 0
+        var cur = ""
+        var op = "+"
+
+        for (var i = 0; i < exprStr.length; i++) {
+            var c = exprStr[i]
+            if (c === '(') {
+                depth++
+                cur += c
+            } else if (c === ')') {
+                depth--
+                cur += c
+            } else if (depth === 0 && (c === ',' || c === '+' || c === '-')) {
+                if (cur.trim() !== "") {
+                    tokens.push({ expr: cur.trim(), op: op })
+                }
+                op = c
+                cur = ""
+            } else {
+                cur += c
+            }
+        }
+        if (cur.trim() !== "") {
+            tokens.push({ expr: cur.trim(), op: op })
+        }
+        return tokens
+    }
+
+    /**
+     * Comprueba si una cadena es una invocación de función sintácticamente válida,
+     * compuesta, macro o comando de terminal.
      */
     function isExpression(str) {
         if (!str || typeof str !== "string") return false
         var s = str.trim()
         if (s.startsWith("$")) return true
-        return /^[a-zA-Z_$][a-zA-Z0-9_$]*\s*\(.*\)$/.test(s)
+        if (/\{[^}]+\}/.test(s)) return true
+
+        var tokens = splitChained(s)
+        if (tokens.length === 0) return false
+        for (var i = 0; i < tokens.length; i++) {
+            if (/^[a-zA-Z_$][a-zA-Z0-9_$]*\s*\(.*\)$/.test(tokens[i].expr)) {
+                return true
+            }
+        }
+        return false
     }
 
     /**
@@ -40,7 +113,6 @@ Item {
         if (!str || typeof str !== "string") return currentVal
         var s = str.trim()
 
-        // Operadores de asignación compuesta
         if (/^\+=\s*([\d.]+)$/.test(s)) {
             var n = parseFloat(s.replace("+=", ""))
             return isNaN(n) ? currentVal : (currentVal + n)
@@ -58,7 +130,6 @@ Item {
             return (!isNaN(n) && n !== 0) ? (currentVal / n) : currentVal
         }
 
-        // Operadores relativos directos (+10, *2, /2, -5)
         if (s.startsWith("+")) {
             var n = parseFloat(s.substring(1))
             return isNaN(n) ? currentVal : (currentVal + n)
@@ -79,7 +150,6 @@ Item {
             return isNaN(n) ? currentVal : -n
         }
 
-        // Aritmética infija estándar (A + B, A - B, A * B, A / B)
         var infixMatch = s.match(/^([\d.]+)\s*([-+*\/])\s*([\d.]+)$/)
         if (infixMatch) {
             var a = parseFloat(infixMatch[1])
@@ -97,13 +167,9 @@ Item {
         return isNaN(raw) ? currentVal : raw
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. PARSER DE EXPRESIONES (MANEJO DE PARÉNTESIS ANIDADOS)
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Parsea una expresión en estructura { fn: string, rawArgs: string, args: Array<string> }
-     * respetando funciones anidadas como isAudioPlaying(spin(45), 0).
+     * Parsea una expresión individual en estructura { fn: string, rawArgs: string, args: Array<string> }
+     * respetando llamadas anidadas como isAudioPlaying(spin(45), 0).
      */
     function parse(str) {
         if (!str || typeof str !== "string") return null
@@ -161,6 +227,19 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
 
     function getDefaultFallback(exprStr, currentVal) {
+        if (!exprStr || typeof exprStr !== "string") return currentVal
+
+        var tokens = splitChained(exprStr)
+        if (tokens.length > 1) {
+            for (var i = 0; i < tokens.length; i++) {
+                var p = parse(tokens[i].expr)
+                if (p && (p.fn === "hover" || p.fn === "press")) {
+                    return getDefaultFallback(tokens[i].expr, currentVal)
+                }
+            }
+            return getDefaultFallback(tokens[0].expr, currentVal)
+        }
+
         var parsed = parse(exprStr)
         if (!parsed) {
             var n = parseFloat(exprStr)
@@ -194,7 +273,7 @@ Item {
             return min + vol * (max - min)
         }
         if (fn === "isaudioplaying") {
-            var isPlaying = (typeof MediaPlayerState !== "undefined" && MediaPlayerState.isPlaying)
+            var isPlaying = (typeof MediaPlayerState !== "undefined" && !!MediaPlayerState.isPlaying)
             var targetArg = isPlaying ? (args[0] || "1") : (args.length > 1 ? args[1] : "0")
             return getDefaultFallback(targetArg, currentVal)
         }
@@ -202,7 +281,7 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 4. INTERPOLACIÓN DE MACROS DE TEXTO ($USER, $BATTERY, etc.)
+    // 4. INTERPOLACIÓN DE MACROS DE TEXTO ($USER, $HOST, $BATTERY, etc.)
     // ─────────────────────────────────────────────────────────────────────────
 
     function interpolateMacros(str) {
@@ -210,12 +289,10 @@ Item {
         var out = str
 
         if (out.indexOf("$USER") !== -1) {
-            var u = (typeof UserInfo !== "undefined" && UserInfo.userName) ? UserInfo.userName : "User"
-            out = out.split("$USER").join(u)
+            out = out.split("$USER").join(engine.resolvedUsername)
         }
         if (out.indexOf("$HOST") !== -1) {
-            var h = (typeof UserInfo !== "undefined" && UserInfo.hostName) ? UserInfo.hostName : "Host"
-            out = out.split("$HOST").join(h)
+            out = out.split("$HOST").join(engine.resolvedHostname)
         }
         if (out.indexOf("$BATTERY") !== -1) {
             var b = (typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? (Math.round(BatteryState.percentage) + "%") : "100%"
@@ -240,5 +317,112 @@ Item {
         }
 
         return out
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 5. MOTOR DE COMANDOS DE TERMINAL ASÍNCRONO EN TEXTOS ({cmd})
+    // ─────────────────────────────────────────────────────────────────────────
+
+    property var cmdCache: ({})
+    property var pendingCmds: []
+    signal commandsUpdated()
+
+    /**
+     * Comprueba si el comando intenta invocar sudo, doas, pkexec o su.
+     * Si es así, se rechaza de inmediato sin ejecutar ningún proceso.
+     */
+    function isForbiddenCommand(cmd) {
+        if (!cmd || typeof cmd !== "string") return true
+        var s = cmd.trim()
+        return /\b(sudo|doas|pkexec|su)\b/i.test(s)
+    }
+
+    Process {
+        id: cmdRunner
+        property string activeCmd: ""
+        property string outBuffer: ""
+        running: false
+
+        stdout: SplitParser {
+            onRead: line => {
+                cmdRunner.outBuffer += (cmdRunner.outBuffer === "" ? "" : " ") + line.trim()
+            }
+        }
+
+        onExited: (code, status) => {
+            var res = cmdRunner.outBuffer.trim()
+            var c = cmdRunner.activeCmd
+            cmdRunner.outBuffer = ""
+            cmdRunner.activeCmd = ""
+
+            var newCache = Object.assign({}, engine.cmdCache)
+            newCache[c] = (code === 0 || res !== "") ? res : "[sin salida]"
+            engine.cmdCache = newCache
+            engine.commandsUpdated()
+
+            engine.processNextCmd()
+        }
+    }
+
+    function processNextCmd() {
+        if (cmdRunner.running) return
+        if (pendingCmds.length === 0) return
+
+        var nextCmd = pendingCmds.shift()
+        cmdRunner.activeCmd = nextCmd
+        cmdRunner.outBuffer = ""
+        // timeout de seguridad de 3 segundos para evitar bloqueos por comandos interactivos
+        cmdRunner.command = ["bash", "-c", "timeout 3s bash -c \"$1\"", "_", nextCmd]
+        cmdRunner.running = true
+    }
+
+    function requestCommand(cmd) {
+        if (isForbiddenCommand(cmd)) return
+        if (cmdCache[cmd] !== undefined) return
+        if (cmdRunner.activeCmd === cmd) return
+        if (pendingCmds.indexOf(cmd) !== -1) return
+
+        pendingCmds.push(cmd)
+        processNextCmd()
+    }
+
+    /**
+     * Refresco automático periódico de comandos terminales cada 6 segundos
+     * para que widgets tipo {uptime -p} o {cat /sys/...} se mantengan vivos.
+     */
+    Timer {
+        id: cmdRefreshTimer
+        interval: 6000
+        repeat: true
+        running: Object.keys(engine.cmdCache).length > 0 && !GamemodeService.gamemodeActive
+        onTriggered: {
+            for (var cmd in engine.cmdCache) {
+                if (engine.pendingCmds.indexOf(cmd) === -1 && cmdRunner.activeCmd !== cmd) {
+                    engine.pendingCmds.push(cmd)
+                }
+            }
+            engine.processNextCmd()
+        }
+    }
+
+    /**
+     * Interpola todos los bloques {comando} en una cadena de texto.
+     * Si el comando usa sudo, devuelve un mensaje de bloqueo seguro.
+     */
+    function interpolateCommands(str) {
+        if (!str || typeof str !== "string") return ""
+        if (str.indexOf("{") === -1 || str.indexOf("}") === -1) return str
+
+        return str.replace(/\{([^}]+)\}/g, function(match, cmd) {
+            var c = cmd.trim()
+            if (isForbiddenCommand(c)) {
+                return "[No permitido: sudo no soportado]"
+            }
+            if (engine.cmdCache[c] !== undefined) {
+                return engine.cmdCache[c]
+            }
+            engine.requestCommand(c)
+            return "[cargando...]"
+        })
     }
 }

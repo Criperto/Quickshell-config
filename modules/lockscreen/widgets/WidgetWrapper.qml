@@ -160,8 +160,10 @@ Item {
         return objExpressions[key] || ""
     }
 
-    readonly property bool isWidgetHovered: widgetHoverHandler.hovered || (touchMA.containsMouse && wrapper.isEditMode)
-    readonly property bool isWidgetPressed: touchMA.pressed
+    property bool isInteractivelyHovered: false
+    property bool isInteractivelyPressed: false
+    readonly property bool isWidgetHovered: widgetHoverHandler.hovered || (touchMA.containsMouse && wrapper.isEditMode) || isInteractivelyHovered
+    readonly property bool isWidgetPressed: (touchMA.pressed && wrapper.isEditMode) || widgetTapHandler.pressed || isInteractivelyPressed
 
     LockPropertyDriver {
         id: driverScaleX
@@ -241,16 +243,24 @@ Item {
 
     function syncDimensionsToState() {
         if (wrapper.isSelected && wrapper.visible && wrapper.stateRef) {
-            wrapper.stateRef.activeContentWidth = wrapper.unscaledContentWidth
-            wrapper.stateRef.activeContentHeight = wrapper.unscaledContentHeight
+            if (wrapper.stateRef.activeContentWidth !== wrapper.unscaledContentWidth) {
+                wrapper.stateRef.activeContentWidth = wrapper.unscaledContentWidth
+            }
+            if (wrapper.stateRef.activeContentHeight !== wrapper.unscaledContentHeight) {
+                wrapper.stateRef.activeContentHeight = wrapper.unscaledContentHeight
+            }
         }
     }
 
-    onUnscaledContentWidthChanged: syncDimensionsToState()
-    onUnscaledContentHeightChanged: syncDimensionsToState()
-    onIsSelectedChanged: syncDimensionsToState()
-    onVisibleChanged: syncDimensionsToState()
-    Component.onCompleted: syncDimensionsToState()
+    function queueSyncDimensions() {
+        Qt.callLater(wrapper.syncDimensionsToState)
+    }
+
+    onUnscaledContentWidthChanged: queueSyncDimensions()
+    onUnscaledContentHeightChanged: queueSyncDimensions()
+    onIsSelectedChanged: queueSyncDimensions()
+    onVisibleChanged: queueSyncDimensions()
+    Component.onCompleted: queueSyncDimensions()
 
     property string objectDisplayName: (wrapper.objectData && wrapper.objectData.name) ? wrapper.objectData.name : "Elemento"
     property real touchWidth: Math.max(20, Math.round(wrapper.contentWidth))
@@ -287,6 +297,11 @@ Item {
         HoverHandler {
             id: widgetHoverHandler
             enabled: !GamemodeService.gamemodeActive
+        }
+
+        TapHandler {
+            id: widgetTapHandler
+            enabled: !wrapper.isEditMode && !GamemodeService.gamemodeActive
         }
 
         // Contorno sutil al pasar el cursor (Hover Figma Style)

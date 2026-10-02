@@ -109,6 +109,14 @@ WidgetWrapper {
         return dayName + ", " + dayOfMonth + " " + ofWord + " " + monthName
     }
 
+    property int _cmdRev: 0
+    Connections {
+        target: LockExpressionEngine
+        function onCommandsUpdated() {
+            root._cmdRev++
+        }
+    }
+
     // ── Texto / Contenido a Renderizar según Tipo de Objeto ──
     readonly property string objType: root.clockData ? (root.clockData.type ?? "clock") : (effectiveData ? (effectiveData.type ?? effectiveData.objectType ?? "clock") : "clock")
 
@@ -118,8 +126,10 @@ WidgetWrapper {
             return root.getLocalizedDateString(root.currentDate, df)
         }
         if (objType === "custom_text") {
+            var _ = root._cmdRev
             var rawTxt = effectiveData ? (effectiveData.customContent ?? "Quickshell Lockscreen") : "Quickshell Lockscreen"
-            return LockExpressionEngine.interpolateMacros(rawTxt)
+            var withMacros = LockExpressionEngine.interpolateMacros(rawTxt)
+            return LockExpressionEngine.interpolateCommands(withMacros)
         }
         if (objType === "weather_temp") {
             if (root.isEditMode && (!WeatherConfig.enabled || WeatherService.currentTemp === undefined || isNaN(WeatherService.currentTemp))) {
