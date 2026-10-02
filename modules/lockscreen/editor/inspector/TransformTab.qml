@@ -285,6 +285,8 @@ ColumnLayout {
 
     KitchenSinkSlider {
         label: "Posición X (Horizontal)"
+        propertyKey: "posX"
+        stateRef: root.stateRef
         value: root.stateRef.posX
         from: Math.min(-Math.round(root.screenWidth * 2), Math.floor((root.stateRef ? root.stateRef.posX : 0) - 200))
         to: Math.max(Math.round(root.screenWidth * 3), Math.ceil((root.stateRef ? root.stateRef.posX : 0) + 200))
@@ -294,6 +296,8 @@ ColumnLayout {
 
     KitchenSinkSlider {
         label: "Posición Y (Vertical)"
+        propertyKey: "posY"
+        stateRef: root.stateRef
         value: root.stateRef.posY
         from: Math.min(-Math.round(root.screenHeight * 2), Math.floor((root.stateRef ? root.stateRef.posY : 0) - 200))
         to: Math.max(Math.round(root.screenHeight * 3), Math.ceil((root.stateRef ? root.stateRef.posY : 0) + 200))
@@ -305,6 +309,8 @@ ColumnLayout {
 
     KitchenSinkSlider {
         label: "Escala Uniforme"
+        propertyKey: "uniformScale"
+        stateRef: root.stateRef
         value: root.stateRef.uniformScale
         from: 0.05
         to: Math.max(5.0, Math.ceil((root.stateRef.uniformScale + 0.5) / 5.0) * 5.0)
@@ -316,6 +322,8 @@ ColumnLayout {
 
     KitchenSinkSlider {
         label: "Escala X (Ancho)"
+        propertyKey: "scaleX"
+        stateRef: root.stateRef
         value: root.stateRef.scaleX
         from: 0.05
         to: Math.max(5.0, Math.ceil((root.stateRef.scaleX + 0.5) / 5.0) * 5.0)
@@ -327,6 +335,8 @@ ColumnLayout {
 
     KitchenSinkSlider {
         label: "Escala Y (Alto)"
+        propertyKey: "scaleY"
+        stateRef: root.stateRef
         value: root.stateRef.scaleY
         from: 0.05
         to: Math.max(5.0, Math.ceil((root.stateRef.scaleY + 0.5) / 5.0) * 5.0)
@@ -338,6 +348,8 @@ ColumnLayout {
 
     KitchenSinkSlider {
         label: "Rotación"
+        propertyKey: "rotation"
+        stateRef: root.stateRef
         value: root.stateRef.rotation
         from: -180; to: 180; stepSize: 1; suffix: "°"
         onValueModified: val => root.stateRef.rotation = val
@@ -345,6 +357,8 @@ ColumnLayout {
 
     KitchenSinkSlider {
         label: "Opacidad del Elemento"
+        propertyKey: "elementOpacity"
+        stateRef: root.stateRef
         value: root.stateRef.elementOpacity * 100
         from: 0; to: 100; stepSize: 1; suffix: "%"
         onValueModified: val => root.stateRef.elementOpacity = val / 100.0
