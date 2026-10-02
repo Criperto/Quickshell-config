@@ -180,9 +180,18 @@ ShellRoot {
         path: root.lastMenuCachePath
         preload: true
         watchChanges: true
+        printErrors: false
         onLoaded: {
-            var txt = (text() || "").trim();
-            if (txt) root.lastMenuName = txt;
+            try {
+                var txt = (text() || "").trim();
+                if (txt) root.lastMenuName = txt;
+            } catch (e) {
+                // Ignorar error si no se puede leer
+            }
+        }
+        onLoadFailed: function(error) {
+            // El archivo no existe si aún no se abrió el overlay en la sesión actual
+            root.lastMenuName = "";
         }
         onFileChanged: reload()
     }
@@ -192,6 +201,7 @@ ShellRoot {
         path: root.lastMenuCachePath
         preload: false
         watchChanges: false
+        printErrors: false
     }
 
     function setLastMenu(name) {
@@ -199,7 +209,11 @@ ShellRoot {
         if (!clean) return;
         if (lastMenuName === clean) return;
         lastMenuName = clean;
-        lastMenuWriter.setText(clean);
+        try {
+            lastMenuWriter.setText(clean);
+        } catch (e) {
+            // Ignorar errores al persistir en cache volátil
+        }
     }
 
     Variants {
