@@ -45,7 +45,9 @@ WidgetWrapper {
     }
 
     readonly property string iconName: (effectiveData && effectiveData.iconName) ? effectiveData.iconName : defaultIcon
-    readonly property bool hoverPressEffects: effectiveData ? (effectiveData.hoverPressEffects ?? true) : true
+    readonly property bool hasUniformScaleExpr: root.getExpr("uniformScale") !== ""
+    isInteractivelyHovered: !root.isEditMode && btnArea.containsMouse
+    isInteractivelyPressed: !root.isEditMode && btnArea.pressed
 
     // Estado activo cuando esta acción de energía está pendiente de autenticación
     readonly property bool isActionPending: (!root.isEditMode && root.context && root.context.pendingPowerAction === root.powerAction)
@@ -130,7 +132,7 @@ WidgetWrapper {
 
                 scale: {
                     if (root.isActionPending) return 1.15
-                    if (!root.isEditMode && root.hoverPressEffects) {
+                    if (!root.isEditMode && !root.hasUniformScaleExpr) {
                         return btnArea.pressed ? 0.90 : (btnArea.containsMouse ? 1.08 : 1.0)
                     }
                     return 1.0
