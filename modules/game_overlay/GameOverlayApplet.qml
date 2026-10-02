@@ -66,9 +66,18 @@ Scope {
         path: root.lastMenuCachePath
         preload: true
         watchChanges: true
+        printErrors: false
         onLoaded: {
-            var txt = (text() || "").trim();
-            if (txt) root.lastMenuName = txt;
+            try {
+                var txt = (text() || "").trim();
+                if (txt) root.lastMenuName = txt;
+            } catch (e) {
+                // Ignorar error si no se puede leer
+            }
+        }
+        onLoadFailed: function(error) {
+            // El archivo no existe si aún no se abrió el overlay en la sesión actual
+            root.lastMenuName = "";
         }
         onFileChanged: reload()
     }
@@ -78,6 +87,7 @@ Scope {
         path: root.lastMenuCachePath
         preload: false
         watchChanges: false
+        printErrors: false
     }
 
     function setLastMenu(name) {
@@ -85,7 +95,11 @@ Scope {
         if (!clean) return;
         if (lastMenuName === clean) return;
         lastMenuName = clean;
-        lastMenuWriter.setText(clean);
+        try {
+            lastMenuWriter.setText(clean);
+        } catch (e) {
+            // Ignorar errores al persistir en cache volátil
+        }
     }
 
     // ── Control de ciclo de vida, warmup y apertura ─────────────────────────
@@ -131,7 +145,10 @@ Scope {
         lingerTimer.stop();
         targetScreenName = resolveTargetScreenName();
 
-        var cached = (lastMenuReader.text() || "").trim();
+        var cached = "";
+        try {
+            cached = (lastMenuReader.text() || "").trim();
+        } catch (e) {}
         if (cached) root.lastMenuName = cached;
 
         // Si ya está activo en memoria (< 5 min de inactividad): apertura instantánea
