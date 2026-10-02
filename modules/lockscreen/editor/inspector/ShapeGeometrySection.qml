@@ -194,6 +194,8 @@ ColumnLayout {
         KitchenSinkSlider {
             visible: !root.stateRef.radiusIndependent
             label: "Radio Unificado"
+            propertyKey: "radiusUniform"
+            stateRef: root.stateRef
             value: root.stateRef.radiusUniform
             from: 0; to: 300; stepSize: 1; suffix: " px"
             onValueModified: val => root.stateRef.setUniformRadius(val)
@@ -256,6 +258,8 @@ ColumnLayout {
 
         KitchenSinkSlider {
             label: "Barrido (Sweep / Arc)"
+            propertyKey: "circleSweep"
+            stateRef: root.stateRef
             value: root.stateRef.circleSweep
             from: 1; to: 360; stepSize: 1; suffix: "°"
             onValueModified: val => root.stateRef.circleSweep = val

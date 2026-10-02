@@ -23,7 +23,15 @@ WidgetWrapper {
     // ── Propiedades de Forma ──
     readonly property string shapeType: effectiveData ? (effectiveData.shapeType ?? "rectangle") : "rectangle"
     readonly property bool isCircle: shapeType === "circle"
-    readonly property real radiusUniform: effectiveData ? (effectiveData.radiusUniform ?? 16.0) : 16.0
+    LockPropertyDriver {
+        id: driverRadiusUniform
+        propName: "radiusUniform"
+        baseValue: effectiveData ? (effectiveData.radiusUniform ?? 16.0) : 16.0
+        expression: root.getExpr("radiusUniform")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real radiusUniform: driverRadiusUniform.value
     readonly property bool radiusIndependent: effectiveData ? (effectiveData.radiusIndependent ?? false) : false
     readonly property real radiusTopLeft: effectiveData ? (effectiveData.radiusTopLeft ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
     readonly property real radiusTopRight: effectiveData ? (effectiveData.radiusTopRight ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
@@ -36,7 +44,15 @@ WidgetWrapper {
 
     // Círculo / Arco / Dona
     readonly property real circleStart: effectiveData ? (effectiveData.circleStart ?? 0.0) : 0.0
-    readonly property real circleSweep: effectiveData ? (effectiveData.circleSweep ?? 360.0) : 360.0
+    LockPropertyDriver {
+        id: driverCircleSweep
+        propName: "circleSweep"
+        baseValue: effectiveData ? (effectiveData.circleSweep ?? 360.0) : 360.0
+        expression: root.getExpr("circleSweep")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real circleSweep: driverCircleSweep.value
     readonly property real circleRatio: effectiveData ? (effectiveData.circleRatio ?? 0.0) : 0.0
 
     // Estrella

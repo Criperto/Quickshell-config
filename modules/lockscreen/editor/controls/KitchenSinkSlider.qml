@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import quickshell 1.0
+import "../.."
 
 ColumnLayout {
     id: slRoot
@@ -18,10 +19,48 @@ ColumnLayout {
     property bool editable: true
     property bool isEditing: false
 
+    // ── Expresiones Dinámicas (LockExpressionEngine) ──
+    property string propertyKey: ""
+    property var stateRef: null
+    readonly property string currentExpression: (stateRef && propertyKey !== "" && typeof stateRef.getPropertyExpression === "function") ? (stateRef.getPropertyExpression(propertyKey) || "") : ""
+    readonly property bool hasExpression: currentExpression !== ""
+
     function commitDirectInput(txt) {
-        var clean = txt.replace(slRoot.suffix, "").trim()
+        var raw = txt.trim()
+        var clean = raw.replace(slRoot.suffix.trim(), "").trim()
+
+        if (LockExpressionEngine.isExpression(clean)) {
+            // Es una función / comando (ej. hover(1,2), spin(45), pulse(0.9,1.1,2), battery(0,360))
+            if (slRoot.stateRef && slRoot.propertyKey !== "" && typeof slRoot.stateRef.setPropertyExpression === "function") {
+                slRoot.stateRef.setPropertyExpression(slRoot.propertyKey, clean)
+            }
+            var fallback = LockExpressionEngine.getDefaultFallback(clean, slRoot.value)
+            slRoot.valueModified(Number(fallback.toFixed(slRoot.effDecimals > 0 ? slRoot.effDecimals : 2)))
+            slRoot.isEditing = false
+            return
+        }
+
+        if (LockExpressionEngine.isMathExpr(clean)) {
+            // Aritmética rápida CAD (ej. +10, -5, *1.5, /2, 50+20)
+            if (slRoot.hasExpression && slRoot.stateRef && slRoot.propertyKey !== "" && typeof slRoot.stateRef.setPropertyExpression === "function") {
+                slRoot.stateRef.setPropertyExpression(slRoot.propertyKey, "")
+            }
+            var calcVal = LockExpressionEngine.evalMath(clean, slRoot.value, slRoot.from, slRoot.to)
+            if (slRoot.stepSize > 0) {
+                calcVal = Math.round(calcVal / slRoot.stepSize) * slRoot.stepSize
+            }
+            calcVal = Math.max(slRoot.from, Math.min(slRoot.to, calcVal))
+            slRoot.valueModified(Number(calcVal.toFixed(slRoot.effDecimals > 0 ? slRoot.effDecimals : 2)))
+            slRoot.isEditing = false
+            return
+        }
+
+        // Valor numérico estático plano
         var n = parseFloat(clean)
         if (!isNaN(n) && isFinite(n)) {
+            if (slRoot.hasExpression && slRoot.stateRef && slRoot.propertyKey !== "" && typeof slRoot.stateRef.setPropertyExpression === "function") {
+                slRoot.stateRef.setPropertyExpression(slRoot.propertyKey, "")
+            }
             if (slRoot.stepSize > 0) {
                 n = Math.round(n / slRoot.stepSize) * slRoot.stepSize
             }
@@ -51,17 +90,68 @@ ColumnLayout {
         }
 
         Item {
-            implicitWidth: slRoot.isEditing ? 64 : valText.implicitWidth
+            implicitWidth: slRoot.isEditing ? Math.max(90, inlineInput.contentWidth + 20) : valDisplayRow.implicitWidth
             implicitHeight: 20
 
-            Text {
-                id: valText
+            RowLayout {
+                id: valDisplayRow
                 visible: !slRoot.isEditing
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: (slRoot.effDecimals > 0 ? slRoot.value.toFixed(slRoot.effDecimals) : Math.round(slRoot.value)) + slRoot.suffix
-                color: valHover.hovered && slRoot.editable ? Qt.lighter(Theme.accent, 1.25) : Theme.accent
-                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                spacing: 5
+
+                // Badge [fx]
+                Rectangle {
+                    id: fxBadge
+                    visible: slRoot.hasExpression
+                    implicitWidth: fxBadgeText.implicitWidth + 8
+                    implicitHeight: 16
+                    radius: 3
+                    color: (fxBadgeHover.hovered || valHover.hovered) ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                    border.color: Theme.accent
+                    border.width: 1
+
+                    Text {
+                        id: fxBadgeText
+                        anchors.centerIn: parent
+                        text: "fx"
+                        color: Theme.accent
+                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                    }
+
+                    HoverHandler { id: fxBadgeHover }
+                }
+
+                Text {
+                    id: valText
+                    text: (slRoot.effDecimals > 0 ? slRoot.value.toFixed(slRoot.effDecimals) : Math.round(slRoot.value)) + slRoot.suffix
+                    color: (valHover.hovered || fxBadgeHover.hovered) && slRoot.editable ? Qt.lighter(Theme.accent, 1.25) : Theme.accent
+                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                }
+            }
+
+            // Tooltip flotante con la fórmula activa
+            Rectangle {
+                id: fxTooltip
+                visible: (fxBadgeHover.hovered || (valHover.hovered && slRoot.hasExpression)) && !slRoot.isEditing
+                z: 200
+                anchors.bottom: valDisplayRow.top
+                anchors.bottomMargin: 4
+                anchors.right: valDisplayRow.right
+                implicitWidth: fxTooltipText.implicitWidth + 12
+                implicitHeight: 20
+                radius: 4
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue * 0.9, 0.96)
+                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                border.width: 1
+
+                Text {
+                    id: fxTooltipText
+                    anchors.centerIn: parent
+                    text: "fx: " + slRoot.currentExpression
+                    color: Theme.accent
+                    font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                }
             }
 
             ContextMenu {
@@ -139,7 +229,11 @@ ColumnLayout {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     slRoot.isEditing = true
-                    inlineInput.text = (slRoot.effDecimals > 0 ? slRoot.value.toFixed(slRoot.effDecimals) : Math.round(slRoot.value)).toString()
+                    if (slRoot.hasExpression) {
+                        inlineInput.text = slRoot.currentExpression
+                    } else {
+                        inlineInput.text = (slRoot.effDecimals > 0 ? slRoot.value.toFixed(slRoot.effDecimals) : Math.round(slRoot.value)).toString()
+                    }
                     inlineInput.forceActiveFocus()
                     inlineInput.selectAll()
                 }
@@ -203,6 +297,9 @@ ColumnLayout {
                 yAxis.enabled: false
                 onCentroidChanged: {
                     if (active && sliderTrack.width > 10) {
+                        if (slRoot.hasExpression && slRoot.stateRef && slRoot.propertyKey !== "" && typeof slRoot.stateRef.setPropertyExpression === "function") {
+                            slRoot.stateRef.setPropertyExpression(slRoot.propertyKey, "")
+                        }
                         var nx = Math.max(0, Math.min(sliderTrack.width - 10, centroid.position.x + thumb.x))
                         var frac = nx / (sliderTrack.width - 10)
                         var raw = slRoot.from + frac * (slRoot.to - slRoot.from)
@@ -220,6 +317,9 @@ ColumnLayout {
             cursorShape: Qt.PointingHandCursor
             onClicked: mouse => {
                 if (sliderTrack.width > 10) {
+                    if (slRoot.hasExpression && slRoot.stateRef && slRoot.propertyKey !== "" && typeof slRoot.stateRef.setPropertyExpression === "function") {
+                        slRoot.stateRef.setPropertyExpression(slRoot.propertyKey, "")
+                    }
                     var frac = Math.max(0, Math.min(1, (mouse.x - 5) / (sliderTrack.width - 10)))
                     var raw = slRoot.from + frac * (slRoot.to - slRoot.from)
                     if (slRoot.stepSize > 0) {

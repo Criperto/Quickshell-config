@@ -118,7 +118,8 @@ WidgetWrapper {
             return root.getLocalizedDateString(root.currentDate, df)
         }
         if (objType === "custom_text") {
-            return effectiveData ? (effectiveData.customContent ?? "Quickshell Lockscreen") : "Quickshell Lockscreen"
+            var rawTxt = effectiveData ? (effectiveData.customContent ?? "Quickshell Lockscreen") : "Quickshell Lockscreen"
+            return LockExpressionEngine.interpolateMacros(rawTxt)
         }
         if (objType === "weather_temp") {
             if (root.isEditMode && (!WeatherConfig.enabled || WeatherService.currentTemp === undefined || isNaN(WeatherService.currentTemp))) {

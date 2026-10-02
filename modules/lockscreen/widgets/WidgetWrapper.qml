@@ -153,17 +153,91 @@ Item {
         NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
-    readonly property real objPosX: basePosX + effectiveParallaxX
-    readonly property real objPosY: basePosY + effectiveParallaxY
+    // ── Expresiones Dinámicas (LockExpressionEngine) ──
+    readonly property var objExpressions: effectiveData ? (effectiveData.expressions || null) : null
+    function getExpr(key) {
+        if (!objExpressions) return ""
+        return objExpressions[key] || ""
+    }
 
-    readonly property real objScaleX: (effectiveData ? (effectiveData.scaleX ?? 1.0) : 1.0) * effGroupScaleX
-    readonly property real objScaleY: (effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0) * effGroupScaleY
-    readonly property real objUniformScale: effectiveData ? (effectiveData.uniformScale ?? 1.0) : 1.0
-    readonly property real objRotation: (effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0)
+    readonly property bool isWidgetHovered: widgetHoverHandler.hovered || (touchMA.containsMouse && wrapper.isEditMode)
+    readonly property bool isWidgetPressed: touchMA.pressed
+
+    LockPropertyDriver {
+        id: driverScaleX
+        propName: "scaleX"
+        baseValue: (effectiveData ? (effectiveData.scaleX ?? 1.0) : 1.0) * effGroupScaleX
+        expression: wrapper.getExpr("scaleX")
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverScaleY
+        propName: "scaleY"
+        baseValue: (effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0) * effGroupScaleY
+        expression: wrapper.getExpr("scaleY")
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverUniformScale
+        propName: "uniformScale"
+        baseValue: effectiveData ? (effectiveData.uniformScale ?? 1.0) : 1.0
+        expression: wrapper.getExpr("uniformScale")
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverRotation
+        propName: "rotation"
+        baseValue: (effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0)
+        expression: wrapper.getExpr("rotation")
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverOpacity
+        propName: "elementOpacity"
+        baseValue: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
+        expression: wrapper.getExpr("elementOpacity")
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverPosX
+        propName: "posX"
+        baseValue: basePosX
+        expression: wrapper.getExpr("posX")
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverPosY
+        propName: "posY"
+        baseValue: basePosY
+        expression: wrapper.getExpr("posY")
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    readonly property real objPosX: driverPosX.value + effectiveParallaxX
+    readonly property real objPosY: driverPosY.value + effectiveParallaxY
+
+    readonly property real objScaleX: driverScaleX.value
+    readonly property real objScaleY: driverScaleY.value
+    readonly property real objUniformScale: driverUniformScale.value
+    readonly property real objRotation: driverRotation.value
     readonly property real objPerspX: (effectiveData ? (effectiveData.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0)
     readonly property real objPerspY: (effectiveData ? (effectiveData.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0)
     readonly property real objPerspDist: parentGroup ? parentGroupPerspDist : (effectiveData ? (effectiveData.perspectiveDistance ?? 800.0) : 800.0)
-    readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
+    readonly property real rawObjOpacity: driverOpacity.value
+    readonly property real objOpacity: rawObjOpacity > 1.0 ? Math.min(1.0, Math.max(0.0, rawObjOpacity / 100.0)) : Math.min(1.0, Math.max(0.0, rawObjOpacity))
 
     function syncDimensionsToState() {
         if (wrapper.isSelected && wrapper.visible && wrapper.stateRef) {
@@ -209,6 +283,11 @@ Item {
         }
 
         readonly property bool isObjectSelected: (wrapper.stateRef && wrapper.objectData && wrapper.objectData.id) ? wrapper.stateRef.isObjectSelected(wrapper.objectData.id) : false
+
+        HoverHandler {
+            id: widgetHoverHandler
+            enabled: !GamemodeService.gamemodeActive
+        }
 
         // Contorno sutil al pasar el cursor (Hover Figma Style)
         Rectangle {
