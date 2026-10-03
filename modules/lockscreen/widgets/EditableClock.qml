@@ -490,117 +490,125 @@ WidgetWrapper {
 }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 2. EFECTO macOS FROSTED GLASS (Arquitectura Desacoplada de 2 Etapas)
+    // 2. EFECTO macOS FROSTED GLASS (Carga Diferida GPU)
     // ─────────────────────────────────────────────────────────────────────────
-    Item {
-        id: wallpaperSourceItem
+    Loader {
+        id: frostedGlassLoader
         anchors.fill: parent
-        visible: false
-        clip: true
-
-        Image {
-            source: root.wallpaperPath
-            fillMode: Image.PreserveAspectCrop
-            smooth: true
-
-            x: root.wallpaperItem ? root.wallpaperItem.x : 0
-            y: root.wallpaperItem ? root.wallpaperItem.y : 0
-            width: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
-            height: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
-            sourceSize: root.wallpaperItem ? root.wallpaperItem.sourceSize : Qt.size(Math.ceil(root.screenWidth * 1.15), Math.ceil(root.screenHeight * 1.15))
-        }
-    }
-
-    MultiEffect {
-        id: blurredWallpaper
-        anchors.fill: parent
-        visible: false
-        source: wallpaperSourceItem
-        blurEnabled: root.objBlurEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-        blur: root.objBlurAmount
-        blurMax: root.objBlurMax
-    }
-
-    Item {
-        id: timeTextMask
-        anchors.fill: parent
-        visible: false
-        layer.enabled: true
-        layer.smooth: true
-
-        Item {
-            id: maskOuter
-            x: Math.round(root.objPosX - root.contentW / 2)
-            y: Math.round(root.objPosY - root.contentH / 2)
-            width: root.contentW
-            height: root.contentH
-            rotation: root.objRotation
-            transformOrigin: Item.Center
-            clip: root.isViewportConstrainedText
+        active: root.objBlurEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
+        sourceComponent: Item {
+            anchors.fill: parent
 
             Item {
-                id: maskInner
+                id: wallpaperSourceItem
                 anchors.fill: parent
+                visible: false
+                clip: true
 
-                transform: [
-                    Scale {
-                        xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
-                        yScale: 1.0
-                        origin.x: root.contentW / 2
-                        origin.y: root.contentH / 2
-                    },
-                    PerspectiveTransform {
-                        originX: root.contentW / 2
-                        originY: root.contentH / 2
-                        perspX: root.objPerspX
-                        perspY: root.objPerspY
-                        focalDistance: root.objPerspDist
-                    },
-                    Translate {
-                        x: root.authShakeX
-                    }
-                ]
+                Image {
+                    source: root.wallpaperPath
+                    fillMode: Image.PreserveAspectCrop
+                    smooth: true
 
-                Text {
-                    id: maskText
-                    anchors.fill: root.isViewportConstrainedText ? undefined : parent
-                    anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
-                    x: root.isViewportConstrainedText ? root.getTrackTextX(maskText.implicitWidth) : 0
-                    horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
-                    verticalAlignment: Text.AlignVCenter
-                    text: root.displayString
-                    color: "#ffffff"
-                    renderType: Text.CurveRendering
-                    font {
-                        family: root.objFontFamily
-                        pixelSize: root.renderedFontSize
-                        letterSpacing: root.objLetterSpacing
-                        weight: root.objFontWeight
-                        styleName: root.objStyleName
-                        italic: root.objFontItalic
-                    }
-                }
-
-                Text {
-                    id: maskTextRepeat
-                    visible: root.isViewportConstrainedText && root.trackTextOverflows
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: root.marqueeOffset + root.marqueeStride
-                    text: root.displayString
-                    color: "#ffffff"
-                    renderType: Text.CurveRendering
-                    font: maskText.font
+                    x: root.wallpaperItem ? root.wallpaperItem.x : 0
+                    y: root.wallpaperItem ? root.wallpaperItem.y : 0
+                    width: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
+                    height: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
+                    sourceSize: root.wallpaperItem ? root.wallpaperItem.sourceSize : Qt.size(Math.ceil(root.screenWidth * 1.15), Math.ceil(root.screenHeight * 1.15))
                 }
             }
-        }
-    }
 
-    MultiEffect {
-        anchors.fill: parent
-        visible: root.objBlurEnabled && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
-        source: blurredWallpaper
-        maskSource: timeTextMask
-        maskEnabled: true
+            MultiEffect {
+                id: blurredWallpaper
+                anchors.fill: parent
+                visible: false
+                source: wallpaperSourceItem
+                blurEnabled: true
+                blur: root.objBlurAmount
+                blurMax: root.objBlurMax
+            }
+
+            Item {
+                id: timeTextMask
+                anchors.fill: parent
+                visible: false
+                layer.enabled: true
+                layer.smooth: true
+
+                Item {
+                    id: maskOuter
+                    x: Math.round(root.objPosX - root.contentW / 2)
+                    y: Math.round(root.objPosY - root.contentH / 2)
+                    width: root.contentW
+                    height: root.contentH
+                    rotation: root.objRotation
+                    transformOrigin: Item.Center
+                    clip: root.isViewportConstrainedText
+
+                    Item {
+                        id: maskInner
+                        anchors.fill: parent
+
+                        transform: [
+                            Scale {
+                                xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
+                                yScale: 1.0
+                                origin.x: root.contentW / 2
+                                origin.y: root.contentH / 2
+                            },
+                            PerspectiveTransform {
+                                originX: root.contentW / 2
+                                originY: root.contentH / 2
+                                perspX: root.objPerspX
+                                perspY: root.objPerspY
+                                focalDistance: root.objPerspDist
+                            },
+                            Translate {
+                                x: root.authShakeX
+                            }
+                        ]
+
+                        Text {
+                            id: maskText
+                            anchors.fill: root.isViewportConstrainedText ? undefined : parent
+                            anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
+                            x: root.isViewportConstrainedText ? root.getTrackTextX(maskText.implicitWidth) : 0
+                            horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
+                            verticalAlignment: Text.AlignVCenter
+                            text: root.displayString
+                            color: "#ffffff"
+                            renderType: Text.CurveRendering
+                            font {
+                                family: root.objFontFamily
+                                pixelSize: root.renderedFontSize
+                                letterSpacing: root.objLetterSpacing
+                                weight: root.objFontWeight
+                                styleName: root.objStyleName
+                                italic: root.objFontItalic
+                            }
+                        }
+
+                        Text {
+                            id: maskTextRepeat
+                            visible: root.isViewportConstrainedText && root.trackTextOverflows
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: root.marqueeOffset + root.marqueeStride
+                            text: root.displayString
+                            color: "#ffffff"
+                            renderType: Text.CurveRendering
+                            font: maskText.font
+                        }
+                    }
+                }
+            }
+
+            MultiEffect {
+                anchors.fill: parent
+                source: blurredWallpaper
+                maskSource: timeTextMask
+                maskEnabled: true
+            }
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────

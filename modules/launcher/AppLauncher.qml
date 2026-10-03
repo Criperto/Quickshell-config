@@ -803,7 +803,7 @@ done
                                AppService.effectiveBgOpacity)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
                 border.width: 1
-                layer.enabled: true
+                layer.enabled: root._windowVisible
 
                 // ── Barra de búsqueda ──────────────────────────────────────
                 Item {
@@ -829,7 +829,7 @@ done
                             sourceSize: Qt.size(20, 20)
                             opacity: 0.5
                             smooth: true; mipmap: false
-                            layer.enabled: true
+                            layer.enabled: root._windowVisible
                             layer.effect: MultiEffect {
                                 colorization: 1
                                 colorizationColor: clipMode ? Theme.accent : (bangMode ? Theme.color2 : Theme.text)
@@ -976,7 +976,7 @@ done
                             source: Theme.iconsPath + "send.svg"
                             sourceSize: Qt.size(22, 22)
                             opacity: card.activeLen > 0 ? 1 : 0.3
-                            layer.enabled: true
+                            layer.enabled: root._windowVisible
                             Behavior on opacity {
                                 enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 160 } }
@@ -1441,7 +1441,7 @@ done
                                 property real offset: 0
 
                                 SequentialAnimation on offset {
-                                    running: clipTextClipItem.overflows && isSel && Theme.animationsEnabled
+                                    running: clipTextClipItem.overflows && isSel && Theme.animationsEnabled && root._windowVisible
                                     loops: Animation.Infinite
                                     PauseAnimation { duration: 1500 }
                                     NumberAnimation {
@@ -1496,7 +1496,7 @@ done
                                     Behavior on opacity {
                                         enabled: Theme.animationsEnabled
                                          NumberAnimation { duration: 160 } }
-                                    layer.enabled: true
+                                    layer.enabled: root._windowVisible
                                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: (isSel || delHov.hovered) ? Theme.accent : Theme.muted }
                                 }
                                 MouseArea {
@@ -1611,7 +1611,7 @@ done
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
                                 mipmap: false
-                                layer.enabled: true
+                                layer.enabled: root._windowVisible
 
                                 layer.effect: MultiEffect {
                                     colorization: 1
@@ -1632,7 +1632,7 @@ done
                                 property real offset: 0
 
                                 SequentialAnimation on offset {
-                                    running: appTextClipItem.overflows && isSel && Theme.animationsEnabled
+                                    running: appTextClipItem.overflows && isSel && Theme.animationsEnabled && root._windowVisible
                                     loops: Animation.Infinite
                                     PauseAnimation { duration: 1500 }
                                     NumberAnimation {
@@ -1734,7 +1734,7 @@ done
                                                         enabled: Theme.animationsEnabled
                                                         NumberAnimation { duration: 150 }
                                                     }
-                                                    layer.enabled: true
+                                                    layer.enabled: root._windowVisible
                                                     layer.effect: MultiEffect {
                                                         colorization: 1.0
                                                         colorizationColor: actionBtn.isActive ? Theme.accent : Theme.text
@@ -1871,7 +1871,7 @@ done
                            Math.min(1.0, AppService.effectiveBgOpacity + 0.15))
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
             border.width: 1
-            layer.enabled: true
+            layer.enabled: root._windowVisible && clipMode && clipPreviewImagePath !== ""
             layer.effect: MultiEffect {
                 shadowEnabled: AppService.effectiveBgOpacity > 0.49; shadowColor: "#C0000000"
                 shadowBlur: 0.75; shadowVerticalOffset: 10; shadowHorizontalOffset: 0

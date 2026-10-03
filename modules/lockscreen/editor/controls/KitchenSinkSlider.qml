@@ -154,15 +154,14 @@ ColumnLayout {
                 }
             }
 
-            ContextMenu {
-                id: sliderContextMenu
-            }
-
-            Connections {
-                target: sliderContextMenu
-                function onVisibleChanged() {
-                    if (!sliderContextMenu.visible && !inlineInput.activeFocus && slRoot.isEditing) {
-                        slRoot.commitDirectInput(inlineInput.text)
+            Loader {
+                id: sliderContextMenuLoader
+                active: false
+                sourceComponent: ContextMenu {
+                    onVisibleChanged: {
+                        if (!visible && !inlineInput.activeFocus && slRoot.isEditing) {
+                            slRoot.commitDirectInput(inlineInput.text)
+                        }
                     }
                 }
             }
@@ -199,7 +198,7 @@ ColumnLayout {
                     onAccepted: slRoot.commitDirectInput(text)
                     onActiveFocusChanged: {
                         if (!activeFocus && slRoot.isEditing) {
-                            if (sliderContextMenu.visible) return
+                            if (sliderContextMenuLoader.item && sliderContextMenuLoader.item.visible) return
                             slRoot.commitDirectInput(text)
                         }
                     }
@@ -211,7 +210,10 @@ ColumnLayout {
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) {
                                 inlineInput.forceActiveFocus()
-                                sliderContextMenu.open(inlineInput)
+                                sliderContextMenuLoader.active = true
+                                if (sliderContextMenuLoader.item) {
+                                    sliderContextMenuLoader.item.open(inlineInput)
+                                }
                             }
                         }
                     }

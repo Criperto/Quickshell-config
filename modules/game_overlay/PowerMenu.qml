@@ -809,7 +809,7 @@ Item {
                                 property real offset: 0
 
                                 SequentialAnimation on offset {
-                                    running: btnTextClip.overflows
+                                    running: btnTextClip.overflows && powerMenu.visible && Theme.animationsEnabled
                                     loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                                     PauseAnimation  { duration: 1500 }
                                     NumberAnimation {
@@ -819,6 +819,9 @@ Item {
                                     }
                                     PauseAnimation  { duration: 600 }
                                     NumberAnimation { to: 0; duration: 1 }
+                                    onRunningChanged: {
+                                        if (!running) btnTextClip.offset = 0
+                                    }
                                 }
 
                                 Text {
@@ -1113,7 +1116,7 @@ Item {
                                     x: 0
 
                                     SequentialAnimation on x {
-                                        running:  btNameText.needsScroll
+                                        running:  btNameText.needsScroll && powerMenu.visible && Theme.animationsEnabled
                                         loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                                         PauseAnimation   { duration: 1200 }
                                         NumberAnimation  {
@@ -1123,6 +1126,9 @@ Item {
                                         }
                                         PauseAnimation   { duration: 600 }
                                         NumberAnimation  { to: 0; duration: 300 }
+                                        onRunningChanged: {
+                                            if (!running) btNameText.x = 0
+                                        }
                                     }
                                 }
                             }

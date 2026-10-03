@@ -76,7 +76,7 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
-        layer.enabled: root.hasPerspective || root.objShadowEnabled
+        layer.enabled: (root.hasPerspective || root.objShadowEnabled) && root.visible
         layer.smooth: true
         layer.effect: MultiEffect {
             shadowEnabled: root.objShadowEnabled
@@ -116,7 +116,7 @@ WidgetWrapper {
                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                 }
 
-                layer.enabled: true
+                layer.enabled: root.visible
                 layer.smooth: true
                 layer.mipmap: true
                 layer.effect: MultiEffect {

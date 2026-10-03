@@ -1742,8 +1742,6 @@ Item {
                                                     border.color: Theme.accent
                                                     border.width: 1.5
 
-                                                    ContextMenu { id: renameContextMenu }
-
                                                     TextInput {
                                                         id: renameInput
                                                         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
@@ -1771,7 +1769,6 @@ Item {
                                                         onAccepted: commitRename()
                                                         onActiveFocusChanged: {
                                                             if (!activeFocus && layerDelegate.isRenaming) {
-                                                                if (renameContextMenu.visible) return
                                                                 commitRename()
                                                             }
                                                         }

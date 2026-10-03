@@ -45,10 +45,6 @@ Item {
     // COMPONENTES DE DISEÑO BASADOS EN CONFIGAPP & KITCHEN-SINK-V2
     // ─────────────────────────────────────────────────────────────────────────
 
-    // Menú contextual compartido (Services/ContextMenu.qml)
-    ContextMenu {
-        id: sharedContextMenu
-    }
 
 
     readonly property real wallpaperX: root.wallpaperItem ? root.wallpaperItem.x : 0
