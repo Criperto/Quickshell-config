@@ -1442,7 +1442,7 @@ Item {
             }
             obj.maskTargetIds = currentTargets
             obj.maskTargetId = currentTargets.length > 0 ? currentTargets[0] : null
-            obj.maskMode = "cutout"
+            obj.maskMode = obj.maskMode || "cutout"
 
             var maxTargetZ = 0
             for (var t = 0; t < currentTargets.length; t++) {
@@ -1463,6 +1463,126 @@ Item {
         newArr[idx] = obj
         objects = newArr
         syncFromSelectedObject()
+    }
+
+    function makeClippingMask(objId) {
+        if (!objId && !selectedObjectId) return
+        var primaryId = objId || selectedObjectId
+        var selIds = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : [primaryId]
+
+        var newArr = objects.slice()
+
+        if (selIds.length >= 2) {
+            var selObjs = []
+            for (var i = 0; i < selIds.length; i++) {
+                var o = getObjectById(selIds[i])
+                if (o && o.type !== "group") selObjs.push(o)
+            }
+            if (selObjs.length < 2) return
+
+            selObjs.sort(function(a, b) {
+                var za = (a.zIndex !== undefined && a.zIndex !== null) ? a.zIndex : 0
+                var zb = (b.zIndex !== undefined && b.zIndex !== null) ? b.zIndex : 0
+                return zb - za
+            })
+
+            var maskObj = selObjs[0]
+            var targetIds = []
+            for (var j = 1; j < selObjs.length; j++) {
+                targetIds.push(selObjs[j].id)
+            }
+
+            var maskIdx = -1
+            for (var m = 0; m < newArr.length; m++) {
+                if (newArr[m].id === maskObj.id) { maskIdx = m; break }
+            }
+            if (maskIdx === -1) return
+
+            var updatedMask = Object.assign({}, newArr[maskIdx])
+            updatedMask.isMask = true
+            updatedMask.maskMode = "clipping"
+            updatedMask.maskTargetIds = targetIds
+            updatedMask.maskTargetId = targetIds[0]
+            newArr[maskIdx] = updatedMask
+        } else {
+            var idx = -1
+            for (var k = 0; k < newArr.length; k++) {
+                if (newArr[k].id === primaryId) { idx = k; break }
+            }
+            if (idx === -1) return
+            var curObj = newArr[idx]
+            if (curObj.type === "group") return
+
+            var candidates = []
+            for (var c = 0; c < newArr.length; c++) {
+                var cand = newArr[c]
+                if (cand.id !== primaryId && !cand.isMask && cand.type !== "group") {
+                    if (curObj.groupId) {
+                        if (cand.groupId === curObj.groupId) {
+                            candidates.push({ id: cand.id, index: c, z: cand.zIndex ?? (c + 1), inSameGroup: true })
+                        }
+                    } else if (!cand.groupId) {
+                        candidates.push({ id: cand.id, index: c, z: cand.zIndex ?? (c + 1), inSameGroup: false })
+                    }
+                }
+            }
+
+            var objEffectiveZ = curObj.zIndex ?? (idx + 1)
+            var belowCandidates = candidates.filter(function(cand) {
+                return cand.z < objEffectiveZ || (cand.z === objEffectiveZ && cand.index < idx)
+            })
+
+            var targetId = null
+            if (belowCandidates.length > 0) {
+                belowCandidates.sort(function(a, b) {
+                    if (a.inSameGroup !== b.inSameGroup) return a.inSameGroup ? -1 : 1
+                    if (b.z !== a.z) return b.z - a.z
+                    return b.index - a.index
+                })
+                targetId = belowCandidates[0].id
+            } else if (candidates.length > 0) {
+                candidates.sort(function(a, b) {
+                    if (a.inSameGroup !== b.inSameGroup) return a.inSameGroup ? -1 : 1
+                    return b.z - a.z
+                })
+                targetId = candidates[0].id
+            }
+
+            var updatedObj = Object.assign({}, curObj)
+            updatedObj.isMask = true
+            updatedObj.maskMode = "clipping"
+            updatedObj.maskTargetIds = targetId ? [targetId] : []
+            updatedObj.maskTargetId = targetId || null
+            newArr[idx] = updatedObj
+        }
+
+        objects = newArr
+        syncFromSelectedObject()
+        commitObjectsNow()
+        commitAction("Hacer Máscara de Recorte")
+    }
+
+    function releaseClippingMask(objId) {
+        var id = objId || selectedObjectId
+        if (!id) return
+        var newArr = objects.slice()
+        var idx = -1
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === id) { idx = i; break }
+        }
+        if (idx === -1) return
+
+        var obj = Object.assign({}, newArr[idx])
+        obj.isMask = false
+        obj.maskMode = "cutout"
+        obj.maskTargetIds = []
+        obj.maskTargetId = null
+        newArr[idx] = obj
+
+        objects = newArr
+        syncFromSelectedObject()
+        commitObjectsNow()
+        commitAction("Soltar Máscara de Recorte")
     }
 
     function setMaskTarget(objId, targetId) {

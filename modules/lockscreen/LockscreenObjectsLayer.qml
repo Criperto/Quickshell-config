@@ -179,17 +179,109 @@ Item {
 
             readonly property real pScale: pActive ? (1.0 + (wZoom - 1.0) * pFactor) : 1.0
 
+            function getGroupWorldPos(grp) {
+                if (!grp) return { x: Math.round(sW * 0.5), y: Math.round(sH * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+                var isGrpSel = editorState && editorState.selectedObjectId === grp.id
+                if (grp.groupId && editorState) {
+                    var p = editorState.getObjectById(grp.groupId)
+                    if (p) {
+                        var pPos = getGroupWorldPos(p)
+                        var offX = (isGrpSel ? editorState.groupOffsetX : (grp.groupOffsetX ?? 0)) * pPos.scaleX
+                        var offY = (isGrpSel ? editorState.groupOffsetY : (grp.groupOffsetY ?? 0)) * pPos.scaleY
+                        var rad = pPos.rot * (Math.PI / 180.0)
+                        var wx = pPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
+                        var wy = pPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
+                        var myRot = pPos.rot + (isGrpSel ? (editorState.rotation ?? 0.0) : (grp.rotation ?? 0.0))
+                        var mySx = pPos.scaleX * ((isGrpSel ? (editorState.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
+                        var mySy = pPos.scaleY * ((isGrpSel ? (editorState.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
+                        return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy }
+                    }
+                }
+                var rx = isGrpSel ? editorState.posX_ratio : (grp.posX_ratio ?? 0.5)
+                var ry = isGrpSel ? editorState.posY_ratio : (grp.posY_ratio ?? 0.5)
+                var rot = isGrpSel ? (editorState.rotation ?? 0.0) : (grp.rotation ?? 0.0)
+                var sx = (isGrpSel ? (editorState.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
+                var sy = (isGrpSel ? (editorState.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
+                return { x: Math.round(rx * sW), y: Math.round(ry * sH), rot: rot, scaleX: sx, scaleY: sy }
+            }
+
+            function getMaskWorldPos() {
+                if (!modelData) return { x: Math.round(sW * 0.5), y: Math.round(sH * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+                if (modelData.groupId && editorState) {
+                    var grp = editorState.getObjectById(modelData.groupId)
+                    if (grp) {
+                        var grpPos = getGroupWorldPos(grp)
+                        var offX = (isMaskSelected ? editorState.groupOffsetX : (modelData.groupOffsetX ?? 0)) * grpPos.scaleX
+                        var offY = (isMaskSelected ? editorState.groupOffsetY : (modelData.groupOffsetY ?? 0)) * grpPos.scaleY
+                        var rad = grpPos.rot * (Math.PI / 180.0)
+                        var wx = grpPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
+                        var wy = grpPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
+                        return { x: wx, y: wy, rot: grpPos.rot, scaleX: grpPos.scaleX, scaleY: grpPos.scaleY }
+                    }
+                }
+                var rx = isMaskSelected ? (editorState.posX / sW) : (modelData.posX_ratio ?? 0.5)
+                var ry = isMaskSelected ? (editorState.posY / sH) : (modelData.posY_ratio ?? 0.5)
+                return { x: Math.round(rx * sW), y: Math.round(ry * sH), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+            }
+
+            readonly property var maskWorldPos: getMaskWorldPos()
+
+            function getExpr(prop) {
+                if (!modelData) return ""
+                if (modelData.expressions && modelData.expressions[prop] !== undefined) {
+                    return modelData.expressions[prop]
+                }
+                return ""
+            }
+
+            LockPropertyDriver {
+                id: driverRotation
+                propName: "rotation"
+                baseValue: (isMaskSelected ? editorState.rotation : (modelData.rotation ?? 0.0)) + stencilItem.maskWorldPos.rot
+                expression: stencilItem.getExpr("rotation")
+            }
+            LockPropertyDriver {
+                id: driverScaleX
+                propName: "scaleX"
+                baseValue: (isMaskSelected ? editorState.scaleX : (modelData.scaleX ?? 1.0)) * stencilItem.maskWorldPos.scaleX
+                expression: stencilItem.getExpr("scaleX")
+            }
+            LockPropertyDriver {
+                id: driverScaleY
+                propName: "scaleY"
+                baseValue: (isMaskSelected ? editorState.scaleY : (modelData.scaleY ?? 1.0)) * stencilItem.maskWorldPos.scaleY
+                expression: stencilItem.getExpr("scaleY")
+            }
+            LockPropertyDriver {
+                id: driverUniformScale
+                propName: "uniformScale"
+                baseValue: isMaskSelected ? editorState.uniformScale : (modelData.uniformScale ?? 1.0)
+                expression: stencilItem.getExpr("uniformScale")
+            }
+            LockPropertyDriver {
+                id: driverPosX
+                propName: "posX"
+                baseValue: stencilItem.maskWorldPos.x
+                expression: stencilItem.getExpr("posX")
+            }
+            LockPropertyDriver {
+                id: driverPosY
+                propName: "posY"
+                baseValue: stencilItem.maskWorldPos.y
+                expression: stencilItem.getExpr("posY")
+            }
+
             readonly property real bW: isMaskSelected ? editorState.baseWidth : (modelData.baseWidth ?? 240)
             readonly property real bH: isMaskSelected ? editorState.baseHeight : (modelData.baseHeight ?? 160)
-            readonly property real sX: isMaskSelected ? editorState.scaleX : (modelData.scaleX ?? 1.0)
-            readonly property real sY: isMaskSelected ? editorState.scaleY : (modelData.scaleY ?? 1.0)
-            readonly property real uS: isMaskSelected ? editorState.uniformScale : (modelData.uniformScale ?? 1.0)
+            readonly property real sX: driverScaleX.value
+            readonly property real sY: driverScaleY.value
+            readonly property real uS: driverUniformScale.value
 
             readonly property real cW: Math.max(10, bW * sX * uS * pScale)
             readonly property real cH: Math.max(10, bH * sY * uS * pScale)
 
-            readonly property real bPosX: isMaskSelected ? editorState.posX : ((modelData.posX_ratio ?? 0.5) * sW)
-            readonly property real bPosY: isMaskSelected ? editorState.posY : ((modelData.posY_ratio ?? 0.5) * sH)
+            readonly property real bPosX: driverPosX.value
+            readonly property real bPosY: driverPosY.value
 
             readonly property real zoomOffsetX: (bPosX - sW / 2) * (wZoom - 1.0)
             readonly property real zoomOffsetY: (bPosY - sH / 2) * (wZoom - 1.0)
@@ -207,7 +299,7 @@ Item {
             y: isWpMask ? Math.round(wallpaperItem ? wallpaperItem.y : 0) : Math.round(oPosY - cH / 2)
             width: isWpMask ? Math.round(wallpaperItem ? wallpaperItem.width : sW) : cW
             height: isWpMask ? Math.round(wallpaperItem ? wallpaperItem.height : sH) : cH
-            rotation: isWpMask ? 0.0 : (isMaskSelected ? editorState.rotation : (modelData.rotation ?? 0.0))
+            rotation: isWpMask ? 0.0 : driverRotation.value
             transformOrigin: Item.Center
             opacity: isWpMask ? 1.0 : (isMaskSelected ? editorState.elementOpacity : (modelData.elementOpacity ?? 1.0))
 
@@ -699,6 +791,12 @@ Item {
                 return list
             }
             readonly property bool isMaskEffectivelyActive: effectiveMasks.length > 0
+            readonly property bool hasClippingMask: {
+                for (var m = 0; m < effectiveMasks.length; m++) {
+                    if (effectiveMasks[m].maskMode === "clipping") return true
+                }
+                return false
+            }
 
             Item {
                 id: maskStencilContainer
@@ -722,9 +820,9 @@ Item {
                 layer.effect: MultiEffect {
                     maskSource: maskStencilContainer
                     maskEnabled: true
-                    maskInverted: true
-                    maskThresholdMin: 0.35
-                    maskSpreadAtMin: 0.15
+                    maskInverted: !itemContainer.hasClippingMask
+                    maskThresholdMin: itemContainer.hasClippingMask ? 0.05 : 0.35
+                    maskSpreadAtMin: itemContainer.hasClippingMask ? 0.05 : 0.15
                 }
                 sourceComponent: {
                     var t = itemContainer.modelData.type

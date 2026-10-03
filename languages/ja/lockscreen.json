@@ -112,7 +112,9 @@
     "disable_mask": "マスクを無効化",
     "new_weather_temp": "気温",
     "new_weather_icon": "天気アイコン",
-    "mask_disabled_by_blur": "設定で「壁紙をぼかす」が有効になっているため、壁紙マスクの切り抜きは無効です。"
+    "mask_disabled_by_blur": "設定で「壁紙をぼかす」が有効になっているため、壁紙マスクの切り抜きは無効です。",
+    "make_clipping_mask": "クリッピングマスクを作成",
+    "release_clipping_mask": "クリッピングマスクを解除"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "再生停止中",
