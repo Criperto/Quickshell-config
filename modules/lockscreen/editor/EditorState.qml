@@ -200,21 +200,6 @@ Item {
             return
         }
 
-        var targetObj = getObjectById(id)
-        if (targetObj) {
-            var targetExprs = (targetObj.expressions && typeof targetObj.expressions === "object") ? targetObj.expressions : ({})
-            if (JSON.stringify(expressions) !== JSON.stringify(targetExprs)) {
-                expressions = Object.assign({}, targetExprs)
-            }
-            rotation = targetObj.rotation ?? 0.0
-            scaleX = targetObj.scaleX ?? 1.0
-            scaleY = targetObj.scaleY ?? 1.0
-            uniformScale = targetObj.uniformScale ?? 1.0
-            elementOpacity = targetObj.elementOpacity ?? 1.0
-            posX_ratio = targetObj.posX_ratio ?? 0.5
-            posY_ratio = targetObj.posY_ratio ?? 0.38
-        }
-
         if (isMulti) {
             var arr = selectedObjectIds.slice()
             var idx = arr.indexOf(id)
@@ -1443,7 +1428,7 @@ Item {
             }
             obj.maskTargetIds = currentTargets
             obj.maskTargetId = currentTargets.length > 0 ? currentTargets[0] : null
-            obj.maskMode = obj.maskMode || (obj.type === "wallpaper_mask" ? "cutout" : "clipping")
+            obj.maskMode = obj.maskMode || "cutout"
 
             var maxTargetZ = 0
             for (var t = 0; t < currentTargets.length; t++) {
@@ -1501,7 +1486,7 @@ Item {
 
             var updatedMask = Object.assign({}, newArr[maskIdx])
             updatedMask.isMask = true
-            updatedMask.maskMode = "clipping"
+            updatedMask.maskMode = updatedMask.maskMode || "cutout"
             updatedMask.maskTargetIds = targetIds
             updatedMask.maskTargetId = targetIds[0]
             newArr[maskIdx] = updatedMask
@@ -1551,7 +1536,7 @@ Item {
 
             var updatedObj = Object.assign({}, curObj)
             updatedObj.isMask = true
-            updatedObj.maskMode = "clipping"
+            updatedObj.maskMode = updatedObj.maskMode || "cutout"
             updatedObj.maskTargetIds = targetId ? [targetId] : []
             updatedObj.maskTargetId = targetId || null
             newArr[idx] = updatedObj
@@ -3157,7 +3142,8 @@ Item {
     property string maskTargetId: ""
     property var maskTargetIds: []
     property bool maskCollapsed: false
-    property string maskMode: "clipping"
+    property string maskMode: "cutout"
+    property bool showMaskConnections: false
     property string maskModelName: "birefnet-general"
     property bool invertMask: false
     property real maskChoke: 1.5
@@ -3381,7 +3367,7 @@ Item {
         maskTargetIds = obj.maskTargetIds ? obj.maskTargetIds.slice() : (obj.maskTargetId ? [obj.maskTargetId] : [])
         maskTargetId = obj.maskTargetId ?? (maskTargetIds.length > 0 ? maskTargetIds[0] : "")
         maskCollapsed = obj.maskCollapsed ?? false
-        maskMode = obj.maskMode ?? (obj.type === "wallpaper_mask" ? "cutout" : "clipping")
+        maskMode = obj.maskMode ?? "cutout"
         maskModelName = (obj.maskModelName && obj.maskModelName !== "silueta") ? obj.maskModelName : "birefnet-general"
         invertMask = obj.invertMask ?? false
         maskChoke = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
@@ -3550,7 +3536,7 @@ Item {
         obj.maskTargetIds = maskTargetIds ? maskTargetIds.slice() : []
         obj.maskTargetId = maskTargetId ? maskTargetId : (obj.maskTargetIds.length > 0 ? obj.maskTargetIds[0] : null)
         obj.maskCollapsed = maskCollapsed
-        obj.maskMode = maskMode || (obj.type === "wallpaper_mask" ? "cutout" : "clipping")
+        obj.maskMode = maskMode || "cutout"
         obj.maskModelName = maskModelName
         obj.invertMask = invertMask
         obj.maskChoke = maskChoke

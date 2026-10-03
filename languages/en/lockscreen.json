@@ -123,7 +123,17 @@
     "mask_mode_cutout": "Cutout (Punch)",
     "mask_clipping_desc": "Linked elements will only be visible within the bounds of this shape.",
     "mask_cutout_desc": "This shape punches a hole, hiding any linked elements underneath it.",
-    "mask_with_top": "✂ Clip with top layer"
+    "mask_with_top": "✂ Clip with top layer",
+    "composition_guides": "Composition Guides (Framing)",
+    "show_composition_guides": "Show Composition Guides [G]",
+    "rule_of_thirds": "Rule of Thirds (3x3)",
+    "center_axis": "Center Axis and Crosshair (+)",
+    "safe_zone": "Safe Area (5%)",
+    "mask_guides_section": "Mask Links",
+    "show_mask_connections": "Show Mask Connections",
+    "magnetic_snapping": "Magnetic Snapping",
+    "magnetic_snapping_active": "Magnetic Snapping Active",
+    "magnetic_threshold": "Magnetic Snapping Threshold"
   },
   "media_no_playback": "No Playback",
   "action_auth_shutdown": "Enter password to shut down",

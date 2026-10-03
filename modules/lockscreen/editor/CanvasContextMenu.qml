@@ -473,8 +473,8 @@ Item {
             }
 
             ContextMenuItem {
-                readonly property bool isClippingMask: root.hasTarget && !!(root.targetObj && (root.targetObj.isMask ?? false) && root.targetObj.maskMode === "clipping")
-                visible: root.hasTarget && !root.isGroup && !isClippingMask
+                readonly property bool isMaskObj: root.hasTarget && !!(root.targetObj && (root.targetObj.isMask ?? false))
+                visible: root.hasTarget && !root.isGroup && !isMaskObj
                 label: I18n.t("lockscreen.editor.make_clipping_mask", "Hacer máscara de recorte")
                 iconSource: Theme.iconsPath + "crop.svg"
                 shortcutText: "Ctrl+Alt+M"
@@ -486,8 +486,8 @@ Item {
             }
 
             ContextMenuItem {
-                readonly property bool isClippingMask: root.hasTarget && !!(root.targetObj && (root.targetObj.isMask ?? false) && root.targetObj.maskMode === "clipping")
-                visible: root.hasTarget && isClippingMask
+                readonly property bool isMaskObj: root.hasTarget && !!(root.targetObj && (root.targetObj.isMask ?? false))
+                visible: root.hasTarget && isMaskObj
                 label: I18n.t("lockscreen.editor.release_clipping_mask", "Soltar máscara de recorte")
                 iconSource: Theme.iconsPath + "crop.svg"
                 shortcutText: "Ctrl+Alt+M"
@@ -495,15 +495,6 @@ Item {
                     if (root.stateRef && root.stateRef.releaseClippingMask) {
                         root.stateRef.releaseClippingMask(root.targetId)
                     }
-                }
-            }
-
-            ContextMenuItem {
-                visible: root.hasTarget && !!(root.targetObj && (root.targetObj.isMask ?? false) && root.targetObj.maskMode !== "clipping")
-                label: I18n.t("lockscreen.editor.disable_mask", "Desactivar máscara")
-                iconSource: Theme.iconsPath + "adjust.svg"
-                onTriggered: {
-                    root.stateRef.setObjectMask(root.targetId, false)
                 }
             }
 

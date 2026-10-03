@@ -122,7 +122,17 @@
     "mask_mode_cutout": "型抜き (Cutout)",
     "mask_clipping_desc": "リンクされた要素はこの図形の枠内のみに表示されます。",
     "mask_cutout_desc": "この図形の下にあるリンクされた要素に穴を開けて非表示にします。",
-    "mask_with_top": "✂ 上のレイヤーでクリッピング"
+    "mask_with_top": "✂ 上のレイヤーでクリッピング",
+    "composition_guides": "構図ガイド（フレーミング）",
+    "show_composition_guides": "フレーミングガイドを表示 [G]",
+    "rule_of_thirds": "三分割法 (3x3)",
+    "center_axis": "中心軸とクロスヘア (+)",
+    "safe_zone": "セーフゾーン (Safe Area 5%)",
+    "mask_guides_section": "マスクの関連付け",
+    "show_mask_connections": "マスクの関連付けを表示",
+    "magnetic_snapping": "磁気スナップ",
+    "magnetic_snapping_active": "磁気スナップ有効",
+    "magnetic_threshold": "スナップしきい値"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "再生停止中",
