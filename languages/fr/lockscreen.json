@@ -114,7 +114,15 @@
     "new_weather_icon": "Icône météo",
     "mask_disabled_by_blur": "Le découpage de masque est désactivé car 'Flouter les fonds d'écran' est activé dans les paramètres.",
     "make_clipping_mask": "Créer un masque d'écrêtage",
-    "release_clipping_mask": "Relâcher le masque d'écrêtage"
+    "release_clipping_mask": "Relâcher le masque d'écrêtage",
+    "mask_section_title": "Masque d'écrêtage et de profondeur",
+    "act_as_mask": "Agir comme masque",
+    "mask_mode_label": "Mode de masque :",
+    "mask_mode_clipping": "Écrêtage (Clipping)",
+    "mask_mode_cutout": "Découpe (Cutout)",
+    "mask_clipping_desc": "Les éléments liés ne s'afficheront qu'à l'intérieur de cette forme.",
+    "mask_cutout_desc": "Cette forme perfore et masque le contenu des éléments liés en dessous.",
+    "mask_with_top": "✂ Écrêter avec la couche supérieure"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Aucune lecture",
