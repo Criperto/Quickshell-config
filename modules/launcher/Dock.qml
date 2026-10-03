@@ -793,7 +793,11 @@ Scope {
             readonly property int _baseThick: screenScope._itemH + 6
             readonly property int _extraHeadroom: Math.round((DockConfig.iconSize + 8) * (DockConfig.macosScale - 1.0)) + 48
             readonly property int _thick: _baseThick + (DockConfig.macosAnimation ? screenScope._extraHeadroom : 0)
-            readonly property int _previewOffset: _baseThick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? (Math.round((DockConfig.iconSize + 8) * (DockConfig.macosScale - 1.0)) + 14) : 0)
+            readonly property real _iconTargetScale: DockConfig.macosAnimation ? Math.max(1.0, DockConfig.macosScale) : 1.0
+            readonly property int _previewOffset: Math.max(
+                DockConfig.effectiveEdgeGap + screenScope._baseThick + 5,
+                DockConfig.effectiveEdgeGap + 8 + Math.round((DockConfig.iconSize + 8) * _iconTargetScale)
+            )
 
             readonly property real _magHoverTarget: (DockConfig.macosAnimation && _isHoveringDock && !dragActive && !previewMenu.isMenuMode) ? 1.0 : 0.0
             property real _magHoverProgress: _magHoverTarget
