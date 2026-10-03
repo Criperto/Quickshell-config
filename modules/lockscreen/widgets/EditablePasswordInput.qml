@@ -51,6 +51,28 @@ WidgetWrapper {
         return (effectiveData.useCustomShapes === true) && !!effectiveData.glyphGroupId
     }
 
+    readonly property var glyphList: (isCustomShapesActive && root.stateRef && effectiveData && effectiveData.glyphGroupId)
+        ? root.stateRef.resolvePasswordGlyphs(effectiveData.glyphGroupId)
+        : []
+    readonly property int glyphCount: glyphList.length
+
+    readonly property real effectiveGlyphSize: isCustomShapesActive && effectiveData && effectiveData.glyphSize
+        ? Math.max(4, Math.round(effectiveData.glyphSize * effScaleY))
+        : Math.max(6, Math.round(root.renderedFontSize * 0.45))
+
+    property var archetypeItemMap: ({})
+    property int archetypeUpdateCounter: 0
+
+    function registerArchetype(idx, item) {
+        archetypeItemMap[idx] = item
+        archetypeUpdateCounter++
+    }
+
+    function unregisterArchetype(idx) {
+        delete archetypeItemMap[idx]
+        archetypeUpdateCounter++
+    }
+
     onPasswordTextChanged: {
         Qt.callLater(function() {
             prevLength = passwordText.length
@@ -212,6 +234,65 @@ WidgetWrapper {
                 anchors.rightMargin: Math.round(8 * effScaleX)
                 visible: !root.placeholderVisible
 
+                // ── Pool de Arquetipos de Glifos (Offscreen) ──
+                // Renderiza exactamente UNA instancia por figura o subgrupo del grupo de contraseña.
+                // Los delegados en dotsRow simplemente muestran una textura GPU ligera (ShaderEffectSource)
+                // de su arquetipo correspondiente, evitando duplicar decenas de renderizadores en memoria.
+                Item {
+                    id: glyphArchetypesContainer
+                    width: root.effectiveGlyphSize * Math.max(1, root.glyphCount)
+                    height: root.effectiveGlyphSize
+                    visible: false
+
+                    Repeater {
+                        id: archetypesRepeater
+                        model: root.glyphList
+
+                        delegate: Item {
+                            id: archetypeWrap
+                            required property var modelData
+                            required property int index
+
+                            width: root.effectiveGlyphSize
+                            height: root.effectiveGlyphSize
+                            x: index * root.effectiveGlyphSize
+
+                            readonly property var archetypeObj: modelData
+
+                            Loader {
+                                anchors.fill: parent
+                                active: Boolean(archetypeWrap.archetypeObj) && archetypeWrap.archetypeObj.type === "shape"
+                                sourceComponent: MicroShapeRenderer {
+                                    shapeData: archetypeWrap.archetypeObj
+                                    stateRef: root.stateRef
+                                    glyphWidth: root.effectiveGlyphSize
+                                    glyphHeight: root.effectiveGlyphSize
+                                    fallbackColor: root.effectiveTextColor
+                                }
+                            }
+
+                            Loader {
+                                anchors.fill: parent
+                                active: Boolean(archetypeWrap.archetypeObj) && archetypeWrap.archetypeObj.type === "group"
+                                sourceComponent: CompositeGlyphRenderer {
+                                    groupData: archetypeWrap.archetypeObj
+                                    stateRef: root.stateRef
+                                    glyphWidth: root.effectiveGlyphSize
+                                    glyphHeight: root.effectiveGlyphSize
+                                    fallbackColor: root.effectiveTextColor
+                                }
+                            }
+
+                            Component.onCompleted: {
+                                root.registerArchetype(index, archetypeWrap)
+                            }
+                            Component.onDestruction: {
+                                root.unregisterArchetype(index)
+                            }
+                        }
+                    }
+                }
+
                 Row {
                     id: dotsRow
                     spacing: root.isCustomShapesActive && effectiveData && effectiveData.glyphSpacing !== undefined
@@ -243,21 +324,28 @@ WidgetWrapper {
 
                         delegate: Item {
                             id: glyphDelegate
-                            readonly property bool isNew: index === root.dotsCount - 1 && root.dotsCount > root.prevLength
-                            readonly property var glyphObj: root.isCustomShapesActive && root.stateRef && effectiveData && effectiveData.glyphGroupId
-                                ? root.stateRef.getGlyphForIndex(effectiveData.glyphGroupId, index, effectiveData.glyphDistribution || "cycle")
-                                : null
+                            required property int index
 
-                            readonly property real glyphSize: root.isCustomShapesActive && effectiveData && effectiveData.glyphSize
-                                ? Math.max(4, Math.round(effectiveData.glyphSize * effScaleY))
-                                : Math.max(6, Math.round(root.renderedFontSize * 0.45))
+                            readonly property int archeIndex: {
+                                if (!root.glyphCount) return 0
+                                if (effectiveData && effectiveData.glyphDistribution === "random") {
+                                    return Math.floor(Math.abs(Math.sin(index + 1) * 10000)) % root.glyphCount
+                                }
+                                return index % root.glyphCount
+                            }
 
-                            width: glyphSize
-                            height: glyphSize
-                            scale: isNew ? 0.0 : 1.0
+                            readonly property Item archeItem: {
+                                var _ = root.archetypeUpdateCounter
+                                return root.archetypeItemMap[archeIndex] ?? null
+                            }
+
+                            width: root.effectiveGlyphSize
+                            height: root.effectiveGlyphSize
+                            scale: 1.0
 
                             Component.onCompleted: {
-                                if (isNew && Theme.animationsEnabled) {
+                                if (index >= root.prevLength && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                                    glyphDelegate.scale = 0.0
                                     glyphAnim.start()
                                 }
                             }
@@ -277,39 +365,21 @@ WidgetWrapper {
                             // 1. Forma por defecto: círculo simple
                             Rectangle {
                                 anchors.fill: parent
-                                visible: !root.isCustomShapesActive || !glyphObj
+                                visible: !root.isCustomShapesActive || !archeItem
                                 radius: width / 2
                                 color: root.effectiveTextColor
                                 antialiasing: true
                                 smooth: true
                             }
 
-                            // 2. Glifo de forma simple (rectángulo, círculo, estrella, polígono)
-                            Loader {
+                            // 2. Glifo vectorial GPU optimizado vía ShaderEffectSource
+                            ShaderEffectSource {
                                 anchors.fill: parent
-                                visible: root.isCustomShapesActive && Boolean(glyphObj) && glyphObj.type === "shape"
-                                active: visible
-                                sourceComponent: MicroShapeRenderer {
-                                    shapeData: glyphObj
-                                    stateRef: root.stateRef
-                                    glyphWidth: glyphDelegate.width
-                                    glyphHeight: glyphDelegate.height
-                                    fallbackColor: root.effectiveTextColor
-                                }
-                            }
-
-                            // 3. Glifo de subgrupo compuesto actuando como una forma única
-                            Loader {
-                                anchors.fill: parent
-                                visible: root.isCustomShapesActive && Boolean(glyphObj) && glyphObj.type === "group"
-                                active: visible
-                                sourceComponent: CompositeGlyphRenderer {
-                                    groupData: glyphObj
-                                    stateRef: root.stateRef
-                                    glyphWidth: glyphDelegate.width
-                                    glyphHeight: glyphDelegate.height
-                                    fallbackColor: root.effectiveTextColor
-                                }
+                                visible: root.isCustomShapesActive && Boolean(archeItem)
+                                sourceItem: archeItem
+                                live: true
+                                hideSource: true
+                                smooth: true
                             }
                         }
                     }
