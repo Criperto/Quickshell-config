@@ -60,24 +60,7 @@ WidgetWrapper {
         ? Math.max(4, Math.round(effectiveData.glyphSize * effScaleY))
         : Math.max(6, Math.round(root.renderedFontSize * 0.45))
 
-    property var archetypeItemMap: ({})
-    property int archetypeUpdateCounter: 0
     readonly property alias dotsRowRef: dotsRow
-
-    function registerArchetype(idx, item) {
-        archetypeItemMap[idx] = item
-        archetypeUpdateCounter++
-    }
-
-    function unregisterArchetype(idx) {
-        delete archetypeItemMap[idx]
-        archetypeUpdateCounter++
-    }
-
-    function getArchetypeItem(idx) {
-        var _ = archetypeUpdateCounter
-        return archetypeItemMap[idx] ?? null
-    }
 
     onPasswordTextChanged: {
         Qt.callLater(function() {
@@ -106,13 +89,24 @@ WidgetWrapper {
     readonly property bool effectiveFontItalic: effectiveData ? (effectiveData.fontItalic ?? false) : false
     readonly property real effectiveLetterSpacing: effectiveData ? (effectiveData.letterSpacing ?? 3.0) : 3.0
 
-    readonly property color effectiveTextColor: {
+    readonly property color baseTextColor: {
         if (!effectiveData) return Theme.text
         if (effectiveData.isCustomColor) {
             return ColorUtils.resolveCustomColor(effectiveData.customHex, effectiveData.customHue, effectiveData.customSat, effectiveData.customVal)
         }
         return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "text")
     }
+
+    LockColorPropertyDriver {
+        id: driverTextColor
+        propName: "textColor"
+        baseColor: root.baseTextColor
+        expression: root.getExpr("textColor")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+
+    readonly property color effectiveTextColor: root.getExpr("textColor") !== "" ? driverTextColor.value : root.baseTextColor
 
     readonly property string objTextAlign: effectiveData ? (effectiveData.textAlign ?? "center") : "center"
     readonly property int effectiveHAlign: {
@@ -234,72 +228,7 @@ WidgetWrapper {
 
             // ── Pool de Arquetipos de Glifos (Offscreen) ──
             // Renderiza exactamente UNA instancia por figura o subgrupo del grupo de contraseña.
-            // Los delegados en dotsRow simplemente muestran una textura GPU ligera (ShaderEffectSource)
-            // de su arquetipo correspondiente, evitando duplicar decenas de renderizadores en memoria.
-            // NOTA TÉCNICA: Se posiciona offscreen (x: -99999, y: -99999) con visible: true en lugar
-            // de visible: false. Esto es vital porque en Qt Quick, si un ancestro tiene visible: false,
-            // el scene graph omite la pasada de renderizado FBO de items con layer.enabled (usados por
-            // las máscaras MultiEffect de MicroShapeRenderer), haciendo que las figuras con máscara
-            // se muestren en blanco. Estando en coordenadas fuera de pantalla dentro de contentClipItem,
-            // la GPU ejecuta el FBO de la máscara sin ningún impacto visual o de rendimiento.
-            Item {
-                id: glyphArchetypesContainer
-                x: -99999
-                y: -99999
-                width: root.effectiveGlyphSize * Math.max(1, root.glyphCount)
-                height: root.effectiveGlyphSize
-                visible: root.isCustomShapesActive && root.glyphCount > 0
-
-                Repeater {
-                    id: archetypesRepeater
-                    model: root.glyphList
-
-                    delegate: Item {
-                        id: archetypeWrap
-                        required property var modelData
-                        required property int index
-
-                        width: root.effectiveGlyphSize
-                        height: root.effectiveGlyphSize
-                        x: index * root.effectiveGlyphSize
-
-                        readonly property var archetypeObj: modelData
-
-                        Loader {
-                            anchors.fill: parent
-                            active: Boolean(archetypeWrap.archetypeObj) && archetypeWrap.archetypeObj.type === "shape"
-                            sourceComponent: MicroShapeRenderer {
-                                shapeData: archetypeWrap.archetypeObj
-                                stateRef: root.stateRef
-                                glyphWidth: root.effectiveGlyphSize
-                                glyphHeight: root.effectiveGlyphSize
-                                fallbackColor: root.effectiveTextColor
-                            }
-                        }
-
-                        Loader {
-                            anchors.fill: parent
-                            active: Boolean(archetypeWrap.archetypeObj) && archetypeWrap.archetypeObj.type === "group"
-                            sourceComponent: CompositeGlyphRenderer {
-                                groupData: archetypeWrap.archetypeObj
-                                stateRef: root.stateRef
-                                glyphWidth: root.effectiveGlyphSize
-                                glyphHeight: root.effectiveGlyphSize
-                                fallbackColor: root.effectiveTextColor
-                            }
-                        }
-
-                        Component.onCompleted: {
-                            root.registerArchetype(index, archetypeWrap)
-                        }
-                        Component.onDestruction: {
-                            root.unregisterArchetype(index)
-                        }
-                    }
-                }
-            }
-
-            // ── 2. PUNTOS ANIMADOS AL ESCRIBIR LA CONTRASEÑA ──
+            // ── PUNTOS ANIMADOS AL ESCRIBIR LA CONTRASEÑA ──
             Item {
                 id: dotsContainer
                 anchors.fill: parent
@@ -348,10 +277,7 @@ WidgetWrapper {
                                 return index % root.glyphCount
                             }
 
-                            readonly property Item archeItem: {
-                                var _ = root.archetypeUpdateCounter
-                                return root.archetypeItemMap[archeIndex] ?? null
-                            }
+                            readonly property var targetObj: (root.glyphList && root.glyphList.length > 0) ? (root.glyphList[archeIndex] ?? null) : null
 
                             width: root.effectiveGlyphSize
                             height: root.effectiveGlyphSize
@@ -379,21 +305,43 @@ WidgetWrapper {
                             // 1. Forma por defecto: círculo simple
                             Rectangle {
                                 anchors.fill: parent
-                                visible: !root.isCustomShapesActive || !archeItem
+                                visible: !root.isCustomShapesActive || !glyphDelegate.targetObj
                                 radius: width / 2
                                 color: root.effectiveTextColor
                                 antialiasing: true
                                 smooth: true
                             }
 
-                            // 2. Glifo vectorial GPU optimizado vía ShaderEffectSource
-                            ShaderEffectSource {
+                            // 2. Glifo vectorial independiente con soporte de morphing e intro
+                            Loader {
                                 anchors.fill: parent
-                                visible: root.isCustomShapesActive && Boolean(archeItem)
-                                sourceItem: archeItem
-                                live: true
-                                hideSource: true
-                                smooth: true
+                                visible: root.isCustomShapesActive && Boolean(glyphDelegate.targetObj)
+                                active: visible
+                                sourceComponent: (glyphDelegate.targetObj && glyphDelegate.targetObj.type === "group")
+                                    ? compositeComp
+                                    : microShapeComp
+
+                                Component {
+                                    id: microShapeComp
+                                    MicroShapeRenderer {
+                                        shapeData: glyphDelegate.targetObj
+                                        stateRef: root.stateRef
+                                        glyphWidth: root.effectiveGlyphSize
+                                        glyphHeight: root.effectiveGlyphSize
+                                        fallbackColor: root.effectiveTextColor
+                                    }
+                                }
+
+                                Component {
+                                    id: compositeComp
+                                    CompositeGlyphRenderer {
+                                        groupData: glyphDelegate.targetObj
+                                        stateRef: root.stateRef
+                                        glyphWidth: root.effectiveGlyphSize
+                                        glyphHeight: root.effectiveGlyphSize
+                                        fallbackColor: root.effectiveTextColor
+                                    }
+                                }
                             }
                         }
                     }

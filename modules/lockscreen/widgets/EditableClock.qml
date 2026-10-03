@@ -342,7 +342,7 @@ WidgetWrapper {
     }
 
     // ── Colores ──
-    readonly property color objTextColor: {
+    readonly property color baseTextColor: {
         if (root.isAuthFeedback) {
             if (root.isEditMode) {
                 var pState = effectiveData ? (effectiveData.previewState ?? "fail") : "fail"
@@ -369,6 +369,17 @@ WidgetWrapper {
         if (effectiveData.isCustomColor) return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, 1.0)
         return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "text")
     }
+
+    LockColorPropertyDriver {
+        id: driverTextColor
+        propName: "textColor"
+        baseColor: root.baseTextColor
+        expression: root.getExpr("textColor")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+
+    readonly property color objTextColor: root.getExpr("textColor") !== "" ? driverTextColor.value : root.baseTextColor
 
     readonly property bool objStrokeEnabled: effectiveData ? (effectiveData.strokeEnabled ?? false) : false
     readonly property color objStrokeColor: {

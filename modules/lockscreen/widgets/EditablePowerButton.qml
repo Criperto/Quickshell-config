@@ -52,7 +52,7 @@ WidgetWrapper {
     // Estado activo cuando esta acción de energía está pendiente de autenticación
     readonly property bool isActionPending: (!root.isEditMode && root.context && root.context.pendingPowerAction === root.powerAction)
 
-    readonly property color effectiveColor: {
+    readonly property color baseColor: {
         if (isActionPending) return Theme.warning || Theme.accent
         if (!effectiveData) return Theme.accent
         if (effectiveData.isCustomColor) {
@@ -60,6 +60,17 @@ WidgetWrapper {
         }
         return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "accent")
     }
+
+    LockColorPropertyDriver {
+        id: driverTextColor
+        propName: "textColor"
+        baseColor: root.baseColor
+        expression: root.getExpr("textColor")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+
+    readonly property color effectiveColor: root.getExpr("textColor") !== "" ? driverTextColor.value : root.baseColor
 
     readonly property real effectiveOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
 

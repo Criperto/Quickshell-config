@@ -113,4 +113,44 @@ QtObject {
         var b = Math.round(c.b * 255).toString(16).padStart(2, "0")
         return "#" + r + g + b
     }
+
+    /**
+     * Resuelve cualquier representación de color: clave semántica ('accent', 'text'),
+     * cadena hexadecimal ('#ff0055', 'ff0055') o función de color Qt ('rgba(...)').
+     * @param {string|color} str - Cadena o color a parsear.
+     * @returns {color} Color QML resuelto.
+     */
+    function parseAnyColor(str) {
+        if (!str) return Theme.text
+        if (typeof str === "object" && str.r !== undefined) return str
+        if (typeof str !== "string") return Theme.text
+        var s = str.trim()
+        if (s === "") return Theme.text
+        if (s.startsWith("#") || s.startsWith("rgb") || s.startsWith("hsv")) {
+            return Qt.color(s)
+        }
+        if (/^[0-9A-Fa-f]{6}$/.test(s) || /^[0-9A-Fa-f]{8}$/.test(s)) {
+            return Qt.color("#" + s)
+        }
+        return resolveColor(s)
+    }
+
+    /**
+     * Interpola suavemente entre dos colores en espacio RGBA.
+     * @param {color|string} colA - Color inicial (factor 0.0).
+     * @param {color|string} colB - Color final (factor 1.0).
+     * @param {real} factor - Factor de mezcla [0.0, 1.0].
+     * @returns {color} Color QML interpolado.
+     */
+    function interpolateColor(colA, colB, factor) {
+        var cA = parseAnyColor(colA)
+        var cB = parseAnyColor(colB)
+        var f = Math.max(0.0, Math.min(1.0, factor !== undefined ? factor : 0.0))
+        return Qt.rgba(
+            cA.r + (cB.r - cA.r) * f,
+            cA.g + (cB.g - cA.g) * f,
+            cA.b + (cB.b - cA.b) * f,
+            cA.a + (cB.a - cA.a) * f
+        )
+    }
 }

@@ -58,20 +58,12 @@ ColumnLayout {
         enabled: !root.isWeatherColorLocked
         opacity: root.isWeatherColorLocked ? 0.45 : 1.0
 
-        RowLayout {
-            Layout.fillWidth: true
-            Text {
-                text: "Muestra de Color Actual"
-                color: Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                Layout.fillWidth: true
-            }
-            Rectangle {
-                width: 24; height: 24; radius: 12
-                color: root.stateRef.resolvedTextColor
-                border.color: "#ffffff"
-                border.width: 1.5
-            }
+        ColorExpressionInput {
+            label: "Color / Expresión"
+            propertyKey: "textColor"
+            stateRef: root.stateRef
+            currentColor: root.stateRef.resolvedTextColor
+            currentHex: root.stateRef.customHex
         }
 
     // Paleta Dinámica Theme.qml

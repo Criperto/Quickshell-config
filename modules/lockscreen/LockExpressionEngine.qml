@@ -209,17 +209,89 @@ Item {
         }
     }
 
+    function resolveEasing(str) {
+        if (!str || typeof str !== "string") {
+            return { type: Easing.OutCubic, bezierCurve: [] }
+        }
+        var s = str.trim()
+        var lower = s.toLowerCase()
+
+        // 1. Curvas Bézier Personalizadas: bezier(x1, y1, x2, y2) o cubic-bezier(x1, y1, x2, y2) o "x1, y1, x2, y2"
+        var bezierMatch = s.match(/^(?:cubic-)?bezier\s*\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)$/i)
+        if (!bezierMatch) {
+            bezierMatch = s.match(/^([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)(?:\s*,\s*1(?:\.0)?\s*,\s*1(?:\.0)?)?$/)
+        }
+        if (bezierMatch) {
+            var x1 = parseFloat(bezierMatch[1])
+            var y1 = parseFloat(bezierMatch[2])
+            var x2 = parseFloat(bezierMatch[3])
+            var y2 = parseFloat(bezierMatch[4])
+            if (!isNaN(x1) && !isNaN(y1) && !isNaN(x2) && !isNaN(y2)) {
+                return {
+                    type: Easing.BezierSpline,
+                    bezierCurve: [x1, y1, x2, y2, 1.0, 1.0]
+                }
+            }
+        }
+
+        // 2. Presets de Material Design 3 / Android
+        if (lower === "material" || lower === "standard") {
+            return { type: Easing.BezierSpline, bezierCurve: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0] }
+        }
+        if (lower === "decelerate") {
+            return { type: Easing.BezierSpline, bezierCurve: [0.0, 0.0, 0.2, 1.0, 1.0, 1.0] }
+        }
+        if (lower === "accelerate") {
+            return { type: Easing.BezierSpline, bezierCurve: [0.4, 0.0, 1.0, 1.0, 1.0, 1.0] }
+        }
+        if (lower === "emphasized") {
+            return { type: Easing.BezierSpline, bezierCurve: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0] }
+        }
+
+        // 3. Nombres estándar de Qt Quick
+        if (lower.includes("linear")) return { type: Easing.Linear, bezierCurve: [] }
+
+        // InOut
+        if (lower === "easeinout" || lower === "inout" || lower.includes("inoutcubic")) return { type: Easing.InOutCubic, bezierCurve: [] }
+        if (lower.includes("inoutquad")) return { type: Easing.InOutQuad, bezierCurve: [] }
+        if (lower.includes("inoutquart")) return { type: Easing.InOutQuart, bezierCurve: [] }
+        if (lower.includes("inoutquint")) return { type: Easing.InOutQuint, bezierCurve: [] }
+        if (lower.includes("inoutsine") || lower === "sine") return { type: Easing.InOutSine, bezierCurve: [] }
+        if (lower.includes("inoutexpo")) return { type: Easing.InOutExpo, bezierCurve: [] }
+        if (lower.includes("inoutcirc")) return { type: Easing.InOutCirc, bezierCurve: [] }
+        if (lower.includes("inoutback")) return { type: Easing.InOutBack, bezierCurve: [] }
+        if (lower.includes("inoutbounce")) return { type: Easing.InOutBounce, bezierCurve: [] }
+        if (lower.includes("inoutelastic")) return { type: Easing.InOutElastic, bezierCurve: [] }
+
+        // In
+        if (lower === "easein" || lower.includes("incubic")) return { type: Easing.InCubic, bezierCurve: [] }
+        if (lower.includes("inquad")) return { type: Easing.InQuad, bezierCurve: [] }
+        if (lower.includes("inquart")) return { type: Easing.InQuart, bezierCurve: [] }
+        if (lower.includes("inquint")) return { type: Easing.InQuint, bezierCurve: [] }
+        if (lower.includes("insine")) return { type: Easing.InSine, bezierCurve: [] }
+        if (lower.includes("inexpo")) return { type: Easing.InExpo, bezierCurve: [] }
+        if (lower.includes("incirc")) return { type: Easing.InCirc, bezierCurve: [] }
+        if (lower.includes("inback")) return { type: Easing.InBack, bezierCurve: [] }
+        if (lower.includes("inbounce")) return { type: Easing.InBounce, bezierCurve: [] }
+        if (lower.includes("inelastic")) return { type: Easing.InElastic, bezierCurve: [] }
+
+        // Out
+        if (lower === "easeout" || lower.includes("outcubic")) return { type: Easing.OutCubic, bezierCurve: [] }
+        if (lower.includes("outquad")) return { type: Easing.OutQuad, bezierCurve: [] }
+        if (lower.includes("outquart")) return { type: Easing.OutQuart, bezierCurve: [] }
+        if (lower.includes("outquint")) return { type: Easing.OutQuint, bezierCurve: [] }
+        if (lower.includes("outsine")) return { type: Easing.OutSine, bezierCurve: [] }
+        if (lower.includes("outexpo")) return { type: Easing.OutExpo, bezierCurve: [] }
+        if (lower.includes("outcirc")) return { type: Easing.OutCirc, bezierCurve: [] }
+        if (lower.includes("outback")) return { type: Easing.OutBack, bezierCurve: [] }
+        if (lower.includes("outbounce")) return { type: Easing.OutBounce, bezierCurve: [] }
+        if (lower.includes("outelastic")) return { type: Easing.OutElastic, bezierCurve: [] }
+
+        return { type: Easing.OutCubic, bezierCurve: [] }
+    }
+
     function parseEasing(str) {
-        if (!str) return Easing.OutCubic
-        var s = str.trim().toLowerCase()
-        if (s.includes("inoutquad")) return Easing.InOutQuad
-        if (s.includes("inquad")) return Easing.InQuad
-        if (s.includes("outquad")) return Easing.OutQuad
-        if (s.includes("inoutsine") || s.includes("sine")) return Easing.InOutSine
-        if (s.includes("outback")) return Easing.OutBack
-        if (s.includes("inoutcubic")) return Easing.InOutCubic
-        if (s.includes("linear")) return Easing.Linear
-        return Easing.OutCubic
+        return resolveEasing(str).type
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -249,6 +321,16 @@ Item {
         var fn = parsed.fn
         var args = parsed.args
 
+        if (fn === "once" || fn === "intro") {
+            if (args.length > 1) {
+                var v1 = parseFloat(args[1])
+                return (!isNaN(v1) && isFinite(v1)) ? v1 : currentVal
+            } else if (args.length === 1) {
+                var v0 = parseFloat(args[0])
+                return (!isNaN(v0) && isFinite(v0)) ? v0 : currentVal
+            }
+            return currentVal
+        }
         if (fn === "hover" || fn === "press") {
             var v0 = parseFloat(args[0])
             return (!isNaN(v0) && isFinite(v0)) ? v0 : currentVal

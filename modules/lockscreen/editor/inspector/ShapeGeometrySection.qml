@@ -67,24 +67,16 @@ ColumnLayout {
         spacing: 10
         visible: !root.stateRef.isMask
 
-        // Muestra del color actual con alpha
-        RowLayout {
-            Layout.fillWidth: true
-            Text {
-                text: "Color Actual"
-                color: Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                Layout.fillWidth: true
-            }
-            Rectangle {
-                width: 36; height: 20; radius: 4
-                color: Qt.hsva(root.stateRef.resolvedTextColor.hsvHue,
-                               root.stateRef.resolvedTextColor.hsvSaturation,
-                               root.stateRef.resolvedTextColor.hsvValue,
-                               root.stateRef.fillAlpha)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
-                border.width: 1
-            }
+        // Muestra del color actual con alpha y campo de expresión
+        ColorExpressionInput {
+            label: "Color de Relleno / Expresión"
+            propertyKey: "fillColor"
+            stateRef: root.stateRef
+            currentColor: Qt.hsva(root.stateRef.resolvedTextColor.hsvHue,
+                                  root.stateRef.resolvedTextColor.hsvSaturation,
+                                  root.stateRef.resolvedTextColor.hsvValue,
+                                  root.stateRef.fillAlpha)
+            currentHex: root.stateRef.customHex
         }
 
         // Paleta semántica de Theme.qml
@@ -344,21 +336,13 @@ ColumnLayout {
             onValueModified: val => root.stateRef.strokeWidth = val
         }
 
-        // Muestra de color actual de borde
-        RowLayout {
-            Layout.fillWidth: true
-            Text {
-                text: "Color de Borde"
-                color: Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                Layout.fillWidth: true
-            }
-            Rectangle {
-                width: 36; height: 20; radius: 4
-                color: root.stateRef.resolvedStrokeColor
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
-                border.width: 1
-            }
+        // Muestra de color actual de borde y campo de expresión
+        ColorExpressionInput {
+            label: "Color de Borde / Expresión"
+            propertyKey: "strokeColor"
+            stateRef: root.stateRef
+            currentColor: root.stateRef.resolvedStrokeColor
+            currentHex: root.stateRef.customStrokeHex
         }
 
         // Paleta semántica Theme para el borde
