@@ -111,12 +111,19 @@ Item {
     function notify(message, type) {}
 
     // ── Consultas de Objetos y Máscaras ─────────────────────────────────────
-    function getObjectById(id) {
-        if (!id || !objects) return null
+    readonly property var _objectsByIdMap: {
+        var map = {}
+        if (!objects) return map
         for (var i = 0; i < objects.length; i++) {
-            if (objects[i].id === id) return objects[i]
+            var o = objects[i]
+            if (o && o.id) map[o.id] = o
         }
-        return null
+        return map
+    }
+
+    function getObjectById(id) {
+        if (!id) return null
+        return _objectsByIdMap[id] ?? null
     }
 
     function getWallpaperMaskForObject(objId) {
