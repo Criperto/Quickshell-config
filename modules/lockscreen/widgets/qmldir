@@ -14,3 +14,5 @@ EditableWeatherIcon 1.0 EditableWeatherIcon.qml
 MicroShapeRenderer 1.0 MicroShapeRenderer.qml
 CompositeGlyphRenderer 1.0 CompositeGlyphRenderer.qml
 WidgetWrapper 1.0 WidgetWrapper.qml
+LockPropertyDriver 1.0 LockPropertyDriver.qml
+LockColorPropertyDriver 1.0 LockColorPropertyDriver.qml

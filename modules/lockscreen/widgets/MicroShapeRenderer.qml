@@ -48,7 +48,7 @@ Item {
         return ""
     }
 
-    readonly property color fillColor: {
+    readonly property color baseFillColor: {
         var isCustom = isShapeSelected ? stateRef.isCustomColor : (shapeData ? shapeData.isCustomColor : false)
         var hex = isShapeSelected ? stateRef.customHex : (shapeData ? shapeData.customHex : "")
         var hue = isShapeSelected ? stateRef.customHue : (shapeData ? shapeData.customHue : 0)
@@ -71,7 +71,7 @@ Item {
 
     readonly property bool strokeEnabled: isShapeSelected ? stateRef.strokeEnabled : (shapeData ? (shapeData.strokeEnabled ?? false) : false)
     readonly property real origStrokeWidth: isShapeSelected ? stateRef.strokeWidth : (shapeData ? (shapeData.strokeWidth ?? 1.5) : 0)
-    readonly property color strokeColor: {
+    readonly property color baseStrokeColor: {
         var isCustom = isShapeSelected ? stateRef.isCustomStrokeColor : (shapeData ? shapeData.isCustomStrokeColor : false)
         if (isCustom) {
             var hex = isShapeSelected ? stateRef.customStrokeHex : (shapeData ? shapeData.customStrokeHex : "")
@@ -84,15 +84,44 @@ Item {
         return ColorUtils.resolveColor(choice ?? "accent")
     }
 
+    readonly property string exprFillColor: root.getExpr("fillColor")
+    readonly property string exprStrokeColor: root.getExpr("strokeColor")
+
+    LockColorPropertyDriver {
+        id: driverFillColor
+        propName: "fillColor"
+        baseColor: root.baseFillColor
+        expression: root.exprFillColor
+        enabled: root.exprFillColor !== ""
+    }
+
+    LockColorPropertyDriver {
+        id: driverStrokeColor
+        propName: "strokeColor"
+        baseColor: root.baseStrokeColor
+        expression: root.exprStrokeColor
+        enabled: root.exprStrokeColor !== ""
+    }
+
+    readonly property color effFillColor: exprFillColor !== "" ? driverFillColor.value : baseFillColor
+    readonly property color effStrokeColor: exprStrokeColor !== "" ? driverStrokeColor.value : baseStrokeColor
+
+    readonly property color fillColor: effFillColor
+    readonly property color strokeColor: effStrokeColor
+
     readonly property string shapeType: isShapeSelected ? stateRef.shapeType : (shapeData ? (shapeData.shapeType ?? "rectangle") : "rectangle")
 
     readonly property string exprRotation: root.getExpr("rotation")
     readonly property string exprOpacity: root.getExpr("elementOpacity")
     readonly property string exprUniformScale: root.getExpr("uniformScale")
+    readonly property string exprRadiusUniform: root.getExpr("radiusUniform")
+    readonly property string exprCircleSweep: root.getExpr("circleSweep")
 
     readonly property real baseRotation: isShapeSelected ? stateRef.rotation : (shapeData ? (shapeData.rotation ?? 0.0) : 0.0)
     readonly property real baseOpacity: isShapeSelected ? stateRef.elementOpacity : (shapeData ? (shapeData.elementOpacity ?? 1.0) : 1.0)
     readonly property real baseUniformScale: isShapeSelected ? stateRef.uniformScale : (shapeData ? (shapeData.uniformScale ?? 1.0) : 1.0)
+    readonly property real baseRadiusUniform: (isShapeSelected ? stateRef.radiusUniform : (shapeData ? (shapeData.radiusUniform ?? 4.0) : 4.0)) ?? 4.0
+    readonly property real baseCircleSweep: (isShapeSelected ? stateRef.circleSweep : (shapeData ? (shapeData.circleSweep ?? 360.0) : 360.0)) ?? 360.0
 
     LockPropertyDriver {
         id: driverRotation
@@ -118,9 +147,27 @@ Item {
         enabled: root.exprUniformScale !== ""
     }
 
+    LockPropertyDriver {
+        id: driverRadiusUniform
+        propName: "radiusUniform"
+        baseValue: root.baseRadiusUniform
+        expression: root.exprRadiusUniform
+        enabled: root.exprRadiusUniform !== ""
+    }
+
+    LockPropertyDriver {
+        id: driverCircleSweep
+        propName: "circleSweep"
+        baseValue: root.baseCircleSweep
+        expression: root.exprCircleSweep
+        enabled: root.exprCircleSweep !== ""
+    }
+
     readonly property real effRotation: exprRotation !== "" ? driverRotation.value : baseRotation
     readonly property real effOpacity: exprOpacity !== "" ? driverOpacity.value : baseOpacity
     readonly property real effUniformScale: exprUniformScale !== "" ? driverUniformScale.value : baseUniformScale
+    readonly property real effRadiusUniform: exprRadiusUniform !== "" ? driverRadiusUniform.value : baseRadiusUniform
+    readonly property real effCircleSweep: exprCircleSweep !== "" ? driverCircleSweep.value : baseCircleSweep
 
     // ── Dimensiones Base Reales del Objeto (con escalas individuales aplicadas) ──
     readonly property real sScaleX: isShapeSelected ? stateRef.scaleX : (shapeData ? (shapeData.scaleX || 1.0) : 1.0)
@@ -284,6 +331,20 @@ Item {
                 expression: stencilItem.getMaskExpr("scaleY")
             }
 
+            LockPropertyDriver {
+                id: driverMaskRadiusUniform
+                propName: "radiusUniform"
+                baseValue: (stencilItem.isMaskSelected ? stateRef.radiusUniform : (modelData.radiusUniform ?? 4.0)) ?? 4.0
+                expression: stencilItem.getMaskExpr("radiusUniform")
+            }
+
+            LockPropertyDriver {
+                id: driverMaskCircleSweep
+                propName: "circleSweep"
+                baseValue: (stencilItem.isMaskSelected ? stateRef.circleSweep : (modelData.circleSweep ?? 360.0)) ?? 360.0
+                expression: stencilItem.getMaskExpr("circleSweep")
+            }
+
             readonly property real mBaseW: Math.max(1.0, (stencilItem.isMaskSelected ? stateRef.baseWidth : (modelData.baseWidth || 32)) * (driverMaskScaleX.value) * (driverMaskUniformScale.value))
             readonly property real mBaseH: Math.max(1.0, (stencilItem.isMaskSelected ? stateRef.baseHeight : (modelData.baseHeight || 32)) * (driverMaskScaleY.value) * (driverMaskUniformScale.value))
             readonly property real mW: Math.max(2.0, mBaseW * root.fitScale)
@@ -299,7 +360,7 @@ Item {
 
             readonly property string sType: stencilItem.isMaskSelected ? stateRef.shapeType : (modelData.shapeType ?? "rectangle")
             readonly property bool radIndep: stencilItem.isMaskSelected ? stateRef.radiusIndependent : (modelData.radiusIndependent ?? false)
-            readonly property real radUni: ((stencilItem.isMaskSelected ? stateRef.radiusUniform : (modelData.radiusUniform ?? 4.0)) ?? 4.0) * root.fitScale
+            readonly property real radUni: ((stencilItem.getMaskExpr("radiusUniform") !== "" ? driverMaskRadiusUniform.value : (stencilItem.isMaskSelected ? stateRef.radiusUniform : (modelData.radiusUniform ?? 4.0))) ?? 4.0) * root.fitScale
 
             // 1. Rectangle (Unified Radius)
             Rectangle {
@@ -364,7 +425,7 @@ Item {
                         path: {
                             if (stencilItem.sType === "circle") {
                                 var cStart = stencilItem.isMaskSelected ? stateRef.circleStart : (modelData.circleStart ?? 0.0)
-                                var cSweep = stencilItem.isMaskSelected ? stateRef.circleSweep : (modelData.circleSweep ?? 360.0)
+                                var cSweep = stencilItem.getMaskExpr("circleSweep") !== "" ? driverMaskCircleSweep.value : (stencilItem.isMaskSelected ? stateRef.circleSweep : (modelData.circleSweep ?? 360.0))
                                 var cRatio = stencilItem.isMaskSelected ? stateRef.circleRatio : (modelData.circleRatio ?? 0.0)
                                 return ShapeGeometryUtils.getCircleArcSvg(
                                     sVectorShape.width, sVectorShape.height,
@@ -441,7 +502,7 @@ Item {
                 anchors.fill: parent
                 visible: root.shapeType === "rectangle" && !(root.isShapeSelected ? stateRef.radiusIndependent : (root.shapeData && root.shapeData.radiusIndependent))
                 radius: {
-                    var origR = root.isShapeSelected ? stateRef.radiusUniform : (root.shapeData ? (root.shapeData.radiusUniform ?? 4.0) : 4.0)
+                    var origR = root.effRadiusUniform
                     var scaledR = (origR ?? 4.0) * root.fitScale
                     return Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, scaledR)))
                 }
@@ -519,7 +580,7 @@ Item {
                         path: {
                             if (root.shapeType === "circle") {
                                 var cStart = root.isShapeSelected ? stateRef.circleStart : (root.shapeData ? (root.shapeData.circleStart ?? 0.0) : 0.0)
-                                var cSweep = root.isShapeSelected ? stateRef.circleSweep : (root.shapeData ? (root.shapeData.circleSweep ?? 360.0) : 360.0)
+                                var cSweep = root.effCircleSweep
                                 var cRatio = root.isShapeSelected ? stateRef.circleRatio : (root.shapeData ? (root.shapeData.circleRatio ?? 0.0) : 0.0)
                                 return ShapeGeometryUtils.getCircleArcSvg(
                                     vectorShape.width, vectorShape.height,
