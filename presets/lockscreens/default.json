@@ -3655,7 +3655,7 @@
       "maskMode": "cutout",
       "groupOffsetX": -171,
       "groupOffsetY": 0,
-      "visibleCondition": "hasMedia"
+      "visibleCondition": "hasCover"
     },
     {
       "id": "media_title_1790273166340",
@@ -3812,7 +3812,10 @@
       "maskMode": "cutout",
       "groupOffsetX": -32,
       "groupOffsetY": -10,
-      "visibleCondition": "hasMedia"
+      "visibleCondition": "hasMedia",
+      "expressions": {
+        "groupOffsetX": "when(hasCover, -32, -82, 350, \"material\")"
+      }
     },
     {
       "id": "media_artist_1790273237684",
@@ -3969,7 +3972,10 @@
       "maskMode": "cutout",
       "groupOffsetX": -89,
       "groupOffsetY": 10,
-      "visibleCondition": "hasMedia"
+      "visibleCondition": "hasMedia",
+      "expressions": {
+        "groupOffsetX": "when(hasCover, -89, -139, 350, \"material\")"
+      }
     },
     {
       "id": "media_duration_1790274100004",

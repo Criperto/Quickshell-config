@@ -10,6 +10,7 @@ Item {
     property string expression: ""
     property bool isHovered: false
     property bool isPressed: false
+    property var player: undefined
 
     // ─────────────────────────────────────────────────────────────────────────
     // Parsing Reactivo & Compilación Memoizada de Expresiones
@@ -199,11 +200,13 @@ Item {
     // Tokens Condicionales, Interactivos y Generativos
     // ─────────────────────────────────────────────────────────────────────────
 
-    // Token Condicional Dinámico: when(cond, valTrue, valFalse) / if(...)
+    // Token Condicional Dinámico: when(cond, valTrue, valFalse, [duration], [easing]) / if(...)
     readonly property bool hasWhenToken: compiled !== null && compiled.whenToken !== null
     readonly property bool whenConditionSatisfied: hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver) : false
     property real whenValTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver) : 1.0
     property real whenValFalse: hasWhenToken && compiled.whenToken.args.length > 2 ? LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver) : baseValue
+    property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? (parseInt(compiled.whenToken.args[3]) || 150) : 150
+    readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4]) : LockExpressionEngine.resolveEasing("InOutQuad")
     readonly property real whenTargetVal: whenConditionSatisfied ? whenValTrue : whenValFalse
     property real whenAnimatedVal: whenTargetVal
     Binding {
@@ -213,7 +216,11 @@ Item {
     }
     Behavior on whenAnimatedVal {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasWhenToken
-        NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+        NumberAnimation {
+            duration: driver.whenDuration
+            easing.type: driver.whenResolvedEasing.type
+            easing.bezierCurve: driver.whenResolvedEasing.bezierCurve
+        }
     }
 
     // Token interactivo Toggle: toggle(valA, valB, [duration], [easing])

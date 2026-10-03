@@ -10,6 +10,7 @@ Item {
     property string expression: ""
     property bool isHovered: false
     property bool isPressed: false
+    property var player: undefined
 
     // ─────────────────────────────────────────────────────────────────────────
     // Parsing Reactivo & Compilación Memoizada de Expresiones de Color
@@ -162,11 +163,13 @@ Item {
     // Tokens Condicionales e Interactivos de Color
     // ─────────────────────────────────────────────────────────────────────────
 
-    // Token Condicional Dinámico: when(cond, colA, colB) / if(...)
+    // Token Condicional Dinámico: when(cond, colA, colB, [duration], [easing]) / if(...)
     readonly property bool hasWhenToken: compiled !== null && compiled.whenToken !== null
     readonly property bool whenConditionSatisfied: hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver) : false
     property color whenColorTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? ColorUtils.parseAnyColor(compiled.whenToken.args[1]) : Theme.accent
     property color whenColorFalse: hasWhenToken && compiled.whenToken.args.length > 2 ? ColorUtils.parseAnyColor(compiled.whenToken.args[2]) : baseColor
+    property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? (parseInt(compiled.whenToken.args[3]) || 150) : 150
+    readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4]) : LockExpressionEngine.resolveEasing("InOutQuad")
     readonly property color whenTargetColor: whenConditionSatisfied ? whenColorTrue : whenColorFalse
     property color whenAnimatedColor: whenTargetColor
     Binding {
@@ -176,7 +179,11 @@ Item {
     }
     Behavior on whenAnimatedColor {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasWhenToken
-        ColorAnimation { duration: 150; easing.type: Easing.InOutQuad }
+        ColorAnimation {
+            duration: driver.whenDuration
+            easing.type: driver.whenResolvedEasing.type
+            easing.bezierCurve: driver.whenResolvedEasing.bezierCurve
+        }
     }
 
     // Token interactivo Toggle: toggle(colA, colB, [duration], [easing])
