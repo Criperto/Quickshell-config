@@ -32,6 +32,9 @@ Item {
             root._elementsReady = true
             elementsFadeTimer.stop()
             elementsSafetyWatchdog.stop()
+            if (root.isEditMode || !Theme.animationsEnabled) {
+                LockBenchmark.complete("Lockscreen scene ready")
+            }
         }
     }
 
@@ -53,6 +56,7 @@ Item {
                 LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Elements safety timeout reached (2s) - forcing elements ready")
                 root._elementsReady = true
                 elementsFadeTimer.stop()
+                LockBenchmark.complete("Elements safety timeout")
             }
         }
     }
@@ -559,7 +563,7 @@ Item {
     }
 
     onWorkspaceFracChanged: {
-        LockBenchmark.log("Parallax:" + (root.screenName || "default"), "Fraction: " + root.workspaceFrac.toFixed(4) + " (ParallaxEnabled: " + root.effectiveParallaxEnabled + ")")
+        // Silenciado para evitar saturar la consola en cada fotograma
     }
 
     readonly property real sWidth: root.width > 0 ? root.width : ((effectiveScreen && effectiveScreen.width > 0) ? effectiveScreen.width : 1920)
