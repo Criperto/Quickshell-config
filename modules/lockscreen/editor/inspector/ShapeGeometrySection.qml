@@ -57,6 +57,8 @@ ColumnLayout {
     KitchenSinkSlider {
         visible: !root.stateRef.isMask
         label: "Opacidad de Relleno"
+        propertyKey: "fillAlpha"
+        stateRef: root.stateRef
         value: root.stateRef.fillAlpha
         from: 0.0; to: 1.0; stepSize: 0.01; decimals: 2; suffix: ""
         onValueModified: val => root.stateRef.fillAlpha = val
@@ -201,24 +203,32 @@ ColumnLayout {
 
             KitchenSinkSlider {
                 label: "↖ Superior Izquierda"
+                propertyKey: "radiusTopLeft"
+                stateRef: root.stateRef
                 value: root.stateRef.radiusTopLeft
                 from: 0; to: 300; stepSize: 1; suffix: " px"
                 onValueModified: val => root.stateRef.setCornerRadius("tl", val)
             }
             KitchenSinkSlider {
                 label: "↗ Superior Derecha"
+                propertyKey: "radiusTopRight"
+                stateRef: root.stateRef
                 value: root.stateRef.radiusTopRight
                 from: 0; to: 300; stepSize: 1; suffix: " px"
                 onValueModified: val => root.stateRef.setCornerRadius("tr", val)
             }
             KitchenSinkSlider {
                 label: "↘ Inferior Derecha"
+                propertyKey: "radiusBottomRight"
+                stateRef: root.stateRef
                 value: root.stateRef.radiusBottomRight
                 from: 0; to: 300; stepSize: 1; suffix: " px"
                 onValueModified: val => root.stateRef.setCornerRadius("br", val)
             }
             KitchenSinkSlider {
                 label: "↙ Inferior Izquierda"
+                propertyKey: "radiusBottomLeft"
+                stateRef: root.stateRef
                 value: root.stateRef.radiusBottomLeft
                 from: 0; to: 300; stepSize: 1; suffix: " px"
                 onValueModified: val => root.stateRef.setCornerRadius("bl", val)
@@ -236,6 +246,8 @@ ColumnLayout {
 
         KitchenSinkSlider {
             label: "Radio Interior (Ratio)"
+            propertyKey: "circleRatio"
+            stateRef: root.stateRef
             value: Math.round(root.stateRef.circleRatio * 100)
             from: 0; to: 95; stepSize: 1; suffix: "%"
             onValueModified: val => root.stateRef.circleRatio = val / 100.0
@@ -243,6 +255,8 @@ ColumnLayout {
 
         KitchenSinkSlider {
             label: "Ángulo Inicial (Start)"
+            propertyKey: "circleStart"
+            stateRef: root.stateRef
             value: root.stateRef.circleStart
             from: 0; to: 360; stepSize: 1; suffix: "°"
             onValueModified: val => root.stateRef.circleStart = val
@@ -268,6 +282,8 @@ ColumnLayout {
 
         KitchenSinkSlider {
             label: "Cantidad de Lados"
+            propertyKey: "polygonSides"
+            stateRef: root.stateRef
             value: root.stateRef.polygonSides
             from: 3; to: 30; stepSize: 1; suffix: " lados"
             onValueModified: val => root.stateRef.polygonSides = Math.round(val)
@@ -275,6 +291,8 @@ ColumnLayout {
 
         KitchenSinkSlider {
             label: "Radio de Esquinas"
+            propertyKey: "polygonRadius"
+            stateRef: root.stateRef
             value: root.stateRef.polygonRadius
             from: 0; to: 150; stepSize: 1; suffix: " px"
             onValueModified: val => root.stateRef.polygonRadius = val
@@ -291,6 +309,8 @@ ColumnLayout {
 
         KitchenSinkSlider {
             label: "Cantidad de Puntas"
+            propertyKey: "starPoints"
+            stateRef: root.stateRef
             value: root.stateRef.starPoints
             from: 3; to: 30; stepSize: 1; suffix: " puntas"
             onValueModified: val => root.stateRef.starPoints = Math.round(val)
@@ -298,6 +318,8 @@ ColumnLayout {
 
         KitchenSinkSlider {
             label: "Proporción Interior (Ratio)"
+            propertyKey: "starRatio"
+            stateRef: root.stateRef
             value: Math.round(root.stateRef.starRatio * 100)
             from: 5; to: 95; stepSize: 1; suffix: "%"
             onValueModified: val => root.stateRef.starRatio = val / 100.0
@@ -305,6 +327,8 @@ ColumnLayout {
 
         KitchenSinkSlider {
             label: "Radio de Curvatura"
+            propertyKey: "starRadius"
+            stateRef: root.stateRef
             value: root.stateRef.starRadius
             from: 0; to: 150; stepSize: 1; suffix: " px"
             onValueModified: val => root.stateRef.starRadius = val
@@ -331,6 +355,8 @@ ColumnLayout {
 
         KitchenSinkSlider {
             label: "Grosor del Borde"
+            propertyKey: "strokeWidth"
+            stateRef: root.stateRef
             value: root.stateRef.strokeWidth
             from: 0.5; to: 30; stepSize: 0.5; decimals: 1; suffix: " px"
             onValueModified: val => root.stateRef.strokeWidth = val

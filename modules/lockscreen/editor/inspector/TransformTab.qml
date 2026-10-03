@@ -401,6 +401,8 @@ ColumnLayout {
 
     KitchenSinkSlider {
         label: "Perspectiva Horizontal (X)"
+        propertyKey: "perspectiveX"
+        stateRef: root.stateRef
         value: root.stateRef.perspectiveX
         from: -60; to: 60; stepSize: 1; suffix: "°"
         onValueModified: val => root.stateRef.perspectiveX = val
@@ -408,6 +410,8 @@ ColumnLayout {
 
     KitchenSinkSlider {
         label: "Perspectiva Vertical (Y)"
+        propertyKey: "perspectiveY"
+        stateRef: root.stateRef
         value: root.stateRef.perspectiveY
         from: -60; to: 60; stepSize: 1; suffix: "°"
         onValueModified: val => root.stateRef.perspectiveY = val
@@ -415,6 +419,8 @@ ColumnLayout {
 
     KitchenSinkSlider {
         label: "Distancia Focal (Profundidad)"
+        propertyKey: "perspectiveDistance"
+        stateRef: root.stateRef
         value: root.stateRef.perspectiveDistance
         from: 200; to: 2000; stepSize: 25; suffix: " px"
         onValueModified: val => root.stateRef.perspectiveDistance = val

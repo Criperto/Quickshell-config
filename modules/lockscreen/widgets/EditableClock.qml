@@ -231,7 +231,18 @@ WidgetWrapper {
     readonly property bool isViewportConstrainedText: root.isMediaTrackInfo || objType === "date"
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale)
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale)
-    readonly property int renderedFontSize: Math.max(8, Math.round((effectiveData ? (effectiveData.baseFontSize ?? ((objType === "date" || objType === "weather_temp") ? 32 : (root.isMediaTrackInfo ? (objType === "media_title" ? 13 : 11) : (root.isMediaText ? 18 : 110)))) : 110) * effScaleY * effectiveMonitorScale))
+    readonly property real baseRawFontSize: effectiveData ? (effectiveData.baseFontSize ?? ((objType === "date" || objType === "weather_temp") ? 32 : (root.isMediaTrackInfo ? (objType === "media_title" ? 13 : 11) : (root.isMediaText ? 18 : 110)))) : 110
+    readonly property string exprFontSize: root.getExpr("baseFontSize")
+    LockPropertyDriver {
+        id: driverFontSize
+        propName: "baseFontSize"
+        baseValue: root.baseRawFontSize
+        expression: root.exprFontSize
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real effBaseFontSize: root.exprFontSize !== "" ? driverFontSize.value : root.baseRawFontSize
+    readonly property int renderedFontSize: Math.max(8, Math.round(effBaseFontSize * effScaleY * effectiveMonitorScale))
 
     // ── Dimensiones del Contenido (Base Desacoplada & Renderizada) ──
     readonly property real unscaledContentW: isViewportConstrainedText
@@ -332,7 +343,17 @@ WidgetWrapper {
         return ""
     }
     readonly property bool objFontItalic: effectiveData ? (effectiveData.fontItalic ?? false) : false
-    readonly property real objLetterSpacing: effectiveData ? (effectiveData.letterSpacing ?? 0.0) : 0.0
+    readonly property real baseLetterSpacing: effectiveData ? (effectiveData.letterSpacing ?? 0.0) : 0.0
+    readonly property string exprLetterSpacing: root.getExpr("letterSpacing")
+    LockPropertyDriver {
+        id: driverLetterSpacing
+        propName: "letterSpacing"
+        baseValue: root.baseLetterSpacing
+        expression: root.exprLetterSpacing
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real objLetterSpacing: root.exprLetterSpacing !== "" ? driverLetterSpacing.value : root.baseLetterSpacing
     readonly property string objTextAlign: effectiveData ? (effectiveData.textAlign ?? "center") : "center"
     readonly property int effectiveHAlign: {
         if (objTextAlign === "left") return Text.AlignLeft

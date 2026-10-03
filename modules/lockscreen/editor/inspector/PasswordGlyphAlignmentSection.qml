@@ -33,6 +33,8 @@ ColumnLayout {
     // ── Slider Centrado Vertical (Offset Y) ──
     KitchenSinkSlider {
         label: "Centrado Vertical (Offset Y)"
+        propertyKey: "glyphOffsetY"
+        stateRef: root.stateRef
         value: root.stateRef ? root.stateRef.glyphOffsetY : 0.0
         from: -20.0
         to: 20.0
@@ -49,6 +51,8 @@ ColumnLayout {
     // ── Slider Centrado Horizontal (Offset X) ──
     KitchenSinkSlider {
         label: "Centrado Horizontal (Offset X)"
+        propertyKey: "glyphOffsetX"
+        stateRef: root.stateRef
         value: root.stateRef ? root.stateRef.glyphOffsetX : 0.0
         from: -20.0
         to: 20.0

@@ -90,7 +90,9 @@ QtObject {
     // sw: grosor de trazo para inset anti-clipping
     function getStarSvg(w, h, points, ratio, cornerRadius, sw) {
         points = Math.max(3, Math.round(points || 5))
-        ratio = Math.max(0.05, Math.min(0.95, ratio !== undefined ? ratio : 0.382))
+        var r = ratio !== undefined ? ratio : 0.382
+        if (r > 1.0) r = r / 100.0
+        ratio = Math.max(0.05, Math.min(0.95, r))
         var halfSw = (sw || 0) / 2.0
         var cx = w / 2.0
         var cy = h / 2.0
@@ -169,7 +171,9 @@ QtObject {
 
         startDeg = ((startDeg || 0) % 360 + 360) % 360
         sweepDeg = Math.max(0.1, Math.min(360.0, sweepDeg !== undefined ? sweepDeg : 360.0))
-        ratio = Math.max(0.0, Math.min(0.99, ratio || 0.0))
+        var r = ratio || 0.0
+        if (r > 1.0) r = r / 100.0
+        ratio = Math.max(0.0, Math.min(0.99, r))
 
         var rx = Rx * ratio
         var ry = Ry * ratio
