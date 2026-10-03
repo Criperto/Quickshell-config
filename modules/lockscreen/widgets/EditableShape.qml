@@ -91,10 +91,6 @@ WidgetWrapper {
         return ColorUtils.resolveColorWithAlpha(effectiveData.textColorChoice ?? "surface", effectiveData.fillAlpha ?? 1.0)
     }
 
-    readonly property color effectiveFillColor: root.objBlurEnabled
-        ? Qt.hsva(objFillColor.hsvHue, objFillColor.hsvSaturation, objFillColor.hsvValue, root.objGlassTintOpacity)
-        : objFillColor
-
     readonly property bool objStrokeEnabled: effectiveData ? (effectiveData.strokeEnabled ?? false) : false
     readonly property real objStrokeWidth: effectiveData ? (effectiveData.strokeWidth ?? 1.5) : 1.5
     readonly property color objStrokeColor: {
@@ -104,6 +100,32 @@ WidgetWrapper {
         }
         return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "accent")
     }
+
+    LockColorPropertyDriver {
+        id: driverFillColor
+        propName: "fillColor"
+        baseColor: root.objFillColor
+        expression: root.getExpr("fillColor")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+
+    LockColorPropertyDriver {
+        id: driverStrokeColor
+        propName: "strokeColor"
+        baseColor: root.objStrokeColor
+        expression: root.getExpr("strokeColor")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+
+    readonly property color activeFillColor: root.getExpr("fillColor") !== "" ? driverFillColor.value : objFillColor
+
+    readonly property color effectiveFillColor: root.objBlurEnabled
+        ? Qt.hsva(activeFillColor.hsvHue, activeFillColor.hsvSaturation, activeFillColor.hsvValue, root.objGlassTintOpacity)
+        : activeFillColor
+
+    readonly property color effectiveStrokeColor: root.getExpr("strokeColor") !== "" ? driverStrokeColor.value : objStrokeColor
 
     // ── Sombra Proyectada ──
     readonly property bool objShadowEnabled: (!root.isMask) && (effectiveData ? (effectiveData.shadowEnabled ?? false) : false)
@@ -506,7 +528,7 @@ WidgetWrapper {
                     radius: root.radiusUniform
                     antialiasing: true
                     smooth: true
-                    border.color: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                    border.color: root.objStrokeEnabled ? root.effectiveStrokeColor : "transparent"
                     border.width: root.objStrokeEnabled ? root.objStrokeWidth : 0
                 }
 
@@ -521,7 +543,7 @@ WidgetWrapper {
 
                     ShapePath {
                         fillColor: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
-                        strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                        strokeColor: root.objStrokeEnabled ? root.effectiveStrokeColor : "transparent"
                         strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
 
                         // Esquina Superior Izquierda
@@ -571,7 +593,7 @@ WidgetWrapper {
 
                 ShapePath {
                     fillColor: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
-                    strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                    strokeColor: root.objStrokeEnabled ? root.effectiveStrokeColor : "transparent"
                     strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
                     capStyle: ShapePath.RoundCap
                     joinStyle: ShapePath.RoundJoin
@@ -595,7 +617,7 @@ WidgetWrapper {
 
                 ShapePath {
                     fillColor: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
-                    strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                    strokeColor: root.objStrokeEnabled ? root.effectiveStrokeColor : "transparent"
                     strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
@@ -619,7 +641,7 @@ WidgetWrapper {
 
                 ShapePath {
                     fillColor: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
-                    strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                    strokeColor: root.objStrokeEnabled ? root.effectiveStrokeColor : "transparent"
                     strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap

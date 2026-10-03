@@ -112,20 +112,12 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 10
 
-        RowLayout {
-            Layout.fillWidth: true
-            Text {
-                text: "Color de Fondo"
-                color: Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                Layout.fillWidth: true
-            }
-            Rectangle {
-                width: 36; height: 20; radius: 4
-                color: root.stateRef.resolvedTextColor
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
-                border.width: 1
-            }
+        ColorExpressionInput {
+            label: "Color de Fondo / Expresión"
+            propertyKey: "textColor"
+            stateRef: root.stateRef
+            currentColor: root.stateRef.resolvedTextColor
+            currentHex: root.stateRef.customHex
         }
 
         // Paleta semántica
