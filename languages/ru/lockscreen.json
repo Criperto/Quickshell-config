@@ -112,7 +112,9 @@
     "disable_mask": "Отключить маску",
     "new_weather_temp": "Температура",
     "new_weather_icon": "Значок погоды",
-    "mask_disabled_by_blur": "Вырезание маски отключено, так как в настройках включено 'Размывать обои'."
+    "mask_disabled_by_blur": "Вырезание маски отключено, так как в настройках включено 'Размывать обои'.",
+    "make_clipping_mask": "Создать обтравочную маску",
+    "release_clipping_mask": "Освободить обтравочную маску"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Нет воспроизведения",

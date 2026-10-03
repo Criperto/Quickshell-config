@@ -112,7 +112,9 @@
     "disable_mask": "Desativar máscara",
     "new_weather_temp": "Temperatura",
     "new_weather_icon": "Ícone do clima",
-    "mask_disabled_by_blur": "O recorte de máscara está desativado porque 'Desfocar papéis de parede' está ativo nas configurações."
+    "mask_disabled_by_blur": "O recorte de máscara está desativado porque 'Desfocar papéis de parede' está ativo nas configurações.",
+    "make_clipping_mask": "Criar máscara de corte",
+    "release_clipping_mask": "Soltar máscara de corte"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Sem reprodução",

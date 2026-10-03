@@ -57,19 +57,54 @@ Item {
     }
 
     readonly property string shapeType: shapeData ? (shapeData.shapeType ?? "rectangle") : "rectangle"
-    readonly property real effRotation: shapeData ? (shapeData.rotation ?? 0.0) : 0.0
-    readonly property real effOpacity: shapeData ? (shapeData.elementOpacity ?? 1.0) : 1.0
+
+    function getExpr(prop) {
+        if (!shapeData) return ""
+        if (shapeData.expressions && shapeData.expressions[prop] !== undefined) {
+            return shapeData.expressions[prop]
+        }
+        return ""
+    }
+
+    LockPropertyDriver {
+        id: driverRotation
+        propName: "rotation"
+        baseValue: shapeData ? (shapeData.rotation ?? 0.0) : 0.0
+        expression: root.getExpr("rotation")
+    }
+
+    LockPropertyDriver {
+        id: driverOpacity
+        propName: "elementOpacity"
+        baseValue: shapeData ? (shapeData.elementOpacity ?? 1.0) : 1.0
+        expression: root.getExpr("elementOpacity")
+    }
+
+    LockPropertyDriver {
+        id: driverUniformScale
+        propName: "uniformScale"
+        baseValue: shapeData ? (shapeData.uniformScale ?? 1.0) : 1.0
+        expression: root.getExpr("uniformScale")
+    }
+
+    readonly property real effRotation: driverRotation.value
+    readonly property real effOpacity: driverOpacity.value
+    readonly property real effUniformScale: driverUniformScale.value
 
     // ── Dimensiones Base Reales del Objeto (con escalas individuales aplicadas) ──
-    readonly property real baseW: Math.max(1.0, (shapeData ? (shapeData.baseWidth || 32) : 32) * (shapeData ? (shapeData.scaleX || 1.0) : 1.0) * (shapeData ? (shapeData.uniformScale || 1.0) : 1.0))
-    readonly property real baseH: Math.max(1.0, (shapeData ? (shapeData.baseHeight || 32) : 32) * (shapeData ? (shapeData.scaleY || 1.0) : 1.0) * (shapeData ? (shapeData.uniformScale || 1.0) : 1.0))
+    readonly property real baseW: Math.max(1.0, (shapeData ? (shapeData.baseWidth || 32) : 32) * (shapeData ? (shapeData.scaleX || 1.0) : 1.0) * effUniformScale)
+    readonly property real baseH: Math.max(1.0, (shapeData ? (shapeData.baseHeight || 32) : 32) * (shapeData ? (shapeData.scaleY || 1.0) : 1.0) * effUniformScale)
 
     // ── Bounding Box considerando la rotación para que encaje 1:1 en glyphWidth x glyphHeight ──
+    // Cuando hay animación/expresión en la rotación (como spin), fijar el bounding box al diámetro
+    // circunscrito Math.hypot para evitar que la forma 'pulse' o fluctúe de escala al girar 360°.
+    readonly property bool isRotationDynamic: driverRotation.expression !== ""
+    readonly property real maxRotHypot: Math.hypot(baseW, baseH)
     readonly property real rotRad: effRotation * (Math.PI / 180.0)
     readonly property real cosA: Math.abs(Math.cos(rotRad))
     readonly property real sinA: Math.abs(Math.sin(rotRad))
-    readonly property real rotBBoxW: Math.max(1.0, baseW * cosA + baseH * sinA)
-    readonly property real rotBBoxH: Math.max(1.0, baseW * sinA + baseH * cosA)
+    readonly property real rotBBoxW: isRotationDynamic ? maxRotHypot : Math.max(1.0, baseW * cosA + baseH * sinA)
+    readonly property real rotBBoxH: isRotationDynamic ? maxRotHypot : Math.max(1.0, baseW * sinA + baseH * cosA)
 
     // Factor de escala uniforme para encajar la forma (rotada o no) dentro del slot asignado
     readonly property real fitScale: Math.min(

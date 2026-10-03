@@ -67,7 +67,9 @@
     "disable_mask": "Disable mask",
     "new_weather_temp": "Temperature",
     "new_weather_icon": "Weather Icon",
-    "mask_disabled_by_blur": "Wallpaper mask cutout is disabled because 'Blur wallpapers' is enabled in settings."
+    "mask_disabled_by_blur": "Wallpaper mask cutout is disabled because 'Blur wallpapers' is enabled in settings.",
+    "make_clipping_mask": "Create Clipping Mask",
+    "release_clipping_mask": "Release Clipping Mask"
   },
   "media_no_playback": "No Playback",
   "action_auth_shutdown": "Enter password to shut down",

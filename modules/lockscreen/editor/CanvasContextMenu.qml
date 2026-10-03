@@ -473,7 +473,33 @@ Item {
             }
 
             ContextMenuItem {
-                visible: root.hasTarget && (root.targetObj && (root.targetObj.isMask ?? false))
+                readonly property bool isClippingMask: root.hasTarget && !!(root.targetObj && (root.targetObj.isMask ?? false) && root.targetObj.maskMode === "clipping")
+                visible: root.hasTarget && !root.isGroup && !isClippingMask
+                label: I18n.t("lockscreen.editor.make_clipping_mask", "Hacer máscara de recorte")
+                iconSource: Theme.iconsPath + "crop.svg"
+                shortcutText: "Ctrl+Alt+M"
+                onTriggered: {
+                    if (root.stateRef && root.stateRef.makeClippingMask) {
+                        root.stateRef.makeClippingMask(root.targetId)
+                    }
+                }
+            }
+
+            ContextMenuItem {
+                readonly property bool isClippingMask: root.hasTarget && !!(root.targetObj && (root.targetObj.isMask ?? false) && root.targetObj.maskMode === "clipping")
+                visible: root.hasTarget && isClippingMask
+                label: I18n.t("lockscreen.editor.release_clipping_mask", "Soltar máscara de recorte")
+                iconSource: Theme.iconsPath + "crop.svg"
+                shortcutText: "Ctrl+Alt+M"
+                onTriggered: {
+                    if (root.stateRef && root.stateRef.releaseClippingMask) {
+                        root.stateRef.releaseClippingMask(root.targetId)
+                    }
+                }
+            }
+
+            ContextMenuItem {
+                visible: root.hasTarget && !!(root.targetObj && (root.targetObj.isMask ?? false) && root.targetObj.maskMode !== "clipping")
                 label: I18n.t("lockscreen.editor.disable_mask", "Desactivar máscara")
                 iconSource: Theme.iconsPath + "adjust.svg"
                 onTriggered: {

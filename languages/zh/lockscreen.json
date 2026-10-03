@@ -112,7 +112,9 @@
     "disable_mask": "禁用遮罩",
     "new_weather_temp": "温度",
     "new_weather_icon": "天气图标",
-    "mask_disabled_by_blur": "由于设置中启用了“模糊壁纸”，壁纸遮罩抠图已被禁用。"
+    "mask_disabled_by_blur": "由于设置中启用了“模糊壁纸”，壁纸遮罩抠图已被禁用。",
+    "make_clipping_mask": "创建剪贴蒙版",
+    "release_clipping_mask": "释放剪贴蒙版"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "无播放",
