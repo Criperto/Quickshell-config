@@ -161,9 +161,6 @@ Item {
     readonly property real effOffsetY: Number((rawOffsetY * (glyphHeight / 16.0)).toFixed(2))
     readonly property real effOffsetX: Number((rawOffsetX * (glyphWidth / 16.0)).toFixed(2))
 
-    property var _cachedActiveMasks: []
-    property string _cachedMaskSig: ""
-
     // ── Resolución de Máscaras Activas para este Glifo ──
     readonly property var activeMasks: {
         if (!stateRef || !stateRef.objects || !shapeData) return []
@@ -178,8 +175,8 @@ Item {
         if (!hasAnyMasks) return []
 
         var myId = shapeData.id
+        var myGid = shapeData.groupId
         var list = []
-        var sigParts = []
         for (var i = 0; i < objs.length; i++) {
             var o = objs[i]
             var isSel = stateRef.selectedObjectId === o.id
@@ -188,18 +185,11 @@ Item {
             if (isMask && vis) {
                 var targets = isSel ? (stateRef.maskTargetIds || (stateRef.maskTargetId ? [stateRef.maskTargetId] : []))
                                     : (o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : []))
-                if (targets && targets.indexOf(myId) !== -1) {
+                if (targets && (targets.indexOf(myId) !== -1 || (myGid && targets.indexOf(myGid) !== -1))) {
                     list.push(o)
-                    sigParts.push(o.id + ":" + (isSel ? stateRef.maskMode : (o.maskMode ?? "cutout")))
                 }
             }
         }
-        var newSig = sigParts.join(";")
-        if (newSig === root._cachedMaskSig) {
-            return root._cachedActiveMasks
-        }
-        root._cachedMaskSig = newSig
-        root._cachedActiveMasks = list
         return list
     }
 

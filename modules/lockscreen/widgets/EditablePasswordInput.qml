@@ -62,6 +62,7 @@ WidgetWrapper {
 
     property var archetypeItemMap: ({})
     property int archetypeUpdateCounter: 0
+    readonly property alias dotsRowRef: dotsRow
 
     function registerArchetype(idx, item) {
         archetypeItemMap[idx] = item
@@ -71,6 +72,11 @@ WidgetWrapper {
     function unregisterArchetype(idx) {
         delete archetypeItemMap[idx]
         archetypeUpdateCounter++
+    }
+
+    function getArchetypeItem(idx) {
+        var _ = archetypeUpdateCounter
+        return archetypeItemMap[idx] ?? null
     }
 
     onPasswordTextChanged: {
@@ -226,6 +232,73 @@ WidgetWrapper {
                 elide: Text.ElideRight
             }
 
+            // ── Pool de Arquetipos de Glifos (Offscreen) ──
+            // Renderiza exactamente UNA instancia por figura o subgrupo del grupo de contraseña.
+            // Los delegados en dotsRow simplemente muestran una textura GPU ligera (ShaderEffectSource)
+            // de su arquetipo correspondiente, evitando duplicar decenas de renderizadores en memoria.
+            // NOTA TÉCNICA: Se posiciona offscreen (x: -99999, y: -99999) con visible: true en lugar
+            // de visible: false. Esto es vital porque en Qt Quick, si un ancestro tiene visible: false,
+            // el scene graph omite la pasada de renderizado FBO de items con layer.enabled (usados por
+            // las máscaras MultiEffect de MicroShapeRenderer), haciendo que las figuras con máscara
+            // se muestren en blanco. Estando en coordenadas fuera de pantalla dentro de contentClipItem,
+            // la GPU ejecuta el FBO de la máscara sin ningún impacto visual o de rendimiento.
+            Item {
+                id: glyphArchetypesContainer
+                x: -99999
+                y: -99999
+                width: root.effectiveGlyphSize * Math.max(1, root.glyphCount)
+                height: root.effectiveGlyphSize
+                visible: root.isCustomShapesActive && root.glyphCount > 0
+
+                Repeater {
+                    id: archetypesRepeater
+                    model: root.glyphList
+
+                    delegate: Item {
+                        id: archetypeWrap
+                        required property var modelData
+                        required property int index
+
+                        width: root.effectiveGlyphSize
+                        height: root.effectiveGlyphSize
+                        x: index * root.effectiveGlyphSize
+
+                        readonly property var archetypeObj: modelData
+
+                        Loader {
+                            anchors.fill: parent
+                            active: Boolean(archetypeWrap.archetypeObj) && archetypeWrap.archetypeObj.type === "shape"
+                            sourceComponent: MicroShapeRenderer {
+                                shapeData: archetypeWrap.archetypeObj
+                                stateRef: root.stateRef
+                                glyphWidth: root.effectiveGlyphSize
+                                glyphHeight: root.effectiveGlyphSize
+                                fallbackColor: root.effectiveTextColor
+                            }
+                        }
+
+                        Loader {
+                            anchors.fill: parent
+                            active: Boolean(archetypeWrap.archetypeObj) && archetypeWrap.archetypeObj.type === "group"
+                            sourceComponent: CompositeGlyphRenderer {
+                                groupData: archetypeWrap.archetypeObj
+                                stateRef: root.stateRef
+                                glyphWidth: root.effectiveGlyphSize
+                                glyphHeight: root.effectiveGlyphSize
+                                fallbackColor: root.effectiveTextColor
+                            }
+                        }
+
+                        Component.onCompleted: {
+                            root.registerArchetype(index, archetypeWrap)
+                        }
+                        Component.onDestruction: {
+                            root.unregisterArchetype(index)
+                        }
+                    }
+                }
+            }
+
             // ── 2. PUNTOS ANIMADOS AL ESCRIBIR LA CONTRASEÑA ──
             Item {
                 id: dotsContainer
@@ -233,65 +306,6 @@ WidgetWrapper {
                 anchors.leftMargin: Math.round(8 * effScaleX)
                 anchors.rightMargin: Math.round(8 * effScaleX)
                 visible: !root.placeholderVisible
-
-                // ── Pool de Arquetipos de Glifos (Offscreen) ──
-                // Renderiza exactamente UNA instancia por figura o subgrupo del grupo de contraseña.
-                // Los delegados en dotsRow simplemente muestran una textura GPU ligera (ShaderEffectSource)
-                // de su arquetipo correspondiente, evitando duplicar decenas de renderizadores en memoria.
-                Item {
-                    id: glyphArchetypesContainer
-                    width: root.effectiveGlyphSize * Math.max(1, root.glyphCount)
-                    height: root.effectiveGlyphSize
-                    visible: false
-
-                    Repeater {
-                        id: archetypesRepeater
-                        model: root.glyphList
-
-                        delegate: Item {
-                            id: archetypeWrap
-                            required property var modelData
-                            required property int index
-
-                            width: root.effectiveGlyphSize
-                            height: root.effectiveGlyphSize
-                            x: index * root.effectiveGlyphSize
-
-                            readonly property var archetypeObj: modelData
-
-                            Loader {
-                                anchors.fill: parent
-                                active: Boolean(archetypeWrap.archetypeObj) && archetypeWrap.archetypeObj.type === "shape"
-                                sourceComponent: MicroShapeRenderer {
-                                    shapeData: archetypeWrap.archetypeObj
-                                    stateRef: root.stateRef
-                                    glyphWidth: root.effectiveGlyphSize
-                                    glyphHeight: root.effectiveGlyphSize
-                                    fallbackColor: root.effectiveTextColor
-                                }
-                            }
-
-                            Loader {
-                                anchors.fill: parent
-                                active: Boolean(archetypeWrap.archetypeObj) && archetypeWrap.archetypeObj.type === "group"
-                                sourceComponent: CompositeGlyphRenderer {
-                                    groupData: archetypeWrap.archetypeObj
-                                    stateRef: root.stateRef
-                                    glyphWidth: root.effectiveGlyphSize
-                                    glyphHeight: root.effectiveGlyphSize
-                                    fallbackColor: root.effectiveTextColor
-                                }
-                            }
-
-                            Component.onCompleted: {
-                                root.registerArchetype(index, archetypeWrap)
-                            }
-                            Component.onDestruction: {
-                                root.unregisterArchetype(index)
-                            }
-                        }
-                    }
-                }
 
                 Row {
                     id: dotsRow
