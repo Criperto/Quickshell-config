@@ -13,6 +13,12 @@ WidgetWrapper {
 
     readonly property bool isMask: effectiveData ? (effectiveData.isMask ?? false) : false
     readonly property string maskTargetId: effectiveData ? (effectiveData.maskTargetId ?? "") : ""
+    readonly property bool hasMaskTargets: {
+        if (!root.isMask) return false
+        var targets = (effectiveData && effectiveData.maskTargetIds) ? effectiveData.maskTargetIds : (root.maskTargetId ? [root.maskTargetId] : [])
+        return targets && targets.length > 0
+    }
+    readonly property bool isMaskTransparentFill: root.isMask && root.hasMaskTargets
 
     // ── MPRIS & Reproductor Multimedia ──
     property var playerOverride: undefined
@@ -89,7 +95,7 @@ WidgetWrapper {
         ? Qt.hsva(objFillColor.hsvHue, objFillColor.hsvSaturation, objFillColor.hsvValue, root.objGlassTintOpacity)
         : objFillColor
 
-    readonly property bool objStrokeEnabled: (!root.isMask) && (effectiveData ? (effectiveData.strokeEnabled ?? false) : false)
+    readonly property bool objStrokeEnabled: effectiveData ? (effectiveData.strokeEnabled ?? false) : false
     readonly property real objStrokeWidth: effectiveData ? (effectiveData.strokeWidth ?? 1.5) : 1.5
     readonly property color objStrokeColor: {
         if (!effectiveData) return Theme.accent
@@ -491,12 +497,12 @@ WidgetWrapper {
                 Rectangle {
                     anchors.fill: parent
                     visible: !root.radiusIndependent
-                    color: root.isMask ? "transparent" : root.effectiveFillColor
+                    color: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
                     radius: root.radiusUniform
                     antialiasing: true
                     smooth: true
-                    border.color: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeColor : "transparent"
-                    border.width: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                    border.color: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                    border.width: root.objStrokeEnabled ? root.objStrokeWidth : 0
                 }
 
                 // Modo Radio Independiente por Esquina (Vía ShapePath con Arcos)
@@ -510,9 +516,9 @@ WidgetWrapper {
                     asynchronous: false
 
                     ShapePath {
-                        fillColor: root.isMask ? "transparent" : root.effectiveFillColor
-                        strokeColor: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeColor : "transparent"
-                        strokeWidth: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                        fillColor: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
+                        strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                        strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
 
                         // Esquina Superior Izquierda
                         startX: root.radiusTopLeft; startY: 0
@@ -558,12 +564,12 @@ WidgetWrapper {
                 layer.samples: 4
                 smooth: true
 
-                readonly property real sw: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
 
                 ShapePath {
-                    fillColor: root.isMask ? "transparent" : root.effectiveFillColor
-                    strokeColor: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeColor : "transparent"
-                    strokeWidth: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                    fillColor: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
+                    strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                    strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
                     capStyle: ShapePath.RoundCap
                     joinStyle: ShapePath.RoundJoin
 
@@ -583,12 +589,12 @@ WidgetWrapper {
                 layer.samples: 4
                 smooth: true
 
-                readonly property real sw: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
 
                 ShapePath {
-                    fillColor: root.isMask ? "transparent" : root.effectiveFillColor
-                    strokeColor: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeColor : "transparent"
-                    strokeWidth: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                    fillColor: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
+                    strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                    strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
 
@@ -608,12 +614,12 @@ WidgetWrapper {
                 layer.samples: 4
                 smooth: true
 
-                readonly property real sw: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
 
                 ShapePath {
-                    fillColor: root.isMask ? "transparent" : root.effectiveFillColor
-                    strokeColor: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeColor : "transparent"
-                    strokeWidth: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                    fillColor: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
+                    strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                    strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
 
