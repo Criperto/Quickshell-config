@@ -262,16 +262,16 @@ Scope {
                     var px = root.anchorX - targetWidth / 2
                     return Math.max(8, Math.min(_winW - targetWidth - 8, px))
                 } else if (root.dockPos === "left") {
-                    return 8
+                    return 0
                 } else { // right
-                    return _winW - targetWidth - 8
+                    return _winW - targetWidth
                 }
             }
             readonly property real targetY: {
                 if (root.dockPos === "bottom") {
-                    return _winH - targetHeight - 8
+                    return _winH - targetHeight
                 } else if (root.dockPos === "top") {
-                    return 8
+                    return 0
                 } else { // left | right
                     var py = root.anchorY - targetHeight / 2
                     return Math.max(8, Math.min(_winH - targetHeight - 8, py))
