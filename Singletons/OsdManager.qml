@@ -268,7 +268,7 @@ Singleton {
             "    done; " +
             "  fi; " +
             "  if [ -n \"$path\" ]; then " +
-            "    cur=$(cat \"$path\" 2>/dev/null); " +
+            "    read -r cur < \"$path\" 2>/dev/null; " +
             "    if [ -n \"$cur\" ] && [ \"$cur\" != \"$prev\" ]; then " +
             "      echo \"$cur\"; " +
             "      prev=\"$cur\"; " +

@@ -241,7 +241,27 @@ Item {
     readonly property real wallpaperX: root.wallpaperItem ? root.wallpaperItem.x : 0
     readonly property real wallpaperY: root.wallpaperItem ? root.wallpaperItem.y : 0
     readonly property real wallpaperW: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
-    readonly property real wallpaperH: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
+    // Clave de firma estructural para evitar reconstruir el árbol visual cuando solo cambian coordenadas/sliders
+    readonly property string _layerTreeSignature: {
+        var raw = (root.stateRef && root.stateRef.objects) ? root.stateRef.objects : []
+        var filter = root.stateRef ? (root.stateRef.layersFilterScreen ?? "all") : "all"
+        var sig = filter + ":" + raw.length
+        for (var i = 0; i < raw.length; i++) {
+            var o = raw[i]
+            if (!o) continue
+            sig += "|" + o.id + "," + (o.groupId || "") + "," + (o.isMask ? 1 : 0) + "," + (o.maskCollapsed ? 1 : 0) + "," + (o.collapsed ? 1 : 0) + "," + (o.zIndex || 0) + "," + (o.targetScreen || "") + "," + (o.name || "")
+        }
+        return sig
+    }
+
+    property var cachedTreeList: []
+
+    on_LayerTreeSignatureChanged: {
+        cachedTreeList = buildLayerTree()
+    }
+    Component.onCompleted: {
+        cachedTreeList = buildLayerTree()
+    }
 
     function buildLayerTree() {
         var raw = (root.stateRef && root.stateRef.objects) ? root.stateRef.objects.slice() : []
@@ -1248,7 +1268,7 @@ Item {
 
                         Repeater {
                             id: layersRepeater
-                            model: root.buildLayerTree()
+                            model: root.cachedTreeList
 
                             delegate: Item {
                                 id: layerDelegate

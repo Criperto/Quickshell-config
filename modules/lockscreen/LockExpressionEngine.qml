@@ -286,6 +286,7 @@ Item {
 
     function interpolateMacros(str) {
         if (!str || typeof str !== "string") return ""
+        if (str.indexOf("$") === -1) return str
         var out = str
 
         if (out.indexOf("$USER") !== -1) {
@@ -323,6 +324,7 @@ Item {
     // 5. MOTOR DE COMANDOS DE TERMINAL ASÍNCRONO EN TEXTOS ({cmd})
     // ─────────────────────────────────────────────────────────────────────────
 
+    property bool active: true
     property var cmdCache: ({})
     property var pendingCmds: []
     signal commandsUpdated()
@@ -365,6 +367,7 @@ Item {
     }
 
     function processNextCmd() {
+        if (!engine.active || GamemodeService.gamemodeActive) return
         if (cmdRunner.running) return
         if (pendingCmds.length === 0) return
 
@@ -377,6 +380,7 @@ Item {
     }
 
     function requestCommand(cmd) {
+        if (!engine.active || GamemodeService.gamemodeActive) return
         if (isForbiddenCommand(cmd)) return
         if (cmdCache[cmd] !== undefined) return
         if (cmdRunner.activeCmd === cmd) return
@@ -394,7 +398,7 @@ Item {
         id: cmdRefreshTimer
         interval: 6000
         repeat: true
-        running: Object.keys(engine.cmdCache).length > 0 && !GamemodeService.gamemodeActive
+        running: engine.active && Object.keys(engine.cmdCache).length > 0 && !GamemodeService.gamemodeActive
         onTriggered: {
             for (var cmd in engine.cmdCache) {
                 if (engine.pendingCmds.indexOf(cmd) === -1 && cmdRunner.activeCmd !== cmd) {
