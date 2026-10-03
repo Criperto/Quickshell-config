@@ -273,35 +273,84 @@ ColumnLayout {
             stateRef: root.stateRef
         }
 
-        // ── 3b. Comportamiento Multimedia ──────────────
+        // ── 3b. Condición de Visibilidad Universal ──────────────
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 6
-            visible: root.stateRef.selectedObject && (
-                root.stateRef.selectedObject.type === "shape" ||
-                root.stateRef.selectedObject.type === "media_title" ||
-                root.stateRef.selectedObject.type === "media_artist" ||
-                root.stateRef.selectedObject.type === "media_position" ||
-                root.stateRef.selectedObject.type === "media_duration" ||
-                WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type)
-            )
+            spacing: 8
+            visible: root.stateRef && root.stateRef.selectedObject !== null
 
-            SectionDivider { label: "Comportamiento Multimedia" }
+            SectionDivider { label: "Condición de Visibilidad" }
 
-            SquishySwitch {
-                label: "Ocultar si no hay reproducción"
-                checked: root.stateRef ? root.stateRef.hideWhenNoMedia : false
-                onToggled: val => {
-                    if (root.stateRef) {
-                        root.stateRef.setHideWhenNoMedia(val)
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Rule9TextInput {
+                    Layout.fillWidth: true
+                    text: root.stateRef ? (root.stateRef.visibleCondition || "") : ""
+                    placeholder: "Condición (ej. hasMedia, isPlaying, battery < 20)"
+                    showClearBtn: true
+                    onTextModified: newTxt => {
+                        if (root.stateRef) {
+                            root.stateRef.setVisibleCondition(newTxt.trim())
+                        }
+                    }
+                }
+            }
+
+            // Quick Chips / Presets interactivos
+            Flow {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Repeater {
+                    model: [
+                        { label: "hasMedia", expr: "hasMedia" },
+                        { label: "isPlaying", expr: "isPlaying" },
+                        { label: "!hasMedia", expr: "!hasMedia" },
+                        { label: "hasCover", expr: "hasCover" },
+                        { label: "isCharging", expr: "isCharging" },
+                        { label: "battery < 20", expr: "battery < 20" },
+                        { label: "isCapsLock", expr: "isCapsLock" },
+                        { label: "isHovered", expr: "isHovered" }
+                    ]
+
+                    delegate: Rectangle {
+                        width: chipTxt.implicitWidth + 14
+                        height: 24
+                        radius: 6
+                        readonly property bool isSelected: (root.stateRef && root.stateRef.visibleCondition === modelData.expr)
+                        color: isSelected ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.02, 0.6)
+                        border.color: isSelected ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                        border.width: 1
+
+                        Text {
+                            id: chipTxt
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            color: isSelected ? Theme.accent : Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 10; bold: isSelected }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.stateRef) {
+                                    if (root.stateRef.visibleCondition === modelData.expr) {
+                                        root.stateRef.setVisibleCondition("")
+                                    } else {
+                                        root.stateRef.setVisibleCondition(modelData.expr)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
 
             Text {
-                text: (root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape")
-                    ? "Si está activo, esta figura se ocultará en la pantalla de bloqueo cuando no haya ningún reproductor de música activo."
-                    : "Si está activo, este elemento se ocultará en la pantalla de bloqueo cuando no haya ningún reproductor de música activo."
+                text: "Oculta o muestra este elemento con una transición suave de 150ms. Soporta variables del sistema (hasMedia, isPlaying, hasCover, battery, isCharging, isCapsLock, isWrongPassword, isHovered, isPressed) y comparaciones (<, >, ==, !=, &&, ||, !)."
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 10 }
                 wrapMode: Text.WordWrap
