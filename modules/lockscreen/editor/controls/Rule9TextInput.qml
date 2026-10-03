@@ -9,10 +9,12 @@ Rectangle {
     property string placeholder: ""
     property bool showClearBtn: false
     property var contextMenu: null
-    ContextMenu {
-        id: defaultContextMenu
+    Loader {
+        id: defaultContextMenuLoader
+        active: false
+        sourceComponent: ContextMenu {}
     }
-    readonly property var activeContextMenu: r9Root.contextMenu ? r9Root.contextMenu : defaultContextMenu
+    readonly property var activeContextMenu: r9Root.contextMenu ? r9Root.contextMenu : defaultContextMenuLoader.item
     signal textModified(string newText)
 
     Layout.fillWidth: true
@@ -73,8 +75,13 @@ Rectangle {
                 onClicked: mouse => {
                     if (mouse.button === Qt.RightButton) {
                         tInput.forceActiveFocus()
-                        if (r9Root.activeContextMenu) {
-                            r9Root.activeContextMenu.open(tInput)
+                        if (r9Root.contextMenu) {
+                            r9Root.contextMenu.open(tInput)
+                        } else {
+                            defaultContextMenuLoader.active = true
+                            if (defaultContextMenuLoader.item) {
+                                defaultContextMenuLoader.item.open(tInput)
+                            }
                         }
                     }
                 }

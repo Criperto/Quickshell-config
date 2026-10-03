@@ -461,10 +461,10 @@ Item {
             paintCursor: false
             smooth: true
 
-            layer.enabled: root.visible && root.inThisTile && HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            layer.enabled: OverviewState.visible && root.visible && root.inThisTile && HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive && OverviewState.blurStrength > 0
             layer.smooth: true
             layer.effect: MultiEffect {
-                blurEnabled: root.visible && root.inThisTile && HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                blurEnabled: OverviewState.visible && root.visible && root.inThisTile && HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive && OverviewState.blurStrength > 0
                 blurMax: HyprlandConfig.quickshellBlurMax
                 blur: OverviewState.blurStrength
                 blurMultiplier: 1.2

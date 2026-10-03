@@ -292,174 +292,179 @@ WidgetWrapper {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 1.5. CAPA DE DESENFOQUE FROSTED GLASS
+    // 1.5. CAPA DE DESENFOQUE FROSTED GLASS (Carga Diferida GPU)
     // ─────────────────────────────────────────────────────────────────────────
-    Item {
-        id: wallpaperSourceItem
+    Loader {
+        id: frostedGlassLoader
         anchors.fill: parent
-        width: root.screenWidth
-        height: root.screenHeight
-        visible: false
-        layer.enabled: true
-        layer.smooth: true
-        clip: true
+        active: !root.isMask && root.objBlurEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
+        sourceComponent: Item {
+            anchors.fill: parent
 
-        Image {
-            source: root.wallpaperPath !== "" ? root.wallpaperPath : (root.wallpaperItem ? root.wallpaperItem.source : "")
-            fillMode: Image.PreserveAspectCrop
-            smooth: true
-            x: root.wallpaperItem ? root.wallpaperItem.x : 0
-            y: root.wallpaperItem ? root.wallpaperItem.y : 0
-            width: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
-            height: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
-            sourceSize: root.wallpaperItem ? root.wallpaperItem.sourceSize : Qt.size(Math.ceil(root.screenWidth * 1.15), Math.ceil(root.screenHeight * 1.15))
+            Item {
+                id: wallpaperSourceItem
+                anchors.fill: parent
+                width: root.screenWidth
+                height: root.screenHeight
+                visible: false
+                layer.enabled: true
+                layer.smooth: true
+                clip: true
+
+                Image {
+                    source: root.wallpaperPath !== "" ? root.wallpaperPath : (root.wallpaperItem ? root.wallpaperItem.source : "")
+                    fillMode: Image.PreserveAspectCrop
+                    smooth: true
+                    x: root.wallpaperItem ? root.wallpaperItem.x : 0
+                    y: root.wallpaperItem ? root.wallpaperItem.y : 0
+                    width: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
+                    height: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
+                    sourceSize: root.wallpaperItem ? root.wallpaperItem.sourceSize : Qt.size(Math.ceil(root.screenWidth * 1.15), Math.ceil(root.screenHeight * 1.15))
+                }
+            }
+
+            MultiEffect {
+                id: blurredWallpaper
+                anchors.fill: parent
+                width: root.screenWidth
+                height: root.screenHeight
+                visible: false
+                source: wallpaperSourceItem
+                blurEnabled: true
+                blur: root.objBlurAmount
+                blurMax: root.objBlurMax
+            }
+
+            Item {
+                id: shapeStencilMask
+                anchors.fill: parent
+                width: root.screenWidth
+                height: root.screenHeight
+                visible: false
+                layer.enabled: true
+                layer.smooth: true
+
+                Item {
+                    id: stencilInnerContainer
+                    x: Math.round(root.objPosX - root.contentW / 2)
+                    y: Math.round(root.objPosY - root.contentH / 2)
+                    width: root.contentW
+                    height: root.contentH
+                    rotation: root.objRotation
+                    transformOrigin: Item.Center
+
+                    transform: PerspectiveTransform {
+                        originX: stencilInnerContainer.width / 2
+                        originY: stencilInnerContainer.height / 2
+                        perspX: root.objPerspX
+                        perspY: root.objPerspY
+                        focalDistance: root.objPerspDist
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: root.shapeType === "rectangle" && !root.radiusIndependent
+                        color: "#ffffff"
+                        radius: root.radiusUniform
+                    }
+
+                    Shape {
+                        id: stencilRectIndepShape
+                        anchors.fill: parent
+                        visible: root.shapeType === "rectangle" && root.radiusIndependent
+                        preferredRendererType: Shape.CurveRenderer
+                        antialiasing: true
+                        smooth: true
+                        ShapePath {
+                            fillColor: "#ffffff"
+                            strokeColor: "transparent"
+                            strokeWidth: 0
+                            startX: root.radiusTopLeft; startY: 0
+                            PathLine { x: stencilInnerContainer.width - root.radiusTopRight; y: 0 }
+                            PathArc {
+                                x: stencilInnerContainer.width; y: root.radiusTopRight
+                                radiusX: root.radiusTopRight; radiusY: root.radiusTopRight
+                            }
+                            PathLine { x: stencilInnerContainer.width; y: stencilInnerContainer.height - root.radiusBottomRight }
+                            PathArc {
+                                x: stencilInnerContainer.width - root.radiusBottomRight; y: stencilInnerContainer.height
+                                radiusX: root.radiusBottomRight; radiusY: root.radiusBottomRight
+                            }
+                            PathLine { x: root.radiusBottomLeft; y: stencilInnerContainer.height }
+                            PathArc {
+                                x: 0; y: stencilInnerContainer.height - root.radiusBottomLeft
+                                radiusX: root.radiusBottomLeft; radiusY: root.radiusBottomLeft
+                            }
+                            PathLine { x: 0; y: root.radiusTopLeft }
+                            PathArc {
+                                x: root.radiusTopLeft; y: 0
+                                radiusX: root.radiusTopLeft; radiusY: root.radiusTopLeft
+                            }
+                        }
+                    }
+
+                    Shape {
+                        id: maskCircleShape
+                        anchors.fill: parent
+                        visible: root.shapeType === "circle"
+                        preferredRendererType: Shape.CurveRenderer
+                        antialiasing: true
+                        smooth: true
+                        ShapePath {
+                            fillColor: "#ffffff"
+                            strokeColor: "transparent"
+                            strokeWidth: 0
+                            PathSvg {
+                                path: ShapeGeometryUtils.getCircleArcSvg(maskCircleShape.width, maskCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, 0)
+                            }
+                        }
+                    }
+
+                    Shape {
+                        id: maskTriShape
+                        anchors.fill: parent
+                        visible: root.shapeType === "triangle" || root.shapeType === "polygon"
+                        preferredRendererType: Shape.CurveRenderer
+                        antialiasing: true
+                        smooth: true
+                        ShapePath {
+                            fillColor: "#ffffff"
+                            strokeColor: "transparent"
+                            strokeWidth: 0
+                            PathSvg {
+                                path: ShapeGeometryUtils.getPolygonSvg(maskTriShape.width, maskTriShape.height, root.polygonSides, root.polygonRadius, 0)
+                            }
+                        }
+                    }
+
+                    Shape {
+                        id: maskStarShape
+                        anchors.fill: parent
+                        visible: root.shapeType === "star"
+                        preferredRendererType: Shape.CurveRenderer
+                        antialiasing: true
+                        smooth: true
+                        ShapePath {
+                            fillColor: "#ffffff"
+                            strokeColor: "transparent"
+                            strokeWidth: 0
+                            PathSvg {
+                                path: ShapeGeometryUtils.getStarSvg(maskStarShape.width, maskStarShape.height, root.starPoints, root.starRatio, root.starRadius, 0)
+                            }
+                        }
+                    }
+                }
+            }
+
+            MultiEffect {
+                anchors.fill: parent
+                width: root.screenWidth
+                height: root.screenHeight
+                source: blurredWallpaper
+                maskSource: shapeStencilMask
+                maskEnabled: true
+            }
         }
-    }
-
-    MultiEffect {
-        id: blurredWallpaper
-        anchors.fill: parent
-        width: root.screenWidth
-        height: root.screenHeight
-        visible: false
-        source: wallpaperSourceItem
-        blurEnabled: root.objBlurEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-        blur: root.objBlurAmount
-        blurMax: root.objBlurMax
-    }
-
-    Item {
-        id: shapeStencilMask
-        anchors.fill: parent
-        width: root.screenWidth
-        height: root.screenHeight
-        visible: false
-        layer.enabled: true
-        layer.smooth: true
-
-        Item {
-            id: stencilInnerContainer
-            x: Math.round(root.objPosX - root.contentW / 2)
-            y: Math.round(root.objPosY - root.contentH / 2)
-            width: root.contentW
-            height: root.contentH
-            rotation: root.objRotation
-            transformOrigin: Item.Center
-
-            transform: PerspectiveTransform {
-                originX: stencilInnerContainer.width / 2
-                originY: stencilInnerContainer.height / 2
-                perspX: root.objPerspX
-                perspY: root.objPerspY
-                focalDistance: root.objPerspDist
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                visible: root.shapeType === "rectangle" && !root.radiusIndependent
-                color: "#ffffff"
-                radius: root.radiusUniform
-            }
-
-            Shape {
-                id: stencilRectIndepShape
-                anchors.fill: parent
-                visible: root.shapeType === "rectangle" && root.radiusIndependent
-                preferredRendererType: Shape.CurveRenderer
-                antialiasing: true
-                smooth: true
-                ShapePath {
-                    fillColor: "#ffffff"
-                    strokeColor: "transparent"
-                    strokeWidth: 0
-                    startX: root.radiusTopLeft; startY: 0
-                    PathLine { x: stencilInnerContainer.width - root.radiusTopRight; y: 0 }
-                    PathArc {
-                        x: stencilInnerContainer.width; y: root.radiusTopRight
-                        radiusX: root.radiusTopRight; radiusY: root.radiusTopRight
-                    }
-                    PathLine { x: stencilInnerContainer.width; y: stencilInnerContainer.height - root.radiusBottomRight }
-                    PathArc {
-                        x: stencilInnerContainer.width - root.radiusBottomRight; y: stencilInnerContainer.height
-                        radiusX: root.radiusBottomRight; radiusY: root.radiusBottomRight
-                    }
-                    PathLine { x: root.radiusBottomLeft; y: stencilInnerContainer.height }
-                    PathArc {
-                        x: 0; y: stencilInnerContainer.height - root.radiusBottomLeft
-                        radiusX: root.radiusBottomLeft; radiusY: root.radiusBottomLeft
-                    }
-                    PathLine { x: 0; y: root.radiusTopLeft }
-                    PathArc {
-                        x: root.radiusTopLeft; y: 0
-                        radiusX: root.radiusTopLeft; radiusY: root.radiusTopLeft
-                    }
-                }
-            }
-
-            // Máscara para Círculo / Elipse / Arco
-            Shape {
-                id: maskCircleShape
-                anchors.fill: parent
-                visible: root.shapeType === "circle"
-                preferredRendererType: Shape.CurveRenderer
-                antialiasing: true
-                smooth: true
-                ShapePath {
-                    fillColor: "#ffffff"
-                    strokeColor: "transparent"
-                    strokeWidth: 0
-                    PathSvg {
-                        path: ShapeGeometryUtils.getCircleArcSvg(maskCircleShape.width, maskCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, 0)
-                    }
-                }
-            }
-
-            // Máscara para Polígono / Triángulo
-            Shape {
-                id: maskTriShape
-                anchors.fill: parent
-                visible: root.shapeType === "triangle" || root.shapeType === "polygon"
-                preferredRendererType: Shape.CurveRenderer
-                antialiasing: true
-                smooth: true
-                ShapePath {
-                    fillColor: "#ffffff"
-                    strokeColor: "transparent"
-                    strokeWidth: 0
-                    PathSvg {
-                        path: ShapeGeometryUtils.getPolygonSvg(maskTriShape.width, maskTriShape.height, root.polygonSides, root.polygonRadius, 0)
-                    }
-                }
-            }
-
-            // Máscara para Estrella
-            Shape {
-                id: maskStarShape
-                anchors.fill: parent
-                visible: root.shapeType === "star"
-                preferredRendererType: Shape.CurveRenderer
-                antialiasing: true
-                smooth: true
-                ShapePath {
-                    fillColor: "#ffffff"
-                    strokeColor: "transparent"
-                    strokeWidth: 0
-                    PathSvg {
-                        path: ShapeGeometryUtils.getStarSvg(maskStarShape.width, maskStarShape.height, root.starPoints, root.starRatio, root.starRadius, 0)
-                    }
-                }
-            }
-        }
-    }
-
-    MultiEffect {
-        anchors.fill: parent
-        width: root.screenWidth
-        height: root.screenHeight
-        visible: !root.isMask && root.objBlurEnabled && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
-        source: blurredWallpaper
-        maskSource: shapeStencilMask
-        maskEnabled: true
     }
 
     // ─────────────────────────────────────────────────────────────────────────
