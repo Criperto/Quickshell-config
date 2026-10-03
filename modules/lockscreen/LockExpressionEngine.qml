@@ -118,7 +118,7 @@ Item {
         var s = str.trim()
         if (isExpression(s)) return false
         if (/^(\+=|-=|\*=|\/=|[-+*\/])\s*[\d.]+$/.test(s)) return true
-        if (/^[\d.]+\s*[-+*\/]\s*[\d.]+$/.test(s)) return true
+        if (/^[-]?[\d.]+\s*[-+*\/]\s*[\d.]+$/.test(s)) return true
         return false
     }
 
@@ -158,7 +158,7 @@ Item {
             var n = parseFloat(s.substring(1))
             return (!isNaN(n) && n !== 0) ? (currentVal / n) : currentVal
         }
-        if (s.startsWith("-")) {
+        if (s.startsWith("-") && !/^-\d/.test(s)) {
             var n = parseFloat(s.substring(1))
             if (from !== undefined && from >= 0) {
                 return isNaN(n) ? currentVal : (currentVal - n)
@@ -166,7 +166,7 @@ Item {
             return isNaN(n) ? currentVal : -n
         }
 
-        var infixMatch = s.match(/^([\d.]+)\s*([-+*\/])\s*([\d.]+)$/)
+        var infixMatch = s.match(/^([-\d.]+)\s*([-+*\/])\s*([\d.]+)$/)
         if (infixMatch) {
             var a = parseFloat(infixMatch[1])
             var op = infixMatch[2]
@@ -322,13 +322,26 @@ Item {
         var s = nodeOrStr.trim()
         if (s === "") return 0
 
+        // Sustitución de baseValue si el contexto lo provee
+        if (s.indexOf("baseValue") !== -1 && contextObj && contextObj.baseValue !== undefined) {
+            s = s.replace(/\bbaseValue\b/g, String(contextObj.baseValue))
+        }
+
         // Variables directas
         if (s === "battery") return engine.batteryLevel
         if (s === "isPlaying") return engine.isAudioPlaying ? 1 : 0
         if (s === "hasMedia") return engine.hasMedia ? 1 : 0
+        if (s === "hasCover") {
+            var pCover = (contextObj && contextObj.player !== undefined) ? contextObj.player : engine.activePlayer
+            return (pCover !== null && !!pCover.trackArtUrl) ? 1 : 0
+        }
+        if (s === "baseValue") return (contextObj && contextObj.baseValue !== undefined) ? contextObj.baseValue : 0
 
         var parsed = parse(s)
         if (!parsed) {
+            if (isMathExpr(s)) {
+                return evalMath(s, 0)
+            }
             var n = parseFloat(s)
             return (!isNaN(n) && isFinite(n)) ? n : evalMath(s, 0)
         }
