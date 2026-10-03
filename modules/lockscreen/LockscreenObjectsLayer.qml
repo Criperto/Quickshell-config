@@ -54,6 +54,7 @@ Item {
             onRunningChanged: {
                 if (!running && layerRoot.opacity >= 0.99 && !layerRoot.isSecondaryArtboard) {
                     LockBenchmark.log("ObjectsLayer:" + (layerRoot.screenName || "default"), "Elements fade-in completed (opacity: 1.0) - Lockscreen fully ready")
+                    LockBenchmark.complete("Lockscreen elements ready")
                 }
             }
         }
