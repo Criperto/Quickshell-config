@@ -122,7 +122,17 @@
     "mask_mode_cutout": "镂空打孔 (Cutout)",
     "mask_clipping_desc": "关联的元素将仅在此形状的轮廓范围内显示。",
     "mask_cutout_desc": "此形状会打孔并隐藏其下方关联的元素内容。",
-    "mask_with_top": "✂ 使用顶层剪贴"
+    "mask_with_top": "✂ 使用顶层剪贴",
+    "composition_guides": "构图辅助线（取景）",
+    "show_composition_guides": "显示取景辅助线 [G]",
+    "rule_of_thirds": "三分法 (3x3)",
+    "center_axis": "中心轴与十字线 (+)",
+    "safe_zone": "安全区域 (Safe Area 5%)",
+    "mask_guides_section": "遮罩关联",
+    "show_mask_connections": "显示遮罩关联线",
+    "magnetic_snapping": "磁性吸附",
+    "magnetic_snapping_active": "磁性吸附已开启",
+    "magnetic_threshold": "吸附阈值"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "无播放",

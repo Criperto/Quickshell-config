@@ -13,7 +13,7 @@ Item {
 
     anchors.fill: parent
     visible: opacity > 0.001
-    opacity: (root.hasActiveConnection && root.stateRef && root.stateRef.hudVisible && !root.stateRef.isInteracting) ? 1.0 : 0.0
+    opacity: (root.hasActiveConnection && root.stateRef && root.stateRef.showMaskConnections && root.stateRef.hudVisible && !root.stateRef.isInteracting) ? 1.0 : 0.0
 
     Behavior on opacity {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive

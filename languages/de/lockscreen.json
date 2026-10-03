@@ -122,7 +122,17 @@
     "mask_mode_cutout": "Aussparung (Cutout)",
     "mask_clipping_desc": "Verknüpfte Elemente werden nur innerhalb der Konturen dieser Form angezeigt.",
     "mask_cutout_desc": "Diese Form stanzt ein Loch aus und verbirgt darunterliegende verknüpfte Elemente.",
-    "mask_with_top": "✂ Mit oberer Ebene beschneiden"
+    "mask_with_top": "✂ Mit oberer Ebene beschneiden",
+    "composition_guides": "Kompositionshilfslinien (Rahmung)",
+    "show_composition_guides": "Rahmungshilfslinien anzeigen [G]",
+    "rule_of_thirds": "Drittelregel (3x3)",
+    "center_axis": "Mittelachse und Fadenkreuz (+)",
+    "safe_zone": "Sicherheitsbereich (Safe Area 5%)",
+    "mask_guides_section": "Maskenverknüpfungen",
+    "show_mask_connections": "Maskenverknüpfungen anzeigen",
+    "magnetic_snapping": "Magnetisches Einrasten",
+    "magnetic_snapping_active": "Magnetisches Einrasten aktiv",
+    "magnetic_threshold": "Einrastschwelle"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Keine Wiedergabe",

@@ -122,7 +122,17 @@
     "mask_mode_cutout": "Découpe (Cutout)",
     "mask_clipping_desc": "Les éléments liés ne s'afficheront qu'à l'intérieur de cette forme.",
     "mask_cutout_desc": "Cette forme perfore et masque le contenu des éléments liés en dessous.",
-    "mask_with_top": "✂ Écrêter avec la couche supérieure"
+    "mask_with_top": "✂ Écrêter avec la couche supérieure",
+    "composition_guides": "Guides de composition (Cadrage)",
+    "show_composition_guides": "Afficher les guides de cadrage [G]",
+    "rule_of_thirds": "Règle des tiers (3x3)",
+    "center_axis": "Axe central et mire (+)",
+    "safe_zone": "Zone de sécurité (Safe Area 5%)",
+    "mask_guides_section": "Liens de masque",
+    "show_mask_connections": "Afficher les liens de masque",
+    "magnetic_snapping": "Magnétisme",
+    "magnetic_snapping_active": "Magnétisme actif",
+    "magnetic_threshold": "Seuil de magnétisme"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Aucune lecture",
