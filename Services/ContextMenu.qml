@@ -310,7 +310,7 @@ PanelWindow {
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
         border.width: 1
 
-        layer.enabled: true
+        layer.enabled: menuWindow.visible
         layer.effect: MultiEffect {
             shadowEnabled: {
                 var shadow = true
@@ -389,7 +389,7 @@ PanelWindow {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
                         fillMode: Image.PreserveAspectFit
-                        layer.enabled: true
+                        layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: undoMA.containsMouse && undoItem.enabled ? Theme.accent : Theme.text
@@ -503,7 +503,7 @@ PanelWindow {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
                         fillMode: Image.PreserveAspectFit
-                        layer.enabled: true
+                        layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: redoMA.containsMouse && redoItem.enabled ? Theme.accent : Theme.text
@@ -629,7 +629,7 @@ PanelWindow {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
                         fillMode: Image.PreserveAspectFit
-                        layer.enabled: true
+                        layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: cutMA.containsMouse && cutItem.enabled ? Theme.accent : Theme.text
@@ -742,7 +742,7 @@ PanelWindow {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
                         fillMode: Image.PreserveAspectFit
-                        layer.enabled: true
+                        layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: copyMA.containsMouse && copyItem.enabled ? Theme.accent : Theme.text
@@ -856,7 +856,7 @@ PanelWindow {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
                         fillMode: Image.PreserveAspectFit
-                        layer.enabled: true
+                        layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: pasteMA.containsMouse && pasteItem.enabled ? Theme.accent : Theme.text
@@ -970,7 +970,7 @@ PanelWindow {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
                         fillMode: Image.PreserveAspectFit
-                        layer.enabled: true
+                        layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: deleteMA.containsMouse && deleteItem.enabled ? Theme.accent : "#ff6b6b"
@@ -1095,7 +1095,7 @@ PanelWindow {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
                         fillMode: Image.PreserveAspectFit
-                        layer.enabled: true
+                        layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: selectAllMA.containsMouse && selectAllItem.enabled ? Theme.accent : Theme.text

@@ -164,7 +164,7 @@ Item {
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
         border.width: 1
 
-        layer.enabled: true
+        layer.enabled: root.visible
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: "#C0000000"
@@ -239,7 +239,7 @@ Item {
                     Layout.preferredHeight: 16
                     fillMode: Image.PreserveAspectFit
                     visible: itemRoot.iconSource !== ""
-                    layer.enabled: true
+                    layer.enabled: root.visible && itemRoot.iconSource !== ""
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: itemMA.containsMouse && itemRoot.enabled 

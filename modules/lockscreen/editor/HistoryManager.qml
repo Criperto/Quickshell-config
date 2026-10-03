@@ -5,7 +5,7 @@ Item {
     id: root
 
     required property var stateRef
-    property int maxStackDepth: 50
+    property int maxStackDepth: 35
     property var undoStack: []
     property var redoStack: []
     property var currentSnapshot: null
@@ -24,7 +24,7 @@ Item {
     function createSnapshot() {
         if (!stateRef) return null
         return {
-            objects: JSON.parse(JSON.stringify(stateRef.objects || [])),
+            serializedObjects: JSON.stringify(stateRef.objects || []),
             selectedObjectId: stateRef.selectedObjectId || "",
             selectedObjectIds: (stateRef.selectedObjectIds || []).slice()
         }
@@ -32,7 +32,11 @@ Item {
 
     function snapshotsEqual(s1, s2) {
         if (!s1 || !s2) return false
-        return JSON.stringify(s1) === JSON.stringify(s2)
+        if (s1.selectedObjectId !== s2.selectedObjectId) return false
+        var s1Ids = s1.selectedObjectIds || []
+        var s2Ids = s2.selectedObjectIds || []
+        if (s1Ids.length !== s2Ids.length) return false
+        return s1.serializedObjects === s2.serializedObjects
     }
 
     // Inicializa el baseline canónico al cargar un preset o iniciar el editor
@@ -63,7 +67,7 @@ Item {
         }
 
         activeTransaction = {
-            startSnapshot: JSON.parse(JSON.stringify(currentSnapshot)),
+            startSnapshot: currentSnapshot,
             actionName: actionName || "Modificar"
         }
     }
@@ -213,7 +217,10 @@ Item {
     function applySnapshot(snap) {
         if (!snap || !stateRef) return
         isRestoring = true
-        stateRef.objects = JSON.parse(JSON.stringify(snap.objects || []))
+        var objs = (typeof snap.serializedObjects === "string")
+            ? JSON.parse(snap.serializedObjects)
+            : (snap.objects ? JSON.parse(JSON.stringify(snap.objects)) : [])
+        stateRef.objects = objs
         stateRef.selectedObjectId = snap.selectedObjectId || ""
         stateRef.selectedObjectIds = (snap.selectedObjectIds || []).slice()
         stateRef.syncFromSelectedObject()
