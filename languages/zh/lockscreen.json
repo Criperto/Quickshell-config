@@ -114,7 +114,15 @@
     "new_weather_icon": "天气图标",
     "mask_disabled_by_blur": "由于设置中启用了“模糊壁纸”，壁纸遮罩抠图已被禁用。",
     "make_clipping_mask": "创建剪贴蒙版",
-    "release_clipping_mask": "释放剪贴蒙版"
+    "release_clipping_mask": "释放剪贴蒙版",
+    "mask_section_title": "剪贴与深度蒙版",
+    "act_as_mask": "作为蒙版",
+    "mask_mode_label": "蒙版模式：",
+    "mask_mode_clipping": "剪贴蒙版 (Clipping)",
+    "mask_mode_cutout": "镂空打孔 (Cutout)",
+    "mask_clipping_desc": "关联的元素将仅在此形状的轮廓范围内显示。",
+    "mask_cutout_desc": "此形状会打孔并隐藏其下方关联的元素内容。",
+    "mask_with_top": "✂ 使用顶层剪贴"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "无播放",

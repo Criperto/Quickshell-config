@@ -115,7 +115,15 @@
     "new_weather_icon": "Weather Icon",
     "mask_disabled_by_blur": "Wallpaper mask cutout is disabled because 'Blur wallpapers' is enabled in settings.",
     "make_clipping_mask": "Create Clipping Mask",
-    "release_clipping_mask": "Release Clipping Mask"
+    "release_clipping_mask": "Release Clipping Mask",
+    "mask_section_title": "Clipping & Depth Mask",
+    "act_as_mask": "Act as Mask",
+    "mask_mode_label": "Mask Mode:",
+    "mask_mode_clipping": "Clipping Mask",
+    "mask_mode_cutout": "Cutout (Punch)",
+    "mask_clipping_desc": "Linked elements will only be visible within the bounds of this shape.",
+    "mask_cutout_desc": "This shape punches a hole, hiding any linked elements underneath it.",
+    "mask_with_top": "✂ Clip with top layer"
   },
   "media_no_playback": "No Playback",
   "action_auth_shutdown": "Enter password to shut down",

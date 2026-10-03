@@ -693,7 +693,7 @@ Item {
                             Text {
                                 id: maskSelTxt
                                 anchors.centerIn: parent
-                                text: "✂ Recortar con superior"
+                                text: I18n.t("lockscreen.editor.mask_with_top", "✂ Recortar con superior")
                                 color: Theme.warning
                                 font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                             }

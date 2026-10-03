@@ -136,7 +136,7 @@ Item {
                     Text {
                         id: maskLbl
                         anchors.centerIn: parent
-                        text: "✂ " + (connDelegate.maskObj ? (connDelegate.maskObj.name || "Máscara") : "")
+                        text: ((connDelegate.maskObj && connDelegate.maskObj.maskMode === "clipping") ? "✂ " : "◩ ") + (connDelegate.maskObj ? (connDelegate.maskObj.name || "Máscara") : "")
                         color: Theme.warning
                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                     }

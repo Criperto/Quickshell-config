@@ -12,10 +12,10 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 6
 
-    SectionDivider { label: "Máscara de Profundidad (Depth Cutout)" }
+    SectionDivider { label: I18n.t("lockscreen.editor.mask_section_title", "Máscara de Recorte y Profundidad") }
 
     SquishySwitch {
-        label: "Actuar como Máscara de Profundidad"
+        label: I18n.t("lockscreen.editor.act_as_mask", "Actuar como Máscara")
         checked: root.stateRef.isMask
         onToggled: val => {
             if (root.stateRef.selectedObjectId) {
@@ -27,7 +27,126 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         visible: root.stateRef.isMask
-        spacing: 6
+        spacing: 8
+
+        // Selector de Modo: Recorte (Clipping) vs Calado (Cutout)
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
+
+            Text {
+                text: I18n.t("lockscreen.editor.mask_mode_label", "Modo de Máscara:")
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                // Botón Modo Recorte (Clipping)
+                Rectangle {
+                    id: clipBtn
+                    Layout.fillWidth: true
+                    height: 28
+                    radius: 6
+                    readonly property bool isCurrent: root.stateRef && root.stateRef.maskMode === "clipping"
+                    color: isCurrent
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                        : (clipHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04))
+                    border.color: isCurrent ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                    border.width: isCurrent ? 1.5 : 1
+
+                    HoverHandler { id: clipHov }
+
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 5
+                        Image {
+                            width: 12; height: 12
+                            source: Theme.iconsPath + "crop.svg"
+                            sourceSize: Qt.size(12, 12)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: clipBtn.isCurrent ? Theme.accent : Theme.muted
+                            }
+                        }
+                        Text {
+                            text: I18n.t("lockscreen.editor.mask_mode_clipping", "Recorte (Clipping)")
+                            color: clipBtn.isCurrent ? Theme.accent : Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 10; bold: clipBtn.isCurrent }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.stateRef && root.stateRef.selectedObjectId) {
+                                root.stateRef.setMaskMode(root.stateRef.selectedObjectId, "clipping")
+                            }
+                        }
+                    }
+                }
+
+                // Botón Modo Calado (Cutout)
+                Rectangle {
+                    id: cutBtn
+                    Layout.fillWidth: true
+                    height: 28
+                    radius: 6
+                    readonly property bool isCurrent: root.stateRef && root.stateRef.maskMode === "cutout"
+                    color: isCurrent
+                        ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
+                        : (cutHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04))
+                    border.color: isCurrent ? Theme.warning : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                    border.width: isCurrent ? 1.5 : 1
+
+                    HoverHandler { id: cutHov }
+
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 5
+                        Image {
+                            width: 12; height: 12
+                            source: Theme.iconsPath + "adjust.svg"
+                            sourceSize: Qt.size(12, 12)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: cutBtn.isCurrent ? Theme.warning : Theme.muted
+                            }
+                        }
+                        Text {
+                            text: I18n.t("lockscreen.editor.mask_mode_cutout", "Calado (Cutout)")
+                            color: cutBtn.isCurrent ? Theme.warning : Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 10; bold: cutBtn.isCurrent }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.stateRef && root.stateRef.selectedObjectId) {
+                                root.stateRef.setMaskMode(root.stateRef.selectedObjectId, "cutout")
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                text: (root.stateRef && root.stateRef.maskMode === "clipping")
+                    ? I18n.t("lockscreen.editor.mask_clipping_desc", "Los elementos vinculados solo se mostrarán dentro de los límites de esta forma.")
+                    : I18n.t("lockscreen.editor.mask_cutout_desc", "Esta forma perfora y oculta el contenido de los elementos vinculados que queden debajo.")
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 9 }
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+        }
 
         RowLayout {
             Layout.fillWidth: true

@@ -114,7 +114,15 @@
     "new_weather_icon": "Ícone do clima",
     "mask_disabled_by_blur": "O recorte de máscara está desativado porque 'Desfocar papéis de parede' está ativo nas configurações.",
     "make_clipping_mask": "Criar máscara de corte",
-    "release_clipping_mask": "Soltar máscara de corte"
+    "release_clipping_mask": "Soltar máscara de corte",
+    "mask_section_title": "Máscara de Recorte e Profundidade",
+    "act_as_mask": "Atuar como Máscara",
+    "mask_mode_label": "Modo de Máscara:",
+    "mask_mode_clipping": "Recorte (Clipping)",
+    "mask_mode_cutout": "Vazado (Cutout)",
+    "mask_clipping_desc": "Os elementos vinculados só aparecerão dentro dos limites desta forma.",
+    "mask_cutout_desc": "Esta forma perfura e oculta o conteúdo dos elementos vinculados abaixo dela.",
+    "mask_with_top": "✂ Recortar com a superior"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Sem reprodução",
