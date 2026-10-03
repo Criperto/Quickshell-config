@@ -104,7 +104,8 @@
       "isPasswordShapesGroup": false,
       "passwordInputId": "",
       "depthCutoutMode": "limit_50",
-      "depthCutoutThreshold": 30
+      "depthCutoutThreshold": 30,
+      "visibleCondition": ""
     },
     {
       "id": "date_1788905010726",
@@ -211,7 +212,8 @@
       "isPasswordShapesGroup": false,
       "passwordInputId": "",
       "depthCutoutMode": "limit_50",
-      "depthCutoutThreshold": 30
+      "depthCutoutThreshold": 30,
+      "visibleCondition": ""
     },
     {
       "id": "weather_temp_1",
@@ -323,7 +325,8 @@
       "powerAction": "shutdown",
       "mediaAction": "play_pause",
       "hideWhenNoCover": false,
-      "hideWhenNoMedia": false
+      "hideWhenNoMedia": false,
+      "visibleCondition": ""
     },
     {
       "id": "weather_icon_1",
@@ -435,7 +438,8 @@
       "powerAction": "shutdown",
       "mediaAction": "play_pause",
       "hideWhenNoCover": false,
-      "hideWhenNoMedia": false
+      "hideWhenNoMedia": false,
+      "visibleCondition": ""
     },
     {
       "id": "group_1789524839599",
@@ -552,7 +556,8 @@
       "powerAction": "shutdown",
       "mediaAction": "play_pause",
       "hideWhenNoCover": false,
-      "hideWhenNoMedia": false
+      "hideWhenNoMedia": false,
+      "visibleCondition": ""
     },
     {
       "id": "shape_1789525385539",
@@ -648,7 +653,8 @@
       "maskMode": "cutout",
       "groupOffsetX": 0,
       "groupOffsetY": -20,
-      "textAlign": "center"
+      "textAlign": "center",
+      "visibleCondition": ""
     },
     {
       "id": "group_1789525473872",
@@ -762,7 +768,8 @@
       "glyphSize": 14,
       "glyphSpacing": 10,
       "isPasswordShapesGroup": false,
-      "passwordInputId": ""
+      "passwordInputId": "",
+      "visibleCondition": ""
     },
     {
       "id": "shape_1789590848700",
@@ -858,7 +865,8 @@
       "maskMode": "cutout",
       "groupOffsetX": -27.6,
       "groupOffsetY": -20,
-      "textAlign": "center"
+      "textAlign": "center",
+      "visibleCondition": ""
     },
     {
       "id": "password_input_1789525424531",
@@ -963,7 +971,8 @@
       "isPasswordShapesGroup": false,
       "passwordInputId": "",
       "glyphOffsetY": 0,
-      "glyphOffsetX": 0
+      "glyphOffsetX": 0,
+      "visibleCondition": ""
     },
     {
       "id": "shape_1789612990362",
@@ -1059,7 +1068,8 @@
       "maskMode": "cutout",
       "groupOffsetX": 200.4,
       "groupOffsetY": -20,
-      "textAlign": "center"
+      "textAlign": "center",
+      "visibleCondition": ""
     },
     {
       "id": "password_submit_1789525917095",
@@ -1155,7 +1165,8 @@
       "maskMode": "cutout",
       "groupOffsetX": 200.4,
       "groupOffsetY": -20,
-      "textAlign": "center"
+      "textAlign": "center",
+      "visibleCondition": ""
     },
     {
       "id": "group_pwd_shapes_1789616830868",
@@ -1270,7 +1281,8 @@
       "depthCutoutMode": "normal",
       "depthCutoutThreshold": 50,
       "hoverPressEffects": true,
-      "powerAction": "shutdown"
+      "powerAction": "shutdown",
+      "visibleCondition": ""
     },
     {
       "id": "shape_1789659074821",
@@ -1377,7 +1389,8 @@
       "glyphOffsetY": 0,
       "glyphOffsetX": 0,
       "depthCutoutMode": "normal",
-      "depthCutoutThreshold": 50
+      "depthCutoutThreshold": 50,
+      "visibleCondition": ""
     },
     {
       "id": "shape_1789771095548_0",
@@ -1484,7 +1497,8 @@
       "glyphOffsetY": 0,
       "glyphOffsetX": 0,
       "depthCutoutMode": "normal",
-      "depthCutoutThreshold": 50
+      "depthCutoutThreshold": 50,
+      "visibleCondition": ""
     },
     {
       "id": "group_1789771198313",
@@ -1527,7 +1541,8 @@
       "parallaxFactor": 1,
       "targetScreen": "primary",
       "responsiveScale": true,
-      "focusMode": "always"
+      "focusMode": "always",
+      "visibleCondition": ""
     },
     {
       "id": "shape_1789659047738",
@@ -1634,7 +1649,8 @@
       "glyphOffsetY": 0,
       "glyphOffsetX": 0,
       "depthCutoutMode": "normal",
-      "depthCutoutThreshold": 50
+      "depthCutoutThreshold": 50,
+      "visibleCondition": ""
     },
     {
       "id": "shape_1789659028612",
@@ -1741,7 +1757,8 @@
       "glyphOffsetY": 0,
       "glyphOffsetX": 0,
       "depthCutoutMode": "normal",
-      "depthCutoutThreshold": 50
+      "depthCutoutThreshold": 50,
+      "visibleCondition": ""
     },
     {
       "id": "wallpaper_mask_1789668678990",
@@ -1856,7 +1873,8 @@
       },
       "wallpaperModels": {
         "/home/tomas/Imágenes/anime/NSFW/Konachan.com - 408621 bikini blush bow breasts byeon_dha cameltoe close clouds gray_hair group navel pink_hair ponytail red_eyes sky swimsuit wings yi_xuan zhu_yuan.png": "isnet-anime"
-      }
+      },
+      "visibleCondition": ""
     },
     {
       "id": "shape_1789835060102",
@@ -1965,7 +1983,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": 0,
-      "groupOffsetY": 0
+      "groupOffsetY": 0,
+      "visibleCondition": ""
     },
     {
       "id": "power_shutdown_1789839356775",
@@ -2074,7 +2093,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": 0,
-      "groupOffsetY": 0
+      "groupOffsetY": 0,
+      "visibleCondition": ""
     },
     {
       "id": "group_1789839512806",
@@ -2117,7 +2137,8 @@
       "parallaxFactor": 1,
       "targetScreen": "all",
       "responsiveScale": false,
-      "focusMode": "focused_only"
+      "focusMode": "focused_only",
+      "visibleCondition": ""
     },
     {
       "id": "group_1789840188417_0",
@@ -2231,7 +2252,8 @@
       "glyphSize": 14,
       "glyphSpacing": 10,
       "isPasswordShapesGroup": false,
-      "passwordInputId": ""
+      "passwordInputId": "",
+      "visibleCondition": ""
     },
     {
       "id": "shape_1789840188417_1",
@@ -2340,7 +2362,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": 0,
-      "groupOffsetY": 0
+      "groupOffsetY": 0,
+      "visibleCondition": ""
     },
     {
       "id": "power_shutdown_1789840188417_2",
@@ -2449,7 +2472,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": 0,
-      "groupOffsetY": 0
+      "groupOffsetY": 0,
+      "visibleCondition": ""
     },
     {
       "id": "group_1789840925168_0",
@@ -2563,7 +2587,8 @@
       "glyphSize": 14,
       "glyphSpacing": 10,
       "isPasswordShapesGroup": false,
-      "passwordInputId": ""
+      "passwordInputId": "",
+      "visibleCondition": ""
     },
     {
       "id": "shape_1789840925168_1",
@@ -2672,7 +2697,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": 0,
-      "groupOffsetY": 0
+      "groupOffsetY": 0,
+      "visibleCondition": ""
     },
     {
       "id": "power_shutdown_1789840925168_2",
@@ -2781,7 +2807,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": 0,
-      "groupOffsetY": 0
+      "groupOffsetY": 0,
+      "visibleCondition": ""
     },
     {
       "id": "group_1789840925168_3",
@@ -2895,7 +2922,8 @@
       "glyphSize": 14,
       "glyphSpacing": 10,
       "isPasswordShapesGroup": false,
-      "passwordInputId": ""
+      "passwordInputId": "",
+      "visibleCondition": ""
     },
     {
       "id": "group_1789844927690",
@@ -3011,7 +3039,8 @@
       "glyphSize": 14,
       "glyphSpacing": 10,
       "isPasswordShapesGroup": false,
-      "passwordInputId": ""
+      "passwordInputId": "",
+      "visibleCondition": ""
     },
     {
       "id": "shape_1789840925168_4",
@@ -3120,7 +3149,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": 0,
-      "groupOffsetY": 0
+      "groupOffsetY": 0,
+      "visibleCondition": ""
     },
     {
       "id": "power_shutdown_1789840925168_5",
@@ -3229,7 +3259,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": 0,
-      "groupOffsetY": 0
+      "groupOffsetY": 0,
+      "visibleCondition": ""
     },
     {
       "id": "auth_feedback_1790185680575",
@@ -3368,7 +3399,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": 0,
-      "groupOffsetY": 32
+      "groupOffsetY": 32,
+      "visibleCondition": ""
     },
     {
       "id": "shape_media_bg_1790273313628",
@@ -3465,7 +3497,8 @@
       "groupOffsetX": 0,
       "groupOffsetY": 0,
       "textAlign": "center",
-      "hideWhenNoMedia": true
+      "hideWhenNoMedia": true,
+      "visibleCondition": "hasMedia"
     },
     {
       "id": "media_art_1790273033948",
@@ -3621,7 +3654,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": -171,
-      "groupOffsetY": 0
+      "groupOffsetY": 0,
+      "visibleCondition": "hasMedia"
     },
     {
       "id": "media_title_1790273166340",
@@ -3777,7 +3811,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": -32,
-      "groupOffsetY": -10
+      "groupOffsetY": -10,
+      "visibleCondition": "hasMedia"
     },
     {
       "id": "media_artist_1790273237684",
@@ -3933,7 +3968,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": -89,
-      "groupOffsetY": 10
+      "groupOffsetY": 10,
+      "visibleCondition": "hasMedia"
     },
     {
       "id": "media_duration_1790274100004",
@@ -4089,7 +4125,8 @@
       "glyphSpacing": 10,
       "maskMode": "cutout",
       "groupOffsetX": 25,
-      "groupOffsetY": 10
+      "groupOffsetY": 10,
+      "visibleCondition": "hasMedia"
     },
     {
       "id": "media_prev_1790274100001",
@@ -4188,7 +4225,8 @@
       "textAlign": "center",
       "mediaAction": "prev",
       "hoverPressEffects": true,
-      "hideWhenNoMedia": true
+      "hideWhenNoMedia": true,
+      "visibleCondition": "hasMedia"
     },
     {
       "id": "media_play_pause_1790274100002",
@@ -4287,7 +4325,8 @@
       "textAlign": "center",
       "mediaAction": "play_pause",
       "hoverPressEffects": true,
-      "hideWhenNoMedia": true
+      "hideWhenNoMedia": true,
+      "visibleCondition": "hasMedia"
     },
     {
       "id": "media_next_1790274100003",
@@ -4386,7 +4425,8 @@
       "textAlign": "center",
       "mediaAction": "next",
       "hoverPressEffects": true,
-      "hideWhenNoMedia": true
+      "hideWhenNoMedia": true,
+      "visibleCondition": "hasMedia"
     },
     {
       "id": "group_1790273313628",
@@ -4434,7 +4474,8 @@
       "parallaxFollow": false,
       "parallaxFactor": 1,
       "targetScreen": "primary",
-      "responsiveScale": false
+      "responsiveScale": false,
+      "visibleCondition": ""
     }
   ]
 }

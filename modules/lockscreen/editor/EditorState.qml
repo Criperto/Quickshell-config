@@ -522,6 +522,7 @@ Item {
             actionRequiredText: "",
             hideWhenNoCover: false,
             hideWhenNoMedia: false,
+            visibleCondition: "",
             coverPlaceholderColor: Theme.surface ?? "#2a2a2a",
             isCustomCoverColor: false,
             mediaAction: (t === "media_prev") ? "prev" : ((t === "media_next") ? "next" : ((t === "media_shuffle") ? "shuffle" : ((t === "media_loop") ? "loop" : (t === "media_play_pause" ? "play_pause" : "play_pause")))),
@@ -637,6 +638,7 @@ Item {
         if (tpl.mediaAction !== undefined) newObj.mediaAction = tpl.mediaAction
         if (tpl.hideWhenNoCover !== undefined) newObj.hideWhenNoCover = tpl.hideWhenNoCover
         if (tpl.hideWhenNoMedia !== undefined) newObj.hideWhenNoMedia = tpl.hideWhenNoMedia
+        if (tpl.visibleCondition !== undefined) newObj.visibleCondition = tpl.visibleCondition
 
         var center = getViewportCenterRatio()
         newObj.posX_ratio = center.x
@@ -2577,9 +2579,26 @@ Item {
 
     function setHideWhenNoMedia(val) {
         hideWhenNoMedia = val
+        if (val) {
+            visibleCondition = "hasMedia"
+        } else if (visibleCondition === "hasMedia") {
+            visibleCondition = ""
+        }
         syncToSelectedObject()
         commitObjectsNow()
         commitAction("Cambiar Auto-Ocultar Reproducción")
+    }
+
+    function setVisibleCondition(val) {
+        visibleCondition = val
+        if (val === "hasMedia") {
+            hideWhenNoMedia = true
+        } else if (val !== "") {
+            hideWhenNoMedia = false
+        }
+        syncToSelectedObject()
+        commitObjectsNow()
+        commitAction("Cambiar Condición de Visibilidad")
     }
 
     function setMediaAction(val) {
@@ -3190,6 +3209,7 @@ Item {
     property string mediaAction: "play_pause"
     property bool hideWhenNoCover: false
     property bool hideWhenNoMedia: false
+    property string visibleCondition: ""
 
     property string textColorChoice: "text"
     property bool isCustomColor: false
@@ -3411,6 +3431,7 @@ Item {
         mediaAction = obj.mediaAction ?? ((obj.type === "media_prev") ? "prev" : ((obj.type === "media_next") ? "next" : ((obj.type === "media_shuffle") ? "shuffle" : ((obj.type === "media_loop") ? "loop" : "play_pause"))))
         hideWhenNoCover = obj.hideWhenNoCover ?? false
         hideWhenNoMedia = obj.hideWhenNoMedia ?? false
+        visibleCondition = obj.visibleCondition || (obj.hideWhenNoMedia ? "hasMedia" : "")
 
         textColorChoice = obj.textColorChoice ?? "text"
         isCustomColor = obj.isCustomColor ?? false
@@ -3580,6 +3601,7 @@ Item {
         obj.mediaAction = mediaAction
         obj.hideWhenNoCover = hideWhenNoCover
         obj.hideWhenNoMedia = hideWhenNoMedia
+        obj.visibleCondition = visibleCondition
 
         obj.textColorChoice = textColorChoice
         obj.isCustomColor = isCustomColor

@@ -2,10 +2,26 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import quickshell 1.0
 
 Item {
     id: engine
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 0. ESTADO MULTIMEDIA Y SISTEMA PARA EXPRESIONES CONDICIONALES
+    // ─────────────────────────────────────────────────────────────────────────
+
+    readonly property var activePlayer: (typeof MediaPrefs !== "undefined" ? MediaPrefs.pick(Mpris.players.values) : null)
+    readonly property bool isAudioPlaying: activePlayer !== null && (activePlayer.playbackState === 1 || (typeof MprisPlaybackState !== "undefined" && activePlayer.playbackState === MprisPlaybackState.Playing))
+    readonly property bool hasMedia: activePlayer !== null && !!activePlayer.trackTitle
+    readonly property bool hasCover: activePlayer !== null && !!activePlayer.trackArtUrl
+    readonly property bool hasBattery: (typeof BatteryState !== "undefined" && !!BatteryState.hasBattery)
+    readonly property bool isCharging: (typeof BatteryState !== "undefined" && !!BatteryState.isCharging)
+    readonly property real batteryLevel: (typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? BatteryState.percentage : 85.0
+    readonly property bool isCapsLock: (typeof LockscreenState !== "undefined" && !!LockscreenState.capsLockOn)
+    readonly property bool isWrongPassword: (typeof LockscreenState !== "undefined" && !!LockscreenState.showAuthFailure)
+
 
     // ─────────────────────────────────────────────────────────────────────────
     // 1. RESOLUCIÓN DE IDENTIDAD DE SISTEMA ($USER, $HOST)
@@ -209,6 +225,182 @@ Item {
         }
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // 2b. MOTOR DE EVALUACIÓN CONDICIONAL Y OPERACIONES COMPUESTAS (ANIDABLES)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    function clamp(val, minVal, maxVal) {
+        return Math.max(minVal, Math.min(maxVal, val))
+    }
+
+    function lerp(a, b, t) {
+        return a + (b - a) * t
+    }
+
+    function map(val, inMin, inMax, outMin, outMax) {
+        if (inMax === inMin) return outMin
+        var t = (val - inMin) / (inMax - inMin)
+        return outMin + (outMax - outMin) * t
+    }
+
+    function randomRange(minVal, maxVal) {
+        return minVal + Math.random() * (maxVal - minVal)
+    }
+
+    /**
+     * Evalúa una condición booleana arbitraria de forma reactiva y segura.
+     * Soporta identificadores de sistema (hasMedia, isPlaying, hasCover, isCharging,
+     * hasBattery, battery, isCapsLock, isWrongPassword, isHovered, isPressed)
+     * y operadores lógicos/comparativos (!, &&, ||, ==, !=, <, <=, >, >=).
+     */
+    function evalCondition(condStr, contextObj) {
+        if (!condStr || typeof condStr !== "string") return false
+        var s = condStr.trim()
+        if (s === "") return false
+        if (s === "true" || s === "1") return true
+        if (s === "false" || s === "0") return false
+
+        // Resolución de reproductor según contexto o singleton
+        var p = (contextObj && contextObj.player !== undefined) ? contextObj.player : engine.activePlayer
+        var isPlayingVal = p !== null && (p.playbackState === 1 || (typeof MprisPlaybackState !== "undefined" && p.playbackState === MprisPlaybackState.Playing))
+        var hasMediaVal = p !== null && !!p.trackTitle
+        var hasCoverVal = p !== null && !!p.trackArtUrl
+        var isHoveredVal = contextObj ? (contextObj.isWidgetHovered ?? contextObj.isHovered ?? false) : false
+        var isPressedVal = contextObj ? (contextObj.isWidgetPressed ?? contextObj.isPressed ?? false) : false
+
+        // Atajos comunes sin overhead de sustitución
+        if (s === "hasMedia") return hasMediaVal
+        if (s === "!hasMedia") return !hasMediaVal
+        if (s === "isPlaying") return isPlayingVal
+        if (s === "!isPlaying") return !isPlayingVal
+        if (s === "hasCover") return hasCoverVal
+        if (s === "!hasCover") return !hasCoverVal
+        if (s === "isCharging") return engine.isCharging
+        if (s === "!isCharging") return !engine.isCharging
+        if (s === "isCapsLock") return engine.isCapsLock
+        if (s === "!isCapsLock") return !engine.isCapsLock
+        if (s === "isWrongPassword") return engine.isWrongPassword
+        if (s === "isHovered") return isHoveredVal
+        if (s === "isPressed") return isPressedVal
+
+        // Reemplazo seguro de variables por valores primitivos
+        var replaced = s
+            .replace(/\bisPlaying\b/g, isPlayingVal ? "true" : "false")
+            .replace(/\bhasMedia\b/g, hasMediaVal ? "true" : "false")
+            .replace(/\bhasCover\b/g, hasCoverVal ? "true" : "false")
+            .replace(/\bisCharging\b/g, engine.isCharging ? "true" : "false")
+            .replace(/\bhasBattery\b/g, engine.hasBattery ? "true" : "false")
+            .replace(/\bbattery\b/g, String(engine.batteryLevel))
+            .replace(/\bisCapsLock\b/g, engine.isCapsLock ? "true" : "false")
+            .replace(/\bisWrongPassword\b/g, engine.isWrongPassword ? "true" : "false")
+            .replace(/\bisHovered\b/g, isHoveredVal ? "true" : "false")
+            .replace(/\bisPressed\b/g, isPressedVal ? "true" : "false")
+
+        // Validación estricta con whitelist de caracteres permitidos
+        var testStr = replaced.replace(/\btrue\b/g, "1").replace(/\bfalse\b/g, "0")
+        if (!/^[\d.\s\(\)\+\-\*\/\%\!\&\|\=\<\>]+$/.test(testStr)) {
+            console.warn("LockExpressionEngine: Expresión condicional contiene tokens no permitidos:", condStr)
+            return false
+        }
+
+        try {
+            var fn = Function("return Boolean(" + replaced + ")")
+            return Boolean(fn())
+        } catch(e) {
+            console.warn("LockExpressionEngine: Error al evaluar condición:", condStr, e)
+            return false
+        }
+    }
+
+    /**
+     * Evalúa recursivamente un nodo de expresión numérica o anidada.
+     * Ejemplo: when(hasMedia, map(battery, 0, 100, 10, 60), 0)
+     */
+    function evalNode(nodeOrStr, contextObj) {
+        if (typeof nodeOrStr === "number") return nodeOrStr
+        if (!nodeOrStr || typeof nodeOrStr !== "string") return 0
+        var s = nodeOrStr.trim()
+        if (s === "") return 0
+
+        // Variables directas
+        if (s === "battery") return engine.batteryLevel
+        if (s === "isPlaying") return engine.isAudioPlaying ? 1 : 0
+        if (s === "hasMedia") return engine.hasMedia ? 1 : 0
+
+        var parsed = parse(s)
+        if (!parsed) {
+            var n = parseFloat(s)
+            return (!isNaN(n) && isFinite(n)) ? n : evalMath(s, 0)
+        }
+
+        var fn = parsed.fn
+        var args = parsed.args
+
+        if (fn === "when" || fn === "if") {
+            if (args.length >= 3) {
+                var cond = evalCondition(args[0], contextObj)
+                return cond ? evalNode(args[1], contextObj) : evalNode(args[2], contextObj)
+            } else if (args.length === 2) {
+                var cond2 = evalCondition(args[0], contextObj)
+                return cond2 ? evalNode(args[1], contextObj) : 0
+            }
+            return 0
+        }
+        if (fn === "clamp") {
+            var v = args.length > 0 ? evalNode(args[0], contextObj) : 0
+            var mn = args.length > 1 ? evalNode(args[1], contextObj) : 0
+            var mx = args.length > 2 ? evalNode(args[2], contextObj) : 1
+            return clamp(v, mn, mx)
+        }
+        if (fn === "lerp") {
+            var a = args.length > 0 ? evalNode(args[0], contextObj) : 0
+            var b = args.length > 1 ? evalNode(args[1], contextObj) : 1
+            var t = args.length > 2 ? evalNode(args[2], contextObj) : 0.5
+            return lerp(a, b, t)
+        }
+        if (fn === "map") {
+            var mv = args.length > 0 ? evalNode(args[0], contextObj) : 0
+            var imn = args.length > 1 ? evalNode(args[1], contextObj) : 0
+            var imx = args.length > 2 ? evalNode(args[2], contextObj) : 100
+            var omn = args.length > 3 ? evalNode(args[3], contextObj) : 0
+            var omx = args.length > 4 ? evalNode(args[4], contextObj) : 1
+            return map(mv, imn, imx, omn, omx)
+        }
+        if (fn === "min") {
+            var mnA = args.length > 0 ? evalNode(args[0], contextObj) : 0
+            var mnB = args.length > 1 ? evalNode(args[1], contextObj) : 0
+            return Math.min(mnA, mnB)
+        }
+        if (fn === "max") {
+            var mxA = args.length > 0 ? evalNode(args[0], contextObj) : 0
+            var mxB = args.length > 1 ? evalNode(args[1], contextObj) : 0
+            return Math.max(mxA, mxB)
+        }
+        if (fn === "abs") {
+            return Math.abs(args.length > 0 ? evalNode(args[0], contextObj) : 0)
+        }
+        if (fn === "round") {
+            return Math.round(args.length > 0 ? evalNode(args[0], contextObj) : 0)
+        }
+        if (fn === "sin") {
+            var freq = args.length > 0 ? evalNode(args[0], contextObj) : 1
+            var amp = args.length > 1 ? evalNode(args[1], contextObj) : 1
+            return Math.sin(freq) * amp
+        }
+        if (fn === "cos") {
+            var cFreq = args.length > 0 ? evalNode(args[0], contextObj) : 1
+            var cAmp = args.length > 1 ? evalNode(args[1], contextObj) : 1
+            return Math.cos(cFreq) * cAmp
+        }
+        if (fn === "random") {
+            var rMin = args.length > 0 ? evalNode(args[0], contextObj) : 0
+            var rMax = args.length > 1 ? evalNode(args[1], contextObj) : 1
+            return randomRange(rMin, rMax)
+        }
+
+        return evalMath(s, 0)
+    }
+
     function resolveEasing(str) {
         if (!str || typeof str !== "string") {
             return { type: Easing.OutCubic, bezierCurve: [] }
@@ -358,6 +550,43 @@ Item {
             var isPlaying = (typeof MediaPlayerState !== "undefined" && !!MediaPlayerState.isPlaying)
             var targetArg = isPlaying ? (args[0] || "1") : (args.length > 1 ? args[1] : "0")
             return getDefaultFallback(targetArg, currentVal)
+        }
+        if (fn === "when" || fn === "if") {
+            if (args.length >= 3) {
+                var c = evalCondition(args[0])
+                return c ? getDefaultFallback(args[1], currentVal) : getDefaultFallback(args[2], currentVal)
+            } else if (args.length === 2) {
+                var c2 = evalCondition(args[0])
+                return c2 ? getDefaultFallback(args[1], currentVal) : currentVal
+            }
+            return currentVal
+        }
+        if (fn === "toggle") {
+            if (args.length > 0) {
+                var t0 = parseFloat(args[0])
+                return (!isNaN(t0) && isFinite(t0)) ? t0 : currentVal
+            }
+            return currentVal
+        }
+        if (fn === "cycle" || fn === "steptoggle") {
+            if (args.length > 0) {
+                var cy0 = parseFloat(args[0])
+                return (!isNaN(cy0) && isFinite(cy0)) ? cy0 : currentVal
+            }
+            return currentVal
+        }
+        if (fn === "random") {
+            if (args.length > 0) {
+                var rd0 = parseFloat(args[0])
+                return (!isNaN(rd0) && isFinite(rd0)) ? rd0 : currentVal
+            }
+            return currentVal
+        }
+        if (fn === "wiggle") {
+            return currentVal
+        }
+        if (fn === "clamp" || fn === "map" || fn === "lerp" || fn === "min" || fn === "max" || fn === "abs" || fn === "round") {
+            return evalNode(exprStr)
         }
         return currentVal
     }

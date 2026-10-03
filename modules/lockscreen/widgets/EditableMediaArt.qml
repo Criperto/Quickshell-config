@@ -160,15 +160,6 @@ WidgetWrapper {
         return ColorUtils.resolveColorWithAlpha(effectiveData.shadowColorChoice ?? "black", a)
     }
 
-    visible: {
-        var baseVis = shapeData ? (shapeData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
-        if (!baseVis) return false
-        if (root.isEditMode) return true
-        if (root.hideWhenNoMedia && (!root.hasPlayer || !root.player.trackTitle)) return false
-        if (root.hideWhenNoCover && !root.hasCover) return false
-        return true
-    }
-
     // ── Contenedor Visual Principal ──
     Item {
         id: visualContainer
