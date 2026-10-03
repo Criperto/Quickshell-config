@@ -154,6 +154,75 @@ Item {
         return true
     }
 
+    function getGroupWorldPos(grp) {
+        if (!grp) return { x: Math.round(sWidth * 0.5), y: Math.round(sHeight * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+        var isGrpSel = editorState && editorState.selectedObjectId === grp.id
+        if (grp.groupId && editorState) {
+            var p = editorState.getObjectById(grp.groupId)
+            if (p) {
+                var pPos = getGroupWorldPos(p)
+                var offX = (isGrpSel ? editorState.groupOffsetX : (grp.groupOffsetX ?? 0)) * pPos.scaleX
+                var offY = (isGrpSel ? editorState.groupOffsetY : (grp.groupOffsetY ?? 0)) * pPos.scaleY
+                var rad = pPos.rot * (Math.PI / 180.0)
+                var wx = pPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
+                var wy = pPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
+                var myRot = pPos.rot + (isGrpSel ? (editorState.rotation ?? 0.0) : (grp.rotation ?? 0.0))
+                var mySx = pPos.scaleX * ((isGrpSel ? (editorState.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
+                var mySy = pPos.scaleY * ((isGrpSel ? (editorState.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
+                return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy }
+            }
+        }
+        var rx = isGrpSel ? editorState.posX_ratio : (grp.posX_ratio ?? 0.5)
+        var ry = isGrpSel ? editorState.posY_ratio : (grp.posY_ratio ?? 0.5)
+        var rot = isGrpSel ? (editorState.rotation ?? 0.0) : (grp.rotation ?? 0.0)
+        var sx = (isGrpSel ? (editorState.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
+        var sy = (isGrpSel ? (editorState.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
+        return { x: Math.round(rx * sWidth), y: Math.round(ry * sHeight), rot: rot, scaleX: sx, scaleY: sy }
+    }
+
+    function getObjectWorldPos(obj) {
+        if (!obj) return { x: Math.round(sWidth * 0.5), y: Math.round(sHeight * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+        var isSel = editorState && editorState.selectedObjectId === obj.id
+        if (obj.groupId && editorState) {
+            var grp = editorState.getObjectById(obj.groupId)
+            if (grp) {
+                var grpPos = getGroupWorldPos(grp)
+                var offX = (isSel ? editorState.groupOffsetX : (obj.groupOffsetX ?? 0)) * grpPos.scaleX
+                var offY = (isSel ? editorState.groupOffsetY : (obj.groupOffsetY ?? 0)) * grpPos.scaleY
+                var rad = grpPos.rot * (Math.PI / 180.0)
+                var wx = grpPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
+                var wy = grpPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
+                return { x: wx, y: wy, rot: grpPos.rot, scaleX: grpPos.scaleX, scaleY: grpPos.scaleY }
+            }
+        }
+        var rx = isSel ? (editorState.posX / sWidth) : (obj.posX_ratio ?? 0.5)
+        var ry = isSel ? (editorState.posY / sHeight) : (obj.posY_ratio ?? 0.5)
+        return { x: Math.round(rx * sWidth), y: Math.round(ry * sHeight), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+    }
+
+    function getObjectWorldBounds(obj) {
+        if (!obj) return { left: 0, top: 0, right: sWidth, bottom: sHeight }
+        if (obj.type === "wallpaper_mask") {
+            return { left: 0, top: 0, right: sWidth, bottom: sHeight }
+        }
+        var isSel = editorState && editorState.selectedObjectId === obj.id
+        var pos = getObjectWorldPos(obj)
+        var bW = isSel ? editorState.baseWidth : (obj.baseWidth ?? 240)
+        var bH = isSel ? editorState.baseHeight : (obj.baseHeight ?? 160)
+        var sX = (isSel ? editorState.scaleX : (obj.scaleX ?? 1.0)) * pos.scaleX
+        var sY = (isSel ? editorState.scaleY : (obj.scaleY ?? 1.0)) * pos.scaleY
+        var uS = isSel ? editorState.uniformScale : (obj.uniformScale ?? 1.0)
+        var effW = Math.max(10, bW * Math.abs(sX) * Math.abs(uS))
+        var effH = Math.max(10, bH * Math.abs(sY) * Math.abs(uS))
+        var diag = Math.ceil(Math.sqrt(effW * effW + effH * effH) / 2) + 20
+        return {
+            left: pos.x - diag,
+            top: pos.y - diag,
+            right: pos.x + diag,
+            bottom: pos.y + diag
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // COMPONENTE STENCIL DE MÁSCARAS
     // ─────────────────────────────────────────────────────────────────────────
@@ -180,48 +249,11 @@ Item {
             readonly property real pScale: pActive ? (1.0 + (wZoom - 1.0) * pFactor) : 1.0
 
             function getGroupWorldPos(grp) {
-                if (!grp) return { x: Math.round(sW * 0.5), y: Math.round(sH * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
-                var isGrpSel = editorState && editorState.selectedObjectId === grp.id
-                if (grp.groupId && editorState) {
-                    var p = editorState.getObjectById(grp.groupId)
-                    if (p) {
-                        var pPos = getGroupWorldPos(p)
-                        var offX = (isGrpSel ? editorState.groupOffsetX : (grp.groupOffsetX ?? 0)) * pPos.scaleX
-                        var offY = (isGrpSel ? editorState.groupOffsetY : (grp.groupOffsetY ?? 0)) * pPos.scaleY
-                        var rad = pPos.rot * (Math.PI / 180.0)
-                        var wx = pPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
-                        var wy = pPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
-                        var myRot = pPos.rot + (isGrpSel ? (editorState.rotation ?? 0.0) : (grp.rotation ?? 0.0))
-                        var mySx = pPos.scaleX * ((isGrpSel ? (editorState.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
-                        var mySy = pPos.scaleY * ((isGrpSel ? (editorState.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
-                        return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy }
-                    }
-                }
-                var rx = isGrpSel ? editorState.posX_ratio : (grp.posX_ratio ?? 0.5)
-                var ry = isGrpSel ? editorState.posY_ratio : (grp.posY_ratio ?? 0.5)
-                var rot = isGrpSel ? (editorState.rotation ?? 0.0) : (grp.rotation ?? 0.0)
-                var sx = (isGrpSel ? (editorState.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
-                var sy = (isGrpSel ? (editorState.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
-                return { x: Math.round(rx * sW), y: Math.round(ry * sH), rot: rot, scaleX: sx, scaleY: sy }
+                return layerRoot.getGroupWorldPos(grp)
             }
 
             function getMaskWorldPos() {
-                if (!modelData) return { x: Math.round(sW * 0.5), y: Math.round(sH * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
-                if (modelData.groupId && editorState) {
-                    var grp = editorState.getObjectById(modelData.groupId)
-                    if (grp) {
-                        var grpPos = getGroupWorldPos(grp)
-                        var offX = (isMaskSelected ? editorState.groupOffsetX : (modelData.groupOffsetX ?? 0)) * grpPos.scaleX
-                        var offY = (isMaskSelected ? editorState.groupOffsetY : (modelData.groupOffsetY ?? 0)) * grpPos.scaleY
-                        var rad = grpPos.rot * (Math.PI / 180.0)
-                        var wx = grpPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
-                        var wy = grpPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
-                        return { x: wx, y: wy, rot: grpPos.rot, scaleX: grpPos.scaleX, scaleY: grpPos.scaleY }
-                    }
-                }
-                var rx = isMaskSelected ? (editorState.posX / sW) : (modelData.posX_ratio ?? 0.5)
-                var ry = isMaskSelected ? (editorState.posY / sH) : (modelData.posY_ratio ?? 0.5)
-                return { x: Math.round(rx * sW), y: Math.round(ry * sH), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+                return layerRoot.getObjectWorldPos(modelData)
             }
 
             readonly property var maskWorldPos: getMaskWorldPos()
@@ -802,46 +834,107 @@ Item {
                 return false
             }
 
-            Item {
-                id: maskStencilContainer
-                anchors.fill: parent
-                visible: false
-                layer.enabled: itemContainer.isMaskEffectivelyActive
-                layer.smooth: true
+            readonly property var targetBounds: layerRoot.getObjectWorldBounds(itemContainer.modelData)
+            readonly property var maskDynamicBounds: {
+                if (!itemContainer.isMaskEffectivelyActive) {
+                    return { left: 0, top: 0, width: layerRoot.sWidth, height: layerRoot.sHeight }
+                }
 
-                Repeater {
-                    model: itemContainer.effectiveMasks
-                    delegate: maskStencilComp
+                var minL = targetBounds.left
+                var maxR = targetBounds.right
+                var minT = targetBounds.top
+                var maxB = targetBounds.bottom
+
+                var masks = itemContainer.effectiveMasks
+                for (var i = 0; i < masks.length; i++) {
+                    var mb = layerRoot.getObjectWorldBounds(masks[i])
+                    if (mb.left < minL) minL = mb.left
+                    if (mb.right > maxR) maxR = mb.right
+                    if (mb.top < minT) minT = mb.top
+                    if (mb.bottom > maxB) maxB = mb.bottom
+                }
+
+                minL -= 64
+                minT -= 64
+                maxR += 64
+                maxB += 64
+
+                var qL = Math.floor(minL / 128.0) * 128.0
+                var qT = Math.floor(minT / 128.0) * 128.0
+                var qR = Math.ceil(maxR / 128.0) * 128.0
+                var qB = Math.ceil(maxB / 128.0) * 128.0
+
+                return {
+                    left: qL,
+                    top: qT,
+                    width: Math.max(128.0, qR - qL),
+                    height: Math.max(128.0, qB - qT)
                 }
             }
 
-            Loader {
-                id: itemLoader
-                anchors.fill: parent
-                active: itemContainer.visible && !WidgetRegistry.isGroup(itemContainer.modelData.type)
-                layer.enabled: itemContainer.isMaskEffectivelyActive
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    maskSource: maskStencilContainer
-                    maskEnabled: true
-                    maskInverted: !itemContainer.hasClippingMask
-                    maskThresholdMin: itemContainer.hasClippingMask ? 0.05 : 0.35
-                    maskSpreadAtMin: itemContainer.hasClippingMask ? 0.05 : 0.15
+            Item {
+                id: maskBoundsWrapper
+                x: itemContainer.isMaskEffectivelyActive ? itemContainer.maskDynamicBounds.left : 0
+                y: itemContainer.isMaskEffectivelyActive ? itemContainer.maskDynamicBounds.top : 0
+                width: itemContainer.isMaskEffectivelyActive ? itemContainer.maskDynamicBounds.width : layerRoot.sWidth
+                height: itemContainer.isMaskEffectivelyActive ? itemContainer.maskDynamicBounds.height : layerRoot.sHeight
+
+                Item {
+                    id: maskStencilContainer
+                    anchors.fill: parent
+                    visible: false
+                    layer.enabled: itemContainer.isMaskEffectivelyActive
+                    layer.smooth: true
+
+                    Item {
+                        x: -maskBoundsWrapper.x
+                        y: -maskBoundsWrapper.y
+                        width: layerRoot.sWidth
+                        height: layerRoot.sHeight
+
+                        Repeater {
+                            model: itemContainer.effectiveMasks
+                            delegate: maskStencilComp
+                        }
+                    }
                 }
-                sourceComponent: {
-                    var t = itemContainer.modelData.type
-                    if (WidgetRegistry.isGroup(t)) return null
-                    if (WidgetRegistry.isWallpaperMask(t)) return (layerRoot.isWallpaperBlurred && !layerRoot.isEditMode) ? null : wallpaperMaskComp
-                    if (WidgetRegistry.isMediaArt(t)) return mediaArtComp
-                    if (WidgetRegistry.isMediaButton(t)) return mediaButtonComp
-                    if (WidgetRegistry.isShape(t)) return shapeComp
-                    if (WidgetRegistry.isBattery(t)) return batteryComp
-                    if (WidgetRegistry.isMedia(t)) return mediaComp
-                    if (WidgetRegistry.isPasswordInput(t)) return passwordInputComp
-                    if (WidgetRegistry.isPasswordSubmit(t)) return passwordSubmitComp
-                    if (WidgetRegistry.isPowerButton(t)) return powerButtonComp
-                    if (WidgetRegistry.isWeatherIcon(t)) return weatherIconComp
-                    return clockComp
+
+                Item {
+                    id: loaderWrapper
+                    anchors.fill: parent
+                    layer.enabled: itemContainer.isMaskEffectivelyActive
+                    layer.smooth: true
+                    layer.effect: MultiEffect {
+                        maskSource: maskStencilContainer
+                        maskEnabled: true
+                        maskInverted: !itemContainer.hasClippingMask
+                        maskThresholdMin: itemContainer.hasClippingMask ? 0.05 : 0.35
+                        maskSpreadAtMin: itemContainer.hasClippingMask ? 0.05 : 0.15
+                    }
+
+                    Loader {
+                        id: itemLoader
+                        x: -maskBoundsWrapper.x
+                        y: -maskBoundsWrapper.y
+                        width: layerRoot.sWidth
+                        height: layerRoot.sHeight
+                        active: itemContainer.visible && !WidgetRegistry.isGroup(itemContainer.modelData.type)
+                        sourceComponent: {
+                            var t = itemContainer.modelData.type
+                            if (WidgetRegistry.isGroup(t)) return null
+                            if (WidgetRegistry.isWallpaperMask(t)) return (layerRoot.isWallpaperBlurred && !layerRoot.isEditMode) ? null : wallpaperMaskComp
+                            if (WidgetRegistry.isMediaArt(t)) return mediaArtComp
+                            if (WidgetRegistry.isMediaButton(t)) return mediaButtonComp
+                            if (WidgetRegistry.isShape(t)) return shapeComp
+                            if (WidgetRegistry.isBattery(t)) return batteryComp
+                            if (WidgetRegistry.isMedia(t)) return mediaComp
+                            if (WidgetRegistry.isPasswordInput(t)) return passwordInputComp
+                            if (WidgetRegistry.isPasswordSubmit(t)) return passwordSubmitComp
+                            if (WidgetRegistry.isPowerButton(t)) return powerButtonComp
+                            if (WidgetRegistry.isWeatherIcon(t)) return weatherIconComp
+                            return clockComp
+                        }
+                    }
                 }
             }
 

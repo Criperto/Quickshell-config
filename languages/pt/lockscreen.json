@@ -122,7 +122,17 @@
     "mask_mode_cutout": "Vazado (Cutout)",
     "mask_clipping_desc": "Os elementos vinculados só aparecerão dentro dos limites desta forma.",
     "mask_cutout_desc": "Esta forma perfura e oculta o conteúdo dos elementos vinculados abaixo dela.",
-    "mask_with_top": "✂ Recortar com a superior"
+    "mask_with_top": "✂ Recortar com a superior",
+    "composition_guides": "Guias de Composição (Enquadramento)",
+    "show_composition_guides": "Mostrar Guias de Enquadramento [G]",
+    "rule_of_thirds": "Regra dos Terços (3x3)",
+    "center_axis": "Eixo Central e Mira (+)",
+    "safe_zone": "Área de Segurança (Safe Area 5%)",
+    "mask_guides_section": "Vínculos de Máscara",
+    "show_mask_connections": "Mostrar Vínculos de Máscara",
+    "magnetic_snapping": "Encaixe Magnético",
+    "magnetic_snapping_active": "Encaixe Magnético Ativo",
+    "magnetic_threshold": "Limite de Encaixe Magnético"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Sem reprodução",

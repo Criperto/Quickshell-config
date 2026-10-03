@@ -122,7 +122,17 @@
     "mask_mode_cutout": "Прорезь (Cutout)",
     "mask_clipping_desc": "Связанные элементы будут видны только внутри границ этой фигуры.",
     "mask_cutout_desc": "Эта фигура вырезает отверстие, скрывая связанные элементы под ней.",
-    "mask_with_top": "✂ Обрезать верхним слоем"
+    "mask_with_top": "✂ Обрезать верхним слоем",
+    "composition_guides": "Направляющие композиции (Кадрирование)",
+    "show_composition_guides": "Показать направляющие кадрирования [G]",
+    "rule_of_thirds": "Правило третей (3x3)",
+    "center_axis": "Центральная ось и перекрестие (+)",
+    "safe_zone": "Безопасная зона (Safe Area 5%)",
+    "mask_guides_section": "Связи масок",
+    "show_mask_connections": "Показывать связи масок",
+    "magnetic_snapping": "Магнитное прилипание",
+    "magnetic_snapping_active": "Магнитное прилипание активно",
+    "magnetic_threshold": "Порог прилипания"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Нет воспроизведения",
