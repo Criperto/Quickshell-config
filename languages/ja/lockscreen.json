@@ -114,7 +114,15 @@
     "new_weather_icon": "天気アイコン",
     "mask_disabled_by_blur": "設定で「壁紙をぼかす」が有効になっているため、壁紙マスクの切り抜きは無効です。",
     "make_clipping_mask": "クリッピングマスクを作成",
-    "release_clipping_mask": "クリッピングマスクを解除"
+    "release_clipping_mask": "クリッピングマスクを解除",
+    "mask_section_title": "クリッピング＆深度マスク",
+    "act_as_mask": "マスクとして使用",
+    "mask_mode_label": "マスクモード:",
+    "mask_mode_clipping": "クリッピング (Clipping)",
+    "mask_mode_cutout": "型抜き (Cutout)",
+    "mask_clipping_desc": "リンクされた要素はこの図形の枠内のみに表示されます。",
+    "mask_cutout_desc": "この図形の下にあるリンクされた要素に穴を開けて非表示にします。",
+    "mask_with_top": "✂ 上のレイヤーでクリッピング"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "再生停止中",

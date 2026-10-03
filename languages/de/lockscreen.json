@@ -114,7 +114,15 @@
     "new_weather_icon": "Wettersymbol",
     "mask_disabled_by_blur": "Der Maskenausschnitt ist deaktiviert, da 'Hintergrundbilder weichzeichnen' in den Einstellungen aktiviert ist.",
     "make_clipping_mask": "Schnittmaske erstellen",
-    "release_clipping_mask": "Schnittmaske freigeben"
+    "release_clipping_mask": "Schnittmaske freigeben",
+    "mask_section_title": "Schnitt- & Tiefenmaske",
+    "act_as_mask": "Als Maske verwenden",
+    "mask_mode_label": "Maskenmodus:",
+    "mask_mode_clipping": "Schnittmaske (Clipping)",
+    "mask_mode_cutout": "Aussparung (Cutout)",
+    "mask_clipping_desc": "Verknüpfte Elemente werden nur innerhalb der Konturen dieser Form angezeigt.",
+    "mask_cutout_desc": "Diese Form stanzt ein Loch aus und verbirgt darunterliegende verknüpfte Elemente.",
+    "mask_with_top": "✂ Mit oberer Ebene beschneiden"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Keine Wiedergabe",

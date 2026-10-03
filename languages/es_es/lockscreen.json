@@ -115,7 +115,15 @@
     "new_weather_icon": "Icono del tiempo",
     "mask_disabled_by_blur": "El recorte de máscara está desactivado porque 'Difuminar wallpapers' está activo en la configuración.",
     "make_clipping_mask": "Hacer máscara de recorte",
-    "release_clipping_mask": "Soltar máscara de recorte"
+    "release_clipping_mask": "Soltar máscara de recorte",
+    "mask_section_title": "Máscara de Recorte y Profundidad",
+    "act_as_mask": "Actuar como Máscara",
+    "mask_mode_label": "Modo de Máscara:",
+    "mask_mode_clipping": "Recorte (Clipping)",
+    "mask_mode_cutout": "Calado (Cutout)",
+    "mask_clipping_desc": "Los elementos vinculados solo se mostrarán dentro de los límites de esta forma.",
+    "mask_cutout_desc": "Esta forma perfora y oculta el contenido de los elementos vinculados que queden debajo.",
+    "mask_with_top": "✂ Recortar con superior"
   },
   "media_no_playback": "Sin Reproducción",
   "action_auth_shutdown": "Introduzca la contraseña para apagar el equipo",

@@ -114,7 +114,15 @@
     "new_weather_icon": "Значок погоды",
     "mask_disabled_by_blur": "Вырезание маски отключено, так как в настройках включено 'Размывать обои'.",
     "make_clipping_mask": "Создать обтравочную маску",
-    "release_clipping_mask": "Освободить обтравочную маску"
+    "release_clipping_mask": "Освободить обтравочную маску",
+    "mask_section_title": "Обтравочная маска и глубина",
+    "act_as_mask": "Использовать как маску",
+    "mask_mode_label": "Режим маски:",
+    "mask_mode_clipping": "Обтравка (Clipping)",
+    "mask_mode_cutout": "Прорезь (Cutout)",
+    "mask_clipping_desc": "Связанные элементы будут видны только внутри границ этой фигуры.",
+    "mask_cutout_desc": "Эта фигура вырезает отверстие, скрывая связанные элементы под ней.",
+    "mask_with_top": "✂ Обрезать верхним слоем"
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Нет воспроизведения",

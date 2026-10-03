@@ -228,6 +228,9 @@ Item {
 
             function getExpr(prop) {
                 if (!modelData) return ""
+                if (isMaskSelected && editorState && editorState.expressions && editorState.expressions[prop] !== undefined) {
+                    return editorState.expressions[prop]
+                }
                 if (modelData.expressions && modelData.expressions[prop] !== undefined) {
                     return modelData.expressions[prop]
                 }
@@ -277,8 +280,9 @@ Item {
             readonly property real sY: driverScaleY.value
             readonly property real uS: driverUniformScale.value
 
-            readonly property real cW: Math.max(10, bW * sX * uS * pScale)
-            readonly property real cH: Math.max(10, bH * sY * uS * pScale)
+            readonly property real effMonScale: (modelData && (modelData.responsiveScale ?? true)) ? layerRoot.monitorScaleFactor : 1.0
+            readonly property real cW: Math.max(10, bW * sX * uS * pScale * effMonScale)
+            readonly property real cH: Math.max(10, bH * sY * uS * pScale * effMonScale)
 
             readonly property real bPosX: driverPosX.value
             readonly property real bPosY: driverPosY.value
@@ -446,11 +450,11 @@ Item {
                 }
             }
 
-            // Polygon
+            // Polygon / Triangle
             Shape {
                 id: stencilPoly
                 anchors.fill: parent
-                visible: !stencilItem.isWpMask && stencilItem.sType === "polygon"
+                visible: !stencilItem.isWpMask && (stencilItem.sType === "polygon" || stencilItem.sType === "triangle")
 
                 ShapePath {
                     fillColor: "#ffffff"
@@ -460,7 +464,7 @@ Item {
                     capStyle: ShapePath.RoundCap
 
                     PathSvg {
-                        path: ShapeGeometryUtils.getPolygonSvg(stencilPoly.width, stencilPoly.height, stencilItem.polySides, stencilItem.polyRadius)
+                        path: ShapeGeometryUtils.getPolygonSvg(stencilPoly.width, stencilPoly.height, stencilItem.sType === "triangle" ? 3 : stencilItem.polySides, stencilItem.polyRadius)
                     }
                 }
             }
