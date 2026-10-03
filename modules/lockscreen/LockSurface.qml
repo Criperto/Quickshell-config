@@ -138,6 +138,12 @@ Item {
         }
     }
 
+    Component.onDestruction: {
+        if (typeof LockExpressionEngine !== "undefined") {
+            LockExpressionEngine.active = false
+        }
+    }
+
     function handleKeyEvent(event) {
         if (!event || event.accepted) return
         if (!root.isEditMode) return
@@ -829,6 +835,9 @@ Item {
     }
 
     Component.onCompleted: {
+        if (typeof LockExpressionEngine !== "undefined") {
+            LockExpressionEngine.active = true
+        }
         root.updateFocus()
         LockBenchmark.log("LockSurface:" + (root.screenName || "default"), "Created - Screen: " + (root.screen ? root.screen.name : "null") + " (" + Math.round(root.sWidth) + "x" + Math.round(root.sHeight) + ") - Parallax: " + root.effectiveParallaxEnabled + " - Wallpaper: " + root.monitorWallpaperPath)
     }
@@ -1116,6 +1125,9 @@ Item {
                 }
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
+                asynchronous: true
+                cache: true
+                sourceSize.width: Math.round(secArtboard.width > 0 ? secArtboard.width : 1920)
 
                 layer.enabled: root.isWallpaperBlurred && !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {

@@ -3460,7 +3460,7 @@ Item {
 
     Timer {
         id: commitObjectsTimer
-        interval: 16
+        interval: 60
         repeat: false
         onTriggered: {
             var newArr = root.objects.map(function(o) { return Object.assign({}, o) })
