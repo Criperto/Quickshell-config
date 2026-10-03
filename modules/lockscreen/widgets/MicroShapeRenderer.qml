@@ -86,30 +86,41 @@ Item {
 
     readonly property string shapeType: isShapeSelected ? stateRef.shapeType : (shapeData ? (shapeData.shapeType ?? "rectangle") : "rectangle")
 
+    readonly property string exprRotation: root.getExpr("rotation")
+    readonly property string exprOpacity: root.getExpr("elementOpacity")
+    readonly property string exprUniformScale: root.getExpr("uniformScale")
+
+    readonly property real baseRotation: isShapeSelected ? stateRef.rotation : (shapeData ? (shapeData.rotation ?? 0.0) : 0.0)
+    readonly property real baseOpacity: isShapeSelected ? stateRef.elementOpacity : (shapeData ? (shapeData.elementOpacity ?? 1.0) : 1.0)
+    readonly property real baseUniformScale: isShapeSelected ? stateRef.uniformScale : (shapeData ? (shapeData.uniformScale ?? 1.0) : 1.0)
+
     LockPropertyDriver {
         id: driverRotation
         propName: "rotation"
-        baseValue: isShapeSelected ? stateRef.rotation : (shapeData ? (shapeData.rotation ?? 0.0) : 0.0)
-        expression: root.getExpr("rotation")
+        baseValue: root.baseRotation
+        expression: root.exprRotation
+        enabled: root.exprRotation !== ""
     }
 
     LockPropertyDriver {
         id: driverOpacity
         propName: "elementOpacity"
-        baseValue: isShapeSelected ? stateRef.elementOpacity : (shapeData ? (shapeData.elementOpacity ?? 1.0) : 1.0)
-        expression: root.getExpr("elementOpacity")
+        baseValue: root.baseOpacity
+        expression: root.exprOpacity
+        enabled: root.exprOpacity !== ""
     }
 
     LockPropertyDriver {
         id: driverUniformScale
         propName: "uniformScale"
-        baseValue: isShapeSelected ? stateRef.uniformScale : (shapeData ? (shapeData.uniformScale ?? 1.0) : 1.0)
-        expression: root.getExpr("uniformScale")
+        baseValue: root.baseUniformScale
+        expression: root.exprUniformScale
+        enabled: root.exprUniformScale !== ""
     }
 
-    readonly property real effRotation: driverRotation.value
-    readonly property real effOpacity: driverOpacity.value
-    readonly property real effUniformScale: driverUniformScale.value
+    readonly property real effRotation: exprRotation !== "" ? driverRotation.value : baseRotation
+    readonly property real effOpacity: exprOpacity !== "" ? driverOpacity.value : baseOpacity
+    readonly property real effUniformScale: exprUniformScale !== "" ? driverUniformScale.value : baseUniformScale
 
     // ── Dimensiones Base Reales del Objeto (con escalas individuales aplicadas) ──
     readonly property real sScaleX: isShapeSelected ? stateRef.scaleX : (shapeData ? (shapeData.scaleX || 1.0) : 1.0)
@@ -123,7 +134,7 @@ Item {
     // ── Bounding Box considerando la rotación para que encaje 1:1 en glyphWidth x glyphHeight ──
     // Cuando hay animación/expresión en la rotación (como spin), fijar el bounding box al diámetro
     // circunscrito Math.hypot para evitar que la forma 'pulse' o fluctúe de escala al girar 360°.
-    readonly property bool isRotationDynamic: driverRotation.expression !== ""
+    readonly property bool isRotationDynamic: exprRotation !== ""
     readonly property real maxRotHypot: Math.hypot(baseW, baseH)
     readonly property real rotRad: effRotation * (Math.PI / 180.0)
     readonly property real cosA: Math.abs(Math.cos(rotRad))
@@ -156,11 +167,21 @@ Item {
     // ── Resolución de Máscaras Activas para este Glifo ──
     readonly property var activeMasks: {
         if (!stateRef || !stateRef.objects || !shapeData) return []
+        var objs = stateRef.objects
+        var hasAnyMasks = false
+        for (var k = 0; k < objs.length; k++) {
+            if (objs[k].isMask === true || (stateRef.selectedObjectId === objs[k].id && stateRef.isMask)) {
+                hasAnyMasks = true
+                break
+            }
+        }
+        if (!hasAnyMasks) return []
+
         var myId = shapeData.id
         var list = []
         var sigParts = []
-        for (var i = 0; i < stateRef.objects.length; i++) {
-            var o = stateRef.objects[i]
+        for (var i = 0; i < objs.length; i++) {
+            var o = objs[i]
             var isSel = stateRef.selectedObjectId === o.id
             var isMask = isSel ? stateRef.isMask : (o.isMask === true)
             var vis = isSel ? stateRef.visible : (o.visible !== false)
@@ -390,8 +411,17 @@ Item {
         layer.smooth: true
 
         Repeater {
-            model: root.activeMasks
+            model: root.isMaskActive ? root.activeMasks : 0
             delegate: microMaskStencilDelegate
+        }
+    }
+
+    Component {
+        id: microMaskEffectComp
+        MultiEffect {
+            maskSource: microStencilContainer
+            maskEnabled: true
+            maskInverted: !root.hasClippingMask
         }
     }
 
@@ -401,11 +431,7 @@ Item {
         anchors.fill: parent
         layer.enabled: root.isMaskActive
         layer.smooth: true
-        layer.effect: MultiEffect {
-            maskSource: microStencilContainer
-            maskEnabled: true
-            maskInverted: !root.hasClippingMask
-        }
+        layer.effect: root.isMaskActive ? microMaskEffectComp : null
 
         // ── Contenedor de Forma Centrado y Rotado ──
         Item {

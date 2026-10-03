@@ -1267,6 +1267,23 @@ Item {
         return map
     }
 
+    readonly property var _passwordGlyphsMap: {
+        var map = {}
+        if (!objects) return map
+        for (var i = 0; i < objects.length; i++) {
+            var obj = objects[i]
+            if (obj && obj.groupId) {
+                if (obj.isMask === true) continue
+                if (!map[obj.groupId]) map[obj.groupId] = []
+                map[obj.groupId].push(obj)
+            }
+        }
+        for (var gid in map) {
+            map[gid].sort(function(a, b) { return (a.zIndex || 0) - (b.zIndex || 0) })
+        }
+        return map
+    }
+
     function getObjectById(id) {
         if (!id) return null
         return _objectsByIdMap[id] ?? null
@@ -2346,18 +2363,11 @@ Item {
      * @param {string} glyphGroupId - ID del grupo contenedor de formas de contraseña.
      * @returns {Array} Lista de objetos hijos ordenados por zIndex ascendente.
      */
+    readonly property var _emptyArray: []
+
     function resolvePasswordGlyphs(glyphGroupId) {
-        if (!glyphGroupId || !objects) return []
-        var res = []
-        for (var i = 0; i < objects.length; i++) {
-            var obj = objects[i]
-            if (obj.groupId === glyphGroupId) {
-                if (obj.isMask === true) continue
-                res.push(obj)
-            }
-        }
-        res.sort(function(a, b) { return (a.zIndex || 0) - (b.zIndex || 0) })
-        return res
+        if (!glyphGroupId) return _emptyArray
+        return _passwordGlyphsMap[glyphGroupId] || _emptyArray
     }
 
     /**
