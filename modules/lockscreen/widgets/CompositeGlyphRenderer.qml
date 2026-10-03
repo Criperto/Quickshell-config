@@ -36,30 +36,7 @@ Item {
     rotation: effRotation
     opacity: effOpacity
 
-    property var _cachedChildObjects: []
-    property string _cachedChildSig: ""
-
-    readonly property var childObjects: {
-        if (!groupData || !stateRef || !stateRef.objects) return []
-        var gId = groupData.id
-        var res = []
-        var sigParts = []
-        for (var i = 0; i < stateRef.objects.length; i++) {
-            var obj = stateRef.objects[i]
-            if (obj.groupId === gId) {
-                if (obj.isMask === true) continue
-                res.push(obj)
-                sigParts.push(obj.id + ":" + (obj.groupOffsetX || 0) + ":" + (obj.groupOffsetY || 0) + ":" + (obj.rotation || 0) + ":" + (obj.uniformScale || 1))
-            }
-        }
-        var newSig = sigParts.join(";")
-        if (newSig === root._cachedChildSig) {
-            return root._cachedChildObjects
-        }
-        root._cachedChildSig = newSig
-        root._cachedChildObjects = res
-        return res
-    }
+    readonly property var childObjects: (groupData && stateRef) ? stateRef.resolvePasswordGlyphs(groupData.id) : []
 
     readonly property var bounds: {
         if (!childObjects || childObjects.length === 0) {
