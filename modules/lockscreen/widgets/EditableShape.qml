@@ -369,8 +369,9 @@ WidgetWrapper {
                 id: stencilRectIndepShape
                 anchors.fill: parent
                 visible: root.shapeType === "rectangle" && root.radiusIndependent
-                layer.enabled: true
-                layer.smooth: true
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
+                smooth: true
                 ShapePath {
                     fillColor: "#ffffff"
                     strokeColor: "transparent"
@@ -404,8 +405,9 @@ WidgetWrapper {
                 id: maskCircleShape
                 anchors.fill: parent
                 visible: root.shapeType === "circle"
-                layer.enabled: true
-                layer.smooth: true
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
+                smooth: true
                 ShapePath {
                     fillColor: "#ffffff"
                     strokeColor: "transparent"
@@ -421,8 +423,9 @@ WidgetWrapper {
                 id: maskTriShape
                 anchors.fill: parent
                 visible: root.shapeType === "triangle" || root.shapeType === "polygon"
-                layer.enabled: true
-                layer.smooth: true
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
+                smooth: true
                 ShapePath {
                     fillColor: "#ffffff"
                     strokeColor: "transparent"
@@ -438,8 +441,9 @@ WidgetWrapper {
                 id: maskStarShape
                 anchors.fill: parent
                 visible: root.shapeType === "star"
-                layer.enabled: true
-                layer.smooth: true
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
+                smooth: true
                 ShapePath {
                     fillColor: "#ffffff"
                     strokeColor: "transparent"
@@ -509,9 +513,8 @@ WidgetWrapper {
                 Shape {
                     anchors.fill: parent
                     visible: root.radiusIndependent
-                    layer.enabled: true
-                    layer.smooth: true
-                    layer.samples: 4
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
                     smooth: true
                     asynchronous: false
 
@@ -559,9 +562,8 @@ WidgetWrapper {
                 id: mainCircleShape
                 anchors.fill: parent
                 visible: root.shapeType === "circle"
-                layer.enabled: true
-                layer.smooth: true
-                layer.samples: 4
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
                 smooth: true
 
                 readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
@@ -584,9 +586,8 @@ WidgetWrapper {
                 id: mainTriShape
                 anchors.fill: parent
                 visible: root.shapeType === "triangle" || root.shapeType === "polygon"
-                layer.enabled: true
-                layer.smooth: true
-                layer.samples: 4
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
                 smooth: true
 
                 readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
@@ -609,9 +610,8 @@ WidgetWrapper {
                 id: mainStarShape
                 anchors.fill: parent
                 visible: root.shapeType === "star"
-                layer.enabled: true
-                layer.smooth: true
-                layer.samples: 4
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
                 smooth: true
 
                 readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0

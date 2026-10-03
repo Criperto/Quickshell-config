@@ -370,6 +370,8 @@ Item {
         }
     }
 
+    readonly property real currentZoom: (stateRef && stateRef.canvasZoom > 0.01) ? stateRef.canvasZoom : 1.0
+
     // ── Contenedor Stencil para las máscaras ──
     Item {
         id: microStencilContainer
@@ -377,6 +379,11 @@ Item {
         visible: false
         layer.enabled: root.isMaskActive
         layer.smooth: true
+        layer.samples: 4
+        layer.textureSize: Qt.size(
+            Math.max(16, Math.ceil(width * root.currentZoom)),
+            Math.max(16, Math.ceil(height * root.currentZoom))
+        )
 
         Repeater {
             model: root.activeMasks
@@ -390,6 +397,11 @@ Item {
         anchors.fill: parent
         layer.enabled: root.isMaskActive
         layer.smooth: true
+        layer.samples: 4
+        layer.textureSize: Qt.size(
+            Math.max(16, Math.ceil(width * root.currentZoom)),
+            Math.max(16, Math.ceil(height * root.currentZoom))
+        )
         layer.effect: MultiEffect {
             maskSource: microStencilContainer
             maskEnabled: true

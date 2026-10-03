@@ -453,6 +453,9 @@ Item {
             Shape {
                 anchors.fill: parent
                 visible: !stencilItem.isWpMask && stencilItem.sType === "rectangle" && stencilItem.radIndep
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
+                smooth: true
 
                 ShapePath {
                     fillColor: "#ffffff"
@@ -488,6 +491,9 @@ Item {
                 id: stencilPoly
                 anchors.fill: parent
                 visible: !stencilItem.isWpMask && (stencilItem.sType === "polygon" || stencilItem.sType === "triangle")
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
+                smooth: true
 
                 ShapePath {
                     fillColor: "#ffffff"
@@ -507,6 +513,9 @@ Item {
                 id: stencilCircle
                 anchors.fill: parent
                 visible: !stencilItem.isWpMask && stencilItem.sType === "circle"
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
+                smooth: true
 
                 ShapePath {
                     fillColor: "#ffffff"
@@ -524,6 +533,9 @@ Item {
                 id: stencilStar
                 anchors.fill: parent
                 visible: !stencilItem.isWpMask && stencilItem.sType === "star"
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
+                smooth: true
 
                 ShapePath {
                     fillColor: "#ffffff"
@@ -834,6 +846,13 @@ Item {
                 }
                 return false
             }
+            readonly property bool isOnlyShapeMasks: {
+                for (var s = 0; s < effectiveMasks.length; s++) {
+                    if (effectiveMasks[s].type === "wallpaper_mask") return false
+                }
+                return true
+            }
+            readonly property real currentZoom: (layerRoot.isEditMode && layerRoot.editorState && layerRoot.editorState.canvasZoom > 0.01) ? layerRoot.editorState.canvasZoom : 1.0
 
             readonly property var targetBounds: layerRoot.getObjectWorldBounds(itemContainer.modelData)
             readonly property var maskDynamicBounds: {
@@ -886,6 +905,11 @@ Item {
                     visible: false
                     layer.enabled: itemContainer.isMaskEffectivelyActive
                     layer.smooth: true
+                    layer.samples: 4
+                    layer.textureSize: Qt.size(
+                        Math.max(32, Math.ceil(width * itemContainer.currentZoom)),
+                        Math.max(32, Math.ceil(height * itemContainer.currentZoom))
+                    )
 
                     Item {
                         x: -maskBoundsWrapper.x
@@ -905,12 +929,17 @@ Item {
                     anchors.fill: parent
                     layer.enabled: itemContainer.isMaskEffectivelyActive
                     layer.smooth: true
+                    layer.samples: 4
+                    layer.textureSize: Qt.size(
+                        Math.max(32, Math.ceil(width * itemContainer.currentZoom)),
+                        Math.max(32, Math.ceil(height * itemContainer.currentZoom))
+                    )
                     layer.effect: MultiEffect {
                         maskSource: maskStencilContainer
                         maskEnabled: true
                         maskInverted: !itemContainer.hasClippingMask
-                        maskThresholdMin: itemContainer.hasClippingMask ? 0.05 : 0.35
-                        maskSpreadAtMin: itemContainer.hasClippingMask ? 0.05 : 0.15
+                        maskThresholdMin: itemContainer.isOnlyShapeMasks ? 0.0 : (itemContainer.hasClippingMask ? 0.05 : 0.35)
+                        maskSpreadAtMin: itemContainer.isOnlyShapeMasks ? 0.0 : (itemContainer.hasClippingMask ? 0.05 : 0.15)
                     }
 
                     Loader {
