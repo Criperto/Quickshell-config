@@ -46,6 +46,32 @@ WidgetWrapper {
     readonly property bool placeholderVisible: passwordText.length === 0
     readonly property int dotsCount: passwordText.length
 
+    ListModel {
+        id: dotsModel
+    }
+
+    function syncDotsModel() {
+        var targetCount = root.dotsCount
+        if (targetCount === 0) {
+            dotsModel.clear()
+            return
+        }
+        while (dotsModel.count < targetCount) {
+            dotsModel.append({ charIndex: dotsModel.count })
+        }
+        while (dotsModel.count > targetCount) {
+            dotsModel.remove(dotsModel.count - 1)
+        }
+    }
+
+    onPasswordTextChanged: {
+        syncDotsModel()
+        Qt.callLater(function() {
+            prevLength = passwordText.length
+        })
+    }
+    Component.onCompleted: syncDotsModel()
+
     readonly property bool isCustomShapesActive: {
         if (!effectiveData) return false
         return (effectiveData.useCustomShapes === true) && !!effectiveData.glyphGroupId
@@ -61,12 +87,6 @@ WidgetWrapper {
         : Math.max(6, Math.round(root.renderedFontSize * 0.45))
 
     readonly property alias dotsRowRef: dotsRow
-
-    onPasswordTextChanged: {
-        Qt.callLater(function() {
-            prevLength = passwordText.length
-        })
-    }
 
     // ── Propiedades Tipográficas ──
     readonly property string fontFamily: {
@@ -263,18 +283,19 @@ WidgetWrapper {
                     }
 
                     Repeater {
-                        model: root.dotsCount
+                        model: dotsModel
 
                         delegate: Item {
                             id: glyphDelegate
                             required property int index
+                            required property int charIndex
 
                             readonly property int archeIndex: {
                                 if (!root.glyphCount) return 0
                                 if (effectiveData && effectiveData.glyphDistribution === "random") {
-                                    return Math.floor(Math.abs(Math.sin(index + 1) * 10000)) % root.glyphCount
+                                    return Math.floor(Math.abs(Math.sin(glyphDelegate.charIndex + 1) * 10000)) % root.glyphCount
                                 }
-                                return index % root.glyphCount
+                                return glyphDelegate.charIndex % root.glyphCount
                             }
 
                             readonly property var targetObj: (root.glyphList && root.glyphList.length > 0) ? (root.glyphList[archeIndex] ?? null) : null
@@ -284,7 +305,7 @@ WidgetWrapper {
                             scale: 1.0
 
                             Component.onCompleted: {
-                                if (index >= root.prevLength && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                                if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
                                     glyphDelegate.scale = 0.0
                                     glyphAnim.start()
                                 }
