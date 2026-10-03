@@ -184,9 +184,8 @@ WidgetWrapper {
                 id: shadowRectIndepShape
                 anchors.fill: parent
                 visible: root.shapeType === "rectangle" && root.radiusIndependent
-                layer.enabled: true
+                layer.enabled: root.objShadowBlur > 0.0
                 layer.smooth: true
-                layer.samples: 4
                 smooth: true
                 layer.effect: MultiEffect {
                     blurEnabled: root.objShadowBlur > 0.0
@@ -226,9 +225,8 @@ WidgetWrapper {
                 id: shadowCircleShape
                 anchors.fill: parent
                 visible: root.shapeType === "circle"
-                layer.enabled: true
+                layer.enabled: root.objShadowBlur > 0.0
                 layer.smooth: true
-                layer.samples: 4
                 smooth: true
                 layer.effect: MultiEffect {
                     blurEnabled: root.objShadowBlur > 0.0
@@ -250,9 +248,8 @@ WidgetWrapper {
                 id: shadowTriShape
                 anchors.fill: parent
                 visible: root.shapeType === "triangle" || root.shapeType === "polygon"
-                layer.enabled: true
+                layer.enabled: root.objShadowBlur > 0.0
                 layer.smooth: true
-                layer.samples: 4
                 smooth: true
                 layer.effect: MultiEffect {
                     blurEnabled: root.objShadowBlur > 0.0
@@ -274,9 +271,8 @@ WidgetWrapper {
                 id: shadowStarShape
                 anchors.fill: parent
                 visible: root.shapeType === "star"
-                layer.enabled: true
+                layer.enabled: root.objShadowBlur > 0.0
                 layer.smooth: true
-                layer.samples: 4
                 smooth: true
                 layer.effect: MultiEffect {
                     blurEnabled: root.objShadowBlur > 0.0
