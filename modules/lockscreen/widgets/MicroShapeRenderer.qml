@@ -150,11 +150,15 @@ Item {
     readonly property real effOffsetY: Number((rawOffsetY * (glyphHeight / 16.0)).toFixed(2))
     readonly property real effOffsetX: Number((rawOffsetX * (glyphWidth / 16.0)).toFixed(2))
 
+    property var _cachedActiveMasks: []
+    property string _cachedMaskSig: ""
+
     // ── Resolución de Máscaras Activas para este Glifo ──
     readonly property var activeMasks: {
-        var list = []
-        if (!stateRef || !stateRef.objects || !shapeData) return list
+        if (!stateRef || !stateRef.objects || !shapeData) return []
         var myId = shapeData.id
+        var list = []
+        var sigParts = []
         for (var i = 0; i < stateRef.objects.length; i++) {
             var o = stateRef.objects[i]
             var isSel = stateRef.selectedObjectId === o.id
@@ -165,9 +169,16 @@ Item {
                                     : (o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : []))
                 if (targets && targets.indexOf(myId) !== -1) {
                     list.push(o)
+                    sigParts.push(o.id + ":" + (isSel ? stateRef.maskMode : (o.maskMode ?? "cutout")))
                 }
             }
         }
+        var newSig = sigParts.join(";")
+        if (newSig === root._cachedMaskSig) {
+            return root._cachedActiveMasks
+        }
+        root._cachedMaskSig = newSig
+        root._cachedActiveMasks = list
         return list
     }
 

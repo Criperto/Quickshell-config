@@ -1257,12 +1257,19 @@ Item {
         addToGroup(childId, targetGroupId)
     }
 
+    readonly property var _objectsByIdMap: {
+        var map = {}
+        if (!objects) return map
+        for (var i = 0; i < objects.length; i++) {
+            var o = objects[i]
+            if (o && o.id) map[o.id] = o
+        }
+        return map
+    }
+
     function getObjectById(id) {
         if (!id) return null
-        for (var i = 0; i < objects.length; i++) {
-            if (objects[i].id === id) return objects[i]
-        }
-        return null
+        return _objectsByIdMap[id] ?? null
     }
 
     function isAncestorGroup(ancestorId, objId) {
@@ -3647,14 +3654,19 @@ Item {
                 "fontChoice", "baseFontSize", "letterSpacing", "textAlign",
                 "perspectiveX", "perspectiveY", "perspectiveDistance"
             ]
-            for (var bi = 0; bi < batchProps.length; bi++) {
-                var bprop = batchProps[bi]
-                if (obj[bprop] !== undefined) {
-                    for (var si = 0; si < objects.length; si++) {
-                        if (selectedObjectIds.indexOf(objects[si].id) !== -1
-                            && objects[si].id !== selectedObjectId
-                            && objects[si].type !== "wallpaper_mask") {
-                            objects[si][bprop] = obj[bprop]
+            var otherTargets = []
+            for (var si = 0; si < objects.length; si++) {
+                var cand = objects[si]
+                if (cand.id !== selectedObjectId && cand.type !== "wallpaper_mask" && selectedObjectIds.indexOf(cand.id) !== -1) {
+                    otherTargets.push(cand)
+                }
+            }
+            if (otherTargets.length > 0) {
+                for (var bi = 0; bi < batchProps.length; bi++) {
+                    var bprop = batchProps[bi]
+                    if (obj[bprop] !== undefined) {
+                        for (var ti = 0; ti < otherTargets.length; ti++) {
+                            otherTargets[ti][bprop] = obj[bprop]
                         }
                     }
                 }
