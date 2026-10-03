@@ -29,6 +29,55 @@ Item {
     property bool isSecondaryArtboard: false
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
 
+    // Factor de zoom debounced y cuantizado para evitar recrear texturas FBO continuamente en el zoom
+    property real targetMaskZoom: 1.0
+
+    Timer {
+        id: zoomDebounceTimer
+        interval: 90
+        repeat: false
+        onTriggered: {
+            if (!layerRoot.isEditMode || !layerRoot.editorState) {
+                if (layerRoot.targetMaskZoom !== 1.0) {
+                    layerRoot.targetMaskZoom = 1.0
+                }
+                return
+            }
+            var z = layerRoot.editorState.canvasZoom
+            if (typeof z !== "number" || isNaN(z) || z <= 0.01) {
+                z = 1.0
+            }
+            var quantized = 1.0
+            if (z > 2.0) {
+                quantized = 2.5
+            } else if (z > 1.5) {
+                quantized = 2.0
+            } else if (z > 1.1) {
+                quantized = 1.5
+            } else {
+                quantized = 1.0
+            }
+            if (layerRoot.targetMaskZoom !== quantized) {
+                layerRoot.targetMaskZoom = quantized
+            }
+        }
+    }
+
+    Connections {
+        target: layerRoot.editorState
+        function onCanvasZoomChanged() {
+            if (layerRoot.isEditMode) {
+                zoomDebounceTimer.restart()
+            }
+        }
+    }
+
+    onEditorStateChanged: {
+        if (layerRoot.isEditMode && layerRoot.editorState) {
+            zoomDebounceTimer.restart()
+        }
+    }
+
     readonly property bool hasSpecificScreenWallpaperMask: {
         var objs = (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
         for (var k = 0; k < objs.length; k++) {
@@ -852,7 +901,6 @@ Item {
                 }
                 return true
             }
-            readonly property real currentZoom: (layerRoot.isEditMode && layerRoot.editorState && layerRoot.editorState.canvasZoom > 0.01) ? layerRoot.editorState.canvasZoom : 1.0
 
             readonly property var targetBounds: layerRoot.getObjectWorldBounds(itemContainer.modelData)
             readonly property var maskDynamicBounds: {
@@ -905,10 +953,9 @@ Item {
                     visible: false
                     layer.enabled: itemContainer.isMaskEffectivelyActive
                     layer.smooth: true
-                    layer.samples: 4
                     layer.textureSize: Qt.size(
-                        Math.max(32, Math.ceil(width * itemContainer.currentZoom)),
-                        Math.max(32, Math.ceil(height * itemContainer.currentZoom))
+                        Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom)),
+                        Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom))
                     )
 
                     Item {
@@ -929,10 +976,9 @@ Item {
                     anchors.fill: parent
                     layer.enabled: itemContainer.isMaskEffectivelyActive
                     layer.smooth: true
-                    layer.samples: 4
                     layer.textureSize: Qt.size(
-                        Math.max(32, Math.ceil(width * itemContainer.currentZoom)),
-                        Math.max(32, Math.ceil(height * itemContainer.currentZoom))
+                        Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom)),
+                        Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom))
                     )
                     layer.effect: MultiEffect {
                         maskSource: maskStencilContainer
