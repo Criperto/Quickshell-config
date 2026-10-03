@@ -42,7 +42,6 @@ WidgetWrapper {
 
     // ── Estado de Contraseña y Reactividad ──
     readonly property string passwordText: root.context ? root.context.currentText : ""
-    property int prevLength: 0
     readonly property bool placeholderVisible: passwordText.length === 0
     readonly property int dotsCount: passwordText.length
 
@@ -51,7 +50,7 @@ WidgetWrapper {
     }
 
     function syncDotsModel() {
-        var targetCount = root.dotsCount
+        var targetCount = root.passwordText.length
         if (targetCount === 0) {
             dotsModel.clear()
             return
@@ -64,12 +63,7 @@ WidgetWrapper {
         }
     }
 
-    onPasswordTextChanged: {
-        syncDotsModel()
-        Qt.callLater(function() {
-            prevLength = passwordText.length
-        })
-    }
+    onPasswordTextChanged: syncDotsModel()
     Component.onCompleted: syncDotsModel()
 
     readonly property bool isCustomShapesActive: {
@@ -283,6 +277,7 @@ WidgetWrapper {
                     }
 
                     Repeater {
+                        id: dotsRepeater
                         model: dotsModel
 
                         delegate: Item {
