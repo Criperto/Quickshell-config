@@ -44,12 +44,65 @@ WidgetWrapper {
     unscaledContentHeight: baseH
 
     // Esquinas redondeadas
-    readonly property real radiusUniform: effectiveData ? (effectiveData.radiusUniform ?? 16.0) : 16.0
+    readonly property real baseRadiusUniform: effectiveData ? (effectiveData.radiusUniform ?? 16.0) : 16.0
     readonly property bool radiusIndependent: effectiveData ? (effectiveData.radiusIndependent ?? false) : false
-    readonly property real radiusTopLeft: effectiveData ? (effectiveData.radiusTopLeft ?? radiusUniform) : radiusUniform
-    readonly property real radiusTopRight: effectiveData ? (effectiveData.radiusTopRight ?? radiusUniform) : radiusUniform
-    readonly property real radiusBottomRight: effectiveData ? (effectiveData.radiusBottomRight ?? radiusUniform) : radiusUniform
-    readonly property real radiusBottomLeft: effectiveData ? (effectiveData.radiusBottomLeft ?? radiusUniform) : radiusUniform
+    readonly property real baseRadiusTopLeft: effectiveData ? (effectiveData.radiusTopLeft ?? baseRadiusUniform) : baseRadiusUniform
+    readonly property real baseRadiusTopRight: effectiveData ? (effectiveData.radiusTopRight ?? baseRadiusUniform) : baseRadiusUniform
+    readonly property real baseRadiusBottomRight: effectiveData ? (effectiveData.radiusBottomRight ?? baseRadiusUniform) : baseRadiusUniform
+    readonly property real baseRadiusBottomLeft: effectiveData ? (effectiveData.radiusBottomLeft ?? baseRadiusUniform) : baseRadiusUniform
+
+    readonly property string exprRadiusUniform: root.getExpr("radiusUniform")
+    readonly property string exprRadiusTopLeft: root.getExpr("radiusTopLeft")
+    readonly property string exprRadiusTopRight: root.getExpr("radiusTopRight")
+    readonly property string exprRadiusBottomRight: root.getExpr("radiusBottomRight")
+    readonly property string exprRadiusBottomLeft: root.getExpr("radiusBottomLeft")
+
+    LockPropertyDriver {
+        id: driverRadiusUniform
+        propName: "radiusUniform"
+        baseValue: root.baseRadiusUniform
+        expression: root.exprRadiusUniform
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverRadiusTopLeft
+        propName: "radiusTopLeft"
+        baseValue: root.baseRadiusTopLeft
+        expression: root.exprRadiusTopLeft
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverRadiusTopRight
+        propName: "radiusTopRight"
+        baseValue: root.baseRadiusTopRight
+        expression: root.exprRadiusTopRight
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverRadiusBottomRight
+        propName: "radiusBottomRight"
+        baseValue: root.baseRadiusBottomRight
+        expression: root.exprRadiusBottomRight
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverRadiusBottomLeft
+        propName: "radiusBottomLeft"
+        baseValue: root.baseRadiusBottomLeft
+        expression: root.exprRadiusBottomLeft
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+
+    readonly property real radiusUniform: root.exprRadiusUniform !== "" ? driverRadiusUniform.value : root.baseRadiusUniform
+    readonly property real radiusTopLeft: root.exprRadiusTopLeft !== "" ? driverRadiusTopLeft.value : root.baseRadiusTopLeft
+    readonly property real radiusTopRight: root.exprRadiusTopRight !== "" ? driverRadiusTopRight.value : root.baseRadiusTopRight
+    readonly property real radiusBottomRight: root.exprRadiusBottomRight !== "" ? driverRadiusBottomRight.value : root.baseRadiusBottomRight
+    readonly property real radiusBottomLeft: root.exprRadiusBottomLeft !== "" ? driverRadiusBottomLeft.value : root.baseRadiusBottomLeft
 
     readonly property real radiusScaleFactor: Math.min(root.effScaleX, root.effScaleY)
     readonly property real effRadiusUniform: Math.max(0, Math.round(root.radiusUniform * radiusScaleFactor))
@@ -74,7 +127,17 @@ WidgetWrapper {
 
     // Bordes y Trazo
     readonly property bool strokeEnabled: effectiveData ? (effectiveData.strokeEnabled ?? false) : false
-    readonly property real strokeWidth: effectiveData ? (effectiveData.strokeWidth ?? 1.5) : 1.5
+    readonly property real baseStrokeWidth: effectiveData ? (effectiveData.strokeWidth ?? 1.5) : 1.5
+    readonly property string exprStrokeWidth: root.getExpr("strokeWidth")
+    LockPropertyDriver {
+        id: driverStrokeWidth
+        propName: "strokeWidth"
+        baseValue: root.baseStrokeWidth
+        expression: root.exprStrokeWidth
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real strokeWidth: Math.max(0.0, root.exprStrokeWidth !== "" ? driverStrokeWidth.value : root.baseStrokeWidth)
     readonly property color strokeColor: {
         if (!effectiveData) return Theme.accent
         if (effectiveData.isCustomStrokeColor) {

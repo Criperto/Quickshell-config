@@ -133,6 +133,8 @@ ColumnLayout {
         // Slider para Tamaño de Glifo
         KitchenSinkSlider {
             label: "Tamaño de Glifo"
+            propertyKey: "glyphSize"
+            stateRef: root.stateRef
             from: 8
             to: 48
             stepSize: 1
@@ -144,6 +146,8 @@ ColumnLayout {
         // Slider para Espaciado
         KitchenSinkSlider {
             label: "Espaciado entre Glifos"
+            propertyKey: "glyphSpacing"
+            stateRef: root.stateRef
             from: 2
             to: 32
             stepSize: 1

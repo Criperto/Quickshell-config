@@ -73,6 +73,8 @@ ColumnLayout {
         KitchenSinkSlider {
             visible: root.isGlobalParallaxEnabled && root.stateRef.parallaxFollow
             label: "Factor de Profundidad"
+            propertyKey: "parallaxFactor"
+            stateRef: root.stateRef
             value: root.stateRef.parallaxFactor
             from: -2.0; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"
             onValueModified: val => root.stateRef.parallaxFactor = val
@@ -100,18 +102,24 @@ ColumnLayout {
 
             KitchenSinkSlider {
                 label: "Intensidad del Desenfoque"
+                propertyKey: "blurAmount"
+                stateRef: root.stateRef
                 value: root.stateRef.blurAmount * 100
                 from: 0; to: 100; stepSize: 1; suffix: "%"
                 onValueModified: val => root.stateRef.blurAmount = val / 100.0
             }
             KitchenSinkSlider {
                 label: "Radio Máximo de Blur"
+                propertyKey: "blurMax"
+                stateRef: root.stateRef
                 value: root.stateRef.blurMax
                 from: 8; to: 96; stepSize: 2; suffix: " px"
                 onValueModified: val => root.stateRef.blurMax = val
             }
             KitchenSinkSlider {
                 label: "Opacidad del Tinte de Vidrio"
+                propertyKey: "glassTintOpacity"
+                stateRef: root.stateRef
                 value: root.stateRef.glassTintOpacity * 100
                 from: 0; to: 100; stepSize: 1; suffix: "%"
                 onValueModified: val => root.stateRef.glassTintOpacity = val / 100.0
@@ -140,18 +148,24 @@ ColumnLayout {
 
             KitchenSinkSlider {
                 label: "Desplazamiento X"
+                propertyKey: "shadowOffsetX"
+                stateRef: root.stateRef
                 value: root.stateRef.shadowOffsetX
                 from: -40; to: 40; stepSize: 1; suffix: " px"
                 onValueModified: val => root.stateRef.shadowOffsetX = val
             }
             KitchenSinkSlider {
                 label: "Desplazamiento Y"
+                propertyKey: "shadowOffsetY"
+                stateRef: root.stateRef
                 value: root.stateRef.shadowOffsetY
                 from: -40; to: 40; stepSize: 1; suffix: " px"
                 onValueModified: val => root.stateRef.shadowOffsetY = val
             }
             KitchenSinkSlider {
                 label: "Difuminado (Blur)"
+                propertyKey: "shadowBlur"
+                stateRef: root.stateRef
                 value: root.stateRef.shadowBlur * 100
                 from: 0; to: 100; stepSize: 1; suffix: "%"
                 onValueModified: val => root.stateRef.shadowBlur = val / 100.0
@@ -248,6 +262,8 @@ ColumnLayout {
 
             KitchenSinkSlider {
                 label: "Opacidad de Sombra (Alpha)"
+                propertyKey: "customShadowAlpha"
+                stateRef: root.stateRef
                 value: root.stateRef.customShadowAlpha * 100
                 from: 0; to: 100; stepSize: 1; suffix: "%"
                 onValueModified: val => root.stateRef.customShadowAlpha = val / 100.0

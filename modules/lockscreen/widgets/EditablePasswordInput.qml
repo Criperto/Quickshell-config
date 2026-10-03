@@ -76,9 +76,31 @@ WidgetWrapper {
         : []
     readonly property int glyphCount: glyphList.length
 
-    readonly property real effectiveGlyphSize: isCustomShapesActive && effectiveData && effectiveData.glyphSize
-        ? Math.max(4, Math.round(effectiveData.glyphSize * effScaleY))
+    readonly property real baseGlyphSize: effectiveData ? (effectiveData.glyphSize ?? 14) : 14
+    readonly property string exprGlyphSize: root.getExpr("glyphSize")
+    LockPropertyDriver {
+        id: driverGlyphSize
+        propName: "glyphSize"
+        baseValue: root.baseGlyphSize
+        expression: root.exprGlyphSize
+        enabled: root.exprGlyphSize !== ""
+    }
+    readonly property real effGlyphSizeRaw: root.exprGlyphSize !== "" ? driverGlyphSize.value : root.baseGlyphSize
+
+    readonly property real effectiveGlyphSize: isCustomShapesActive
+        ? Math.max(4, Math.round(effGlyphSizeRaw * effScaleY))
         : Math.max(6, Math.round(root.renderedFontSize * 0.45))
+
+    readonly property real baseGlyphSpacing: effectiveData ? (effectiveData.glyphSpacing ?? 10) : 10
+    readonly property string exprGlyphSpacing: root.getExpr("glyphSpacing")
+    LockPropertyDriver {
+        id: driverGlyphSpacing
+        propName: "glyphSpacing"
+        baseValue: root.baseGlyphSpacing
+        expression: root.exprGlyphSpacing
+        enabled: root.exprGlyphSpacing !== ""
+    }
+    readonly property real effGlyphSpacingRaw: root.exprGlyphSpacing !== "" ? driverGlyphSpacing.value : root.baseGlyphSpacing
 
     readonly property alias dotsRowRef: dotsRow
 
@@ -96,12 +118,31 @@ WidgetWrapper {
         return (effectiveData.customFontFamily && effectiveData.customFontFamily !== "") ? effectiveData.customFontFamily : Theme.fontFamily
     }
 
-    readonly property real baseFontSize: effectiveData ? (effectiveData.baseFontSize ?? 20) : 20
+    readonly property real baseRawFontSize: effectiveData ? (effectiveData.baseFontSize ?? 20) : 20
+    readonly property string exprFontSize: root.getExpr("baseFontSize")
+    LockPropertyDriver {
+        id: driverFontSize
+        propName: "baseFontSize"
+        baseValue: root.baseRawFontSize
+        expression: root.exprFontSize
+        enabled: root.exprFontSize !== ""
+    }
+    readonly property real baseFontSize: root.exprFontSize !== "" ? driverFontSize.value : root.baseRawFontSize
     readonly property real renderedFontSize: Math.max(8, Math.round(baseFontSize * effScaleY))
 
     readonly property int effectiveFontWeight: effectiveData ? (effectiveData.fontWeight ?? Font.Normal) : Font.Normal
     readonly property bool effectiveFontItalic: effectiveData ? (effectiveData.fontItalic ?? false) : false
-    readonly property real effectiveLetterSpacing: effectiveData ? (effectiveData.letterSpacing ?? 3.0) : 3.0
+
+    readonly property real baseLetterSpacing: effectiveData ? (effectiveData.letterSpacing ?? 3.0) : 3.0
+    readonly property string exprLetterSpacing: root.getExpr("letterSpacing")
+    LockPropertyDriver {
+        id: driverLetterSpacing
+        propName: "letterSpacing"
+        baseValue: root.baseLetterSpacing
+        expression: root.exprLetterSpacing
+        enabled: root.exprLetterSpacing !== ""
+    }
+    readonly property real effectiveLetterSpacing: root.exprLetterSpacing !== "" ? driverLetterSpacing.value : root.baseLetterSpacing
 
     readonly property color baseTextColor: {
         if (!effectiveData) return Theme.text
@@ -252,8 +293,8 @@ WidgetWrapper {
 
                 Row {
                     id: dotsRow
-                    spacing: root.isCustomShapesActive && effectiveData && effectiveData.glyphSpacing !== undefined
-                        ? Math.round(effectiveData.glyphSpacing * effScaleX)
+                    spacing: root.isCustomShapesActive
+                        ? Math.round(root.effGlyphSpacingRaw * effScaleX)
                         : Math.max(4, Math.round(root.renderedFontSize * 0.35))
                     anchors.verticalCenter: parent.verticalCenter
 

@@ -61,7 +61,8 @@ Item {
     readonly property bool isParentGroupParallax: isParentGroupSelected ? (wrapper.stateRef.parallaxFollow ?? false) : (parentGroup ? (parentGroup.parallaxFollow ?? false) : false)
     readonly property real parentGroupParallaxFactor: isParentGroupSelected ? (wrapper.stateRef.parallaxFactor ?? 1.0) : (parentGroup ? (parentGroup.parallaxFactor ?? 1.0) : 1.0)
     readonly property bool parallaxFollow: isParentGroupParallax || (effectiveData ? (effectiveData.parallaxFollow ?? false) : false)
-    readonly property real parallaxFactor: isParentGroupParallax ? parentGroupParallaxFactor : (effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0)
+    readonly property real baseParallaxFactor: isParentGroupParallax ? parentGroupParallaxFactor : (effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0)
+    readonly property real parallaxFactor: wrapper.getExpr("parallaxFactor") !== "" ? driverParallaxFactor.value : wrapper.baseParallaxFactor
     readonly property bool isParallaxActive: parallaxFollow && wrapper.parallaxEnabled && (!wrapper.stateRef || !wrapper.stateRef.isInteracting)
     readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (wrapper.wallpaperZoomFactor - 1.0) * wrapper.parallaxFactor) : 1.0
     property real effectiveParallaxScale: 1.0
@@ -236,6 +237,42 @@ Item {
         isPressed: wrapper.isWidgetPressed
     }
 
+    LockPropertyDriver {
+        id: driverPerspX
+        propName: "perspectiveX"
+        baseValue: (effectiveData ? (effectiveData.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0)
+        expression: wrapper.getExpr("perspectiveX")
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverPerspY
+        propName: "perspectiveY"
+        baseValue: (effectiveData ? (effectiveData.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0)
+        expression: wrapper.getExpr("perspectiveY")
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverPerspDist
+        propName: "perspectiveDistance"
+        baseValue: parentGroup ? parentGroupPerspDist : (effectiveData ? (effectiveData.perspectiveDistance ?? 800.0) : 800.0)
+        expression: wrapper.getExpr("perspectiveDistance")
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverParallaxFactor
+        propName: "parallaxFactor"
+        baseValue: wrapper.baseParallaxFactor
+        expression: wrapper.getExpr("parallaxFactor")
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
     readonly property real objPosX: driverPosX.value + effectiveParallaxX
     readonly property real objPosY: driverPosY.value + effectiveParallaxY
 
@@ -243,9 +280,9 @@ Item {
     readonly property real objScaleY: driverScaleY.value
     readonly property real objUniformScale: driverUniformScale.value
     readonly property real objRotation: driverRotation.value
-    readonly property real objPerspX: (effectiveData ? (effectiveData.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0)
-    readonly property real objPerspY: (effectiveData ? (effectiveData.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0)
-    readonly property real objPerspDist: parentGroup ? parentGroupPerspDist : (effectiveData ? (effectiveData.perspectiveDistance ?? 800.0) : 800.0)
+    readonly property real objPerspX: driverPerspX.value
+    readonly property real objPerspY: driverPerspY.value
+    readonly property real objPerspDist: Math.max(10.0, driverPerspDist.value)
     readonly property real rawObjOpacity: driverOpacity.value
     readonly property real objOpacity: rawObjOpacity > 1.0 ? Math.min(1.0, Math.max(0.0, rawObjOpacity / 100.0)) : Math.min(1.0, Math.max(0.0, rawObjOpacity))
 

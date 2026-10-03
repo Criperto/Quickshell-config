@@ -39,17 +39,78 @@ WidgetWrapper {
     }
     readonly property real radiusUniform: driverRadiusUniform.value
     readonly property bool radiusIndependent: effectiveData ? (effectiveData.radiusIndependent ?? false) : false
-    readonly property real radiusTopLeft: effectiveData ? (effectiveData.radiusTopLeft ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
-    readonly property real radiusTopRight: effectiveData ? (effectiveData.radiusTopRight ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
-    readonly property real radiusBottomRight: effectiveData ? (effectiveData.radiusBottomRight ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
-    readonly property real radiusBottomLeft: effectiveData ? (effectiveData.radiusBottomLeft ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
+    LockPropertyDriver {
+        id: driverRadiusTopLeft
+        propName: "radiusTopLeft"
+        baseValue: effectiveData ? (effectiveData.radiusTopLeft ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
+        expression: root.getExpr("radiusTopLeft")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real radiusTopLeft: Math.max(0.0, driverRadiusTopLeft.value)
+
+    LockPropertyDriver {
+        id: driverRadiusTopRight
+        propName: "radiusTopRight"
+        baseValue: effectiveData ? (effectiveData.radiusTopRight ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
+        expression: root.getExpr("radiusTopRight")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real radiusTopRight: Math.max(0.0, driverRadiusTopRight.value)
+
+    LockPropertyDriver {
+        id: driverRadiusBottomRight
+        propName: "radiusBottomRight"
+        baseValue: effectiveData ? (effectiveData.radiusBottomRight ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
+        expression: root.getExpr("radiusBottomRight")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real radiusBottomRight: Math.max(0.0, driverRadiusBottomRight.value)
+
+    LockPropertyDriver {
+        id: driverRadiusBottomLeft
+        propName: "radiusBottomLeft"
+        baseValue: effectiveData ? (effectiveData.radiusBottomLeft ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
+        expression: root.getExpr("radiusBottomLeft")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real radiusBottomLeft: Math.max(0.0, driverRadiusBottomLeft.value)
 
     // Polígono / Triángulo
-    readonly property int polygonSides: effectiveData ? (effectiveData.polygonSides ?? 3) : 3
-    readonly property real polygonRadius: effectiveData ? (effectiveData.polygonRadius ?? 0.0) : 0.0
+    LockPropertyDriver {
+        id: driverPolygonSides
+        propName: "polygonSides"
+        baseValue: effectiveData ? (effectiveData.polygonSides ?? 3) : 3
+        expression: root.getExpr("polygonSides")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property int polygonSides: Math.max(3, Math.round(driverPolygonSides.value))
+
+    LockPropertyDriver {
+        id: driverPolygonRadius
+        propName: "polygonRadius"
+        baseValue: effectiveData ? (effectiveData.polygonRadius ?? 0.0) : 0.0
+        expression: root.getExpr("polygonRadius")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real polygonRadius: Math.max(0.0, driverPolygonRadius.value)
 
     // Círculo / Arco / Dona
-    readonly property real circleStart: effectiveData ? (effectiveData.circleStart ?? 0.0) : 0.0
+    LockPropertyDriver {
+        id: driverCircleStart
+        propName: "circleStart"
+        baseValue: effectiveData ? (effectiveData.circleStart ?? 0.0) : 0.0
+        expression: root.getExpr("circleStart")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real circleStart: driverCircleStart.value
+
     LockPropertyDriver {
         id: driverCircleSweep
         propName: "circleSweep"
@@ -59,12 +120,53 @@ WidgetWrapper {
         isPressed: root.isWidgetPressed
     }
     readonly property real circleSweep: driverCircleSweep.value
-    readonly property real circleRatio: effectiveData ? (effectiveData.circleRatio ?? 0.0) : 0.0
+
+    LockPropertyDriver {
+        id: driverCircleRatio
+        propName: "circleRatio"
+        baseValue: effectiveData ? (effectiveData.circleRatio ?? 0.0) : 0.0
+        expression: root.getExpr("circleRatio")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real circleRatio: {
+        var cr = driverCircleRatio.value
+        return cr > 1.0 ? Math.max(0.0, Math.min(0.99, cr / 100.0)) : Math.max(0.0, Math.min(0.99, cr))
+    }
 
     // Estrella
-    readonly property int starPoints: effectiveData ? (effectiveData.starPoints ?? 5) : 5
-    readonly property real starRatio: effectiveData ? (effectiveData.starRatio ?? 0.382) : 0.382
-    readonly property real starRadius: effectiveData ? (effectiveData.starRadius ?? 0.0) : 0.0
+    LockPropertyDriver {
+        id: driverStarPoints
+        propName: "starPoints"
+        baseValue: effectiveData ? (effectiveData.starPoints ?? 5) : 5
+        expression: root.getExpr("starPoints")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property int starPoints: Math.max(3, Math.round(driverStarPoints.value))
+
+    LockPropertyDriver {
+        id: driverStarRatio
+        propName: "starRatio"
+        baseValue: effectiveData ? (effectiveData.starRatio ?? 0.382) : 0.382
+        expression: root.getExpr("starRatio")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real starRatio: {
+        var sr = driverStarRatio.value
+        return sr > 1.0 ? Math.max(0.05, Math.min(0.95, sr / 100.0)) : Math.max(0.05, Math.min(0.95, sr))
+    }
+
+    LockPropertyDriver {
+        id: driverStarRadius
+        propName: "starRadius"
+        baseValue: effectiveData ? (effectiveData.starRadius ?? 0.0) : 0.0
+        expression: root.getExpr("starRadius")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real starRadius: Math.max(0.0, driverStarRadius.value)
 
     // ── Dimensiones y Transformación ──
     readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 240) : 240
@@ -83,16 +185,38 @@ WidgetWrapper {
 
 
     // ── Colores de Relleno y Trazado ──
+    LockPropertyDriver {
+        id: driverFillAlpha
+        propName: "fillAlpha"
+        baseValue: effectiveData ? (effectiveData.fillAlpha ?? 1.0) : 1.0
+        expression: root.getExpr("fillAlpha")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real effFillAlpha: {
+        var fa = driverFillAlpha.value
+        return fa > 1.0 ? Math.max(0.0, Math.min(1.0, fa / 100.0)) : Math.max(0.0, Math.min(1.0, fa))
+    }
+
     readonly property color objFillColor: {
         if (!effectiveData) return ColorUtils.resolveColorWithAlpha("surface", 1.0)
         if (effectiveData.isCustomColor) {
-            return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, effectiveData.fillAlpha ?? 1.0)
+            return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, root.effFillAlpha)
         }
-        return ColorUtils.resolveColorWithAlpha(effectiveData.textColorChoice ?? "surface", effectiveData.fillAlpha ?? 1.0)
+        return ColorUtils.resolveColorWithAlpha(effectiveData.textColorChoice ?? "surface", root.effFillAlpha)
     }
 
     readonly property bool objStrokeEnabled: effectiveData ? (effectiveData.strokeEnabled ?? false) : false
-    readonly property real objStrokeWidth: effectiveData ? (effectiveData.strokeWidth ?? 1.5) : 1.5
+    LockPropertyDriver {
+        id: driverStrokeWidth
+        propName: "strokeWidth"
+        baseValue: effectiveData ? (effectiveData.strokeWidth ?? 1.5) : 1.5
+        expression: root.getExpr("strokeWidth")
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real objStrokeWidth: Math.max(0.0, driverStrokeWidth.value)
+
     readonly property color objStrokeColor: {
         if (!effectiveData) return Theme.accent
         if (effectiveData.isCustomStrokeColor) {
@@ -129,9 +253,46 @@ WidgetWrapper {
 
     // ── Sombra Proyectada ──
     readonly property bool objShadowEnabled: (!root.isMask) && (effectiveData ? (effectiveData.shadowEnabled ?? false) : false)
-    readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
-    readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
-    readonly property real objShadowBlur: effectiveData ? (effectiveData.shadowBlur ?? 0.5) : 0.5
+
+    readonly property real baseShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
+    readonly property string exprShadowOffsetX: root.getExpr("shadowOffsetX")
+    LockPropertyDriver {
+        id: driverShadowOffsetX
+        propName: "shadowOffsetX"
+        baseValue: root.baseShadowOffsetX
+        expression: root.exprShadowOffsetX
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real objShadowOffsetX: root.exprShadowOffsetX !== "" ? driverShadowOffsetX.value : root.baseShadowOffsetX
+
+    readonly property real baseShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
+    readonly property string exprShadowOffsetY: root.getExpr("shadowOffsetY")
+    LockPropertyDriver {
+        id: driverShadowOffsetY
+        propName: "shadowOffsetY"
+        baseValue: root.baseShadowOffsetY
+        expression: root.exprShadowOffsetY
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real objShadowOffsetY: root.exprShadowOffsetY !== "" ? driverShadowOffsetY.value : root.baseShadowOffsetY
+
+    readonly property real baseShadowBlur: effectiveData ? (effectiveData.shadowBlur ?? 0.5) : 0.5
+    readonly property string exprShadowBlur: root.getExpr("shadowBlur")
+    LockPropertyDriver {
+        id: driverShadowBlur
+        propName: "shadowBlur"
+        baseValue: root.baseShadowBlur
+        expression: root.exprShadowBlur
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real objShadowBlur: {
+        var sb = root.exprShadowBlur !== "" ? driverShadowBlur.value : root.baseShadowBlur
+        return sb > 1.0 ? Math.max(0.0, Math.min(1.0, sb / 100.0)) : Math.max(0.0, Math.min(1.0, sb))
+    }
+
     readonly property color objShadowColor: {
         if (!effectiveData) return Qt.rgba(0, 0, 0, 0.85)
         var a = effectiveData.customShadowAlpha ?? 0.85
@@ -143,9 +304,48 @@ WidgetWrapper {
 
     // ── Frosted Glass ──
     readonly property bool objBlurEnabled: (!root.isMask) && (effectiveData ? (effectiveData.blurEnabled ?? false) : false)
-    readonly property real objBlurAmount: effectiveData ? (effectiveData.blurAmount ?? 0.85) : 0.85
-    readonly property real objBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
-    readonly property real objGlassTintOpacity: effectiveData ? (effectiveData.glassTintOpacity ?? 0.35) : 0.35
+
+    readonly property real baseBlurAmount: effectiveData ? (effectiveData.blurAmount ?? 0.85) : 0.85
+    readonly property string exprBlurAmount: root.getExpr("blurAmount")
+    LockPropertyDriver {
+        id: driverBlurAmount
+        propName: "blurAmount"
+        baseValue: root.baseBlurAmount
+        expression: root.exprBlurAmount
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real objBlurAmount: {
+        var ba = root.exprBlurAmount !== "" ? driverBlurAmount.value : root.baseBlurAmount
+        return ba > 1.0 ? Math.max(0.0, Math.min(1.0, ba / 100.0)) : Math.max(0.0, Math.min(1.0, ba))
+    }
+
+    readonly property real baseBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
+    readonly property string exprBlurMax: root.getExpr("blurMax")
+    LockPropertyDriver {
+        id: driverBlurMax
+        propName: "blurMax"
+        baseValue: root.baseBlurMax
+        expression: root.exprBlurMax
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real objBlurMax: Math.max(0.0, root.exprBlurMax !== "" ? driverBlurMax.value : root.baseBlurMax)
+
+    readonly property real baseGlassTintOpacity: effectiveData ? (effectiveData.glassTintOpacity ?? 0.35) : 0.35
+    readonly property string exprGlassTintOpacity: root.getExpr("glassTintOpacity")
+    LockPropertyDriver {
+        id: driverGlassTintOpacity
+        propName: "glassTintOpacity"
+        baseValue: root.baseGlassTintOpacity
+        expression: root.exprGlassTintOpacity
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+    readonly property real objGlassTintOpacity: {
+        var gto = root.exprGlassTintOpacity !== "" ? driverGlassTintOpacity.value : root.baseGlassTintOpacity
+        return gto > 1.0 ? Math.max(0.0, Math.min(1.0, gto / 100.0)) : Math.max(0.0, Math.min(1.0, gto))
+    }
 
     visible: {
         var baseVis = shapeData ? (shapeData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)

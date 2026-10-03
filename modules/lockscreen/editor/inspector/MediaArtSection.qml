@@ -67,6 +67,8 @@ ColumnLayout {
         KitchenSinkSlider {
             visible: !root.stateRef.radiusIndependent
             label: "Radio Unificado"
+            propertyKey: "radiusUniform"
+            stateRef: root.stateRef
             value: root.stateRef.radiusUniform
             from: 0; to: 300; stepSize: 1; suffix: " px"
             onValueModified: val => root.stateRef.setUniformRadius(val)
@@ -80,24 +82,32 @@ ColumnLayout {
 
             KitchenSinkSlider {
                 label: "↖ Superior Izquierda"
+                propertyKey: "radiusTopLeft"
+                stateRef: root.stateRef
                 value: root.stateRef.radiusTopLeft
                 from: 0; to: 300; stepSize: 1; suffix: " px"
                 onValueModified: val => root.stateRef.setCornerRadius("tl", val)
             }
             KitchenSinkSlider {
                 label: "↗ Superior Derecha"
+                propertyKey: "radiusTopRight"
+                stateRef: root.stateRef
                 value: root.stateRef.radiusTopRight
                 from: 0; to: 300; stepSize: 1; suffix: " px"
                 onValueModified: val => root.stateRef.setCornerRadius("tr", val)
             }
             KitchenSinkSlider {
                 label: "↘ Inferior Derecha"
+                propertyKey: "radiusBottomRight"
+                stateRef: root.stateRef
                 value: root.stateRef.radiusBottomRight
                 from: 0; to: 300; stepSize: 1; suffix: " px"
                 onValueModified: val => root.stateRef.setCornerRadius("br", val)
             }
             KitchenSinkSlider {
                 label: "↙ Inferior Izquierda"
+                propertyKey: "radiusBottomLeft"
+                stateRef: root.stateRef
                 value: root.stateRef.radiusBottomLeft
                 from: 0; to: 300; stepSize: 1; suffix: " px"
                 onValueModified: val => root.stateRef.setCornerRadius("bl", val)
@@ -207,6 +217,8 @@ ColumnLayout {
 
         KitchenSinkSlider {
             label: "Grosor del Borde"
+            propertyKey: "strokeWidth"
+            stateRef: root.stateRef
             value: root.stateRef.strokeWidth
             from: 0.5; to: 30; stepSize: 0.5; decimals: 1; suffix: " px"
             onValueModified: val => root.stateRef.strokeWidth = val
