@@ -408,6 +408,8 @@ ColumnLayout {
 
         KitchenSinkSlider {
             label: "Tamaño Base de Fuente"
+            propertyKey: "baseFontSize"
+            stateRef: root.stateRef
             value: root.stateRef.baseFontSize
             from: 8; to: 300; stepSize: 1; suffix: " pt"
             onValueModified: val => root.stateRef.baseFontSize = val
@@ -415,6 +417,8 @@ ColumnLayout {
 
         KitchenSinkSlider {
             label: "Espaciado entre Letras (Tracking)"
+            propertyKey: "letterSpacing"
+            stateRef: root.stateRef
             value: root.stateRef.letterSpacing
             from: -10; to: 30; stepSize: 0.5; decimals: 1; suffix: " px"
             onValueModified: val => root.stateRef.letterSpacing = val

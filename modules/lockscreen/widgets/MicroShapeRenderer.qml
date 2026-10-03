@@ -48,6 +48,20 @@ Item {
         return ""
     }
 
+    readonly property string exprFillAlpha: root.getExpr("fillAlpha")
+    readonly property real baseFillAlpha: isShapeSelected ? stateRef.fillAlpha : (shapeData && shapeData.fillAlpha !== undefined ? shapeData.fillAlpha : 1.0)
+    LockPropertyDriver {
+        id: driverFillAlpha
+        propName: "fillAlpha"
+        baseValue: root.baseFillAlpha
+        expression: root.exprFillAlpha
+        enabled: root.exprFillAlpha !== ""
+    }
+    readonly property real effFillAlpha: {
+        var fa = exprFillAlpha !== "" ? driverFillAlpha.value : baseFillAlpha
+        return fa > 1.0 ? Math.max(0.0, Math.min(1.0, fa / 100.0)) : Math.max(0.0, Math.min(1.0, fa))
+    }
+
     readonly property color baseFillColor: {
         var isCustom = isShapeSelected ? stateRef.isCustomColor : (shapeData ? shapeData.isCustomColor : false)
         var hex = isShapeSelected ? stateRef.customHex : (shapeData ? shapeData.customHex : "")
@@ -55,7 +69,7 @@ Item {
         var sat = isShapeSelected ? stateRef.customSat : (shapeData ? shapeData.customSat : 0)
         var val = isShapeSelected ? stateRef.customVal : (shapeData ? shapeData.customVal : 0)
         var choice = isShapeSelected ? stateRef.textColorChoice : (shapeData ? shapeData.textColorChoice : "")
-        var alpha = isShapeSelected ? stateRef.fillAlpha : (shapeData && shapeData.fillAlpha !== undefined ? shapeData.fillAlpha : 1.0)
+        var alpha = root.effFillAlpha
 
         var baseCol = fallbackColor
         if (isCustom) {
@@ -70,7 +84,17 @@ Item {
     }
 
     readonly property bool strokeEnabled: isShapeSelected ? stateRef.strokeEnabled : (shapeData ? (shapeData.strokeEnabled ?? false) : false)
-    readonly property real origStrokeWidth: isShapeSelected ? stateRef.strokeWidth : (shapeData ? (shapeData.strokeWidth ?? 1.5) : 0)
+    readonly property string exprStrokeWidth: root.getExpr("strokeWidth")
+    readonly property real baseStrokeWidth: isShapeSelected ? stateRef.strokeWidth : (shapeData ? (shapeData.strokeWidth ?? 1.5) : 0)
+    LockPropertyDriver {
+        id: driverStrokeWidth
+        propName: "strokeWidth"
+        baseValue: root.baseStrokeWidth
+        expression: root.exprStrokeWidth
+        enabled: root.exprStrokeWidth !== ""
+    }
+    readonly property real effStrokeWidth: Math.max(0.0, exprStrokeWidth !== "" ? driverStrokeWidth.value : baseStrokeWidth)
+    readonly property real origStrokeWidth: effStrokeWidth
     readonly property color baseStrokeColor: {
         var isCustom = isShapeSelected ? stateRef.isCustomStrokeColor : (shapeData ? shapeData.isCustomStrokeColor : false)
         if (isCustom) {
@@ -116,12 +140,35 @@ Item {
     readonly property string exprUniformScale: root.getExpr("uniformScale")
     readonly property string exprRadiusUniform: root.getExpr("radiusUniform")
     readonly property string exprCircleSweep: root.getExpr("circleSweep")
+    readonly property string exprCircleStart: root.getExpr("circleStart")
+    readonly property string exprCircleRatio: root.getExpr("circleRatio")
+    readonly property string exprPolygonSides: root.getExpr("polygonSides")
+    readonly property string exprPolygonRadius: root.getExpr("polygonRadius")
+    readonly property string exprStarPoints: root.getExpr("starPoints")
+    readonly property string exprStarRatio: root.getExpr("starRatio")
+    readonly property string exprStarRadius: root.getExpr("starRadius")
+    readonly property string exprRadiusTopLeft: root.getExpr("radiusTopLeft")
+    readonly property string exprRadiusTopRight: root.getExpr("radiusTopRight")
+    readonly property string exprRadiusBottomRight: root.getExpr("radiusBottomRight")
+    readonly property string exprRadiusBottomLeft: root.getExpr("radiusBottomLeft")
 
     readonly property real baseRotation: isShapeSelected ? stateRef.rotation : (shapeData ? (shapeData.rotation ?? 0.0) : 0.0)
     readonly property real baseOpacity: isShapeSelected ? stateRef.elementOpacity : (shapeData ? (shapeData.elementOpacity ?? 1.0) : 1.0)
     readonly property real baseUniformScale: isShapeSelected ? stateRef.uniformScale : (shapeData ? (shapeData.uniformScale ?? 1.0) : 1.0)
     readonly property real baseRadiusUniform: (isShapeSelected ? stateRef.radiusUniform : (shapeData ? (shapeData.radiusUniform ?? 4.0) : 4.0)) ?? 4.0
     readonly property real baseCircleSweep: (isShapeSelected ? stateRef.circleSweep : (shapeData ? (shapeData.circleSweep ?? 360.0) : 360.0)) ?? 360.0
+    readonly property real baseCircleStart: isShapeSelected ? stateRef.circleStart : (shapeData ? (shapeData.circleStart ?? 0.0) : 0.0)
+    readonly property real baseCircleRatio: isShapeSelected ? stateRef.circleRatio : (shapeData ? (shapeData.circleRatio ?? 0.0) : 0.0)
+    readonly property int basePolygonSides: (root.shapeType === "triangle") ? 3 : (isShapeSelected ? stateRef.polygonSides : (shapeData ? (shapeData.polygonSides ?? 3) : 3))
+    readonly property real basePolygonRadius: isShapeSelected ? stateRef.polygonRadius : (shapeData ? (shapeData.polygonRadius ?? 0.0) : 0.0)
+    readonly property int baseStarPoints: isShapeSelected ? stateRef.starPoints : (shapeData ? (shapeData.starPoints ?? 5) : 5)
+    readonly property real baseStarRatio: isShapeSelected ? stateRef.starRatio : (shapeData ? (shapeData.starRatio ?? 0.382) : 0.382)
+    readonly property real baseStarRadius: isShapeSelected ? stateRef.starRadius : (shapeData ? (shapeData.starRadius ?? 0.0) : 0.0)
+
+    readonly property real baseRadiusTopLeft: isShapeSelected ? stateRef.radiusTopLeft : (shapeData ? (shapeData.radiusTopLeft ?? baseRadiusUniform) : baseRadiusUniform)
+    readonly property real baseRadiusTopRight: isShapeSelected ? stateRef.radiusTopRight : (shapeData ? (shapeData.radiusTopRight ?? baseRadiusUniform) : baseRadiusUniform)
+    readonly property real baseRadiusBottomRight: isShapeSelected ? stateRef.radiusBottomRight : (shapeData ? (shapeData.radiusBottomRight ?? baseRadiusUniform) : baseRadiusUniform)
+    readonly property real baseRadiusBottomLeft: isShapeSelected ? stateRef.radiusBottomLeft : (shapeData ? (shapeData.radiusBottomLeft ?? baseRadiusUniform) : baseRadiusUniform)
 
     LockPropertyDriver {
         id: driverRotation
@@ -163,11 +210,116 @@ Item {
         enabled: root.exprCircleSweep !== ""
     }
 
+    LockPropertyDriver {
+        id: driverCircleStart
+        propName: "circleStart"
+        baseValue: root.baseCircleStart
+        expression: root.exprCircleStart
+        enabled: root.exprCircleStart !== ""
+    }
+
+    LockPropertyDriver {
+        id: driverCircleRatio
+        propName: "circleRatio"
+        baseValue: root.baseCircleRatio
+        expression: root.exprCircleRatio
+        enabled: root.exprCircleRatio !== ""
+    }
+
+    LockPropertyDriver {
+        id: driverPolygonSides
+        propName: "polygonSides"
+        baseValue: root.basePolygonSides
+        expression: root.exprPolygonSides
+        enabled: root.exprPolygonSides !== ""
+    }
+
+    LockPropertyDriver {
+        id: driverPolygonRadius
+        propName: "polygonRadius"
+        baseValue: root.basePolygonRadius
+        expression: root.exprPolygonRadius
+        enabled: root.exprPolygonRadius !== ""
+    }
+
+    LockPropertyDriver {
+        id: driverStarPoints
+        propName: "starPoints"
+        baseValue: root.baseStarPoints
+        expression: root.exprStarPoints
+        enabled: root.exprStarPoints !== ""
+    }
+
+    LockPropertyDriver {
+        id: driverStarRatio
+        propName: "starRatio"
+        baseValue: root.baseStarRatio
+        expression: root.exprStarRatio
+        enabled: root.exprStarRatio !== ""
+    }
+
+    LockPropertyDriver {
+        id: driverStarRadius
+        propName: "starRadius"
+        baseValue: root.baseStarRadius
+        expression: root.exprStarRadius
+        enabled: root.exprStarRadius !== ""
+    }
+
+    LockPropertyDriver {
+        id: driverRadiusTopLeft
+        propName: "radiusTopLeft"
+        baseValue: root.baseRadiusTopLeft
+        expression: root.exprRadiusTopLeft
+        enabled: root.exprRadiusTopLeft !== ""
+    }
+
+    LockPropertyDriver {
+        id: driverRadiusTopRight
+        propName: "radiusTopRight"
+        baseValue: root.baseRadiusTopRight
+        expression: root.exprRadiusTopRight
+        enabled: root.exprRadiusTopRight !== ""
+    }
+
+    LockPropertyDriver {
+        id: driverRadiusBottomRight
+        propName: "radiusBottomRight"
+        baseValue: root.baseRadiusBottomRight
+        expression: root.exprRadiusBottomRight
+        enabled: root.exprRadiusBottomRight !== ""
+    }
+
+    LockPropertyDriver {
+        id: driverRadiusBottomLeft
+        propName: "radiusBottomLeft"
+        baseValue: root.baseRadiusBottomLeft
+        expression: root.exprRadiusBottomLeft
+        enabled: root.exprRadiusBottomLeft !== ""
+    }
+
     readonly property real effRotation: exprRotation !== "" ? driverRotation.value : baseRotation
     readonly property real effOpacity: exprOpacity !== "" ? driverOpacity.value : baseOpacity
     readonly property real effUniformScale: exprUniformScale !== "" ? driverUniformScale.value : baseUniformScale
     readonly property real effRadiusUniform: exprRadiusUniform !== "" ? driverRadiusUniform.value : baseRadiusUniform
     readonly property real effCircleSweep: exprCircleSweep !== "" ? driverCircleSweep.value : baseCircleSweep
+    readonly property real effCircleStart: exprCircleStart !== "" ? driverCircleStart.value : baseCircleStart
+    readonly property real effCircleRatio: {
+        var cr = exprCircleRatio !== "" ? driverCircleRatio.value : baseCircleRatio
+        return cr > 1.0 ? Math.max(0.0, Math.min(0.99, cr / 100.0)) : Math.max(0.0, Math.min(0.99, cr))
+    }
+    readonly property int effPolygonSides: Math.max(3, Math.round(exprPolygonSides !== "" ? driverPolygonSides.value : basePolygonSides))
+    readonly property real effPolygonRadius: Math.max(0.0, exprPolygonRadius !== "" ? driverPolygonRadius.value : basePolygonRadius)
+    readonly property int effStarPoints: Math.max(3, Math.round(exprStarPoints !== "" ? driverStarPoints.value : baseStarPoints))
+    readonly property real effStarRatio: {
+        var sr = exprStarRatio !== "" ? driverStarRatio.value : baseStarRatio
+        return sr > 1.0 ? Math.max(0.05, Math.min(0.95, sr / 100.0)) : Math.max(0.05, Math.min(0.95, sr))
+    }
+    readonly property real effStarRadius: Math.max(0.0, exprStarRadius !== "" ? driverStarRadius.value : baseStarRadius)
+    readonly property real effRadiusTopLeft: Math.max(0.0, exprRadiusTopLeft !== "" ? driverRadiusTopLeft.value : baseRadiusTopLeft)
+    readonly property real effRadiusTopRight: Math.max(0.0, exprRadiusTopRight !== "" ? driverRadiusTopRight.value : baseRadiusTopRight)
+    readonly property real effRadiusBottomRight: Math.max(0.0, exprRadiusBottomRight !== "" ? driverRadiusBottomRight.value : baseRadiusBottomRight)
+    readonly property real effRadiusBottomLeft: Math.max(0.0, exprRadiusBottomLeft !== "" ? driverRadiusBottomLeft.value : baseRadiusBottomLeft)
 
     // ── Dimensiones Base Reales del Objeto (con escalas individuales aplicadas) ──
     readonly property real sScaleX: isShapeSelected ? stateRef.scaleX : (shapeData ? (shapeData.scaleX || 1.0) : 1.0)
@@ -203,8 +355,27 @@ Item {
     readonly property real scaledStrokeWidth: strokeEnabled ? Math.max(0.8, origStrokeWidth * fitScale) : 0
 
     // ── Desplazamiento fino de Centrado en el Glifo (escalado a altura/ancho de glifo) ──
-    readonly property real rawOffsetY: isShapeSelected ? stateRef.glyphOffsetY : (shapeData ? (shapeData.glyphOffsetY ?? 0.0) : 0.0)
-    readonly property real rawOffsetX: isShapeSelected ? stateRef.glyphOffsetX : (shapeData ? (shapeData.glyphOffsetX ?? 0.0) : 0.0)
+    readonly property string exprGlyphOffsetY: root.getExpr("glyphOffsetY")
+    readonly property string exprGlyphOffsetX: root.getExpr("glyphOffsetX")
+    readonly property real baseOffsetY: isShapeSelected ? stateRef.glyphOffsetY : (shapeData ? (shapeData.glyphOffsetY ?? 0.0) : 0.0)
+    readonly property real baseOffsetX: isShapeSelected ? stateRef.glyphOffsetX : (shapeData ? (shapeData.glyphOffsetX ?? 0.0) : 0.0)
+
+    LockPropertyDriver {
+        id: driverGlyphOffsetY
+        propName: "glyphOffsetY"
+        baseValue: root.baseOffsetY
+        expression: root.exprGlyphOffsetY
+        enabled: root.exprGlyphOffsetY !== ""
+    }
+    LockPropertyDriver {
+        id: driverGlyphOffsetX
+        propName: "glyphOffsetX"
+        baseValue: root.baseOffsetX
+        expression: root.exprGlyphOffsetX
+        enabled: root.exprGlyphOffsetX !== ""
+    }
+    readonly property real rawOffsetY: exprGlyphOffsetY !== "" ? driverGlyphOffsetY.value : baseOffsetY
+    readonly property real rawOffsetX: exprGlyphOffsetX !== "" ? driverGlyphOffsetX.value : baseOffsetX
     readonly property real effOffsetY: Number((rawOffsetY * (glyphHeight / 16.0)).toFixed(2))
     readonly property real effOffsetX: Number((rawOffsetX * (glyphWidth / 16.0)).toFixed(2))
 
@@ -522,10 +693,10 @@ Item {
                 antialiasing: true
                 smooth: true
 
-                readonly property real rTL: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, (root.isShapeSelected ? stateRef.radiusTopLeft : (root.shapeData ? (root.shapeData.radiusTopLeft ?? 0.0) : 0.0)) * root.fitScale)))
-                readonly property real rTR: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, (root.isShapeSelected ? stateRef.radiusTopRight : (root.shapeData ? (root.shapeData.radiusTopRight ?? 0.0) : 0.0)) * root.fitScale)))
-                readonly property real rBR: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, (root.isShapeSelected ? stateRef.radiusBottomRight : (root.shapeData ? (root.shapeData.radiusBottomRight ?? 0.0) : 0.0)) * root.fitScale)))
-                readonly property real rBL: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, (root.isShapeSelected ? stateRef.radiusBottomLeft : (root.shapeData ? (root.shapeData.radiusBottomLeft ?? 0.0) : 0.0)) * root.fitScale)))
+                readonly property real rTL: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, root.effRadiusTopLeft * root.fitScale)))
+                readonly property real rTR: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, root.effRadiusTopRight * root.fitScale)))
+                readonly property real rBR: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, root.effRadiusBottomRight * root.fitScale)))
+                readonly property real rBL: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, root.effRadiusBottomLeft * root.fitScale)))
 
                 ShapePath {
                     fillColor: root.fillColor
@@ -579,26 +750,19 @@ Item {
                     PathSvg {
                         path: {
                             if (root.shapeType === "circle") {
-                                var cStart = root.isShapeSelected ? stateRef.circleStart : (root.shapeData ? (root.shapeData.circleStart ?? 0.0) : 0.0)
-                                var cSweep = root.effCircleSweep
-                                var cRatio = root.isShapeSelected ? stateRef.circleRatio : (root.shapeData ? (root.shapeData.circleRatio ?? 0.0) : 0.0)
                                 return ShapeGeometryUtils.getCircleArcSvg(
                                     vectorShape.width, vectorShape.height,
-                                    cStart, cSweep, cRatio,
+                                    root.effCircleStart, root.effCircleSweep, root.effCircleRatio,
                                     vectorShape.sw)
                             } else if (root.shapeType === "star") {
-                                var sPoints = root.isShapeSelected ? stateRef.starPoints : (root.shapeData ? (root.shapeData.starPoints ?? 5) : 5)
-                                var sRatio = root.isShapeSelected ? stateRef.starRatio : (root.shapeData ? (root.shapeData.starRatio ?? 0.382) : 0.382)
-                                var sRad = root.isShapeSelected ? stateRef.starRadius : (root.shapeData ? (root.shapeData.starRadius ?? 0.0) : 0.0)
-                                var starR = (sRad ?? 0.0) * root.fitScale
+                                var starR = (root.effStarRadius ?? 0.0) * root.fitScale
                                 return ShapeGeometryUtils.getStarSvg(
                                     vectorShape.width, vectorShape.height,
-                                    sPoints, sRatio, starR,
+                                    root.effStarPoints, root.effStarRatio, starR,
                                     vectorShape.sw)
                             } else {
-                                var sides = (root.shapeType === "triangle") ? 3 : (root.isShapeSelected ? stateRef.polygonSides : (root.shapeData ? (root.shapeData.polygonSides ?? 3) : 3))
-                                var pRad = root.isShapeSelected ? stateRef.polygonRadius : (root.shapeData ? (root.shapeData.polygonRadius ?? 0.0) : 0.0)
-                                var polyR = (pRad ?? 0.0) * root.fitScale
+                                var sides = (root.shapeType === "triangle") ? 3 : root.effPolygonSides
+                                var polyR = (root.effPolygonRadius ?? 0.0) * root.fitScale
                                 return ShapeGeometryUtils.getPolygonSvg(
                                     vectorShape.width, vectorShape.height,
                                     sides, polyR,
