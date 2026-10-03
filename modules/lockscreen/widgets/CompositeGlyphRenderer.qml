@@ -40,8 +40,10 @@ Item {
         if (!groupData || !stateRef || !stateRef.objects) return []
         var res = []
         for (var i = 0; i < stateRef.objects.length; i++) {
-            if (stateRef.objects[i].groupId === groupData.id) {
-                res.push(stateRef.objects[i])
+            var obj = stateRef.objects[i]
+            if (obj.groupId === groupData.id) {
+                if (obj.isMask === true) continue
+                res.push(obj)
             }
         }
         return res
@@ -145,6 +147,7 @@ Item {
                     id: microShapeComponent
                     MicroShapeRenderer {
                         shapeData: childData
+                        stateRef: root.stateRef
                         glyphWidth: childItem.width
                         glyphHeight: childItem.height
                         fallbackColor: root.fallbackColor
