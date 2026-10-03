@@ -558,13 +558,16 @@ Item {
                                 property real offset: 0
 
                                 SequentialAnimation on offset {
-                                    running: mpTitleClip.overflows && multimediaMenu.hasPlayer
+                                    running: mpTitleClip.overflows && multimediaMenu.hasPlayer && multimediaMenu.visible && Theme.animationsEnabled
                                     loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                                     PauseAnimation { duration: 1500 }
                                     NumberAnimation {
                                         from: 0; to: -mpTitleClip.stride
                                         duration: mpTitleClip.stride * 12
                                         easing.type: Easing.Linear
+                                    }
+                                    onRunningChanged: {
+                                        if (!running) mpTitleClip.offset = 0
                                     }
                                 }
 

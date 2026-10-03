@@ -82,8 +82,9 @@ Item {
             // Curva Bézier discontinua conectora
             Shape {
                 anchors.fill: parent
-                layer.enabled: true
-                layer.samples: 4
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
+                smooth: true
 
                 ShapePath {
                     strokeColor: Theme.accent

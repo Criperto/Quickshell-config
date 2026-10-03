@@ -458,13 +458,16 @@ PanelWindow {
             property real offset: 0
 
             SequentialAnimation on offset {
-                running: windowTitleClip.overflows
+                running: windowTitleClip.overflows && w.visible && Theme.animationsEnabled
                 loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                 PauseAnimation  { duration: 2000 }
                 NumberAnimation {
                     from: 0; to: -windowTitleClip.stride
                     duration: windowTitleClip.stride * 10
                     easing.type: Easing.Linear
+                }
+                onRunningChanged: {
+                    if (!running) windowTitleClip.offset = 0
                 }
             }
 
