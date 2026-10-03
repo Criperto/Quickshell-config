@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Services.Mpris
 import quickshell 1.0
 import ".."
 
@@ -283,8 +284,56 @@ Item {
     readonly property real objPerspX: driverPerspX.value
     readonly property real objPerspY: driverPerspY.value
     readonly property real objPerspDist: Math.max(10.0, driverPerspDist.value)
+
+    // ── MPRIS & Reproductor Multimedia de Contexto ──
+    property var playerOverride: undefined
+    readonly property var player: playerOverride !== undefined ? playerOverride : (typeof MediaPrefs !== "undefined" ? MediaPrefs.pick(Mpris.players.values) : null)
+    readonly property bool hasPlayer: player !== null
+    readonly property bool isAudioPlaying: hasPlayer && (player.playbackState === 1 || (typeof MprisPlaybackState !== "undefined" && player.playbackState === MprisPlaybackState.Playing))
+    readonly property bool hasMedia: hasPlayer && !!player.trackTitle
+    readonly property bool hasCover: hasPlayer && !!player.trackArtUrl
+
+    // ── Condición de Visibilidad Universal con Transición Suave de 150ms ──
+    readonly property string visibleCondition: {
+        if (wrapper.isSelected && wrapper.stateRef && wrapper.stateRef.visibleCondition !== undefined && wrapper.stateRef.visibleCondition !== "") {
+            return wrapper.stateRef.visibleCondition
+        }
+        if (effectiveData && effectiveData.visibleCondition !== undefined && effectiveData.visibleCondition !== "") {
+            return effectiveData.visibleCondition
+        }
+        if (effectiveData && effectiveData.hideWhenNoMedia) {
+            return effectiveData.hideWhenNoCover ? "hasMedia && hasCover" : "hasMedia"
+        }
+        if (effectiveData && effectiveData.hideWhenNoCover) {
+            return "hasCover"
+        }
+        return ""
+    }
+
+    readonly property bool conditionSatisfied: {
+        if (!visibleCondition || visibleCondition.trim() === "") return true
+        return LockExpressionEngine.evalCondition(visibleCondition, wrapper)
+    }
+
+    readonly property real conditionTargetOpacity: conditionSatisfied ? 1.0 : 0.0
+    property real conditionAnimatedOpacity: conditionTargetOpacity
+    Binding {
+        target: wrapper
+        property: "conditionAnimatedOpacity"
+        value: wrapper.conditionTargetOpacity
+    }
+    Behavior on conditionAnimatedOpacity {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+    }
+
+    readonly property bool baseVisible: (effectiveData ? (effectiveData.visible !== false) : true)
+    readonly property bool conditionVisible: conditionSatisfied || (conditionAnimatedOpacity > 0.001 && Theme.animationsEnabled)
+    visible: wrapper.isEditMode || (baseVisible && conditionVisible)
+
     readonly property real rawObjOpacity: driverOpacity.value
-    readonly property real objOpacity: rawObjOpacity > 1.0 ? Math.min(1.0, Math.max(0.0, rawObjOpacity / 100.0)) : Math.min(1.0, Math.max(0.0, rawObjOpacity))
+    readonly property real baseCalculatedOpacity: rawObjOpacity > 1.0 ? Math.min(1.0, Math.max(0.0, rawObjOpacity / 100.0)) : Math.min(1.0, Math.max(0.0, rawObjOpacity))
+    readonly property real objOpacity: baseCalculatedOpacity * (wrapper.isEditMode ? (conditionSatisfied ? 1.0 : 0.35) : conditionAnimatedOpacity)
 
     function syncDimensionsToState() {
         if (wrapper.isSelected && wrapper.visible && wrapper.stateRef) {

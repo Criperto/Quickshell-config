@@ -23,6 +23,13 @@ Item {
         var once = null
         var hover = null
         var press = null
+        var whenToken = null
+        var toggle = null
+        var cycle = null
+        var stepToggle = null
+        var random = null
+        var wiggle = null
+        var mathFunc = null
         var spin = null
         var add = null
         var pulse = null
@@ -45,6 +52,13 @@ Item {
             if ((p.fn === "once" || p.fn === "intro") && !once) once = item
             else if (p.fn === "hover" && !hover) hover = item
             else if (p.fn === "press" && !press) press = item
+            else if ((p.fn === "when" || p.fn === "if") && !whenToken) whenToken = item
+            else if (p.fn === "toggle" && !toggle) toggle = item
+            else if (p.fn === "cycle" && !cycle) cycle = item
+            else if (p.fn === "steptoggle" && !stepToggle) stepToggle = item
+            else if (p.fn === "random" && !random) random = item
+            else if (p.fn === "wiggle" && !wiggle) wiggle = item
+            else if ((p.fn === "clamp" || p.fn === "lerp" || p.fn === "map" || p.fn === "min" || p.fn === "max" || p.fn === "abs" || p.fn === "round" || p.fn === "sin" || p.fn === "cos") && !mathFunc) mathFunc = item
             else if (p.fn === "spin" && !spin) spin = item
             else if (p.fn === "add" && !add) add = item
             else if (p.fn === "pulse" && !pulse) pulse = item
@@ -69,6 +83,13 @@ Item {
             once: once,
             hover: hover,
             press: press,
+            whenToken: whenToken,
+            toggle: toggle,
+            cycle: cycle,
+            stepToggle: stepToggle,
+            random: random,
+            wiggle: wiggle,
+            mathFunc: mathFunc,
             spin: spin,
             add: add,
             pulse: pulse,
@@ -113,6 +134,9 @@ Item {
         } else if (hasOnceToken) {
             onceVal = onceTo
         }
+        toggleState = false
+        cycleIndex = 0
+        stepAccumulator = 0
     }
 
     Component.onCompleted: {
@@ -170,6 +194,148 @@ Item {
             easing.bezierCurve: (driver.hasPressToken && driver.isPressed) ? driver.pressResolvedEasing.bezierCurve : driver.hoverResolvedEasing.bezierCurve
         }
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Tokens Condicionales, Interactivos y Generativos
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // Token Condicional Dinámico: when(cond, valTrue, valFalse) / if(...)
+    readonly property bool hasWhenToken: compiled !== null && compiled.whenToken !== null
+    readonly property bool whenConditionSatisfied: hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver) : false
+    property real whenValTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver) : 1.0
+    property real whenValFalse: hasWhenToken && compiled.whenToken.args.length > 2 ? LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver) : baseValue
+    readonly property real whenTargetVal: whenConditionSatisfied ? whenValTrue : whenValFalse
+    property real whenAnimatedVal: whenTargetVal
+    Binding {
+        target: driver
+        property: "whenAnimatedVal"
+        value: driver.whenTargetVal
+    }
+    Behavior on whenAnimatedVal {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasWhenToken
+        NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+    }
+
+    // Token interactivo Toggle: toggle(valA, valB, [duration], [easing])
+    readonly property bool hasToggleToken: compiled !== null && compiled.toggle !== null
+    property bool toggleState: false
+    property real toggleValA: hasToggleToken && compiled.toggle.args.length > 0 ? (parseFloat(compiled.toggle.args[0]) ?? baseValue) : baseValue
+    property real toggleValB: hasToggleToken && compiled.toggle.args.length > 1 ? (parseFloat(compiled.toggle.args[1]) ?? (baseValue * 1.2)) : (baseValue * 1.2)
+    property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? (parseInt(compiled.toggle.args[2]) || 150) : 150
+    readonly property var toggleResolvedEasing: hasToggleToken && compiled.toggle.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.toggle.args[3]) : LockExpressionEngine.resolveEasing("InOutQuad")
+    readonly property real toggleTargetVal: toggleState ? toggleValB : toggleValA
+    property real toggleAnimatedVal: toggleTargetVal
+    Binding {
+        target: driver
+        property: "toggleAnimatedVal"
+        value: driver.toggleTargetVal
+    }
+    Behavior on toggleAnimatedVal {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasToggleToken
+        NumberAnimation {
+            duration: driver.toggleDuration
+            easing.type: driver.toggleResolvedEasing.type
+            easing.bezierCurve: driver.toggleResolvedEasing.bezierCurve
+        }
+    }
+
+    // Token interactivo Cycle: cycle(v1, v2, v3, ...)
+    readonly property bool hasCycleToken: compiled !== null && compiled.cycle !== null
+    property int cycleIndex: 0
+    readonly property int cycleCount: hasCycleToken ? compiled.cycle.args.length : 1
+    readonly property real cycleTargetVal: {
+        if (!hasCycleToken || compiled.cycle.args.length === 0) return baseValue
+        var safeIdx = ((cycleIndex % cycleCount) + cycleCount) % cycleCount
+        var parsedVal = parseFloat(compiled.cycle.args[safeIdx])
+        return (!isNaN(parsedVal) && isFinite(parsedVal)) ? parsedVal : baseValue
+    }
+    property real cycleAnimatedVal: cycleTargetVal
+    Binding {
+        target: driver
+        property: "cycleAnimatedVal"
+        value: driver.cycleTargetVal
+    }
+    Behavior on cycleAnimatedVal {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasCycleToken
+        NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+    }
+
+    // Token interactivo StepToggle: steptoggle(step, max)
+    readonly property bool hasStepToggleToken: compiled !== null && compiled.stepToggle !== null
+    property real stepAccumulator: 0
+    property real stepAmount: hasStepToggleToken && compiled.stepToggle.args.length > 0 ? (parseFloat(compiled.stepToggle.args[0]) || 15.0) : 15.0
+    property real stepMax: hasStepToggleToken && compiled.stepToggle.args.length > 1 ? (parseFloat(compiled.stepToggle.args[1]) || 360.0) : 360.0
+    readonly property real stepTargetVal: baseValue + stepAccumulator
+    property real stepAnimatedVal: stepTargetVal
+    Binding {
+        target: driver
+        property: "stepAnimatedVal"
+        value: driver.stepTargetVal
+    }
+    Behavior on stepAnimatedVal {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasStepToggleToken
+        NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+    }
+
+    // Alternar estados interactivos al soltar el clic / tap
+    onIsPressedChanged: {
+        if (!isPressed) {
+            if (hasToggleToken) {
+                toggleState = !toggleState
+            }
+            if (hasCycleToken && cycleCount > 0) {
+                cycleIndex = (cycleIndex + 1) % cycleCount
+            }
+            if (hasStepToggleToken) {
+                stepAccumulator += stepAmount
+                if (stepAccumulator >= stepMax) {
+                    stepAccumulator = 0
+                }
+            }
+        }
+    }
+
+    // Token Generativo: random(min, max, [intervalSec])
+    readonly property bool hasRandomToken: compiled !== null && compiled.random !== null
+    property real randomMin: hasRandomToken && compiled.random.args.length > 0 ? (parseFloat(compiled.random.args[0]) ?? 0.0) : 0.0
+    property real randomMax: hasRandomToken && compiled.random.args.length > 1 ? (parseFloat(compiled.random.args[1]) ?? 1.0) : 1.0
+    property real randomIntervalSec: hasRandomToken && compiled.random.args.length > 2 ? (parseFloat(compiled.random.args[2]) || 1.0) : 1.0
+    property real randomVal: (randomMin + randomMax) / 2.0
+    Timer {
+        id: randomTimer
+        interval: Math.max(50, Math.round(driver.randomIntervalSec * 1000))
+        repeat: true
+        running: driver.hasRandomToken && !GamemodeService.gamemodeActive
+        onTriggered: {
+            driver.randomVal = LockExpressionEngine.randomRange(driver.randomMin, driver.randomMax)
+        }
+    }
+
+    // Token Cinemático Orgánico: wiggle(freq, amp)
+    readonly property bool hasWiggleToken: compiled !== null && compiled.wiggle !== null
+    property real wiggleFreq: hasWiggleToken && compiled.wiggle.args.length > 0 ? (parseFloat(compiled.wiggle.args[0]) || 2.0) : 2.0
+    property real wiggleAmp: hasWiggleToken && compiled.wiggle.args.length > 1 ? (parseFloat(compiled.wiggle.args[1]) || 10.0) : 10.0
+    property real wigglePhase: 0
+    NumberAnimation {
+        id: wiggleAnim
+        target: driver
+        property: "wigglePhase"
+        from: 0
+        to: 360
+        duration: Math.max(50, Math.round(1000.0 / Math.max(0.1, driver.wiggleFreq)))
+        loops: Animation.Infinite
+        running: driver.hasWiggleToken && !GamemodeService.gamemodeActive
+    }
+    readonly property real wiggleVal: {
+        if (!hasWiggleToken) return 0.0
+        var rad = wigglePhase * (Math.PI / 180.0)
+        var s = Math.sin(rad) * 0.53 + Math.sin(rad * 1.414 + 1.2) * 0.31 + Math.cos(rad * 0.618 + 2.4) * 0.16
+        return s * wiggleAmp
+    }
+
+    // Token Matemático Anidable: clamp, lerp, map, sin, cos, min, max, etc.
+    readonly property bool hasMathFuncToken: compiled !== null && compiled.mathFunc !== null
+    readonly property real mathFuncVal: hasMathFuncToken ? LockExpressionEngine.evalNode(expression, driver) : baseValue
 
     // ─────────────────────────────────────────────────────────────────────────
     // Tokens Cinemáticos y Sensores de Hardware
@@ -293,13 +459,20 @@ Item {
     readonly property real calculatedValue: {
         if (!compiled || compiled.tokens.length === 0) return baseValue
 
-        var base = (hasHoverToken || hasPressToken) ? interactiveAnimatedVal : (hasOnceToken ? onceVal : baseValue)
+        var base = (hasHoverToken || hasPressToken) ? interactiveAnimatedVal : (hasToggleToken ? toggleAnimatedVal : (hasOnceToken ? onceVal : baseValue))
 
         // Caso 1: Única función declarada y es un generador absoluto directo
         if (compiled.isSingle) {
             var tok0 = compiled.tokens[0]
             var fn0 = tok0.fn
             if (fn0 === "once" || fn0 === "intro") return onceVal
+            if (fn0 === "when" || fn0 === "if") return whenAnimatedVal
+            if (fn0 === "toggle") return toggleAnimatedVal
+            if (fn0 === "cycle") return cycleAnimatedVal
+            if (fn0 === "steptoggle") return stepAnimatedVal
+            if (fn0 === "random") return randomVal
+            if (fn0 === "wiggle") return (propName === "rotation" || propName === "posX" || propName === "posY") ? (baseValue + wiggleVal) : wiggleVal
+            if (compiled.mathFunc) return mathFuncVal
             if (fn0 === "pulse") return pulseVal
             if (fn0 === "osc") return (propName === "rotation" || propName === "posX" || propName === "posY") ? (baseValue + oscVal) : oscVal
             if (fn0 === "battery") return batteryVal
@@ -324,11 +497,21 @@ Item {
         for (var i = 0; i < toks.length; i++) {
             var tok = toks[i]
             var fn = tok.fn
-            // hover, press y once ya están fusionados en base
-            if (fn === "hover" || fn === "press" || fn === "once" || fn === "intro") continue
+            // hover, press, once y toggle ya están fusionados en base si corresponde
+            if (fn === "hover" || fn === "press" || fn === "once" || fn === "intro" || fn === "toggle") continue
 
             var delta = 0
-            if (fn === "spin") {
+            if (fn === "when" || fn === "if") {
+                delta = whenAnimatedVal
+            } else if (fn === "cycle") {
+                delta = cycleAnimatedVal
+            } else if (fn === "steptoggle") {
+                delta = stepAccumulator
+            } else if (fn === "random") {
+                delta = randomVal
+            } else if (fn === "wiggle") {
+                delta = wiggleVal
+            } else if (fn === "spin") {
                 delta = spinAngle
             } else if (fn === "add") {
                 delta = addAccumulator

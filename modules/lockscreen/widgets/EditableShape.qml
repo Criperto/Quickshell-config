@@ -347,16 +347,6 @@ WidgetWrapper {
         return gto > 1.0 ? Math.max(0.0, Math.min(1.0, gto / 100.0)) : Math.max(0.0, Math.min(1.0, gto))
     }
 
-    visible: {
-        var baseVis = shapeData ? (shapeData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
-        if (!baseVis) return false
-        if (root.isEditMode) return true
-        if (root.hideWhenNoMedia) {
-            if (!root.hasPlayer || !root.player.trackTitle) return false
-        }
-        return true
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // 1. CAPA DE SOMBRA EXTERIOR
     // ─────────────────────────────────────────────────────────────────────────

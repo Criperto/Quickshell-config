@@ -29,16 +29,6 @@ WidgetWrapper {
     readonly property bool isPlaying: hasPlayer && (player.playbackState === 1 || player.playbackState === MprisPlaybackState.Playing)
     readonly property bool hideWhenNoMedia: effectiveData ? (effectiveData.hideWhenNoMedia ?? false) : false
 
-    visible: {
-        var baseVis = buttonData ? (buttonData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
-        if (!baseVis) return false
-        if (root.isEditMode) return true
-        if (root.hideWhenNoMedia) {
-            if (!root.hasPlayer || !root.player.trackTitle) return false
-        }
-        return true
-    }
-
     signal actionTriggered(string action)
 
     readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 44) : 44

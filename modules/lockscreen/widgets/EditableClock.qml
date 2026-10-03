@@ -430,10 +430,7 @@ WidgetWrapper {
         if (!baseVis) return false
         if (root.isEditMode) return true
         if (root.isAuthFeedback) return (root.isWrongPassword || root.isCapsLockOn || root.hasPendingPowerAction)
-        if (root.isMediaText && effectiveData && effectiveData.hideWhenNoMedia) {
-            if (!root.hasPlayer || !root.player.trackTitle) return false
-        }
-        return true
+        return root.conditionVisible
     }
 
     // ─────────────────────────────────────────────────────────────────────────

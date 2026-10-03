@@ -22,6 +22,9 @@ Item {
         var once = null
         var hover = null
         var press = null
+        var whenToken = null
+        var toggle = null
+        var cycle = null
         var pulse = null
         var battery = null
         var isAudioPlaying = null
@@ -44,6 +47,9 @@ Item {
             if ((p.fn === "once" || p.fn === "intro") && !once) once = item
             else if (p.fn === "hover" && !hover) hover = item
             else if (p.fn === "press" && !press) press = item
+            else if ((p.fn === "when" || p.fn === "if") && !whenToken) whenToken = item
+            else if (p.fn === "toggle" && !toggle) toggle = item
+            else if (p.fn === "cycle" && !cycle) cycle = item
             else if (p.fn === "pulse" && !pulse) pulse = item
             else if (p.fn === "battery" && !battery) battery = item
             else if (p.fn === "isaudioplaying") isAudioPlaying = item
@@ -55,6 +61,9 @@ Item {
             once: once,
             hover: hover,
             press: press,
+            whenToken: whenToken,
+            toggle: toggle,
+            cycle: cycle,
             pulse: pulse,
             battery: battery,
             isAudioPlaying: isAudioPlaying
@@ -94,6 +103,8 @@ Item {
         } else if (hasOnceToken) {
             onceColorVal = onceToColor
         }
+        toggleState = false
+        cycleIndex = 0
     }
 
     Component.onCompleted: replayOnce()
@@ -144,6 +155,82 @@ Item {
             duration: (driver.hasPressToken && driver.isPressed) ? driver.pressDuration : (driver.hasHoverToken ? driver.hoverDuration : 200)
             easing.type: (driver.hasPressToken && driver.isPressed) ? driver.pressResolvedEasing.type : driver.hoverResolvedEasing.type
             easing.bezierCurve: (driver.hasPressToken && driver.isPressed) ? driver.pressResolvedEasing.bezierCurve : driver.hoverResolvedEasing.bezierCurve
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Tokens Condicionales e Interactivos de Color
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // Token Condicional Dinámico: when(cond, colA, colB) / if(...)
+    readonly property bool hasWhenToken: compiled !== null && compiled.whenToken !== null
+    readonly property bool whenConditionSatisfied: hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver) : false
+    property color whenColorTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? ColorUtils.parseAnyColor(compiled.whenToken.args[1]) : Theme.accent
+    property color whenColorFalse: hasWhenToken && compiled.whenToken.args.length > 2 ? ColorUtils.parseAnyColor(compiled.whenToken.args[2]) : baseColor
+    readonly property color whenTargetColor: whenConditionSatisfied ? whenColorTrue : whenColorFalse
+    property color whenAnimatedColor: whenTargetColor
+    Binding {
+        target: driver
+        property: "whenAnimatedColor"
+        value: driver.whenTargetColor
+    }
+    Behavior on whenAnimatedColor {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasWhenToken
+        ColorAnimation { duration: 150; easing.type: Easing.InOutQuad }
+    }
+
+    // Token interactivo Toggle: toggle(colA, colB, [duration], [easing])
+    readonly property bool hasToggleToken: compiled !== null && compiled.toggle !== null
+    property bool toggleState: false
+    property color toggleColorA: hasToggleToken && compiled.toggle.args.length > 0 ? ColorUtils.parseAnyColor(compiled.toggle.args[0]) : baseColor
+    property color toggleColorB: hasToggleToken && compiled.toggle.args.length > 1 ? ColorUtils.parseAnyColor(compiled.toggle.args[1]) : Theme.accent
+    property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? (parseInt(compiled.toggle.args[2]) || 150) : 150
+    readonly property var toggleResolvedEasing: hasToggleToken && compiled.toggle.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.toggle.args[3]) : LockExpressionEngine.resolveEasing("InOutQuad")
+    readonly property color toggleTargetColor: toggleState ? toggleColorB : toggleColorA
+    property color toggleAnimatedColor: toggleTargetColor
+    Binding {
+        target: driver
+        property: "toggleAnimatedColor"
+        value: driver.toggleTargetColor
+    }
+    Behavior on toggleAnimatedColor {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasToggleToken
+        ColorAnimation {
+            duration: driver.toggleDuration
+            easing.type: driver.toggleResolvedEasing.type
+            easing.bezierCurve: driver.toggleResolvedEasing.bezierCurve
+        }
+    }
+
+    // Token interactivo Cycle: cycle(colA, colB, colC, ...)
+    readonly property bool hasCycleToken: compiled !== null && compiled.cycle !== null
+    property int cycleIndex: 0
+    readonly property int cycleCount: hasCycleToken ? compiled.cycle.args.length : 1
+    readonly property color cycleTargetColor: {
+        if (!hasCycleToken || compiled.cycle.args.length === 0) return baseColor
+        var safeIdx = ((cycleIndex % cycleCount) + cycleCount) % cycleCount
+        return ColorUtils.parseAnyColor(compiled.cycle.args[safeIdx])
+    }
+    property color cycleAnimatedColor: cycleTargetColor
+    Binding {
+        target: driver
+        property: "cycleAnimatedColor"
+        value: driver.cycleTargetColor
+    }
+    Behavior on cycleAnimatedColor {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasCycleToken
+        ColorAnimation { duration: 150; easing.type: Easing.InOutQuad }
+    }
+
+    // Alternar estados interactivos al soltar el clic / tap
+    onIsPressedChanged: {
+        if (!isPressed) {
+            if (hasToggleToken) {
+                toggleState = !toggleState
+            }
+            if (hasCycleToken && cycleCount > 0) {
+                cycleIndex = (cycleIndex + 1) % cycleCount
+            }
         }
     }
 
@@ -209,12 +296,18 @@ Item {
             var fn0 = tok0.fn
             if (tok0.isDirect) return ColorUtils.parseAnyColor(fn0)
             if (fn0 === "once" || fn0 === "intro") return onceColorVal
+            if (fn0 === "when" || fn0 === "if") return whenAnimatedColor
+            if (fn0 === "toggle") return toggleAnimatedColor
+            if (fn0 === "cycle") return cycleAnimatedColor
             if (fn0 === "pulse") return pulseColorVal
             if (fn0 === "battery") return batteryColorVal
             if (fn0 === "isaudioplaying") return audioPlayingColorVal
         }
 
         if (hasHoverToken || hasPressToken) return interactiveAnimatedColor
+        if (hasToggleToken) return toggleAnimatedColor
+        if (hasCycleToken) return cycleAnimatedColor
+        if (hasWhenToken) return whenAnimatedColor
         if (hasOnceToken) return onceColorVal
         if (hasPulseToken) return pulseColorVal
         if (hasBatteryToken) return batteryColorVal
