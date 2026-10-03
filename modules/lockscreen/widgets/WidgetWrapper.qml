@@ -113,11 +113,14 @@ Item {
     readonly property real effGroupScaleX: parentGroup ? parentGroupWorldPos.scaleX : 1.0
     readonly property real effGroupScaleY: parentGroup ? parentGroupWorldPos.scaleY : 1.0
 
+    readonly property real effGroupOffsetX: (wrapper.getExpr("groupOffsetX") !== "" || (parentGroup && wrapper.getExpr("posX") !== "")) ? driverGroupOffsetX.value : (effectiveData ? (effectiveData.groupOffsetX ?? 0) : 0)
+    readonly property real effGroupOffsetY: (wrapper.getExpr("groupOffsetY") !== "" || (parentGroup && wrapper.getExpr("posY") !== "")) ? driverGroupOffsetY.value : (effectiveData ? (effectiveData.groupOffsetY ?? 0) : 0)
+
     readonly property real basePosX: {
         if (parentGroup) {
             var grpPos = parentGroupWorldPos
-            var unrotX = (effectiveData.groupOffsetX ?? 0) * grpPos.scaleX
-            var unrotY = (effectiveData.groupOffsetY ?? 0) * grpPos.scaleY
+            var unrotX = effGroupOffsetX * grpPos.scaleX
+            var unrotY = effGroupOffsetY * grpPos.scaleY
             var rad = grpPos.rot * (Math.PI / 180.0)
             var rotX = unrotX * Math.cos(rad) - unrotY * Math.sin(rad)
             return grpPos.x + Math.round(rotX)
@@ -127,8 +130,8 @@ Item {
     readonly property real basePosY: {
         if (parentGroup) {
             var grpPos = parentGroupWorldPos
-            var unrotX = (effectiveData.groupOffsetX ?? 0) * grpPos.scaleX
-            var unrotY = (effectiveData.groupOffsetY ?? 0) * grpPos.scaleY
+            var unrotX = effGroupOffsetX * grpPos.scaleX
+            var unrotY = effGroupOffsetY * grpPos.scaleY
             var rad = grpPos.rot * (Math.PI / 180.0)
             var rotY = unrotX * Math.sin(rad) + unrotY * Math.cos(rad)
             return grpPos.y + Math.round(rotY)
@@ -180,6 +183,7 @@ Item {
         propName: "scaleX"
         baseValue: (effectiveData ? (effectiveData.scaleX ?? 1.0) : 1.0) * effGroupScaleX
         expression: wrapper.getExpr("scaleX")
+        player: wrapper.player
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -189,6 +193,7 @@ Item {
         propName: "scaleY"
         baseValue: (effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0) * effGroupScaleY
         expression: wrapper.getExpr("scaleY")
+        player: wrapper.player
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -198,6 +203,7 @@ Item {
         propName: "uniformScale"
         baseValue: effectiveData ? (effectiveData.uniformScale ?? 1.0) : 1.0
         expression: wrapper.getExpr("uniformScale")
+        player: wrapper.player
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -207,6 +213,7 @@ Item {
         propName: "rotation"
         baseValue: (effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0)
         expression: wrapper.getExpr("rotation")
+        player: wrapper.player
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -216,6 +223,27 @@ Item {
         propName: "elementOpacity"
         baseValue: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
         expression: wrapper.getExpr("elementOpacity")
+        player: wrapper.player
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverGroupOffsetX
+        propName: "groupOffsetX"
+        baseValue: effectiveData ? (effectiveData.groupOffsetX ?? 0) : 0
+        expression: wrapper.getExpr("groupOffsetX") || (parentGroup ? wrapper.getExpr("posX") : "")
+        player: wrapper.player
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverGroupOffsetY
+        propName: "groupOffsetY"
+        baseValue: effectiveData ? (effectiveData.groupOffsetY ?? 0) : 0
+        expression: wrapper.getExpr("groupOffsetY") || (parentGroup ? wrapper.getExpr("posY") : "")
+        player: wrapper.player
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -224,7 +252,8 @@ Item {
         id: driverPosX
         propName: "posX"
         baseValue: basePosX
-        expression: wrapper.getExpr("posX")
+        expression: parentGroup ? "" : wrapper.getExpr("posX")
+        player: wrapper.player
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -233,7 +262,8 @@ Item {
         id: driverPosY
         propName: "posY"
         baseValue: basePosY
-        expression: wrapper.getExpr("posY")
+        expression: parentGroup ? "" : wrapper.getExpr("posY")
+        player: wrapper.player
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -243,6 +273,7 @@ Item {
         propName: "perspectiveX"
         baseValue: (effectiveData ? (effectiveData.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0)
         expression: wrapper.getExpr("perspectiveX")
+        player: wrapper.player
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -252,6 +283,7 @@ Item {
         propName: "perspectiveY"
         baseValue: (effectiveData ? (effectiveData.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0)
         expression: wrapper.getExpr("perspectiveY")
+        player: wrapper.player
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -261,6 +293,7 @@ Item {
         propName: "perspectiveDistance"
         baseValue: parentGroup ? parentGroupPerspDist : (effectiveData ? (effectiveData.perspectiveDistance ?? 800.0) : 800.0)
         expression: wrapper.getExpr("perspectiveDistance")
+        player: wrapper.player
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -270,6 +303,7 @@ Item {
         propName: "parallaxFactor"
         baseValue: wrapper.baseParallaxFactor
         expression: wrapper.getExpr("parallaxFactor")
+        player: wrapper.player
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
