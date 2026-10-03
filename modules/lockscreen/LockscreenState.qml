@@ -258,8 +258,10 @@ Item {
         if (!glyphGroupId || !objects) return []
         var res = []
         for (var i = 0; i < objects.length; i++) {
-            if (objects[i].groupId === glyphGroupId) {
-                res.push(objects[i])
+            var obj = objects[i]
+            if (obj.groupId === glyphGroupId) {
+                if (obj.isMask === true) continue
+                res.push(obj)
             }
         }
         res.sort(function(a, b) { return (a.zIndex || 0) - (b.zIndex || 0) })

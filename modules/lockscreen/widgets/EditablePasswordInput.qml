@@ -291,6 +291,7 @@ WidgetWrapper {
                                 active: visible
                                 sourceComponent: MicroShapeRenderer {
                                     shapeData: glyphObj
+                                    stateRef: root.stateRef
                                     glyphWidth: glyphDelegate.width
                                     glyphHeight: glyphDelegate.height
                                     fallbackColor: root.effectiveTextColor
