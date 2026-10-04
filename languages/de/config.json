@@ -1074,8 +1074,8 @@
   },
   "general": {
     "header_appearance": "Erscheinungsbild & Deckkraft",
-    "panel_opacity": "Panel-Deckkraft (%)",
-    "panel_opacity_comment": "Gesamte Hintergrund-Deckkraft für UI-Panels, Karten und schwebende Fenster (%)",
+    "panel_opacity": "Fenster- & Panel-Deckkraft (%)",
+    "panel_opacity_comment": "Gesamte Hintergrund-Deckkraft für Fenster (Quickshell, GTK und Qt), Karten und schwebende Panels (%)",
     "osd_opacity": "OSD-Deckkraft (%)",
     "osd_opacity_comment": "Hintergrund-Deckkraft der OSD-Anzeigen (Lautstärke, Helligkeit, Feststelltaste, Tastatur-Layout). Werte < 50% wechseln den Wayland-Layer-Namespace zu qsf-.",
     "osd_radius": "OSD-Eckenradius (px)",
