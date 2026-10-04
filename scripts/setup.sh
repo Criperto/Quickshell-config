@@ -75,6 +75,9 @@ echo "🔗 Configurando symlinks para temas (GTK/Kvantum) y Pywal..."
 
 # Plantillas de Pywal (Qt)
 mkdir -p ~/.config/wal/templates
+if [ ! -f ~/.config/quickshell/scripts/theme/qt/pywal.kvconfig ] && [ -f ~/.config/quickshell/scripts/theme/qt/pywal.kvconfig.bak ]; then
+    cp ~/.config/quickshell/scripts/theme/qt/pywal.kvconfig.bak ~/.config/quickshell/scripts/theme/qt/pywal.kvconfig
+fi
 ln -sf ~/.config/quickshell/scripts/theme/qt/pywal.kvconfig ~/.config/wal/templates/pywal.kvconfig
 ln -sf ~/.config/quickshell/scripts/theme/qt/pywal.svg ~/.config/wal/templates/pywal.svg
 
