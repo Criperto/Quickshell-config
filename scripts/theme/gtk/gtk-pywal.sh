@@ -77,18 +77,25 @@ cat <<EOF >> "$OUT_GTK3"
 
 window,
 window.background,
-.background,
+.background {
+    background-color: @window_bg_color;
+}
+
+/* En GTK3 CSD, el contenedor principal (box.vertical / grid) debe ser transparente
+   para que la ventana mantenga una única capa translúcida uniforme en lugar de
+   acumular opacidad o bloquear la transparencia */
 window.background.csd > box.vertical,
 window.background > box.vertical,
 window.csd > box.vertical,
 window.background.csd > grid,
-window.background > grid,
-.nautilus-window placessidebar,
-.nautilus-window .sidebar {
-    background-color: @window_bg_color;
-    border-radius: 12px;
+window.background > grid {
+    background-color: transparent;
 }
 
+/* Barras superiores, encabezados y barras de herramientas */
+box.vertical headerbar,
+hdyleaflet headerbar,
+leaflet headerbar,
 headerbar,
 headerbar:backdrop,
 .titlebar,
@@ -98,6 +105,62 @@ toolbar:not(.osd),
     background-color: transparent;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: none;
+}
+
+/* GNOME Disks y vistas divididas en GTK3 / Libhandy (HdyLeaflet, TreeView, ScrolledWindow) */
+hdyleaflet,
+leaflet,
+hdyleaflet > box,
+leaflet > box,
+hdyleaflet > box.vertical > scrolledwindow.view,
+window.background.csd > hdyleaflet > box.vertical > scrolledwindow.view,
+window.background.csd > leaflet > box.vertical > scrolledwindow.view,
+treeview,
+treeview.view,
+scrolledwindow,
+scrolledwindow.view,
+scrolledwindow viewport,
+viewport.frame,
+#disks-window,
+#disks-window box,
+#disks-window scrolledwindow,
+#disks-window treeview,
+#disks-window treeview.view,
+#disks-window #disks-devtab {
+    background-color: transparent;
+    background-image: none;
+}
+
+/* Árbol de dispositivos (hover y selección) */
+treeview.view:hover,
+treeview:hover {
+    background-color: alpha(currentColor, 0.05);
+}
+treeview.view:selected,
+treeview:selected {
+    background-color: alpha(@accent_color, 0.35);
+    color: @theme_selected_fg_color;
+}
+
+/* Diagrama de particiones y volúmenes de GNOME Disks */
+.gnome-disk-utility-grid {
+    background-color: @card_bg_color;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.gnome-disk-utility-grid:selected {
+    background-image: none;
+    background-color: alpha(@accent_color, 0.40);
+    border-color: @accent_color;
+}
+#devtab-grid-toolbar {
+    background-color: transparent;
+}
+
+/* Divisor vertical sutil entre panel de unidades y panel de detalles en Leaflet */
+hdyleaflet > separator,
+leaflet > separator,
+hdyleaflet > box:first-child {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 window.background.popup,
@@ -165,56 +228,72 @@ window.background,
     background-color: @window_bg_color;
 }
 
-/* En Nautilus, hacer transparentes todos los paneles, vistas, listas y encabezados
-   para que la ventana entera tenga exactamente la misma transparencia limpia que la topbar */
-.nautilus-window .sidebar-pane,
-.nautilus-window navigation-split-view > .sidebar-pane,
-.nautilus-window overlay-split-view > .sidebar-pane,
-.nautilus-window placessidebar,
-.nautilus-window flap.unfolded > placessidebar,
-.nautilus-window .content-pane,
-.nautilus-window toolbarview,
-.nautilus-window scrolledwindow,
-.nautilus-window scrolledwindow > viewport,
-.nautilus-window .nautilus-grid-view,
-.nautilus-window .nautilus-grid-view .view,
-.nautilus-window .nautilus-grid-view child.activatable,
-.nautilus-window .nautilus-grid-view child.activatable #NautilusViewCell,
-.nautilus-window .nautilus-list-view,
-.nautilus-window .nautilus-list-view columnview.view,
-.nautilus-window .nautilus-list-view listview.view,
-.nautilus-window .nautilus-list-view listview.view > row.activatable,
-.nautilus-window .nautilus-network-view,
-.nautilus-window placesview,
-.nautilus-window placesview list,
-.nautilus-window columnview.view > header,
-.nautilus-window columnview.view > header > button,
-.nautilus-window columnview.view > header > button:disabled {
+/* Paneles laterales, vistas divididas y contenedores en Nautilus, Baobab y Libadwaita */
+.sidebar-pane,
+navigation-split-view > .sidebar-pane,
+overlay-split-view > .sidebar-pane,
+split-view > .sidebar-pane,
+placessidebar,
+flap.unfolded > placessidebar,
+.content-pane,
+toolbarview,
+scrolledwindow,
+scrolledwindow > viewport,
+.nautilus-grid-view,
+.nautilus-grid-view .view,
+.nautilus-grid-view child.activatable,
+.nautilus-grid-view child.activatable #NautilusViewCell,
+.nautilus-list-view,
+columnview.view,
+columnview.view listview,
+columnview.view listview.view,
+columnview.view listview > row,
+columnview.view cell,
+columnview.view > header,
+columnview.view > header > button,
+columnview.view > header > button:disabled,
+treeview.view,
+treeview.view > header > button,
+treeview.view > header > button:disabled,
+placesview,
+placesview list {
     background-color: transparent;
     background-image: none;
     box-shadow: none;
 }
 
+/* Tarjetas y listas tipo boxed-list (ej. pantalla inicial de Baobab) */
+list.boxed-list,
+listview.boxed-list {
+    background-color: @card_bg_color;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
 /* Divisoria vertical sutil entre panel lateral y panel de contenido */
-.nautilus-window .sidebar-pane,
-.nautilus-window navigation-split-view > .sidebar-pane,
-.nautilus-window overlay-split-view > .sidebar-pane {
+.sidebar-pane,
+navigation-split-view > .sidebar-pane,
+overlay-split-view > .sidebar-pane,
+split-view > .sidebar-pane {
     border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* Línea divisoria en encabezados de columna */
-.nautilus-window columnview.view > header {
+columnview.view > header {
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* Hover y selección en la lista/cuadrícula de archivos */
-.nautilus-window listview.view > row.activatable:hover,
-.nautilus-window .nautilus-grid-view child.activatable:hover {
+/* Hover y selección en listas, cuadrículas y árbol de carpetas de Baobab/Nautilus */
+listview.view > row.activatable:hover,
+columnview.view listview > row:hover,
+columnview.view listview.view > row:hover,
+.nautilus-grid-view child.activatable:hover {
     background-color: alpha(currentColor, 0.07);
 }
 
-.nautilus-window listview.view > row.activatable:selected,
-.nautilus-window .nautilus-grid-view child.activatable:selected {
+listview.view > row.activatable:selected,
+columnview.view listview > row:selected,
+columnview.view listview.view > row:selected,
+.nautilus-grid-view child.activatable:selected {
     background-color: alpha(@accent_color, 0.35);
 }
 

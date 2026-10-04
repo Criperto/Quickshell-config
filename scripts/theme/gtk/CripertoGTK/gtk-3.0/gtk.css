@@ -1765,7 +1765,7 @@ headerbar:not(.titlebar) {
 }
 
 box.vertical headerbar {
-  background-color: #313744;
+  background-color: transparent;
 }
 
 headerbar > box.left,
@@ -5161,7 +5161,7 @@ window.background.csd > box.horizontal > stack.background {
 window.background.csd > leaflet > stack.background > widget > box.vertical > box.vertical > scrolledwindow > viewport.frame,
 window.background.csd > hdyleaflet > stack.background > widget > box.vertical > box.vertical > scrolledwindow > viewport.frame,
 window.background.csd > box.horizontal > stack.background > widget > box.vertical > box.vertical > scrolledwindow > viewport.frame {
-  background-color: #313744;
+  background-color: transparent;
   border-bottom-right-radius: 12px;
 }
 
@@ -5174,7 +5174,7 @@ window.background.csd > box.horizontal > stack.background > widget > box.vertica
 window.background.csd > leaflet > box.vertical > scrolledwindow.view,
 window.background.csd > hdyleaflet > box.vertical > scrolledwindow.view,
 window.background.csd > box.horizontal > box.vertical > scrolledwindow.view {
-  background-color: #313744;
+  background-color: transparent;
   border-bottom-left-radius: 12px;
 }
 
@@ -9111,12 +9111,12 @@ headerbar,
     border-bottom-right-radius: 0;
 }
 
-/* Rellenar el contenedor principal de la ventana en GTK3 CSD para evitar transparencias y gaps en los márgenes */
+/* Contenedor principal de la ventana en GTK3 CSD transparente para evitar acumular opacidad */
 window.background.csd > box.vertical,
 window.background > box.vertical,
 window.csd > box.vertical,
 window.background.csd > grid,
 window.background > grid {
-    background-color: @theme_bg_color;
+    background-color: transparent;
     border-radius: 12px;
 }
