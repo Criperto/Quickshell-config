@@ -269,7 +269,13 @@ treeview.view,
 treeview.view > header > button,
 treeview.view > header > button:disabled,
 placesview,
-placesview list {
+placesview list,
+statuspage,
+statuspage > scrolledwindow,
+statuspage > scrolledwindow > viewport,
+.nautilus-window statuspage,
+.nautilus-window tabview stack,
+.nautilus-window tabview stack statuspage {
     background-color: transparent;
     background-image: none;
     box-shadow: none;
