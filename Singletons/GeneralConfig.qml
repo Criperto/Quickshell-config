@@ -172,6 +172,10 @@ Singleton {
         opacitySyncProc.running = true
     }
 
+    function postApply(raw) {
+        opacitySyncDebounce.restart()
+    }
+
     onPanelOpacityChanged: {
         opacitySyncDebounce.restart()
     }
