@@ -87,4 +87,18 @@ if [[ -f "$GTK_PYWAL_SCRIPT" && -x "$GTK_PYWAL_SCRIPT" ]]; then
     "$GTK_PYWAL_SCRIPT" "$OPACITY" 0
 fi
 
-echo "OK: opacidad de ventanas sincronizada → $OPACITY% (Kvantum reduce: $REDUCE_WIN%, GTK alpha: $(awk -v op="$OPACITY" 'BEGIN { printf "%.2f", op / 100 }'))"
+# ── 4. Actualizar Kitty Terminal ───────────────────────────────────────────
+KITTY_CONF="$HOME/.config/kitty/kitty.conf"
+KITTY_OPACITY=$(awk -v op="$OPACITY" 'BEGIN { printf "%.2f", op / 100 }')
+if [[ -f "$KITTY_CONF" ]]; then
+    if grep -E -q '^[[:space:]]*background_opacity[[:space:]]+' "$KITTY_CONF"; then
+        sed -i -E "s/^[[:space:]]*background_opacity[[:space:]]+[0-9.]+/background_opacity $KITTY_OPACITY/" "$KITTY_CONF"
+    else
+        printf '\nbackground_opacity %s\n' "$KITTY_OPACITY" >> "$KITTY_CONF"
+    fi
+    # Notificar a todas las instancias en ejecución para que recarguen en caliente
+    killall -USR1 kitty 2>/dev/null || true
+    pkill -x -USR1 -u "$USER" kitty 2>/dev/null || true
+fi
+
+echo "OK: opacidad de ventanas sincronizada → $OPACITY% (Kvantum reduce: $REDUCE_WIN%, GTK/Kitty alpha: $KITTY_OPACITY)"
