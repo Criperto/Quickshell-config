@@ -4291,7 +4291,7 @@ decoration {
   border-radius: 13px;
   border: 1px solid #dbdee5;
   background-clip: border-box;
-  background-color: @theme_bg_color;
+  background-color: transparent;
   margin: 10px;
 }
 
@@ -4300,7 +4300,7 @@ decoration:backdrop {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 3px 4px rgba(0, 0, 0, 0.14), 0 1px 6px rgba(0, 0, 0, 0.12), 0 0 50px transparent;
   border: 1px solid #dbdee5;
   background-clip: border-box;
-  background-color: @theme_bg_color;
+  background-color: transparent;
 }
 
 .maximized decoration, .fullscreen decoration, .tiled decoration, .tiled-top decoration, .tiled-right decoration, .tiled-bottom decoration, .tiled-left decoration {
@@ -4336,12 +4336,12 @@ tooltip.csd decoration {
   padding: 2px;
   border-radius: 0;
   box-shadow: none;
-  background-color: #313744;
+  background-color: transparent;
   border: 2px solid #dbdee5;
 }
 
 .solid-csd decoration:backdrop {
-  background-color: #313744;
+  background-color: transparent;
 }
 
 button.titlebutton:not(.suggested-action):not(.destructive-action) {
