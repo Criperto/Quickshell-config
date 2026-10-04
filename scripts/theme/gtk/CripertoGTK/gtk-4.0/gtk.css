@@ -6704,9 +6704,7 @@ popover.entry-completion > contents {
 
 .nautilus-window tabview stack statuspage {
   color: @theme_fg_color;
-  background-color: @theme_bg_color;
-  border-radius: 6px;
-  margin: 0 6px 6px 0;
+  background-color: transparent;
 }
 
 .nautilus-window placesview label {
