@@ -6594,12 +6594,16 @@ popover.entry-completion > contents {
   background-color: @theme_bg_color;
 }
 
-/* Sidebar: fondo sutil diferenciado del área principal, NO el color de acento */
-.nautilus-window flap.unfolded > placessidebar {
-  background-color: alpha(@theme_fg_color, 0.05);
+/* Sidebar: fondo transparente sincronizado con la ventana principal */
+.nautilus-window flap.unfolded > placessidebar,
+.nautilus-window .sidebar-pane,
+.nautilus-window navigation-split-view > .sidebar-pane,
+.nautilus-window overlay-split-view > .sidebar-pane,
+.nautilus-window placessidebar {
+  background-color: transparent;
   color: @theme_fg_color;
-  margin: 0 0 12px 0;
-  border-radius: 0 12px 12px 0;
+  margin: 0;
+  border-radius: 0;
 }
 
 .nautilus-window flap.unfolded > placessidebar > scrolledwindow > viewport > list.navigation-sidebar {
