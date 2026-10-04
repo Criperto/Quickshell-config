@@ -82,7 +82,9 @@ window.background.csd > box.vertical,
 window.background > box.vertical,
 window.csd > box.vertical,
 window.background.csd > grid,
-window.background > grid {
+window.background > grid,
+.nautilus-window placessidebar,
+.nautilus-window .sidebar {
     background-color: @window_bg_color;
     border-radius: 12px;
 }
@@ -142,8 +144,30 @@ window.background,
 .nautilus-window .nautilus-grid-view .view,
 .nautilus-window .nautilus-list-view,
 .nautilus-window .nautilus-list-view columnview.view,
-.nautilus-window placesview {
+.nautilus-window placesview,
+.nautilus-window .sidebar-pane,
+.nautilus-window navigation-split-view > .sidebar-pane,
+.nautilus-window overlay-split-view > .sidebar-pane,
+.nautilus-window placessidebar,
+.nautilus-window flap.unfolded > placessidebar {
     background-color: @window_bg_color;
+}
+
+.nautilus-window .sidebar-pane,
+.nautilus-window navigation-split-view > .sidebar-pane,
+.nautilus-window overlay-split-view > .sidebar-pane {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.nautilus-window .sidebar-pane > toolbarview,
+.nautilus-window .sidebar-pane toolbarview > scrolledwindow,
+.nautilus-window .sidebar-pane toolbarview > placessidebar,
+.nautilus-window .sidebar-pane list.navigation-sidebar,
+.nautilus-window .sidebar-pane .navigation-sidebar,
+.nautilus-window placessidebar > scrolledwindow,
+.nautilus-window placessidebar > scrolledwindow > viewport,
+.nautilus-window placessidebar list.navigation-sidebar {
+    background-color: transparent;
 }
 
 popover,
