@@ -1074,8 +1074,8 @@
   },
   "general": {
     "header_appearance": "外観と不透明度",
-    "panel_opacity": "パネルの不透明度 (%)",
-    "panel_opacity_comment": "パネル、カード、およびフローティングウィンドウ全体の背景の不透明度 (%)",
+    "panel_opacity": "ウィンドウとパネルの不透明度 (%)",
+    "panel_opacity_comment": "ウィンドウ（Quickshell、GTK、Qt）、カード、およびフローティングパネル全体の背景不透明度 (%)",
     "osd_opacity": "OSDの不透明度 (%)",
     "osd_opacity_comment": "OSDインジケーターの背景不透明度（音量、輝度、CapsLock、キーボードレイアウト）。50%未満の値はWaylandレイヤー名前空間をqsf-に切り替えます。",
     "osd_radius": "OSDの角丸 (px)",

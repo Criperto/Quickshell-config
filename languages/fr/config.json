@@ -1074,8 +1074,8 @@
   },
   "general": {
     "header_appearance": "Apparence & Opacité",
-    "panel_opacity": "Opacité des panneaux (%)",
-    "panel_opacity_comment": "Opacité générale de l'arrière-plan des panneaux, cartes et fenêtres flottantes (%)",
+    "panel_opacity": "Opacité des fenêtres et panneaux (%)",
+    "panel_opacity_comment": "Opacité globale de l'arrière-plan pour les fenêtres (Quickshell, GTK et Qt), cartes et panneaux flottants (%)",
     "osd_opacity": "Opacité des OSD (%)",
     "osd_opacity_comment": "Opacité de l'arrière-plan des indicateurs OSD (volume, luminosité, Verr Maj, disposition clavier). Valeurs < 50% changent le namespace Wayland en qsf-.",
     "osd_radius": "Rayon de l'OSD (px)",

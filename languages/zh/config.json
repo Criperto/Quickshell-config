@@ -1074,8 +1074,8 @@
   },
   "general": {
     "header_appearance": "外观与不透明度",
-    "panel_opacity": "面板不透明度 (%)",
-    "panel_opacity_comment": "界面面板、卡片与浮动窗口背景的全局不透明度 (%)",
+    "panel_opacity": "窗口与面板不透明度 (%)",
+    "panel_opacity_comment": "窗口（Quickshell、GTK 与 Qt）、卡片与浮动面板背景的全局不透明度 (%)",
     "osd_opacity": "OSD 不透明度 (%)",
     "osd_opacity_comment": "OSD 指示器（音量、亮度、大写锁定、键盘布局）背景不透明度。低于 50% 时将 Wayland 层命名空间切换为 qsf-。",
     "osd_radius": "OSD 圆角 (px)",
