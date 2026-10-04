@@ -140,13 +140,20 @@ Item {
             readonly property real stride: pillTextA.implicitWidth + gap
             property real offset: 0
 
+            Timer {
+                id: trackChangeScrollTimer
+                interval: 7000
+                repeat: false
+            }
+
             SequentialAnimation on offset {
-                running: pillTextClip.overflows && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating
+                readonly property bool shouldScroll: pillTextClip.overflows && (pillMouseArea.containsMouse || trackChangeScrollTimer.running) && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                running: shouldScroll
                 loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                PauseAnimation { duration: 2500 }
+                PauseAnimation { duration: 1500 }
                 NumberAnimation {
                     from: 0; to: -pillTextClip.stride
-                    duration: pillTextClip.stride * 12
+                    duration: pillTextClip.stride * 14
                     easing.type: Easing.Linear
                 }
                 onRunningChanged: {
@@ -157,6 +164,8 @@ Item {
             Text {
                 id: pillTextA
                 x: pillTextClip.offset
+                width: (pillTextClip.overflows && !trackChangeScrollTimer.running && !pillMouseArea.containsMouse) ? pillTextClip.width : undefined
+                elide: (pillTextClip.overflows && !trackChangeScrollTimer.running && !pillMouseArea.containsMouse) ? Text.ElideRight : Text.ElideNone
                 text: {
                     var t = mediaRef.player ? (mediaRef.player.trackTitle  || "") : ""
                     var a = mediaRef.player ? (mediaRef.player.trackArtist || "") : ""
@@ -165,12 +174,15 @@ Item {
                 }
                 color: Theme.text
                 font  { pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0))); family: Theme.fontFamilyRounded }
-                onTextChanged: pillTextClip.offset = 0
+                onTextChanged: {
+                    pillTextClip.offset = 0
+                    trackChangeScrollTimer.restart()
+                }
             }
 
             Text {
                 x:       pillTextClip.offset + pillTextClip.stride
-                visible: pillTextClip.overflows
+                visible: pillTextClip.overflows && (pillMouseArea.containsMouse || trackChangeScrollTimer.running)
                 text:    pillTextA.text
                 color:   pillTextA.color
                 font:    pillTextA.font
@@ -179,7 +191,9 @@ Item {
     }
 
     MouseArea {
+        id:           pillMouseArea
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape:  Qt.PointingHandCursor
         onClicked:    MediaPlayerState.toggle(mediaPill, screenScopeData, QsWindow.window)
     }
