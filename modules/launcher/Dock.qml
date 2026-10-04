@@ -173,11 +173,23 @@ Scope {
     // Poll periódico mientras autoHide=true para detectar arrastres de
     // ventanas flotantes (no disparan valuesChanged → necesario refresh
     // continuo de at/size en _clientsMap).
+    // Optimización: Solo corre si realmente hay ventanas flotantes activas.
+    readonly property bool _hasFloatingWindows: {
+        var tls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
+        for (var i = 0; i < tls.length; i++) {
+            var addr = tls[i].address || ""
+            if (addr && !addr.startsWith("0x")) addr = "0x" + addr
+            var c = root._clientsMap[addr] || tls[i].lastIpcObject
+            if (c && c.floating) return true
+        }
+        return false
+    }
+
     Timer {
         id: _autohidePoll
-        interval: 1000
+        interval: 2000
         repeat: true
-        running: DockConfig.autoHide && DockConfig.enabled
+        running: DockConfig.autoHide && DockConfig.enabled && root._hasFloatingWindows
         onTriggered: {
             if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
             _clientsProc.running = false

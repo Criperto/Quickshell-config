@@ -34,6 +34,25 @@ Scope {
     property bool active: false
     property bool _windowVisible: false
     property bool _panelOpen: false
+    property bool _lingerLoaded: false
+
+    Timer {
+        id: lingerUnloadTimer
+        interval: 30000
+        repeat: false
+        onTriggered: root._lingerLoaded = false
+    }
+
+    on_WindowVisibleChanged: {
+        if (_windowVisible) {
+            lingerUnloadTimer.stop()
+            _lingerLoaded = true
+        } else {
+            lingerUnloadTimer.restart()
+        }
+    }
+
+    readonly property var sidePanelContent: panelCard ? panelCard.sidePanelContent : null
     readonly property bool hasFullscreenWindow: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
     readonly property bool trayMenuOpen: _panelOpen && sidePanelContent !== null && sidePanelContent.trayMenuOpen
     readonly property bool barVisible: !hasFullscreenWindow
@@ -372,12 +391,19 @@ Scope {
                 }
             }
 
-            SidePanelContent {
-                id: sidePanelContent
-
+            Loader {
+                id: contentLoader
                 anchors.fill: parent
-                onCloseRequested: root.close()
+                active: root.active || root._windowVisible || root._lingerLoaded
+                asynchronous: false
+                sourceComponent: Component {
+                    SidePanelContent {
+                        onCloseRequested: root.close()
+                    }
+                }
             }
+
+            readonly property var sidePanelContent: contentLoader.item
 
             Behavior on anchors.topMargin {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive

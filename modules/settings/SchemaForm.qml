@@ -1017,9 +1017,9 @@ Item {
                         xAxis.enabled: true
                         yAxis.enabled: false
                         onCentroidChanged: {
-                            if (active && nf.entry) {
-                                var nx = Math.max(0, Math.min(track.width, centroid.position.x + knob.x + 4));
-                                var frac = nx / track.width;
+                            if (active && nf.entry && track.width > 0) {
+                                var localX = track.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x;
+                                var frac = Math.max(0, Math.min(1, localX / track.width));
                                 var newVal = nf.minV + frac * (nf.maxV - nf.minV);
                                 if (nf.isInt)
                                     newVal = Math.round(newVal);

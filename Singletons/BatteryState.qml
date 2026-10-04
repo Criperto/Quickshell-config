@@ -454,6 +454,7 @@ Singleton {
         onExited: (code, exitStatus) => {
             if (!root._sysfsGotData) {
                 root.hasBattery = false
+                _sysfsTimer.running = false
             } else {
                 root._sysfsAddSample()
             }
