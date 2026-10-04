@@ -2475,7 +2475,8 @@ popover.background > contents {
 
 popover.background > contents {
   border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: none;
 }
 
 popover.background:backdrop > arrow,
@@ -8851,8 +8852,8 @@ menu,
 .context-menu {
     border-radius: 12px;
     background-color: @theme_bg_color;
-    border: none;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: none;
     padding: 6px;
 }
 

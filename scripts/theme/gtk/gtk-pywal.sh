@@ -89,6 +89,12 @@ window.background > grid,
     border-radius: 12px;
 }
 
+window.background.popup,
+window.popup {
+    background-color: transparent;
+    box-shadow: none;
+}
+
 window.background.popup menu,
 window.background.popup .menu,
 window.background.popup .context-menu,
@@ -96,6 +102,10 @@ menu,
 .menu,
 .context-menu {
     background-color: @popover_bg_color;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+    margin: 0;
 }
 EOF
 
@@ -170,9 +180,19 @@ window.background,
     background-color: transparent;
 }
 
-popover,
-popover > contents {
+popover.background,
+popover {
+    background-color: transparent;
+    box-shadow: none;
+}
+
+popover > contents,
+.menu,
+.context-menu {
     background-color: @popover_bg_color;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: none;
 }
 EOF
 
