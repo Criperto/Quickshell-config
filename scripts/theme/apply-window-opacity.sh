@@ -35,6 +35,27 @@ REDUCE_MENU=$(( REDUCE_WIN > 20 ? REDUCE_WIN - 20 : 0 ))
 
 # A) Modificar caché activa de Kvantum
 ACTIVE_KVCONFIG="$HOME/.cache/wal/pywal.kvconfig"
+TEMPLATE_KVCONFIG="$SCRIPT_DIR/qt/pywal.kvconfig"
+WAL_COLORS="$HOME/.cache/wal/colors.json"
+
+# Si el kvconfig activo no existe o contiene placeholders sin compilar ({color),
+# regenerarlo desde la plantilla evaluando los colores reales de Pywal
+if [[ ! -f "$ACTIVE_KVCONFIG" ]] || grep -q '\{color' "$ACTIVE_KVCONFIG" 2>/dev/null; then
+    if [[ -f "$WAL_COLORS" && -f "$TEMPLATE_KVCONFIG" ]]; then
+        python3 -c '
+import pywal, json, os, sys
+colors_file = sys.argv[1]
+template_file = sys.argv[2]
+output_file = sys.argv[3]
+if os.path.isfile(colors_file) and os.path.isfile(template_file):
+    with open(colors_file) as f:
+        colors = json.load(f)
+    flat = pywal.export.flatten_colors(colors)
+    pywal.export.template(flat, template_file, output_file)
+' "$WAL_COLORS" "$TEMPLATE_KVCONFIG" "$ACTIVE_KVCONFIG" 2>/dev/null || true
+    fi
+fi
+
 if [[ -f "$ACTIVE_KVCONFIG" ]]; then
     sed -i -E \
         -e "s/^[[:space:]]*reduce_window_opacity=.*/reduce_window_opacity=$REDUCE_WIN/" \
@@ -45,7 +66,6 @@ if [[ -f "$ACTIVE_KVCONFIG" ]]; then
 fi
 
 # B) Modificar plantilla de Qt rastreada en el repo
-TEMPLATE_KVCONFIG="$SCRIPT_DIR/qt/pywal.kvconfig"
 if [[ -f "$TEMPLATE_KVCONFIG" ]]; then
     sed -i -E \
         -e "s/^[[:space:]]*reduce_window_opacity=.*/reduce_window_opacity=$REDUCE_WIN/" \
