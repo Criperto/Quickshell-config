@@ -18,3 +18,7 @@ presets/lockscreens/*
 .agents/
 battery_sim.txt
 modules/lockscreen/editor/EXPRESIONES_GUIA.md
+
+# Plantillas de tema modificadas dinámicamente en tiempo de ejecución
+scripts/theme/qt/pywal.kvconfig
+

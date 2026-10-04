@@ -36,6 +36,9 @@ REDUCE_MENU=$(( REDUCE_WIN > 20 ? REDUCE_WIN - 20 : 0 ))
 # A) Modificar caché activa de Kvantum
 ACTIVE_KVCONFIG="$HOME/.cache/wal/pywal.kvconfig"
 TEMPLATE_KVCONFIG="$SCRIPT_DIR/qt/pywal.kvconfig"
+if [[ ! -f "$TEMPLATE_KVCONFIG" && -f "${TEMPLATE_KVCONFIG}.bak" ]]; then
+    cp "${TEMPLATE_KVCONFIG}.bak" "$TEMPLATE_KVCONFIG"
+fi
 WAL_COLORS="$HOME/.cache/wal/colors.json"
 
 # Si el kvconfig activo no existe o contiene placeholders sin compilar ({color),
