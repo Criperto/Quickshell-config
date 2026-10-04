@@ -2346,7 +2346,7 @@ treeview.view > header > button:not(:focus):not(:hover):not(:active) {
 columnview.view > header > button, columnview.view > header > button:disabled,
 treeview.view > header > button,
 treeview.view > header > button:disabled {
-  background-color: #313744;
+  background-color: transparent;
 }
 
 columnview.view > header > button:first-child,
@@ -6665,21 +6665,21 @@ popover.entry-completion > contents {
 }
 
 .nautilus-window .nautilus-grid-view, .nautilus-window .nautilus-grid-view .view {
-  background-color: @theme_bg_color;
+  background-color: transparent;
   border-radius: 6px;
 }
 
 .nautilus-window .nautilus-list-view, .nautilus-window .nautilus-list-view columnview.view,
 .nautilus-window .nautilus-network-view,
 .nautilus-window .nautilus-network-view columnview.view {
-  background-color: @theme_bg_color;
+  background-color: transparent;
   border-radius: 6px;
 }
 
 .nautilus-window placesview {
   border-radius: 6px;
   margin: 0 6px 6px 0;
-  background-color: @theme_bg_color;
+  background-color: transparent;
 }
 
 .nautilus-window placesview list, .nautilus-window placesview actionbar, .nautilus-window placesview actionbar > revealer > box {
