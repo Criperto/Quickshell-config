@@ -333,8 +333,8 @@ inherits=PanelButtonCommand
 indicator.element=toolbar
 indicator.size=5
 text.margin=0
-interior.element=menubar
-frame.element=menubar
+interior=false
+frame=false
 text.normal.color={color15}
 text.focus.color={color15}
 text.press.color={color15}
@@ -465,8 +465,8 @@ frame.expansion=0
 
 [MenuBar]
 inherits=PanelButtonCommand
-frame.element=menubar
-interior.element=menubar
+interior=false
+frame=false
 frame.bottom=0
 text.normal.color={color15}
 text.focus.color={color15}
@@ -500,11 +500,11 @@ frame.expansion=0
 [TitleBar]
 inherits=PanelButtonCommand
 frame=false
+interior=false
 text.margin.top=2
 text.margin.bottom=2
 text.margin.left=2
 text.margin.right=2
-interior.element=titlebar
 indicator.size=16
 indicator.element=mdi
 text.normal.color={color7}

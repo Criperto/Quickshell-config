@@ -89,6 +89,17 @@ window.background > grid,
     border-radius: 12px;
 }
 
+headerbar,
+headerbar:backdrop,
+.titlebar,
+.titlebar:backdrop,
+toolbar:not(.osd),
+.toolbar:not(.osd) {
+    background-color: transparent;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+}
+
 window.background.popup,
 window.popup {
     background-color: transparent;
@@ -178,6 +189,17 @@ window.background,
 .nautilus-window placessidebar > scrolledwindow > viewport,
 .nautilus-window placessidebar list.navigation-sidebar {
     background-color: transparent;
+}
+
+headerbar,
+headerbar:backdrop,
+.titlebar,
+.titlebar:backdrop,
+toolbar:not(.osd),
+.toolbar:not(.osd) {
+    background-color: transparent;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: none;
 }
 
 popover.background,
