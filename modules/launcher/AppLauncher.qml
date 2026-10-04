@@ -1825,6 +1825,16 @@ done
             readonly property int   prevW: _clipConf.previewWidth
             readonly property int   prevH: _clipConf.previewHeight
             readonly property string pos:  _clipConf.previewPosition
+            property bool _ready: false
+
+            Timer {
+                id: startupPreviewTimer
+                interval: 2000
+                running: true
+                repeat: false
+                onTriggered: previewPopup._ready = true
+            }
+
             width:  prevW
             height: prevH
             radius: 14
@@ -1861,17 +1871,19 @@ done
                     epsilon: 0.5
                 }
             }
-            opacity: clipMode && clipPreviewImagePath !== "" ? 1.0 : 0.0
+            visible: opacity > 0.001
+            opacity: _ready && clipMode && clipPreviewImagePath !== "" ? 1.0 : 0.0
             Behavior on opacity {
-                enabled: Theme.animationsEnabled
-                 NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                enabled: Theme.animationsEnabled && previewPopup._ready
+                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            }
             color: Qt.hsva(Theme.surface.hsvHue,
                            Math.min(1, Theme.surface.hsvSaturation),
                            Math.min(1, Theme.surface.hsvValue + 0.07),
                            Math.min(1.0, AppService.effectiveBgOpacity + 0.15))
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
             border.width: 1
-            layer.enabled: root._windowVisible && clipMode && clipPreviewImagePath !== ""
+            layer.enabled: root._windowVisible && clipMode && clipPreviewImagePath !== "" && opacity > 0.001
             layer.effect: MultiEffect {
                 shadowEnabled: AppService.effectiveBgOpacity > 0.49; shadowColor: "#C0000000"
                 shadowBlur: 0.75; shadowVerticalOffset: 10; shadowHorizontalOffset: 0
