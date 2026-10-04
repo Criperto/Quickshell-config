@@ -92,6 +92,19 @@ window.background > grid {
     background-color: transparent;
 }
 
+/* Decoraciones de ventana CSD y contenedores de Libhandy/HdyWindowMixin */
+decoration,
+decoration:backdrop,
+.solid-csd decoration,
+.solid-csd decoration:backdrop,
+window.background.csd.unified > decoration,
+window.background.csd.unified > decoration:backdrop,
+window.background.csd.unified > decoration-overlay,
+window.background.csd.unified > decoration-overlay:backdrop {
+    background-color: transparent;
+    background-image: none;
+}
+
 /* Barras superiores, encabezados y barras de herramientas */
 box.vertical headerbar,
 hdyleaflet headerbar,
@@ -297,15 +310,26 @@ columnview.view listview.view > row:selected,
     background-color: alpha(@accent_color, 0.35);
 }
 
+/* Barras superiores, encabezados y barras de herramientas en GTK4 y Libadwaita */
+toolbarview > .top-bar,
+toolbarview > .top-bar.raised,
+toolbarview > .top-bar.raised:backdrop,
+toolbarview > .bottom-bar,
+toolbarview > .bottom-bar.raised,
+toolbarview > .bottom-bar.raised:backdrop,
 headerbar,
 headerbar:backdrop,
+headerbar.default-decoration,
+headerbar.default-decoration:backdrop,
+headerbar > windowhandle,
 .titlebar,
 .titlebar:backdrop,
 toolbar:not(.osd),
 .toolbar:not(.osd) {
     background-color: transparent;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background-image: none;
     box-shadow: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 popover.background,

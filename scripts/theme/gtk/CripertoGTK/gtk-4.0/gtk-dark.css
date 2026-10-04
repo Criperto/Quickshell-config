@@ -2099,14 +2099,14 @@ headerbar .selection-mode {
 
 headerbar.default-decoration {
   min-height: 36px;
-  background-color: #313744;
-  background-image: image(#313744);
+  background-color: transparent;
+  background-image: none;
   color: white;
 }
 
 headerbar.default-decoration:backdrop {
-  background-color: #313744;
-  background-image: image(#313744);
+  background-color: transparent;
+  background-image: none;
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -6062,13 +6062,13 @@ toolbarview > .bottom-bar .collapse-spacing headerbar.default-decoration > windo
 
 toolbarview > .top-bar.raised,
 toolbarview > .bottom-bar.raised {
-  background-color: #313744;
+  background-color: transparent;
   color: white;
 }
 
 toolbarview > .top-bar.raised:backdrop,
 toolbarview > .bottom-bar.raised:backdrop {
-  background-color: #313744;
+  background-color: transparent;
 }
 
 toolbarview > .top-bar:backdrop > windowhandle,
