@@ -159,36 +159,63 @@ cat <<EOF >> "$OUT_GTK4"
 window,
 window.background,
 .background,
+.nautilus-window,
 .nautilus-window.background,
-.nautilus-window.background:backdrop,
-.nautilus-window .nautilus-grid-view,
-.nautilus-window .nautilus-grid-view .view,
-.nautilus-window .nautilus-list-view,
-.nautilus-window .nautilus-list-view columnview.view,
-.nautilus-window placesview,
+.nautilus-window.background:backdrop {
+    background-color: @window_bg_color;
+}
+
+/* En Nautilus, hacer transparentes todos los paneles, vistas, listas y encabezados
+   para que la ventana entera tenga exactamente la misma transparencia limpia que la topbar */
 .nautilus-window .sidebar-pane,
 .nautilus-window navigation-split-view > .sidebar-pane,
 .nautilus-window overlay-split-view > .sidebar-pane,
 .nautilus-window placessidebar,
-.nautilus-window flap.unfolded > placessidebar {
-    background-color: @window_bg_color;
+.nautilus-window flap.unfolded > placessidebar,
+.nautilus-window .content-pane,
+.nautilus-window toolbarview,
+.nautilus-window scrolledwindow,
+.nautilus-window scrolledwindow > viewport,
+.nautilus-window .nautilus-grid-view,
+.nautilus-window .nautilus-grid-view .view,
+.nautilus-window .nautilus-grid-view child.activatable,
+.nautilus-window .nautilus-grid-view child.activatable #NautilusViewCell,
+.nautilus-window .nautilus-list-view,
+.nautilus-window .nautilus-list-view columnview.view,
+.nautilus-window .nautilus-list-view listview.view,
+.nautilus-window .nautilus-list-view listview.view > row.activatable,
+.nautilus-window .nautilus-network-view,
+.nautilus-window placesview,
+.nautilus-window placesview list,
+.nautilus-window columnview.view > header,
+.nautilus-window columnview.view > header > button,
+.nautilus-window columnview.view > header > button:disabled {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
 }
 
+/* Divisoria vertical sutil entre panel lateral y panel de contenido */
 .nautilus-window .sidebar-pane,
 .nautilus-window navigation-split-view > .sidebar-pane,
 .nautilus-window overlay-split-view > .sidebar-pane {
     border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.nautilus-window .sidebar-pane > toolbarview,
-.nautilus-window .sidebar-pane toolbarview > scrolledwindow,
-.nautilus-window .sidebar-pane toolbarview > placessidebar,
-.nautilus-window .sidebar-pane list.navigation-sidebar,
-.nautilus-window .sidebar-pane .navigation-sidebar,
-.nautilus-window placessidebar > scrolledwindow,
-.nautilus-window placessidebar > scrolledwindow > viewport,
-.nautilus-window placessidebar list.navigation-sidebar {
-    background-color: transparent;
+/* Línea divisoria en encabezados de columna */
+.nautilus-window columnview.view > header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Hover y selección en la lista/cuadrícula de archivos */
+.nautilus-window listview.view > row.activatable:hover,
+.nautilus-window .nautilus-grid-view child.activatable:hover {
+    background-color: alpha(currentColor, 0.07);
+}
+
+.nautilus-window listview.view > row.activatable:selected,
+.nautilus-window .nautilus-grid-view child.activatable:selected {
+    background-color: alpha(@accent_color, 0.35);
 }
 
 headerbar,
