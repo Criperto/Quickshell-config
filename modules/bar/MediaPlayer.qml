@@ -12,7 +12,7 @@ PanelWindow {
     id: win
 
     screen: MediaPlayerState.targetScreen ?? (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
-    visible: true
+    visible: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating
 
     WlrLayershell.namespace:     "mediaplayer_applet"
     WlrLayershell.layer:         WlrLayer.Overlay
