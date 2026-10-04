@@ -1112,8 +1112,8 @@
   },
   "general": {
     "header_appearance": "Apariencia y Opacidad",
-    "panel_opacity": "Opacidad de paneles (%)",
-    "panel_opacity_comment": "Opacidad general del fondo de paneles, tarjetas y ventanas flotantes (%)",
+    "panel_opacity": "Opacidad de ventanas y paneles (%)",
+    "panel_opacity_comment": "Opacidad general del fondo para ventanas (Quickshell, GTK y Qt), tarjetas y paneles flotantes (%)",
     "osd_opacity": "Opacidad del OSD (%)",
     "osd_opacity_comment": "Opacidad del fondo de los indicadores OSD (volumen, brillo, Bloq Mayús, teclado). Valores < 50% cambian el layer de Wayland a qsf- para evitar reglas de blur.",
     "osd_radius": "Radio del OSD (px)",

@@ -1112,8 +1112,8 @@
   },
   "general": {
     "header_appearance": "Appearance & Opacity",
-    "panel_opacity": "Panel opacity (%)",
-    "panel_opacity_comment": "Global background opacity for UI panels, cards, and floating windows (%)",
+    "panel_opacity": "Window & panel opacity (%)",
+    "panel_opacity_comment": "Global background opacity for windows (Quickshell, GTK, and Qt), cards, and floating panels (%)",
     "osd_opacity": "OSD opacity (%)",
     "osd_opacity_comment": "Background opacity for OSD indicators (volume, brightness, Caps Lock, keyboard layout). Values < 50% switch the Wayland layer namespace to qsf- to avoid blur rules.",
     "osd_radius": "OSD radius (px)",

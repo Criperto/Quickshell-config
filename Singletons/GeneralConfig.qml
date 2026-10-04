@@ -14,7 +14,7 @@ Singleton {
     // ── Schema declarativo ───────────────────────────────────────────────
     readonly property var schema: [
         { header: I18n.t("config.general.header_appearance"),
-          key: "panelOpacity", type: "int", min: 0, max: 100, default: 80,
+          key: "panelOpacity", type: "int", min: 10, max: 100, default: 80,
           suffix: " %",
           label: I18n.t("config.general.panel_opacity"),
           comment: I18n.t("config.general.panel_opacity_comment") },
@@ -139,6 +139,41 @@ Singleton {
         if (!_syncingSideConf) {
             _writeSideConf(gameOverlayRight)
         }
+    }
+
+    // ── Sincronización de Opacidad en Temas Externos (GTK y Qt) ───────────
+    readonly property string applyWindowOpacityScript: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/scripts/theme/apply-window-opacity.sh"
+
+    Timer {
+        id: opacitySyncDebounce
+        interval: 250
+        repeat: false
+        onTriggered: root.syncWindowOpacity()
+    }
+
+    Process {
+        id: opacitySyncProc
+        running: false
+        stdout: SplitParser {
+            onRead: line => console.log("[GeneralConfig - opacitySync]", line)
+        }
+        stderr: SplitParser {
+            onRead: line => console.warn("[GeneralConfig - opacitySync err]", line)
+        }
+    }
+
+    function syncWindowOpacity() {
+        opacitySyncProc.command = [
+            "/bin/bash",
+            root.applyWindowOpacityScript,
+            String(root.panelOpacity)
+        ]
+        opacitySyncProc.running = false
+        opacitySyncProc.running = true
+    }
+
+    onPanelOpacityChanged: {
+        opacitySyncDebounce.restart()
     }
 
     ConfigBinder { target: root; configName: "general" }

@@ -1,22 +1,46 @@
 #!/bin/bash
 # Aplica los colores de pywal al tema CripertoGTK (GTK3 y GTK4)
-# Se llama desde wallpaper.sh después de que pywal genera los colores
+# Uso: ./gtk-pywal.sh [opacidad_0_100] [reiniciar_portal_0_o_1]
+# Se llama desde wallpaper.sh tras pywal, y desde apply-window-opacity.sh
+
+set -eu
 
 THEME_GTK3=~/.local/share/themes/CripertoGTK/gtk-3.0/gtk-dark.css
 THEME_GTK4=~/.local/share/themes/CripertoGTK/gtk-4.0/gtk-dark.css
 OUT_GTK3=~/.config/gtk-3.0/gtk.css
 OUT_GTK4=~/.config/gtk-4.0/gtk.css
 
-# Leer colores de pywal
-C0=$(sed -n '1p' ~/.cache/wal/colors)   # background oscuro
-C1=$(sed -n '2p' ~/.cache/wal/colors)   # color1 rojo
-C2=$(sed -n '3p' ~/.cache/wal/colors)   # color2 verde
-C3=$(sed -n '4p' ~/.cache/wal/colors)   # color3 amarillo
-C4=$(sed -n '5p' ~/.cache/wal/colors)   # color4 accent
-C7=$(sed -n '8p' ~/.cache/wal/colors)   # color7 foreground
-C8=$(sed -n '9p' ~/.cache/wal/colors)   # color8 bg alt (un poco más claro)
+OPACITY="${1:-}"
+RESTART_PORTAL="${2:-1}"
 
-# GTK3
+# Leer opacidad de general.conf si no se especificó como argumento
+if [ -z "$OPACITY" ]; then
+    CONF="$HOME/.config/quickshell/config/general.conf"
+    if [ -f "$CONF" ]; then
+        OPACITY=$(grep -E '^[[:space:]]*panelOpacity[[:space:]]*=' "$CONF" 2>/dev/null | cut -d= -f2 | tr -d '[:space:]')
+    fi
+fi
+OPACITY="${OPACITY:-80}"
+if ! [[ "$OPACITY" =~ ^[0-9]+$ ]]; then OPACITY=80; fi
+if [ "$OPACITY" -gt 100 ]; then OPACITY=100; fi
+if [ "$OPACITY" -lt 10 ]; then OPACITY=10; fi
+
+# Calcular canales alfa para capas
+ALPHA=$(awk -v op="$OPACITY" 'BEGIN { printf "%.2f", op / 100 }')
+ALPHA_HEADER=$(awk -v a="$ALPHA" 'BEGIN { h = a + 0.10; printf "%.2f", (h > 1.0 ? 1.0 : h) }')
+ALPHA_CARD=$(awk -v a="$ALPHA" 'BEGIN { c = a + 0.08; printf "%.2f", (c > 1.0 ? 1.0 : c) }')
+ALPHA_POPOVER=$(awk -v a="$ALPHA" 'BEGIN { p = a + 0.25; if (p < 0.85) p = 0.85; printf "%.2f", (p > 1.0 ? 1.0 : p) }')
+
+# Leer colores de pywal
+C0=$(sed -n '1p' ~/.cache/wal/colors 2>/dev/null || echo "#181818")   # background oscuro
+C1=$(sed -n '2p' ~/.cache/wal/colors 2>/dev/null || echo "#e06c75")   # color1 rojo
+C2=$(sed -n '3p' ~/.cache/wal/colors 2>/dev/null || echo "#98c379")   # color2 verde
+C3=$(sed -n '4p' ~/.cache/wal/colors 2>/dev/null || echo "#e5c07b")   # color3 amarillo
+C4=$(sed -n '5p' ~/.cache/wal/colors 2>/dev/null || echo "#61afef")   # color4 accent
+C7=$(sed -n '8p' ~/.cache/wal/colors 2>/dev/null || echo "#abb2bf")   # color7 foreground
+C8=$(sed -n '9p' ~/.cache/wal/colors 2>/dev/null || echo "#282c34")   # color8 bg alt
+
+# ── GTK3 ───────────────────────────────────────────────────────────────────
 sed \
     -e 's|\.\./\.\./\.\./\.\./\.\./\.cache|../../.cache|g' \
     -e "s/#313744/$C0/g" \
@@ -41,7 +65,39 @@ sed \
     -e "s/\bwhite\b/$C7/g" \
     "$THEME_GTK3" > "$OUT_GTK3"
 
-# GTK4
+# Anexar overrides dinámicos de opacidad para GTK3
+cat <<EOF >> "$OUT_GTK3"
+
+/* --- Dynamic Window Opacity Overrides ($OPACITY%) --- */
+@define-color window_bg_color alpha(@theme_bg_color, $ALPHA);
+@define-color view_bg_color alpha(@theme_bg_color, $ALPHA);
+@define-color headerbar_bg_color alpha(@theme_bg_color, $ALPHA_HEADER);
+@define-color card_bg_color alpha(@theme_bg_color, $ALPHA_CARD);
+@define-color popover_bg_color alpha(@theme_bg_color, $ALPHA_POPOVER);
+
+window,
+window.background,
+.background,
+window.background.csd > box.vertical,
+window.background > box.vertical,
+window.csd > box.vertical,
+window.background.csd > grid,
+window.background > grid {
+    background-color: @window_bg_color;
+    border-radius: 12px;
+}
+
+window.background.popup menu,
+window.background.popup .menu,
+window.background.popup .context-menu,
+menu,
+.menu,
+.context-menu {
+    background-color: @popover_bg_color;
+}
+EOF
+
+# ── GTK4 ───────────────────────────────────────────────────────────────────
 sed \
     -e 's|\.\./\.\./\.\./\.\./\.\./\.cache|../../.cache|g' \
     -e "s/#313744/$C0/g" \
@@ -67,5 +123,36 @@ sed \
     -e "s/\bwhite\b/$C7/g" \
     "$THEME_GTK4" > "$OUT_GTK4"
 
-# Reiniciar portal GTK para aplicar cambios de tema
-systemctl --user restart xdg-desktop-portal-gtk
+# Anexar overrides dinámicos de opacidad para GTK4
+cat <<EOF >> "$OUT_GTK4"
+
+/* --- Dynamic Window Opacity Overrides ($OPACITY%) --- */
+@define-color window_bg_color alpha(@theme_bg_color, $ALPHA);
+@define-color view_bg_color alpha(@theme_bg_color, $ALPHA);
+@define-color headerbar_bg_color alpha(@theme_bg_color, $ALPHA_HEADER);
+@define-color card_bg_color alpha(@theme_bg_color, $ALPHA_CARD);
+@define-color popover_bg_color alpha(@theme_bg_color, $ALPHA_POPOVER);
+
+window,
+window.background,
+.background,
+.nautilus-window.background,
+.nautilus-window.background:backdrop,
+.nautilus-window .nautilus-grid-view,
+.nautilus-window .nautilus-grid-view .view,
+.nautilus-window .nautilus-list-view,
+.nautilus-window .nautilus-list-view columnview.view,
+.nautilus-window placesview {
+    background-color: @window_bg_color;
+}
+
+popover,
+popover > contents {
+    background-color: @popover_bg_color;
+}
+EOF
+
+# Reiniciar portal GTK solo si se solicitó explícitamente (default tras wallpaper/pywal)
+if [ "$RESTART_PORTAL" = "1" ]; then
+    systemctl --user restart xdg-desktop-portal-gtk 2>/dev/null || true
+fi
