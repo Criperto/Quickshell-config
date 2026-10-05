@@ -1348,7 +1348,7 @@ Item {
                         Text { text: "Nombre de la Aplicación"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
                         Rectangle {
                             Layout.fillWidth: true; height: 34; radius: 10
-                            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                             border.color: editAppNameInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                             border.width: 1
 
@@ -1398,7 +1398,7 @@ Item {
                         Text { text: "Comando a Ejecutar"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
                         Rectangle {
                             Layout.fillWidth: true; height: 34; radius: 10
-                            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                             border.color: editAppCmdInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                             border.width: 1
 
@@ -1454,7 +1454,7 @@ Item {
                     }
                     Rectangle {
                         Layout.fillWidth: true; height: 36; radius: 10
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                         border.color: shortcutInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                         border.width: 1
 
@@ -1673,7 +1673,7 @@ Item {
                     Text { text: "Nombre de la Aplicación"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
                     Rectangle {
                         Layout.fillWidth: true; height: 34; radius: 10
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                         border.color: appNameInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                         border.width: 1
 
@@ -1724,7 +1724,7 @@ Item {
                     Text { text: "Comando a Ejecutar"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
                     Rectangle {
                         Layout.fillWidth: true; height: 34; radius: 10
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                         border.color: appCmdInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                         border.width: 1
 
@@ -1775,7 +1775,7 @@ Item {
                     Text { text: "Atajo de Teclado (Opcional, separa con +)"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
                     Rectangle {
                         Layout.fillWidth: true; height: 34; radius: 10
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                         border.color: appShortcutInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                         border.width: 1
 
