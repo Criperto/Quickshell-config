@@ -263,48 +263,6 @@ Item {
                         font { pixelSize: 9; family: Theme.fontFamily }
                     }
                 }
-
-                Item { Layout.fillWidth: true }
-
-                // Botón Cerrar con Rebote de Escala
-                Rectangle {
-                    id: closeBtn
-                    implicitWidth: 32; implicitHeight: 32
-                    radius: 9
-                    color: closeMa.pressed
-                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
-                        : closeHov.hovered
-                          ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                          : "transparent"
-                    
-                    scale: closeMa.pressed ? 0.90 : (closeHov.hovered ? 1.10 : 1.0)
-                    
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled
-                        ColorAnimation { duration: 100 } }
-                    Behavior on scale {
-                        enabled: Theme.animationsEnabled
-                        NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
-
-                    HoverHandler { id: closeHov }
-                    Image {
-                        anchors.centerIn: parent
-                        source: Theme.iconsPath + "close.svg"
-                        sourceSize.width: 18; sourceSize.height: 18
-                        width: 18; height: 18
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: closeHov.hovered ? Theme.text : Theme.muted
-                        }
-                    }
-                    MouseArea {
-                        id: closeMa
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.closeRequested()
-                    }
-                }
             }
 
             // Chips de fuente + toggle NSFW
