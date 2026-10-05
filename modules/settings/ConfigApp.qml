@@ -217,10 +217,34 @@ Scope {
     // ── Estado de navegación de submenú en el sidebar ─────────────────────
     property bool inSubmenuView: false
     property var currentModuleSections: []
+    property int activeSectionIndex: 0
+    property string currentSectionTitle: ""
     readonly property var currentModuleMeta: ConfigRegistry.findModule(ConfigAppState.activeModuleId) || null
+
+    readonly property var filteredSubmenuSections: {
+        var q = ConfigAppState.searchQuery.trim().toLowerCase()
+        if (!inSubmenuView || q === "") return currentModuleSections
+        var list = []
+        for (var i = 0; i < currentModuleSections.length; i++) {
+            var s = currentModuleSections[i]
+            if (s.title && s.title.toLowerCase().indexOf(q) !== -1) {
+                list.push(s)
+            }
+        }
+        return list
+    }
+
+    onInSubmenuViewChanged: {
+        if (!inSubmenuView) {
+            root.currentSectionTitle = ""
+            root.activeSectionIndex = 0
+        }
+    }
 
     function openModuleSubmenu(moduleId) {
         root.currentModuleSections = root._resolveModuleSections(moduleId)
+        root.activeSectionIndex = 0
+        root.currentSectionTitle = (root.currentModuleSections.length > 0) ? root.currentModuleSections[0].title : ""
         root.inSubmenuView = true
     }
 
@@ -245,7 +269,11 @@ Scope {
                 var h = schema[i].header
                 if (h && typeof h === "string" && h.trim() !== "" && !seen[h]) {
                     seen[h] = true
-                    list.push({ title: h.trim(), key: h.trim() })
+                    var displayTitle = I18n.t(h, h.trim())
+                    if (displayTitle === displayTitle.toUpperCase() && displayTitle.length > 3) {
+                        displayTitle = displayTitle.charAt(0).toUpperCase() + displayTitle.slice(1).toLowerCase()
+                    }
+                    list.push({ title: displayTitle, key: h.trim() })
                 }
             }
             if (list.length > 0) return list
@@ -255,16 +283,16 @@ Scope {
         var customMaps = {
             "recording": [
                 { title: I18n.t("config.schema.header_general", "General"), key: "General" },
-                { title: I18n.t("config.recording.codecs_section", "CÓDECS"), key: "CÓDECS" },
-                { title: I18n.t("config.recording.fps_section", "RENDIMIENTO Y FPS"), key: "RENDIMIENTO Y FPS" },
-                { title: I18n.t("config.recording.audio_devices_section", "DISPOSITIVOS DE AUDIO"), key: "DISPOSITIVOS DE AUDIO" }
+                { title: I18n.t("config.recording.codecs_section", "Códecs"), key: "Códecs" },
+                { title: I18n.t("config.recording.fps_section", "Rendimiento y FPS"), key: "Rendimiento y FPS" },
+                { title: I18n.t("config.recording.audio_devices_section", "Dispositivos de audio"), key: "Dispositivos de audio" }
             ],
             "audio": [
-                { title: I18n.t("config.audio.speakers", "Altavoces"), key: "ALTAVOCES" },
-                { title: I18n.t("config.audio.microphone", "Micrófono"), key: "MICRÓFONO" },
-                { title: I18n.t("config.audio.apps", "Aplicaciones"), key: "APLICACIONES" },
-                { title: I18n.t("config.audio.device_profiles", "Perfiles de dispositivo"), key: "PERFILES DE DISPOSITIVO" },
-                { title: I18n.t("config.audio.preferences", "Preferencias"), key: "PREFERENCIAS" }
+                { title: I18n.t("config.audio.speakers", "Altavoces"), key: "Altavoces" },
+                { title: I18n.t("config.audio.microphone", "Micrófono"), key: "Micrófono" },
+                { title: I18n.t("config.audio.apps", "Aplicaciones"), key: "Aplicaciones" },
+                { title: I18n.t("config.audio.device_profiles", "Perfiles de dispositivo"), key: "Perfiles de dispositivo" },
+                { title: I18n.t("config.audio.preferences", "Preferencias"), key: "Preferencias" }
             ],
             "lockscreen": [
                 { title: I18n.t("config.lockscreen.actions_header", "Acciones rápidas"), key: "Acciones rápidas" },
@@ -847,6 +875,84 @@ Scope {
                                 easing.type: Easing.OutCubic
                             }
 
+                            property Item currentModuleFlickable: null
+
+                            function updateCurrentFlickable() {
+                                if (!activeLoaderItem) {
+                                    currentModuleFlickable = null
+                                    return
+                                }
+                                function findFlickable(item) {
+                                    if (!item) return null
+                                    if (item.contentY !== undefined && item.contentHeight !== undefined) {
+                                        return item
+                                    }
+                                    if (item.children) {
+                                        for (var i = 0; i < item.children.length; i++) {
+                                            var f = findFlickable(item.children[i])
+                                            if (f) return f
+                                        }
+                                    }
+                                    return null
+                                }
+                                currentModuleFlickable = findFlickable(activeLoaderItem)
+                            }
+
+                            Connections {
+                                target: contentPanel.currentModuleFlickable
+                                enabled: contentPanel.currentModuleFlickable !== null && root.inSubmenuView && !scrollAnimator.running
+                                function onContentYChanged() {
+                                    contentPanel.detectActiveSectionFromScroll()
+                                }
+                            }
+
+                            function detectActiveSectionFromScroll() {
+                                if (!currentModuleFlickable || root.currentModuleSections.length === 0) return
+                                var flick = currentModuleFlickable
+                                var curY = flick.contentY
+                                var sections = root.currentModuleSections
+                                var bestIndex = 0
+
+                                for (var i = 0; i < sections.length; i++) {
+                                    var secKey = (sections[i].key || sections[i].title).toLowerCase().trim()
+                                    var matched = null
+                                    function traverse(item) {
+                                        if (!item || !item.visible || matched) return
+                                        var isText = (item.text !== undefined && (item.font !== undefined || item.lineCount !== undefined))
+                                        if (isText && item.text !== "") {
+                                            var val = item.text.toString().toLowerCase().trim()
+                                            if (val === secKey || val.indexOf(secKey) !== -1) {
+                                                matched = item
+                                                return
+                                            }
+                                        }
+                                        if (item.item !== undefined && item.item !== null) traverse(item.item)
+                                        if (item.contentItem !== undefined && item.contentItem !== null) traverse(item.contentItem)
+                                        if (item.children) {
+                                            for (var c = 0; c < item.children.length; c++) {
+                                                traverse(item.children[c])
+                                                if (matched) return
+                                            }
+                                        }
+                                    }
+                                    traverse(activeLoaderItem)
+
+                                    if (matched) {
+                                        var mapped = matched.mapToItem(flick.contentItem, 0, 0)
+                                        if (mapped.y <= curY + 80) {
+                                            bestIndex = i
+                                        }
+                                    }
+                                }
+
+                                if (root.activeSectionIndex !== bestIndex) {
+                                    root.activeSectionIndex = bestIndex
+                                    if (sections[bestIndex]) {
+                                        root.currentSectionTitle = sections[bestIndex].title
+                                    }
+                                }
+                            }
+
                             // ── Barra Superior en Modo Compacto ──────────────
                             RowLayout {
                                 id: compactHeaderBar
@@ -866,9 +972,11 @@ Scope {
                                     height: 34
                                     radius: 8
                                     color: menuBtnHover.containsMouse
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                                        : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.70)
-                                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, menuBtnHover.containsMouse ? 0.6 : 0.2)
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                        : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 0.35)
+                                    border.color: menuBtnHover.containsMouse
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                     border.width: 1
 
                                     HoverHandler { id: menuBtnHover }
@@ -895,6 +1003,9 @@ Scope {
                                     }
 
                                     Behavior on color {
+                                        ColorAnimation { duration: 120 }
+                                    }
+                                    Behavior on border.color {
                                         ColorAnimation { duration: 120 }
                                     }
                                 }
@@ -970,6 +1081,7 @@ Scope {
                                         onIsActiveChanged: {
                                             if (isActive) {
                                                 contentPanel.activeLoaderItem = item
+                                                contentPanel.updateCurrentFlickable()
                                                 if (item) {
                                                     Qt.callLater(function() {
                                                         contentPanel.autoScrollAndHighlight(item)
@@ -981,6 +1093,7 @@ Scope {
                                         onLoaded: {
                                             if (isActive && item) {
                                                 contentPanel.activeLoaderItem = item
+                                                contentPanel.updateCurrentFlickable()
                                                 Qt.callLater(function() {
                                                     contentPanel.autoScrollAndHighlight(item)
                                                 })
@@ -1006,16 +1119,29 @@ Scope {
                         x: rootItem.isCompactMode ? (rootItem.compactSidebarOpen ? 14 : -280) : 14
                         radius: 12
                         color: rootItem.isCompactMode
-                            ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.98)
+                            ? Qt.hsva(Theme.surface.hsvHue,
+                                      Math.min(1, Theme.surface.hsvSaturation),
+                                      Math.min(1, Theme.surface.hsvValue + 0.08),
+                                      GamemodeService.gamemodeActive ? 1.0 : Math.min(0.95, Theme.panelOpacity + 0.12))
                             : "transparent"
                         border.color: rootItem.isCompactMode
-                            ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.18), 0.5)
+                            ? Qt.hsva(Theme.surface.hsvHue,
+                                      Math.min(1, Theme.surface.hsvSaturation),
+                                      Math.min(1, Theme.surface.hsvValue + 0.18),
+                                      0.4)
                             : "transparent"
                         border.width: rootItem.isCompactMode ? 1 : 0
 
                         Behavior on x {
-                            NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                            SpringAnimation {
+                                spring: 12.0
+                                damping: 0.65
+                                mass: 1.0
+                                epsilon: 1.5
+                            }
                         }
+                        Behavior on color { ColorAnimation { duration: 180 } }
+                        Behavior on border.color { ColorAnimation { duration: 180 } }
 
                         layer.enabled: rootItem.isCompactMode && rootItem.compactSidebarOpen
                         layer.effect: MultiEffect {
@@ -1033,39 +1159,36 @@ Scope {
                             z: -1
                         }
 
-                        Item {
-                            id: sidebarViews
+                        ColumnLayout {
                             anchors.fill: parent
                             anchors.margins: 10
-                            clip: true
+                            spacing: 8
 
-                            // ── VISTA PRINCIPAL: Lista de Módulos y Búsqueda ──
-                            ColumnLayout {
-                                id: sidebarMainView
-                                width: parent.width
-                                height: parent.height
-                                x: root.inSubmenuView ? (-parent.width - 24) : 0
-                                opacity: root.inSubmenuView ? 0.0 : 1.0
-                                visible: opacity > 0
-                                spacing: 8
+                            // ── 1. HEADER ROW CON TRANSICIÓN HORIZONTAL ──────────────
+                            Item {
+                                id: headerRowContainer
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 36
+                                clip: true
 
-                                Behavior on x {
-                                    NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
-                                }
-                                Behavior on opacity {
-                                    NumberAnimation { duration: 180 }
-                                }
-
-                                // ── Header usuario ───────────────────────
+                                // Vista Usuario (Avatar + Username)
                                 RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.topMargin: 2
-                                    Layout.bottomMargin: 4
+                                    id: userHeaderView
+                                    anchors.fill: parent
                                     spacing: 10
+                                    x: root.inSubmenuView ? (-parent.width - 20) : 0
+                                    opacity: root.inSubmenuView ? 0.0 : 1.0
+                                    visible: opacity > 0
 
-                                    // Avatar (con fallback a inicial)
+                                    Behavior on x {
+                                        SpringAnimation { spring: 12.0; damping: 0.65; mass: 1.0; epsilon: 1.5 }
+                                    }
+                                    Behavior on opacity {
+                                        NumberAnimation { duration: 150 }
+                                    }
+
                                     Rectangle {
-                                        width: 36; height: 36; radius: 18
+                                        width: 34; height: 34; radius: 17
                                         color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
                                         border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
                                         border.width: 1
@@ -1074,7 +1197,7 @@ Scope {
                                             anchors.centerIn: parent
                                             text: UserInfo.initial
                                             color: Theme.accent
-                                            font { pixelSize: Theme.fontSizeTitleLarge; bold: true; family: Theme.fontFamilyDisplay }
+                                            font { pixelSize: Theme.fontSizeTitle; bold: true; family: Theme.fontFamilyDisplay }
                                             visible: avatarImg.status !== Image.Ready
                                         }
 
@@ -1104,126 +1227,217 @@ Scope {
                                     }
                                 }
 
-                                // Barra de búsqueda
-                                Rectangle {
-                                    id: searchBarContainer
-                                    Layout.fillWidth: true
-                                    Layout.leftMargin: 4
-                                    Layout.rightMargin: 4
-                                    Layout.topMargin: 2
-                                    Layout.bottomMargin: 6
-                                    implicitHeight: 36
-                                    radius: 10
-                                    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
-                                    border.color: searchInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                                    border.width: 1
+                                // Vista Submenú (Botón volver + Ícono Módulo + Título + Sección Activa)
+                                RowLayout {
+                                    id: submenuHeaderView
+                                    anchors.fill: parent
+                                    spacing: 8
+                                    x: root.inSubmenuView ? 0 : (parent.width + 20)
+                                    opacity: root.inSubmenuView ? 1.0 : 0.0
+                                    visible: opacity > 0
 
-                                    Behavior on border.color {
-                                        ColorAnimation { duration: 150 }
+                                    Behavior on x {
+                                        SpringAnimation { spring: 12.0; damping: 0.65; mass: 1.0; epsilon: 1.5 }
+                                    }
+                                    Behavior on opacity {
+                                        NumberAnimation { duration: 150 }
                                     }
 
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 8
-                                        spacing: 8
+                                    Rectangle {
+                                        width: 32; height: 32; radius: 8
+                                        color: backHover.containsMouse
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                                            : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), 0.35)
+                                        border.color: backHover.containsMouse
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                        border.width: 1
+
+                                        HoverHandler { id: backHover }
 
                                         Image {
-                                            Layout.preferredWidth: 14
-                                            Layout.preferredHeight: 14
-                                            source: Theme.iconsPath + "search.svg"
-                                            sourceSize: Qt.size(14, 14)
+                                            anchors.centerIn: parent
+                                            width: 16; height: 16
+                                            sourceSize: Qt.size(16, 16)
+                                            source: Theme.iconsPath + "chevron-left.svg"
                                             layer.enabled: true
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
-                                                colorizationColor: Theme.muted
+                                                colorizationColor: backHover.containsMouse ? Theme.accent : Theme.text
                                             }
                                         }
 
-                                        TextInput {
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                acceptedButtons: Qt.RightButton
-                                                onClicked: (mouse) => {
-                                                    if (mouse.button === Qt.RightButton) {
-                                                        sharedContextMenu.open(parent)
-                                                    }
-                                                }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                root.inSubmenuView = false
                                             }
-                                            id: searchInput
+                                        }
+
+                                        Behavior on color { ColorAnimation { duration: 100 } }
+                                    }
+
+                                    Image {
+                                        width: 18; height: 18
+                                        sourceSize: Qt.size(18, 18)
+                                        source: root.currentModuleMeta ? (Theme.iconsPath + root.currentModuleMeta.icon) : ""
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1.0
+                                            colorizationColor: Theme.accent
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+
+                                        Text {
                                             Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            verticalAlignment: TextInput.AlignVCenter
+                                            text: root.currentModuleMeta ? root.currentModuleMeta.title : ""
                                             color: Theme.text
-                                            clip: true
-                                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                            selectedTextColor: Theme.text
-                                            font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily }
-
-                                            onTextChanged: ConfigAppState.searchQuery = text
-
-                                            cursorDelegate: Component {
-                                                Rectangle {
-                                                    width: 2.5
-                                                    radius: 1.25
-                                                    color: Theme.accent
-                                                }
-                                            }
-
-                                            Text {
-                                                text: I18n.t("config.schema.search_placeholder")
-                                                color: Theme.muted
-                                                opacity: 0.65
-                                                visible: searchInput.text === ""
-                                                font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily }
-                                                anchors.verticalCenter: parent.verticalCenter
-                                            }
+                                            font { pixelSize: Theme.fontSizeBody; bold: true; family: Theme.fontFamily }
+                                            elide: Text.ElideRight
                                         }
 
-                                        // Botón borrar (✕)
-                                        Rectangle {
-                                            visible: searchInput.text !== ""
-                                            width: 18
-                                            height: 18
-                                            radius: 9
-                                            color: searchClearHover.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
-
-                                            HoverHandler { id: searchClearHover }
-
-                                            Text {
-                                                font.family: Theme.fontFamily
-                                                anchors.centerIn: parent
-                                                text: "✕"
-                                                color: Theme.muted
-                                                font.pixelSize: Theme.fontSizeSmall
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: root.currentSectionTitle || I18n.t("config.sidebar.sections", "Secciones")
+                                            color: Theme.accent
+                                            font {
+                                                pixelSize: Theme.fontSizeSmall - 1
+                                                family: Theme.fontFamily
+                                                bold: true
                                             }
-
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    searchInput.text = "";
-                                                    searchInput.forceActiveFocus();
-                                                }
-                                            }
-
-                                            Behavior on color {
-                                                ColorAnimation { duration: 100 }
-                                            }
+                                            elide: Text.ElideRight
                                         }
                                     }
                                 }
+                            }
 
-                                // Separador
-                                Rectangle {
-                                    Layout.fillWidth: true; height: 1
-                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                            // ── 2. BARRA DE BÚSQUEDA PERMANENTE ──────────────────────
+                            Rectangle {
+                                id: searchBarContainer
+                                Layout.fillWidth: true
+                                Layout.leftMargin: 4
+                                Layout.rightMargin: 4
+                                Layout.topMargin: 2
+                                Layout.bottomMargin: 4
+                                implicitHeight: 36
+                                radius: 10
+                                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                                border.color: searchInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                border.width: 1
+
+                                Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 8
+                                    spacing: 8
+
+                                    Image {
+                                        Layout.preferredWidth: 14; Layout.preferredHeight: 14
+                                        source: Theme.iconsPath + "search.svg"
+                                        sourceSize: Qt.size(14, 14)
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1.0
+                                            colorizationColor: Theme.muted
+                                        }
+                                    }
+
+                                    TextInput {
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            acceptedButtons: Qt.RightButton
+                                            onClicked: (mouse) => {
+                                                if (mouse.button === Qt.RightButton) {
+                                                    sharedContextMenu.open(parent)
+                                                }
+                                            }
+                                        }
+                                        id: searchInput
+                                        Layout.fillWidth: true; Layout.fillHeight: true
+                                        verticalAlignment: TextInput.AlignVCenter
+                                        color: Theme.text
+                                        clip: true
+                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                        selectedTextColor: Theme.text
+                                        font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily }
+
+                                        onTextChanged: ConfigAppState.searchQuery = text
+
+                                        cursorDelegate: Component {
+                                            Rectangle { width: 2.5; radius: 1.25; color: Theme.accent }
+                                        }
+
+                                        Text {
+                                            text: root.inSubmenuView ? I18n.t("config.schema.search_section_placeholder", "Buscar subopción...") : I18n.t("config.schema.search_placeholder")
+                                            color: Theme.muted
+                                            opacity: 0.65
+                                            visible: searchInput.text === ""
+                                            font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily }
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+                                    }
+
+                                    // Botón borrar (✕)
+                                    Rectangle {
+                                        visible: searchInput.text !== ""
+                                        width: 18; height: 18; radius: 9
+                                        color: searchClearHover.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
+                                        HoverHandler { id: searchClearHover }
+                                        Text {
+                                            font.family: Theme.fontFamily
+                                            anchors.centerIn: parent
+                                            text: "✕"
+                                            color: Theme.muted
+                                            font.pixelSize: Theme.fontSizeSmall
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                searchInput.text = ""
+                                                searchInput.forceActiveFocus()
+                                            }
+                                        }
+                                        Behavior on color { ColorAnimation { duration: 100 } }
+                                    }
                                 }
+                            }
 
-                                // ── Lista de categorías ──────────────────
+                            // ── 3. SEPARADOR VISUAL ──────────────────────────────────
+                            Rectangle {
+                                Layout.fillWidth: true; height: 1
+                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                            }
+
+                            // ── 4. ÁREA DE LISTAS CON SPRINGANIMATION ────────────────
+                            Item {
+                                id: listsArea
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+
+                                // ── Vista Principal: Categorías y Módulos ────────────
                                 Item {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
+                                    id: mainListView
+                                    width: parent.width
+                                    height: parent.height
+                                    x: root.inSubmenuView ? (-parent.width - 24) : 0
+                                    opacity: root.inSubmenuView ? 0.0 : 1.0
+                                    visible: opacity > 0
+
+                                    Behavior on x {
+                                        SpringAnimation { spring: 12.0; damping: 0.65; mass: 1.0; epsilon: 1.5 }
+                                    }
+                                    Behavior on opacity {
+                                        NumberAnimation { duration: 150 }
+                                    }
 
                                     Flickable {
                                         id: catFlickable
@@ -1234,7 +1448,6 @@ Scope {
                                         clip: true
                                         boundsBehavior: Flickable.StopAtBounds
 
-                                        // Highlight deslizante (un solo rect para toda la lista)
                                         Rectangle {
                                             id: sidebarHighlight
                                             x: 0
@@ -1247,20 +1460,18 @@ Scope {
                                             property Item activeItem: null
                                             property bool animate: false
                                             y: {
-                                                if (!activeItem || !activeItem.parent) return 0;
-                                                var py = activeItem.parent ? activeItem.parent.y : 0;
-                                                return activeItem.y + py;
+                                                if (!activeItem || !activeItem.parent) return 0
+                                                var py = activeItem.parent ? activeItem.parent.y : 0
+                                                return activeItem.y + py
                                             }
                                             onActiveItemChanged: {
                                                 if (activeItem !== null) {
-                                                    Qt.callLater(function() {
-                                                        sidebarHighlight.animate = true
-                                                    })
+                                                    Qt.callLater(function() { sidebarHighlight.animate = true })
                                                 }
                                             }
                                             Behavior on y {
-                                                enabled: Theme.animationsEnabled && (sidebarHighlight.animate)
-                                                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                                                enabled: Theme.animationsEnabled && sidebarHighlight.animate
+                                                SpringAnimation { spring: 12.0; damping: 0.65; mass: 1.0; epsilon: 1.5 }
                                             }
                                         }
 
@@ -1406,7 +1617,6 @@ Scope {
                                         }
                                     }
 
-                                    // ScrollBar independiente posicionado en el borde izquierdo
                                     ScrollBar {
                                         id: sidebarScrollBar
                                         anchors.left: parent.left
@@ -1433,148 +1643,66 @@ Scope {
                                         }
                                     }
                                 }
-                            }
 
-                            // ── VISTA SUBMENÚ: Secciones del Módulo Activo ────
-                            ColumnLayout {
-                                id: sidebarSubmenuView
-                                width: parent.width
-                                height: parent.height
-                                x: root.inSubmenuView ? 0 : (parent.width + 24)
-                                opacity: root.inSubmenuView ? 1.0 : 0.0
-                                visible: opacity > 0
-                                spacing: 8
-
-                                Behavior on x {
-                                    NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
-                                }
-                                Behavior on opacity {
-                                    NumberAnimation { duration: 180 }
-                                }
-
-                                // ── Header Submenú con Botón Volver ─────────
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.topMargin: 2
-                                    Layout.bottomMargin: 4
-                                    spacing: 8
-
-                                    // Botón Volver con chevron-left.svg
-                                    Rectangle {
-                                        width: 32
-                                        height: 32
-                                        radius: 8
-                                        color: backHover.containsMouse
-                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                                            : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), 0.5)
-                                        border.color: backHover.containsMouse
-                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                                        border.width: 1
-
-                                        HoverHandler { id: backHover }
-
-                                        Image {
-                                            anchors.centerIn: parent
-                                            width: 16
-                                            height: 16
-                                            sourceSize: Qt.size(16, 16)
-                                            source: Theme.iconsPath + "chevron-left.svg"
-                                            layer.enabled: true
-                                            layer.effect: MultiEffect {
-                                                colorization: 1.0
-                                                colorizationColor: backHover.containsMouse ? Theme.accent : Theme.text
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.inSubmenuView = false
-                                            }
-                                        }
-
-                                        Behavior on color {
-                                            ColorAnimation { duration: 100 }
-                                        }
-                                    }
-
-                                    // Ícono y Título del Módulo actual
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 8
-
-                                        Image {
-                                            width: 18
-                                            height: 18
-                                            sourceSize: Qt.size(18, 18)
-                                            source: root.currentModuleMeta ? (Theme.iconsPath + root.currentModuleMeta.icon) : ""
-                                            layer.enabled: true
-                                            layer.effect: MultiEffect {
-                                                colorization: 1.0
-                                                colorizationColor: Theme.accent
-                                            }
-                                        }
-
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 1
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: root.currentModuleMeta ? root.currentModuleMeta.title : ""
-                                                color: Theme.text
-                                                font { pixelSize: Theme.fontSizeBody; bold: true; family: Theme.fontFamily }
-                                                elide: Text.ElideRight
-                                            }
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: I18n.t("config.sidebar.sections", "Secciones")
-                                                color: Theme.muted
-                                                font {
-                                                    pixelSize: Theme.fontSizeSmall - 1
-                                                    family: Theme.fontFamily
-                                                    capitalization: Font.AllUppercase
-                                                    letterSpacing: 1.0
-                                                }
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Separador
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    height: 1
-                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                                }
-
-                                // Lista de Secciones / Subpaneles
+                                // ── Vista Submenú: Subopciones y Scroll-Spy ───────────
                                 Item {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
+                                    id: submenuListView
+                                    width: parent.width
+                                    height: parent.height
+                                    x: root.inSubmenuView ? 0 : (parent.width + 24)
+                                    opacity: root.inSubmenuView ? 1.0 : 0.0
+                                    visible: opacity > 0
+
+                                    Behavior on x {
+                                        SpringAnimation { spring: 12.0; damping: 0.65; mass: 1.0; epsilon: 1.5 }
+                                    }
+                                    Behavior on opacity {
+                                        NumberAnimation { duration: 150 }
+                                    }
 
                                     Flickable {
                                         id: submenuFlickable
                                         anchors.fill: parent
+                                        anchors.leftMargin: 8
                                         contentHeight: submenuColumn.implicitHeight
                                         flickableDirection: Flickable.VerticalFlick
                                         clip: true
                                         boundsBehavior: Flickable.StopAtBounds
 
+                                        // Highlight deslizante para submenús sincronizado con scroll-spy
+                                        Rectangle {
+                                            id: submenuHighlight
+                                            x: 0
+                                            width: parent.width - 6
+                                            height: 34
+                                            radius: 8
+                                            z: 0
+                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                            visible: root.filteredSubmenuSections.length > 0 && activeItem !== null && activeItem.visible
+                                            property Item activeItem: null
+
+                                            y: {
+                                                if (!activeItem) return 0
+                                                return activeItem.y
+                                            }
+
+                                            Behavior on y {
+                                                enabled: Theme.animationsEnabled
+                                                SpringAnimation { spring: 12.0; damping: 0.65; mass: 1.0; epsilon: 1.5 }
+                                            }
+                                        }
+
                                         ColumnLayout {
                                             id: submenuColumn
                                             width: parent.width - 6
                                             spacing: 4
+                                            z: 1
 
-                                            // Si no hay secciones específicas detectadas
+                                            // Si no hay secciones específicas
                                             Item {
                                                 Layout.fillWidth: true
                                                 implicitHeight: 60
-                                                visible: root.currentModuleSections.length === 0
+                                                visible: root.filteredSubmenuSections.length === 0
 
                                                 Text {
                                                     anchors.centerIn: parent
@@ -1588,40 +1716,49 @@ Scope {
                                             }
 
                                             Repeater {
-                                                model: root.currentModuleSections
+                                                id: secRepeater
+                                                model: root.filteredSubmenuSections
 
                                                 delegate: Rectangle {
                                                     id: secItem
                                                     required property var modelData
+                                                    required property int index
+                                                    readonly property bool isCurrent: root.activeSectionIndex === index
+
                                                     Layout.fillWidth: true
                                                     implicitHeight: 34
                                                     radius: 8
-                                                    color: secHover.containsMouse
+                                                    color: !secItem.isCurrent && secHover.containsMouse
                                                         ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                                                         : "transparent"
 
                                                     HoverHandler { id: secHover }
 
+                                                    onIsCurrentChanged: {
+                                                        if (isCurrent) {
+                                                            submenuHighlight.activeItem = secItem
+                                                        }
+                                                    }
+                                                    Component.onCompleted: {
+                                                        if (isCurrent) {
+                                                            submenuHighlight.activeItem = secItem
+                                                        }
+                                                    }
+
                                                     RowLayout {
                                                         anchors.fill: parent
-                                                        anchors.leftMargin: 12
+                                                        anchors.leftMargin: 14
                                                         anchors.rightMargin: 10
                                                         spacing: 8
-
-                                                        Rectangle {
-                                                            width: 6; height: 6; radius: 3
-                                                            color: secHover.containsMouse ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
-                                                            Behavior on color { ColorAnimation { duration: 100 } }
-                                                        }
 
                                                         Text {
                                                             Layout.fillWidth: true
                                                             text: secItem.modelData.title
-                                                            color: secHover.containsMouse ? Theme.accent : Theme.text
+                                                            color: (secItem.isCurrent || secHover.containsMouse) ? Theme.accent : Theme.text
                                                             elide: Text.ElideRight
                                                             font {
                                                                 pixelSize: Theme.fontSizeBody
-                                                                bold: secHover.containsMouse
+                                                                bold: secItem.isCurrent || secHover.containsMouse
                                                                 family: Theme.fontFamily
                                                             }
                                                             Behavior on color { ColorAnimation { duration: 100 } }
@@ -1631,7 +1768,7 @@ Scope {
                                                             width: 10; height: 10
                                                             sourceSize: Qt.size(10, 10)
                                                             source: Theme.iconsPath + "chevron-right.svg"
-                                                            opacity: secHover.containsMouse ? 0.6 : 0.0
+                                                            opacity: (secItem.isCurrent || secHover.containsMouse) ? 0.6 : 0.0
                                                             Behavior on opacity { NumberAnimation { duration: 100 } }
                                                             layer.enabled: true
                                                             layer.effect: MultiEffect {
@@ -1645,6 +1782,8 @@ Scope {
                                                         anchors.fill: parent
                                                         cursorShape: Qt.PointingHandCursor
                                                         onClicked: {
+                                                            root.activeSectionIndex = secItem.index
+                                                            root.currentSectionTitle = secItem.modelData.title
                                                             root._scrollToSection(secItem.modelData.key || secItem.modelData.title)
                                                             if (rootItem.isCompactMode) {
                                                                 rootItem.compactSidebarOpen = false
@@ -1659,13 +1798,39 @@ Scope {
                                             }
                                         }
                                     }
+
+                                    ScrollBar {
+                                        id: submenuScrollBar
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        z: 10
+                                        policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
+                                        visible: !Theme.hideScrollbars && (size < 1.0)
+                                        active: submenuFlickable.moving || submenuFlickable.flicking
+                                        orientation: Qt.Vertical
+
+                                        size: submenuFlickable.visibleArea.heightRatio
+                                        position: submenuFlickable.visibleArea.yPosition
+
+                                        onPositionChanged: {
+                                            if (pressed) {
+                                                submenuFlickable.contentY = position * submenuFlickable.contentHeight
+                                            }
+                                        }
+
+                                        contentItem: Rectangle {
+                                            implicitWidth: 4; radius: 2
+                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                // ── Componentes para el Loader ────────────────────────────
+                                // ── Componentes para el Loader ────────────────────────────
                 Component {
                     id: formComp
                     SchemaForm {
