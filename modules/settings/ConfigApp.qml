@@ -24,7 +24,39 @@ Scope {
 
     // ── Workspace-aware open/toggle ──────────────────────────────────────────
     // Usa Hyprland.toplevels + Hyprland.dispatch — sin Process, síncrono.
-    // mismo ws + toggle → cierra. distinto ws → movetoworkspacesilent.
+    // mismo ws + toggle → cierra. distinto ws → mueve silenciosamente y enfoca
+    // al workspace actual (patrón idéntico a wallpaper_searcher y emoji_picker).
+
+    function _normalizeAddress(rawAddr) {
+        if (!rawAddr) return ""
+        var s = String(rawAddr)
+        return s.startsWith("0x") ? s : ("0x" + s)
+    }
+
+    function _findConfigToplevel() {
+        var tls = Hyprland.toplevels?.values ?? []
+        for (var i = 0; i < tls.length; i++) {
+            if (tls[i].title === "qs-config") return tls[i]
+        }
+        return null
+    }
+
+    function _moveWindowToWorkspaceAndFocus(tl, targetWs) {
+        if (!tl) return
+        var ws = targetWs !== undefined ? targetWs : (Hyprland.focusedWorkspace?.id ?? -1)
+        if (ws === -1) return
+        var addr = _normalizeAddress(tl.address)
+        if (!addr) return
+        Hyprland.dispatch("hl.dsp.window.move({workspace=" + ws + ",window=\"address:" + addr + "\"})")
+        Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
+    }
+
+    function _focusWindow(tl) {
+        if (!tl) return
+        var addr = _normalizeAddress(tl.address)
+        if (!addr) return
+        Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
+    }
 
     // ── IPC: abre mixer (qs ipc call mixer open) ─────────────────────────
     // El IpcHandler target "mixer" está en shell.qml; delega a openMixer().
@@ -51,57 +83,73 @@ Scope {
             return
         }
         var curWs = Hyprland.focusedWorkspace?.id ?? -1
-        var tls   = Hyprland.toplevels?.values ?? []
-        for (var i = 0; i < tls.length; i++) {
-            if (tls[i].title !== "qs-config") continue
-            var tlWs = tls[i].workspace?.id ?? -1
-            if (tlWs === curWs) { ConfigAppState.select("audio"); return }
-            mixerIpcScope._pendingModule = "audio"
-            ConfigAppState.close()
-            mixerReopenTimer.restart()
+        var tl = root._findConfigToplevel()
+        if (tl) {
+            ConfigAppState.select("audio")
+            var tlWs = tl.workspace?.id ?? -1
+            if (tlWs !== curWs) {
+                root._moveWindowToWorkspaceAndFocus(tl, curWs)
+            } else {
+                root._focusWindow(tl)
+            }
             return
         }
+        // Fallback: desync si la ventana fue cerrada externamente
+        mixerIpcScope._pendingModule = "audio"
         ConfigAppState.close()
-        ConfigAppState.select("audio")
+        mixerReopenTimer.restart()
     }
 
     IpcHandler {
         target: "configApp"
+
         function toggle() {
-            if (!ConfigAppState.visible) { ConfigAppState.open(); return }
-            var curWs = Hyprland.focusedWorkspace?.id ?? -1
-            var tls   = Hyprland.toplevels?.values ?? []
-            for (var i = 0; i < tls.length; i++) {
-                if (tls[i].title !== "qs-config") continue
-                var tlWs = tls[i].workspace?.id ?? -1
-                if (tlWs === curWs) { ConfigAppState.close(); return }
-                // distinto workspace o cerrada externamente: recrear aquí
-                ConfigAppState.close()
-                reopenTimer.restart()
+            if (!ConfigAppState.visible) {
+                ConfigAppState.open()
                 return
             }
-            // ventana cerrada externamente: recrear
+            var curWs = Hyprland.focusedWorkspace?.id ?? -1
+            var tl = root._findConfigToplevel()
+            if (tl) {
+                var tlWs = tl.workspace?.id ?? -1
+                if (tlWs === curWs) {
+                    ConfigAppState.close()
+                    return
+                }
+                // Distinto workspace: mover silenciosamente y enfocar en el actual
+                root._moveWindowToWorkspaceAndFocus(tl, curWs)
+                return
+            }
+            // Ventana cerrada externamente: recrear aquí
             ConfigAppState.close()
             reopenTimer.restart()
         }
+
         function open() {
-            if (!ConfigAppState.visible) { ConfigAppState.open(); return }
-            var curWs = Hyprland.focusedWorkspace?.id ?? -1
-            var tls   = Hyprland.toplevels?.values ?? []
-            for (var i = 0; i < tls.length; i++) {
-                if (tls[i].title !== "qs-config") continue
-                var tlWs = tls[i].workspace?.id ?? -1
-                if (tlWs === curWs) return  // ya visible aquí, nada que hacer
-                // distinto workspace: recrear aquí
-                ConfigAppState.close()
-                reopenTimer.restart()
+            if (!ConfigAppState.visible) {
+                ConfigAppState.open()
                 return
             }
-            // ventana cerrada externamente: recrear
+            var curWs = Hyprland.focusedWorkspace?.id ?? -1
+            var tl = root._findConfigToplevel()
+            if (tl) {
+                var tlWs = tl.workspace?.id ?? -1
+                if (tlWs !== curWs) {
+                    root._moveWindowToWorkspaceAndFocus(tl, curWs)
+                } else {
+                    root._focusWindow(tl)
+                }
+                return
+            }
+            // Ventana cerrada externamente: recrear aquí
             ConfigAppState.close()
             reopenTimer.restart()
         }
-        function close()                   { ConfigAppState.close() }
+
+        function close() {
+            ConfigAppState.close()
+        }
+
         function select(moduleId: string) {
             if (!moduleId) {
                 var ids = []
@@ -114,37 +162,48 @@ Scope {
                 console.log("[configApp] módulos disponibles: " + ids.join(", "))
                 return
             }
-            if (!ConfigAppState.visible) { ConfigAppState.select(moduleId); return }
-            var curWs = Hyprland.focusedWorkspace?.id ?? -1
-            var tls   = Hyprland.toplevels?.values ?? []
-            for (var i = 0; i < tls.length; i++) {
-                if (tls[i].title !== "qs-config") continue
-                var tlWs = tls[i].workspace?.id ?? -1
-                if (tlWs === curWs) { ConfigAppState.select(moduleId); return }
-                root._pendingModuleId = moduleId
-                ConfigAppState.close()
-                reopenTimer.restart()
+            if (!ConfigAppState.visible) {
+                ConfigAppState.select(moduleId)
                 return
             }
+            var curWs = Hyprland.focusedWorkspace?.id ?? -1
+            var tl = root._findConfigToplevel()
+            if (tl) {
+                ConfigAppState.select(moduleId)
+                var tlWs = tl.workspace?.id ?? -1
+                if (tlWs !== curWs) {
+                    root._moveWindowToWorkspaceAndFocus(tl, curWs)
+                } else {
+                    root._focusWindow(tl)
+                }
+                return
+            }
+            root._pendingModuleId = moduleId
             ConfigAppState.close()
-            ConfigAppState.select(moduleId)
+            reopenTimer.restart()
         }
+
         function selectWifi(ssid: string, requiresPassword: bool) {
-            if (!ConfigAppState.visible) { ConfigAppState.selectWifi(ssid, requiresPassword); return }
-            var curWs = Hyprland.focusedWorkspace?.id ?? -1
-            var tls   = Hyprland.toplevels?.values ?? []
-            for (var i = 0; i < tls.length; i++) {
-                if (tls[i].title !== "qs-config") continue
-                var tlWs = tls[i].workspace?.id ?? -1
-                if (tlWs === curWs) { ConfigAppState.selectWifi(ssid, requiresPassword); return }
-                root._pendingWifiSsid = ssid
-                root._pendingWifiRequiresPassword = requiresPassword
-                ConfigAppState.close()
-                reopenTimer.restart()
+            if (!ConfigAppState.visible) {
+                ConfigAppState.selectWifi(ssid, requiresPassword)
                 return
             }
+            var curWs = Hyprland.focusedWorkspace?.id ?? -1
+            var tl = root._findConfigToplevel()
+            if (tl) {
+                ConfigAppState.selectWifi(ssid, requiresPassword)
+                var tlWs = tl.workspace?.id ?? -1
+                if (tlWs !== curWs) {
+                    root._moveWindowToWorkspaceAndFocus(tl, curWs)
+                } else {
+                    root._focusWindow(tl)
+                }
+                return
+            }
+            root._pendingWifiSsid = ssid
+            root._pendingWifiRequiresPassword = requiresPassword
             ConfigAppState.close()
-            ConfigAppState.selectWifi(ssid, requiresPassword)
+            reopenTimer.restart()
         }
     }
 
@@ -252,7 +311,7 @@ Scope {
         repeat: false
         onTriggered: root.keepActive = false
     }
-    // Reapertura tras cierre externo o cambio de workspace.
+    // Reapertura tras cierre externo si ConfigAppState.visible quedó desincronizado.
     Timer {
         id: reopenTimer
         interval: 290
@@ -305,12 +364,11 @@ Scope {
             if (_tries > 10) { running = false; return }
             var curWs = Hyprland.focusedWorkspace?.id ?? -1
             if (curWs === -1) return
-            var tls = Hyprland.toplevels?.values ?? []
-            for (var i = 0; i < tls.length; i++) {
-                if (tls[i].title !== "qs-config") continue
-                var tlWs = tls[i].workspace?.id ?? -1
+            var tl = root._findConfigToplevel()
+            if (tl) {
+                var tlWs = tl.workspace?.id ?? -1
                 if (tlWs !== curWs) {
-                    Hyprland.dispatch("hl.dsp.window.move({workspace=" + curWs + ",window=\"address:" + tls[i].address + "\",silent=true})")
+                    root._moveWindowToWorkspaceAndFocus(tl, curWs)
                 }
                 running = false
                 return
