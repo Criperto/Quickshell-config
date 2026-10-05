@@ -214,6 +214,114 @@ Scope {
     property bool   _pendingWifiRequiresPassword: false
     readonly property string searchQuery: ConfigAppState.searchQuery
 
+    // ── Estado de navegación de submenú en el sidebar ─────────────────────
+    property bool inSubmenuView: false
+    property var currentModuleSections: []
+    readonly property var currentModuleMeta: ConfigRegistry.findModule(ConfigAppState.activeModuleId) || null
+
+    function openModuleSubmenu(moduleId) {
+        root.currentModuleSections = root._resolveModuleSections(moduleId)
+        root.inSubmenuView = true
+    }
+
+    function _scrollToSection(title) {
+        if (!title) return
+        var cp = (loader.item && loader.item.contentPanelRef) ? loader.item.contentPanelRef : null
+        if (cp && cp.scrollToSection) {
+            cp.scrollToSection(title)
+        }
+    }
+
+    function _resolveModuleSections(moduleId) {
+        var mod = ConfigRegistry.findModule(moduleId)
+        if (!mod) return []
+
+        // 1. Si el módulo tiene schema con cabeceras explícitas
+        var schema = (mod.singleton && mod.singleton.schema) ? mod.singleton.schema : (mod.schema || [])
+        if (schema && schema.length > 0) {
+            var list = []
+            var seen = {}
+            for (var i = 0; i < schema.length; i++) {
+                var h = schema[i].header
+                if (h && typeof h === "string" && h.trim() !== "" && !seen[h]) {
+                    seen[h] = true
+                    list.push({ title: h.trim(), key: h.trim() })
+                }
+            }
+            if (list.length > 0) return list
+        }
+
+        // 2. Mapas de secciones para módulos con vistas personalizadas (QML custom)
+        var customMaps = {
+            "recording": [
+                { title: I18n.t("config.schema.header_general", "General"), key: "General" },
+                { title: I18n.t("config.recording.codecs_section", "CÓDECS"), key: "CÓDECS" },
+                { title: I18n.t("config.recording.fps_section", "RENDIMIENTO Y FPS"), key: "RENDIMIENTO Y FPS" },
+                { title: I18n.t("config.recording.audio_devices_section", "DISPOSITIVOS DE AUDIO"), key: "DISPOSITIVOS DE AUDIO" }
+            ],
+            "audio": [
+                { title: I18n.t("config.audio.speakers", "Altavoces"), key: "ALTAVOCES" },
+                { title: I18n.t("config.audio.microphone", "Micrófono"), key: "MICRÓFONO" },
+                { title: I18n.t("config.audio.apps", "Aplicaciones"), key: "APLICACIONES" },
+                { title: I18n.t("config.audio.device_profiles", "Perfiles de dispositivo"), key: "PERFILES DE DISPOSITIVO" },
+                { title: I18n.t("config.audio.preferences", "Preferencias"), key: "PREFERENCIAS" }
+            ],
+            "lockscreen": [
+                { title: I18n.t("config.lockscreen.actions_header", "Acciones rápidas"), key: "Acciones rápidas" },
+                { title: I18n.t("config.lockscreen.security_header", "Seguridad y Autenticación"), key: "Seguridad y Autenticación" },
+                { title: I18n.t("config.lockscreen.appearance_header", "Fondo y Apariencia"), key: "Fondo y Apariencia" },
+                { title: I18n.t("config.lockscreen.presets_header", "Presets del Lockscreen"), key: "Presets del Lockscreen" }
+            ],
+            "wifi": [
+                { title: I18n.t("config.wifi.available_networks", "Redes disponibles"), key: "Redes disponibles" },
+                { title: I18n.t("config.wifi.hotspot", "Punto de acceso"), key: "Punto de acceso" }
+            ],
+            "bluetooth": [
+                { title: I18n.t("config.bluetooth.paired_devices", "Dispositivos vinculados"), key: "Dispositivos vinculados" },
+                { title: I18n.t("config.bluetooth.available_devices", "Dispositivos disponibles"), key: "Dispositivos disponibles" }
+            ],
+            "displays": [
+                { title: I18n.t("config.displays.monitors", "Monitores"), key: "Monitores" },
+                { title: I18n.t("config.displays.layout", "Disposición y Escala"), key: "Disposición y Escala" }
+            ],
+            "theme": [
+                { title: I18n.t("config.theme.palettes", "Paletas de colores"), key: "Paletas" },
+                { title: I18n.t("config.theme.options", "Opciones de color"), key: "Opciones" }
+            ],
+            "wallpaper": [
+                { title: I18n.t("config.wallpaper.system", "Fondos del sistema"), key: "Fondos del sistema" }
+            ],
+            "energy": [
+                { title: I18n.t("config.energy.battery", "Batería"), key: "Batería" },
+                { title: I18n.t("config.energy.profiles", "Perfiles de energía"), key: "Perfiles" }
+            ],
+            "datetime": [
+                { title: I18n.t("config.datetime.datetime", "Fecha y Hora"), key: "Fecha y Hora" },
+                { title: I18n.t("config.datetime.timezone", "Zona horaria"), key: "Zona horaria" }
+            ],
+            "storage": [
+                { title: I18n.t("config.storage.disks", "Discos"), key: "Discos" },
+                { title: I18n.t("config.storage.removable", "Extraíbles"), key: "Extraíbles" }
+            ],
+            "shortcuts": [
+                { title: I18n.t("config.shortcuts.system", "Atajos del sistema"), key: "Atajos del sistema" }
+            ],
+            "thispc": [
+                { title: I18n.t("config.about.summary", "Resumen"), key: "Resumen" },
+                { title: I18n.t("config.about.cpu", "Procesador"), key: "Procesador" },
+                { title: I18n.t("config.about.ram", "Memoria RAM"), key: "Memoria RAM" },
+                { title: I18n.t("config.about.disks", "Discos"), key: "Discos" },
+                { title: I18n.t("config.about.graphics", "Gráficos"), key: "Gráficos" }
+            ]
+        }
+
+        if (customMaps[moduleId]) {
+            return customMaps[moduleId]
+        }
+
+        return []
+    }
+
     property var _filterCache: ({})
     property string _filterRebuildKey: ""
 
@@ -228,12 +336,22 @@ Scope {
     }
 
     readonly property string _i18nWatch: I18n.currentLanguage
-    on_I18nWatchChanged: { root._rebuildFilterCache() }
+    on_I18nWatchChanged: {
+        root._rebuildFilterCache()
+        if (root.inSubmenuView && ConfigAppState.activeModuleId) {
+            root.currentModuleSections = root._resolveModuleSections(ConfigAppState.activeModuleId)
+        }
+    }
 
     Connections {
         target: ConfigAppState
         function onSearchQueryChanged() {
             root._rebuildFilterCache()
+        }
+        function onActiveModuleIdChanged() {
+            if (root.inSubmenuView) {
+                root.currentModuleSections = root._resolveModuleSections(ConfigAppState.activeModuleId)
+            }
         }
     }
 
@@ -384,6 +502,8 @@ Scope {
             id: win
             title: "qs-config"
 
+            property alias contentPanelRef: contentPanel
+
             readonly property var  _mon:       Hyprland.focusedMonitor
             readonly property real _monScale:  (_mon && _mon.scale > 0) ? _mon.scale : 1.0
             readonly property real _monW:      _mon ? (_mon.width / _monScale) : 1920
@@ -399,10 +519,12 @@ Scope {
                 if (visible) {
                     workspaceFixTimer._tries = 0
                     workspaceFixTimer.running = true
+                    rootItem.compactSidebarOpen = false
                 } else {
                     if (win.activeFocusItem) {
                         win.activeFocusItem.focus = false
                     }
+                    rootItem.compactSidebarOpen = false
                 }
             }
 
@@ -412,7 +534,24 @@ Scope {
                 anchors.fill: parent
                 focus: true
 
-                Keys.onEscapePressed: ConfigAppState.close()
+                readonly property bool isCompactMode: win.width < 760
+                property bool compactSidebarOpen: false
+
+                onIsCompactModeChanged: {
+                    if (!isCompactMode) {
+                        compactSidebarOpen = false
+                    }
+                }
+
+                Keys.onEscapePressed: {
+                    if (rootItem.isCompactMode && rootItem.compactSidebarOpen) {
+                        rootItem.compactSidebarOpen = false
+                    } else if (root.inSubmenuView) {
+                        root.inSubmenuView = false
+                    } else {
+                        ConfigAppState.close()
+                    }
+                }
 
                 // ── Card background (kitchen-sink L209-222) ──────────────
                 Rectangle {
@@ -434,26 +573,488 @@ Scope {
                     radius: 0
                     color: "transparent"
 
+                    // Backdrop para oscurecer el fondo cuando se abre el sidebar en modo compacto
+                    Rectangle {
+                        id: compactBackdrop
+                        anchors.fill: parent
+                        z: 28
+                        color: "#80000000"
+                        visible: opacity > 0
+                        opacity: (rootItem.isCompactMode && rootItem.compactSidebarOpen) ? 1.0 : 0.0
+
+                        Behavior on opacity {
+                            NumberAnimation { duration: 180 }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: rootItem.isCompactMode && rootItem.compactSidebarOpen
+                            onClicked: rootItem.compactSidebarOpen = false
+                        }
+                    }
+
                     RowLayout {
                         anchors.fill: parent
                         anchors.margins: 14
                         spacing: 14
 
+                        // Spacer que reserva el ancho del sidebar en modo escritorio normal
+                        Item {
+                            id: sidebarSpacer
+                            Layout.preferredWidth: rootItem.isCompactMode ? 0 : 260
+                            Layout.fillHeight: true
+                            visible: !rootItem.isCompactMode
+                        }
+
                         // ════════════════════════════════════════════════
-                        // SIDEBAR (260px)
+                        // CONTENT PANEL
                         // ════════════════════════════════════════════════
                         Rectangle {
-                            Layout.preferredWidth: 260
+                            id: contentPanel
+                            Layout.fillWidth: true
                             Layout.fillHeight: true
                             radius: 12
                             color: "transparent"
                             border.color: "transparent"
                             border.width: 0
+                            clip: true
 
-                            ColumnLayout {
+                            // ── Propiedades de Transición y Resaltado ──────
+                            property var activeHighlights: []
+
+                            function scrollToSection(title) {
+                                if (!title) return
+                                var q = title.toLowerCase().trim()
+                                var targetLoader = null
+                                for (var i = 0; i < modRepeater.count; i++) {
+                                    var ldr = modRepeater.itemAt(i)
+                                    if (ldr && ldr.isActive) {
+                                        targetLoader = ldr
+                                        break
+                                    }
+                                }
+                                var curItem = (targetLoader && targetLoader.item) ? targetLoader.item : activeLoaderItem
+                                if (!curItem) return
+
+                                var matchedItem = null
+                                function traverse(item) {
+                                    if (!item || !item.visible || matchedItem) return
+
+                                    var isText = (item.text !== undefined && (item.font !== undefined || item.lineCount !== undefined))
+                                    if (isText && item.text !== "") {
+                                        var val = item.text.toString().toLowerCase().trim()
+                                        if (val === q || val.indexOf(q) !== -1) {
+                                            matchedItem = item
+                                            return
+                                        }
+                                    }
+
+                                    if (item.item !== undefined && item.item !== null) {
+                                        traverse(item.item)
+                                    }
+                                    if (item.contentItem !== undefined && item.contentItem !== null) {
+                                        traverse(item.contentItem)
+                                    }
+                                    if (item.children) {
+                                        for (var j = 0; j < item.children.length; j++) {
+                                            traverse(item.children[j])
+                                            if (matchedItem) return
+                                        }
+                                    }
+                                }
+
+                                traverse(curItem)
+
+                                if (matchedItem) {
+                                    function findFlickable(item) {
+                                        var cur = item.parent
+                                        while (cur) {
+                                            if (cur.contentY !== undefined && cur.contentHeight !== undefined) {
+                                                return cur
+                                            }
+                                            cur = cur.parent
+                                        }
+                                        return null
+                                    }
+
+                                    var flickable = findFlickable(matchedItem)
+                                    if (flickable) {
+                                        var mapped = matchedItem.mapToItem(flickable.contentItem, 0, 0)
+                                        var targetY = Math.max(0, Math.min(flickable.contentHeight - flickable.height, mapped.y - 20))
+                                        scrollAnimator.target = flickable
+                                        scrollAnimator.from = flickable.contentY
+                                        scrollAnimator.to = targetY
+                                        scrollAnimator.start()
+                                    }
+                                }
+                            }
+
+                            readonly property var flatModules: {
+                                var list = []
+                                var cats = ConfigRegistry.categories
+                                for (var i = 0; i < cats.length; i++) {
+                                    var mods = cats[i].modules
+                                    for (var j = 0; j < mods.length; j++) {
+                                        list.push(mods[j])
+                                    }
+                                }
+                                return list
+                            }
+                            property int preloadCount: 1
+                            property Item activeLoaderItem: null
+
+                            // ── Funciones de Resaltado y Desplazamiento ───
+                            function clearHighlights() {
+                                for (var i = 0; i < activeHighlights.length; i++) {
+                                    if (activeHighlights[i]) {
+                                        activeHighlights[i].visible = false;
+                                        activeHighlights[i].destroy();
+                                    }
+                                }
+                                activeHighlights = [];
+                            }
+
+                            function autoScrollAndHighlight(rootItem) {
+                                clearHighlights();
+                                if (GamemodeService.gamemodeActive) return;
+                                var query = ConfigAppState.searchQuery;
+                                if (!query || query.trim() === "") return;
+                                var q = query.toLowerCase().trim();
+
+                                var matchedElements = [];
+
+                                function traverse(item) {
+                                    if (!item || !item.visible) return;
+
+                                    var isText = (item.text !== undefined && (item.font !== undefined || item.lineCount !== undefined));
+                                    if (isText && item.text !== "") {
+                                        var val = item.text.toString().toLowerCase();
+                                        if (val.indexOf(q) !== -1) {
+                                            matchedElements.push(item);
+                                        }
+                                    }
+
+                                    if (item.item !== undefined && item.item !== null) {
+                                        traverse(item.item);
+                                    }
+
+                                    if (item.contentItem !== undefined && item.contentItem !== null) {
+                                        traverse(item.contentItem);
+                                    }
+
+                                    if (item.children) {
+                                        for (var i = 0; i < item.children.length; i++) {
+                                            traverse(item.children[i]);
+                                        }
+                                    }
+                                }
+
+                                traverse(rootItem);
+
+                                if (matchedElements.length === 0) return;
+
+                                var highlights = [];
+                                for (var j = 0; j < matchedElements.length; j++) {
+                                    var textEl = matchedElements[j];
+                                    try {
+                                        var qmlStr = 'import QtQuick 2.0; Rectangle { ' +
+                                                     'anchors.fill: parent; ' +
+                                                     'anchors.leftMargin: -4; anchors.rightMargin: -4; ' +
+                                                     'anchors.topMargin: -2; anchors.bottomMargin: -2; ' +
+                                                     'radius: 4; ' +
+                                                     'z: -1; ' +
+                                                     'color: Qt.hsva(' + Theme.accent.hsvHue + ', ' + Theme.accent.hsvSaturation + ', ' + Theme.accent.hsvValue + ', 0.30); ' +
+                                                     'border.color: Qt.hsva(' + Theme.accent.hsvHue + ', ' + Theme.accent.hsvSaturation + ', ' + Theme.accent.hsvValue + ', 0.60); ' +
+                                                     'border.width: 1; ' +
+                                                     'opacity: 1; ' +
+                                                     'SequentialAnimation on opacity { ' +
+                                                     '    loops: 2; ' +
+                                                     '    NumberAnimation { from: 0.2; to: 1.0; duration: 250; easing.type: Easing.InOutQuad } ' +
+                                                     '    NumberAnimation { from: 1.0; to: 0.2; duration: 250; easing.type: Easing.InOutQuad } ' +
+                                                     '    NumberAnimation { to: 1.0; duration: 150 } ' +
+                                                     '} ' +
+                                                     '}';
+                                        var hlObj = Qt.createQmlObject(qmlStr, textEl, "searchHighlight");
+                                        if (hlObj) {
+                                            highlights.push(hlObj);
+                                        }
+                                    } catch(e) {
+                                        console.log("[ConfigApp] Error creating highlight object:", e);
+                                    }
+                                }
+                                contentPanel.activeHighlights = highlights;
+
+                                var firstMatch = matchedElements[0];
+
+                                function findFlickable(item) {
+                                    var cur = item.parent;
+                                    while (cur) {
+                                        if (cur.contentY !== undefined && cur.contentHeight !== undefined) {
+                                            return cur;
+                                        }
+                                        cur = cur.parent;
+                                    }
+                                    return null;
+                                }
+
+                                var flickable = findFlickable(firstMatch);
+                                if (flickable) {
+                                    var mapped = firstMatch.mapToItem(flickable.contentItem, 0, 0);
+                                    var targetY = Math.max(0, Math.min(flickable.contentHeight - flickable.height, mapped.y - 20));
+                                    scrollAnimator.target = flickable;
+                                    scrollAnimator.from = flickable.contentY;
+                                    scrollAnimator.to = targetY;
+                                    scrollAnimator.start();
+                                }
+                            }
+
+                            // ── Mapeo de módulo → Component ──────────────────
+                            function getModuleComponent(viewName) {
+                                if (viewName === "WallpaperManager") return wallpaperMgrComp;
+                                if (viewName === "ThemeManager")     return themeMgrComp;
+                                if (viewName === "AboutDistro")      return distroComp;
+                                if (viewName === "AboutDotfiles")    return dotfilesComp;
+                                if (viewName === "AboutThisPC")      return thispcComp;
+                                if (viewName === "BluetoothManager") return btMgrComp;
+                                if (viewName === "WifiManager")      return wifiMgrComp;
+                                if (viewName === "AudioManager")     return audioMgrComp;
+                                if (viewName === "DisplaysManager")  return displaysMgrComp;
+                                if (viewName === "IconThemeManager") return iconThemeMgrComp;
+                                if (viewName === "FontManager")      return fontMgrComp;
+                                if (viewName === "EnergyManager")    return energyMgrComp;
+                                if (viewName === "DateTimeManager")  return dateTimeMgrComp;
+                                if (viewName === "LanguageManager")  return languageMgrComp;
+                                if (viewName === "UsersManager")     return usersMgrComp;
+                                if (viewName === "RecordingManager") return recordingMgrComp;
+                                if (viewName === "ShortcutsManager") return shortcutsMgrComp;
+                                if (viewName === "StorageManager")   return storageMgrComp;
+                                if (viewName === "AppLauncherManager") return appLauncherMgrComp;
+                                if (viewName === "WeatherManager")   return weatherMgrComp;
+                                if (viewName === "LockscreenManager") return lockscreenMgrComp;
+                                return formComp;
+                            }
+
+                            // ── Inicialización en Carga ───────────────────
+                            Component.onCompleted: {
+                                root._rebuildFilterCache()
+                            }
+
+                            // ── Scroll animator mantenido para autoScrollTo ──
+                            NumberAnimation {
+                                id: scrollAnimator
+                                property: "contentY"
+                                duration: 350
+                                easing.type: Easing.OutCubic
+                            }
+
+                            // ── Barra Superior en Modo Compacto ──────────────
+                            RowLayout {
+                                id: compactHeaderBar
+                                z: 20
+                                visible: rootItem.isCompactMode
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                anchors.leftMargin: 12
+                                anchors.topMargin: 8
+                                anchors.rightMargin: 12
+                                height: 34
+                                spacing: 10
+
+                                Rectangle {
+                                    width: 34
+                                    height: 34
+                                    radius: 8
+                                    color: menuBtnHover.containsMouse
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                                        : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.70)
+                                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, menuBtnHover.containsMouse ? 0.6 : 0.2)
+                                    border.width: 1
+
+                                    HoverHandler { id: menuBtnHover }
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 18
+                                        height: 18
+                                        sourceSize: Qt.size(18, 18)
+                                        source: Theme.iconsPath + "menu.svg"
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1.0
+                                            colorizationColor: menuBtnHover.containsMouse ? Theme.accent : Theme.text
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            rootItem.compactSidebarOpen = !rootItem.compactSidebarOpen
+                                        }
+                                    }
+
+                                    Behavior on color {
+                                        ColorAnimation { duration: 120 }
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    visible: root.currentModuleMeta !== null
+
+                                    Image {
+                                        width: 16
+                                        height: 16
+                                        sourceSize: Qt.size(16, 16)
+                                        source: root.currentModuleMeta ? (Theme.iconsPath + root.currentModuleMeta.icon) : ""
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1.0
+                                            colorizationColor: Theme.accent
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: root.currentModuleMeta ? root.currentModuleMeta.title : ""
+                                        color: Theme.text
+                                        font { pixelSize: Theme.fontSizeTitle; bold: true; family: Theme.fontFamily }
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                            }
+
+                            // ── Pool de módulos (preload progresivo) ─────────
+                            Item {
+                                id: wrapper
                                 anchors.fill: parent
-                                anchors.margins: 10
+                                anchors.topMargin: rootItem.isCompactMode ? 48 : 14
+                                anchors.leftMargin: 14
+                                anchors.rightMargin: 14
+                                anchors.bottomMargin: 14
+
+                                Repeater {
+                                    id: modRepeater
+                                    model: contentPanel.flatModules
+
+                                    Loader {
+                                        id: modLoader
+                                        readonly property string modId: modelData.id
+                                        readonly property bool isActive: ConfigAppState.activeModuleId === modId
+
+                                        anchors.fill: parent
+
+                                        active: isActive
+                                        visible: active
+                                        opacity: isActive ? 1.0 : 0.0
+
+                                        sourceComponent: active ? (modelData.view ? contentPanel.getModuleComponent(modelData.view) : formComp) : undefined
+
+                                        Behavior on opacity {
+                                            enabled: Theme.animationsEnabled
+                                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                        }
+
+                                        onActiveChanged: {
+                                            if (!active) {
+                                                sourceComponent = undefined
+                                                return
+                                            }
+                                            if (!sourceComponent) {
+                                                sourceComponent = modelData.view ? contentPanel.getModuleComponent(modelData.view) : formComp
+                                            }
+                                        }
+
+                                        onIsActiveChanged: {
+                                            if (isActive) {
+                                                contentPanel.activeLoaderItem = item
+                                                if (item) {
+                                                    Qt.callLater(function() {
+                                                        contentPanel.autoScrollAndHighlight(item)
+                                                    })
+                                                }
+                                            }
+                                        }
+
+                                        onLoaded: {
+                                            if (isActive && item) {
+                                                contentPanel.activeLoaderItem = item
+                                                Qt.callLater(function() {
+                                                    contentPanel.autoScrollAndHighlight(item)
+                                                })
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ════════════════════════════════════════════════
+                    // SIDEBAR CONTAINER (260px) - Drawer en compacto, fijado en escritorio
+                    // ════════════════════════════════════════════════
+                    Rectangle {
+                        id: sidebarContainer
+                        z: rootItem.isCompactMode ? 30 : 1
+                        width: 260
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.topMargin: 14
+                        anchors.bottomMargin: 14
+                        x: rootItem.isCompactMode ? (rootItem.compactSidebarOpen ? 14 : -280) : 14
+                        radius: 12
+                        color: rootItem.isCompactMode
+                            ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.98)
+                            : "transparent"
+                        border.color: rootItem.isCompactMode
+                            ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.18), 0.5)
+                            : "transparent"
+                        border.width: rootItem.isCompactMode ? 1 : 0
+
+                        Behavior on x {
+                            NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                        }
+
+                        layer.enabled: rootItem.isCompactMode && rootItem.compactSidebarOpen
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowColor: "#D0000000"
+                            shadowBlur: 0.8
+                            shadowHorizontalOffset: 8
+                            shadowVerticalOffset: 4
+                        }
+
+                        // Bloquear clics vacíos hacia el fondo en modo compacto
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: rootItem.isCompactMode && rootItem.compactSidebarOpen
+                            z: -1
+                        }
+
+                        Item {
+                            id: sidebarViews
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            clip: true
+
+                            // ── VISTA PRINCIPAL: Lista de Módulos y Búsqueda ──
+                            ColumnLayout {
+                                id: sidebarMainView
+                                width: parent.width
+                                height: parent.height
+                                x: root.inSubmenuView ? (-parent.width - 24) : 0
+                                opacity: root.inSubmenuView ? 0.0 : 1.0
+                                visible: opacity > 0
                                 spacing: 8
+
+                                Behavior on x {
+                                    NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on opacity {
+                                    NumberAnimation { duration: 180 }
+                                }
 
                                 // ── Header usuario ───────────────────────
                                 RowLayout {
@@ -736,7 +1337,8 @@ Scope {
                                                                 : "transparent"
                                                             Behavior on color {
                                                                 enabled: Theme.animationsEnabled
-                                                                 ColorAnimation { duration: 80 } }
+                                                                ColorAnimation { duration: 80 }
+                                                            }
                                                             HoverHandler { id: modHover }
 
                                                             onSelChanged: {
@@ -768,7 +1370,8 @@ Scope {
                                                                     }
                                                                     Behavior on color {
                                                                         enabled: Theme.animationsEnabled
-                                                                         ColorAnimation { duration: 120 } }
+                                                                        ColorAnimation { duration: 120 }
+                                                                    }
                                                                 }
 
                                                                 Image {
@@ -778,7 +1381,8 @@ Scope {
                                                                     opacity: modItem.sel || modHover.containsMouse ? 0.55 : 0
                                                                     Behavior on opacity {
                                                                         enabled: Theme.animationsEnabled
-                                                                         NumberAnimation { duration: 120 } }
+                                                                        NumberAnimation { duration: 120 }
+                                                                    }
                                                                     layer.enabled: true
                                                                     layer.effect: MultiEffect {
                                                                         colorization: 1.0
@@ -790,7 +1394,10 @@ Scope {
                                                             MouseArea {
                                                                 anchors.fill: parent
                                                                 cursorShape: Qt.PointingHandCursor
-                                                                onClicked: ConfigAppState.select(modItem.modelData.id)
+                                                                onClicked: {
+                                                                    ConfigAppState.select(modItem.modelData.id)
+                                                                    root.openModuleSubmenu(modItem.modelData.id)
+                                                                }
                                                             }
                                                         }
                                                     }
@@ -827,236 +1434,228 @@ Scope {
                                     }
                                 }
                             }
-                        }
 
-                        // ════════════════════════════════════════════════
-                        // CONTENT PANEL
-                        // ════════════════════════════════════════════════
-                        Rectangle {
-                            id: contentPanel
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 12
-                            color: "transparent"
-                            border.color: "transparent"
-                            border.width: 0
-                            clip: true
+                            // ── VISTA SUBMENÚ: Secciones del Módulo Activo ────
+                            ColumnLayout {
+                                id: sidebarSubmenuView
+                                width: parent.width
+                                height: parent.height
+                                x: root.inSubmenuView ? 0 : (parent.width + 24)
+                                opacity: root.inSubmenuView ? 1.0 : 0.0
+                                visible: opacity > 0
+                                spacing: 8
 
-                            // ── Propiedades de Transición y Resaltado ──────
-                            property var activeHighlights: []
-
-                            readonly property var flatModules: {
-                                var list = []
-                                var cats = ConfigRegistry.categories
-                                for (var i = 0; i < cats.length; i++) {
-                                    var mods = cats[i].modules
-                                    for (var j = 0; j < mods.length; j++) {
-                                        list.push(mods[j])
-                                    }
+                                Behavior on x {
+                                    NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
                                 }
-                                return list
-                            }
-                            property int preloadCount: 1
-                            property Item activeLoaderItem: null
-
-                            // ── Funciones de Resaltado y Desplazamiento ───
-                            function clearHighlights() {
-                                for (var i = 0; i < activeHighlights.length; i++) {
-                                    if (activeHighlights[i]) {
-                                        activeHighlights[i].visible = false;
-                                        activeHighlights[i].destroy();
-                                    }
+                                Behavior on opacity {
+                                    NumberAnimation { duration: 180 }
                                 }
-                                activeHighlights = [];
-                            }
 
-                            function autoScrollAndHighlight(rootItem) {
-                                clearHighlights();
-                                if (GamemodeService.gamemodeActive) return;
-                                var query = ConfigAppState.searchQuery;
-                                if (!query || query.trim() === "") return;
-                                var q = query.toLowerCase().trim();
+                                // ── Header Submenú con Botón Volver ─────────
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.topMargin: 2
+                                    Layout.bottomMargin: 4
+                                    spacing: 8
 
-                                var matchedElements = [];
+                                    // Botón Volver con chevron-left.svg
+                                    Rectangle {
+                                        width: 32
+                                        height: 32
+                                        radius: 8
+                                        color: backHover.containsMouse
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                                            : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), 0.5)
+                                        border.color: backHover.containsMouse
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                        border.width: 1
 
-                                function traverse(item) {
-                                    if (!item || !item.visible) return;
+                                        HoverHandler { id: backHover }
 
-                                    var isText = (item.text !== undefined && (item.font !== undefined || item.lineCount !== undefined));
-                                    if (isText && item.text !== "") {
-                                        var val = item.text.toString().toLowerCase();
-                                        if (val.indexOf(q) !== -1) {
-                                            matchedElements.push(item);
+                                        Image {
+                                            anchors.centerIn: parent
+                                            width: 16
+                                            height: 16
+                                            sourceSize: Qt.size(16, 16)
+                                            source: Theme.iconsPath + "chevron-left.svg"
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: backHover.containsMouse ? Theme.accent : Theme.text
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                root.inSubmenuView = false
+                                            }
+                                        }
+
+                                        Behavior on color {
+                                            ColorAnimation { duration: 100 }
                                         }
                                     }
 
-                                    if (item.item !== undefined && item.item !== null) {
-                                        traverse(item.item);
-                                    }
+                                    // Ícono y Título del Módulo actual
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
 
-                                    if (item.contentItem !== undefined && item.contentItem !== null) {
-                                        traverse(item.contentItem);
-                                    }
+                                        Image {
+                                            width: 18
+                                            height: 18
+                                            sourceSize: Qt.size(18, 18)
+                                            source: root.currentModuleMeta ? (Theme.iconsPath + root.currentModuleMeta.icon) : ""
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: Theme.accent
+                                            }
+                                        }
 
-                                    if (item.children) {
-                                        for (var i = 0; i < item.children.length; i++) {
-                                            traverse(item.children[i]);
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: root.currentModuleMeta ? root.currentModuleMeta.title : ""
+                                                color: Theme.text
+                                                font { pixelSize: Theme.fontSizeBody; bold: true; family: Theme.fontFamily }
+                                                elide: Text.ElideRight
+                                            }
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: I18n.t("config.sidebar.sections", "Secciones")
+                                                color: Theme.muted
+                                                font {
+                                                    pixelSize: Theme.fontSizeSmall - 1
+                                                    family: Theme.fontFamily
+                                                    capitalization: Font.AllUppercase
+                                                    letterSpacing: 1.0
+                                                }
+                                                elide: Text.ElideRight
+                                            }
                                         }
                                     }
                                 }
 
-                                traverse(rootItem);
-
-                                if (matchedElements.length === 0) return;
-
-                                var highlights = [];
-                                for (var j = 0; j < matchedElements.length; j++) {
-                                    var textEl = matchedElements[j];
-                                    try {
-                                        var qmlStr = 'import QtQuick 2.0; Rectangle { ' +
-                                                     'anchors.fill: parent; ' +
-                                                     'anchors.leftMargin: -4; anchors.rightMargin: -4; ' +
-                                                     'anchors.topMargin: -2; anchors.bottomMargin: -2; ' +
-                                                     'radius: 4; ' +
-                                                     'z: -1; ' +
-                                                     'color: Qt.hsva(' + Theme.accent.hsvHue + ', ' + Theme.accent.hsvSaturation + ', ' + Theme.accent.hsvValue + ', 0.30); ' +
-                                                     'border.color: Qt.hsva(' + Theme.accent.hsvHue + ', ' + Theme.accent.hsvSaturation + ', ' + Theme.accent.hsvValue + ', 0.60); ' +
-                                                     'border.width: 1; ' +
-                                                     'opacity: 1; ' +
-                                                     'SequentialAnimation on opacity { ' +
-                                                     '    loops: 2; ' +
-                                                     '    NumberAnimation { from: 0.2; to: 1.0; duration: 250; easing.type: Easing.InOutQuad } ' +
-                                                     '    NumberAnimation { from: 1.0; to: 0.2; duration: 250; easing.type: Easing.InOutQuad } ' +
-                                                     '    NumberAnimation { to: 1.0; duration: 150 } ' +
-                                                     '} ' +
-                                                     '}';
-                                        var hlObj = Qt.createQmlObject(qmlStr, textEl, "searchHighlight");
-                                        if (hlObj) {
-                                            highlights.push(hlObj);
-                                        }
-                                    } catch(e) {
-                                        console.log("[ConfigApp] Error creating highlight object:", e);
-                                    }
-                                }
-                                contentPanel.activeHighlights = highlights;
-
-                                var firstMatch = matchedElements[0];
-
-                                function findFlickable(item) {
-                                    var cur = item.parent;
-                                    while (cur) {
-                                        if (cur.contentY !== undefined && cur.contentHeight !== undefined) {
-                                            return cur;
-                                        }
-                                        cur = cur.parent;
-                                    }
-                                    return null;
+                                // Separador
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 1
+                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                 }
 
-                                var flickable = findFlickable(firstMatch);
-                                if (flickable) {
-                                    var mapped = firstMatch.mapToItem(flickable.contentItem, 0, 0);
-                                    var targetY = Math.max(0, Math.min(flickable.contentHeight - flickable.height, mapped.y - 20));
-                                    scrollAnimator.target = flickable;
-                                    scrollAnimator.from = flickable.contentY;
-                                    scrollAnimator.to = targetY;
-                                    scrollAnimator.start();
-                                }
-                            }
+                                // Lista de Secciones / Subpaneles
+                                Item {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
 
-                            // ── Mapeo de módulo → Component ──────────────────
-                            function getModuleComponent(viewName) {
-                                if (viewName === "WallpaperManager") return wallpaperMgrComp;
-                                if (viewName === "ThemeManager")     return themeMgrComp;
-                                if (viewName === "AboutDistro")      return distroComp;
-                                if (viewName === "AboutDotfiles")    return dotfilesComp;
-                                if (viewName === "AboutThisPC")      return thispcComp;
-                                if (viewName === "BluetoothManager") return btMgrComp;
-                                if (viewName === "WifiManager")      return wifiMgrComp;
-                                if (viewName === "AudioManager")     return audioMgrComp;
-                                if (viewName === "DisplaysManager")  return displaysMgrComp;
-                                if (viewName === "IconThemeManager") return iconThemeMgrComp;
-                                if (viewName === "FontManager")      return fontMgrComp;
-                                if (viewName === "EnergyManager")    return energyMgrComp;
-                                if (viewName === "DateTimeManager")  return dateTimeMgrComp;
-                                if (viewName === "LanguageManager")  return languageMgrComp;
-                                if (viewName === "UsersManager")     return usersMgrComp;
-                                if (viewName === "RecordingManager") return recordingMgrComp;
-                                if (viewName === "ShortcutsManager") return shortcutsMgrComp;
-                                if (viewName === "StorageManager")   return storageMgrComp;
-                                if (viewName === "AppLauncherManager") return appLauncherMgrComp;
-                                if (viewName === "WeatherManager")   return weatherMgrComp;
-                                if (viewName === "LockscreenManager") return lockscreenMgrComp;
-                                return formComp;
-                            }
-
-                            // ── Inicialización en Carga ───────────────────
-                            Component.onCompleted: {
-                                root._rebuildFilterCache()
-                            }
-
-                            // ── Scroll animator mantenido para autoScrollTo ──
-                            NumberAnimation {
-                                id: scrollAnimator
-                                property: "contentY"
-                                duration: 350
-                                easing.type: Easing.OutCubic
-                            }
-
-                            // ── Pool de módulos (preload progresivo) ─────────
-                            Item {
-                                id: wrapper
-                                anchors.fill: parent
-                                anchors.margins: 14
-
-                                Repeater {
-                                    model: contentPanel.flatModules
-
-                                    Loader {
-                                        id: modLoader
-                                        readonly property string modId: modelData.id
-                                        readonly property bool isActive: ConfigAppState.activeModuleId === modId
-
+                                    Flickable {
+                                        id: submenuFlickable
                                         anchors.fill: parent
+                                        contentHeight: submenuColumn.implicitHeight
+                                        flickableDirection: Flickable.VerticalFlick
+                                        clip: true
+                                        boundsBehavior: Flickable.StopAtBounds
 
-                                        active: isActive
-                                        visible: active
-                                        opacity: isActive ? 1.0 : 0.0
+                                        ColumnLayout {
+                                            id: submenuColumn
+                                            width: parent.width - 6
+                                            spacing: 4
 
-                                        sourceComponent: active ? (modelData.view ? contentPanel.getModuleComponent(modelData.view) : formComp) : undefined
+                                            // Si no hay secciones específicas detectadas
+                                            Item {
+                                                Layout.fillWidth: true
+                                                implicitHeight: 60
+                                                visible: root.currentModuleSections.length === 0
 
-                                        Behavior on opacity {
-                                            enabled: Theme.animationsEnabled
-                                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-                                        }
-
-                                        onActiveChanged: {
-                                            if (!active) {
-                                                sourceComponent = undefined
-                                                return
-                                            }
-                                            if (!sourceComponent) {
-                                                sourceComponent = modelData.view ? contentPanel.getModuleComponent(modelData.view) : formComp
-                                            }
-                                        }
-
-                                        onIsActiveChanged: {
-                                            if (isActive) {
-                                                contentPanel.activeLoaderItem = item
-                                                if (item) {
-                                                    Qt.callLater(function() {
-                                                        contentPanel.autoScrollAndHighlight(item)
-                                                    })
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    width: parent.width - 20
+                                                    text: I18n.t("config.sidebar.no_sections", "Opciones en el panel principal")
+                                                    color: Theme.muted
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    wrapMode: Text.Wrap
+                                                    font { pixelSize: Theme.fontSizeSmall; family: Theme.fontFamily }
                                                 }
                                             }
-                                        }
 
-                                        onLoaded: {
-                                            if (isActive && item) {
-                                                contentPanel.activeLoaderItem = item
-                                                Qt.callLater(function() {
-                                                    contentPanel.autoScrollAndHighlight(item)
-                                                })
+                                            Repeater {
+                                                model: root.currentModuleSections
+
+                                                delegate: Rectangle {
+                                                    id: secItem
+                                                    required property var modelData
+                                                    Layout.fillWidth: true
+                                                    implicitHeight: 34
+                                                    radius: 8
+                                                    color: secHover.containsMouse
+                                                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                                        : "transparent"
+
+                                                    HoverHandler { id: secHover }
+
+                                                    RowLayout {
+                                                        anchors.fill: parent
+                                                        anchors.leftMargin: 12
+                                                        anchors.rightMargin: 10
+                                                        spacing: 8
+
+                                                        Rectangle {
+                                                            width: 6; height: 6; radius: 3
+                                                            color: secHover.containsMouse ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
+                                                            Behavior on color { ColorAnimation { duration: 100 } }
+                                                        }
+
+                                                        Text {
+                                                            Layout.fillWidth: true
+                                                            text: secItem.modelData.title
+                                                            color: secHover.containsMouse ? Theme.accent : Theme.text
+                                                            elide: Text.ElideRight
+                                                            font {
+                                                                pixelSize: Theme.fontSizeBody
+                                                                bold: secHover.containsMouse
+                                                                family: Theme.fontFamily
+                                                            }
+                                                            Behavior on color { ColorAnimation { duration: 100 } }
+                                                        }
+
+                                                        Image {
+                                                            width: 10; height: 10
+                                                            sourceSize: Qt.size(10, 10)
+                                                            source: Theme.iconsPath + "chevron-right.svg"
+                                                            opacity: secHover.containsMouse ? 0.6 : 0.0
+                                                            Behavior on opacity { NumberAnimation { duration: 100 } }
+                                                            layer.enabled: true
+                                                            layer.effect: MultiEffect {
+                                                                colorization: 1.0
+                                                                colorizationColor: Theme.accent
+                                                            }
+                                                        }
+                                                    }
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            root._scrollToSection(secItem.modelData.key || secItem.modelData.title)
+                                                            if (rootItem.isCompactMode) {
+                                                                rootItem.compactSidebarOpen = false
+                                                            }
+                                                        }
+                                                    }
+
+                                                    Behavior on color {
+                                                        ColorAnimation { duration: 80 }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
