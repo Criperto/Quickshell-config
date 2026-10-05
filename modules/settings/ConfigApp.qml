@@ -564,6 +564,7 @@ Scope {
 
                 readonly property bool isCompactMode: win.width < 760
                 property bool compactSidebarOpen: false
+                readonly property int panelRadius: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding >= 0) ? HyprlandConfig.rounding : 12
 
                 onIsCompactModeChanged: {
                     if (!isCompactMode) {
@@ -630,7 +631,7 @@ Scope {
                             id: contentPanel
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: 12
+                            radius: rootItem.panelRadius
                             color: "transparent"
                             border.color: "transparent"
                             border.width: 0
@@ -1106,7 +1107,7 @@ Scope {
                         anchors.topMargin: 14
                         anchors.bottomMargin: 14
                         x: sidebarContainer.x
-                        radius: 12
+                        radius: rootItem.panelRadius
                         clip: true
                         color: Qt.hsva(Theme.surface.hsvHue,
                                        Math.min(1, Theme.surface.hsvSaturation),
@@ -1149,7 +1150,7 @@ Scope {
                         anchors.topMargin: 14
                         anchors.bottomMargin: 14
                         x: rootItem.isCompactMode ? (rootItem.compactSidebarOpen ? 14 : -280) : 14
-                        radius: 12
+                        radius: rootItem.panelRadius
                         color: rootItem.isCompactMode
                             ? Qt.hsva(Theme.surface.hsvHue,
                                       Math.min(1, Theme.surface.hsvSaturation),
@@ -1163,6 +1164,11 @@ Scope {
                                       0.4)
                             : "transparent"
                         border.width: rootItem.isCompactMode ? 1 : 0
+
+                        Behavior on radius {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 180 }
+                        }
 
                         Behavior on x {
                             SpringAnimation {
