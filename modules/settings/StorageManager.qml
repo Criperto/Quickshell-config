@@ -791,7 +791,7 @@ Item {
                                     Theme.surface.hsvHue,
                                     Math.min(1, Theme.surface.hsvSaturation),
                                     Math.min(1, Theme.surface.hsvValue + 0.04),
-                                    1)
+                                    0.35)
                                 border.color: xdgInput.activeFocus
                                     ? Qt.hsva(
                                         Theme.accent.hsvHue,
@@ -969,7 +969,7 @@ Item {
                                             Theme.surface.hsvHue,
                                             Math.min(1, Theme.surface.hsvSaturation),
                                             Math.min(1, Theme.surface.hsvValue + 0.03),
-                                            1))
+                                            0.35))
                                 border.color: xdgFolderHov.hovered
                                     ? Qt.hsva(
                                         Theme.accent.hsvHue,
