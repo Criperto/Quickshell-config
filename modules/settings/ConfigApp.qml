@@ -1108,7 +1108,10 @@ Scope {
                         x: sidebarContainer.x
                         radius: 12
                         clip: true
-                        color: "transparent"
+                        color: Qt.hsva(Theme.surface.hsvHue,
+                                       Math.min(1, Theme.surface.hsvSaturation),
+                                       Math.min(1, Theme.surface.hsvValue + 0.06),
+                                       1.0)
                         visible: rootItem.isCompactMode && (rootItem.compactSidebarOpen || sidebarContainer.x > -260) && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
 
                         ShaderEffectSource {
@@ -1151,7 +1154,7 @@ Scope {
                             ? Qt.hsva(Theme.surface.hsvHue,
                                       Math.min(1, Theme.surface.hsvSaturation),
                                       Math.min(1, Theme.surface.hsvValue + 0.08),
-                                      GamemodeService.gamemodeActive ? 1.0 : Math.min(0.95, Theme.panelOpacity + 0.12))
+                                      GamemodeService.gamemodeActive ? 1.0 : 0.40)
                             : "transparent"
                         border.color: rootItem.isCompactMode
                             ? Qt.hsva(Theme.surface.hsvHue,
