@@ -601,24 +601,13 @@ Scope {
                     radius: 0
                     color: "transparent"
 
-                    // Backdrop para oscurecer el fondo cuando se abre el sidebar en modo compacto
-                    Rectangle {
-                        id: compactBackdrop
+                    // Clic fuera del sidebar para cerrarlo en modo compacto (sin oscurecer el fondo)
+                    MouseArea {
+                        id: compactDismissArea
                         anchors.fill: parent
                         z: 28
-                        color: "#80000000"
-                        visible: opacity > 0
-                        opacity: (rootItem.isCompactMode && rootItem.compactSidebarOpen) ? 1.0 : 0.0
-
-                        Behavior on opacity {
-                            NumberAnimation { duration: 180 }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            enabled: rootItem.isCompactMode && rootItem.compactSidebarOpen
-                            onClicked: rootItem.compactSidebarOpen = false
-                        }
+                        enabled: rootItem.isCompactMode && rootItem.compactSidebarOpen
+                        onClicked: rootItem.compactSidebarOpen = false
                     }
 
                     RowLayout {
@@ -1101,6 +1090,46 @@ Scope {
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    // ════════════════════════════════════════════════
+                    // SIDEBAR BLUR (Backdrop blur en modo compacto)
+                    // ════════════════════════════════════════════════
+                    ClippingRectangle {
+                        id: sidebarBlurBackdrop
+                        z: rootItem.isCompactMode ? 29 : 0
+                        width: 260
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.topMargin: 14
+                        anchors.bottomMargin: 14
+                        x: sidebarContainer.x
+                        radius: 12
+                        clip: true
+                        color: "transparent"
+                        visible: rootItem.isCompactMode && (rootItem.compactSidebarOpen || sidebarContainer.x > -260) && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+
+                        ShaderEffectSource {
+                            id: sidebarBlurSrc
+                            anchors.fill: parent
+                            sourceItem: contentPanel
+                            sourceRect: {
+                                if (!contentPanel || !rootItem.isCompactMode || contentPanel.width <= 0 || contentPanel.height <= 0) {
+                                    return Qt.rect(0, 0, 1, 1)
+                                }
+                                return Qt.rect(0, 0, Math.round(sidebarContainer.width), Math.round(contentPanel.height))
+                            }
+                            live: rootItem.isCompactMode && rootItem.compactSidebarOpen && Theme.animationsEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                            hideSource: false
+                            layer.enabled: sidebarBlurBackdrop.visible
+                            layer.smooth: true
+                            layer.effect: MultiEffect {
+                                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                                blur: 1.0
+                                blurMax: HyprlandConfig.quickshellBlurMax
+                                saturation: 0.2
                             }
                         }
                     }
