@@ -391,7 +391,7 @@ Scope {
 
             implicitWidth:  Math.min(920, Math.round(_monW * 0.92))
             implicitHeight: Math.min(620, Math.round(_monH * 0.90))
-            minimumSize:    Qt.size(Math.min(697, Math.round(_monW * 0.60)), Math.min(294, Math.round(_monH * 0.40)))
+            minimumSize:    Qt.size(Math.min(700, Math.round(_monW * 0.90)), Math.min(500, Math.round(_monH * 0.85)))
             color: "transparent"
             visible: ConfigAppState.visible
 
