@@ -805,7 +805,7 @@ Item {
                             radius: 10
                             color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue,
                                            Math.min(1, Theme.surface.hsvSaturation),
-                                           Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+                                           Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                             border.color: sysLangSearch.activeFocus
                                 ? Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
                                 : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
@@ -1299,7 +1299,7 @@ Item {
                                 radius: 10
                                 color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue,
                                                Math.min(1, Theme.surface.hsvSaturation),
-                                               Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+                                               Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                                 border.color: kbdCustomInput.activeFocus
                                     ? Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
                                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
@@ -1564,7 +1564,7 @@ Item {
                             radius: 10
                             color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue,
                                            Math.min(1, Theme.surface.hsvSaturation),
-                                           Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+                                           Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                             border.color: kbdModelSearch.activeFocus
                                 ? Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
                                 : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
