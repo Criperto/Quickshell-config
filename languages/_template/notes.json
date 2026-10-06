@@ -1,0 +1,44 @@
+{
+  "header": {
+    "title": "My Notes",
+    "tooltip_close": "Close"
+  },
+  "search": {
+    "placeholder": "Search notes or tasks (Ctrl+F)...",
+    "tooltip_clear": "Clear search"
+  },
+  "empty": {
+    "title": "No notes yet",
+    "subtitle": "Tap the \"+\" button to create your first note",
+    "title_search": "No notes found",
+    "subtitle_search": "Try searching with a different keyword"
+  },
+  "card": {
+    "untitled": "Untitled",
+    "pin": "Pin note",
+    "unpin": "Unpin note",
+    "delete": "Delete note",
+    "empty_preview": "Empty note...",
+    "today": "Today",
+    "yesterday": "Yesterday"
+  },
+  "fab": {
+    "create_new": "New note",
+    "checklist": "Task list",
+    "checklist_desc": "Interactive checklist",
+    "text": "Text note",
+    "text_desc": "Rich Markdown"
+  },
+  "editor": {
+    "title_placeholder": "Note title...",
+    "subtitle_placeholder": "Subtitle or short description...",
+    "mode_edit": "Edit",
+    "mode_split": "Split",
+    "mode_preview": "Preview",
+    "saving": "Editing...",
+    "saved": "Saved",
+    "placeholder": "Write here in Markdown format...\n\nSupports headings (# H1), tasks (- [ ]), bold (**bold**), tables and more.",
+    "empty_preview": "No content to preview",
+    "shortcuts_hint": "Ctrl+B Bold • Ctrl+I Italic • Ctrl+S Save"
+  }
+}

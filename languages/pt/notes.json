@@ -1,0 +1,44 @@
+{
+  "header": {
+    "title": "Minhas Notas",
+    "tooltip_close": "Fechar"
+  },
+  "search": {
+    "placeholder": "Pesquisar notas ou tarefas (Ctrl+F)...",
+    "tooltip_clear": "Limpar pesquisa"
+  },
+  "empty": {
+    "title": "Nenhuma nota ainda",
+    "subtitle": "Toque no botão \"+\" para criar sua primeira nota",
+    "title_search": "Nenhuma nota encontrada",
+    "subtitle_search": "Tente pesquisar por outro termo"
+  },
+  "card": {
+    "untitled": "Sem título",
+    "pin": "Fixar nota",
+    "unpin": "Desafixar nota",
+    "delete": "Excluir nota",
+    "empty_preview": "Nota vazia...",
+    "today": "Hoje",
+    "yesterday": "Ontem"
+  },
+  "fab": {
+    "create_new": "Nova nota",
+    "checklist": "Lista de tarefas",
+    "checklist_desc": "Lista de verificação interativa",
+    "text": "Nota de texto",
+    "text_desc": "Markdown enriquecido"
+  },
+  "editor": {
+    "title_placeholder": "Título da nota...",
+    "subtitle_placeholder": "Subtítulo ou descrição breve...",
+    "mode_edit": "Editar",
+    "mode_split": "Dividido",
+    "mode_preview": "Visualizar",
+    "saving": "Editando...",
+    "saved": "Salvo",
+    "placeholder": "Escreva aqui no formato Markdown...\n\nSuporta títulos (# H1), tarefas (- [ ]), negrito (**negrito**), tabelas e mais.",
+    "empty_preview": "Nenhum conteúdo para visualizar",
+    "shortcuts_hint": "Ctrl+B Negrito • Ctrl+I Itálico • Ctrl+S Salvar"
+  }
+}
