@@ -1,6 +1,7 @@
 // NoteEditorModal.qml — Vista y editor integrado de notas (estilo normal, sin división, sin oscurecer fondo)
 import "."
 import quickshell 1.0
+import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -201,6 +202,8 @@ Item {
             return (stars % 2) === 1;
         } else if (prefix === "~~") {
             return b.indexOf("~~") !== -1;
+        } else if (prefix === "`") {
+            return b.indexOf("`") !== -1;
         }
         return false;
     }
@@ -208,6 +211,7 @@ Item {
     readonly property bool isBoldActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("**")
     readonly property bool isItalicActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("*")
     readonly property bool isStrikeActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("~~")
+    readonly property bool isCodeActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("`")
 
     // ── Alternar formato inline — soporta combinaciones ───────────────────
     // Agrega o quita SOLO el marcador solicitado, preservando los otros.
@@ -283,8 +287,99 @@ Item {
         contentEditor.forceActiveFocus();
     }
 
+    // ── insertLinePrefix ─────────────────────────────────────────────────────
+    function insertLinePrefix(prefix) {
+        var pos = contentEditor.cursorPosition;
+        var md  = contentEditor.text;
+        var lineStart = pos;
+        while (lineStart > 0 && md[lineStart - 1] !== "\n") lineStart--;
+        if (md.substring(lineStart, lineStart + prefix.length) === prefix) {
+            contentEditor.remove(lineStart, lineStart + prefix.length);
+        } else {
+            contentEditor.insert(lineStart, prefix);
+        }
+        contentEditor.forceActiveFocus();
+    }
+
+    // ── insertTable ───────────────────────────────────────────────────────────
+    function insertTable() {
+        var tpl = "\n| Columna 1 | Columna 2 | Columna 3 |\n| --- | --- | --- |\n|  |  |  |\n";
+        contentEditor.insert(contentEditor.cursorPosition, tpl);
+        contentEditor.forceActiveFocus();
+    }
+
+    // ── insertLink ────────────────────────────────────────────────────────────
+    function insertLink() {
+        var sel = contentEditor.selectedText;
+        if (sel) {
+            var s = contentEditor.selectionStart;
+            var e = contentEditor.selectionEnd;
+            contentEditor.remove(s, e);
+            contentEditor.insert(s, "[" + sel + "](url)");
+        } else {
+            contentEditor.insert(contentEditor.cursorPosition, "[texto](url)");
+        }
+        contentEditor.forceActiveFocus();
+    }
+
+    // ── _openImagePicker ──────────────────────────────────────────────────────
+    function _openImagePicker() {
+        imagePickerProc.startDetached();
+    }
+
+    // ── _insertImageTag ───────────────────────────────────────────────────────
+    function _insertImageTag(src, alt) {
+        var tag = "![" + alt + "](" + src + ")";
+        contentEditor.insert(contentEditor.cursorPosition, "\n" + tag + "\n");
+        contentEditor.forceActiveFocus();
+    }
+
+    // ── _handleSmartEnter ─────────────────────────────────────────────────────
+    function _handleSmartEnter() {
+        var pos = contentEditor.cursorPosition;
+        var md  = contentEditor.text;
+        var lineStart = pos;
+        while (lineStart > 0 && md[lineStart - 1] !== "\n") lineStart--;
+        var lineContent = md.substring(lineStart, pos);
+        // Only activate at end of line
+        var lineEnd = pos;
+        while (lineEnd < md.length && md[lineEnd] !== "\n") lineEnd++;
+        if (md.substring(pos, lineEnd).trim() !== "") return false;
+
+        var checkMatch = lineContent.match(/^(\s*- \[[ x]\] )(.*)$/);
+        if (checkMatch) {
+            if (checkMatch[2].trim() === "") { contentEditor.remove(lineStart, pos); contentEditor.insert(lineStart, ""); }
+            else { contentEditor.insert(pos, "\n" + checkMatch[1].replace(/\[x\]/, "[ ]"));  }
+            return true;
+        }
+        var bulletMatch = lineContent.match(/^(\s*[-*+] )(.*)$/);
+        if (bulletMatch) {
+            if (bulletMatch[2].trim() === "") { contentEditor.remove(lineStart, pos); contentEditor.insert(lineStart, ""); }
+            else { contentEditor.insert(pos, "\n" + bulletMatch[1]); }
+            return true;
+        }
+        var orderedMatch = lineContent.match(/^(\s*)(\d+)\. (.*)$/);
+        if (orderedMatch) {
+            if (orderedMatch[3].trim() === "") { contentEditor.remove(lineStart, pos); contentEditor.insert(lineStart, ""); }
+            else { contentEditor.insert(pos, "\n" + orderedMatch[1] + (parseInt(orderedMatch[2]) + 1) + ". "); }
+            return true;
+        }
+        var quoteMatch = lineContent.match(/^(>+ )(.*)$/);
+        if (quoteMatch) {
+            if (quoteMatch[2].trim() === "") { contentEditor.remove(lineStart, pos); contentEditor.insert(lineStart, ""); }
+            else { contentEditor.insert(pos, "\n" + quoteMatch[1]); }
+            return true;
+        }
+        return false;
+    }
+
     // Atajos de teclado en el editor
     Keys.onPressed: (event) => {
+        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_K) {
+            root.insertLink();
+            event.accepted = true;
+            return;
+        }
         if (event.key === Qt.Key_Escape) {
             event.accepted = true;
             root.requestClose();
@@ -588,7 +683,7 @@ Item {
             // ── Barra de herramientas de formato Markdown ─────────────────
             Rectangle {
                 Layout.fillWidth: true
-                height: 38
+                height: 42
                 radius: 10
                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
                 opacity: root.isExpanded ? 1.0 : 0.0
@@ -599,243 +694,177 @@ Item {
                     NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                 }
 
-                RowLayout {
+                Flickable {
                     anchors.fill: parent
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
-                    spacing: 4
+                    contentWidth: toolbarRow.implicitWidth
+                    clip: true
+                    flickableDirection: Flickable.HorizontalFlick
+                    boundsBehavior: Flickable.StopAtBounds
+                    interactive: contentWidth > width
 
-                    // Botón Negrita (Bold)
-                    Rectangle {
-                        width: 30
-                        height: 30
-                        radius: 8
-                        color: root.isBoldActive
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                            : (bMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
-                        Image {
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            source: Theme.iconsPath + "format-bold.svg"
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: root.isBoldActive
-                                    ? Theme.accent
-                                    : (bMa.containsMouse ? Theme.accent : Theme.text)
-                            }
-                        }
-                        MouseArea {
-                            id: bMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleInlineFormat("**", "**")
-                        }
-                    }
+                    RowLayout {
+                        id: toolbarRow
+                        height: parent.height
+                        spacing: 2
 
-                    // Botón Cursiva (Italic)
-                    Rectangle {
-                        width: 30
-                        height: 30
-                        radius: 8
-                        color: root.isItalicActive
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                            : (iMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
-                        Image {
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            source: Theme.iconsPath + "format-italic.svg"
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: root.isItalicActive
-                                    ? Theme.accent
-                                    : (iMa.containsMouse ? Theme.accent : Theme.text)
-                            }
+                        // 1. Bold
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: root.isBoldActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28) : (bMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Image { anchors.centerIn: parent; width: 16; height: 16; source: Theme.iconsPath + "format-bold.svg"; sourceSize: Qt.size(16, 16); layer.enabled: true; layer.effect: MultiEffect { colorization: 1.0; colorizationColor: root.isBoldActive ? Theme.accent : (bMa.containsMouse ? Theme.accent : Theme.text) } }
+                            EditorToolTip { label: "Negrita"; shortcut: "Ctrl+B"; show: bMa.containsMouse }
+                            MouseArea { id: bMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleInlineFormat("**", "**") }
                         }
-                        MouseArea {
-                            id: iMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleInlineFormat("*", "*")
+                        // 2. Italic
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: root.isItalicActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28) : (iMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Image { anchors.centerIn: parent; width: 16; height: 16; source: Theme.iconsPath + "format-italic.svg"; sourceSize: Qt.size(16, 16); layer.enabled: true; layer.effect: MultiEffect { colorization: 1.0; colorizationColor: root.isItalicActive ? Theme.accent : (iMa.containsMouse ? Theme.accent : Theme.text) } }
+                            EditorToolTip { label: "Cursiva"; shortcut: "Ctrl+I"; show: iMa.containsMouse }
+                            MouseArea { id: iMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleInlineFormat("*", "*") }
                         }
-                    }
+                        // 3. Strike
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: root.isStrikeActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28) : (sMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Image { anchors.centerIn: parent; width: 16; height: 16; source: Theme.iconsPath + "format-strikethrough.svg"; sourceSize: Qt.size(16, 16); layer.enabled: true; layer.effect: MultiEffect { colorization: 1.0; colorizationColor: root.isStrikeActive ? Theme.accent : (sMa.containsMouse ? Theme.accent : Theme.text) } }
+                            EditorToolTip { label: "Tachado"; shortcut: ""; show: sMa.containsMouse }
+                            MouseArea { id: sMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleInlineFormat("~~", "~~") }
+                        }
+                        // 4. Code inline
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: root.isCodeActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28) : (cMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Image { anchors.centerIn: parent; width: 16; height: 16; source: Theme.iconsPath + "code.svg"; sourceSize: Qt.size(16, 16); layer.enabled: true; layer.effect: MultiEffect { colorization: 1.0; colorizationColor: root.isCodeActive ? Theme.accent : (cMa.containsMouse ? Theme.accent : Theme.text) } }
+                            EditorToolTip { label: "Código inline"; shortcut: "Ctrl+`"; show: cMa.containsMouse }
+                            MouseArea { id: cMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleInlineFormat("`", "`") }
+                        }
 
-                    // Botón Tachado (Strikethrough)
-                    Rectangle {
-                        width: 30
-                        height: 30
-                        radius: 8
-                        color: root.isStrikeActive
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                            : (sMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
-                        Image {
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            source: Theme.iconsPath + "format-strikethrough.svg"
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: root.isStrikeActive
-                                    ? Theme.accent
-                                    : (sMa.containsMouse ? Theme.accent : Theme.text)
-                            }
-                        }
-                        MouseArea {
-                            id: sMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleInlineFormat("~~", "~~")
-                        }
-                    }
+                        Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
 
-                    Rectangle {
-                        width: 1
-                        height: 18
-                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
-                    }
+                        // 5. H1
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: h1Ma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Text { anchors.centerIn: parent; text: "H1"; font.bold: true; color: h1Ma.containsMouse ? Theme.accent : Theme.text; font.pixelSize: 13 }
+                            EditorToolTip { label: "Encabezado 1"; shortcut: ""; show: h1Ma.containsMouse }
+                            MouseArea { id: h1Ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.insertLinePrefix("# ") }
+                        }
+                        // 6. H2
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: h2Ma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Text { anchors.centerIn: parent; text: "H2"; font.bold: true; color: h2Ma.containsMouse ? Theme.accent : Theme.text; font.pixelSize: 13 }
+                            EditorToolTip { label: "Encabezado 2"; shortcut: ""; show: h2Ma.containsMouse }
+                            MouseArea { id: h2Ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.insertLinePrefix("## ") }
+                        }
+                        // 7. H3
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: h3Ma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Text { anchors.centerIn: parent; text: "H3"; font.bold: true; color: h3Ma.containsMouse ? Theme.accent : Theme.text; font.pixelSize: 13 }
+                            EditorToolTip { label: "Encabezado 3"; shortcut: ""; show: h3Ma.containsMouse }
+                            MouseArea { id: h3Ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.insertLinePrefix("### ") }
+                        }
 
-                    // Botón Checklist (- [ ])
-                    Rectangle {
-                        width: 30
-                        height: 30
-                        radius: 8
-                        color: chMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
-                        Image {
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            source: Theme.iconsPath + "checklist.svg"
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: chMa.containsMouse ? Theme.accent : Theme.text
-                            }
-                        }
-                        MouseArea {
-                            id: chMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.insertSnippet("\n- [ ] ", "")
-                        }
-                    }
+                        Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
 
-                    // Botón Bloque de Código (```)
-                    Rectangle {
-                        width: 30
-                        height: 30
-                        radius: 8
-                        color: cdMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
-                        Image {
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            source: Theme.iconsPath + "code-blocks.svg"
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: cdMa.containsMouse ? Theme.accent : Theme.text
-                            }
+                        // 8. Bullet list
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: blMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Text { anchors.centerIn: parent; text: "•"; font.bold: true; color: blMa.containsMouse ? Theme.accent : Theme.text; font.pixelSize: 16 }
+                            EditorToolTip { label: "Lista de viñetas"; shortcut: ""; show: blMa.containsMouse }
+                            MouseArea { id: blMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.insertLinePrefix("- ") }
                         }
-                        MouseArea {
-                            id: cdMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.insertSnippet("\n```\n", "\n```\n")
+                        // 9. Numbered list
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: nlMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Text { anchors.centerIn: parent; text: "1."; font.bold: true; color: nlMa.containsMouse ? Theme.accent : Theme.text; font.pixelSize: 13 }
+                            EditorToolTip { label: "Lista numerada"; shortcut: ""; show: nlMa.containsMouse }
+                            MouseArea { id: nlMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.insertLinePrefix("1. ") }
                         }
-                    }
+                        // 10. Checklist
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: chkMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Image { anchors.centerIn: parent; width: 16; height: 16; source: Theme.iconsPath + "checklist.svg"; sourceSize: Qt.size(16, 16); layer.enabled: true; layer.effect: MultiEffect { colorization: 1.0; colorizationColor: chkMa.containsMouse ? Theme.accent : Theme.text } }
+                            EditorToolTip { label: "Lista de tareas"; shortcut: ""; show: chkMa.containsMouse }
+                            MouseArea { id: chkMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.insertLinePrefix("- [ ] ") }
+                        }
 
-                    // Botón Línea divisoria (---)
-                    Rectangle {
-                        width: 30
-                        height: 30
-                        radius: 8
-                        color: hrMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
-                        Image {
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            source: Theme.iconsPath + "horizontal-rule.svg"
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: hrMa.containsMouse ? Theme.accent : Theme.text
-                            }
-                        }
-                        MouseArea {
-                            id: hrMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.insertSnippet("\n\n---\n\n", "")
-                        }
-                    }
+                        Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
 
-                    // Separador (oculto temporalmente)
-                    Rectangle {
-                        width: 1
-                        height: 18
-                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
-                        visible: false
-                    }
-
-                    // Botón Pegar Imagen del Portapapeles (desactivado temporalmente a petición)
-                    Rectangle {
-                        width: 30
-                        height: 30
-                        radius: 8
-                        visible: false
-                        color: imgMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2) : "transparent"
-                        Image {
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            source: Theme.iconsPath + "image.svg"
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: imgMa.containsMouse ? Theme.accent : Theme.text
-                            }
+                        // 11. Blockquote
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: bqMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Text { anchors.centerIn: parent; text: ">"; font.bold: true; color: bqMa.containsMouse ? Theme.accent : Theme.text; font.pixelSize: 16 }
+                            EditorToolTip { label: "Cita"; shortcut: ""; show: bqMa.containsMouse }
+                            MouseArea { id: bqMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.insertLinePrefix("> ") }
                         }
-                        MouseArea {
-                            id: imgMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (root.noteData && (root.noteData.slug || root.noteData.id)) {
-                                    root.pasteImageRequested(root.noteData.slug || root.noteData.id, function(tag) {
-                                        if (tag) {
-                                            root.insertSnippet("\n" + tag + "\n", "", "");
-                                        }
-                                    });
-                                }
-                            }
+                        // 12. Code block
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: cbMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Image { anchors.centerIn: parent; width: 16; height: 16; source: Theme.iconsPath + "code-blocks.svg"; sourceSize: Qt.size(16, 16); layer.enabled: true; layer.effect: MultiEffect { colorization: 1.0; colorizationColor: cbMa.containsMouse ? Theme.accent : Theme.text } }
+                            EditorToolTip { label: "Bloque de código"; shortcut: ""; show: cbMa.containsMouse }
+                            MouseArea { id: cbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.insertSnippet("\n```\n", "\n```\n") }
                         }
-                    }
+                        // 13. Table
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: tbMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Image { anchors.centerIn: parent; width: 16; height: 16; source: Theme.iconsPath + "table.svg"; sourceSize: Qt.size(16, 16); layer.enabled: true; layer.effect: MultiEffect { colorization: 1.0; colorizationColor: tbMa.containsMouse ? Theme.accent : Theme.text } }
+                            EditorToolTip { label: "Tabla"; shortcut: ""; show: tbMa.containsMouse }
+                            MouseArea { id: tbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.insertTable() }
+                        }
+                        // 14. HR
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: hrMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Image { anchors.centerIn: parent; width: 16; height: 16; source: Theme.iconsPath + "horizontal-rule.svg"; sourceSize: Qt.size(16, 16); layer.enabled: true; layer.effect: MultiEffect { colorization: 1.0; colorizationColor: hrMa.containsMouse ? Theme.accent : Theme.text } }
+                            EditorToolTip { label: "Línea divisoria"; shortcut: ""; show: hrMa.containsMouse }
+                            MouseArea { id: hrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.insertSnippet("\n\n---\n\n", "") }
+                        }
 
-                    Item { Layout.fillWidth: true }
+                        Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
 
-                    Text {
-                        text: I18n.t("notes.editor.shortcuts_hint", "Ctrl+B Negrita • Ctrl+I Cursiva • Ctrl+S Guardar")
-                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.35)
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeCaption - 1
+                        // 15. Image
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: imgMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Image { anchors.centerIn: parent; width: 16; height: 16; source: Theme.iconsPath + "image.svg"; sourceSize: Qt.size(16, 16); layer.enabled: true; layer.effect: MultiEffect { colorization: 1.0; colorizationColor: imgMa.containsMouse ? Theme.accent : Theme.text } }
+                            EditorToolTip { label: "Insertar imagen"; shortcut: ""; show: imgMa.containsMouse }
+                            MouseArea { id: imgMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root._openImagePicker() }
+                        }
+                        // 16. Link
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: lkMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Image { anchors.centerIn: parent; width: 16; height: 16; source: Theme.iconsPath + "link.svg"; sourceSize: Qt.size(16, 16); layer.enabled: true; layer.effect: MultiEffect { colorization: 1.0; colorizationColor: lkMa.containsMouse ? Theme.accent : Theme.text } }
+                            EditorToolTip { label: "Insertar enlace"; shortcut: "Ctrl+K"; show: lkMa.containsMouse }
+                            MouseArea { id: lkMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.insertLink() }
+                        }
                     }
                 }
             }
@@ -912,6 +941,17 @@ Item {
                         }
                     }
 
+                    Keys.onReturnPressed: (event) => {
+                        if (root._handleSmartEnter()) {
+                            event.accepted = true;
+                        }
+                    }
+                    Keys.onEnterPressed: (event) => {
+                        if (root._handleSmartEnter()) {
+                            event.accepted = true;
+                        }
+                    }
+
                     onCursorRectangleChanged: editFlickable.ensureVisible(cursorRectangle)
 
                     onTextChanged: {
@@ -950,5 +990,25 @@ Item {
     // Menú contextual para el editor (Regla 9 .instrucciones.md)
     ContextMenu {
         id: editorContextMenu
+    }
+
+    // Proceso para seleccionar imagen vía xdg-desktop-portal
+    Process {
+        id: imagePickerProc
+        command: ["python3",
+                  "/home/tomas/.config/quickshell/scripts/portal-filepicker.py",
+                  "--title", "Seleccionar imagen",
+                  "--filter", "Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.gif:*.bmp:*.svg"]
+
+        stdout: SplitParser {
+            onRead: (line) => {
+                var src = line.trim();
+                if (src !== "") {
+                    var parts = src.split("/");
+                    var filename = parts[parts.length - 1];
+                    root._insertImageTag(src, filename);
+                }
+            }
+        }
     }
 }
