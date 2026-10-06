@@ -85,7 +85,7 @@ Rectangle {
 
             // Botón Fijar / Pin
             Rectangle {
-                width: 28; height: 28; radius: 14
+                width: 28; height: 28; radius: 8
                 color: pinMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : "transparent"
                 visible: (root.noteData && root.noteData.pinned) || root.isHovered
 
@@ -137,34 +137,21 @@ Rectangle {
                 anchors.fill: parent
                 spacing: 8
 
-                // Si contiene imágenes en assets, previsualizar la primera
+                // Previsualización de imágenes desactivada por el momento
                 Image {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.min(110, parent.height * 0.55)
-                    visible: root.noteData && root.noteData.assets && root.noteData.assets.length > 0
+                    visible: false
                     fillMode: Image.PreserveAspectCrop
-                    source: (root.noteData && root.noteData.assets && root.noteData.assets.length > 0)
-                        ? "file://" + root.noteData.baseFolder + "/assets/" + root.noteData.assets[0]
-                        : ""
-                    sourceSize: Qt.size(240, 110)
-                    mipmap: true
-                    smooth: true
-
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        maskEnabled: true
-                        maskSource: Rectangle {
-                            width: 240; height: 110; radius: 8
-                        }
-                    }
+                    source: ""
                 }
 
-                // Texto formateado en Markdown
+                // Texto de previsualización limpio
                 Text {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     text: root.noteData ? (root.noteData.preview || "") : ""
-                    textFormat: Text.MarkdownText
+                    textFormat: Text.PlainText
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSmall
@@ -218,7 +205,7 @@ Rectangle {
 
             // Botón eliminar tarjeta
             Rectangle {
-                width: 28; height: 28; radius: 14
+                width: 28; height: 28; radius: 8
                 color: delMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.22) : "transparent"
                 visible: root.isHovered
 

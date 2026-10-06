@@ -215,6 +215,7 @@ Singleton {
         // Actualización inmediata del cache en memoria
         var fileName = noteData.fileName || (slug + ".md");
         var parsed = MD.parseNote(fileName, targetPath, isFolder, serialized);
+        parsed._draftDirty = false;
         root._notesDict[slug] = parsed;
 
         root._rebuildNotes();
@@ -222,6 +223,34 @@ Singleton {
         console.log("[NotesService - saveNote] Nota guardada exitosamente:", slug);
 
         if (typeof callback === "function") callback(parsed);
+    }
+
+    function updateDraft(slug, data) {
+        if (!slug || !data) return;
+        var note = root._notesDict[slug];
+        if (note) {
+            if (data.title !== undefined) note.title = data.title;
+            if (data.subtitle !== undefined) note.subtitle = data.subtitle;
+            if (data.content !== undefined) {
+                note.content = data.content;
+                note.body = data.content;
+                note.preview = data.content.substring(0, 350).trim();
+            }
+            if (data.pinned !== undefined) note.pinned = data.pinned;
+            note._draftDirty = true;
+            console.log("[NotesService - RAM] Borrador sincronizado en memoria para:", slug);
+        }
+    }
+
+    function flushDraft(slug, callback) {
+        if (!slug) return;
+        var note = root._notesDict[slug];
+        if (note && note._draftDirty) {
+            console.log("[NotesService - flushDraft] Persistiendo borrador de RAM a disco para:", slug);
+            saveNote(note, callback);
+        } else if (typeof callback === "function") {
+            callback(note);
+        }
     }
 
     function createNote(type, initialTitle) {
@@ -341,6 +370,9 @@ Singleton {
     }
 
     function closeNote() {
+        if (root.activeNote && root.activeNote.slug) {
+            flushDraft(root.activeNote.slug);
+        }
         console.log("[NotesService - closeNote] Cerrando editor de notas");
         root.activeNote = null;
         root.isEditing = false;

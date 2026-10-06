@@ -21,6 +21,38 @@ Item {
     signal deleteRequested(string slug)
     signal pasteImageRequested(string slug, var callback)
 
+    // ── Persistencia garantizada en RAM y debounce para disco ─────────────
+    function markDirtyAndSyncRam() {
+        if (root.isLoading || !root.loadedSlug) return;
+        root.dirty = true;
+
+        var draft = {
+            title: titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título"),
+            subtitle: subtitleInput.text.trim(),
+            content: contentEditor.text,
+            pinned: root.isPinned
+        };
+        NotesService.updateDraft(root.loadedSlug, draft);
+        console.log("[NoteEditorModal - RAM] Borrador sincronizado en memoria RAM para:", root.loadedSlug, "(longitud:", contentEditor.text.length, ")");
+
+        // Debounce: reiniciar timer para no escribir a disco repetidamente si el usuario escribe rápido
+        autoSaveTimer.restart();
+    }
+
+    Component.onDestruction: {
+        if (root.dirty && root.loadedSlug) {
+            console.log("[NoteEditorModal - destruction] Guardado de seguridad antes de destruir");
+            root.performSave();
+        }
+    }
+
+    onVisibleChanged: {
+        if (!visible && root.dirty && root.loadedSlug) {
+            console.log("[NoteEditorModal - hide] Guardado de seguridad al ocultar modal");
+            root.performSave();
+        }
+    }
+
     // ── Sincronización al cambiar la nota activa ───────────────────────────
     onNoteDataChanged: {
         if (!root.noteData) {
@@ -29,6 +61,12 @@ Item {
         }
 
         var incomingSlug = root.noteData.slug || root.noteData.id || "";
+
+        // Si teníamos cambios sin guardar de una nota anterior, persistirlos antes de cambiar
+        if (root.dirty && root.loadedSlug && root.loadedSlug !== incomingSlug) {
+            console.log("[NoteEditorModal] Persistiendo nota previa antes de abrir nueva:", root.loadedSlug);
+            root.performSave();
+        }
 
         // Solo recargar si es una nota distinta que se abre
         if (root.loadedSlug !== incomingSlug) {
@@ -63,10 +101,10 @@ Item {
     // ── Guardado automático debounced ─────────────────────────────────────
     Timer {
         id: autoSaveTimer
-        interval: 650
+        interval: 1200 // 1.2 segundos de debounce para evitar escrituras excesivas a disco
         repeat: false
         onTriggered: {
-            console.log("[NoteEditorModal - autoSave] Disparando auto-guardado para:", root.loadedSlug);
+            console.log("[NoteEditorModal - autoSave] Debounce cumplido. Persistiendo a disco para:", root.loadedSlug);
             root.performSave();
         }
     }
@@ -233,9 +271,8 @@ Item {
 
                         onTextChanged: {
                             if (!root.isLoading && root.loadedSlug !== "") {
-                                root.dirty = true;
                                 console.log("[NoteEditorModal - title] Título modificado:", text);
-                                autoSaveTimer.restart();
+                                root.markDirtyAndSyncRam();
                             }
                         }
 
@@ -279,9 +316,8 @@ Item {
 
                         onTextChanged: {
                             if (!root.isLoading && root.loadedSlug !== "") {
-                                root.dirty = true;
                                 console.log("[NoteEditorModal - subtitle] Subtítulo modificado:", text);
-                                autoSaveTimer.restart();
+                                root.markDirtyAndSyncRam();
                             }
                         }
 
@@ -338,9 +374,8 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.isPinned = !root.isPinned;
-                            root.dirty = true;
                             console.log("[NoteEditorModal - pin] Alternado pin en nota, fijada:", root.isPinned);
-                            autoSaveTimer.restart();
+                            root.markDirtyAndSyncRam();
                         }
                     }
                 }
@@ -607,17 +642,20 @@ Item {
                         }
                     }
 
+                    // Separador (oculto temporalmente)
                     Rectangle {
                         width: 1
                         height: 18
                         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                        visible: false
                     }
 
-                    // Botón Pegar Imagen del Portapapeles
+                    // Botón Pegar Imagen del Portapapeles (desactivado temporalmente a petición)
                     Rectangle {
                         width: 30
                         height: 30
                         radius: 8
+                        visible: false
                         color: imgMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2) : "transparent"
                         Image {
                             anchors.centerIn: parent
@@ -720,9 +758,8 @@ Item {
 
                     onTextChanged: {
                         if (!root.isLoading && root.loadedSlug !== "") {
-                            root.dirty = true;
                             console.log("[NoteEditorModal - type] Contenido editado en nota", root.loadedSlug, "(longitud:", text.length, "caracteres)");
-                            autoSaveTimer.restart();
+                            root.markDirtyAndSyncRam();
                         }
                     }
 
