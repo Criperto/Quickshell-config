@@ -86,8 +86,8 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
         baseFolder = lastSlash !== -1 ? filePath.substring(0, lastSlash) : filePath;
     }
 
-    // Previsualización limpia para la tarjeta
-    var cleanPreview = body.substring(0, 350).trim();
+    // Previsualización limpia para la tarjeta (sin etiquetas de imagen para evitar advertencias de carga)
+    var cleanPreview = body.replace(/!\[.*?\]\(.*?\)/g, "").substring(0, 350).trim();
 
     return {
         id: slug,
