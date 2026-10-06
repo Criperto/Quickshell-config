@@ -14,14 +14,16 @@ Rectangle {
     signal deleteRequested
     signal pinToggled
 
+    readonly property bool isHovered: cardMa.containsMouse || pinMa.containsMouse || delMa.containsMouse
+
     radius: 16
-    color: cardMa.containsMouse
+    color: root.isHovered
         ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.72)
         : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.03), 0.55)
 
     border.color: root.noteData && root.noteData.pinned
         ? Theme.accent
-        : (cardMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08))
+        : (root.isHovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08))
     border.width: root.noteData && root.noteData.pinned ? 1.5 : 1
 
     Behavior on color {
@@ -80,9 +82,14 @@ Rectangle {
 
             // Botón Fijar / Pin
             Rectangle {
-                width: 26; height: 26; radius: 13
-                color: pinMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15) : "transparent"
-                visible: (root.noteData && root.noteData.pinned) || cardMa.containsMouse
+                width: 28; height: 28; radius: 14
+                color: pinMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : "transparent"
+                visible: (root.noteData && root.noteData.pinned) || root.isHovered
+
+                Behavior on color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    ColorAnimation { duration: 140 }
+                }
 
                 Image {
                     anchors.centerIn: parent
@@ -92,7 +99,11 @@ Rectangle {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: root.noteData && root.noteData.pinned ? Theme.accent : Theme.muted
+                        colorizationColor: pinMa.containsMouse ? Theme.accent : (root.noteData && root.noteData.pinned ? Theme.accent : Theme.muted)
+                        Behavior on colorizationColor {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 140 }
+                        }
                     }
                 }
 
@@ -101,7 +112,10 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.pinToggled()
+                    onClicked: (mouse) => {
+                        mouse.accepted = true;
+                        root.pinToggled();
+                    }
                 }
             }
         }
@@ -200,9 +214,14 @@ Rectangle {
 
             // Botón eliminar tarjeta
             Rectangle {
-                width: 26; height: 26; radius: 13
-                color: delMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.18) : "transparent"
-                visible: cardMa.containsMouse
+                width: 28; height: 28; radius: 14
+                color: delMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.22) : "transparent"
+                visible: root.isHovered
+
+                Behavior on color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    ColorAnimation { duration: 140 }
+                }
 
                 Image {
                     anchors.centerIn: parent
@@ -213,6 +232,10 @@ Rectangle {
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: delMa.containsMouse ? "#ff5555" : Theme.muted
+                        Behavior on colorizationColor {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 140 }
+                        }
                     }
                 }
 
@@ -221,7 +244,10 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.deleteRequested()
+                    onClicked: (mouse) => {
+                        mouse.accepted = true;
+                        root.deleteRequested();
+                    }
                 }
             }
         }

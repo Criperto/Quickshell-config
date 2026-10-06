@@ -17,35 +17,43 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
     var content = rawContent || "";
     var body = content;
 
-    // 1. Extraer YAML Frontmatter delimitado por '---'
-    var fmMatch = content.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
-    if (fmMatch) {
-        var fmText = fmMatch[1];
-        body = fmMatch[2];
+    // 1. Extraer YAML Frontmatter delimitado por '---' (bucle por si hay bloques repetidos)
+    var hadFm = false;
+    while (true) {
+        var fmMatch = body.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
+        if (fmMatch) {
+            hadFm = true;
+            var fmText = fmMatch[1];
+            body = fmMatch[2];
 
-        var lines = fmText.split(/\r?\n/);
-        for (var i = 0; i < lines.length; i++) {
-            var line = lines[i];
-            var colonIdx = line.indexOf(":");
-            if (colonIdx !== -1) {
-                var k = line.substring(0, colonIdx).trim().toLowerCase();
-                var v = line.substring(colonIdx + 1).trim();
-                // Quitar comillas iniciales y finales si las tiene
-                if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-                    v = v.substring(1, v.length - 1);
+            var lines = fmText.split(/\r?\n/);
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i];
+                var colonIdx = line.indexOf(":");
+                if (colonIdx !== -1) {
+                    var k = line.substring(0, colonIdx).trim().toLowerCase();
+                    var v = line.substring(colonIdx + 1).trim();
+                    // Quitar comillas iniciales y finales si las tiene
+                    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+                        v = v.substring(1, v.length - 1);
+                    }
+
+                    if (k === "title" && !meta.title) meta.title = v;
+                    else if (k === "subtitle" && !meta.subtitle) meta.subtitle = v;
+                    else if (k === "created" && !meta.created) meta.created = v;
+                    else if (k === "modified" && !meta.modified) meta.modified = v;
+                    else if (k === "type" && meta.type === "text") meta.type = v.toLowerCase();
+                    else if (k === "pinned" && !meta.pinned) meta.pinned = (v.toLowerCase() === "true" || v === "1" || v.toLowerCase() === "yes");
                 }
-
-                if (k === "title") meta.title = v;
-                else if (k === "subtitle") meta.subtitle = v;
-                else if (k === "created") meta.created = v;
-                else if (k === "modified") meta.modified = v;
-                else if (k === "type") meta.type = v.toLowerCase();
-                else if (k === "pinned") meta.pinned = (v.toLowerCase() === "true" || v === "1" || v.toLowerCase() === "yes");
             }
+        } else {
+            break;
         }
-    } else {
+    }
+
+    if (!hadFm) {
         // Fallback: extraer títulos de encabezados Markdown (# Título, ## Subtítulo)
-        var bodyLines = content.split(/\r?\n/).filter(function(l) { return l.trim().length > 0; });
+        var bodyLines = body.split(/\r?\n/).filter(function(l) { return l.trim().length > 0; });
         for (var j = 0; j < bodyLines.length; j++) {
             var l = bodyLines[j].trim();
             if (l.startsWith("# ") && !meta.title) {
@@ -114,6 +122,16 @@ function serializeNote(meta, body) {
     var type = meta.type || "text";
     var pinned = meta.pinned === true ? "true" : "false";
 
+    var cleanBody = (body !== undefined && body !== null ? body : "").trim();
+    while (true) {
+        var fmCheck = cleanBody.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
+        if (fmCheck) {
+            cleanBody = fmCheck[2].trim();
+        } else {
+            break;
+        }
+    }
+
     var lines = [
         "---",
         'title: "' + title + '"',
@@ -123,7 +141,7 @@ function serializeNote(meta, body) {
         'type: "' + type + '"',
         'pinned: ' + pinned,
         "---",
-        (body !== undefined && body !== null ? body : "").trim()
+        cleanBody
     ];
 
     return lines.join("\n") + "\n";
