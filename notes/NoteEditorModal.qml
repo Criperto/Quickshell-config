@@ -28,7 +28,7 @@ Item {
         root.dirty = true;
         var currentData = {
             title: titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título"),
-            subtitle: subtitleInput.text.trim(),
+            subtitle: "",
             content: contentEditor.text,
             body: contentEditor.text,
             pinned: root.isPinned
@@ -75,7 +75,6 @@ Item {
             root.isLoading = true;
 
             titleInput.text = root.noteData.title || "";
-            subtitleInput.text = root.noteData.subtitle || "";
 
             var cleanBody = MD.getCleanBody(root.noteData);
             contentEditor.text = cleanBody;
@@ -91,7 +90,6 @@ Item {
             console.log("[NoteEditorModal] Sincronización pasiva de nota:", incomingSlug);
             root.isLoading = true;
             titleInput.text = root.noteData.title || "";
-            subtitleInput.text = root.noteData.subtitle || "";
             contentEditor.text = MD.getCleanBody(root.noteData);
             root.isPinned = !!root.noteData.pinned;
             root.isLoading = false;
@@ -107,7 +105,7 @@ Item {
 
         var currentData = {
             title: titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título"),
-            subtitle: subtitleInput.text.trim(),
+            subtitle: "",
             content: contentEditor.text,
             body: contentEditor.text,
             pinned: root.isPinned
@@ -132,8 +130,72 @@ Item {
         root.closeRequested();
     }
 
-    // ── Inserción de snippets Markdown en la posición del cursor ──────────
-    function insertSnippet(prefix, suffix, placeholder) {
+    // ── Mapeo de texto visual (QTextDocument) al texto fuente Markdown ────
+    function mapVtToMd(vt, md, vt_offset) {
+        var vt_i = 0, md_i = 0;
+        while (vt_i < vt_offset && md_i < md.length && vt_i < vt.length) {
+            if (vt[vt_i] === md[md_i]) {
+                vt_i++; md_i++;
+            } else if ((vt[vt_i] === "\n" || vt[vt_i] === "\r") && (md[md_i] === "\n" || md[md_i] === "\r")) {
+                vt_i++;
+                while (md_i < md.length && (md[md_i] === "\n" || md[md_i] === "\r")) md_i++;
+            } else {
+                md_i++;
+            }
+        }
+        if (vt_offset < vt.length) {
+            while (md_i < md.length && md[md_i] !== vt[vt_offset]) md_i++;
+        }
+        return md_i;
+    }
+
+    // Detección de formato activo en la selección actual
+    function isFormatActive(prefix) {
+        if (contentEditor.selectionStart === contentEditor.selectionEnd) return false;
+        var vt = contentEditor.getText(0, contentEditor.length);
+        var md = contentEditor.text;
+        var mdPos = mapVtToMd(vt, md, contentEditor.selectionStart);
+        if (prefix === "*") {
+            var c1 = mdPos >= 1 ? md.substring(mdPos - 1, mdPos) : "";
+            var c2 = mdPos >= 2 ? md.substring(mdPos - 2, mdPos - 1) : "";
+            return (c1 === "*" && c2 !== "*");
+        } else if (prefix === "**") {
+            return (mdPos >= 2 && md.substring(mdPos - 2, mdPos) === "**");
+        } else if (prefix === "~~") {
+            return (mdPos >= 2 && md.substring(mdPos - 2, mdPos) === "~~");
+        }
+        return false;
+    }
+
+    readonly property bool isBoldActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("**")
+    readonly property bool isItalicActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("*")
+    readonly property bool isStrikeActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("~~")
+
+    // ── Alternar formato inline (Toggle Bold / Italic / Strikethrough) ────
+    function toggleInlineFormat(prefix, suffix) {
+        if (contentEditor.selectionStart === contentEditor.selectionEnd) {
+            // Sin selección activa: NO se crean textos ficticios/placeholders
+            return;
+        }
+        var start = contentEditor.selectionStart;
+        var end = contentEditor.selectionEnd;
+        var sel = contentEditor.selectedText;
+        var active = isFormatActive(prefix);
+
+        contentEditor.remove(start, end);
+        if (active) {
+            // Des-togglear: quitar formato e insertar texto plano sin marcadores
+            contentEditor.insert(start, sel);
+        } else {
+            // Togglear: aplicar marcadores alrededor de la selección
+            contentEditor.insert(start, prefix + sel + suffix);
+        }
+        contentEditor.select(start, start + sel.length);
+        contentEditor.forceActiveFocus();
+    }
+
+    // ── Inserción de snippets (sin placeholders ficticios si no hay selección) ─
+    function insertSnippet(prefix, suffix) {
         var start = contentEditor.selectionStart;
         var end = contentEditor.selectionEnd;
 
@@ -144,10 +206,12 @@ Item {
             contentEditor.insert(start, replacement);
             contentEditor.select(start + prefix.length, start + prefix.length + selected.length);
         } else {
-            var ph = placeholder || "";
-            var insertStr = prefix + ph + suffix;
-            contentEditor.insert(start, insertStr);
-            contentEditor.cursorPosition = start + prefix.length + ph.length;
+            // Si no hay selección, insertar únicamente la sintaxis (ej. checkbox o bloque)
+            var insertStr = prefix + suffix;
+            if (insertStr.length > 0) {
+                contentEditor.insert(start, insertStr);
+                contentEditor.cursorPosition = start + prefix.length;
+            }
         }
         contentEditor.forceActiveFocus();
     }
@@ -162,10 +226,10 @@ Item {
             root.performSave();
         } else if (event.key === Qt.Key_B && (event.modifiers & Qt.ControlModifier)) {
             event.accepted = true;
-            root.insertSnippet("**", "**", "texto");
+            root.toggleInlineFormat("**", "**");
         } else if (event.key === Qt.Key_I && (event.modifiers & Qt.ControlModifier)) {
             event.accepted = true;
-            root.insertSnippet("*", "*", "texto");
+            root.toggleInlineFormat("*", "*");
         }
     }
 
@@ -249,6 +313,7 @@ Item {
                         selectedTextColor: Theme.text
                         cursorDelegate: Component {
                             Rectangle {
+                                visible: parent.cursorVisible && parent.activeFocus
                                 width: 2.5
                                 radius: 1.25
                                 color: Theme.accent
@@ -283,56 +348,24 @@ Item {
                         }
                     }
 
-                    TextInput {
-                        id: subtitleInput
+                    // Nombre de archivo .md real en lugar de subtítulo editable redundante
+                    Text {
+                        id: fileNameLabel
                         Layout.fillWidth: true
+                        text: {
+                            var slug = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
+                            return slug ? (slug + ".md") : "";
+                        }
                         color: Theme.muted
-                        opacity: root.isExpanded ? 1.0 : 0.0
-                        visible: opacity > 0.0
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeCaption
+                        elide: Text.ElideRight
+                        opacity: root.isExpanded ? 0.75 : 0.0
+                        visible: opacity > 0.0 && text.length > 0
 
                         Behavior on opacity {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-                        }
-
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeBodySecondary
-                        selectByMouse: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                        selectedTextColor: Theme.text
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 2.5
-                                radius: 1.25
-                                color: Theme.accent
-                            }
-                        }
-
-                        Text {
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: I18n.t("notes.editor.subtitle_placeholder", "Subtítulo o descripción breve...")
-                            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.3)
-                            font: parent.font
-                            visible: !parent.text && !parent.activeFocus
-                        }
-
-                        onTextChanged: {
-                            if (!root.isLoading && root.loadedSlug !== "") {
-                                console.log("[NoteEditorModal - subtitle] Subtítulo modificado:", text);
-                                root.markDirty();
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.RightButton
-                            onClicked: (mouse) => {
-                                if (mouse.button === Qt.RightButton) {
-                                    subtitleInput.forceActiveFocus();
-                                    editorContextMenu.open(parent);
-                                }
-                            }
                         }
                     }
                 }
@@ -510,7 +543,9 @@ Item {
                         width: 30
                         height: 30
                         radius: 8
-                        color: bMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                        color: root.isBoldActive
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                            : (bMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
                         Image {
                             anchors.centerIn: parent
                             width: 16
@@ -520,7 +555,9 @@ Item {
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization: 1.0
-                                colorizationColor: bMa.containsMouse ? Theme.accent : Theme.text
+                                colorizationColor: root.isBoldActive
+                                    ? Theme.accent
+                                    : (bMa.containsMouse ? Theme.accent : Theme.text)
                             }
                         }
                         MouseArea {
@@ -528,7 +565,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.insertSnippet("**", "**", "texto en negrita")
+                            onClicked: root.toggleInlineFormat("**", "**")
                         }
                     }
 
@@ -537,7 +574,9 @@ Item {
                         width: 30
                         height: 30
                         radius: 8
-                        color: iMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                        color: root.isItalicActive
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                            : (iMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
                         Image {
                             anchors.centerIn: parent
                             width: 16
@@ -547,7 +586,9 @@ Item {
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization: 1.0
-                                colorizationColor: iMa.containsMouse ? Theme.accent : Theme.text
+                                colorizationColor: root.isItalicActive
+                                    ? Theme.accent
+                                    : (iMa.containsMouse ? Theme.accent : Theme.text)
                             }
                         }
                         MouseArea {
@@ -555,7 +596,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.insertSnippet("*", "*", "texto en cursiva")
+                            onClicked: root.toggleInlineFormat("*", "*")
                         }
                     }
 
@@ -564,7 +605,9 @@ Item {
                         width: 30
                         height: 30
                         radius: 8
-                        color: sMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                        color: root.isStrikeActive
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                            : (sMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
                         Image {
                             anchors.centerIn: parent
                             width: 16
@@ -574,7 +617,9 @@ Item {
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization: 1.0
-                                colorizationColor: sMa.containsMouse ? Theme.accent : Theme.text
+                                colorizationColor: root.isStrikeActive
+                                    ? Theme.accent
+                                    : (sMa.containsMouse ? Theme.accent : Theme.text)
                             }
                         }
                         MouseArea {
@@ -582,7 +627,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.insertSnippet("~~", "~~", "texto tachado")
+                            onClicked: root.toggleInlineFormat("~~", "~~")
                         }
                     }
 
@@ -615,7 +660,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.insertSnippet("\n- [ ] ", "", "nueva tarea")
+                            onClicked: root.insertSnippet("\n- [ ] ", "")
                         }
                     }
 
@@ -642,7 +687,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.insertSnippet("\n```\n", "\n```\n", "código aquí")
+                            onClicked: root.insertSnippet("\n```\n", "\n```\n")
                         }
                     }
 
@@ -669,7 +714,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.insertSnippet("\n\n---\n\n", "", "")
+                            onClicked: root.insertSnippet("\n\n---\n\n", "")
                         }
                     }
 
@@ -793,6 +838,7 @@ Item {
                     selectedTextColor: Theme.text
                     cursorDelegate: Component {
                         Rectangle {
+                            visible: parent.cursorVisible && parent.activeFocus
                             width: 2.5
                             radius: 1.25
                             color: Theme.accent
