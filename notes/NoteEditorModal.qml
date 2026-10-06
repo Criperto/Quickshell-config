@@ -15,6 +15,7 @@ Item {
     property bool dirty: false
     property bool isLoading: false
     property bool isSaving: false
+    property bool isExpanded: true
 
     signal closeRequested()
     signal saveRequested(var data, var callback)
@@ -202,6 +203,13 @@ Item {
                     height: 34
                     radius: 10
                     color: backBtnMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+                    opacity: root.isExpanded ? 1.0 : 0.0
+                    visible: opacity > 0.0
+
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
 
                     Behavior on color {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -292,6 +300,14 @@ Item {
                         id: subtitleInput
                         Layout.fillWidth: true
                         color: Theme.muted
+                        opacity: root.isExpanded ? 1.0 : 0.0
+                        visible: opacity > 0.0
+
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                        }
+
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeBodySecondary
                         selectByMouse: true
@@ -339,6 +355,12 @@ Item {
                     width: 34
                     height: 34
                     radius: 10
+                    opacity: root.isExpanded ? 1.0 : 0.0
+                    visible: opacity > 0.0
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
                     color: root.isPinned
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
                         : (pinBtnMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
@@ -385,6 +407,12 @@ Item {
                     width: 34
                     height: 34
                     radius: 10
+                    opacity: root.isExpanded ? 1.0 : 0.0
+                    visible: opacity > 0.0
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
                     color: delBtnMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.22) : "transparent"
 
                     Behavior on color {
@@ -430,6 +458,12 @@ Item {
                     radius: 15
                     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
                     Layout.preferredWidth: saveStatusRow.implicitWidth + 20
+                    opacity: root.isExpanded ? 1.0 : 0.0
+                    visible: opacity > 0.0
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
 
                     RowLayout {
                         id: saveStatusRow
@@ -467,6 +501,13 @@ Item {
                 height: 38
                 radius: 10
                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
+                opacity: root.isExpanded ? 1.0 : 0.0
+                visible: opacity > 0.0
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
 
                 RowLayout {
                     anchors.fill: parent
@@ -702,6 +743,13 @@ Item {
                 Layout.fillWidth: true
                 height: 1
                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                opacity: root.isExpanded ? 1.0 : 0.0
+                visible: opacity > 0.0
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                }
             }
 
             // ── Área de edición principal (Vista normal unificada y editable) ─────
@@ -711,6 +759,12 @@ Item {
                 Layout.fillHeight: true
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                opacity: root.isExpanded ? 1.0 : 0.0
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                }
 
                 contentWidth: width
                 contentHeight: Math.max(height, contentEditor.paintedHeight + 100)

@@ -55,7 +55,7 @@ Singleton {
         id: folderModel
         folder: "file://" + root.notesDir
         nameFilters: ["*.md"]
-        showDirs: true
+        showDirs: false
         showDotAndDotDot: false
         sortField: FolderListModel.Time
         sortReversed: true
@@ -78,23 +78,19 @@ Singleton {
             id: noteFv
             required property string fileName
             required property string filePath
-            required property bool fileIsDir
             required property date fileModified
 
-            // Si es carpeta, busca el archivo .md dentro de la carpeta
-            readonly property string resolvedTarget: fileIsDir ? (filePath + "/" + fileName + ".md") : filePath
-
-            path: resolvedTarget
+            path: filePath
             preload: true
             watchChanges: true
             printErrors: false
 
             onLoaded: {
-                root._onNoteContentLoaded(fileName, filePath, fileIsDir, fileModified, text());
+                root._onNoteContentLoaded(fileName, filePath, false, fileModified, text());
             }
 
             onFileChanged: {
-                root._onNoteContentLoaded(fileName, filePath, fileIsDir, fileModified, text());
+                root._onNoteContentLoaded(fileName, filePath, false, fileModified, text());
             }
 
             Component.onDestruction: {
