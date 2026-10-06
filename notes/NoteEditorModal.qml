@@ -149,20 +149,58 @@ Item {
         return md_i;
     }
 
-    // Detección de formato activo en la selección actual
+    // ── Detección y toggle de formato inline con soporte para combinaciones ──
+    //
+    // En vez de inspeccionar el markdown fuente en la posición mapeada del cursor
+    // (que falla con `***` bold+italic), buscamos el texto seleccionado directamente
+    // en el markdown y analizamos cuáles marcadores lo rodean, manejando así
+    // todas las combinaciones: ***text***, ~~**text**~~, ~~***text***~~, etc.
+
+    // Retorna { before, after } — los marcadores que rodean `sel` en `md`
+    // buscando cerca de `mdHint`. Ej: "~~**hola**~~" → { before:"~~**", after:"**~~" }
+    function _getWrappingMarkers(md, sel, mdHint) {
+        var searchFrom = Math.max(0, mdHint - 10);
+        var chunk = md.substring(searchFrom, Math.min(md.length, mdHint + sel.length + 20));
+        var localIdx = chunk.indexOf(sel);
+        if (localIdx === -1) return null;
+        var mdSelStart = searchFrom + localIdx;
+
+        var markerChars = ["*", "~"];
+        var raw = "";
+        var i = mdSelStart - 1;
+        while (i >= 0 && markerChars.indexOf(md[i]) !== -1) { raw = md[i] + raw; i--; }
+        var before = raw;
+
+        raw = "";
+        var j = mdSelStart + sel.length;
+        while (j < md.length && markerChars.indexOf(md[j]) !== -1) { raw += md[j]; j++; }
+        var after = raw;
+
+        return { before: before, after: after, mdSelStart: mdSelStart };
+    }
+
+    // Detecta si la selección actual tiene el formato `prefix` activo.
+    // Funciona con formatos combinados (***text***, ~~**text**~~, etc.)
     function isFormatActive(prefix) {
         if (contentEditor.selectionStart === contentEditor.selectionEnd) return false;
+        var sel = contentEditor.selectedText;
+        if (!sel) return false;
         var vt = contentEditor.getText(0, contentEditor.length);
         var md = contentEditor.text;
-        var mdPos = mapVtToMd(vt, md, contentEditor.selectionStart);
-        if (prefix === "*") {
-            var c1 = mdPos >= 1 ? md.substring(mdPos - 1, mdPos) : "";
-            var c2 = mdPos >= 2 ? md.substring(mdPos - 2, mdPos - 1) : "";
-            return (c1 === "*" && c2 !== "*");
-        } else if (prefix === "**") {
-            return (mdPos >= 2 && md.substring(mdPos - 2, mdPos) === "**");
+        var mdHint = mapVtToMd(vt, md, contentEditor.selectionStart);
+        var wrap = _getWrappingMarkers(md, sel, mdHint);
+        if (!wrap) return false;
+        var b = wrap.before;
+
+        if (prefix === "**") {
+            return b.indexOf("**") !== -1;
+        } else if (prefix === "*") {
+            // Italic: contar asteriscos — impar significa italic está activo (1 o 3)
+            var stars = 0;
+            for (var k = 0; k < b.length; k++) { if (b[k] === "*") stars++; }
+            return (stars % 2) === 1;
         } else if (prefix === "~~") {
-            return (mdPos >= 2 && md.substring(mdPos - 2, mdPos) === "~~");
+            return b.indexOf("~~") !== -1;
         }
         return false;
     }
@@ -171,26 +209,55 @@ Item {
     readonly property bool isItalicActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("*")
     readonly property bool isStrikeActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("~~")
 
-    // ── Alternar formato inline (Toggle Bold / Italic / Strikethrough) ────
+    // ── Alternar formato inline — soporta combinaciones ───────────────────
+    // Agrega o quita SOLO el marcador solicitado, preservando los otros.
+    // Ej: `***texto***` + toggle Bold → `*texto*`  (queda italic)
+    //     `*texto*`     + toggle Bold → `***texto***` (bold + italic)
     function toggleInlineFormat(prefix, suffix) {
-        if (contentEditor.selectionStart === contentEditor.selectionEnd) {
-            // Sin selección activa: NO se crean textos ficticios/placeholders
+        if (contentEditor.selectionStart === contentEditor.selectionEnd) return;
+        var sel = contentEditor.selectedText;
+        if (!sel) return;
+
+        var vt     = contentEditor.getText(0, contentEditor.length);
+        var md     = contentEditor.text;
+        var vtStart = contentEditor.selectionStart;
+        var mdHint  = mapVtToMd(vt, md, vtStart);
+        var wrap    = _getWrappingMarkers(md, sel, mdHint);
+
+        if (!wrap) {
+            // Fallback: insert/remove simple sin markers existentes
+            var s = contentEditor.selectionStart;
+            var e = contentEditor.selectionEnd;
+            contentEditor.remove(s, e);
+            contentEditor.insert(s, prefix + sel + suffix);
+            contentEditor.select(s, s + sel.length);
+            contentEditor.forceActiveFocus();
             return;
         }
-        var start = contentEditor.selectionStart;
-        var end = contentEditor.selectionEnd;
-        var sel = contentEditor.selectedText;
-        var active = isFormatActive(prefix);
 
-        contentEditor.remove(start, end);
+        var curBefore   = wrap.before;
+        var curAfter    = wrap.after;
+        var mdSelStart  = wrap.mdSelStart;
+        var active      = isFormatActive(prefix);
+
+        var newBefore, newAfter;
         if (active) {
-            // Des-togglear: quitar formato e insertar texto plano sin marcadores
-            contentEditor.insert(start, sel);
+            // Quitar solo el marcador de este formato
+            newBefore = curBefore.replace(prefix, "");
+            newAfter  = curAfter.replace(suffix, "");
         } else {
-            // Togglear: aplicar marcadores alrededor de la selección
-            contentEditor.insert(start, prefix + sel + suffix);
+            // Añadir al exterior (~~**text**~~ es más compatible que **~~text~~**)
+            newBefore = prefix + curBefore;
+            newAfter  = curAfter + suffix;
         }
-        contentEditor.select(start, start + sel.length);
+
+        var mdRangeStart = mdSelStart - curBefore.length;
+        var mdRangeEnd   = mdSelStart + sel.length + curAfter.length;
+        var newMd = md.substring(0, mdRangeStart) + newBefore + sel + newAfter + md.substring(mdRangeEnd);
+
+        contentEditor.text = newMd;
+        // Reposicionar selección visual (vtStart no cambia porque sel no cambia)
+        contentEditor.select(vtStart, vtStart + sel.length);
         contentEditor.forceActiveFocus();
     }
 
