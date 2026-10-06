@@ -208,45 +208,20 @@ Singleton {
         noteWriter.path = targetPath;
         noteWriter.setText(serialized);
 
-        // Actualización inmediata del cache en memoria
+        // Actualización inmediata del cache y modelo desde el archivo guardado
         var fileName = noteData.fileName || (slug + ".md");
         var parsed = MD.parseNote(fileName, targetPath, isFolder, serialized);
-        parsed._draftDirty = false;
         root._notesDict[slug] = parsed;
+
+        if (root.activeNote && (root.activeNote.slug === slug || root.activeNote.id === slug)) {
+            root.activeNote = parsed;
+        }
 
         root._rebuildNotes();
         root.noteSaved(parsed);
-        console.log("[NotesService - saveNote] Nota guardada exitosamente:", slug);
+        console.log("[NotesService - saveNote] Nota guardada directamente a disco:", slug);
 
         if (typeof callback === "function") callback(parsed);
-    }
-
-    function updateDraft(slug, data) {
-        if (!slug || !data) return;
-        var note = root._notesDict[slug];
-        if (note) {
-            if (data.title !== undefined) note.title = data.title;
-            if (data.subtitle !== undefined) note.subtitle = data.subtitle;
-            if (data.content !== undefined) {
-                note.content = data.content;
-                note.body = data.content;
-                note.preview = data.content.substring(0, 350).trim();
-            }
-            if (data.pinned !== undefined) note.pinned = data.pinned;
-            note._draftDirty = true;
-            console.log("[NotesService - RAM] Borrador sincronizado en memoria para:", slug);
-        }
-    }
-
-    function flushDraft(slug, callback) {
-        if (!slug) return;
-        var note = root._notesDict[slug];
-        if (note && note._draftDirty) {
-            console.log("[NotesService - flushDraft] Persistiendo borrador de RAM a disco para:", slug);
-            saveNote(note, callback);
-        } else if (typeof callback === "function") {
-            callback(note);
-        }
     }
 
     function createNote(type, initialTitle) {
@@ -366,9 +341,6 @@ Singleton {
     }
 
     function closeNote() {
-        if (root.activeNote && root.activeNote.slug) {
-            flushDraft(root.activeNote.slug);
-        }
         console.log("[NotesService - closeNote] Cerrando editor de notas");
         root.activeNote = null;
         root.isEditing = false;
