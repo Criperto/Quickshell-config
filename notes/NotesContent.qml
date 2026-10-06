@@ -723,6 +723,18 @@ Item {
         editorModal.performSave();
         NotesService.flushPendingSave();
 
+        // Actualizar la posición destino del cierre con la posición ACTUAL de la card
+        // en el grid (puede haber cambiado si la lista se reordenó al abrir la nota)
+        if (root.activeMorphSlug !== "") {
+            var foundPos = _findCurrentCardPosition(root.activeMorphSlug);
+            if (foundPos) {
+                morphContainer.startX = foundPos.x;
+                morphContainer.startY = foundPos.y;
+                morphContainer.startW = foundPos.width;
+                morphContainer.startH = foundPos.height;
+            }
+        }
+
         if (!morphContainer.isExpanded) {
             morphContainer.isVisible = false;
             morphContainer.springEnabled = false;
@@ -736,6 +748,27 @@ Item {
         morphContainer.isExpanded = false;
         settleCloseTimer.restart();
     }
+
+    // Busca la posición actual de la card con el slug dado en el notesGrid
+    // Retorna { x, y, width, height } relativo a clippingRoot, o null si no se encontra.
+    function _findCurrentCardPosition(slug) {
+        var children = notesGrid.contentItem.children;
+        for (var i = 0; i < children.length; i++) {
+            var child = children[i];
+            // El delegate expone noteData
+            if (child && child.noteData) {
+                var childSlug = child.noteData.slug || child.noteData.id || "";
+                if (childSlug === slug) {
+                    var mapped = child.mapToItem(clippingRoot, 0, 0, child.width, child.height);
+                    console.log("[NotesContent] Posición actual de card", slug, "→", mapped.x, mapped.y, mapped.width, mapped.height);
+                    return mapped;
+                }
+            }
+        }
+        console.log("[NotesContent] No se encontró card para slug:", slug, "— usando posición guardada");
+        return null;
+    }
+
 
     Timer {
         id: settleCloseTimer
@@ -757,7 +790,7 @@ Item {
 
     Timer {
         id: postCloseRefreshTimer
-        interval: 250
+        interval: 50
         repeat: false
         onTriggered: {
             console.log("[NotesContent] Refrescando lista de notas desde disco post-cierre");
