@@ -224,6 +224,67 @@ Singleton {
         if (typeof callback === "function") callback(parsed);
     }
 
+    // ── Guardado en cola en segundo plano con persistencia garantizada ────
+    property var _pendingSave: null
+    property string _pendingSlug: ""
+    property var _pendingCallback: null
+
+    Timer {
+        id: saveDebounceTimer
+        interval: 400
+        repeat: false
+        onTriggered: root.flushPendingSave()
+    }
+
+    function queueSave(slug, data, callback) {
+        if (!slug || !data) return;
+        var existing = root._notesDict[slug] || root.activeNote || {};
+        var updated = Object.assign({}, existing, data);
+
+        // 1. Sincronización inmediata en memoria para previews en tiempo real
+        if (data.title !== undefined) updated.title = data.title;
+        if (data.subtitle !== undefined) updated.subtitle = data.subtitle;
+        if (data.content !== undefined) {
+            updated.content = data.content;
+            updated.body = data.content;
+            updated.preview = MD.getCleanPreview(data.content);
+        }
+        if (data.pinned !== undefined) updated.pinned = data.pinned;
+        updated.modified = new Date().toISOString().replace("T", " ").substring(0, 19);
+
+        root._notesDict[slug] = updated;
+
+        if (root.activeNote && (root.activeNote.slug === slug || root.activeNote.id === slug)) {
+            root.activeNote = updated;
+        }
+
+        root._rebuildNotes();
+
+        // 2. Encolar escritura a disco en segundo plano
+        root._pendingSlug = slug;
+        root._pendingSave = updated;
+        if (typeof callback === "function") root._pendingCallback = callback;
+        saveDebounceTimer.restart();
+    }
+
+    function flushPendingSave() {
+        saveDebounceTimer.stop();
+        if (!root._pendingSave || !root._pendingSlug) return;
+        var toSave = root._pendingSave;
+        var cb = root._pendingCallback;
+        root._pendingSave = null;
+        root._pendingSlug = "";
+        root._pendingCallback = null;
+
+        console.log("[NotesService - flushPendingSave] Escribiendo cambios pendientes a disco para:", toSave.slug);
+        root.saveNote(toSave, cb);
+    }
+
+    function getNote(slug) {
+        if (!slug) return null;
+        return root._notesDict[slug] || null;
+    }
+
     function createNote(type, initialTitle) {
         var t = type || NotesConfig.defaultNoteType || "text";
         var title = initialTitle || (t === "list" ? "Nueva lista de tareas" : "Nueva nota");
@@ -335,6 +396,7 @@ Singleton {
     }
 
     function openNote(note) {
+        root.flushPendingSave();
         console.log("[NotesService - openNote] Abriendo nota en editor:", note ? (note.slug || note.title) : "null");
         root.activeNote = note;
         root.isEditing = true;
@@ -342,6 +404,7 @@ Singleton {
 
     function closeNote() {
         console.log("[NotesService - closeNote] Cerrando editor de notas");
+        root.flushPendingSave();
         root.activeNote = null;
         root.isEditing = false;
     }
@@ -369,5 +432,9 @@ Singleton {
 
     Component.onCompleted: {
         ensureDirProc.running = true;
+    }
+
+    Component.onDestruction: {
+        root.flushPendingSave();
     }
 }
