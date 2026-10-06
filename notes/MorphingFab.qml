@@ -122,6 +122,7 @@ Rectangle {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
+                    console.log("[MorphingFab] Creando nota de lista (checklist)");
                     root.expanded = false;
                     root.listNoteRequested();
                 }
@@ -167,6 +168,7 @@ Rectangle {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
+                    console.log("[MorphingFab] Creando nota de texto estándar");
                     root.expanded = false;
                     root.textNoteRequested();
                 }
@@ -213,7 +215,10 @@ Rectangle {
             id: fabBtnMa
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.expanded = !root.expanded
+            onClicked: {
+                root.expanded = !root.expanded;
+                console.log("[MorphingFab] Estado del botón FAB expandido:", root.expanded);
+            }
         }
     }
 }

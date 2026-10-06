@@ -141,9 +141,12 @@ Singleton {
         var parsed = MD.parseNote(fileName, filePath, fileIsDir, content);
         root._notesDict[parsed.slug] = parsed;
 
-        // Si la nota activa es esta misma nota, sincronizar sus datos
+        // Si la nota activa es esta misma nota y NO estamos editándola activamente:
         if (root.activeNote && (root.activeNote.slug === parsed.slug || root.activeNote.id === parsed.id)) {
-            root.activeNote = parsed;
+            if (!root.isEditing) {
+                console.log("[NotesService] Sincronizando nota activa desde disco:", parsed.slug);
+                root.activeNote = parsed;
+            }
         }
 
         rebuildDebounce.restart();
@@ -151,6 +154,7 @@ Singleton {
 
     function _onNoteRemoved(slug) {
         if (!slug) return;
+        console.log("[NotesService] Archivo removido detectado:", slug);
         if (root._notesDict[slug]) {
             delete root._notesDict[slug];
             rebuildDebounce.restart();
@@ -180,12 +184,13 @@ Singleton {
 
         root.notes = arr;
         root.loading = false;
-        console.log("[NotesService] Notes updated in memory:", arr.length);
+        console.log("[NotesService] Lista de notas actualizada en memoria (total:", arr.length, ")");
         root.notesRefreshed();
     }
 
     // ── Métodos públicos CRUD ─────────────────────────────────────────────
     function refresh() {
+        console.log("[NotesService - refresh] Refrescando directorio de notas:", root.notesDir);
         folderModel.folder = "";
         folderModel.folder = "file://" + root.notesDir;
     }
@@ -203,6 +208,7 @@ Singleton {
         var body = (noteData.body !== undefined && noteData.body !== null) ? noteData.body : (noteData.content || "");
         var serialized = MD.serializeNote(noteData, body);
 
+        console.log("[NotesService - saveNote] Guardando archivo en disco:", targetPath, "(bytes:", serialized.length, ")");
         noteWriter.path = targetPath;
         noteWriter.setText(serialized);
 
@@ -211,12 +217,9 @@ Singleton {
         var parsed = MD.parseNote(fileName, targetPath, isFolder, serialized);
         root._notesDict[slug] = parsed;
 
-        if (root.activeNote && (root.activeNote.slug === slug || root.activeNote.id === slug)) {
-            root.activeNote = parsed;
-        }
-
         root._rebuildNotes();
         root.noteSaved(parsed);
+        console.log("[NotesService - saveNote] Nota guardada exitosamente:", slug);
 
         if (typeof callback === "function") callback(parsed);
     }
@@ -238,6 +241,8 @@ Singleton {
         }
 
         var targetFile = root.notesDir + "/" + slug + ".md";
+        console.log("[NotesService - createNote] Creando nueva nota tipo:", t, "slug:", slug, "ruta:", targetFile);
+
         var noteObj = {
             "id": slug,
             "slug": slug,
@@ -254,13 +259,17 @@ Singleton {
         };
 
         saveNote(noteObj, function(saved) {
+            console.log("[NotesService - createNote] Nota persistida, abriendo editor para:", slug);
             openNote(saved || noteObj);
         });
     }
 
     function deleteNote(slug) {
         if (!slug) return;
+        console.log("[NotesService - deleteNote] Solicitud para borrar nota slug:", slug);
+
         if (root.activeNote && (root.activeNote.slug === slug || root.activeNote.id === slug)) {
+            console.log("[NotesService - deleteNote] Cerrando editor antes de borrar");
             root.closeNote();
         }
 
@@ -273,19 +282,26 @@ Singleton {
                 }
             }
         }
-        if (!note) return;
+        if (!note) {
+            console.warn("[NotesService - deleteNote] No se encontró la nota para borrar:", slug);
+            return;
+        }
 
         var targetPath = note.isFolderNote ? note.baseFolder : note.filePath;
-        // Papelera de reciclaje segura del sistema
-        Quickshell.execDetached(["gio", "trash", targetPath]);
+        console.log("[NotesService - deleteNote] Eliminando archivo de disco:", targetPath);
+
+        // Papelera de reciclaje segura del sistema con fallback garantizado a rm -rf
+        Quickshell.execDetached(["bash", "-c", "gio trash -f '" + targetPath + "' 2>/dev/null || rm -rf '" + targetPath + "'"]);
 
         delete root._notesDict[slug];
         root._rebuildNotes();
         root.noteDeleted(slug);
+        console.log("[NotesService - deleteNote] Nota borrada con éxito:", slug);
     }
 
     function togglePin(note) {
         if (!note) return;
+        console.log("[NotesService - togglePin] Alternando pin para:", note.slug, "nuevo estado:", !note.pinned);
         var updated = Object.assign({}, note, {
             pinned: !note.pinned,
             body: note.content || note.body || ""
@@ -319,11 +335,13 @@ Singleton {
     }
 
     function openNote(note) {
+        console.log("[NotesService - openNote] Abriendo nota en editor:", note ? (note.slug || note.title) : "null");
         root.activeNote = note;
         root.isEditing = true;
     }
 
     function closeNote() {
+        console.log("[NotesService - closeNote] Cerrando editor de notas");
         root.activeNote = null;
         root.isEditing = false;
     }

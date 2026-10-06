@@ -40,7 +40,10 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
+        onClicked: {
+            console.log("[NoteCard] Clic para abrir tarjeta:", root.noteData ? (root.noteData.slug || root.noteData.title) : "sin datos");
+            root.clicked();
+        }
     }
 
     ColumnLayout {
@@ -114,6 +117,7 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: (mouse) => {
                         mouse.accepted = true;
+                        console.log("[NoteCard] Clic en fijar/desfijar para:", root.noteData ? root.noteData.slug : "sin datos");
                         root.pinToggled();
                     }
                 }
@@ -246,6 +250,7 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: (mouse) => {
                         mouse.accepted = true;
+                        console.log("[NoteCard] Clic en borrar tarjeta para:", root.noteData ? root.noteData.slug : "sin datos");
                         root.deleteRequested();
                     }
                 }

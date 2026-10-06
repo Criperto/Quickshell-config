@@ -4,11 +4,13 @@ import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import "MarkdownParser.js" as MD
 
 Item {
     id: root
 
     property var noteData: null
+    property string loadedSlug: ""
     property bool isPinned: false
     property bool dirty: false
     property bool isLoading: false
@@ -21,38 +23,52 @@ Item {
 
     // ── Sincronización al cambiar la nota activa ───────────────────────────
     onNoteDataChanged: {
-        if (!root.noteData) return;
-        root.isLoading = true;
-        titleInput.text = root.noteData.title || "";
-        subtitleInput.text = root.noteData.subtitle || "";
-
-        // Cargar únicamente el cuerpo limpio, garantizando que NUNCA aparezca frontmatter YAML
-        var cleanBody = (root.noteData.body !== undefined && root.noteData.body !== null)
-            ? root.noteData.body
-            : (root.noteData.content || "");
-
-        while (true) {
-            var m = cleanBody.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
-            if (m) {
-                cleanBody = m[2];
-            } else {
-                break;
-            }
+        if (!root.noteData) {
+            root.loadedSlug = "";
+            return;
         }
 
-        contentEditor.text = cleanBody;
-        root.isPinned = !!root.noteData.pinned;
-        root.dirty = false;
-        root.isLoading = false;
-        contentEditor.forceActiveFocus();
+        var incomingSlug = root.noteData.slug || root.noteData.id || "";
+
+        // Solo recargar si es una nota distinta que se abre
+        if (root.loadedSlug !== incomingSlug) {
+            console.log("[NoteEditorModal] Abriendo nueva nota:", incomingSlug, "Título:", root.noteData.title);
+            root.loadedSlug = incomingSlug;
+            root.isLoading = true;
+
+            titleInput.text = root.noteData.title || "";
+            subtitleInput.text = root.noteData.subtitle || "";
+
+            var cleanBody = MD.getCleanBody(root.noteData);
+            contentEditor.text = cleanBody;
+
+            root.isPinned = !!root.noteData.pinned;
+            root.dirty = false;
+            root.isLoading = false;
+
+            contentEditor.forceActiveFocus();
+            contentEditor.cursorPosition = contentEditor.text.length;
+        } else if (!root.dirty && !contentEditor.activeFocus && !titleInput.activeFocus) {
+            // Misma nota pero vino una actualización externa y el usuario no está escribiendo
+            console.log("[NoteEditorModal] Sincronización pasiva de nota:", incomingSlug);
+            root.isLoading = true;
+            titleInput.text = root.noteData.title || "";
+            subtitleInput.text = root.noteData.subtitle || "";
+            contentEditor.text = MD.getCleanBody(root.noteData);
+            root.isPinned = !!root.noteData.pinned;
+            root.isLoading = false;
+        }
     }
 
     // ── Guardado automático debounced ─────────────────────────────────────
     Timer {
         id: autoSaveTimer
-        interval: 600
+        interval: 650
         repeat: false
-        onTriggered: root.performSave()
+        onTriggered: {
+            console.log("[NoteEditorModal - autoSave] Disparando auto-guardado para:", root.loadedSlug);
+            root.performSave();
+        }
     }
 
     function performSave(callback) {
@@ -67,14 +83,19 @@ Item {
             pinned: root.isPinned
         });
 
-        root.saveRequested(updated, function() {
+        console.log("[NoteEditorModal - performSave] Guardando nota:", updated.slug, "| Título:", updated.title, "| Caracteres:", contentEditor.text.length);
+
+        root.saveRequested(updated, function(res) {
             root.dirty = false;
             root.isSaving = false;
-            if (typeof callback === "function") callback();
+            console.log("[NoteEditorModal - performSave] Guardado completado con éxito para:", updated.slug);
+            if (typeof callback === "function") callback(res);
         });
     }
 
     function requestClose() {
+        console.log("[NoteEditorModal - requestClose] Solicitado cierre, dirty:", root.dirty);
+        autoSaveTimer.stop();
         if (root.dirty) {
             root.performSave(function() {
                 root.closeRequested();
@@ -122,27 +143,10 @@ Item {
         }
     }
 
-    // ── Fondo transparente sin oscurecer la ventana ───────────────────────
-    Rectangle {
-        anchors.fill: parent
-        color: "transparent"
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.requestClose()
-        }
-    }
-
-    // ── Contenedor de la nota: transparencia nativa de la ventana ────────
+    // ── Contenedor principal de la nota: transparencia nativa de la ventana ──
     Item {
         id: modalContainer
         anchors.fill: parent
-
-        // Prevenir que clics dentro cierren la tarjeta
-        MouseArea {
-            anchors.fill: parent
-            onClicked: {}
-        }
 
         ColumnLayout {
             anchors.fill: parent
@@ -188,7 +192,10 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.requestClose()
+                        onClicked: {
+                            console.log("[NoteEditorModal] Clic en botón cerrar");
+                            root.requestClose();
+                        }
                     }
                 }
 
@@ -225,8 +232,9 @@ Item {
                         }
 
                         onTextChanged: {
-                            if (!root.isLoading) {
+                            if (!root.isLoading && root.loadedSlug !== "") {
                                 root.dirty = true;
+                                console.log("[NoteEditorModal - title] Título modificado:", text);
                                 autoSaveTimer.restart();
                             }
                         }
@@ -270,8 +278,9 @@ Item {
                         }
 
                         onTextChanged: {
-                            if (!root.isLoading) {
+                            if (!root.isLoading && root.loadedSlug !== "") {
                                 root.dirty = true;
+                                console.log("[NoteEditorModal - subtitle] Subtítulo modificado:", text);
                                 autoSaveTimer.restart();
                             }
                         }
@@ -330,6 +339,7 @@ Item {
                         onClicked: {
                             root.isPinned = !root.isPinned;
                             root.dirty = true;
+                            console.log("[NoteEditorModal - pin] Alternado pin en nota, fijada:", root.isPinned);
                             autoSaveTimer.restart();
                         }
                     }
@@ -370,9 +380,11 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (root.noteData && (root.noteData.slug || root.noteData.id)) {
-                                root.deleteRequested(root.noteData.slug || root.noteData.id);
-                            }
+                            var slugToDelete = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
+                            console.log("[NoteEditorModal - delete] Clic en borrar nota, cancelando auto-save y borrando:", slugToDelete);
+                            autoSaveTimer.stop();
+                            root.dirty = false;
+                            root.deleteRequested(slugToDelete);
                         }
                     }
                 }
@@ -663,24 +675,32 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
 
                 contentWidth: width
-                contentHeight: contentEditor.paintedHeight + 60
+                contentHeight: Math.max(height, contentEditor.paintedHeight + 100)
 
                 function ensureVisible(r) {
-                    if (contentX >= r.x)
-                        contentX = r.x;
-                    else if (contentX + width <= r.x + r.width)
-                        contentX = r.x + r.width - width;
                     if (contentY >= r.y)
                         contentY = r.y;
-                    else if (contentY + height <= r.y + r.height)
-                        contentY = r.y + r.height - height;
+                    else if (contentY + height <= r.y + r.height + 40)
+                        contentY = r.y + r.height + 40 - height;
+                }
+
+                // Clic en cualquier área libre del lienzo enfoca el editor de texto
+                MouseArea {
+                    anchors.fill: parent
+                    z: -1
+                    onClicked: {
+                        contentEditor.forceActiveFocus();
+                        contentEditor.cursorPosition = contentEditor.text.length;
+                    }
                 }
 
                 TextEdit {
                     id: contentEditor
                     width: editFlickable.width - 24
+                    height: Math.max(editFlickable.height - 24, paintedHeight)
                     x: 12
                     y: 12
+                    focus: true
                     color: Theme.text
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeBody + 1
@@ -699,8 +719,9 @@ Item {
                     onCursorRectangleChanged: editFlickable.ensureVisible(cursorRectangle)
 
                     onTextChanged: {
-                        if (!root.isLoading) {
+                        if (!root.isLoading && root.loadedSlug !== "") {
                             root.dirty = true;
+                            console.log("[NoteEditorModal - type] Contenido editado en nota", root.loadedSlug, "(longitud:", text.length, "caracteres)");
                             autoSaveTimer.restart();
                         }
                     }
@@ -718,6 +739,7 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         acceptedButtons: Qt.RightButton
+                        propagateComposedEvents: true
                         onClicked: (mouse) => {
                             if (mouse.button === Qt.RightButton) {
                                 contentEditor.forceActiveFocus();

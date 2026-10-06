@@ -157,3 +157,20 @@ function slugify(text) {
     s = s.replace(/[\s_-]+/g, "_");
     return s.substring(0, 40) || "nota";
 }
+
+/**
+ * Extrae de forma segura el cuerpo limpio sin ningún frontmatter YAML.
+ */
+function getCleanBody(note) {
+    if (!note) return "";
+    var body = (note.body !== undefined && note.body !== null) ? note.body : (note.content || "");
+    while (true) {
+        var m = body.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
+        if (m) {
+            body = m[2];
+        } else {
+            break;
+        }
+    }
+    return body;
+}
