@@ -11,10 +11,17 @@ Item {
 
     signal closeRequested
 
+    property bool _morphTransitioning: false
+
+    readonly property color cardBaseColor: Qt.hsva(Theme.surface.hsvHue,
+                                                  Math.min(1, Theme.surface.hsvSaturation),
+                                                  Math.min(1, Theme.surface.hsvValue + 0.03),
+                                                  0.55)
+
     focus: true
     Keys.onEscapePressed: {
-        if (NotesService.isEditing) {
-            NotesService.closeNote();
+        if (morphContainer.isExpanded || NotesService.isEditing) {
+            root.closeNoteWithMorph();
         } else {
             root.closeRequested();
         }
@@ -45,14 +52,22 @@ Item {
 
     // ── Contenedor recortado ──────────────────────────────────────────────
     ClippingRectangle {
+        id: clippingRoot
         anchors.fill: parent
         radius: 20
         color: "transparent"
 
         ColumnLayout {
+            id: homeViewLayout
             anchors.fill: parent
             spacing: 0
-            visible: !NotesService.isEditing
+            opacity: morphContainer.isExpanded ? 0.0 : 1.0
+            visible: opacity > 0.0
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+            }
 
             // ── Barra superior / Header ───────────────────────────────────
             Item {
@@ -276,7 +291,6 @@ Item {
                 Item {
                     id: gridContainer
                     anchors.fill: parent
-                    visible: !NotesService.isEditing
 
                     // Estado vacío
                     ColumnLayout {
@@ -335,7 +349,10 @@ Item {
                             width: notesGrid.cellWidth - 14
                             height: notesGrid.cellHeight - 14
                             noteData: modelData
-                            onClicked: NotesService.openNote(modelData)
+                            onClicked: (cardItem) => {
+                                var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
+                                root.openNoteWithMorph(modelData, origin);
+                            }
                             onDeleteRequested: NotesService.deleteNote(modelData.slug)
                             onPinToggled: NotesService.togglePin(modelData)
                         }
@@ -356,8 +373,14 @@ Item {
                         anchors.bottom: parent.bottom
                         anchors.margins: 24
                         z: 10
-                        onTextNoteRequested: NotesService.createNote("text")
-                        onListNoteRequested: NotesService.createNote("list")
+                        onTextNoteRequested: {
+                            var origin = fab.mapToItem(clippingRoot, 0, 0, fab.width, fab.height);
+                            root.createNoteWithMorph("text", origin);
+                        }
+                        onListNoteRequested: {
+                            var origin = fab.mapToItem(clippingRoot, 0, 0, fab.width, fab.height);
+                            root.createNoteWithMorph("list", origin);
+                        }
                     }
                 }
 
@@ -368,16 +391,185 @@ Item {
             }
         }
 
-        // Vista integrada de nota a tamaño completo de la ventana
-        NoteEditorModal {
-            id: editorModal
-            anchors.fill: parent
-            visible: NotesService.isEditing
-            noteData: NotesService.activeNote
-            onCloseRequested: NotesService.closeNote()
-            onSaveRequested: (data, cb) => NotesService.saveNote(data, cb)
-            onDeleteRequested: (slug) => NotesService.deleteNote(slug)
-            onPasteImageRequested: (slug, cb) => NotesService.pasteImage(slug, cb)
+        // ── Contenedor morfeado con física SpringAnimation ───────────────────
+        ClippingRectangle {
+            id: morphContainer
+            visible: isVisible || isExpanded
+            property bool isVisible: false
+            property bool isExpanded: false
+            property bool springEnabled: false
+
+            property real startX: 0
+            property real startY: 0
+            property real startW: 100
+            property real startH: 100
+            property real startRadius: 16
+
+            x: isExpanded ? 0 : startX
+            y: isExpanded ? 0 : startY
+            width: isExpanded ? clippingRoot.width : startW
+            height: isExpanded ? clippingRoot.height : startH
+            radius: isExpanded ? 20 : startRadius
+
+            color: isExpanded ? "transparent" : root.cardBaseColor
+            border.color: isExpanded ? "transparent" : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+            border.width: 1
+
+            Behavior on color {
+                enabled: morphContainer.springEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+            }
+            Behavior on border.color {
+                enabled: morphContainer.springEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+            }
+
+            Behavior on x {
+                enabled: morphContainer.springEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation { spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
+            }
+            Behavior on y {
+                enabled: morphContainer.springEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation { spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
+            }
+            Behavior on width {
+                enabled: morphContainer.springEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation { spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
+            }
+            Behavior on height {
+                enabled: morphContainer.springEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation { spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
+            }
+            Behavior on radius {
+                enabled: morphContainer.springEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+            }
+
+            NoteEditorModal {
+                id: editorModal
+                anchors.fill: parent
+                isExpanded: morphContainer.isExpanded
+                noteData: NotesService.activeNote
+                onCloseRequested: root.closeNoteWithMorph()
+                onSaveRequested: (data, cb) => NotesService.saveNote(data, cb)
+                onDeleteRequested: (slug) => {
+                    root.closeNoteWithMorph();
+                    NotesService.deleteNote(slug);
+                }
+                onPasteImageRequested: (slug, cb) => NotesService.pasteImage(slug, cb)
+            }
+        }
+    }
+
+    // ── Funciones de animación y ciclo de vida de morfismo ──────────────────
+    function openNoteWithMorph(noteData, origin) {
+        if (!noteData) return;
+        console.log("[NotesContent - morph] Abriendo nota con morfismo:", noteData.slug || noteData.title);
+        var orig = origin || {
+            x: width * 0.2,
+            y: height * 0.2,
+            width: width * 0.6,
+            height: height * 0.6,
+            radius: 16
+        };
+
+        root._morphTransitioning = true;
+        morphContainer.springEnabled = false;
+        morphContainer.isExpanded = false;
+        morphContainer.startX = orig.x;
+        morphContainer.startY = orig.y;
+        morphContainer.startW = orig.width;
+        morphContainer.startH = orig.height;
+        morphContainer.startRadius = orig.radius !== undefined ? orig.radius : 16;
+
+        morphContainer.x = orig.x;
+        morphContainer.y = orig.y;
+        morphContainer.width = orig.width;
+        morphContainer.height = orig.height;
+        morphContainer.radius = morphContainer.startRadius;
+        morphContainer.color = root.cardBaseColor;
+        morphContainer.border.color = Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08);
+        morphContainer.isVisible = true;
+
+        NotesService.openNote(noteData);
+
+        Qt.callLater(function() {
+            morphContainer.springEnabled = true;
+            morphContainer.isExpanded = true;
+            root._morphTransitioning = false;
+        });
+    }
+
+    function createNoteWithMorph(type, origin) {
+        console.log("[NotesContent - morph] Creando nota con morfismo tipo:", type);
+        var orig = origin || {
+            x: fab.x,
+            y: fab.y,
+            width: fab.width,
+            height: fab.height,
+            radius: fab.radius
+        };
+
+        root._morphTransitioning = true;
+        morphContainer.springEnabled = false;
+        morphContainer.isExpanded = false;
+        morphContainer.startX = orig.x;
+        morphContainer.startY = orig.y;
+        morphContainer.startW = orig.width;
+        morphContainer.startH = orig.height;
+        morphContainer.startRadius = orig.radius !== undefined ? orig.radius : 16;
+
+        morphContainer.x = orig.x;
+        morphContainer.y = orig.y;
+        morphContainer.width = orig.width;
+        morphContainer.height = orig.height;
+        morphContainer.radius = morphContainer.startRadius;
+        morphContainer.color = root.cardBaseColor;
+        morphContainer.border.color = Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08);
+        morphContainer.isVisible = true;
+
+        NotesService.createNote(type);
+
+        Qt.callLater(function() {
+            morphContainer.springEnabled = true;
+            morphContainer.isExpanded = true;
+            root._morphTransitioning = false;
+        });
+    }
+
+    function closeNoteWithMorph() {
+        console.log("[NotesContent - morph] Cerrando nota con contracción de morfismo");
+        if (!morphContainer.isExpanded) {
+            morphContainer.isVisible = false;
+            NotesService.closeNote();
+            return;
+        }
+
+        morphContainer.isExpanded = false;
+        settleCloseTimer.restart();
+    }
+
+    Timer {
+        id: settleCloseTimer
+        interval: 320
+        repeat: false
+        onTriggered: {
+            console.log("[NotesContent - morph] Contracción completada, cerrando sesión de edición");
+            morphContainer.isVisible = false;
+            morphContainer.springEnabled = false;
+            NotesService.closeNote();
+        }
+    }
+
+    Connections {
+        target: NotesService
+        function onIsEditingChanged() {
+            if (root._morphTransitioning) return;
+            if (NotesService.isEditing && !morphContainer.isExpanded) {
+                root.openNoteWithMorph(NotesService.activeNote, null);
+            } else if (!NotesService.isEditing && morphContainer.isExpanded) {
+                root.closeNoteWithMorph();
+            }
         }
     }
 }
