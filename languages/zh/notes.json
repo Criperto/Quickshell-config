@@ -24,9 +24,9 @@
   },
   "fab": {
     "create_new": "新建便签",
-    "checklist": "任务清单",
+    "checklist": "清单",
     "checklist_desc": "交互式清单",
-    "text": "文本便签",
+    "text": "文本",
     "text_desc": "富文本 Markdown"
   },
   "editor": {

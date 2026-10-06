@@ -24,9 +24,9 @@
   },
   "fab": {
     "create_new": "Nouvelle note",
-    "checklist": "Liste de tâches",
+    "checklist": "Liste",
     "checklist_desc": "Liste de contrôle interactive",
-    "text": "Note de texte",
+    "text": "Texte",
     "text_desc": "Markdown enrichi"
   },
   "editor": {

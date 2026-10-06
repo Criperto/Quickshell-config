@@ -24,9 +24,9 @@
   },
   "fab": {
     "create_new": "Новая заметка",
-    "checklist": "Список задач",
+    "checklist": "Список",
     "checklist_desc": "Интерактивный список дел",
-    "text": "Текстовая заметка",
+    "text": "Текст",
     "text_desc": "Форматированный Markdown"
   },
   "editor": {

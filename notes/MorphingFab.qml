@@ -14,12 +14,12 @@ Rectangle {
     property bool expanded: false
 
     // Dimensiones cuadradas con esquinas redondeadas (squircle)
-    width: expanded ? 148 : 56
+    width: expanded ? 150 : 56
     height: expanded ? 168 : 56
     radius: expanded ? 18 : 16
 
-    // Mismo color de fondo en estado reposo y expandido
-    color: (fabBtnMa.containsMouse && !root.expanded) ? Qt.lighter(Theme.primary, 1.08) : Theme.primary
+    // Mismo color de fondo sin efecto de hover
+    color: Theme.primary
 
     clip: true
 
@@ -53,13 +53,6 @@ Rectangle {
         }
     }
 
-    Behavior on color {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        ColorAnimation {
-            duration: 140
-        }
-    }
-
     // Sombra suave del FAB
     RectangularShadow {
         anchors.fill: root
@@ -75,10 +68,10 @@ Rectangle {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.topMargin: 12
-        anchors.leftMargin: 10
-        anchors.rightMargin: 10
-        spacing: 4
+        anchors.topMargin: 16
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
+        spacing: 8
 
         opacity: root.expanded ? 1.0 : 0.0
         visible: opacity > 0.0
@@ -91,16 +84,12 @@ Rectangle {
         }
 
         // Opción 1: Lista (check-box)
-        Rectangle {
+        Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 46
-            radius: 12
-            color: listMa.containsMouse ? Qt.rgba(root.contentColor.r, root.contentColor.g, root.contentColor.b, 0.12) : "transparent"
+            Layout.preferredHeight: 40
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
                 spacing: 12
 
                 Image {
@@ -122,15 +111,15 @@ Rectangle {
                     text: I18n.t("notes.fab.checklist", "Lista")
                     color: root.contentColor
                     font.family: Theme.fontFamilyDisplay
-                    font.pixelSize: Theme.fontSizeBody + 2
+                    font.pixelSize: Theme.fontSizeTitle - 1
                     font.bold: true
+                    elide: Text.ElideRight
                 }
             }
 
             MouseArea {
                 id: listMa
                 anchors.fill: parent
-                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     root.expanded = false;
@@ -140,16 +129,12 @@ Rectangle {
         }
 
         // Opción 2: Texto (text-fields)
-        Rectangle {
+        Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 46
-            radius: 12
-            color: textMa.containsMouse ? Qt.rgba(root.contentColor.r, root.contentColor.g, root.contentColor.b, 0.12) : "transparent"
+            Layout.preferredHeight: 40
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
                 spacing: 12
 
                 Image {
@@ -171,15 +156,15 @@ Rectangle {
                     text: I18n.t("notes.fab.text", "Texto")
                     color: root.contentColor
                     font.family: Theme.fontFamilyDisplay
-                    font.pixelSize: Theme.fontSizeBody + 2
+                    font.pixelSize: Theme.fontSizeTitle - 1
                     font.bold: true
+                    elide: Text.ElideRight
                 }
             }
 
             MouseArea {
                 id: textMa
                 anchors.fill: parent
-                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     root.expanded = false;
@@ -227,7 +212,6 @@ Rectangle {
         MouseArea {
             id: fabBtnMa
             anchors.fill: parent
-            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: root.expanded = !root.expanded
         }

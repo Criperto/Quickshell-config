@@ -24,9 +24,9 @@
   },
   "fab": {
     "create_new": "Neue Notiz",
-    "checklist": "Aufgabenliste",
+    "checklist": "Liste",
     "checklist_desc": "Interaktive Checkliste",
-    "text": "Textnotiz",
+    "text": "Text",
     "text_desc": "Formatiertes Markdown"
   },
   "editor": {
