@@ -318,6 +318,17 @@ ShellRoot {
         onRunningChanged: if (!running) Qt.quit()
     }
 
+    Connections {
+        target: Quickshell
+        function onLastWindowClosed() {
+            lockRemove.running = true
+        }
+    }
+
+    Component.onDestruction: {
+        Quickshell.execDetached(["rm", "-f", lockFile])
+    }
+
     // LOGICA DE VENTANA: aplicar alwaysontop + center tras mapeo.
     Timer {
         id: applyTimer
@@ -544,7 +555,25 @@ ShellRoot {
         color:          "transparent"
         visible:        false
 
-        onVisibleChanged: if (visible) { applyTimer.tries = 0; applyTimer.running = true }
+        property bool _wasShown: false
+
+        onVisibleChanged: {
+            if (visible) {
+                _wasShown = true
+                applyTimer.tries = 0
+                applyTimer.running = true
+            } else if (_wasShown) {
+                lockRemove.running = true
+            }
+        }
+
+        onClosed: {
+            if (_wasShown) lockRemove.running = true
+        }
+
+        Component.onDestruction: {
+            if (_wasShown) lockRemove.running = true
+        }
 
         // ── Card root (fill window) ──────────────────────────────────────
         Item {

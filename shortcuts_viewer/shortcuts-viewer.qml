@@ -75,8 +75,12 @@ ShellRoot {
     Connections {
         target: Quickshell
         function onLastWindowClosed() {
-            shellRoot.lockRemove.running = true
+            lockRemove.running = true
         }
+    }
+
+    Component.onDestruction: {
+        Quickshell.execDetached(["rm", "-f", lockFile])
     }
 
     // Centrado dinámico de la ventana flotante en el monitor activo
@@ -121,15 +125,27 @@ ShellRoot {
                             Math.min(550, Math.round(shellRoot.monLogicalHeight * 0.60))
                         )
 
+        property bool _wasShown: false
+
         onVisibleChanged: {
             if (visible) {
+                _wasShown = true;
                 centerTimer.tries = 0;
                 centerTimer.running = true;
                 parserProcess.running = true; // Forzamos escaneo dinámico al abrir
                 mainContainer.focus = true;   // Enfocamos el contenedor para recibir atajos de teclado
-            } else {
+            } else if (_wasShown) {
                 mainContainer.clearAllPhysicalKeys();
+                lockRemove.running = true;
             }
+        }
+
+        onClosed: {
+            if (_wasShown) lockRemove.running = true;
+        }
+
+        Component.onDestruction: {
+            if (_wasShown) lockRemove.running = true;
         }
 
         Item {
@@ -137,7 +153,7 @@ ShellRoot {
             anchors.fill: parent
             focus: true
             onActiveFocusChanged: if (!activeFocus) clearAllPhysicalKeys()
-            Keys.onEscapePressed: shellRoot.lockRemove.running = true
+            Keys.onEscapePressed: lockRemove.running = true
 
             // Espías globales de clics de mouse de alto rendimiento (Monitoreo pasivo de HandlerPoint)
             PointHandler {
@@ -157,10 +173,10 @@ ShellRoot {
                                     searchField.focus = false;
                                     mainContainer.forceActiveFocus();
                                 } else {
-                                    shellRoot.lockRemove.running = true;
+                                    lockRemove.running = true;
                                 }
                             } else {
-                                shellRoot.lockRemove.running = true;
+                                lockRemove.running = true;
                             }
                         } else {
                             if (typeof searchField !== "undefined" && searchField) {
