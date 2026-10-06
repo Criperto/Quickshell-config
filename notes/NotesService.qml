@@ -2,12 +2,14 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Qt.labs.folderlistmodel 2.16
 import quickshell 1.0
+import "MarkdownParser.js" as MD
 
 Singleton {
     id: root
 
-    // ── Estado reactivo ───────────────────────────────────────────────────
+    // ── Estado reactivo público ───────────────────────────────────────────
     property var  notes: []
     property bool loading: false
     property string searchQuery: ""
@@ -15,12 +17,14 @@ Singleton {
     property bool isEditing: false
 
     readonly property string notesDir: NotesConfig.resolveNotesDir()
-    readonly property string backendScript: Quickshell.shellDir.toString().replace("file://", "") + "/notes/notes_backend.py"
 
     signal notesRefreshed()
     signal noteSaved(var note)
     signal noteDeleted(string slug)
     signal imagePasted(string markdownTag)
+
+    // Diccionario interno de notas indexadas por slug para O(1) lookups
+    property var _notesDict: ({})
 
     // ── Notas filtradas por búsqueda reactiva ─────────────────────────────
     readonly property var filteredNotes: {
@@ -34,98 +38,187 @@ Singleton {
         });
     }
 
-    // ── Escaneo asíncrono con Process ─────────────────────────────────────
+    // ── Creación garantizada de directorio ────────────────────────────────
     Process {
-        id: scanProc
-        command: ["python3", root.backendScript, "scan", root.notesDir]
+        id: ensureDirProc
+        command: ["mkdir", "-p", root.notesDir]
         running: false
+        onExited: {
+            if (folderModel.folder !== "file://" + root.notesDir) {
+                folderModel.folder = "file://" + root.notesDir;
+            }
+        }
+    }
 
-        stdout: StdioCollector {
-            onStreamFinished: {
+    // ── Modelo nativo de sistema de archivos (C++ Qt) ─────────────────────
+    FolderListModel {
+        id: folderModel
+        folder: "file://" + root.notesDir
+        nameFilters: ["*.md"]
+        showDirs: true
+        showDotAndDotDot: false
+        sortField: FolderListModel.Time
+        sortReversed: true
+
+        onStatusChanged: {
+            if (status === FolderListModel.Loading) {
+                root.loading = true;
+            } else if (status === FolderListModel.Ready) {
                 root.loading = false;
-                var raw = text.trim();
-                if (raw === "") return;
-                try {
-                    var parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) {
-                        root.notes = parsed;
-                        root.notesRefreshed();
-                    }
-                } catch (e) {
-                    console.log("[NotesService] Error parseando notas:", e);
-                }
             }
         }
     }
 
-    // ── Guardado asíncrono ────────────────────────────────────────────────
-    Process {
-        id: saveProc
-        property var pendingCallback: null
-        running: false
+    // ── Instanciador reactivo de FileView por cada archivo/carpeta ────────
+    Instantiator {
+        id: notesInstantiator
+        model: folderModel
 
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.refresh();
-                if (typeof saveProc.pendingCallback === "function") {
-                    saveProc.pendingCallback();
-                    saveProc.pendingCallback = null;
-                }
+        delegate: FileView {
+            id: noteFv
+            required property string fileName
+            required property string filePath
+            required property bool fileIsDir
+            required property date fileModified
+
+            // Si es carpeta, busca el archivo .md dentro de la carpeta
+            readonly property string resolvedTarget: fileIsDir ? (filePath + "/" + fileName + ".md") : filePath
+
+            path: resolvedTarget
+            preload: true
+            watchChanges: true
+            printErrors: false
+
+            onLoaded: {
+                root._onNoteContentLoaded(fileName, filePath, fileIsDir, fileModified, text());
+            }
+
+            onFileChanged: {
+                root._onNoteContentLoaded(fileName, filePath, fileIsDir, fileModified, text());
+            }
+
+            Component.onDestruction: {
+                var slug = fileName.replace(/\.md$/i, "");
+                root._onNoteRemoved(slug);
             }
         }
     }
 
-    // ── Eliminación asíncrono ─────────────────────────────────────────────
-    Process {
-        id: deleteProc
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.refresh();
-            }
-        }
+    // ── Lector / Escritor atómico de archivos ─────────────────────────────
+    FileView {
+        id: noteWriter
+        atomicWrites: true
+        printErrors: false
     }
 
-    // ── Pegado de imagen de portapapeles ──────────────────────────────────
+    // ── Subproceso directo de captura de imagen del portapapeles ──────────
     Process {
         id: pasteImgProc
         property var pendingCallback: null
+        property string pendingTag: ""
         running: false
 
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var raw = text.trim();
-                if (raw === "") return;
-                try {
-                    var res = JSON.parse(raw);
-                    if (res && res.ok && res.markdownTag) {
-                        root.imagePasted(res.markdownTag);
-                        if (typeof pasteImgProc.pendingCallback === "function") {
-                            pasteImgProc.pendingCallback(res.markdownTag);
-                            pasteImgProc.pendingCallback = null;
-                        }
-                    }
-                } catch (e) {
-                    console.log("[NotesService] Error al pegar imagen:", e);
+        onExited: exitCode => {
+            if (exitCode === 0) {
+                root.imagePasted(pasteImgProc.pendingTag);
+                if (typeof pasteImgProc.pendingCallback === "function") {
+                    pasteImgProc.pendingCallback(pasteImgProc.pendingTag);
+                    pasteImgProc.pendingCallback = null;
                 }
+            } else {
+                console.warn("[NotesService] Error al capturar imagen del portapapeles (wl-paste código " + exitCode + ")");
             }
+        }
+
+        Component.onDestruction: {
+            running = false;
         }
     }
 
-    // ── Métodos públicos ──────────────────────────────────────────────────
+    // ── Manejo interno de eventos de archivo ──────────────────────────────
+    function _onNoteContentLoaded(fileName, filePath, fileIsDir, fileModified, content) {
+        if (!fileName) return;
+        var parsed = MD.parseNote(fileName, filePath, fileIsDir, content);
+        root._notesDict[parsed.slug] = parsed;
+
+        // Si la nota activa es esta misma nota, sincronizar sus datos
+        if (root.activeNote && (root.activeNote.slug === parsed.slug || root.activeNote.id === parsed.id)) {
+            root.activeNote = parsed;
+        }
+
+        rebuildDebounce.restart();
+    }
+
+    function _onNoteRemoved(slug) {
+        if (!slug) return;
+        if (root._notesDict[slug]) {
+            delete root._notesDict[slug];
+            rebuildDebounce.restart();
+        }
+    }
+
+    Timer {
+        id: rebuildDebounce
+        interval: 35
+        repeat: false
+        onTriggered: root._rebuildNotes()
+    }
+
+    function _rebuildNotes() {
+        var arr = [];
+        for (var k in root._notesDict) {
+            arr.push(root._notesDict[k]);
+        }
+
+        // Ordenar: fijadas primero, luego por fecha descendente
+        arr.sort(function(a, b) {
+            if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+            var dateA = a.modified || a.created || "";
+            var dateB = b.modified || b.created || "";
+            return dateB.localeCompare(dateA);
+        });
+
+        root.notes = arr;
+        root.loading = false;
+        console.log("[NotesService] Notes updated in memory:", arr.length);
+        root.notesRefreshed();
+    }
+
+    // ── Métodos públicos CRUD ─────────────────────────────────────────────
     function refresh() {
-        if (scanProc.running) return;
-        root.loading = true;
-        scanProc.command = ["python3", root.backendScript, "scan", root.notesDir];
-        scanProc.running = true;
+        folderModel.folder = "";
+        folderModel.folder = "file://" + root.notesDir;
     }
 
     function saveNote(noteData, callback) {
-        if (saveProc.running) return;
-        saveProc.pendingCallback = callback || null;
-        var payload = JSON.stringify(noteData);
-        saveProc.command = ["python3", root.backendScript, "save", root.notesDir, payload];
-        saveProc.running = true;
+        if (!noteData) return;
+        var slug = noteData.slug || MD.slugify(noteData.title);
+        var targetPath = noteData.filePath;
+        var isFolder = !!noteData.isFolderNote;
+
+        if (!targetPath || targetPath === "") {
+            targetPath = root.notesDir + "/" + slug + ".md";
+        }
+
+        var body = (noteData.body !== undefined && noteData.body !== null) ? noteData.body : (noteData.content || "");
+        var serialized = MD.serializeNote(noteData, body);
+
+        noteWriter.path = targetPath;
+        noteWriter.setText(serialized);
+
+        // Actualización inmediata del cache en memoria
+        var fileName = noteData.fileName || (slug + ".md");
+        var parsed = MD.parseNote(fileName, targetPath, isFolder, serialized);
+        root._notesDict[slug] = parsed;
+
+        if (root.activeNote && (root.activeNote.slug === slug || root.activeNote.id === slug)) {
+            root.activeNote = parsed;
+        }
+
+        root._rebuildNotes();
+        root.noteSaved(parsed);
+
+        if (typeof callback === "function") callback(parsed);
     }
 
     function createNote(type, initialTitle) {
@@ -136,46 +229,92 @@ Singleton {
             ? "- [ ] Primera tarea\n- [ ] Segunda tarea\n- [ ] Tercera tarea"
             : "Escribe aquí el contenido de tu nota...";
 
+        var slug = MD.slugify(title);
+        var baseSlug = slug;
+        var counter = 1;
+        while (root._notesDict[slug]) {
+            slug = baseSlug + "_" + counter;
+            counter++;
+        }
+
+        var targetFile = root.notesDir + "/" + slug + ".md";
         var noteObj = {
+            "id": slug,
+            "slug": slug,
+            "fileName": slug + ".md",
+            "filePath": targetFile,
+            "baseFolder": root.notesDir,
+            "isFolderNote": false,
             "title": title,
             "subtitle": subtitle,
             "type": t,
-            "content": content,
-            "body": content,
             "pinned": false,
-            "isFolderNote": false
+            "content": content,
+            "body": content
         };
 
-        saveNote(noteObj, function() {
-            // Abrir automáticamente la nota creada
-            var slug = title.toLowerCase().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "_").substring(0, 40);
-            openNoteBySlug(slug);
+        saveNote(noteObj, function(saved) {
+            openNote(saved || noteObj);
         });
     }
 
     function deleteNote(slug) {
-        if (!slug || deleteProc.running) return;
-        if (root.activeNote && root.activeNote.slug === slug) {
-            root.activeNote = null;
-            root.isEditing = false;
+        if (!slug) return;
+        if (root.activeNote && (root.activeNote.slug === slug || root.activeNote.id === slug)) {
+            root.closeNote();
         }
-        deleteProc.command = ["python3", root.backendScript, "delete", root.notesDir, slug];
-        deleteProc.running = true;
+
+        var note = root._notesDict[slug];
+        if (!note) {
+            for (var k in root._notesDict) {
+                if (root._notesDict[k].id === slug || root._notesDict[k].slug === slug) {
+                    note = root._notesDict[k];
+                    break;
+                }
+            }
+        }
+        if (!note) return;
+
+        var targetPath = note.isFolderNote ? note.baseFolder : note.filePath;
+        // Papelera de reciclaje segura del sistema
+        Quickshell.execDetached(["gio", "trash", targetPath]);
+
+        delete root._notesDict[slug];
+        root._rebuildNotes();
+        root.noteDeleted(slug);
     }
 
     function togglePin(note) {
         if (!note) return;
         var updated = Object.assign({}, note, {
             pinned: !note.pinned,
-            body: note.content
+            body: note.content || note.body || ""
         });
         saveNote(updated);
     }
 
     function pasteImage(slug, callback) {
-        if (pasteImgProc.running) return;
+        if (pasteImgProc.running || !slug) return;
+
+        var note = root._notesDict[slug];
+        var targetFolder = root.notesDir + "/" + slug;
+        var assetsDir = targetFolder + "/assets";
+        var timestamp = new Date().toISOString().replace(/[-:T.]/g, "").substring(0, 14);
+        var imgName = "img_" + timestamp + ".png";
+        var imgPath = assetsDir + "/" + imgName;
+        var relTag = "![imagen](assets/" + imgName + ")";
+
         pasteImgProc.pendingCallback = callback || null;
-        pasteImgProc.command = ["python3", root.backendScript, "paste_image", root.notesDir, slug];
+        pasteImgProc.pendingTag = relTag;
+
+        var standaloneFile = root.notesDir + "/" + slug + ".md";
+        var destFile = targetFolder + "/" + slug + ".md";
+
+        pasteImgProc.command = ["bash", "-c",
+            "mkdir -p '" + assetsDir + "' && " +
+            "if [ -f '" + standaloneFile + "' ] && [ ! -f '" + destFile + "' ]; then mv '" + standaloneFile + "' '" + destFile + "'; fi && " +
+            "wl-paste --type image/png > '" + imgPath + "'"
+        ];
         pasteImgProc.running = true;
     }
 
@@ -190,6 +329,10 @@ Singleton {
     }
 
     function openNoteBySlug(slug) {
+        if (root._notesDict[slug]) {
+            openNote(root._notesDict[slug]);
+            return;
+        }
         for (var i = 0; i < root.notes.length; i++) {
             if (root.notes[i].slug === slug || root.notes[i].id === slug) {
                 openNote(root.notes[i]);
@@ -198,15 +341,15 @@ Singleton {
         }
     }
 
-    // ── Recarga cuando cambia la carpeta configurada ──────────────────────
+    // ── Conexión reactiva a configuración ─────────────────────────────────
     Connections {
         target: NotesConfig
         function onNotesDirChanged() {
-            root.refresh();
+            ensureDirProc.running = true;
         }
     }
 
     Component.onCompleted: {
-        root.refresh();
+        ensureDirProc.running = true;
     }
 }
