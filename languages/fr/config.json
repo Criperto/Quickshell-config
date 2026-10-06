@@ -449,7 +449,8 @@
     "theme": "Thème ou couleurs",
     "general": "Général",
     "weather": "Météo",
-    "lockscreen": "Écran de verrouillage"
+    "lockscreen": "Écran de verrouillage",
+    "notes": "Notes"
   },
   "users": {
     "title": "Utilisateurs",
@@ -1208,5 +1209,15 @@
     "appearance_header": "Arrière-plan et apparence",
     "blur_wallpaper": "Flouter les fonds d'écran",
     "blur_wallpaper_desc": "Floute le fond d'écran sur l'écran de verrouillage dans tous les modes (désactive le découpage de masque)"
+  },
+  "notes": {
+    "dir": "Dossier de notes",
+    "dir_comment": "Répertoire où seront enregistrées les notes Markdown (.md). Prend en charge des variables comme $XDG_DOCUMENTS_DIR et $HOME.",
+    "default_type": "Type de note par défaut",
+    "default_type_comment": "Format initial lors de la création d'un nouveau fichier de note.",
+    "type_text": "Texte enrichi",
+    "type_list": "Liste de tâches",
+    "cards_per_row": "Cartes par ligne",
+    "cards_per_row_comment": "Nombre préféré de colonnes dans la grille de notes."
   }
 }

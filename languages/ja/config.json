@@ -449,7 +449,8 @@
     "storage": "ストレージ",
     "general": "一般",
     "weather": "天気",
-    "lockscreen": "ロック画面"
+    "lockscreen": "ロック画面",
+    "notes": "メモ"
   },
   "users": {
     "title": "ユーザー",
@@ -1208,5 +1209,15 @@
     "appearance_header": "背景と外観",
     "blur_wallpaper": "壁紙をぼかす",
     "blur_wallpaper_desc": "すべてのモードでロック画面の壁紙をぼかします（壁紙マスクの切り抜きを無効化）"
+  },
+  "notes": {
+    "dir": "メモ保存先フォルダ",
+    "dir_comment": "Markdown (.md) メモを保存するディレクトリ。$XDG_DOCUMENTS_DIR や $HOME などの変数をサポートします。",
+    "default_type": "デフォルトのメモ種類",
+    "default_type_comment": "新しいメモファイルを作成する際の初期形式。",
+    "type_text": "リッチテキスト",
+    "type_list": "チェックリスト",
+    "cards_per_row": "1行あたりのカード数",
+    "cards_per_row_comment": "メモグリッドの推奨列数。"
   }
 }

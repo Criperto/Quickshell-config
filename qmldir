@@ -22,6 +22,7 @@ singleton NotifOsdConfig          1.0 Singletons/NotifOsdConfig.qml
 singleton BarStyleConfig          1.0 Singletons/BarStyleConfig.qml
 singleton GeneralConfig           1.0 Singletons/GeneralConfig.qml
 singleton WallpaperSearcherConfig 1.0 Singletons/WallpaperSearcherConfig.qml
+singleton NotesConfig             1.0 Singletons/NotesConfig.qml
 singleton LyricsService          1.0 Singletons/LyricsService.qml
 singleton TabCycle               1.0 Singletons/TabCycle.qml
 singleton SidePanelConfig          1.0 Singletons/SidePanelConfig.qml

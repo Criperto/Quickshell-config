@@ -153,6 +153,11 @@ QtObject {
             "title": I18n.t("config.categories.launcher"),
             "icon": "apps.svg",
             "modules": [{
+                "id": "notes",
+                "title": I18n.t("config.modules.notes", "Notas"),
+                "singleton": NotesConfig,
+                "icon": "edit.svg"
+            }, {
                 "id": "wallpaper_searcher",
                 "title": I18n.t("config.modules.wallpaper_searcher"),
                 "singleton": WallpaperSearcherConfig,

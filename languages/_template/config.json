@@ -485,7 +485,8 @@
     "storage": "",
     "theme": "",
     "general": "",
-    "lockscreen": "Lock screen"
+    "lockscreen": "Lock screen",
+    "notes": "Notes"
   },
   "app": {
     "select_module": ""
@@ -1145,5 +1146,15 @@
     "appearance_header": "Background & Appearance",
     "blur_wallpaper": "Blur wallpapers",
     "blur_wallpaper_desc": "Blurs the lockscreen wallpaper across all modes (disables wallpaper mask cutout)"
+  },
+  "notes": {
+    "dir": "Notes Folder",
+    "dir_comment": "Directory where Markdown (.md) notes will be stored. Supports variables like $XDG_DOCUMENTS_DIR and $HOME.",
+    "default_type": "Default Note Type",
+    "default_type_comment": "Initial format when creating a new note file.",
+    "type_text": "Rich Text",
+    "type_list": "Checklist",
+    "cards_per_row": "Cards per Row",
+    "cards_per_row_comment": "Preferred number of columns in the notes grid."
   }
 }

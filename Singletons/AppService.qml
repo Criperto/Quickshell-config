@@ -822,6 +822,34 @@ done
         }
     }
 
+    function launchNotes() {
+        var notesPath = Quickshell.shellDir.toString().replace("file://", "") + "/notes/shell.qml"
+        var isRunning = false
+        if (root.isHyprland) {
+            var tls = Hyprland.toplevels ? Hyprland.toplevels.values : []
+            for (var i = 0; i < tls.length; i++) {
+                var t = tls[i]
+                var ttl = (t && t.title) ? t.title.toString() : ""
+                var cls = (t && t.lastIpcObject && t.lastIpcObject.class) ? t.lastIpcObject.class.toString() : ""
+                if (ttl === "qs-notes" || cls === "qs-notes") {
+                    isRunning = true
+                    var a = t.address || ""
+                    if (a && !a.startsWith("0x")) a = "0x" + a
+                    if (a) {
+                        Hyprland.dispatch("hl.dsp.focus({window=\"address:" + a + "\"})")
+                    } else {
+                        Hyprland.dispatch("hl.dsp.focus({window=\"title:qs-notes\"})")
+                    }
+                    break
+                }
+            }
+        }
+
+        if (!isRunning) {
+            Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "-p", notesPath])
+        }
+    }
+
     function _getVirtualDesktopEntries() {
         var vEntries = []
 
@@ -910,6 +938,47 @@ done
             entry: wsEntry,
             meta: wsMeta,
             aliases: ["qs-wallpaper-searcher.desktop", "quickshell-wallpaper-searcher", "qs-wallpaper-searcher", "wallpaper-searcher"]
+        })
+
+        // ── Notes App Virtual Desktop Entry ──
+        var notesPath = Quickshell.shellDir.toString().replace("file://", "") + "/notes/shell.qml"
+        var notesName = I18n.t("notes.header.title", "Notas")
+        var notesGeneric = I18n.t("notes.header.subtitle", "Editor y visor de notas en Markdown")
+        var notesComment = I18n.t("notes.comment", "Aplicación de notas en Markdown con tarjetas interactivas")
+
+        var notesEntry = {
+            id: "quickshell-notes.desktop",
+            name: notesName,
+            generic: notesGeneric,
+            comment: notesComment,
+            icon: "document-edit",
+            command: ["qs", "--no-duplicate", "-p", notesPath],
+            exec: "qs --no-duplicate -p " + notesPath,
+            startupClass: "qs-notes",
+            noDisplay: false,
+            runInTerminal: false,
+            isVirtual: true,
+            execute: function() {
+                root.launchNotes()
+            },
+            actions: []
+        }
+
+        var notesMeta = {
+            id: "quickshell-notes.desktop",
+            name: notesName,
+            generic: notesGeneric,
+            cats: ["Office", "Utility", "TextEditor"],
+            kw: ["notas", "notes", "markdown", "md", "apuntes", "editor", "texto", "checklist", "tareas", "qs-notes"],
+            icon: "document-edit",
+            startup_class: "qs-notes",
+            is_local: true
+        }
+
+        vEntries.push({
+            entry: notesEntry,
+            meta: notesMeta,
+            aliases: ["qs-notes.desktop", "quickshell-notes", "qs-notes", "notes"]
         })
 
         return vEntries
@@ -1192,6 +1261,9 @@ done
         if (tStr === "qs-wallpaper-searcher" || cStr === "qs-wallpaper-searcher" || (cStr === "org.quickshell" && tStr === "qs-wallpaper-searcher")) {
             return root.appById("quickshell-wallpaper-searcher.desktop")
         }
+        if (tStr === "qs-notes" || cStr === "qs-notes" || (cStr === "org.quickshell" && tStr === "qs-notes")) {
+            return root.appById("quickshell-notes.desktop")
+        }
         var clsLower = cStr.toLowerCase()
 
         if (clsLower in root._windowClassCache) {
@@ -1215,6 +1287,9 @@ done
         }
         if (clsLower === "qs-wallpaper-searcher" || clsLower === "quickshell-wallpaper-searcher") {
             return root.appById("quickshell-wallpaper-searcher.desktop")
+        }
+        if (clsLower === "qs-notes" || clsLower === "quickshell-notes") {
+            return root.appById("quickshell-notes.desktop")
         }
 
         var isSteamApp = /^steam[-_]app[-_]\d+$/i.test(clsLower)
@@ -1341,6 +1416,15 @@ done
             for (var wii = 0; wii < wsImgCands.length; wii++) add(wsImgCands[wii])
             var wsFallbackSvg = Theme.iconsPath.startsWith("file://") ? (Theme.iconsPath + "wallpaper.svg") : ("file://" + Theme.iconsPath + "wallpaper.svg")
             add(wsFallbackSvg)
+            return srcs
+        }
+        if (cidLower === "qs-notes" || cidLower === "quickshell-notes" || cidLower === "quickshell-notes.desktop" || cidLower === "qs-notes.desktop" || cidLower === "notes") {
+            var noteDocCands = iconNameCandidates("document-edit")
+            for (var ndi = 0; ndi < noteDocCands.length; ndi++) add(noteDocCands[ndi])
+            var noteTextCands = iconNameCandidates("accessories-text-editor")
+            for (var nti = 0; nti < noteTextCands.length; nti++) add(noteTextCands[nti])
+            var noteFallbackSvg = Theme.iconsPath.startsWith("file://") ? (Theme.iconsPath + "edit.svg") : ("file://" + Theme.iconsPath + "edit.svg")
+            add(noteFallbackSvg)
             return srcs
         }
 

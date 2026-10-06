@@ -486,7 +486,8 @@
     "theme": "Tema o colores",
     "general": "General",
     "weather": "Clima",
-    "lockscreen": "Pantalla de bloqueo"
+    "lockscreen": "Pantalla de bloqueo",
+    "notes": "Notas"
   },
   "app": {
     "select_module": "Selecciona un módulo en la barra lateral"
@@ -1208,5 +1209,15 @@
     "appearance_header": "Fondo y Apariencia",
     "blur_wallpaper": "Difuminar wallpapers",
     "blur_wallpaper_desc": "Difumina el fondo de pantalla en el lockscreen en todos los modos (desactiva el recorte de máscara)"
+  },
+  "notes": {
+    "dir": "Carpeta de notas",
+    "dir_comment": "Directorio donde se almacenarán las notas en formato Markdown (.md). Soporta variables como $XDG_DOCUMENTS_DIR y $HOME.",
+    "default_type": "Tipo de nota por defecto",
+    "default_type_comment": "Formato inicial de la nota al crear un nuevo archivo.",
+    "type_text": "Texto enriquecido",
+    "type_list": "Lista de tareas",
+    "cards_per_row": "Tarjetas por fila",
+    "cards_per_row_comment": "Número preferido de columnas en la cuadrícula de notas."
   }
 }

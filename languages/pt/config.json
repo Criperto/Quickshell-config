@@ -449,7 +449,8 @@
     "theme": "Tema ou cores",
     "general": "Geral",
     "weather": "Clima",
-    "lockscreen": "Tela de bloqueio"
+    "lockscreen": "Tela de bloqueio",
+    "notes": "Notas"
   },
   "users": {
     "title": "Usuários",
@@ -1208,5 +1209,15 @@
     "appearance_header": "Fundo e Aparência",
     "blur_wallpaper": "Desfocar papéis de parede",
     "blur_wallpaper_desc": "Desfoca o papel de parede na tela de bloqueio em todos os modos (desativa o recorte de máscara)"
+  },
+  "notes": {
+    "dir": "Pasta de notas",
+    "dir_comment": "Diretório onde as notas em Markdown (.md) serão armazenadas. Suporta variáveis como $XDG_DOCUMENTS_DIR e $HOME.",
+    "default_type": "Tipo padrão de nota",
+    "default_type_comment": "Formato inicial ao criar um novo arquivo de nota.",
+    "type_text": "Texto formatado",
+    "type_list": "Lista de tarefas",
+    "cards_per_row": "Cartões por linha",
+    "cards_per_row_comment": "Número preferido de colunas na grade de notas."
   }
 }
