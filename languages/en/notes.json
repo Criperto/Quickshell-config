@@ -24,9 +24,9 @@
   },
   "fab": {
     "create_new": "New note",
-    "checklist": "Task list",
+    "checklist": "List",
     "checklist_desc": "Interactive checklist",
-    "text": "Text note",
+    "text": "Text",
     "text_desc": "Rich Markdown"
   },
   "editor": {

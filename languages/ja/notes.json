@@ -24,9 +24,9 @@
   },
   "fab": {
     "create_new": "新規ノート",
-    "checklist": "タスクリスト",
+    "checklist": "リスト",
     "checklist_desc": "インタラクティブなチェックリスト",
-    "text": "テキストノート",
+    "text": "テキスト",
     "text_desc": "リッチMarkdown"
   },
   "editor": {
