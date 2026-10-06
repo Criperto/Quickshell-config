@@ -9,6 +9,11 @@ Rectangle {
     id: root
 
     property var noteData: null
+    property bool isMorphing: false
+
+    opacity: isMorphing ? 0.0 : 1.0
+    enabled: !isMorphing
+    visible: opacity > 0.0
 
     signal clicked(var cardItem)
     signal deleteRequested

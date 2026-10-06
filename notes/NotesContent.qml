@@ -12,6 +12,9 @@ Item {
     signal closeRequested
 
     property bool _morphTransitioning: false
+    property string activeMorphSlug: ""
+    property var morphingNoteData: null
+    property bool isCardMorph: false
 
     readonly property color cardBaseColor: Qt.hsva(Theme.surface.hsvHue,
                                                   Math.min(1, Theme.surface.hsvSaturation),
@@ -338,6 +341,7 @@ Item {
                         anchors.margins: 18
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
+                        enabled: !morphContainer.isVisible && !morphContainer.isExpanded
 
                         readonly property int cols: Math.max(2, Math.min(NotesConfig.cardsPerRow || 3, Math.floor(width / 260)))
                         cellWidth: Math.floor(width / cols)
@@ -346,9 +350,11 @@ Item {
                         model: NotesService.filteredNotes
 
                         delegate: NoteCard {
+                            id: cardDelegate
                             width: notesGrid.cellWidth - 14
                             height: notesGrid.cellHeight - 14
                             noteData: modelData
+                            isMorphing: (root.activeMorphSlug !== "" && modelData && (root.activeMorphSlug === (modelData.slug || modelData.id)))
                             onClicked: (cardItem) => {
                                 var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
                                 root.openNoteWithMorph(modelData, origin);
@@ -404,6 +410,17 @@ Item {
             property real startW: 100
             property real startH: 100
             property real startRadius: 16
+            property color startColor: root.cardBaseColor
+            property color startBorderColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+            property real startBorderWidth: 1
+
+            readonly property bool isNotePinned: {
+                if (NotesService.activeNote && NotesService.activeNote.pinned !== undefined)
+                    return !!NotesService.activeNote.pinned;
+                if (root.morphingNoteData && root.morphingNoteData.pinned !== undefined)
+                    return !!root.morphingNoteData.pinned;
+                return false;
+            }
 
             x: isExpanded ? 0 : startX
             y: isExpanded ? 0 : startY
@@ -411,17 +428,17 @@ Item {
             height: isExpanded ? clippingRoot.height : startH
             radius: isExpanded ? 20 : startRadius
 
-            color: isExpanded ? "transparent" : root.cardBaseColor
-            border.color: isExpanded ? "transparent" : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-            border.width: 1
+            color: isExpanded ? "transparent" : startColor
+            border.color: isExpanded ? "transparent" : startBorderColor
+            border.width: isExpanded ? 0 : startBorderWidth
 
             Behavior on color {
                 enabled: morphContainer.springEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+                ColorAnimation { duration: 240; easing.type: Easing.OutCubic }
             }
             Behavior on border.color {
                 enabled: morphContainer.springEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+                ColorAnimation { duration: 240; easing.type: Easing.OutCubic }
             }
 
             Behavior on x {
@@ -442,7 +459,166 @@ Item {
             }
             Behavior on radius {
                 enabled: morphContainer.springEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
+
+            // ── Clon exacto del contenido de la tarjeta para continuidad 1:1 ──
+            Item {
+                id: cardContentClone
+                anchors.fill: parent
+                visible: opacity > 0.0 && root.isCardMorph
+                opacity: morphContainer.isExpanded ? 0.0 : 1.0
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                }
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 0
+
+                    // Encabezado de la tarjeta (Título y Subtítulo)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: {
+                                    if (NotesService.activeNote && NotesService.activeNote.title)
+                                        return NotesService.activeNote.title;
+                                    if (root.morphingNoteData && root.morphingNoteData.title)
+                                        return root.morphingNoteData.title;
+                                    return I18n.t("notes.card.untitled", "Sin título");
+                                }
+                                color: Theme.text
+                                font.family: Theme.fontFamilyDisplay
+                                font.pixelSize: Theme.fontSizeTitle - 1
+                                font.bold: true
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: {
+                                    if (NotesService.activeNote && NotesService.activeNote.subtitle !== undefined)
+                                        return NotesService.activeNote.subtitle;
+                                    if (root.morphingNoteData && root.morphingNoteData.subtitle !== undefined)
+                                        return root.morphingNoteData.subtitle;
+                                    return "";
+                                }
+                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.8)
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeBody - 1
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                                visible: text !== ""
+                            }
+                        }
+
+                        // Ícono Fijar / Pin
+                        Rectangle {
+                            width: 28; height: 28; radius: 8
+                            color: "transparent"
+                            visible: morphContainer.isNotePinned
+
+                            Image {
+                                anchors.centerIn: parent
+                                width: 14; height: 14
+                                source: Theme.iconsPath + "push-pin.svg"
+                                sourceSize: Qt.size(14, 14)
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Theme.accent
+                                }
+                            }
+                        }
+                    }
+
+                    // Espaciador superior
+                    Item { Layout.preferredHeight: 10 }
+
+                    // Cuerpo de la tarjeta: Preview
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            spacing: 8
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                text: {
+                                    if (NotesService.activeNote && NotesService.activeNote.preview !== undefined)
+                                        return NotesService.activeNote.preview;
+                                    if (root.morphingNoteData && root.morphingNoteData.preview !== undefined)
+                                        return root.morphingNoteData.preview;
+                                    return "";
+                                }
+                                textFormat: Text.PlainText
+                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSmall
+                                wrapMode: Text.Wrap
+                                elide: Text.ElideRight
+                                maximumLineCount: 6
+                            }
+                        }
+                    }
+
+                    // Espaciador medio
+                    Item { Layout.preferredHeight: 10 }
+
+                    // Línea divisoria sutil
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                    }
+
+                    Item { Layout.preferredHeight: 10 }
+
+                    // Información del archivo (Footer)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.morphingNoteData ? (root.morphingNoteData.fileName || "") : ""
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeBody - 1
+                                font.bold: true
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.morphingNoteData ? (root.morphingNoteData.created || root.morphingNoteData.modified || "") : ""
+                                color: Theme.muted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSmall - 1
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+                }
             }
 
             NoteEditorModal {
@@ -450,6 +626,14 @@ Item {
                 anchors.fill: parent
                 isExpanded: morphContainer.isExpanded
                 noteData: NotesService.activeNote
+                opacity: morphContainer.isExpanded ? 1.0 : 0.0
+                visible: opacity > 0.0
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+
                 onCloseRequested: root.closeNoteWithMorph()
                 onSaveRequested: (data, cb) => NotesService.saveNote(data, cb)
                 onDeleteRequested: (slug) => {
@@ -474,6 +658,10 @@ Item {
         };
 
         root._morphTransitioning = true;
+        root.isCardMorph = true;
+        root.activeMorphSlug = noteData.slug || noteData.id || "";
+        root.morphingNoteData = noteData;
+
         morphContainer.springEnabled = false;
         morphContainer.isExpanded = false;
         morphContainer.startX = orig.x;
@@ -481,14 +669,11 @@ Item {
         morphContainer.startW = orig.width;
         morphContainer.startH = orig.height;
         morphContainer.startRadius = orig.radius !== undefined ? orig.radius : 16;
-
-        morphContainer.x = orig.x;
-        morphContainer.y = orig.y;
-        morphContainer.width = orig.width;
-        morphContainer.height = orig.height;
-        morphContainer.radius = morphContainer.startRadius;
-        morphContainer.color = root.cardBaseColor;
-        morphContainer.border.color = Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08);
+        morphContainer.startColor = root.cardBaseColor;
+        morphContainer.startBorderColor = (noteData && noteData.pinned)
+            ? Theme.accent
+            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08);
+        morphContainer.startBorderWidth = (noteData && noteData.pinned) ? 1.5 : 1;
         morphContainer.isVisible = true;
 
         NotesService.openNote(noteData);
@@ -511,6 +696,10 @@ Item {
         };
 
         root._morphTransitioning = true;
+        root.isCardMorph = false;
+        root.activeMorphSlug = "";
+        root.morphingNoteData = null;
+
         morphContainer.springEnabled = false;
         morphContainer.isExpanded = false;
         morphContainer.startX = orig.x;
@@ -518,14 +707,9 @@ Item {
         morphContainer.startW = orig.width;
         morphContainer.startH = orig.height;
         morphContainer.startRadius = orig.radius !== undefined ? orig.radius : 16;
-
-        morphContainer.x = orig.x;
-        morphContainer.y = orig.y;
-        morphContainer.width = orig.width;
-        morphContainer.height = orig.height;
-        morphContainer.radius = morphContainer.startRadius;
-        morphContainer.color = root.cardBaseColor;
-        morphContainer.border.color = Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08);
+        morphContainer.startColor = Theme.primary;
+        morphContainer.startBorderColor = "transparent";
+        morphContainer.startBorderWidth = 0;
         morphContainer.isVisible = true;
 
         NotesService.createNote(type);
@@ -541,6 +725,10 @@ Item {
         console.log("[NotesContent - morph] Cerrando nota con contracción de morfismo");
         if (!morphContainer.isExpanded) {
             morphContainer.isVisible = false;
+            morphContainer.springEnabled = false;
+            root.activeMorphSlug = "";
+            root.morphingNoteData = null;
+            root.isCardMorph = false;
             NotesService.closeNote();
             return;
         }
@@ -551,12 +739,15 @@ Item {
 
     Timer {
         id: settleCloseTimer
-        interval: 320
+        interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 340 : 10
         repeat: false
         onTriggered: {
-            console.log("[NotesContent - morph] Contracción completada, cerrando sesión de edición");
+            console.log("[NotesContent - morph] Contracción completada, restaurando vista de tarjetas");
             morphContainer.isVisible = false;
             morphContainer.springEnabled = false;
+            root.activeMorphSlug = "";
+            root.morphingNoteData = null;
+            root.isCardMorph = false;
             NotesService.closeNote();
         }
     }

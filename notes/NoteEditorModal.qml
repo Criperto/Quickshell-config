@@ -22,21 +22,10 @@ Item {
     signal deleteRequested(string slug)
     signal pasteImageRequested(string slug, var callback)
 
-    // ── Persistencia garantizada en RAM y debounce para disco ─────────────
-    function markDirtyAndSyncRam() {
+    // ── Guardado directo a disco con debounce ─────────────────────────────
+    function markDirty() {
         if (root.isLoading || !root.loadedSlug) return;
         root.dirty = true;
-
-        var draft = {
-            title: titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título"),
-            subtitle: subtitleInput.text.trim(),
-            content: contentEditor.text,
-            pinned: root.isPinned
-        };
-        NotesService.updateDraft(root.loadedSlug, draft);
-        console.log("[NoteEditorModal - RAM] Borrador sincronizado en memoria RAM para:", root.loadedSlug, "(longitud:", contentEditor.text.length, ")");
-
-        // Debounce: reiniciar timer para no escribir a disco repetidamente si el usuario escribe rápido
         autoSaveTimer.restart();
     }
 
@@ -99,13 +88,13 @@ Item {
         }
     }
 
-    // ── Guardado automático debounced ─────────────────────────────────────
+    // ── Guardado automático debounced directo a disco ────────────────────
     Timer {
         id: autoSaveTimer
-        interval: 1200 // 1.2 segundos de debounce para evitar escrituras excesivas a disco
+        interval: 700 // 700ms de debounce para persistir directo a disco
         repeat: false
         onTriggered: {
-            console.log("[NoteEditorModal - autoSave] Debounce cumplido. Persistiendo a disco para:", root.loadedSlug);
+            console.log("[NoteEditorModal - autoSave] Guardando directamente a disco para:", root.loadedSlug);
             root.performSave();
         }
     }
@@ -280,7 +269,7 @@ Item {
                         onTextChanged: {
                             if (!root.isLoading && root.loadedSlug !== "") {
                                 console.log("[NoteEditorModal - title] Título modificado:", text);
-                                root.markDirtyAndSyncRam();
+                                root.markDirty();
                             }
                         }
 
@@ -333,7 +322,7 @@ Item {
                         onTextChanged: {
                             if (!root.isLoading && root.loadedSlug !== "") {
                                 console.log("[NoteEditorModal - subtitle] Subtítulo modificado:", text);
-                                root.markDirtyAndSyncRam();
+                                root.markDirty();
                             }
                         }
 
@@ -397,7 +386,7 @@ Item {
                         onClicked: {
                             root.isPinned = !root.isPinned;
                             console.log("[NoteEditorModal - pin] Alternado pin en nota, fijada:", root.isPinned);
-                            root.markDirtyAndSyncRam();
+                            root.performSave();
                         }
                     }
                 }
@@ -813,7 +802,7 @@ Item {
                     onTextChanged: {
                         if (!root.isLoading && root.loadedSlug !== "") {
                             console.log("[NoteEditorModal - type] Contenido editado en nota", root.loadedSlug, "(longitud:", text.length, "caracteres)");
-                            root.markDirtyAndSyncRam();
+                            root.markDirty();
                         }
                     }
 
