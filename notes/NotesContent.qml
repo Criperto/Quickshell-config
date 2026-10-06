@@ -135,23 +135,36 @@ Item {
 
                     Item { Layout.fillWidth: true }
 
-                    // Barra de búsqueda rápida
+                    // ── Barra de búsqueda rápida (Regla 9 de .instrucciones.md) ──
                     Rectangle {
+                        id: searchBox
                         Layout.preferredWidth: Math.min(320, root.width * 0.38)
                         Layout.preferredHeight: 38
-                        radius: 12
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.5)
-                        border.color: searchInput.activeFocus ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                        radius: 10
+                        color: Qt.hsva(Theme.surface.hsvHue,
+                                       Math.min(1, Theme.surface.hsvSaturation),
+                                       Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+                        border.color: searchInput.activeFocus
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                         border.width: 1
 
+                        Behavior on border.color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 150 }
+                        }
+
                         RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 10
+                            anchors {
+                                fill: parent
+                                leftMargin: 12
+                                rightMargin: 6
+                            }
                             spacing: 8
 
                             Image {
-                                width: 16; height: 16
+                                Layout.preferredWidth: 16
+                                Layout.preferredHeight: 16
                                 source: Theme.iconsPath + "search.svg"
                                 sourceSize: Qt.size(16, 16)
                                 smooth: true
@@ -160,93 +173,113 @@ Item {
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
                                     colorizationColor: searchInput.activeFocus ? Theme.accent : Theme.muted
+                                    Behavior on colorizationColor {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                        ColorAnimation { duration: 150 }
+                                    }
                                 }
                             }
 
-                            TextInput {
-                                id: searchInput
+                            Item {
                                 Layout.fillWidth: true
-                                text: NotesService.searchQuery
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeBody
-                                color: Theme.text
-                                selectByMouse: true
-                                selectionColor: Theme.accent
-                                selectedTextColor: Theme.surface
-                                onTextChanged: NotesService.searchQuery = text
+                                Layout.fillHeight: true
 
                                 Text {
-                                    text: I18n.t("notes.search.placeholder", "Buscar notas…")
+                                    anchors.fill: parent
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: I18n.t("notes.search.placeholder", "Buscar notas o tareas (Ctrl+F)...")
                                     color: Theme.muted
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeBody
-                                    visible: parent.text === "" && !parent.activeFocus
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    font {
+                                        pixelSize: Theme.fontSizeBody
+                                        family: Theme.fontFamily
+                                    }
+                                    visible: searchInput.text === "" && !searchInput.activeFocus
+                                    elide: Text.ElideRight
+                                }
+
+                                TextInput {
+                                    id: searchInput
+                                    anchors.fill: parent
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    text: NotesService.searchQuery
+                                    color: Theme.text
+                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                                    selectedTextColor: Theme.text
+                                    clip: true
+                                    font {
+                                        pixelSize: Theme.fontSizeBody
+                                        family: Theme.fontFamily
+                                    }
+                                    selectByMouse: true
+
+                                    cursorDelegate: Component {
+                                        Rectangle {
+                                            width: 2.5
+                                            radius: 1.25
+                                            color: Theme.accent
+                                        }
+                                    }
+
+                                    onTextChanged: NotesService.searchQuery = text
+
+                                    Keys.onEscapePressed: {
+                                        if (text !== "") {
+                                            text = "";
+                                            NotesService.searchQuery = "";
+                                        } else {
+                                            focus = false;
+                                        }
+                                    }
+
+                                    // Menú contextual personalizado (Regla 9 .instrucciones.md)
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.RightButton
+                                        onClicked: (mouse) => {
+                                            if (mouse.button === Qt.RightButton) {
+                                                searchInput.forceActiveFocus();
+                                                sharedContextMenu.open(parent);
+                                            }
+                                        }
+                                    }
                                 }
                             }
 
-                            // Botón limpiar búsqueda
+                            // Botón limpiar búsqueda (✕)
                             Rectangle {
-                                width: 20; height: 20; radius: 10
-                                color: "transparent"
                                 visible: searchInput.text !== ""
+                                Layout.preferredWidth: 22
+                                Layout.preferredHeight: 22
+                                radius: 6
+                                color: clearHov.hovered
+                                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                    : "transparent"
+                                HoverHandler { id: clearHov }
+
                                 Image {
                                     anchors.centerIn: parent
                                     width: 14; height: 14
                                     source: Theme.iconsPath + "close.svg"
                                     sourceSize: Qt.size(14, 14)
                                     smooth: true
+                                    mipmap: true
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
-                                        colorizationColor: clearMa.containsMouse ? Theme.text : Theme.muted
+                                        colorizationColor: clearHov.hovered ? Theme.text : Theme.muted
                                     }
                                 }
+
                                 MouseArea {
-                                    id: clearMa
                                     anchors.fill: parent
-                                    hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
                                         searchInput.text = "";
                                         NotesService.searchQuery = "";
+                                        searchInput.forceActiveFocus();
                                     }
                                 }
                             }
-                        }
-                    }
-
-                    // Botón Cerrar ventana
-                    Rectangle {
-                        width: 36; height: 36; radius: 18
-                        color: closeMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.18) : "transparent"
-                        border.color: closeMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.4) : "transparent"
-                        border.width: 1
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                            ColorAnimation { duration: 120 }
-                        }
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 18; height: 18
-                            source: Theme.iconsPath + "close.svg"
-                            sourceSize: Qt.size(18, 18)
-                            smooth: true
-                            mipmap: true
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: closeMa.containsMouse ? "#ff5555" : Theme.muted
-                            }
-                        }
-
-                        MouseArea {
-                            id: closeMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.closeRequested()
                         }
                     }
                 }
@@ -335,6 +368,14 @@ Item {
                         }
                     }
 
+                    // Catcher para cerrar el FAB al tocar fuera cuando está expandido
+                    MouseArea {
+                        anchors.fill: parent
+                        visible: fab.expanded
+                        z: 9
+                        onClicked: fab.expanded = false
+                    }
+
                     // FAB con morfismo interactivo
                     MorphingFab {
                         id: fab
@@ -345,6 +386,11 @@ Item {
                         onTextNoteRequested: NotesService.createNote("text")
                         onListNoteRequested: NotesService.createNote("list")
                     }
+                }
+
+                // Menú contextual compartido (Regla 9 .instrucciones.md)
+                ContextMenu {
+                    id: sharedContextMenu
                 }
 
                 // Modal / Vista de edición
