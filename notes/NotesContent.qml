@@ -561,7 +561,7 @@ Item {
                                     if (n && n.preview !== undefined) return n.preview;
                                     return "";
                                 }
-                                textFormat: Text.PlainText
+                                textFormat: Text.MarkdownText
                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.fontSizeSmall
