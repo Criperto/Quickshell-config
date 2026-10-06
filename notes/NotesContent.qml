@@ -749,6 +749,19 @@ Item {
             root.morphingNoteData = null;
             root.isCardMorph = false;
             NotesService.closeNote();
+            // Releer desde disco tras el cierre para que las tarjetas
+            // reflejen el último contenido guardado (cubre borrados rápidos)
+            postCloseRefreshTimer.restart();
+        }
+    }
+
+    Timer {
+        id: postCloseRefreshTimer
+        interval: 250
+        repeat: false
+        onTriggered: {
+            console.log("[NotesContent] Refrescando lista de notas desde disco post-cierre");
+            NotesService.refresh();
         }
     }
 
