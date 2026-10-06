@@ -1,6 +1,6 @@
 // MorphingFab.qml — Botón de acción flotante estilo Google Keep con morfismo SpringAnimation
 import "."
-import Quickshell 1.0
+import quickshell 1.0
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
