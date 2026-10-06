@@ -1,0 +1,44 @@
+{
+  "header": {
+    "title": "マイノート",
+    "tooltip_close": "閉じる"
+  },
+  "search": {
+    "placeholder": "ノートやタスクを検索 (Ctrl+F)...",
+    "tooltip_clear": "検索をクリア"
+  },
+  "empty": {
+    "title": "ノートがまだありません",
+    "subtitle": "「+」ボタンを押して最初のノートを作成してください",
+    "title_search": "ノートが見つかりませんでした",
+    "subtitle_search": "別のキーワードで検索してみてください"
+  },
+  "card": {
+    "untitled": "無題",
+    "pin": "ノートをピン留め",
+    "unpin": "ピン留めを解除",
+    "delete": "ノートを削除",
+    "empty_preview": "空のノート...",
+    "today": "今日",
+    "yesterday": "昨日"
+  },
+  "fab": {
+    "create_new": "新規ノート",
+    "checklist": "タスクリスト",
+    "checklist_desc": "インタラクティブなチェックリスト",
+    "text": "テキストノート",
+    "text_desc": "リッチMarkdown"
+  },
+  "editor": {
+    "title_placeholder": "ノートのタイトル...",
+    "subtitle_placeholder": "サブタイトルまたは短い説明...",
+    "mode_edit": "編集",
+    "mode_split": "分割",
+    "mode_preview": "プレビュー",
+    "saving": "編集中...",
+    "saved": "保存済み",
+    "placeholder": "ここにMarkdown形式で記述してください...\n\n見出し (# H1)、タスク (- [ ])、太字 (**太字**)、表などをサポートしています。",
+    "empty_preview": "プレビューするコンテンツがありません",
+    "shortcuts_hint": "Ctrl+B 太字 • Ctrl+I 斜体 • Ctrl+S 保存"
+  }
+}
