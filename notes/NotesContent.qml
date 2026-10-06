@@ -24,6 +24,7 @@ Item {
     focus: true
     Keys.onEscapePressed: {
         if (morphContainer.isExpanded || NotesService.isEditing) {
+            NotesService.flushPendingSave();
             root.closeNoteWithMorph();
         } else {
             root.closeRequested();
@@ -491,10 +492,8 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: {
-                                    if (NotesService.activeNote && NotesService.activeNote.title)
-                                        return NotesService.activeNote.title;
-                                    if (root.morphingNoteData && root.morphingNoteData.title)
-                                        return root.morphingNoteData.title;
+                                    var n = NotesService.activeNote || NotesService.getNote(root.activeMorphSlug) || root.morphingNoteData;
+                                    if (n && n.title) return n.title;
                                     return I18n.t("notes.card.untitled", "Sin título");
                                 }
                                 color: Theme.text
@@ -508,10 +507,8 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: {
-                                    if (NotesService.activeNote && NotesService.activeNote.subtitle !== undefined)
-                                        return NotesService.activeNote.subtitle;
-                                    if (root.morphingNoteData && root.morphingNoteData.subtitle !== undefined)
-                                        return root.morphingNoteData.subtitle;
+                                    var n = NotesService.activeNote || NotesService.getNote(root.activeMorphSlug) || root.morphingNoteData;
+                                    if (n && n.subtitle !== undefined) return n.subtitle;
                                     return "";
                                 }
                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.8)
@@ -560,10 +557,8 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 text: {
-                                    if (NotesService.activeNote && NotesService.activeNote.preview !== undefined)
-                                        return NotesService.activeNote.preview;
-                                    if (root.morphingNoteData && root.morphingNoteData.preview !== undefined)
-                                        return root.morphingNoteData.preview;
+                                    var n = NotesService.activeNote || NotesService.getNote(root.activeMorphSlug) || root.morphingNoteData;
+                                    if (n && n.preview !== undefined) return n.preview;
                                     return "";
                                 }
                                 textFormat: Text.PlainText
@@ -723,6 +718,9 @@ Item {
 
     function closeNoteWithMorph() {
         console.log("[NotesContent - morph] Cerrando nota con contracción de morfismo");
+        // Asegurar que cualquier cambio pendiente se guarde a disco en el frame 0 del cierre
+        NotesService.flushPendingSave();
+
         if (!morphContainer.isExpanded) {
             morphContainer.isVisible = false;
             morphContainer.springEnabled = false;
