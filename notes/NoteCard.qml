@@ -10,30 +10,25 @@ Rectangle {
 
     property var noteData: null
 
-    signal clicked
+    signal clicked(var cardItem)
     signal deleteRequested
     signal pinToggled
 
     readonly property bool isHovered: cardMa.containsMouse || pinMa.containsMouse || delMa.containsMouse
 
+    // Color constante sin efecto de hover al pasar sobre la tarjeta
+    readonly property color cardBgColor: Qt.hsva(Theme.surface.hsvHue,
+                                                  Math.min(1, Theme.surface.hsvSaturation),
+                                                  Math.min(1, Theme.surface.hsvValue + 0.03),
+                                                  0.55)
+
     radius: 16
-    color: root.isHovered
-        ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.72)
-        : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.03), 0.55)
+    color: cardBgColor
 
-    border.color: root.noteData && root.noteData.pinned
+    border.color: (root.noteData && root.noteData.pinned)
         ? Theme.accent
-        : (root.isHovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08))
+        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
     border.width: root.noteData && root.noteData.pinned ? 1.5 : 1
-
-    Behavior on color {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        ColorAnimation { duration: 140 }
-    }
-    Behavior on border.color {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        ColorAnimation { duration: 140 }
-    }
 
     MouseArea {
         id: cardMa
@@ -42,7 +37,7 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
         onClicked: {
             console.log("[NoteCard] Clic para abrir tarjeta:", root.noteData ? (root.noteData.slug || root.noteData.title) : "sin datos");
-            root.clicked();
+            root.clicked(root);
         }
     }
 
