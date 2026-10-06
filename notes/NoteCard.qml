@@ -19,7 +19,9 @@ Rectangle {
     signal deleteRequested
     signal pinToggled
 
-    readonly property bool isHovered: cardMa.containsMouse || pinMa.containsMouse || delMa.containsMouse
+    // Hover activo solo cuando el mouse está sobre el cuerpo de la tarjeta
+    // (no sobre los botones de acción — evita que los textos se desplacen)
+    readonly property bool isHovered: cardMa.containsMouse
 
     // Color constante sin efecto de hover al pasar sobre la tarjeta
     readonly property color cardBgColor: Qt.hsva(Theme.surface.hsvHue,
@@ -83,11 +85,17 @@ Rectangle {
                 }
             }
 
-            // Botón Fijar / Pin
+            // Botón Fijar / Pin — siempre en el layout, fade de opacidad
             Rectangle {
                 width: 28; height: 28; radius: 8
                 color: pinMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : "transparent"
-                visible: (root.noteData && root.noteData.pinned) || root.isHovered
+                // Visible siempre si está pinned, fade in/out con hover
+                opacity: (root.noteData && root.noteData.pinned) ? 1.0 : (root.isHovered || pinMa.containsMouse ? 1.0 : 0.0)
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                }
 
                 Behavior on color {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -203,11 +211,16 @@ Rectangle {
                 }
             }
 
-            // Botón eliminar tarjeta
+            // Botón eliminar tarjeta — siempre en layout, fade de opacidad
             Rectangle {
                 width: 28; height: 28; radius: 8
                 color: delMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.22) : "transparent"
-                visible: root.isHovered
+                opacity: (root.isHovered || delMa.containsMouse) ? 1.0 : 0.0
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                }
 
                 Behavior on color {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive

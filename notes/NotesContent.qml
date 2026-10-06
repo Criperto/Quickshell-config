@@ -718,7 +718,9 @@ Item {
 
     function closeNoteWithMorph() {
         console.log("[NotesContent - morph] Cerrando nota con contracción de morfismo");
-        // Asegurar que cualquier cambio pendiente se guarde a disco en el frame 0 del cierre
+        // Forzar guardado del estado actual del editor antes de cerrar,
+        // independientemente de si dirty es true o no (cubre el caso de borrado rápido).
+        editorModal.performSave();
         NotesService.flushPendingSave();
 
         if (!morphContainer.isExpanded) {
