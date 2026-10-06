@@ -1,11 +1,12 @@
 // MorphingFab.qml — Botón de acción flotante estilo Google Keep con morfismo SpringAnimation
 import "."
-import quickshell 1.0
+import Quickshell 1.0
+import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 
-Rectangle {
+ClippingRectangle {
     id: root
 
     signal textNoteRequested()
@@ -13,9 +14,15 @@ Rectangle {
 
     property bool expanded: false
 
+    // Ancho dinámico basado en las opciones de texto (+ márgenes e íconos)
+    readonly property real dynamicExpandedWidth: {
+        var maxTextWidth = Math.max(listText.implicitWidth, textText.implicitWidth);
+        return Math.max(116, Math.ceil(maxTextWidth + 72));
+    }
+
     // Dimensiones cuadradas con esquinas redondeadas (squircle)
-    width: expanded ? 150 : 56
-    height: expanded ? 168 : 56
+    width: expanded ? dynamicExpandedWidth : 56
+    height: expanded ? 160 : 56
     radius: expanded ? 18 : 16
 
     // Mismo color de fondo sin efecto de hover
@@ -51,16 +58,6 @@ Rectangle {
             duration: 180
             easing.type: Easing.OutCubic
         }
-    }
-
-    // Sombra suave del FAB
-    RectangularShadow {
-        anchors.fill: root
-        radius: root.radius
-        blur: root.expanded ? 18 : 10
-        spread: 0.08
-        color: Qt.rgba(0, 0, 0, 0.4)
-        z: -1
     }
 
     // ── Opciones al expandirse: Lista y Texto (estilo Google Keep) ─────────
@@ -107,6 +104,7 @@ Rectangle {
                 }
 
                 Text {
+                    id: listText
                     Layout.fillWidth: true
                     text: I18n.t("notes.fab.checklist", "Lista")
                     color: root.contentColor
@@ -153,6 +151,7 @@ Rectangle {
                 }
 
                 Text {
+                    id: textText
                     Layout.fillWidth: true
                     text: I18n.t("notes.fab.text", "Texto")
                     color: root.contentColor
