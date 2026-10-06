@@ -449,7 +449,8 @@
     "theme": "Theme oder Farben",
     "general": "Allgemein",
     "weather": "Wetter",
-    "lockscreen": "Sperrbildschirm"
+    "lockscreen": "Sperrbildschirm",
+    "notes": "Notizen"
   },
   "users": {
     "title": "Benutzer",
@@ -1208,5 +1209,15 @@
     "appearance_header": "Hintergrund & Aussehen",
     "blur_wallpaper": "Hintergrundbilder weichzeichnen",
     "blur_wallpaper_desc": "Zeichnet das Hintergrundbild im Sperrbildschirm in allen Modi weich (deaktiviert den Maskenausschnitt)"
+  },
+  "notes": {
+    "dir": "Notizen-Ordner",
+    "dir_comment": "Verzeichnis, in dem Markdown-Notizen (.md) gespeichert werden. Unterstützt Variablen wie $XDG_DOCUMENTS_DIR und $HOME.",
+    "default_type": "Standard-Notiztyp",
+    "default_type_comment": "Anfängliches Format beim Erstellen einer neuen Notizdatei.",
+    "type_text": "Formatierter Text",
+    "type_list": "Aufgabenliste",
+    "cards_per_row": "Karten pro Zeile",
+    "cards_per_row_comment": "Bevorzugte Anzahl von Spalten im Notizenraster."
   }
 }

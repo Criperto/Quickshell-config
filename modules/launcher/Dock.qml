@@ -712,6 +712,9 @@ Scope {
                     if (title === "qs-wallpaper-searcher" || cls === "qs-wallpaper-searcher" || initCls === "qs-wallpaper-searcher") {
                         return { cls: "qs-wallpaper-searcher", title: "qs-wallpaper-searcher" }
                     }
+                    if (title === "qs-notes" || cls === "qs-notes" || initCls === "qs-notes") {
+                        return { cls: "qs-notes", title: "qs-notes" }
+                    }
                     // Prioridad: class → initialClass → título (apps Java/Minecraft
                     // con mods no setean class ni initialClass).
                     var best = cls || initCls || title
@@ -730,6 +733,9 @@ Scope {
                 }
                 if (iTitle === "qs-wallpaper-searcher" || iCls === "qs-wallpaper-searcher" || iInitCls === "qs-wallpaper-searcher") {
                     return { cls: "qs-wallpaper-searcher", title: "qs-wallpaper-searcher" }
+                }
+                if (iTitle === "qs-notes" || iCls === "qs-notes" || iInitCls === "qs-notes") {
+                    return { cls: "qs-notes", title: "qs-notes" }
                 }
                 return { cls: iCls || iInitCls || iTitle, title: iTitle }
             }
