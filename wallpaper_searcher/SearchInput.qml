@@ -226,10 +226,11 @@ Item {
         visible: opacity > 0.01
         opacity: (BooruService.tagSuggestions.length > 0 && tagsInput.activeFocus) ? 1 : 0
         Behavior on opacity {
-            enabled: Theme.animationsEnabled
-             NumberAnimation { duration: 150 } }
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 150 }
+        }
 
-        layer.enabled: true
+        layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: "#50000000"
