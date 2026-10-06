@@ -183,8 +183,15 @@ Item {
                         font.pixelSize: Theme.fontSizeTitleLarge
                         font.bold: true
                         selectByMouse: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                         selectedTextColor: Theme.text
+                        cursorDelegate: Component {
+                            Rectangle {
+                                width: 2.5
+                                radius: 1.25
+                                color: Theme.accent
+                            }
+                        }
 
                         Text {
                             anchors.left: parent.left
@@ -201,6 +208,17 @@ Item {
                                 autoSaveTimer.restart();
                             }
                         }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    titleInput.forceActiveFocus();
+                                    editorContextMenu.open(parent);
+                                }
+                            }
+                        }
                     }
 
                     TextInput {
@@ -210,8 +228,15 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeBodySecondary
                         selectByMouse: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                         selectedTextColor: Theme.text
+                        cursorDelegate: Component {
+                            Rectangle {
+                                width: 2.5
+                                radius: 1.25
+                                color: Theme.accent
+                            }
+                        }
 
                         Text {
                             anchors.left: parent.left
@@ -226,6 +251,17 @@ Item {
                             if (!root.isLoading) {
                                 root.dirty = true;
                                 autoSaveTimer.restart();
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    subtitleInput.forceActiveFocus();
+                                    editorContextMenu.open(parent);
+                                }
                             }
                         }
                     }
@@ -718,6 +754,17 @@ Item {
                             font: parent.font
                             visible: !parent.text && !parent.activeFocus
                         }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    contentEditor.forceActiveFocus();
+                                    editorContextMenu.open(parent);
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -758,5 +805,10 @@ Item {
                 }
             }
         }
+    }
+
+    // Menú contextual para el editor (Regla 9 .instrucciones.md)
+    ContextMenu {
+        id: editorContextMenu
     }
 }

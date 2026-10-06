@@ -1,11 +1,11 @@
-// MorphingFab.qml — Botón de acción flotante interactivo con morfismo SpringAnimation
+// MorphingFab.qml — Botón de acción flotante estilo Google Keep con morfismo SpringAnimation
 import "."
 import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 
-Item {
+Rectangle {
     id: root
 
     signal textNoteRequested()
@@ -13,322 +13,223 @@ Item {
 
     property bool expanded: false
 
-    width: fabCard.width
-    height: fabCard.height
+    // Dimensiones cuadradas con esquinas redondeadas (squircle)
+    width: expanded ? 148 : 56
+    height: expanded ? 168 : 56
+    radius: expanded ? 18 : 16
 
-    // ── Catcher para cerrar al hacer clic afuera cuando está expandido ────
-    Item {
-        id: dismissLayer
-        x: root.parent ? -root.x : 0
-        y: root.parent ? -root.y : 0
-        width: root.parent ? root.parent.width : 0
-        height: root.parent ? root.parent.height : 0
-        visible: root.expanded
-        z: -1
+    // Mismo color de fondo en estado reposo y expandido
+    color: (fabBtnMa.containsMouse && !root.expanded) ? Qt.lighter(Theme.primary, 1.08) : Theme.primary
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.expanded = false
+    clip: true
+
+    readonly property color contentColor: Theme.textOn(Theme.primary)
+
+    Behavior on width {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        SpringAnimation {
+            spring: 3.2
+            damping: 0.42
+            mass: 1.0
+            epsilon: 0.25
         }
     }
 
-    // ── Contenedor principal del FAB con morfismo SpringAnimation ──────────
-    Rectangle {
-        id: fabCard
+    Behavior on height {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        SpringAnimation {
+            spring: 3.2
+            damping: 0.42
+            mass: 1.0
+            epsilon: 0.25
+        }
+    }
+
+    Behavior on radius {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation {
+            duration: 180
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    Behavior on color {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        ColorAnimation {
+            duration: 140
+        }
+    }
+
+    // Sombra suave del FAB
+    RectangularShadow {
+        anchors.fill: root
+        radius: root.radius
+        blur: root.expanded ? 18 : 10
+        spread: 0.08
+        color: Qt.rgba(0, 0, 0, 0.4)
+        z: -1
+    }
+
+    // ── Opciones al expandirse: Lista y Texto (estilo Google Keep) ─────────
+    ColumnLayout {
+        anchors.top: parent.top
+        anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
+        anchors.topMargin: 12
+        anchors.leftMargin: 10
+        anchors.rightMargin: 10
+        spacing: 4
 
-        width: root.expanded ? 196 : 52
-        height: root.expanded ? 142 : 52
-        radius: root.expanded ? 18 : 26
+        opacity: root.expanded ? 1.0 : 0.0
+        visible: opacity > 0.0
 
-        color: root.expanded
-            ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 0.96)
-            : (fabMa.containsMouse ? Qt.lighter(Theme.primary, 1.1) : Theme.primary)
-
-        border.color: root.expanded
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-            : Qt.rgba(255, 255, 255, 0.18)
-        border.width: 1
-
-        clip: true
-
-        Behavior on width {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation {
-                spring: 8.0
-                damping: 0.88
-                mass: 0.45
-                epsilon: 0.25
-            }
-        }
-
-        Behavior on height {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation {
-                spring: 8.0
-                damping: 0.88
-                mass: 0.45
-                epsilon: 0.25
-            }
-        }
-
-        Behavior on radius {
+        Behavior on opacity {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation {
-                duration: 180
-                easing.type: Easing.OutCubic
+                duration: 140
             }
         }
 
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation {
-                duration: 160
-            }
-        }
+        // Opción 1: Lista (check-box)
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 46
+            radius: 12
+            color: listMa.containsMouse ? Qt.rgba(root.contentColor.r, root.contentColor.g, root.contentColor.b, 0.12) : "transparent"
 
-        // ── Sombra y elevación del botón ──────────────────────────────────
-        RectangularShadow {
-            anchors.fill: fabCard
-            radius: fabCard.radius
-            blur: root.expanded ? 16 : 10
-            spread: 0.1
-            color: root.expanded
-                ? Qt.rgba(0, 0, 0, 0.45)
-                : Qt.hsva(Theme.primary.hsvHue, Theme.primary.hsvSaturation, Theme.primary.hsvValue, 0.4)
-            z: -1
-        }
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                spacing: 12
 
-        // ── Estado colapsado: Ícono '+' ───────────────────────────────────
-        Item {
-            id: collapsedContent
-            anchors.fill: parent
-            opacity: root.expanded ? 0.0 : 1.0
-            visible: opacity > 0.0
-
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation {
-                    duration: 140
-                }
-            }
-
-            Image {
-                anchors.centerIn: parent
-                width: 24
-                height: 24
-                source: Theme.iconsPath + "add.svg"
-                sourceSize: Qt.size(24, 24)
-
-                // Rotación sutil al hacer hover
-                rotation: fabMa.containsMouse ? 45 : 0
-                Behavior on rotation {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation {
-                        duration: 180
-                        easing.type: Easing.OutBack
+                Image {
+                    Layout.preferredWidth: 24
+                    Layout.preferredHeight: 24
+                    source: Theme.iconsPath + "check-box.svg"
+                    sourceSize: Qt.size(24, 24)
+                    smooth: true
+                    mipmap: true
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: root.contentColor
                     }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("notes.fab.checklist", "Lista")
+                    color: root.contentColor
+                    font.family: Theme.fontFamilyDisplay
+                    font.pixelSize: Theme.fontSizeBody + 2
+                    font.bold: true
                 }
             }
 
             MouseArea {
-                id: fabMa
+                id: listMa
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.expanded = true
+                onClicked: {
+                    root.expanded = false;
+                    root.listNoteRequested();
+                }
             }
         }
 
-        // ── Estado expandido: Menú interactivo ────────────────────────────
-        Item {
-            id: expandedContent
-            anchors.fill: parent
-            opacity: root.expanded ? 1.0 : 0.0
-            visible: opacity > 0.0
+        // Opción 2: Texto (text-fields)
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 46
+            radius: 12
+            color: textMa.containsMouse ? Qt.rgba(root.contentColor.r, root.contentColor.g, root.contentColor.b, 0.12) : "transparent"
 
-            Behavior on opacity {
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                spacing: 12
+
+                Image {
+                    Layout.preferredWidth: 24
+                    Layout.preferredHeight: 24
+                    source: Theme.iconsPath + "text-fields.svg"
+                    sourceSize: Qt.size(24, 24)
+                    smooth: true
+                    mipmap: true
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: root.contentColor
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("notes.fab.text", "Texto")
+                    color: root.contentColor
+                    font.family: Theme.fontFamilyDisplay
+                    font.pixelSize: Theme.fontSizeBody + 2
+                    font.bold: true
+                }
+            }
+
+            MouseArea {
+                id: textMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    root.expanded = false;
+                    root.textNoteRequested();
+                }
+            }
+        }
+    }
+
+    // ── Botón con ícono '+' en reposo / rotado a '✕' al expandirse ────────
+    // En reposo ocupa todo el botón (56x56); al expandirse se ubica en la esquina inferior derecha
+    Item {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        width: 56
+        height: 56
+
+        Image {
+            anchors.centerIn: parent
+            width: 24
+            height: 24
+            source: Theme.iconsPath + "add.svg"
+            sourceSize: Qt.size(24, 24)
+            smooth: true
+            mipmap: true
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: root.contentColor
+            }
+
+            // Gira a 45 grados ÚNICAMENTE cuando está expandido (nunca en hover)
+            rotation: root.expanded ? 45 : 0
+
+            Behavior on rotation {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation {
-                    duration: 160
+                    duration: 200
+                    easing.type: Easing.OutCubic
                 }
             }
+        }
 
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 10
-                spacing: 4
-
-                // Cabecera compacta con título y cerrar
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 4
-                        text: I18n.t("notes.fab.create_new", "Nueva nota")
-                        color: Theme.muted
-                        font.family: Theme.fontFamilyDisplay
-                        font.pixelSize: Theme.fontSizeSmall
-                        font.bold: true
-                    }
-
-                    Rectangle {
-                        width: 24
-                        height: 24
-                        radius: 12
-                        color: closeBtnMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 14
-                            height: 14
-                            source: Theme.iconsPath + "close.svg"
-                            sourceSize: Qt.size(14, 14)
-                        }
-
-                        MouseArea {
-                            id: closeBtnMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.expanded = false
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 1
-                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                }
-
-                // Opción 1: Lista de tareas
-                Rectangle {
-                    id: listOption
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 44
-                    radius: 10
-                    color: listMa.containsMouse ? Qt.hsva(Theme.primary.hsvHue, Theme.primary.hsvSaturation, Theme.primary.hsvValue, 0.15) : "transparent"
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: 8
-
-                        Rectangle {
-                            width: 28
-                            height: 28
-                            radius: 7
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-
-                            Image {
-                                anchors.centerIn: parent
-                                width: 16
-                                height: 16
-                                source: Theme.iconsPath + "checklist.svg"
-                                sourceSize: Qt.size(16, 16)
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 1
-
-                            Text {
-                                text: I18n.t("notes.fab.checklist", "Lista de tareas")
-                                color: Theme.text
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeBody - 1
-                                font.bold: true
-                            }
-
-                            Text {
-                                text: I18n.t("notes.fab.checklist_desc", "Checklist interactivo")
-                                color: Theme.muted
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeCaption
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        id: listMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.expanded = false;
-                            root.listNoteRequested();
-                        }
-                    }
-                }
-
-                // Opción 2: Nota de texto
-                Rectangle {
-                    id: textOption
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 44
-                    radius: 10
-                    color: textMa.containsMouse ? Qt.hsva(Theme.primary.hsvHue, Theme.primary.hsvSaturation, Theme.primary.hsvValue, 0.15) : "transparent"
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: 8
-
-                        Rectangle {
-                            width: 28
-                            height: 28
-                            radius: 7
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-
-                            Image {
-                                anchors.centerIn: parent
-                                width: 16
-                                height: 16
-                                source: Theme.iconsPath + "text-fields.svg"
-                                sourceSize: Qt.size(16, 16)
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 1
-
-                            Text {
-                                text: I18n.t("notes.fab.text", "Nota de texto")
-                                color: Theme.text
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeBody - 1
-                                font.bold: true
-                            }
-
-                            Text {
-                                text: I18n.t("notes.fab.text_desc", "Markdown enriquecido")
-                                color: Theme.muted
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeCaption
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        id: textMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.expanded = false;
-                            root.textNoteRequested();
-                        }
-                    }
-                }
-            }
+        MouseArea {
+            id: fabBtnMa
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.expanded = !root.expanded
         }
     }
 }
