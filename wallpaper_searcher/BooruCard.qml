@@ -60,8 +60,9 @@ Item {
     // Animación de Spring Scale en la tarjeta al hacer hover
     scale: hoverArea.hovered ? 1.04 : 1.0
     Behavior on scale {
-        enabled: Theme.animationsEnabled
-         NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 250; easing.type: Easing.OutBack }
+    }
 
     // ── Caching y descarga local de previsualizaciones ─────────────────────────
     property string imageSource: ""
@@ -119,8 +120,9 @@ Item {
         // Rebote de escala interactiva en el botón
         scale: btnMa.pressed ? 0.88 : (btnHov.hovered ? 1.12 : 1.0)
         Behavior on scale {
-            enabled: Theme.animationsEnabled
-             NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 220; easing.type: Easing.OutBack }
+        }
 
         // Backdrop blur (sólo activo en hover del overlay padre, ahorra GPU).
         ShaderEffectSource {
@@ -132,13 +134,13 @@ Item {
                 const p = fb.mapToItem(fb.backdrop, 0, 0)
                 return Qt.rect(p.x, p.y, fb.width, fb.height)
             }
-            live: hoverArea.hovered && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-            visible: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+            live: hoverArea.hovered && Theme.animationsEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+            visible: Theme.animationsEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
             hideSource: false
-            layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+            layer.enabled: visible
             layer.smooth: true
             layer.effect: MultiEffect {
-                blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
+                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                 blur: 1.0
                 blurMax: HyprlandConfig.quickshellBlurMax
                 saturation: 0.2
@@ -154,12 +156,14 @@ Item {
                 : btnHov.hovered ? "#66000000" : "#38000000"
             border.color: btnHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6) : "#33FFFFFF"
             border.width: 1
-            Behavior on color        {
-                enabled: Theme.animationsEnabled
-                 ColorAnimation { duration: 100 } }
+            Behavior on color {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                ColorAnimation { duration: 100 }
+            }
             Behavior on border.color {
-                enabled: Theme.animationsEnabled
-                 ColorAnimation { duration: 100 } }
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                ColorAnimation { duration: 100 }
+            }
         }
 
         Image {
@@ -408,7 +412,7 @@ Item {
             border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
             border.width: 1
 
-            layer.enabled: true
+            layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: "#50000000"
