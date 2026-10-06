@@ -174,3 +174,21 @@ function getCleanBody(note) {
     }
     return body;
 }
+
+/**
+ * Genera una previsualización limpia de texto plano lista para renderizar en NoteCard.
+ */
+function getCleanPreview(rawContent) {
+    if (!rawContent || typeof rawContent !== "string") return "";
+    var body = rawContent;
+    while (true) {
+        var m = body.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
+        if (m) {
+            body = m[2];
+        } else {
+            break;
+        }
+    }
+    return body.replace(/!\[.*?\]\(.*?\)/g, "").substring(0, 350).trim();
+}
+

@@ -22,23 +22,30 @@ Item {
     signal deleteRequested(string slug)
     signal pasteImageRequested(string slug, var callback)
 
-    // ── Guardado directo a disco con debounce ─────────────────────────────
+    // ── Guardado desacoplado en segundo plano (NotesService) ──────────────
     function markDirty() {
         if (root.isLoading || !root.loadedSlug) return;
         root.dirty = true;
-        autoSaveTimer.restart();
+        var currentData = {
+            title: titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título"),
+            subtitle: subtitleInput.text.trim(),
+            content: contentEditor.text,
+            body: contentEditor.text,
+            pinned: root.isPinned
+        };
+        NotesService.queueSave(root.loadedSlug, currentData);
     }
 
     Component.onDestruction: {
         if (root.dirty && root.loadedSlug) {
-            console.log("[NoteEditorModal - destruction] Guardado de seguridad antes de destruir");
             root.performSave();
+        } else {
+            NotesService.flushPendingSave();
         }
     }
 
     onVisibleChanged: {
         if (!visible && root.dirty && root.loadedSlug) {
-            console.log("[NoteEditorModal - hide] Guardado de seguridad al ocultar modal");
             root.performSave();
         }
     }
@@ -46,6 +53,9 @@ Item {
     // ── Sincronización al cambiar la nota activa ───────────────────────────
     onNoteDataChanged: {
         if (!root.noteData) {
+            if (root.dirty && root.loadedSlug) {
+                root.performSave();
+            }
             root.loadedSlug = "";
             return;
         }
@@ -88,49 +98,38 @@ Item {
         }
     }
 
-    // ── Guardado automático debounced directo a disco ────────────────────
-    Timer {
-        id: autoSaveTimer
-        interval: 700 // 700ms de debounce para persistir directo a disco
-        repeat: false
-        onTriggered: {
-            console.log("[NoteEditorModal - autoSave] Guardando directamente a disco para:", root.loadedSlug);
-            root.performSave();
-        }
-    }
-
     function performSave(callback) {
-        if (!root.noteData || root.isLoading) return;
+        if (!root.loadedSlug) {
+            if (typeof callback === "function") callback();
+            return;
+        }
         root.isSaving = true;
 
-        var updated = Object.assign({}, root.noteData, {
+        var currentData = {
             title: titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título"),
             subtitle: subtitleInput.text.trim(),
             content: contentEditor.text,
             body: contentEditor.text,
             pinned: root.isPinned
-        });
+        };
 
-        console.log("[NoteEditorModal - performSave] Guardando nota:", updated.slug, "| Título:", updated.title, "| Caracteres:", contentEditor.text.length);
+        console.log("[NoteEditorModal - performSave] Forzando persistencia directa a disco para:", root.loadedSlug);
+        NotesService.queueSave(root.loadedSlug, currentData);
+        NotesService.flushPendingSave();
 
-        root.saveRequested(updated, function(res) {
-            root.dirty = false;
-            root.isSaving = false;
-            console.log("[NoteEditorModal - performSave] Guardado completado con éxito para:", updated.slug);
-            if (typeof callback === "function") callback(res);
-        });
+        root.dirty = false;
+        root.isSaving = false;
+        if (typeof callback === "function") callback();
     }
 
     function requestClose() {
         console.log("[NoteEditorModal - requestClose] Solicitado cierre, dirty:", root.dirty);
-        autoSaveTimer.stop();
         if (root.dirty) {
-            root.performSave(function() {
-                root.closeRequested();
-            });
+            root.performSave();
         } else {
-            root.closeRequested();
+            NotesService.flushPendingSave();
         }
+        root.closeRequested();
     }
 
     // ── Inserción de snippets Markdown en la posición del cursor ──────────
@@ -434,7 +433,10 @@ Item {
                         onClicked: {
                             var slugToDelete = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
                             console.log("[NoteEditorModal - delete] Clic en borrar nota, cancelando auto-save y borrando:", slugToDelete);
-                            autoSaveTimer.stop();
+                            if (NotesService._pendingSlug === slugToDelete) {
+                                NotesService._pendingSave = null;
+                                NotesService._pendingSlug = "";
+                            }
                             root.dirty = false;
                             root.deleteRequested(slugToDelete);
                         }
