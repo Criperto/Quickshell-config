@@ -41,34 +41,6 @@ Item {
             shadowHorizontalOffset: 0
         }
 
-        // Rastreador de mouse para el brillo dinámico de fondo
-        MouseArea {
-            id: globalMouseTracker
-            anchors.fill: parent
-            hoverEnabled: true
-            propagateComposedEvents: true
-            acceptedButtons: Qt.NoButton
-        }
-
-        Rectangle {
-            z: -1
-            width: 320; height: 320; radius: 160
-            x: globalMouseTracker.mouseX - 160
-            y: globalMouseTracker.mouseY - 160
-            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
-            opacity: globalMouseTracker.containsMouse ? 1 : 0
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 300 }
-            }
-            visible: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            layer.enabled: visible && HyprlandConfig.blurEnabled
-            layer.effect: MultiEffect {
-                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                blurMax: HyprlandConfig.quickshellBlurMax
-                blur: 0.9
-            }
-        }
     }
 
     // ── Contenedor recortado ──────────────────────────────────────────────
@@ -80,6 +52,7 @@ Item {
         ColumnLayout {
             anchors.fill: parent
             spacing: 0
+            visible: !NotesService.isEditing
 
             // ── Barra superior / Header ───────────────────────────────────
             Item {
@@ -392,19 +365,19 @@ Item {
                 ContextMenu {
                     id: sharedContextMenu
                 }
-
-                // Modal / Vista de edición
-                NoteEditorModal {
-                    id: editorModal
-                    anchors.fill: parent
-                    visible: NotesService.isEditing
-                    noteData: NotesService.activeNote
-                    onCloseRequested: NotesService.closeNote()
-                    onSaveRequested: (data, cb) => NotesService.saveNote(data, cb)
-                    onDeleteRequested: (slug) => NotesService.deleteNote(slug)
-                    onPasteImageRequested: (slug, cb) => NotesService.pasteImage(slug, cb)
-                }
             }
+        }
+
+        // Vista integrada de nota a tamaño completo de la ventana
+        NoteEditorModal {
+            id: editorModal
+            anchors.fill: parent
+            visible: NotesService.isEditing
+            noteData: NotesService.activeNote
+            onCloseRequested: NotesService.closeNote()
+            onSaveRequested: (data, cb) => NotesService.saveNote(data, cb)
+            onDeleteRequested: (slug) => NotesService.deleteNote(slug)
+            onPasteImageRequested: (slug, cb) => NotesService.pasteImage(slug, cb)
         }
     }
 }

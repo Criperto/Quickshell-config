@@ -1,4 +1,4 @@
-// NoteEditorModal.qml — Editor completo de notas Markdown con edición y vista previa en tiempo real
+// NoteEditorModal.qml — Vista y editor integrado de notas (estilo normal, sin división, sin oscurecer fondo)
 import "."
 import quickshell 1.0
 import QtQuick
@@ -9,7 +9,6 @@ Item {
     id: root
 
     property var noteData: null
-    property string mode: "split" // "edit" | "split" | "preview"
     property bool isPinned: false
     property bool dirty: false
     property bool isLoading: false
@@ -26,7 +25,22 @@ Item {
         root.isLoading = true;
         titleInput.text = root.noteData.title || "";
         subtitleInput.text = root.noteData.subtitle || "";
-        contentEditor.text = root.noteData.content || root.noteData.body || "";
+
+        // Cargar únicamente el cuerpo limpio, garantizando que NUNCA aparezca frontmatter YAML
+        var cleanBody = (root.noteData.body !== undefined && root.noteData.body !== null)
+            ? root.noteData.body
+            : (root.noteData.content || "");
+
+        while (true) {
+            var m = cleanBody.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
+            if (m) {
+                cleanBody = m[2];
+            } else {
+                break;
+            }
+        }
+
+        contentEditor.text = cleanBody;
         root.isPinned = !!root.noteData.pinned;
         root.dirty = false;
         root.isLoading = false;
@@ -36,7 +50,7 @@ Item {
     // ── Guardado automático debounced ─────────────────────────────────────
     Timer {
         id: autoSaveTimer
-        interval: 750
+        interval: 600
         repeat: false
         onTriggered: root.performSave()
     }
@@ -108,10 +122,10 @@ Item {
         }
     }
 
-    // ── Fondo semitransparente con desenfoque ───────────────────────────────
+    // ── Fondo transparente sin oscurecer la ventana ───────────────────────
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.45)
+        color: "transparent"
 
         MouseArea {
             anchors.fill: parent
@@ -119,18 +133,12 @@ Item {
         }
     }
 
-    // ── Tarjeta modal de edición ───────────────────────────────────────────
-    Rectangle {
+    // ── Contenedor de la nota: transparencia nativa de la ventana ────────
+    Item {
         id: modalContainer
         anchors.fill: parent
-        anchors.margins: 16
-        radius: 18
 
-        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.98)
-        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-        border.width: 1
-
-        // Prevenir que clics dentro cierren el modal
+        // Prevenir que clics dentro cierren la tarjeta
         MouseArea {
             anchors.fill: parent
             onClicked: {}
@@ -138,10 +146,10 @@ Item {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 18
+            anchors.margins: 20
             spacing: 12
 
-            // ── Barra de herramientas superior ────────────────────────────
+            // ── Barra superior (Volver, Título, Subtítulo, Fijar, Borrar, Guardado) ──
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
@@ -151,7 +159,12 @@ Item {
                     width: 34
                     height: 34
                     radius: 10
-                    color: backBtnMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
+                    color: backBtnMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 140 }
+                    }
 
                     Image {
                         anchors.centerIn: parent
@@ -159,6 +172,15 @@ Item {
                         height: 18
                         source: Theme.iconsPath + "close.svg"
                         sourceSize: Qt.size(18, 18)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: backBtnMa.containsMouse ? Theme.text : Theme.muted
+                            Behavior on colorizationColor {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 140 }
+                            }
+                        }
                     }
 
                     MouseArea {
@@ -170,7 +192,7 @@ Item {
                     }
                 }
 
-                // Título y subtítulo editables
+                // Título y subtítulo directamente editables
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
@@ -267,133 +289,19 @@ Item {
                     }
                 }
 
-                // ── Selector segmentado de modo (Editar | Dividido | Previsualizar) ──
-                Rectangle {
-                    height: 34
-                    radius: 9
-                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
-                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                    border.width: 1
-
-                    Layout.preferredWidth: 250
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 3
-                        spacing: 2
-
-                        // Opción Editar
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 7
-                            color: root.mode === "edit" ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : "transparent"
-
-                            RowLayout {
-                                anchors.centerIn: parent
-                                spacing: 4
-
-                                Image {
-                                    width: 14
-                                    height: 14
-                                    source: Theme.iconsPath + "edit-note.svg"
-                                    sourceSize: Qt.size(14, 14)
-                                }
-
-                                Text {
-                                    text: I18n.t("notes.editor.mode_edit", "Editar")
-                                    color: root.mode === "edit" ? Theme.text : Theme.muted
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeCaption
-                                    font.bold: root.mode === "edit"
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.mode = "edit"
-                            }
-                        }
-
-                        // Opción Dividido
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 7
-                            color: root.mode === "split" ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : "transparent"
-
-                            RowLayout {
-                                anchors.centerIn: parent
-                                spacing: 4
-
-                                Image {
-                                    width: 14
-                                    height: 14
-                                    source: Theme.iconsPath + "code-blocks.svg"
-                                    sourceSize: Qt.size(14, 14)
-                                }
-
-                                Text {
-                                    text: I18n.t("notes.editor.mode_split", "Dividido")
-                                    color: root.mode === "split" ? Theme.text : Theme.muted
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeCaption
-                                    font.bold: root.mode === "split"
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.mode = "split"
-                            }
-                        }
-
-                        // Opción Vista Previa
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 7
-                            color: root.mode === "preview" ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : "transparent"
-
-                            RowLayout {
-                                anchors.centerIn: parent
-                                spacing: 4
-
-                                Image {
-                                    width: 14
-                                    height: 14
-                                    source: Theme.iconsPath + "sticky-note-2.svg"
-                                    sourceSize: Qt.size(14, 14)
-                                }
-
-                                Text {
-                                    text: I18n.t("notes.editor.mode_preview", "Vista")
-                                    color: root.mode === "preview" ? Theme.text : Theme.muted
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeCaption
-                                    font.bold: root.mode === "preview"
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.mode = "preview"
-                            }
-                        }
-                    }
-                }
-
                 // Botón Fijar
                 Rectangle {
                     width: 34
                     height: 34
                     radius: 10
                     color: root.isPinned
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                        : (pinBtnMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) : "transparent")
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                        : (pinBtnMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 140 }
+                    }
 
                     Image {
                         anchors.centerIn: parent
@@ -401,6 +309,17 @@ Item {
                         height: 16
                         source: Theme.iconsPath + "push-pin.svg"
                         sourceSize: Qt.size(16, 16)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: root.isPinned
+                                ? Theme.accent
+                                : (pinBtnMa.containsMouse ? Theme.accent : Theme.muted)
+                            Behavior on colorizationColor {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 140 }
+                            }
+                        }
                     }
 
                     MouseArea {
@@ -421,7 +340,12 @@ Item {
                     width: 34
                     height: 34
                     radius: 10
-                    color: delBtnMa.containsMouse ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.2) : "transparent"
+                    color: delBtnMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.22) : "transparent"
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 140 }
+                    }
 
                     Image {
                         anchors.centerIn: parent
@@ -429,6 +353,15 @@ Item {
                         height: 16
                         source: Theme.iconsPath + "delete.svg"
                         sourceSize: Qt.size(16, 16)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: delBtnMa.containsMouse ? "#ff5555" : Theme.muted
+                            Behavior on colorizationColor {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 140 }
+                            }
+                        }
                     }
 
                     MouseArea {
@@ -437,8 +370,8 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (root.noteData && root.noteData.slug) {
-                                root.deleteRequested(root.noteData.slug);
+                            if (root.noteData && (root.noteData.slug || root.noteData.id)) {
+                                root.deleteRequested(root.noteData.slug || root.noteData.id);
                             }
                         }
                     }
@@ -448,7 +381,7 @@ Item {
                 Rectangle {
                     height: 30
                     radius: 15
-                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
+                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
                     Layout.preferredWidth: saveStatusRow.implicitWidth + 20
 
                     RowLayout {
@@ -487,7 +420,6 @@ Item {
                 height: 38
                 radius: 10
                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
-                visible: root.mode !== "preview"
 
                 RowLayout {
                     anchors.fill: parent
@@ -507,6 +439,11 @@ Item {
                             height: 16
                             source: Theme.iconsPath + "format-bold.svg"
                             sourceSize: Qt.size(16, 16)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: bMa.containsMouse ? Theme.accent : Theme.text
+                            }
                         }
                         MouseArea {
                             id: bMa
@@ -529,6 +466,11 @@ Item {
                             height: 16
                             source: Theme.iconsPath + "format-italic.svg"
                             sourceSize: Qt.size(16, 16)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: iMa.containsMouse ? Theme.accent : Theme.text
+                            }
                         }
                         MouseArea {
                             id: iMa
@@ -551,6 +493,11 @@ Item {
                             height: 16
                             source: Theme.iconsPath + "format-strikethrough.svg"
                             sourceSize: Qt.size(16, 16)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: sMa.containsMouse ? Theme.accent : Theme.text
+                            }
                         }
                         MouseArea {
                             id: sMa
@@ -579,6 +526,11 @@ Item {
                             height: 16
                             source: Theme.iconsPath + "checklist.svg"
                             sourceSize: Qt.size(16, 16)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: chMa.containsMouse ? Theme.accent : Theme.text
+                            }
                         }
                         MouseArea {
                             id: chMa
@@ -601,6 +553,11 @@ Item {
                             height: 16
                             source: Theme.iconsPath + "code-blocks.svg"
                             sourceSize: Qt.size(16, 16)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: cdMa.containsMouse ? Theme.accent : Theme.text
+                            }
                         }
                         MouseArea {
                             id: cdMa
@@ -623,6 +580,11 @@ Item {
                             height: 16
                             source: Theme.iconsPath + "horizontal-rule.svg"
                             sourceSize: Qt.size(16, 16)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: hrMa.containsMouse ? Theme.accent : Theme.text
+                            }
                         }
                         MouseArea {
                             id: hrMa
@@ -651,6 +613,11 @@ Item {
                             height: 16
                             source: Theme.iconsPath + "image.svg"
                             sourceSize: Qt.size(16, 16)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: imgMa.containsMouse ? Theme.accent : Theme.text
+                            }
                         }
                         MouseArea {
                             id: imgMa
@@ -658,8 +625,8 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (root.noteData && root.noteData.slug) {
-                                    root.pasteImageRequested(root.noteData.slug, function(tag) {
+                                if (root.noteData && (root.noteData.slug || root.noteData.id)) {
+                                    root.pasteImageRequested(root.noteData.slug || root.noteData.id, function(tag) {
                                         if (tag) {
                                             root.insertSnippet("\n" + tag + "\n", "", "");
                                         }
@@ -687,120 +654,76 @@ Item {
                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
             }
 
-            // ── Área de contenido: Editor y/o Vista Previa ─────────────────
-            RowLayout {
+            // ── Área de edición principal (Vista normal unificada y editable) ─────
+            Flickable {
+                id: editFlickable
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 12
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
 
-                // Editor de texto Markdown
-                Flickable {
-                    id: editFlickable
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-                    visible: root.mode !== "preview"
+                contentWidth: width
+                contentHeight: contentEditor.paintedHeight + 60
 
-                    contentWidth: width
-                    contentHeight: contentEditor.paintedHeight + 60
-
-                    function ensureVisible(r) {
-                        if (contentX >= r.x)
-                            contentX = r.x;
-                        else if (contentX + width <= r.x + r.width)
-                            contentX = r.x + r.width - width;
-                        if (contentY >= r.y)
-                            contentY = r.y;
-                        else if (contentY + height <= r.y + r.height)
-                            contentY = r.y + r.height - height;
-                    }
-
-                    TextEdit {
-                        id: contentEditor
-                        width: editFlickable.width - 24
-                        x: 12
-                        y: 12
-                        color: Theme.text
-                        font.family: Theme.fontFamilyMonospace
-                        font.pixelSize: Theme.fontSizeBody
-                        wrapMode: TextEdit.Wrap
-                        selectByMouse: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                        selectedTextColor: Theme.text
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 2
-                                radius: 1
-                                color: Theme.accent
-                            }
-                        }
-
-                        onCursorRectangleChanged: editFlickable.ensureVisible(cursorRectangle)
-
-                        onTextChanged: {
-                            if (!root.isLoading) {
-                                root.dirty = true;
-                                autoSaveTimer.restart();
-                            }
-                        }
-
-                        // Placeholder
-                        Text {
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            text: I18n.t("notes.editor.placeholder", "Escribe aquí en formato Markdown...\n\nSoporta encabezados (# H1), tareas (- [ ]), negrita (**negrita**), tablas y más.")
-                            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.28)
-                            font: parent.font
-                            visible: !parent.text && !parent.activeFocus
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.RightButton
-                            onClicked: (mouse) => {
-                                if (mouse.button === Qt.RightButton) {
-                                    contentEditor.forceActiveFocus();
-                                    editorContextMenu.open(parent);
-                                }
-                            }
-                        }
-                    }
+                function ensureVisible(r) {
+                    if (contentX >= r.x)
+                        contentX = r.x;
+                    else if (contentX + width <= r.x + r.width)
+                        contentX = r.x + r.width - width;
+                    if (contentY >= r.y)
+                        contentY = r.y;
+                    else if (contentY + height <= r.y + r.height)
+                        contentY = r.y + r.height - height;
                 }
 
-                // Divisor central en modo Dividido
-                Rectangle {
-                    Layout.fillHeight: true
-                    width: 1
-                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                    visible: root.mode === "split"
-                }
+                TextEdit {
+                    id: contentEditor
+                    width: editFlickable.width - 24
+                    x: 12
+                    y: 12
+                    color: Theme.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeBody + 1
+                    wrapMode: TextEdit.Wrap
+                    selectByMouse: true
+                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                    selectedTextColor: Theme.text
+                    cursorDelegate: Component {
+                        Rectangle {
+                            width: 2.5
+                            radius: 1.25
+                            color: Theme.accent
+                        }
+                    }
 
-                // Previsualización interactiva de Markdown
-                Flickable {
-                    id: previewFlickable
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-                    visible: root.mode !== "edit"
+                    onCursorRectangleChanged: editFlickable.ensureVisible(cursorRectangle)
 
-                    contentWidth: width
-                    contentHeight: previewText.paintedHeight + 60
+                    onTextChanged: {
+                        if (!root.isLoading) {
+                            root.dirty = true;
+                            autoSaveTimer.restart();
+                        }
+                    }
 
+                    // Placeholder
                     Text {
-                        id: previewText
-                        width: previewFlickable.width - 24
-                        x: 12
-                        y: 12
-                        textFormat: Text.MarkdownText
-                        text: contentEditor.text !== "" ? contentEditor.text : "*" + I18n.t("notes.editor.empty_preview", "Sin contenido para previsualizar") + "*"
-                        baseUrl: "file://" + NotesConfig.resolveNotesDir() + "/" + (root.noteData && root.noteData.isFolderNote ? root.noteData.slug + "/" : "")
-                        color: Theme.text
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeBody + 1
-                        lineHeight: 1.35
-                        wrapMode: Text.Wrap
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        text: I18n.t("notes.editor.placeholder", "Escribe aquí tu nota...")
+                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.28)
+                        font: parent.font
+                        visible: !parent.text && !parent.activeFocus
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.RightButton) {
+                                contentEditor.forceActiveFocus();
+                                editorContextMenu.open(parent);
+                            }
+                        }
                     }
                 }
             }
