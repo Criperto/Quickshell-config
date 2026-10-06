@@ -1,0 +1,44 @@
+{
+  "header": {
+    "title": "Meine Notizen",
+    "tooltip_close": "Schließen"
+  },
+  "search": {
+    "placeholder": "Notizen oder Aufgaben suchen (Strg+F)...",
+    "tooltip_clear": "Suche löschen"
+  },
+  "empty": {
+    "title": "Noch keine Notizen",
+    "subtitle": "Klicke auf \"+\", um deine erste Notiz zu erstellen",
+    "title_search": "Keine Notizen gefunden",
+    "subtitle_search": "Versuche es mit einem anderen Suchbegriff"
+  },
+  "card": {
+    "untitled": "Ohne Titel",
+    "pin": "Notiz anheften",
+    "unpin": "Notiz lösen",
+    "delete": "Notiz löschen",
+    "empty_preview": "Leere Notiz...",
+    "today": "Heute",
+    "yesterday": "Gestern"
+  },
+  "fab": {
+    "create_new": "Neue Notiz",
+    "checklist": "Aufgabenliste",
+    "checklist_desc": "Interaktive Checkliste",
+    "text": "Textnotiz",
+    "text_desc": "Formatiertes Markdown"
+  },
+  "editor": {
+    "title_placeholder": "Titel der Notiz...",
+    "subtitle_placeholder": "Untertitel oder kurze Beschreibung...",
+    "mode_edit": "Bearbeiten",
+    "mode_split": "Geteilt",
+    "mode_preview": "Vorschau",
+    "saving": "Wird bearbeitet...",
+    "saved": "Gespeichert",
+    "placeholder": "Schreibe hier im Markdown-Format...\n\nUnterstützt Überschriften (# H1), Aufgaben (- [ ]), Fett (**fett**), Tabellen und mehr.",
+    "empty_preview": "Kein Inhalt zur Vorschau",
+    "shortcuts_hint": "Strg+B Fett • Strg+I Kursiv • Strg+S Speichern"
+  }
+}

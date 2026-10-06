@@ -1,0 +1,44 @@
+{
+  "header": {
+    "title": "Mes Notes",
+    "tooltip_close": "Fermer"
+  },
+  "search": {
+    "placeholder": "Rechercher des notes ou tâches (Ctrl+F)...",
+    "tooltip_clear": "Effacer la recherche"
+  },
+  "empty": {
+    "title": "Aucune note pour le moment",
+    "subtitle": "Appuyez sur \"+\" pour créer votre première note",
+    "title_search": "Aucune note trouvée",
+    "subtitle_search": "Essayez avec un autre terme de recherche"
+  },
+  "card": {
+    "untitled": "Sans titre",
+    "pin": "Épingler la note",
+    "unpin": "Désépingler la note",
+    "delete": "Supprimer la note",
+    "empty_preview": "Note vide...",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier"
+  },
+  "fab": {
+    "create_new": "Nouvelle note",
+    "checklist": "Liste de tâches",
+    "checklist_desc": "Liste de contrôle interactive",
+    "text": "Note de texte",
+    "text_desc": "Markdown enrichi"
+  },
+  "editor": {
+    "title_placeholder": "Titre de la note...",
+    "subtitle_placeholder": "Sous-titre ou description courte...",
+    "mode_edit": "Modifier",
+    "mode_split": "Divisé",
+    "mode_preview": "Aperçu",
+    "saving": "Modification...",
+    "saved": "Enregistré",
+    "placeholder": "Écrivez ici au format Markdown...\n\nPrend en charge les titres (# H1), les tâches (- [ ]), le gras (**gras**), les tableaux et plus.",
+    "empty_preview": "Aucun contenu à prévisualiser",
+    "shortcuts_hint": "Ctrl+B Gras • Ctrl+I Italique • Ctrl+S Enregistrer"
+  }
+}
