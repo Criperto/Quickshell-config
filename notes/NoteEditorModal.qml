@@ -136,10 +136,9 @@ Item {
     function insertSnippet(prefix, suffix, placeholder) {
         var start = contentEditor.selectionStart;
         var end = contentEditor.selectionEnd;
-        var currentText = contentEditor.text;
 
         if (start !== end) {
-            var selected = currentText.substring(start, end);
+            var selected = contentEditor.selectedText;
             var replacement = prefix + selected + suffix;
             contentEditor.remove(start, end);
             contentEditor.insert(start, replacement);
@@ -784,6 +783,7 @@ Item {
                     x: 12
                     y: 12
                     focus: true
+                    textFormat: TextEdit.MarkdownText
                     color: Theme.text
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeBody + 1
