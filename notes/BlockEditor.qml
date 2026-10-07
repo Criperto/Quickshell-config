@@ -148,7 +148,7 @@ Flickable {
 
             // Autoformato al vuelo si escribe espacio al inicio
             var auto = BlockModel.detectAutoformat(newRaw);
-            if (auto.matched) {
+            if (auto.matched && auto.type !== "heading") {
                 var currentType = blocksModel.get(idx).type;
                 if (currentType === "paragraph") {
                     blocksModel.setProperty(idx, "type", auto.type);
@@ -175,6 +175,28 @@ Flickable {
             blocksModel.setProperty(idx, "raw", "");
             _saveSnapshot();
             return;
+        }
+
+        // Detección de creación de tabla al estilo Typora: | col1 | col2 | col3 | + Enter
+        var trimmedLine = raw.trim();
+        if (item.type === "paragraph" && trimmedLine.startsWith("|") && trimmedLine.endsWith("|") && trimmedLine.length > 2) {
+            var pipeCells = trimmedLine.substring(1, trimmedLine.length - 1).split("|").map(function(s) { return s.trim(); });
+            if (pipeCells.length >= 2) {
+                var colCount = pipeCells.length;
+                var headerRow = "| " + pipeCells.join(" | ") + " |";
+                var delimRow = "| " + Array(colCount).fill("---").join(" | ") + " |";
+                var dataRow = "| " + Array(colCount).fill(" ").join(" | ") + " |";
+                var tableRaw = headerRow + "\n" + delimRow + "\n" + dataRow;
+
+                blocksModel.setProperty(idx, "type", "table");
+                blocksModel.setProperty(idx, "raw", tableRaw);
+                root.activeBlockBid = item.bid;
+                _saveSnapshot();
+                Qt.callLater(() => {
+                    _focusDelegateForBid(item.bid, 0);
+                });
+                return;
+            }
         }
 
         var firstPart = raw.substring(0, cursorPos);
@@ -218,7 +240,7 @@ Flickable {
         if (idx === -1) return;
 
         var item = blocksModel.get(idx);
-        if (item.raw === "") {
+        if ((item.raw || "").trim() === "") {
             // Eliminar bloque vacío si hay más de uno
             if (blocksModel.count <= 1) return;
             blocksModel.remove(idx);
@@ -512,6 +534,13 @@ Flickable {
         var item = _getDelegateItemForBid(bid);
         if (item && item.item && typeof item.item.focusInput === "function") {
             item.item.focusInput(cursorPos);
+        } else {
+            Qt.callLater(() => {
+                var it2 = _getDelegateItemForBid(bid);
+                if (it2 && it2.item && typeof it2.item.focusInput === "function") {
+                    it2.item.focusInput(cursorPos);
+                }
+            });
         }
     }
 

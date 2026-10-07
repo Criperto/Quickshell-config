@@ -201,11 +201,13 @@ Rectangle {
             }
         }
 
-        Keys.onBackPressed: (event) => {
-            if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
-                if (root.editor) {
-                    root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
-                    event.accepted = true;
+        Keys.onPressed: (event) => {
+            if (event.key === Qt.Key_Backspace) {
+                if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
+                    if (root.editor) {
+                        root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
+                        event.accepted = true;
+                    }
                 }
             }
         }

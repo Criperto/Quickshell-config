@@ -31,19 +31,22 @@ Item {
     signal pasteImageRequested(string slug, var callback)
 
     // ── Guardado desacoplado en segundo plano (NotesService) ──────────────
+    Timer {
+        id: autoSaveTimer
+        interval: 1000 // 1 segundo después de escribir
+        repeat: false
+        onTriggered: {
+            if (root.dirty && root.loadedSlug) {
+                if (NotesService.debug) console.log("[NoteEditorModal] Auto-guardado de 1s ejecutándose:", root.loadedSlug);
+                root.performSave();
+            }
+        }
+    }
+
     function markDirty() {
         if (root.isLoading || !root.loadedSlug) return;
         root.dirty = true;
-        var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
-        var bodyText = root._currentBody;
-        var currentData = {
-            title: newTitle,
-            subtitle: "",
-            content: bodyText,
-            body: bodyText,
-            pinned: root.isPinned
-        };
-        NotesService.queueSave(root.loadedSlug, currentData);
+        autoSaveTimer.restart();
     }
 
     Component.onDestruction: {
@@ -175,16 +178,13 @@ Item {
     }
 
     function requestClose() {
+        autoSaveTimer.stop();
         if (blockEditor.activeBlockBid !== -1) {
             blockEditor.confirmActiveBlock();
         }
         root._currentBody = blockEditor.getMarkdown();
-        var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
-        if (root.dirty || root._currentBody !== root._originalBody || newTitle !== root._originalTitle) {
-            root.performSave();
-        } else {
-            NotesService.flushPendingSave();
-        }
+        root.performSave();
+        NotesService.flushPendingSave();
         root.closeRequested();
     }
 

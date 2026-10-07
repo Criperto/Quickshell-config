@@ -29,7 +29,7 @@ Item {
     }
 
     implicitWidth: parent ? parent.width : 400
-    implicitHeight: isEditing ? (editInput.paintedHeight + 14) : (viewText.paintedHeight + 10)
+    implicitHeight: isEditing ? (editRow.implicitHeight + 14) : (viewText.paintedHeight + 10)
 
     readonly property string cleanHeadingText: {
         if (!blockData || !blockData.raw) return "";
@@ -77,63 +77,81 @@ Item {
         }
     }
 
-    // Vista de edición limpia (estilo Typora: sin '#' visibles al editar)
-    TextEdit {
-        id: editInput
+    // Vista de edición limpia estilo Typora: prefijo '#' opaco y texto en negrita
+    Row {
+        id: editRow
         visible: root.isEditing
         width: parent.width
-        textFormat: TextEdit.PlainText
-        text: root.cleanHeadingText
-        color: Theme.text
-        font.family: Theme.fontFamilyDisplay || Theme.fontFamily
-        font.pixelSize: root.headingFontSize
-        font.bold: true
-        wrapMode: TextEdit.Wrap
-        selectByMouse: true
-        selectedTextColor: Theme.text
-        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-        activeFocusOnTab: false
+        spacing: 0
 
-        cursorDelegate: Component {
-            Rectangle {
-                visible: parent.cursorVisible && parent.activeFocus
-                width: 2.5
-                radius: 1.25
-                color: Theme.accent
-            }
+        Text {
+            id: prefixText
+            text: "#".repeat(root.level) + " "
+            color: Theme.muted
+            opacity: 0.5
+            font.family: Theme.fontFamilyDisplay || Theme.fontFamily
+            font.pixelSize: root.headingFontSize
+            font.bold: true
+            anchors.baseline: editInput.baseline
         }
 
-        onTextChanged: {
-            if (root.isEditing && root.editor && root.blockData) {
-                var prefix = "#".repeat(root.level) + " ";
-                root.editor.onBlockRawChanged(root.blockData.bid, prefix + editInput.text);
-            }
-        }
+        TextEdit {
+            id: editInput
+            width: editRow.width - prefixText.implicitWidth
+            textFormat: TextEdit.PlainText
+            text: root.cleanHeadingText
+            color: Theme.text
+            font.family: Theme.fontFamilyDisplay || Theme.fontFamily
+            font.pixelSize: root.headingFontSize
+            font.bold: true
+            wrapMode: TextEdit.Wrap
+            selectByMouse: true
+            selectedTextColor: Theme.text
+            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+            activeFocusOnTab: false
 
-        Keys.onReturnPressed: (event) => {
-            if (root.editor) {
-                var pos = editInput.cursorPosition;
-                var prefix = "#".repeat(root.level) + " ";
-                root.editor.handleBlockEnter(root.blockData.bid, pos + prefix.length);
-                event.accepted = true;
+            cursorDelegate: Component {
+                Rectangle {
+                    visible: parent.cursorVisible && parent.activeFocus
+                    width: 2.5
+                    radius: 1.25
+                    color: Theme.accent
+                }
             }
-        }
 
-        Keys.onBackPressed: (event) => {
-            if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
+            onTextChanged: {
+                if (root.isEditing && root.editor && root.blockData) {
+                    var prefix = "#".repeat(root.level) + " ";
+                    root.editor.onBlockRawChanged(root.blockData.bid, prefix + editInput.text);
+                }
+            }
+
+            Keys.onReturnPressed: (event) => {
                 if (root.editor) {
-                    if (editInput.text.trim() === "") {
-                        root.editor.convertBlockType(root.blockData.bid, "paragraph", "");
-                    } else if (root.level > 1) {
-                        var newPrefix = "#".repeat(root.level - 1) + " ";
-                        root.editor.onBlockRawChanged(root.blockData.bid, newPrefix + editInput.text);
-                    } else {
-                        root.editor.convertBlockType(root.blockData.bid, "paragraph", editInput.text);
-                    }
+                    var prefix = "#".repeat(root.level) + " ";
+                    root.editor.onBlockRawChanged(root.blockData.bid, prefix + editInput.text);
+                    root.editor.handleBlockEnter(root.blockData.bid, (prefix + editInput.text).length);
                     event.accepted = true;
                 }
             }
-        }
+
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Backspace) {
+                    if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
+                        if (root.editor) {
+                            if (editInput.text.trim() === "") {
+                                root.editor.convertBlockType(root.blockData.bid, "paragraph", "");
+                            } else if (root.level > 1) {
+                                var newPrefix = "#".repeat(root.level - 1) + " ";
+                                root.editor.onBlockRawChanged(root.blockData.bid, newPrefix + editInput.text);
+                            } else {
+                                root.editor.convertBlockType(root.blockData.bid, "paragraph", editInput.text);
+                            }
+                            event.accepted = true;
+                        }
+                    }
+                }
+            }
 
         Keys.onDeletePressed: (event) => {
             if (editInput.cursorPosition === editInput.text.length && editInput.selectionStart === editInput.selectionEnd) {
@@ -177,4 +195,5 @@ Item {
             }
         }
     }
+}
 }
