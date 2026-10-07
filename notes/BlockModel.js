@@ -1,0 +1,556 @@
+.pragma library
+
+// BlockModel.js — Modelo y divisor de bloques Markdown con fidelidad byte a byte
+// Regla fundamental: joinBlocks(splitBlocks(md)) === md sin pérdida alguna.
+
+var _bidCounter = 1;
+
+function getNextBid() {
+    return _bidCounter++;
+}
+
+function resetBidCounter(start) {
+    _bidCounter = (typeof start === "number" && start > 0) ? start : 1;
+}
+
+// Divide un texto markdown completo en bloques { bid, type, raw, sep }
+function splitBlocks(md) {
+    if (typeof md !== "string" || md.length === 0) {
+        return { lead: "", blocks: [] };
+    }
+
+    // 1. Extraer saltos de línea / espacios iniciales (lead)
+    var leadMatch = md.match(/^(?:[ \t]*\r?\n)+/);
+    var lead = leadMatch ? leadMatch[0] : "";
+    var rest = md.substring(lead.length);
+
+    if (rest.length === 0) {
+        return { lead: lead, blocks: [] };
+    }
+
+    // 2. Descomponer el resto en líneas con sus terminadores originales
+    // Cada línea: { content: string, eol: string }
+    var lines = [];
+    var lineRegex = /([^\r\n]*?)(\r?\n|$)/g;
+    var match;
+    while ((match = lineRegex.exec(rest)) !== null) {
+        if (match.index === rest.length) break;
+        lines.push({ content: match[1], eol: match[2] });
+        if (match[2] === "") break;
+    }
+
+    var blocks = [];
+    var i = 0;
+    var n = lines.length;
+
+    while (i < n) {
+        // Si encontramos líneas vacías inesperadas, las consumimos como sep del bloque anterior o lead
+        if (lines[i].content.trim() === "" && blocks.length === 0) {
+            lead += lines[i].content + lines[i].eol;
+            i++;
+            continue;
+        }
+
+        var block = _parseNextBlock(lines, i);
+        if (block) {
+            blocks.push(block.block);
+            i = block.nextIndex;
+        } else {
+            // Fallback seguro: no perder jamás contenido
+            var rawFallback = lines[i].content;
+            var sepFallback = lines[i].eol;
+            blocks.push({
+                bid: getNextBid(),
+                type: "raw",
+                raw: rawFallback,
+                sep: sepFallback
+            });
+            i++;
+        }
+    }
+
+    return { lead: lead, blocks: blocks };
+}
+
+// Une los bloques reconstruyendo exactamente el markdown original
+function joinBlocks(modelOrBlocks, lead) {
+    var actualLead = "";
+    var blocks = [];
+
+    if (modelOrBlocks && Array.isArray(modelOrBlocks.blocks)) {
+        actualLead = modelOrBlocks.lead || "";
+        blocks = modelOrBlocks.blocks;
+    } else if (Array.isArray(modelOrBlocks)) {
+        actualLead = (typeof lead === "string") ? lead : "";
+        blocks = modelOrBlocks;
+    } else {
+        return "";
+    }
+
+    var out = actualLead;
+    for (var i = 0; i < blocks.length; i++) {
+        var b = blocks[i];
+        out += (b.raw || "") + (b.sep !== undefined ? b.sep : "");
+    }
+    return out;
+}
+
+// Reparsea un bloque editado. Puede dar 0, 1 o N bloques.
+function reparseBlock(raw, baseBid) {
+    if (typeof raw !== "string" || raw.trim() === "") {
+        return [];
+    }
+
+    var result = splitBlocks(raw);
+    var blocks = result.blocks;
+
+    // Si había espacios o saltos al inicio en lead, se reintegran al primer bloque
+    if (result.lead.length > 0 && blocks.length > 0) {
+        blocks[0].raw = result.lead + blocks[0].raw;
+    } else if (result.lead.length > 0 && blocks.length === 0) {
+        return [{
+            bid: baseBid || getNextBid(),
+            type: "raw",
+            raw: result.lead,
+            sep: ""
+        }];
+    }
+
+    // Reasignar baseBid al primer bloque para estabilidad de delegate en QML
+    if (blocks.length > 0 && baseBid) {
+        blocks[0].bid = baseBid;
+    }
+
+    return blocks;
+}
+
+// Detecta disparadores de autoformato al escribir al inicio o final de línea
+function detectAutoformat(raw) {
+    if (!raw || typeof raw !== "string") return { matched: false };
+
+    // Encabezados (# a ###### seguido de espacio)
+    var headingMatch = raw.match(/^(#{1,6}) (.*)$/);
+    if (headingMatch) {
+        return {
+            matched: true,
+            type: "heading",
+            level: headingMatch[1].length,
+            prefix: headingMatch[1] + " ",
+            content: headingMatch[2]
+        };
+    }
+
+    // Lista de tareas (- [ ] o - [x])
+    var taskMatch = raw.match(/^([ \t]*[-*+]) \[( |x|X)\] (.*)$/);
+    if (taskMatch) {
+        return {
+            matched: true,
+            type: "list",
+            subType: "task",
+            checked: taskMatch[2].toLowerCase() === "x",
+            prefix: taskMatch[1] + " [" + taskMatch[2] + "] ",
+            content: taskMatch[3]
+        };
+    }
+
+    // Lista viñeta (- , * , + )
+    var bulletMatch = raw.match(/^([ \t]*[-*+]) (.*)$/);
+    if (bulletMatch) {
+        return {
+            matched: true,
+            type: "list",
+            subType: "bullet",
+            prefix: bulletMatch[1] + " ",
+            content: bulletMatch[2]
+        };
+    }
+
+    // Lista numerada (1. o 1) )
+    var orderedMatch = raw.match(/^([ \t]*)(\d+)([.)]) (.*)$/);
+    if (orderedMatch) {
+        return {
+            matched: true,
+            type: "list",
+            subType: "ordered",
+            number: parseInt(orderedMatch[2], 10),
+            prefix: orderedMatch[1] + orderedMatch[2] + orderedMatch[3] + " ",
+            content: orderedMatch[4]
+        };
+    }
+
+    // Cita (> )
+    var quoteMatch = raw.match(/^([ \t]*>) (.*)$/);
+    if (quoteMatch) {
+        return {
+            matched: true,
+            type: "quote",
+            prefix: quoteMatch[1] + " ",
+            content: quoteMatch[2]
+        };
+    }
+
+    return { matched: false };
+}
+
+// ── Helpers internos de parsing ──────────────────────────────────────────────
+
+function _parseNextBlock(lines, startIdx) {
+    var lineObj = lines[startIdx];
+    var line = lineObj.content;
+
+    // 1. Bloque de código con fence (``` o ~~~)
+    var fenceMatch = line.match(/^[ \t]*(`{3,}|~{3,})(.*)$/);
+    if (fenceMatch) {
+        return _consumeFenceBlock(lines, startIdx, fenceMatch[1]);
+    }
+
+    // 2. Encabezado (# a ######)
+    var headingMatch = line.match(/^[ \t]*(#{1,6})(?:[ \t]+(.*))?$/);
+    if (headingMatch) {
+        return _consumeSingleLineBlock(lines, startIdx, "heading", {
+            level: headingMatch[1].length,
+            titleText: headingMatch[2] || ""
+        });
+    }
+
+    // 3. Regla horizontal (---, ***, ___, - - -)
+    if (_isHrLine(line)) {
+        return _consumeSingleLineBlock(lines, startIdx, "hr", {});
+    }
+
+    // 4. Tabla (línea con | seguida de fila delimitadora)
+    if (_isTableStart(lines, startIdx)) {
+        return _consumeTableBlock(lines, startIdx);
+    }
+
+    // 5. Cita (> ...)
+    if (_isQuoteLine(line)) {
+        return _consumeQuoteBlock(lines, startIdx);
+    }
+
+    // 6. Lista (viñeta, numerada o tareas)
+    if (_isListStart(line)) {
+        return _consumeListBlock(lines, startIdx);
+    }
+
+    // 7. Línea de imágenes única o múltiple
+    if (_isImageLine(line)) {
+        return _consumeSingleLineBlock(lines, startIdx, "image", {});
+    }
+
+    // 8. Bloque HTML
+    if (_isHtmlBlockStart(line)) {
+        return _consumeHtmlBlock(lines, startIdx);
+    }
+
+    // 9. Párrafo estándar (o fallback)
+    return _consumeParagraphBlock(lines, startIdx);
+}
+
+function _consumeFenceBlock(lines, startIdx, openFence) {
+    var fenceChar = openFence[0];
+    var fenceLen = openFence.length;
+    var rawParts = [];
+    var i = startIdx;
+
+    // Agregar la línea de apertura
+    rawParts.push(lines[i].content);
+    var lastEol = lines[i].eol;
+    i++;
+
+    var closed = false;
+    while (i < lines.length) {
+        var cur = lines[i];
+        var closeMatch = cur.content.match(/^[ \t]*(`{3,}|~{3,})[ \t]*$/);
+        if (closeMatch && closeMatch[1][0] === fenceChar && closeMatch[1].length >= fenceLen) {
+            rawParts.push(cur.content);
+            lastEol = cur.eol;
+            closed = true;
+            i++;
+            break;
+        }
+        rawParts.push(cur.content);
+        lastEol = cur.eol;
+        i++;
+    }
+
+    var sep = lastEol;
+    // Consumir líneas en blanco siguientes como sep
+    while (i < lines.length && lines[i].content.trim() === "") {
+        sep += lines[i].content + lines[i].eol;
+        i++;
+    }
+
+    return {
+        nextIndex: i,
+        block: {
+            bid: getNextBid(),
+            type: "code",
+            raw: _joinLinesPreservingEols(lines, startIdx, (closed ? i - 1 : i - 1), rawParts),
+            sep: sep
+        }
+    };
+}
+
+function _consumeSingleLineBlock(lines, startIdx, type, extra) {
+    var raw = lines[startIdx].content;
+    var sep = lines[startIdx].eol;
+    var i = startIdx + 1;
+
+    // Consumir líneas en blanco siguientes como sep
+    while (i < lines.length && lines[i].content.trim() === "") {
+        sep += lines[i].content + lines[i].eol;
+        i++;
+    }
+
+    var block = {
+        bid: getNextBid(),
+        type: type,
+        raw: raw,
+        sep: sep
+    };
+    if (extra && extra.level) block.level = extra.level;
+    return { nextIndex: i, block: block };
+}
+
+function _consumeTableBlock(lines, startIdx) {
+    var rawLines = [];
+    var i = startIdx;
+
+    // Consumir filas de tabla mientras contengan '|'
+    while (i < lines.length) {
+        var cur = lines[i];
+        if (cur.content.trim() === "" || cur.content.indexOf("|") === -1) {
+            break;
+        }
+        rawLines.push(cur.content);
+        i++;
+    }
+
+    var sep = "";
+    if (i > startIdx) {
+        sep = lines[i - 1].eol;
+    }
+    while (i < lines.length && lines[i].content.trim() === "") {
+        sep += lines[i].content + lines[i].eol;
+        i++;
+    }
+
+    return {
+        nextIndex: i,
+        block: {
+            bid: getNextBid(),
+            type: "table",
+            raw: _joinLinesPreservingEols(lines, startIdx, i - 1, rawLines),
+            sep: sep
+        }
+    };
+}
+
+function _consumeQuoteBlock(lines, startIdx) {
+    var rawLines = [];
+    var i = startIdx;
+
+    while (i < lines.length) {
+        var cur = lines[i];
+        if (cur.content.trim() === "") {
+            break; // Una línea en blanco separa el bloque de cita
+        }
+        if (_isQuoteLine(cur.content)) {
+            rawLines.push(cur.content);
+            i++;
+        } else {
+            // Si la línea no tiene '>', interrumpe la cita en nuestro modelo
+            break;
+        }
+    }
+
+    var sep = lines[i - 1].eol;
+    while (i < lines.length && lines[i].content.trim() === "") {
+        sep += lines[i].content + lines[i].eol;
+        i++;
+    }
+
+    return {
+        nextIndex: i,
+        block: {
+            bid: getNextBid(),
+            type: "quote",
+            raw: _joinLinesPreservingEols(lines, startIdx, i - 1, rawLines),
+            sep: sep
+        }
+    };
+}
+
+function _consumeListBlock(lines, startIdx) {
+    var rawLines = [];
+    var i = startIdx;
+
+    while (i < lines.length) {
+        var cur = lines[i];
+        if (cur.content.trim() === "") {
+            break; // Línea en blanco separa bloques
+        }
+        // Si aparece otro bloque que interrumpe (heading, hr, fence, quote, table)
+        if (i > startIdx && (_isHeadingLine(cur.content) || _isHrLine(cur.content) || _isFenceLine(cur.content) || _isQuoteLine(cur.content) || _isTableStart(lines, i))) {
+            break;
+        }
+
+        // Si es un ítem de lista o línea con sangría
+        if (_isListStart(cur.content) || cur.content.match(/^[ \t]{2,}/)) {
+            rawLines.push(cur.content);
+            i++;
+        } else {
+            break;
+        }
+    }
+
+    var sep = lines[i - 1].eol;
+    while (i < lines.length && lines[i].content.trim() === "") {
+        sep += lines[i].content + lines[i].eol;
+        i++;
+    }
+
+    return {
+        nextIndex: i,
+        block: {
+            bid: getNextBid(),
+            type: "list",
+            raw: _joinLinesPreservingEols(lines, startIdx, i - 1, rawLines),
+            sep: sep
+        }
+    };
+}
+
+function _consumeHtmlBlock(lines, startIdx) {
+    var rawLines = [];
+    var i = startIdx;
+
+    while (i < lines.length) {
+        var cur = lines[i];
+        if (cur.content.trim() === "") {
+            break;
+        }
+        rawLines.push(cur.content);
+        i++;
+    }
+
+    var sep = lines[i - 1].eol;
+    while (i < lines.length && lines[i].content.trim() === "") {
+        sep += lines[i].content + lines[i].eol;
+        i++;
+    }
+
+    return {
+        nextIndex: i,
+        block: {
+            bid: getNextBid(),
+            type: "html",
+            raw: _joinLinesPreservingEols(lines, startIdx, i - 1, rawLines),
+            sep: sep
+        }
+    };
+}
+
+function _consumeParagraphBlock(lines, startIdx) {
+    var rawLines = [];
+    var i = startIdx;
+
+    while (i < lines.length) {
+        var cur = lines[i];
+        if (cur.content.trim() === "") {
+            break;
+        }
+
+        // Si una línea posterior interrumpe el párrafo
+        if (i > startIdx) {
+            if (_isHeadingLine(cur.content) ||
+                _isHrLine(cur.content) ||
+                _isFenceLine(cur.content) ||
+                _isQuoteLine(cur.content) ||
+                _isListStart(cur.content) ||
+                _isImageLine(cur.content) ||
+                _isTableStart(lines, i)) {
+                break;
+            }
+        }
+
+        rawLines.push(cur.content);
+        i++;
+    }
+
+    var sep = lines[i - 1].eol;
+    while (i < lines.length && lines[i].content.trim() === "") {
+        sep += lines[i].content + lines[i].eol;
+        i++;
+    }
+
+    return {
+        nextIndex: i,
+        block: {
+            bid: getNextBid(),
+            type: "paragraph",
+            raw: _joinLinesPreservingEols(lines, startIdx, i - 1, rawLines),
+            sep: sep
+        }
+    };
+}
+
+// Reconstruye el raw multilínea uniendo con los eols intermedios exactos
+function _joinLinesPreservingEols(lines, startIdx, endIdx, rawLines) {
+    if (rawLines.length <= 1) {
+        return rawLines.length === 1 ? rawLines[0] : "";
+    }
+    var out = "";
+    for (var k = 0; k < rawLines.length; k++) {
+        out += rawLines[k];
+        if (k < rawLines.length - 1) {
+            out += lines[startIdx + k].eol;
+        }
+    }
+    return out;
+}
+
+// ── Detectores de sintaxis de línea ──────────────────────────────────────────
+
+function _isHeadingLine(str) {
+    return /^[ \t]*#{1,6}(?:[ \t]+.*)?$/.test(str);
+}
+
+function _isHrLine(str) {
+    return /^[ \t]*(?:(?:-[ \t]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})$/.test(str);
+}
+
+function _isFenceLine(str) {
+    return /^[ \t]*(`{3,}|~{3,})/.test(str);
+}
+
+function _isQuoteLine(str) {
+    return /^[ \t]*>/.test(str);
+}
+
+function _isListStart(str) {
+    return /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/.test(str);
+}
+
+function _isTableStart(lines, idx) {
+    if (idx + 1 >= lines.length) return false;
+    var line1 = lines[idx].content;
+    var line2 = lines[idx + 1].content;
+    if (line1.indexOf("|") === -1 || line2.indexOf("|") === -1) return false;
+    // La segunda línea debe ser la fila delimitadora |---|---|
+    return /^[ \t]*\|?([ \t]*:?-+:?[ \t]*\|)+([ \t]*:?-+:?[ \t]*)?\|?[ \t]*$/.test(line2);
+}
+
+function _isImageLine(str) {
+    var trimmed = str.trim();
+    if (!trimmed) return false;
+    // Detecta una o varias imágenes o imágenes con enlace
+    // Ejemplo: ![alt](url) o [![alt](url)](url)
+    var imgPattern = /^(?:\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)|!\[[^\]]*\]\([^)]+\))(?:[ \t]*(?:\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)|!\[[^\]]*\]\([^)]+\)))*$/;
+    return imgPattern.test(trimmed);
+}
+
+function _isHtmlBlockStart(str) {
+    return /^[ \t]*<(?:div|p|table|tbody|tr|td|th|ul|ol|li|blockquote|pre|details|summary|section|article|header|footer|nav|aside|h[1-6]|hr|iframe|script|style|figure|figcaption|!--)[ \t>/\n]/i.test(str);
+}

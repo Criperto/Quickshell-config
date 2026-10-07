@@ -3,18 +3,31 @@ import QtQuick
 import QtQuick.Effects
 import quickshell 1.0
 import "."
+import "EditorActions.js" as EA
 
 Rectangle {
     id: root
 
+    property string actionId: ""
     property string iconSource: ""
     property string textLabel: ""
     property bool underlineText: false
     property string tooltipLabel: ""
     property string tooltipShortcut: ""
     property bool active: false
+    property var tooltipLayer: null
 
     signal clicked()
+
+    readonly property string resolvedLabel: {
+        if (root.actionId) return EA.getLabel(root.actionId, I18n);
+        return root.tooltipLabel;
+    }
+
+    readonly property string resolvedShortcut: {
+        if (root.actionId) return EA.getShortcut(root.actionId);
+        return root.tooltipShortcut;
+    }
 
     width: 30
     height: 30
@@ -25,6 +38,7 @@ Rectangle {
         : (mouseArea.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
 
     Behavior on color {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         ColorAnimation { duration: 120 }
     }
 
@@ -55,17 +69,26 @@ Rectangle {
         color: root.active ? Theme.accent : (mouseArea.containsMouse ? Theme.accent : Theme.text)
     }
 
-    EditorToolTip {
-        label: root.tooltipLabel
-        shortcut: root.tooltipShortcut
-        show: mouseArea.containsMouse
-    }
-
     MouseArea {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
+        onEntered: {
+            if (root.tooltipLayer) {
+                root.tooltipLayer.showTooltip(root, root.resolvedLabel, root.resolvedShortcut);
+            }
+        }
+        onExited: {
+            if (root.tooltipLayer) {
+                root.tooltipLayer.hideTooltip();
+            }
+        }
+        onClicked: {
+            if (root.tooltipLayer) {
+                root.tooltipLayer.hideTooltip();
+            }
+            root.clicked();
+        }
     }
 }
