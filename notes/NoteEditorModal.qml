@@ -78,7 +78,7 @@ Item {
             titleInput.text = root.noteData.title || "";
 
             var cleanBody = MD.getCleanBody(root.noteData);
-            contentEditor.text = cleanBody;
+            contentEditor.text = cleanBody.replace(/~~(.*?)~~/g, "<s>$1</s>");
 
             root.isPinned = !!root.noteData.pinned;
             root.dirty = false;
@@ -91,7 +91,7 @@ Item {
             console.log("[NoteEditorModal] Sincronización pasiva de nota:", incomingSlug);
             root.isLoading = true;
             titleInput.text = root.noteData.title || "";
-            contentEditor.text = MD.getCleanBody(root.noteData);
+            contentEditor.text = MD.getCleanBody(root.noteData).replace(/~~(.*?)~~/g, "<s>$1</s>");
             root.isPinned = !!root.noteData.pinned;
             root.isLoading = false;
         }
@@ -160,28 +160,21 @@ Item {
     // Retorna { before, after } — los marcadores que rodean `sel` en `md`
     // buscando cerca de `mdHint`. Ej: "~~**hola**~~" → { before:"~~**", after:"**~~" }
     function _getWrappingMarkers(md, sel, mdHint) {
-        var searchFrom = Math.max(0, mdHint - 10);
-        var chunk = md.substring(searchFrom, Math.min(md.length, mdHint + sel.length + 20));
+        var searchFrom = Math.max(0, mdHint - 25);
+        var chunk = md.substring(searchFrom, Math.min(md.length, mdHint + sel.length + 30));
         var localIdx = chunk.indexOf(sel);
         if (localIdx === -1) return null;
         var mdSelStart = searchFrom + localIdx;
+        var mdSelEnd   = mdSelStart + sel.length;
 
-        var markerChars = ["*", "~"];
-        var raw = "";
-        var i = mdSelStart - 1;
-        while (i >= 0 && markerChars.indexOf(md[i]) !== -1) { raw = md[i] + raw; i--; }
-        var before = raw;
+        var beforeChunk = md.substring(Math.max(0, mdSelStart - 20), mdSelStart);
+        var afterChunk  = md.substring(mdSelEnd, Math.min(md.length, mdSelEnd + 20));
 
-        raw = "";
-        var j = mdSelStart + sel.length;
-        while (j < md.length && markerChars.indexOf(md[j]) !== -1) { raw += md[j]; j++; }
-        var after = raw;
-
-        return { before: before, after: after, mdSelStart: mdSelStart };
+        return { before: beforeChunk, after: afterChunk, mdSelStart: mdSelStart };
     }
 
     // Detecta si la selección actual tiene el formato `prefix` activo.
-    // Funciona con formatos combinados (***text***, ~~**text**~~, etc.)
+    // Funciona con formatos combinados (***text***, ~~**text**~~, <u>text</u>, etc.)
     function isFormatActive(prefix) {
         if (contentEditor.selectionStart === contentEditor.selectionEnd) return false;
         var sel = contentEditor.selectedText;
@@ -192,6 +185,7 @@ Item {
         var wrap = _getWrappingMarkers(md, sel, mdHint);
         if (!wrap) return false;
         var b = wrap.before;
+        var a = wrap.after;
 
         if (prefix === "**") {
             return b.indexOf("**") !== -1;
@@ -200,8 +194,10 @@ Item {
             var stars = 0;
             for (var k = 0; k < b.length; k++) { if (b[k] === "*") stars++; }
             return (stars % 2) === 1;
-        } else if (prefix === "~~") {
-            return b.indexOf("~~") !== -1;
+        } else if (prefix === "~~" || prefix === "<s>") {
+            return b.indexOf("~~") !== -1 || b.indexOf("<s>") !== -1 || b.indexOf("<del>") !== -1;
+        } else if (prefix === "<u>") {
+            return b.indexOf("<u>") !== -1;
         } else if (prefix === "`") {
             return b.indexOf("`") !== -1;
         }
@@ -210,6 +206,7 @@ Item {
 
     readonly property bool isBoldActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("**")
     readonly property bool isItalicActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("*")
+    readonly property bool isUnderlineActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("<u>")
     readonly property bool isStrikeActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("~~")
     readonly property bool isCodeActive: contentEditor.selectionStart !== contentEditor.selectionEnd && isFormatActive("`")
 
@@ -222,44 +219,57 @@ Item {
         var sel = contentEditor.selectedText;
         if (!sel) return;
 
-        var vt     = contentEditor.getText(0, contentEditor.length);
-        var md     = contentEditor.text;
+        var vt      = contentEditor.getText(0, contentEditor.length);
+        var md      = contentEditor.text;
         var vtStart = contentEditor.selectionStart;
+        var vtEnd   = contentEditor.selectionEnd;
         var mdHint  = mapVtToMd(vt, md, vtStart);
         var wrap    = _getWrappingMarkers(md, sel, mdHint);
 
         if (!wrap) {
             // Fallback: insert/remove simple sin markers existentes
-            var s = contentEditor.selectionStart;
-            var e = contentEditor.selectionEnd;
-            contentEditor.remove(s, e);
-            contentEditor.insert(s, prefix + sel + suffix);
-            contentEditor.select(s, s + sel.length);
+            contentEditor.remove(vtStart, vtEnd);
+            contentEditor.insert(vtStart, prefix + sel + suffix);
+            contentEditor.select(vtStart, vtStart + sel.length);
             contentEditor.forceActiveFocus();
             return;
         }
 
-        var curBefore   = wrap.before;
-        var curAfter    = wrap.after;
-        var mdSelStart  = wrap.mdSelStart;
-        var active      = isFormatActive(prefix);
+        var active     = isFormatActive(prefix);
+        var mdSelStart = wrap.mdSelStart;
+        var mdSelEnd   = mdSelStart + sel.length;
+        var beforeStr  = md.substring(0, mdSelStart);
+        var afterStr   = md.substring(mdSelEnd);
 
-        var newBefore, newAfter;
         if (active) {
             // Quitar solo el marcador de este formato
-            newBefore = curBefore.replace(prefix, "");
-            newAfter  = curAfter.replace(suffix, "");
+            var targetPrefix = prefix;
+            var targetSuffix = suffix;
+            if (prefix === "~~" || prefix === "<s>") {
+                if (beforeStr.indexOf("<s>") !== -1) { targetPrefix = "<s>"; targetSuffix = "</s>"; }
+                else if (beforeStr.indexOf("~~") !== -1) { targetPrefix = "~~"; targetSuffix = "~~"; }
+            }
+            var pIdx = beforeStr.lastIndexOf(targetPrefix);
+            if (pIdx !== -1) {
+                beforeStr = beforeStr.substring(0, pIdx) + beforeStr.substring(pIdx + targetPrefix.length);
+            }
+            var sIdx = afterStr.indexOf(targetSuffix);
+            if (sIdx !== -1) {
+                afterStr = afterStr.substring(0, sIdx) + afterStr.substring(sIdx + targetSuffix.length);
+            }
+            contentEditor.text = beforeStr + sel + afterStr;
         } else {
-            // Añadir al exterior (~~**text**~~ es más compatible que **~~text~~**)
-            newBefore = prefix + curBefore;
-            newAfter  = curAfter + suffix;
+            // Añadir al exterior
+            // Para tachado, usar <s>sel</s> para que Qt lo renderice visualmente
+            var applyPrefix = prefix;
+            var applySuffix = suffix;
+            if (prefix === "~~") {
+                applyPrefix = "<s>";
+                applySuffix = "</s>";
+            }
+            contentEditor.text = beforeStr + applyPrefix + sel + applySuffix + afterStr;
         }
 
-        var mdRangeStart = mdSelStart - curBefore.length;
-        var mdRangeEnd   = mdSelStart + sel.length + curAfter.length;
-        var newMd = md.substring(0, mdRangeStart) + newBefore + sel + newAfter + md.substring(mdRangeEnd);
-
-        contentEditor.text = newMd;
         // Reposicionar selección visual (vtStart no cambia porque sel no cambia)
         contentEditor.select(vtStart, vtStart + sel.length);
         contentEditor.forceActiveFocus();
@@ -287,16 +297,54 @@ Item {
         contentEditor.forceActiveFocus();
     }
 
-    // ── insertLinePrefix ─────────────────────────────────────────────────────
+    // ── Inserción / alternancia de prefijos de bloque (H1, H2, H3, Viñetas, Citas, etc.) ──
     function insertLinePrefix(prefix) {
+        var sep = String.fromCharCode(0x2029);
+        var vt = contentEditor.getText(0, contentEditor.length);
         var pos = contentEditor.cursorPosition;
-        var md  = contentEditor.text;
-        var lineStart = pos;
-        while (lineStart > 0 && md[lineStart - 1] !== "\n") lineStart--;
-        if (md.substring(lineStart, lineStart + prefix.length) === prefix) {
-            contentEditor.remove(lineStart, lineStart + prefix.length);
+
+        var vStart = vt.lastIndexOf(sep, pos - 1);
+        vStart = (vStart === -1) ? 0 : vStart + 1;
+        var vEnd = vt.indexOf(sep, pos);
+        if (vEnd === -1) vEnd = vt.length;
+
+        var lineText = vt.substring(vStart, vEnd).trim();
+        var md = contentEditor.text;
+
+        if (lineText.length === 0) {
+            contentEditor.insert(pos, prefix);
+            contentEditor.forceActiveFocus();
+            return;
+        }
+
+        var idx = md.indexOf(lineText);
+        if (idx !== -1) {
+            var rawLineStart = md.lastIndexOf("\n", idx - 1);
+            rawLineStart = (rawLineStart === -1) ? 0 : rawLineStart + 1;
+            var rawLineEnd = md.indexOf("\n", idx);
+            if (rawLineEnd === -1) rawLineEnd = md.length;
+
+            var rawLine = md.substring(rawLineStart, rawLineEnd);
+            var prefixRegex = /^(#{1,6}\s+|-\s*\[[ x]\]\s+|[-*+]\s+|\d+\.\s+|>+\s*)/;
+            var match = rawLine.match(prefixRegex);
+            var newRawLine = rawLine;
+
+            if (match) {
+                var curP = match[0];
+                if (curP.trim() === prefix.trim()) {
+                    newRawLine = rawLine.substring(curP.length);
+                } else {
+                    newRawLine = prefix + rawLine.substring(curP.length);
+                }
+            } else {
+                newRawLine = prefix + rawLine;
+            }
+
+            var newMd = md.substring(0, rawLineStart) + newRawLine + md.substring(rawLineEnd);
+            contentEditor.text = newMd;
+            contentEditor.cursorPosition = Math.min(pos + prefix.length, contentEditor.length);
         } else {
-            contentEditor.insert(lineStart, prefix);
+            contentEditor.insert(vStart, prefix);
         }
         contentEditor.forceActiveFocus();
     }
@@ -334,42 +382,76 @@ Item {
         contentEditor.forceActiveFocus();
     }
 
-    // ── _handleSmartEnter ─────────────────────────────────────────────────────
+    // ── Smart Enter: continuación automática de listas y salida con doble enter ─
     function _handleSmartEnter() {
+        var sep = String.fromCharCode(0x2029);
+        var vt = contentEditor.getText(0, contentEditor.length);
         var pos = contentEditor.cursorPosition;
-        var md  = contentEditor.text;
-        var lineStart = pos;
-        while (lineStart > 0 && md[lineStart - 1] !== "\n") lineStart--;
-        var lineContent = md.substring(lineStart, pos);
-        // Only activate at end of line
-        var lineEnd = pos;
-        while (lineEnd < md.length && md[lineEnd] !== "\n") lineEnd++;
-        if (md.substring(pos, lineEnd).trim() !== "") return false;
 
-        var checkMatch = lineContent.match(/^(\s*- \[[ x]\] )(.*)$/);
+        var vStart = vt.lastIndexOf(sep, pos - 1);
+        vStart = (vStart === -1) ? 0 : vStart + 1;
+        var vEnd = vt.indexOf(sep, pos);
+        if (vEnd === -1) vEnd = vt.length;
+
+        var lineBeforeCursor = vt.substring(vStart, pos);
+        var lineAfterCursor = vt.substring(pos, vEnd);
+
+        if (lineAfterCursor.trim() !== "") return false;
+
+        // 1. Checklist
+        var checkMatch = lineBeforeCursor.match(/^(\s*-\s*\[[ x]\]\s*)(.*)$/);
         if (checkMatch) {
-            if (checkMatch[2].trim() === "") { contentEditor.remove(lineStart, pos); contentEditor.insert(lineStart, ""); }
-            else { contentEditor.insert(pos, "\n" + checkMatch[1].replace(/\[x\]/, "[ ]"));  }
-            return true;
+            if (checkMatch[2].trim() === "") {
+                contentEditor.remove(vStart, pos);
+                return true;
+            } else {
+                contentEditor.insert(pos, "\n- [ ] ");
+                contentEditor.cursorPosition = pos + 7;
+                return true;
+            }
         }
-        var bulletMatch = lineContent.match(/^(\s*[-*+] )(.*)$/);
+
+        // 2. Viñetas
+        var bulletMatch = lineBeforeCursor.match(/^(\s*[-*+]\s+)(.*)$/);
         if (bulletMatch) {
-            if (bulletMatch[2].trim() === "") { contentEditor.remove(lineStart, pos); contentEditor.insert(lineStart, ""); }
-            else { contentEditor.insert(pos, "\n" + bulletMatch[1]); }
-            return true;
+            if (bulletMatch[2].trim() === "") {
+                contentEditor.remove(vStart, pos);
+                return true;
+            } else {
+                contentEditor.insert(pos, "\n" + bulletMatch[1]);
+                contentEditor.cursorPosition = pos + 1 + bulletMatch[1].length;
+                return true;
+            }
         }
-        var orderedMatch = lineContent.match(/^(\s*)(\d+)\. (.*)$/);
-        if (orderedMatch) {
-            if (orderedMatch[3].trim() === "") { contentEditor.remove(lineStart, pos); contentEditor.insert(lineStart, ""); }
-            else { contentEditor.insert(pos, "\n" + orderedMatch[1] + (parseInt(orderedMatch[2]) + 1) + ". "); }
-            return true;
+
+        // 3. Numeradas
+        var numMatch = lineBeforeCursor.match(/^(\s*)(\d+)\.\s+(.*)$/);
+        if (numMatch) {
+            if (numMatch[3].trim() === "") {
+                contentEditor.remove(vStart, pos);
+                return true;
+            } else {
+                var nextNum = parseInt(numMatch[2]) + 1;
+                var nextPrefix = "\n" + numMatch[1] + nextNum + ". ";
+                contentEditor.insert(pos, nextPrefix);
+                contentEditor.cursorPosition = pos + nextPrefix.length;
+                return true;
+            }
         }
-        var quoteMatch = lineContent.match(/^(>+ )(.*)$/);
+
+        // 4. Cita
+        var quoteMatch = lineBeforeCursor.match(/^(\s*>+\s*)(.*)$/);
         if (quoteMatch) {
-            if (quoteMatch[2].trim() === "") { contentEditor.remove(lineStart, pos); contentEditor.insert(lineStart, ""); }
-            else { contentEditor.insert(pos, "\n" + quoteMatch[1]); }
-            return true;
+            if (quoteMatch[2].trim() === "") {
+                contentEditor.remove(vStart, pos);
+                return true;
+            } else {
+                contentEditor.insert(pos, "\n" + quoteMatch[1]);
+                contentEditor.cursorPosition = pos + 1 + quoteMatch[1].length;
+                return true;
+            }
         }
+
         return false;
     }
 
@@ -377,6 +459,11 @@ Item {
     Keys.onPressed: (event) => {
         if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_K) {
             root.insertLink();
+            event.accepted = true;
+            return;
+        }
+        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_U) {
+            root.toggleInlineFormat("<u>", "</u>");
             event.accepted = true;
             return;
         }
@@ -727,7 +814,24 @@ Item {
                             EditorToolTip { label: "Cursiva"; shortcut: "Ctrl+I"; show: iMa.containsMouse }
                             MouseArea { id: iMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleInlineFormat("*", "*") }
                         }
-                        // 3. Strike
+                        // 3. Underline (Subrayado)
+                        Rectangle {
+                            width: 30; height: 30; radius: 8
+                            color: root.isUnderlineActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28) : (uMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Text {
+                                anchors.centerIn: parent
+                                text: "U"
+                                font.underline: true
+                                font.bold: true
+                                font.pixelSize: 13
+                                font.family: Theme.fontFamily
+                                color: root.isUnderlineActive ? Theme.accent : (uMa.containsMouse ? Theme.accent : Theme.text)
+                            }
+                            EditorToolTip { label: "Subrayado"; shortcut: "Ctrl+U"; show: uMa.containsMouse }
+                            MouseArea { id: uMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleInlineFormat("<u>", "</u>") }
+                        }
+                        // 4. Strike (Tachado)
                         Rectangle {
                             width: 30; height: 30; radius: 8
                             color: root.isStrikeActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28) : (sMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
@@ -736,7 +840,7 @@ Item {
                             EditorToolTip { label: "Tachado"; shortcut: ""; show: sMa.containsMouse }
                             MouseArea { id: sMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleInlineFormat("~~", "~~") }
                         }
-                        // 4. Code inline
+                        // 5. Code inline
                         Rectangle {
                             width: 30; height: 30; radius: 8
                             color: root.isCodeActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28) : (cMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
@@ -942,13 +1046,17 @@ Item {
                     }
 
                     Keys.onReturnPressed: (event) => {
-                        if (root._handleSmartEnter()) {
+                        if (!(event.modifiers & Qt.ShiftModifier) && root._handleSmartEnter()) {
                             event.accepted = true;
+                        } else {
+                            event.accepted = false;
                         }
                     }
                     Keys.onEnterPressed: (event) => {
-                        if (root._handleSmartEnter()) {
+                        if (!(event.modifiers & Qt.ShiftModifier) && root._handleSmartEnter()) {
                             event.accepted = true;
+                        } else {
+                            event.accepted = false;
                         }
                     }
 
