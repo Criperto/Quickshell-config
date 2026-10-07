@@ -13,17 +13,51 @@ Item {
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isEditing ? (editInput.paintedHeight + 12) : (viewText.paintedHeight + 8)
 
+    property bool _syncingModel: false
+
+    function _syncTextFromModel() {
+        if (!root.blockData) return;
+        var formatted = Inline.formatForLiveEditing(root.blockData.raw);
+        var curRaw = editInput.getText(0, editInput.length);
+        if (curRaw !== root.blockData.raw || editInput.text === "") {
+            var oldPos = editInput.cursorPosition;
+            root._syncingModel = true;
+            editInput.text = formatted;
+            root._syncingModel = false;
+            editInput.cursorPosition = Math.min(editInput.length, oldPos);
+        }
+    }
+
+    onIsEditingChanged: {
+        if (root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
+    onBlockDataChanged: {
+        if (root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
     function getTextEdit() {
         return editInput;
     }
 
     function focusInput(cursorPos) {
         if (editInput) {
+            _syncTextFromModel();
             editInput.forceActiveFocus();
             if (cursorPos !== undefined && cursorPos >= 0) {
-                editInput.cursorPosition = Math.min(editInput.text.length, cursorPos);
+                editInput.cursorPosition = Math.min(editInput.length, cursorPos);
             } else {
-                editInput.cursorPosition = editInput.text.length;
+                editInput.cursorPosition = editInput.length;
             }
         }
     }
@@ -83,13 +117,13 @@ Item {
         }
     }
 
-    // Vista de edición cruda
+    // Vista de edición en vivo (estilo Typora)
     TextEdit {
         id: editInput
         visible: root.isEditing
         width: parent.width
-        textFormat: TextEdit.PlainText
-        text: root.blockData ? root.blockData.raw : ""
+        textFormat: TextEdit.RichText
+        text: ""
         color: Theme.text
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSizeBody
@@ -109,8 +143,12 @@ Item {
         }
 
         onTextChanged: {
+            if (root._syncingModel) return;
             if (root.isEditing && root.editor && root.blockData) {
-                root.editor.onBlockRawChanged(root.blockData.bid, editInput.text);
+                var rawClean = editInput.getText(0, editInput.length);
+                if (rawClean !== root.blockData.raw) {
+                    root.editor.onBlockRawChanged(root.blockData.bid, rawClean);
+                }
             }
         }
 
@@ -126,17 +164,19 @@ Item {
             }
         }
 
-        Keys.onBackPressed: (event) => {
-            if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
-                if (root.editor) {
-                    root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
-                    event.accepted = true;
+        Keys.onPressed: (event) => {
+            if (event.key === Qt.Key_Backspace) {
+                if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
+                    if (root.editor) {
+                        root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
+                        event.accepted = true;
+                    }
                 }
             }
         }
 
         Keys.onDeletePressed: (event) => {
-            if (editInput.cursorPosition === editInput.text.length && editInput.selectionStart === editInput.selectionEnd) {
+            if (editInput.cursorPosition === editInput.length && editInput.selectionStart === editInput.selectionEnd) {
                 if (root.editor && typeof root.editor.handleBlockDeleteAtEnd === "function") {
                     root.editor.handleBlockDeleteAtEnd(root.blockData.bid);
                     event.accepted = true;
@@ -152,7 +192,7 @@ Item {
         }
 
         Keys.onDownPressed: (event) => {
-            if (editInput.cursorPosition === editInput.text.length) {
+            if (editInput.cursorPosition === editInput.length) {
                 if (root.editor) root.editor.focusNextBlock(root.blockData.bid);
                 event.accepted = true;
             }
