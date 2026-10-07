@@ -42,6 +42,14 @@ Flickable {
         for (var i = 0; i < res.blocks.length; i++) {
             blocksModel.append(res.blocks[i]);
         }
+        if (blocksModel.count === 0) {
+            blocksModel.append({
+                bid: BlockModel.getNextBid(),
+                type: "paragraph",
+                raw: "",
+                sep: "\n\n"
+            });
+        }
         root.docHistory = History.createHistory(md);
         root.activeBlockBid = -1;
     }
@@ -62,6 +70,14 @@ Flickable {
         }
     }
 
+    function _getTextEditForBid(bid) {
+        var loader = _getDelegateItemForBid(bid);
+        if (loader && loader.item && typeof loader.item.getTextEdit === "function") {
+            return loader.item.getTextEdit();
+        }
+        return null;
+    }
+
     function confirmActiveBlock() {
         if (root.activeBlockBid === -1) return;
         var idx = _findBlockIndex(root.activeBlockBid);
@@ -70,11 +86,27 @@ Flickable {
             return;
         }
 
+        var textEdit = _getTextEditForBid(root.activeBlockBid);
         var item = blocksModel.get(idx);
-        var reparsed = BlockModel.reparseBlock(item.raw, item.bid);
+        var curRaw = (textEdit && typeof textEdit.text === "string") ? textEdit.text : (item.raw || "");
+        if (item.type === "heading" && textEdit) {
+            var loader = _getDelegateItemForBid(root.activeBlockBid);
+            if (loader && loader.item && typeof loader.item.cleanHeadingText === "string") {
+                var hLevel = (typeof loader.item.level === "number") ? loader.item.level : 1;
+                curRaw = "#".repeat(hLevel) + " " + textEdit.text;
+            }
+        }
+        blocksModel.setProperty(idx, "raw", curRaw);
+
+        var reparsed = BlockModel.reparseBlock(curRaw, item.bid);
 
         if (reparsed.length === 0) {
-            blocksModel.remove(idx);
+            if (blocksModel.count <= 1) {
+                blocksModel.setProperty(idx, "type", "paragraph");
+                blocksModel.setProperty(idx, "raw", "");
+            } else {
+                blocksModel.remove(idx);
+            }
         } else if (reparsed.length === 1) {
             blocksModel.setProperty(idx, "type", reparsed[0].type);
             blocksModel.setProperty(idx, "raw", reparsed[0].raw);
@@ -85,8 +117,28 @@ Flickable {
             }
         }
 
+        if (blocksModel.count === 0) {
+            blocksModel.append({
+                bid: BlockModel.getNextBid(),
+                type: "paragraph",
+                raw: "",
+                sep: "\n\n"
+            });
+        }
+
         root.activeBlockBid = -1;
         _saveSnapshot();
+    }
+
+    function convertBlockType(bid, newType, newRaw) {
+        var idx = _findBlockIndex(bid);
+        if (idx === -1) return;
+        blocksModel.setProperty(idx, "type", newType);
+        blocksModel.setProperty(idx, "raw", newRaw);
+        root.onBlockRawChanged(bid, newRaw);
+        Qt.callLater(() => {
+            _focusDelegateForBid(bid, 0);
+        });
     }
 
     function onBlockRawChanged(bid, newRaw) {
@@ -117,8 +169,8 @@ Flickable {
         var item = blocksModel.get(idx);
         var raw = item.raw || "";
 
-        // Si el bloque está vacío (ej. viñeta vacía)
-        if (raw.trim() === "") {
+        // Si el bloque de lista o cita está vacío, salir de la lista/cita
+        if (item.type !== "paragraph" && raw.trim() === "") {
             blocksModel.setProperty(idx, "type", "paragraph");
             blocksModel.setProperty(idx, "raw", "");
             _saveSnapshot();
@@ -133,6 +185,8 @@ Flickable {
         var repFirst = BlockModel.reparseBlock(firstPart, item.bid);
         if (repFirst.length > 0) {
             blocksModel.setProperty(idx, "type", repFirst[0].type);
+        } else {
+            blocksModel.setProperty(idx, "type", "paragraph");
         }
 
         // Crear el bloque siguiente con el resto del contenido
@@ -154,7 +208,9 @@ Flickable {
 
         root.activeBlockBid = nextBid;
         _saveSnapshot();
-        _focusDelegateForBid(nextBid);
+        Qt.callLater(() => {
+            _focusDelegateForBid(nextBid, 0);
+        });
     }
 
     function handleBlockBackspaceAtStart(bid) {
@@ -163,16 +219,22 @@ Flickable {
 
         var item = blocksModel.get(idx);
         if (item.raw === "") {
-            // Eliminar bloque vacío
+            // Eliminar bloque vacío si hay más de uno
+            if (blocksModel.count <= 1) return;
             blocksModel.remove(idx);
             if (idx > 0) {
                 var prev = blocksModel.get(idx - 1);
+                var prevLen = (prev.raw || "").length;
                 root.activeBlockBid = prev.bid;
-                _focusDelegateForBid(prev.bid);
+                Qt.callLater(() => {
+                    _focusDelegateForBid(prev.bid, prevLen);
+                });
             } else if (blocksModel.count > 0) {
                 var first = blocksModel.get(0);
                 root.activeBlockBid = first.bid;
-                _focusDelegateForBid(first.bid);
+                Qt.callLater(() => {
+                    _focusDelegateForBid(first.bid, 0);
+                });
             } else {
                 root.activeBlockBid = -1;
             }
@@ -180,13 +242,44 @@ Flickable {
         } else if (idx > 0) {
             // Unir con el bloque anterior
             var prevBlock = blocksModel.get(idx - 1);
+            var prevLen = (prevBlock.raw || "").length;
             var merged = (prevBlock.raw || "") + item.raw;
             blocksModel.setProperty(idx - 1, "raw", merged);
+            var rep = BlockModel.reparseBlock(merged, prevBlock.bid);
+            if (rep.length > 0) {
+                blocksModel.setProperty(idx - 1, "type", rep[0].type);
+            }
             blocksModel.remove(idx);
             root.activeBlockBid = prevBlock.bid;
-            _focusDelegateForBid(prevBlock.bid);
             _saveSnapshot();
+            Qt.callLater(() => {
+                _focusDelegateForBid(prevBlock.bid, prevLen);
+            });
         }
+    }
+
+    function handleBlockDeleteAtEnd(bid) {
+        var idx = _findBlockIndex(bid);
+        if (idx === -1 || idx >= blocksModel.count - 1) return;
+
+        var currentItem = blocksModel.get(idx);
+        var nextItem = blocksModel.get(idx + 1);
+
+        var curLen = (currentItem.raw || "").length;
+        var merged = (currentItem.raw || "") + (nextItem.raw || "");
+
+        blocksModel.setProperty(idx, "raw", merged);
+        var rep = BlockModel.reparseBlock(merged, currentItem.bid);
+        if (rep.length > 0) {
+            blocksModel.setProperty(idx, "type", rep[0].type);
+        }
+        blocksModel.remove(idx + 1);
+
+        root.activeBlockBid = currentItem.bid;
+        _saveSnapshot();
+        Qt.callLater(() => {
+            _focusDelegateForBid(currentItem.bid, curLen);
+        });
     }
 
     function focusPreviousBlock(bid) {
@@ -221,8 +314,7 @@ Flickable {
             }
         }
 
-        var del = _getDelegateItemForBid(root.activeBlockBid);
-        var textEdit = del ? del.findChild("editInput") : null;
+        var textEdit = _getTextEditForBid(root.activeBlockBid);
         var idx = _findBlockIndex(root.activeBlockBid);
 
         if (actionId === "bold" || actionId === "italic" || actionId === "underline" || actionId === "strike" || actionId === "inline_code") {
@@ -380,7 +472,14 @@ Flickable {
     }
 
     function focusEnd() {
-        if (blocksModel.count > 0) {
+        if (blocksModel.count === 0) {
+            var newB = { bid: BlockModel.getNextBid(), type: "paragraph", raw: "", sep: "\n\n" };
+            blocksModel.append(newB);
+            root.activeBlockBid = newB.bid;
+            Qt.callLater(() => {
+                _focusDelegateForBid(newB.bid, 0);
+            });
+        } else {
             var last = blocksModel.get(blocksModel.count - 1);
             root.requestEditBlock(last.bid);
         }
@@ -409,10 +508,10 @@ Flickable {
         return null;
     }
 
-    function _focusDelegateForBid(bid) {
+    function _focusDelegateForBid(bid, cursorPos) {
         var item = _getDelegateItemForBid(bid);
         if (item && item.item && typeof item.item.focusInput === "function") {
-            item.item.focusInput();
+            item.item.focusInput(cursorPos);
         }
     }
 
@@ -484,11 +583,18 @@ Flickable {
     MouseArea {
         anchors.fill: parent
         z: -1
+        cursorShape: Qt.IBeamCursor
         onClicked: {
-            if (root.activeBlockBid !== -1) {
-                root.confirmActiveBlock();
-            } else {
+            if (blocksModel.count === 0) {
                 root.focusEnd();
+            } else {
+                var last = blocksModel.get(blocksModel.count - 1);
+                if (root.activeBlockBid === last.bid) {
+                    _focusDelegateForBid(last.bid);
+                } else {
+                    root.confirmActiveBlock();
+                    root.requestEditBlock(last.bid);
+                }
             }
         }
     }

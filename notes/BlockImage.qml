@@ -30,10 +30,18 @@ Item {
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isEditing ? (rawEditor.paintedHeight + 16) : (imagesFlow.implicitHeight + 12)
 
-    function focusInput() {
+    function getTextEdit() {
+        return rawEditor;
+    }
+
+    function focusInput(cursorPos) {
         if (rawEditor) {
             rawEditor.forceActiveFocus();
-            rawEditor.cursorPosition = rawEditor.text.length;
+            if (typeof cursorPos === "number") {
+                rawEditor.cursorPosition = Math.max(0, Math.min(rawEditor.text.length, cursorPos));
+            } else {
+                rawEditor.cursorPosition = rawEditor.text.length;
+            }
         }
     }
 
@@ -137,6 +145,15 @@ Item {
         selectedTextColor: Theme.text
         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
         activeFocusOnTab: false
+
+        cursorDelegate: Component {
+            Rectangle {
+                visible: parent.cursorVisible && parent.activeFocus
+                width: 2.5
+                radius: 1.25
+                color: Theme.accent
+            }
+        }
 
         onTextChanged: {
             if (root.isEditing && root.editor && root.blockData) {

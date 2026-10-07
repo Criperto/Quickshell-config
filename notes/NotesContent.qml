@@ -29,6 +29,10 @@ Item {
     Keys.onPressed: (event) => {
         if (morphContainer.isExpanded || NotesService.isEditing) {
             if (event.key === Qt.Key_Escape) {
+                if (editorModal.blockEditor && editorModal.blockEditor.activeBlockBid !== -1) {
+                    editorModal.blockEditor.confirmActiveBlock();
+                }
+                editorModal.performSave();
                 NotesService.flushPendingSave();
                 root.closeNoteWithMorph();
                 event.accepted = true;
@@ -873,7 +877,10 @@ Item {
         root.keyboardNavActive = false;
         root.keyboardSelectedSlug = "";
         var curSlug = root.activeMorphSlug || (editorModal.loadedSlug || "");
-        if (editorModal.dirty && !NotesService._deletingSlugs[curSlug]) {
+        if (editorModal.blockEditor && editorModal.blockEditor.activeBlockBid !== -1) {
+            editorModal.blockEditor.confirmActiveBlock();
+        }
+        if (!NotesService._deletingSlugs[curSlug]) {
             editorModal.performSave();
             NotesService.flushPendingSave();
         }

@@ -12,10 +12,18 @@ Item {
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isEditing ? (editInput.paintedHeight + 16) : 24
 
-    function focusInput() {
+    function getTextEdit() {
+        return editInput;
+    }
+
+    function focusInput(cursorPos) {
         if (editInput) {
             editInput.forceActiveFocus();
-            editInput.cursorPosition = editInput.text.length;
+            if (typeof cursorPos === "number") {
+                editInput.cursorPosition = Math.max(0, Math.min(editInput.text.length, cursorPos));
+            } else {
+                editInput.cursorPosition = editInput.text.length;
+            }
         }
     }
 
@@ -56,6 +64,15 @@ Item {
         selectedTextColor: Theme.text
         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
 
+        cursorDelegate: Component {
+            Rectangle {
+                visible: parent.cursorVisible && parent.activeFocus
+                width: 2.5
+                radius: 1.25
+                color: Theme.accent
+            }
+        }
+
         onTextChanged: {
             if (root.isEditing && root.editor && root.blockData) {
                 root.editor.onBlockRawChanged(root.blockData.bid, editInput.text);
@@ -73,6 +90,15 @@ Item {
             if (editInput.cursorPosition === 0) {
                 if (root.editor) {
                     root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
+                    event.accepted = true;
+                }
+            }
+        }
+
+        Keys.onDeletePressed: (event) => {
+            if (editInput.cursorPosition === editInput.text.length && editInput.selectionStart === editInput.selectionEnd) {
+                if (root.editor && typeof root.editor.handleBlockDeleteAtEnd === "function") {
+                    root.editor.handleBlockDeleteAtEnd(root.blockData.bid);
                     event.accepted = true;
                 }
             }
