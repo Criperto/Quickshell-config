@@ -167,10 +167,14 @@ Flickable {
         } else if (reparsed.length === 1) {
             blocksModel.setProperty(idx, "type", reparsed[0].type);
             blocksModel.setProperty(idx, "raw", reparsed[0].raw);
-            if (reparsed[0].sep !== undefined && reparsed[0].sep !== "") {
-                blocksModel.setProperty(idx, "sep", reparsed[0].sep);
-            }
+            var s0 = (reparsed[0].sep !== undefined && reparsed[0].sep !== "") ? reparsed[0].sep : (item.sep || "\n\n");
+            blocksModel.setProperty(idx, "sep", s0);
         } else {
+            var origSep = item.sep || "\n\n";
+            var lastRep = reparsed[reparsed.length - 1];
+            if (!lastRep.sep || lastRep.sep.length < origSep.length) {
+                lastRep.sep = origSep;
+            }
             blocksModel.remove(idx);
             for (var k = 0; k < reparsed.length; k++) {
                 blocksModel.insert(idx + k, reparsed[k]);
