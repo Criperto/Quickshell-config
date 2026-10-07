@@ -62,12 +62,18 @@ Flickable {
         return BlockModel.joinBlocks(blist, root.documentLead);
     }
 
-    function requestEditBlock(bid) {
-        if (root.activeBlockBid !== bid) {
-            root.confirmActiveBlock();
-            root.activeBlockBid = bid;
-            _focusDelegateForBid(bid);
+    function requestEditBlock(bid, cursorPos) {
+        if (root.activeBlockBid === bid) {
+            Qt.callLater(() => {
+                _focusDelegateForBid(bid, cursorPos);
+            });
+            return;
         }
+        root.confirmActiveBlock();
+        root.activeBlockBid = bid;
+        Qt.callLater(() => {
+            _focusDelegateForBid(bid, cursorPos);
+        });
     }
 
     function _getTextEditForBid(bid) {
@@ -281,10 +287,9 @@ Flickable {
             blocksModel.remove(idx);
             if (idx > 0) {
                 var prev = blocksModel.get(idx - 1);
-                var prevLen = (prev.raw || "").length;
                 root.activeBlockBid = prev.bid;
                 Qt.callLater(() => {
-                    _focusDelegateForBid(prev.bid, prevLen);
+                    _focusDelegateForBid(prev.bid, -1);
                 });
             } else if (blocksModel.count > 0) {
                 var first = blocksModel.get(0);
@@ -299,7 +304,11 @@ Flickable {
         } else if (idx > 0) {
             // Unir con el bloque anterior
             var prevBlock = blocksModel.get(idx - 1);
-            var prevLen = (prevBlock.raw || "").length;
+            var prevClean = (prevBlock.raw || "");
+            if (prevBlock.type === "heading") {
+                prevClean = prevClean.replace(/^[ \t]*#{1,6}[ \t]*/, "");
+            }
+            var prevCursorPos = prevClean.length;
             var merged = (prevBlock.raw || "") + item.raw;
             blocksModel.setProperty(idx - 1, "raw", merged);
             var rep = BlockModel.reparseBlock(merged, prevBlock.bid);
@@ -310,7 +319,7 @@ Flickable {
             root.activeBlockBid = prevBlock.bid;
             _saveSnapshot();
             Qt.callLater(() => {
-                _focusDelegateForBid(prevBlock.bid, prevLen);
+                _focusDelegateForBid(prevBlock.bid, prevCursorPos);
             });
         }
     }
@@ -345,7 +354,9 @@ Flickable {
             root.confirmActiveBlock();
             var prev = blocksModel.get(idx - 1);
             root.activeBlockBid = prev.bid;
-            _focusDelegateForBid(prev.bid);
+            Qt.callLater(() => {
+                _focusDelegateForBid(prev.bid, -1);
+            });
         }
     }
 
@@ -355,7 +366,9 @@ Flickable {
             root.confirmActiveBlock();
             var next = blocksModel.get(idx + 1);
             root.activeBlockBid = next.bid;
-            _focusDelegateForBid(next.bid);
+            Qt.callLater(() => {
+                _focusDelegateForBid(next.bid, 0);
+            });
         }
     }
 
@@ -392,17 +405,25 @@ Flickable {
                 var e = textEdit.selectionEnd;
                 var plainTxt = _getPlainText(textEdit);
                 var res = Inline.toggleWrap(plainTxt, s, e, marker);
-                textEdit.text = res.text;
+                if (textEdit.textFormat === TextEdit.RichText) {
+                    textEdit.text = Inline.formatForLiveEditing(res.text);
+                } else {
+                    textEdit.text = res.text;
+                }
                 textEdit.select(res.newSelStart, res.newSelEnd);
                 root.onBlockRawChanged(root.activeBlockBid, res.text);
             }
         } else if (actionId === "h1" || actionId === "h2" || actionId === "h3") {
             var prefix = (actionId === "h1" ? "# " : (actionId === "h2" ? "## " : "### "));
-            if (textEdit) {
-                var clean = _getPlainText(textEdit).replace(/^[ \t]*#{1,6}[ \t]*/, "");
-                textEdit.text = prefix + clean;
+            var clean = _getPlainText(textEdit).replace(/^[ \t]*#{1,6}[ \t]*/, "");
+            var newRaw = prefix + clean;
+            if (idx !== -1) {
                 blocksModel.setProperty(idx, "type", "heading");
-                root.onBlockRawChanged(root.activeBlockBid, prefix + clean);
+                blocksModel.setProperty(idx, "raw", newRaw);
+            }
+            root.onBlockRawChanged(root.activeBlockBid, newRaw);
+            if (textEdit) {
+                textEdit.text = Inline.formatForLiveEditing(clean);
             }
         } else if (actionId === "bullet_list" || actionId === "ordered_list" || actionId === "task_list") {
             var listPfx = (actionId === "bullet_list" ? "- " : (actionId === "ordered_list" ? "1. " : "- [ ] "));
@@ -678,7 +699,7 @@ Flickable {
         anchors.fill: parent
         z: -1
         cursorShape: Qt.IBeamCursor
-        onPressed: (mouse) => {
+        onClicked: (mouse) => {
             if (blocksModel.count === 0) {
                 root.focusEnd();
             } else {
@@ -686,12 +707,7 @@ Flickable {
                 if (targetBid === -1) {
                     targetBid = blocksModel.get(blocksModel.count - 1).bid;
                 }
-                if (root.activeBlockBid !== targetBid) {
-                    root.confirmActiveBlock();
-                    root.requestEditBlock(targetBid);
-                } else {
-                    _focusDelegateForBid(targetBid);
-                }
+                root.requestEditBlock(targetBid);
             }
         }
     }

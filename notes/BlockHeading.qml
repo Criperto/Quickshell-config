@@ -29,12 +29,46 @@ Item {
     }
 
     implicitWidth: parent ? parent.width : 400
-    implicitHeight: isEditing ? (editRow.implicitHeight + 14) : (viewText.paintedHeight + 10)
+    implicitHeight: isEditing ? (editInput.paintedHeight + 14) : (viewText.paintedHeight + 10)
 
     readonly property string cleanHeadingText: {
         if (!blockData || !blockData.raw) return "";
         var m = blockData.raw.match(/^[ \t]*#{1,6}[ \t]*(.*)$/);
         return m ? m[1] : blockData.raw;
+    }
+
+    property bool _syncingModel: false
+
+    function _syncTextFromModel() {
+        if (!root.blockData) return;
+        var clean = root.cleanHeadingText;
+        var formatted = Inline.formatForLiveEditing(clean);
+        var curRaw = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+        if (curRaw !== clean || editInput.text === "") {
+            var oldPos = editInput.cursorPosition;
+            root._syncingModel = true;
+            editInput.text = formatted;
+            root._syncingModel = false;
+            editInput.cursorPosition = Math.min(editInput.length, oldPos);
+        }
+    }
+
+    onIsEditingChanged: {
+        if (root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
+    onBlockDataChanged: {
+        if (root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.isEditing) {
+            _syncTextFromModel();
+        }
     }
 
     function getRaw() {
@@ -52,16 +86,17 @@ Item {
 
     function focusInput(cursorPos) {
         if (editInput) {
+            _syncTextFromModel();
             editInput.forceActiveFocus();
-            if (cursorPos !== undefined && cursorPos >= 0) {
-                editInput.cursorPosition = Math.min(editInput.length, cursorPos);
-            } else {
+            if (cursorPos === -1 || cursorPos === undefined || cursorPos > editInput.length) {
                 editInput.cursorPosition = editInput.length;
+            } else {
+                editInput.cursorPosition = Math.max(0, Math.min(editInput.length, cursorPos));
             }
         }
     }
 
-    // Vista renderizada
+    // Vista renderizada (sin prefijo '#' en modo lectura)
     Text {
         id: viewText
         visible: !root.isEditing
@@ -78,7 +113,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.IBeamCursor
-            onPressed: (mouse) => {
+            onClicked: (mouse) => {
                 if (root.editor) {
                     root.editor.requestEditBlock(root.blockData.bid);
                 }
@@ -86,84 +121,73 @@ Item {
         }
     }
 
-    // Vista de edición limpia estilo Typora: prefijo '#' opaco y texto en negrita
-    Row {
-        id: editRow
+    // Vista de edición limpia estilo Typora: sin prefijo '#' visible en el editor
+    TextEdit {
+        id: editInput
         visible: root.isEditing
         width: parent.width
-        spacing: 0
+        textFormat: TextEdit.RichText
+        text: ""
+        color: Theme.text
+        font.family: Theme.fontFamilyDisplay || Theme.fontFamily
+        font.pixelSize: root.headingFontSize
+        font.bold: true
+        wrapMode: TextEdit.Wrap
+        selectByMouse: true
+        selectedTextColor: Theme.text
+        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+        activeFocusOnTab: false
 
-        Text {
-            id: prefixText
-            text: "#".repeat(root.level) + " "
-            color: Theme.muted
-            opacity: 0.5
-            font.family: Theme.fontFamilyDisplay || Theme.fontFamily
-            font.pixelSize: root.headingFontSize
-            font.bold: true
-            anchors.baseline: editInput.baseline
+        cursorDelegate: Component {
+            Rectangle {
+                visible: parent.cursorVisible && parent.activeFocus
+                width: 2.5
+                radius: 1.25
+                color: Theme.accent
+            }
         }
 
-        TextEdit {
-            id: editInput
-            width: editRow.width - prefixText.implicitWidth
-            textFormat: TextEdit.PlainText
-            text: root.cleanHeadingText
-            color: Theme.text
-            font.family: Theme.fontFamilyDisplay || Theme.fontFamily
-            font.pixelSize: root.headingFontSize
-            font.bold: true
-            wrapMode: TextEdit.Wrap
-            selectByMouse: true
-            selectedTextColor: Theme.text
-            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-            activeFocusOnTab: false
-
-            cursorDelegate: Component {
-                Rectangle {
-                    visible: parent.cursorVisible && parent.activeFocus
-                    width: 2.5
-                    radius: 1.25
-                    color: Theme.accent
-                }
+        onTextChanged: {
+            if (root._syncingModel) return;
+            if (root.isEditing && root.editor && root.blockData) {
+                var prefix = "#".repeat(root.level) + " ";
+                var curClean = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+                root.editor.onBlockRawChanged(root.blockData.bid, prefix + curClean);
             }
+        }
 
-            onTextChanged: {
-                if (root.isEditing && root.editor && root.blockData) {
-                    var prefix = "#".repeat(root.level) + " ";
-                    root.editor.onBlockRawChanged(root.blockData.bid, prefix + editInput.text);
-                }
+        Keys.onReturnPressed: (event) => {
+            if (root.editor) {
+                var prefix = "#".repeat(root.level) + " ";
+                var curClean = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+                root.editor.onBlockRawChanged(root.blockData.bid, prefix + curClean);
+                var splitPos = prefix.length + editInput.cursorPosition;
+                root.editor.handleBlockEnter(root.blockData.bid, splitPos);
+                event.accepted = true;
             }
+        }
 
-            Keys.onReturnPressed: (event) => {
-                if (root.editor) {
-                    var prefix = "#".repeat(root.level) + " ";
-                    root.editor.onBlockRawChanged(root.blockData.bid, prefix + editInput.text);
-                    root.editor.handleBlockEnter(root.blockData.bid, (prefix + editInput.text).length);
-                    event.accepted = true;
-                }
-            }
-
-            Keys.onPressed: (event) => {
-                if (event.key === Qt.Key_Backspace) {
-                    if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
-                        if (root.editor) {
-                            if (editInput.text.trim() === "") {
-                                root.editor.convertBlockType(root.blockData.bid, "paragraph", "");
-                            } else if (root.level > 1) {
-                                var newPrefix = "#".repeat(root.level - 1) + " ";
-                                root.editor.onBlockRawChanged(root.blockData.bid, newPrefix + editInput.text);
-                            } else {
-                                root.editor.convertBlockType(root.blockData.bid, "paragraph", editInput.text);
-                            }
-                            event.accepted = true;
+        Keys.onPressed: (event) => {
+            if (event.key === Qt.Key_Backspace) {
+                if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
+                    if (root.editor) {
+                        var curClean = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+                        if (curClean.trim() === "") {
+                            root.editor.convertBlockType(root.blockData.bid, "paragraph", "");
+                        } else if (root.level > 1) {
+                            var newPrefix = "#".repeat(root.level - 1) + " ";
+                            root.editor.onBlockRawChanged(root.blockData.bid, newPrefix + curClean);
+                        } else {
+                            root.editor.convertBlockType(root.blockData.bid, "paragraph", curClean);
                         }
+                        event.accepted = true;
                     }
                 }
             }
+        }
 
         Keys.onDeletePressed: (event) => {
-            if (editInput.cursorPosition === editInput.text.length && editInput.selectionStart === editInput.selectionEnd) {
+            if (editInput.cursorPosition === editInput.length && editInput.selectionStart === editInput.selectionEnd) {
                 if (root.editor && typeof root.editor.handleBlockDeleteAtEnd === "function") {
                     root.editor.handleBlockDeleteAtEnd(root.blockData.bid);
                     event.accepted = true;
@@ -172,14 +196,18 @@ Item {
         }
 
         Keys.onUpPressed: (event) => {
-            if (editInput.cursorPosition === 0) {
+            var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
+            var topY = editInput.positionToRectangle(0).y;
+            if (curY <= topY + 4) {
                 if (root.editor) root.editor.focusPreviousBlock(root.blockData.bid);
                 event.accepted = true;
             }
         }
 
         Keys.onDownPressed: (event) => {
-            if (editInput.cursorPosition === editInput.text.length) {
+            var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
+            var botY = editInput.positionToRectangle(editInput.length).y;
+            if (curY >= botY - 4) {
                 if (root.editor) root.editor.focusNextBlock(root.blockData.bid);
                 event.accepted = true;
             }
@@ -204,5 +232,4 @@ Item {
             }
         }
     }
-}
 }
