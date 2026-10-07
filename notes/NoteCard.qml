@@ -10,6 +10,7 @@ Rectangle {
 
     property var noteData: null
     property bool isMorphing: false
+    property bool isCurrent: false
 
     opacity: isMorphing ? 0.0 : 1.0
     enabled: !isMorphing
@@ -34,8 +35,10 @@ Rectangle {
 
     border.color: (root.noteData && root.noteData.pinned)
         ? Theme.accent
-        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-    border.width: root.noteData && root.noteData.pinned ? 1.5 : 1
+        : (isCurrent
+            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08))
+    border.width: (root.noteData && root.noteData.pinned) || isCurrent ? 1.5 : 1
 
     MouseArea {
         id: cardMa
@@ -43,7 +46,7 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            console.log("[NoteCard] Clic para abrir tarjeta:", root.noteData ? (root.noteData.slug || root.noteData.title) : "sin datos");
+            if (NotesService.debug) console.log("[NoteCard] Clic para abrir tarjeta:", root.noteData ? (root.noteData.slug || root.noteData.title) : "sin datos");
             root.clicked(root);
         }
     }
@@ -125,7 +128,7 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: (mouse) => {
                         mouse.accepted = true;
-                        console.log("[NoteCard] Clic en fijar/desfijar para:", root.noteData ? root.noteData.slug : "sin datos");
+                        if (NotesService.debug) console.log("[NoteCard] Clic en fijar/desfijar para:", root.noteData ? root.noteData.slug : "sin datos");
                         root.pinToggled();
                     }
                 }
@@ -145,13 +148,21 @@ Rectangle {
                 anchors.fill: parent
                 spacing: 8
 
-                // Previsualización de imágenes desactivada por el momento
+                // Previsualización de imágenes (Fase 5)
                 Image {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(110, parent.height * 0.55)
-                    visible: false
+                    Layout.preferredHeight: Math.min(100, parent.height * 0.45)
+                    visible: root.noteData && root.noteData.assets && root.noteData.assets.length > 0
                     fillMode: Image.PreserveAspectCrop
-                    source: ""
+                    asynchronous: true
+                    source: {
+                        if (!visible || !root.noteData || !root.noteData.assets || root.noteData.assets.length === 0) return "";
+                        var asset = root.noteData.assets[0];
+                        if (asset.startsWith("http://") || asset.startsWith("https://") || asset.startsWith("file://") || asset.startsWith("/")) {
+                            return asset;
+                        }
+                        return "file://" + NotesService.notesDir + "/" + asset;
+                    }
                 }
 
                 // Texto de previsualización limpio
@@ -250,7 +261,7 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: (mouse) => {
                         mouse.accepted = true;
-                        console.log("[NoteCard] Clic en borrar tarjeta para:", root.noteData ? root.noteData.slug : "sin datos");
+                        if (NotesService.debug) console.log("[NoteCard] Clic en borrar tarjeta para:", root.noteData ? root.noteData.slug : "sin datos");
                         root.deleteRequested();
                     }
                 }

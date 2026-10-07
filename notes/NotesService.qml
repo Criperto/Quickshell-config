@@ -15,26 +15,50 @@ Singleton {
     property string searchQuery: ""
     property var  activeNote: null
     property bool isEditing: false
+    property bool debug: false
+
+    function log() {
+        if (root.debug) {
+            console.log.apply(console, arguments);
+        }
+    }
 
     readonly property string notesDir: NotesConfig.resolveNotesDir()
+
+    // Estado de guardado serial: "saved" | "saving" | "dirty" | "error" | "conflict"
+    property string saveState: "saved"
+    property string saveErrorMessage: ""
+
+    // Cola serial de escrituras pendientes a disco
+    property var _saveQueue: []
+    property bool _isWriting: false
+    property var _currentWriteItem: null
+
+    // Hash de contenido en disco para detectar cambios externos (P0-5)
+    property var _lastContentHash: ({})
+
+    // Slugs en proceso de eliminación para evitar guardar notas que se están borrando (P0-6)
+    property var _deletingSlugs: ({})
 
     signal notesRefreshed()
     signal noteSaved(var note)
     signal noteDeleted(string slug)
     signal imagePasted(string markdownTag)
+    signal externalConflictDetected(string slug, string diskContent)
 
     // Diccionario interno de notas indexadas por slug para O(1) lookups
     property var _notesDict: ({})
 
-    // ── Notas filtradas por búsqueda reactiva ─────────────────────────────
+    // ── Notas filtradas por búsqueda reactiva normalizada ─────────────────
     readonly property var filteredNotes: {
-        var q = (root.searchQuery || "").trim().toLowerCase();
+        var q = (root.searchQuery || "").trim();
         if (q === "") return root.notes;
 
-        var tokens = q.split(/\s+/).filter(t => t.length > 0);
+        var normalizedQuery = MD.normalizeSearchText(q);
+        var tokens = normalizedQuery.split(/\s+/).filter(t => t.length > 0);
         return root.notes.filter(note => {
-            var hay = ((note.title || "") + " " + (note.subtitle || "") + " " + (note.fileName || "") + " " + (note.content || "")).toLowerCase();
-            return tokens.every(tok => hay.indexOf(tok) !== -1);
+            var blob = note.searchBlob || MD.normalizeSearchText((note.title || "") + " " + (note.subtitle || "") + " " + (note.body || ""));
+            return tokens.every(tok => blob.indexOf(tok) !== -1);
         });
     }
 
@@ -100,11 +124,98 @@ Singleton {
         }
     }
 
-    // ── Lector / Escritor atómico de archivos ─────────────────────────────
+    // ── Lector / Escritor atómico serial de archivos (P0-7) ───────────────
     FileView {
         id: noteWriter
         atomicWrites: true
-        printErrors: false
+        printErrors: true
+
+        onSaved: {
+            root._onWriterSaved();
+        }
+
+        onSaveFailed: error => {
+            root._onWriterSaveFailed(error);
+        }
+    }
+
+    // Proceso seguro de renombrado atómico con Process (P0-3)
+    Process {
+        id: renameProc
+        property string pendingOldSlug: ""
+        property string pendingNewSlug: ""
+        property string pendingNewTitle: ""
+        property var pendingCallback: null
+
+        onExited: exitCode => {
+            var oldS = renameProc.pendingOldSlug;
+            var newS = renameProc.pendingNewSlug;
+            var newT = renameProc.pendingNewTitle;
+            var cb = renameProc.pendingCallback;
+            renameProc.pendingOldSlug = "";
+            renameProc.pendingNewSlug = "";
+            renameProc.pendingNewTitle = "";
+            renameProc.pendingCallback = null;
+
+            if (exitCode === 0) {
+                root.log("[NotesService - renameNote] Renombrado exitoso:", oldS, "->", newS);
+                var existing = root._notesDict[oldS];
+                if (existing) {
+                    delete root._notesDict[oldS];
+                    delete root._lastContentHash[oldS];
+                    existing.id = newS;
+                    existing.slug = newS;
+                    existing.fileName = newS + ".md";
+                    existing.filePath = root.notesDir + "/" + newS + ".md";
+                    if (newT) existing.title = newT;
+                    root._notesDict[newS] = existing;
+                }
+                if (root.activeNote && (root.activeNote.slug === oldS || root.activeNote.id === oldS)) {
+                    if (existing) root.activeNote = existing;
+                }
+                root._rebuildNotes();
+                if (typeof cb === "function") cb(newS);
+            } else {
+                console.warn("[NotesService - renameNote] Error al renombrar con mv código:", exitCode);
+                if (typeof cb === "function") cb(oldS);
+            }
+        }
+    }
+
+    // Proceso seguro de eliminación a papelera (P0-6)
+    Process {
+        id: trashProc
+        property string pendingSlug: ""
+        property string pendingPath: ""
+
+        onExited: exitCode => {
+            var slug = trashProc.pendingSlug;
+            var path = trashProc.pendingPath;
+            trashProc.pendingSlug = "";
+            trashProc.pendingPath = "";
+
+            if (exitCode === 0) {
+                root.log("[NotesService - deleteNote] gio trash exitoso para:", slug);
+                root._finalizeDeletion(slug);
+            } else {
+                root.log("[NotesService - deleteNote] gio trash falló, usando fallback local a .trash/");
+                var ts = Date.now();
+                var fallbackDest = root.notesDir + "/.trash/" + slug + "_" + ts + ".md";
+                fallbackTrashProc.pendingSlug = slug;
+                fallbackTrashProc.command = ["mv", path, fallbackDest];
+                fallbackTrashProc.running = true;
+            }
+        }
+    }
+
+    Process {
+        id: fallbackTrashProc
+        property string pendingSlug: ""
+        onExited: exitCode => {
+            var slug = fallbackTrashProc.pendingSlug;
+            fallbackTrashProc.pendingSlug = "";
+            root._finalizeDeletion(slug);
+        }
     }
 
     // ── Subproceso directo de captura de imagen del portapapeles ──────────
@@ -122,7 +233,11 @@ Singleton {
                     pasteImgProc.pendingCallback = null;
                 }
             } else {
-                console.warn("[NotesService] Error al capturar imagen del portapapeles (wl-paste código " + exitCode + ")");
+                root.log("[NotesService] No se encontró imagen en portapapeles o error (wl-paste código " + exitCode + ")");
+                if (typeof pasteImgProc.pendingCallback === "function") {
+                    pasteImgProc.pendingCallback(null);
+                    pasteImgProc.pendingCallback = null;
+                }
             }
         }
 
@@ -131,18 +246,52 @@ Singleton {
         }
     }
 
-    // ── Manejo interno de eventos de archivo ──────────────────────────────
+    function _contentHash(str) {
+        if (!str) return "0";
+        var h = 0;
+        for (var i = 0; i < str.length; i++) {
+            h = ((h << 5) - h) + str.charCodeAt(i);
+            h |= 0;
+        }
+        return h.toString();
+    }
+
+    // ── Manejo interno de eventos de archivo (P0-5) ────────────────────────
     function _onNoteContentLoaded(fileName, filePath, fileIsDir, fileModified, content) {
         if (!fileName) return;
+        var slug = fileName.replace(/\.md$/i, "");
+        if (root._deletingSlugs[slug]) return;
+
+        var contentHash = _contentHash(content);
+        var lastKnownHash = root._lastContentHash[slug];
+
         var parsed = MD.parseNote(fileName, filePath, fileIsDir, content);
         root._notesDict[parsed.slug] = parsed;
 
-        // Si la nota activa es esta misma nota y NO estamos editándola activamente:
         if (root.activeNote && (root.activeNote.slug === parsed.slug || root.activeNote.id === parsed.id)) {
-            if (!root.isEditing) {
-                console.log("[NotesService] Sincronizando nota activa desde disco:", parsed.slug);
-                root.activeNote = parsed;
+            if (lastKnownHash !== undefined && contentHash === lastKnownHash) {
+                // Eco de guardado propio, no emitir conflicto ni recarga
+            } else if (lastKnownHash !== undefined && contentHash !== lastKnownHash) {
+                if (root.isEditing) {
+                    if (root.saveState === "dirty") {
+                        root.saveState = "conflict";
+                        root.externalConflictDetected(parsed.slug, content);
+                    } else {
+                        root.activeNote = parsed;
+                        root._lastContentHash[slug] = contentHash;
+                    }
+                } else {
+                    root.activeNote = parsed;
+                    root._lastContentHash[slug] = contentHash;
+                }
+            } else {
+                root._lastContentHash[slug] = contentHash;
+                if (!root.isEditing) {
+                    root.activeNote = parsed;
+                }
             }
+        } else {
+            root._lastContentHash[slug] = contentHash;
         }
 
         rebuildDebounce.restart();
@@ -150,7 +299,7 @@ Singleton {
 
     function _onNoteRemoved(slug) {
         if (!slug) return;
-        console.log("[NotesService] Archivo removido detectado:", slug);
+        root.log("[NotesService] Archivo removido detectado:", slug);
         if (root._notesDict[slug]) {
             delete root._notesDict[slug];
             rebuildDebounce.restart();
@@ -180,68 +329,125 @@ Singleton {
 
         root.notes = arr;
         root.loading = false;
-        console.log("[NotesService] Lista de notas actualizada en memoria (total:", arr.length, ")");
+        root.log("[NotesService] Lista de notas actualizada en memoria (total:", arr.length, ")");
         root.notesRefreshed();
     }
 
     // ── Métodos públicos CRUD ─────────────────────────────────────────────
     function refresh() {
-        console.log("[NotesService - refresh] Refrescando directorio de notas:", root.notesDir);
+        root.log("[NotesService - refresh] Refrescando directorio de notas:", root.notesDir);
         folderModel.folder = "";
         folderModel.folder = "file://" + root.notesDir;
     }
 
+    // ── Generación de slug único garantizado sin colisiones (P0-2) ───────
+    function _uniqueSlug(base, excludeId) {
+        var slug = base || "nota";
+        if (root._notesDict[slug] && slug !== excludeId) {
+            var counter = 2;
+            while (root._notesDict[slug + "_" + counter] && (slug + "_" + counter) !== excludeId) {
+                counter++;
+            }
+            return slug + "_" + counter;
+        }
+        return slug;
+    }
+
+    // ── Cola serial de escritura a disco (P0-7) ───────────────────────────
+    function _enqueueWrite(item) {
+        root._saveQueue.push(item);
+        if (!root._isWriting) {
+            root._processNextWrite();
+        }
+    }
+
+    function _processNextWrite() {
+        if (root._saveQueue.length === 0) {
+            root._isWriting = false;
+            root._currentWriteItem = null;
+            if (root.saveState === "saving") {
+                root.saveState = "saved";
+            }
+            return;
+        }
+
+        root._isWriting = true;
+        root.saveState = "saving";
+        root._currentWriteItem = root._saveQueue.shift();
+
+        var targetSlug = root._currentWriteItem.slug;
+        var serialized = root._currentWriteItem.serialized;
+        root._lastContentHash[targetSlug] = _contentHash(serialized);
+
+        noteWriter.path = root._currentWriteItem.targetPath;
+        noteWriter.setText(serialized);
+    }
+
+    function _onWriterSaved() {
+        var item = root._currentWriteItem;
+        root.log("[NotesService] Escritura completada exitosamente:", item ? item.targetPath : "");
+        if (item) {
+            if (typeof item.callback === "function") {
+                item.callback(item.parsed);
+            }
+            root.noteSaved(item.parsed);
+        }
+        _processNextWrite();
+    }
+
+    function _onWriterSaveFailed(error) {
+        var item = root._currentWriteItem;
+        console.error("[NotesService] Error al guardar archivo en disco:", item ? item.targetPath : "", "error:", error);
+        root.saveState = "error";
+        root.saveErrorMessage = "Error al guardar: " + error;
+        if (item && typeof item.callback === "function") {
+            item.callback(null, error);
+        }
+        _processNextWrite();
+    }
+
     function saveNote(noteData, callback) {
         if (!noteData) return;
-        var oldSlug = noteData.slug || "";
-        var oldPath = noteData.filePath || "";
+        var slug = noteData.slug || noteData.id || "nota";
+        if (root._deletingSlugs[slug]) {
+            root.log("[NotesService - saveNote] Ignorando guardado para nota en eliminación:", slug);
+            return;
+        }
+
         var isFolder = !!noteData.isFolderNote;
+        var targetPath = noteData.filePath;
+        var fileName = noteData.fileName;
 
-        // El nuevo nombre de archivo debe coincidir con el título slugificado con _
-        var titleSlug = MD.slugify(noteData.title);
-        var slug = (!isFolder && titleSlug && titleSlug.length > 0) ? titleSlug : (oldSlug || "nota");
-        var fileName = slug + ".md";
-        var targetPath = root.notesDir + "/" + fileName;
-
-        if (isFolder && oldPath) {
-            targetPath = oldPath;
-            fileName = noteData.fileName || (slug + ".md");
+        if (!targetPath) {
+            slug = _uniqueSlug(slug, null);
+            fileName = slug + ".md";
+            targetPath = root.notesDir + "/" + fileName;
+            noteData.slug = slug;
+            noteData.id = slug;
+            noteData.fileName = fileName;
+            noteData.filePath = targetPath;
         }
-
-        // Si el archivo cambió de nombre/ruta y existía el anterior, renombrar en disco
-        if (oldPath && oldPath !== "" && oldPath !== targetPath && !isFolder) {
-            console.log("[NotesService - saveNote] Renombrando archivo:", oldPath, "->", targetPath);
-            Quickshell.execDetached(["mv", "-f", oldPath, targetPath]);
-            if (oldSlug && oldSlug !== slug && root._notesDict[oldSlug]) {
-                delete root._notesDict[oldSlug];
-            }
-        }
-
-        noteData.slug = slug;
-        noteData.id = slug;
-        noteData.fileName = fileName;
-        noteData.filePath = targetPath;
 
         var body = (noteData.body !== undefined && noteData.body !== null) ? noteData.body : (noteData.content || "");
         var serialized = MD.serializeNote(noteData, body);
 
-        console.log("[NotesService - saveNote] Guardando archivo en disco:", targetPath, "(bytes:", serialized.length, ")");
-        noteWriter.path = targetPath;
-        noteWriter.setText(serialized);
-
-        // Actualización inmediata del cache y modelo desde el archivo guardado
         var parsed = MD.parseNote(fileName, targetPath, isFolder, serialized);
         root._notesDict[slug] = parsed;
 
-        if (root.activeNote && (root.activeNote.slug === oldSlug || root.activeNote.slug === slug || root.activeNote.id === oldSlug || root.activeNote.id === slug)) {
+        if (root.activeNote && (root.activeNote.slug === slug || root.activeNote.id === slug)) {
             root.activeNote = parsed;
         }
 
         root._rebuildNotes();
-        root.noteSaved(parsed);
-        console.log("[NotesService - saveNote] Nota guardada directamente a disco:", slug);
 
-        if (typeof callback === "function") callback(parsed);
+        root.log("[NotesService - saveNote] Encolando guardado en disco:", targetPath);
+        _enqueueWrite({
+            slug: slug,
+            targetPath: targetPath,
+            serialized: serialized,
+            parsed: parsed,
+            callback: callback
+        });
     }
 
     // ── Guardado en cola en segundo plano con persistencia garantizada ────
@@ -257,11 +463,10 @@ Singleton {
     }
 
     function queueSave(slug, data, callback) {
-        if (!slug || !data) return;
+        if (!slug || !data || root._deletingSlugs[slug]) return;
         var existing = root._notesDict[slug] || root.activeNote || {};
         var updated = Object.assign({}, existing, data);
 
-        // 1. Sincronización inmediata en memoria para previews en tiempo real
         if (data.title !== undefined) updated.title = data.title;
         if (data.subtitle !== undefined) updated.subtitle = data.subtitle;
         if (data.content !== undefined) {
@@ -278,9 +483,8 @@ Singleton {
             root.activeNote = updated;
         }
 
-        root._rebuildNotes();
+        root.saveState = "dirty";
 
-        // 2. Encolar escritura a disco en segundo plano
         root._pendingSlug = slug;
         root._pendingSave = updated;
         if (typeof callback === "function") root._pendingCallback = callback;
@@ -296,8 +500,35 @@ Singleton {
         root._pendingSlug = "";
         root._pendingCallback = null;
 
-        console.log("[NotesService - flushPendingSave] Escribiendo cambios pendientes a disco para:", toSave.slug);
+        root.log("[NotesService - flushPendingSave] Escribiendo cambios pendientes para:", toSave.slug);
         root.saveNote(toSave, cb);
+    }
+
+    function renameNote(oldSlug, newTitle, callback) {
+        if (!oldSlug || renameProc.running) {
+            if (typeof callback === "function") callback(oldSlug);
+            return;
+        }
+
+        root.flushPendingSave();
+
+        var titleSlug = MD.slugify(newTitle);
+        var targetSlug = _uniqueSlug(titleSlug, oldSlug);
+
+        if (targetSlug === oldSlug) {
+            if (typeof callback === "function") callback(oldSlug);
+            return;
+        }
+
+        var oldPath = root.notesDir + "/" + oldSlug + ".md";
+        var newPath = root.notesDir + "/" + targetSlug + ".md";
+
+        renameProc.pendingOldSlug = oldSlug;
+        renameProc.pendingNewSlug = targetSlug;
+        renameProc.pendingNewTitle = newTitle;
+        renameProc.pendingCallback = callback;
+        renameProc.command = ["mv", oldPath, newPath];
+        renameProc.running = true;
     }
 
     function getNote(slug) {
@@ -313,16 +544,11 @@ Singleton {
             ? "- [ ] Primera tarea\n- [ ] Segunda tarea\n- [ ] Tercera tarea"
             : "Escribe aquí el contenido de tu nota...";
 
-        var slug = MD.slugify(title);
-        var baseSlug = slug;
-        var counter = 1;
-        while (root._notesDict[slug]) {
-            slug = baseSlug + "_" + counter;
-            counter++;
-        }
+        var baseSlug = MD.slugify(title);
+        var slug = _uniqueSlug(baseSlug, null);
 
         var targetFile = root.notesDir + "/" + slug + ".md";
-        console.log("[NotesService - createNote] Creando nueva nota tipo:", t, "slug:", slug, "ruta:", targetFile);
+        root.log("[NotesService - createNote] Creando nueva nota tipo:", t, "slug:", slug, "ruta:", targetFile);
 
         var noteObj = {
             "id": slug,
@@ -340,18 +566,26 @@ Singleton {
         };
 
         saveNote(noteObj, function(saved) {
-            console.log("[NotesService - createNote] Nota persistida, abriendo editor para:", slug);
+            root.log("[NotesService - createNote] Nota persistida, abriendo editor para:", slug);
             openNote(saved || noteObj);
         });
     }
 
     function deleteNote(slug) {
         if (!slug) return;
-        console.log("[NotesService - deleteNote] Solicitud para borrar nota slug:", slug);
+        root.log("[NotesService - deleteNote] Solicitud para borrar nota slug:", slug);
+
+        root._deletingSlugs[slug] = true;
+        if (root._pendingSlug === slug) {
+            root._pendingSave = null;
+            root._pendingSlug = "";
+            root._pendingCallback = null;
+        }
 
         if (root.activeNote && (root.activeNote.slug === slug || root.activeNote.id === slug)) {
-            console.log("[NotesService - deleteNote] Cerrando editor antes de borrar");
-            root.closeNote();
+            root.log("[NotesService - deleteNote] Cerrando editor antes de borrar");
+            root.activeNote = null;
+            root.isEditing = false;
         }
 
         var note = root._notesDict[slug];
@@ -364,25 +598,38 @@ Singleton {
             }
         }
         if (!note) {
-            console.warn("[NotesService - deleteNote] No se encontró la nota para borrar:", slug);
+            delete root._deletingSlugs[slug];
             return;
         }
 
         var targetPath = note.isFolderNote ? note.baseFolder : note.filePath;
-        console.log("[NotesService - deleteNote] Eliminando archivo de disco:", targetPath);
+        root.log("[NotesService - deleteNote] Eliminando archivo a papelera:", targetPath);
 
-        // Papelera de reciclaje segura del sistema con fallback garantizado a rm -rf
-        Quickshell.execDetached(["bash", "-c", "gio trash -f '" + targetPath + "' 2>/dev/null || rm -rf '" + targetPath + "'"]);
+        trashProc.pendingSlug = slug;
+        trashProc.pendingPath = targetPath;
+        trashProc.command = ["gio", "trash", targetPath];
+        trashProc.running = true;
+    }
 
+    function _finalizeDeletion(slug) {
         delete root._notesDict[slug];
+        delete root._deletingSlugs[slug];
+        delete root._lastContentHash[slug];
         root._rebuildNotes();
         root.noteDeleted(slug);
-        console.log("[NotesService - deleteNote] Nota borrada con éxito:", slug);
+        root.log("[NotesService - deleteNote] Nota eliminada con éxito:", slug);
+    }
+
+    function prepareToQuit() {
+        flushPendingSave();
+        if (noteWriter.waitForJob) {
+            noteWriter.waitForJob();
+        }
     }
 
     function togglePin(note) {
         if (!note) return;
-        console.log("[NotesService - togglePin] Alternando pin para:", note.slug, "nuevo estado:", !note.pinned);
+        root.log("[NotesService - togglePin] Alternando pin para:", note.slug, "nuevo estado:", !note.pinned);
         var updated = Object.assign({}, note, {
             pinned: !note.pinned,
             body: note.content || note.body || ""
@@ -393,40 +640,31 @@ Singleton {
     function pasteImage(slug, callback) {
         if (pasteImgProc.running || !slug) return;
 
-        var note = root._notesDict[slug];
-        var targetFolder = root.notesDir + "/" + slug;
-        var assetsDir = targetFolder + "/assets";
+        var assetsDir = root.notesDir + "/assets";
         var timestamp = new Date().toISOString().replace(/[-:T.]/g, "").substring(0, 14);
-        var imgName = "img_" + timestamp + ".png";
+        var imgName = slug + "_clip_" + timestamp + ".png";
         var imgPath = assetsDir + "/" + imgName;
-        var relTag = "![imagen](assets/" + imgName + ")";
+        var relTag = "assets/" + imgName;
 
         pasteImgProc.pendingCallback = callback || null;
         pasteImgProc.pendingTag = relTag;
-
-        var standaloneFile = root.notesDir + "/" + slug + ".md";
-        var destFile = targetFolder + "/" + slug + ".md";
-
-        pasteImgProc.command = ["bash", "-c",
-            "mkdir -p '" + assetsDir + "' && " +
-            "if [ -f '" + standaloneFile + "' ] && [ ! -f '" + destFile + "' ]; then mv '" + standaloneFile + "' '" + destFile + "'; fi && " +
-            "wl-paste --type image/png > '" + imgPath + "'"
-        ];
+        pasteImgProc.command = ["sh", "-c", 'mkdir -p "$1" && wl-paste --type image/png > "$2"', "_", assetsDir, imgPath];
         pasteImgProc.running = true;
     }
 
     function openNote(note) {
         root.flushPendingSave();
-        console.log("[NotesService - openNote] Abriendo nota en editor:", note ? (note.slug || note.title) : "null");
+        root.log("[NotesService - openNote] Abriendo nota en editor:", note ? (note.slug || note.title) : "null");
         root.activeNote = note;
         root.isEditing = true;
     }
 
     function closeNote() {
-        console.log("[NotesService - closeNote] Cerrando editor de notas");
+        root.log("[NotesService - closeNote] Cerrando editor de notas");
         root.flushPendingSave();
         root.activeNote = null;
         root.isEditing = false;
+        root._rebuildNotes();
     }
 
     function openNoteBySlug(slug) {

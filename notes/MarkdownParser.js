@@ -2,6 +2,43 @@
 .pragma library
 
 /**
+ * Extrae de forma segura el bloque frontmatter si y solo si todas sus líneas son pares clave: valor válidos.
+ */
+function _extractFrontmatter(text) {
+    if (!text || typeof text !== "string") return null;
+    var fmMatch = text.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*(\r?\n|$)/);
+    if (!fmMatch) return null;
+
+    var fmText = fmMatch[1];
+    var lines = fmText.split(/\r?\n/);
+    var validMeta = {};
+    var foundAnyKey = false;
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (line === "") continue;
+        var colonIdx = line.indexOf(":");
+        if (colonIdx === -1) return null;
+        var k = line.substring(0, colonIdx).trim().toLowerCase();
+        var v = line.substring(colonIdx + 1).trim();
+        if (k === "title" || k === "subtitle" || k === "created" || k === "modified" || k === "type" || k === "pinned" || k === "tags") {
+            if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+                v = v.substring(1, v.length - 1);
+            }
+            v = v.replace(/\\"/g, '"');
+            validMeta[k] = v;
+            foundAnyKey = true;
+        } else {
+            return null;
+        }
+    }
+    if (!foundAnyKey) return null;
+    return {
+        matchedLength: fmMatch[0].length,
+        meta: validMeta
+    };
+}
+
+/**
  * Parsea el contenido crudo de una nota Markdown y extrae metadatos y cuerpo.
  */
 function parseNote(fileName, filePath, fileIsDir, rawContent) {
@@ -17,38 +54,18 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
     var content = rawContent || "";
     var body = content;
 
-    // 1. Extraer YAML Frontmatter delimitado por '---' (bucle por si hay bloques repetidos)
+    // 1. Extraer YAML Frontmatter delimitado por '---' (máximo un bloque, al inicio)
     var hadFm = false;
-    while (true) {
-        var fmMatch = body.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
-        if (fmMatch) {
-            hadFm = true;
-            var fmText = fmMatch[1];
-            body = fmMatch[2];
-
-            var lines = fmText.split(/\r?\n/);
-            for (var i = 0; i < lines.length; i++) {
-                var line = lines[i];
-                var colonIdx = line.indexOf(":");
-                if (colonIdx !== -1) {
-                    var k = line.substring(0, colonIdx).trim().toLowerCase();
-                    var v = line.substring(colonIdx + 1).trim();
-                    // Quitar comillas iniciales y finales si las tiene
-                    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-                        v = v.substring(1, v.length - 1);
-                    }
-
-                    if (k === "title" && !meta.title) meta.title = v;
-                    else if (k === "subtitle" && !meta.subtitle) meta.subtitle = v;
-                    else if (k === "created" && !meta.created) meta.created = v;
-                    else if (k === "modified" && !meta.modified) meta.modified = v;
-                    else if (k === "type" && meta.type === "text") meta.type = v.toLowerCase();
-                    else if (k === "pinned" && !meta.pinned) meta.pinned = (v.toLowerCase() === "true" || v === "1" || v.toLowerCase() === "yes");
-                }
-            }
-        } else {
-            break;
-        }
+    var fm = _extractFrontmatter(content);
+    if (fm) {
+        hadFm = true;
+        body = content.substring(fm.matchedLength);
+        if (fm.meta.title) meta.title = fm.meta.title;
+        if (fm.meta.subtitle) meta.subtitle = fm.meta.subtitle;
+        if (fm.meta.created) meta.created = fm.meta.created;
+        if (fm.meta.modified) meta.modified = fm.meta.modified;
+        if (fm.meta.type) meta.type = fm.meta.type.toLowerCase();
+        if (fm.meta.pinned) meta.pinned = (fm.meta.pinned.toLowerCase() === "true" || fm.meta.pinned === "1" || fm.meta.pinned.toLowerCase() === "yes");
     }
 
     if (!hadFm) {
@@ -88,6 +105,7 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
 
     // Previsualización limpia para la tarjeta (sin etiquetas de imagen para evitar advertencias de carga)
     var cleanPreview = body.replace(/!\[.*?\]\(.*?\)/g, "").substring(0, 350).trim();
+    var searchBlob = normalizeSearchText((meta.title || "") + " " + (meta.subtitle || "") + " " + body);
 
     return {
         id: slug,
@@ -105,6 +123,7 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
         content: content,
         body: body,
         preview: cleanPreview,
+        searchBlob: searchBlob,
         hasImages: assets.length > 0,
         assets: assets
     };
@@ -114,48 +133,68 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
  * Serializa metadatos y cuerpo en un documento Markdown con frontmatter estructurado.
  */
 function serializeNote(meta, body) {
-    var now = new Date().toISOString().replace("T", " ").substring(0, 19);
-    var created = meta.created || now;
-    var modified = now;
-    var title = (meta.title || "Sin título").replace(/\r?\n/g, " ").trim();
-    var subtitle = (meta.subtitle || "").replace(/\r?\n/g, " ").trim();
-    var type = meta.type || "text";
-    var pinned = meta.pinned === true ? "true" : "false";
+    meta = meta || {};
+    var cleanBody = (body !== undefined && body !== null ? body : "");
+    cleanBody = cleanBody.replace(/[\u200B\uFEFF]/g, "");
 
-    var cleanBody = (body !== undefined && body !== null ? body : "").trim();
-    while (true) {
-        var fmCheck = cleanBody.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
-        if (fmCheck) {
-            cleanBody = fmCheck[2].trim();
-        } else {
-            break;
-        }
+    var fmCheck = _extractFrontmatter(cleanBody);
+    if (fmCheck) {
+        cleanBody = cleanBody.substring(fmCheck.matchedLength);
+    }
+    cleanBody = cleanBody.replace(/^\r?\n+/, "");
+
+    var fmLines = [];
+    if (meta.pinned === true) {
+        fmLines.push("pinned: true");
+    }
+    if (meta.tags && Array.isArray(meta.tags) && meta.tags.length > 0) {
+        fmLines.push("tags: [" + meta.tags.map(function(t) { return '"' + t + '"'; }).join(", ") + "]");
+    }
+    if (meta.created && typeof meta.created === "string" && meta.created.trim().length > 0) {
+        fmLines.push('created: "' + meta.created.trim().replace(/"/g, '\\"') + '"');
+    }
+
+    if (fmLines.length === 0) {
+        return cleanBody.endsWith("\n") ? cleanBody : cleanBody + "\n";
     }
 
     var lines = [
         "---",
-        'title: "' + title + '"',
-        'subtitle: "' + subtitle + '"',
-        'created: "' + created + '"',
-        'modified: "' + modified + '"',
-        'type: "' + type + '"',
-        'pinned: ' + pinned,
+        fmLines.join("\n"),
         "---",
         cleanBody
     ];
 
-    return lines.join("\n") + "\n";
+    var out = lines.join("\n");
+    return out.endsWith("\n") ? out : out + "\n";
 }
 
 /**
  * Sanitiza un título a slug para nombre de archivo en Linux.
  */
 function slugify(text) {
-    if (!text || typeof text !== "string") return "nota";
-    var s = text.toLowerCase().trim();
-    s = s.replace(/[^\w\s-]/g, "");
-    s = s.replace(/[\s_-]+/g, "_");
-    return s.substring(0, 80) || "nota";
+    function _pad2(n) { return n < 10 ? "0" + n : "" + n; }
+    function _genFallback() {
+        var now = new Date();
+        return "nota_" + now.getFullYear() + _pad2(now.getMonth() + 1) + _pad2(now.getDate()) + "_" +
+               _pad2(now.getHours()) + _pad2(now.getMinutes()) + _pad2(now.getSeconds());
+    }
+
+    if (!text || typeof text !== "string") return _genFallback();
+    var s = text.trim();
+    if (typeof s.normalize === "function") {
+        s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+    s = s.toLowerCase();
+    // Reemplazar caracteres prohibidos del sistema de archivos por espacio
+    s = s.replace(/[\/\\:*?"<>|\x00-\x1f\x7f]/g, " ");
+    s = s.replace(/[\s\-_]+/g, "_");
+    s = s.replace(/^_+|_+$/g, "");
+    s = s.substring(0, 80);
+    if (!s || s.length === 0) {
+        return _genFallback();
+    }
+    return s;
 }
 
 /**
@@ -164,13 +203,9 @@ function slugify(text) {
 function getCleanBody(note) {
     if (!note) return "";
     var body = (note.body !== undefined && note.body !== null) ? note.body : (note.content || "");
-    while (true) {
-        var m = body.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
-        if (m) {
-            body = m[2];
-        } else {
-            break;
-        }
+    var fm = _extractFrontmatter(body);
+    if (fm) {
+        return body.substring(fm.matchedLength);
     }
     return body;
 }
@@ -181,14 +216,22 @@ function getCleanBody(note) {
 function getCleanPreview(rawContent) {
     if (!rawContent || typeof rawContent !== "string") return "";
     var body = rawContent;
-    while (true) {
-        var m = body.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
-        if (m) {
-            body = m[2];
-        } else {
-            break;
-        }
+    var fm = _extractFrontmatter(body);
+    if (fm) {
+        body = body.substring(fm.matchedLength);
     }
     return body.replace(/!\[.*?\]\(.*?\)/g, "").substring(0, 350).trim();
+}
+
+/**
+ * Normaliza texto para búsqueda: minúsculas, sin diacríticos (NFD) ni espacios sobrantes.
+ */
+function normalizeSearchText(text) {
+    if (!text || typeof text !== "string") return "";
+    var s = text.trim();
+    if (typeof s.normalize === "function") {
+        s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+    return s.toLowerCase();
 }
 

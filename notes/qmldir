@@ -7,3 +7,4 @@ NoteCard         1.0 NoteCard.qml
 MorphingFab      1.0 MorphingFab.qml
 NoteEditorModal  1.0 NoteEditorModal.qml
 EditorToolTip    1.0 EditorToolTip.qml
+ToolbarButton    1.0 ToolbarButton.qml
