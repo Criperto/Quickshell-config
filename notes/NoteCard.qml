@@ -15,7 +15,6 @@ Rectangle {
 
     opacity: isMorphing ? 0.0 : 1.0
     enabled: !isMorphing
-    visible: opacity > 0.0
 
     signal clicked(var cardItem)
     signal deleteRequested
@@ -36,7 +35,7 @@ Rectangle {
         : (isCurrent
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08))
-    border.width: (root.noteData && root.noteData.pinned) || isCurrent ? 1.5 : 1
+    border.width: (root.noteData && root.noteData.pinned) ? 1.5 : (root.isCurrent ? 1.5 : 1)
     clip: true
 
     // ── Altura dinámica (Masonry, clamp [110, 316]) ─────────────────────────
@@ -179,20 +178,56 @@ Rectangle {
         // Espaciador superior
         Item { Layout.preferredHeight: 8 }
 
-        // ── Cuerpo de la tarjeta: Preview Markdown (Arriba de la imagen) ──
-        Text {
-            id: previewTextItem
+        // ── Contenedor recortado de preview con degradado de opacidad puro (Fase 9) ──
+        Item {
+            id: previewContainer
             Layout.fillWidth: true
             Layout.fillHeight: !root.previewImgValid
-            text: root.noteData ? (root.noteData.preview || "") : ""
-            textFormat: Text.MarkdownText
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeSmall
-            wrapMode: Text.Wrap
-            elide: Text.ElideRight
-            maximumLineCount: root.previewImgValid ? 3 : 7
-            visible: text.length > 0
+            implicitHeight: Math.min(root.previewImgValid ? 60 : 136, previewTextItem.implicitHeight)
+            clip: true
+            visible: previewTextItem.text.length > 0
+
+            readonly property bool isOverflowing: previewTextItem.implicitHeight > height
+
+            Item {
+                id: textLayerItem
+                anchors.fill: parent
+
+                Text {
+                    id: previewTextItem
+                    width: parent.width
+                    text: root.noteData ? (root.noteData.preview || "") : ""
+                    textFormat: Text.MarkdownText
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeSmall
+                    wrapMode: Text.Wrap
+                }
+
+                layer.enabled: previewContainer.isOverflowing
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: previewMask
+                    maskThresholdMin: 0.5
+                    maskSpreadAtMin: 1.0
+                }
+            }
+
+            Item {
+                id: previewMask
+                anchors.fill: parent
+                visible: false
+                layer.enabled: true
+
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#ffffffff" }
+                        GradientStop { position: 0.65; color: "#ffffffff" }
+                        GradientStop { position: 1.0; color: "#00ffffff" }
+                    }
+                }
+            }
         }
 
         // Espaciador si hay imagen válida
