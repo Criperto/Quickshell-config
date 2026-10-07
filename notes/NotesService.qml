@@ -230,6 +230,18 @@ Singleton {
         }
     }
 
+    Timer {
+        id: writeWatchdogTimer
+        interval: 1500
+        repeat: false
+        onTriggered: {
+            if (root._isWriting) {
+                console.warn("[NotesService] Watchdog de escritura activado tras 1500ms para:", root._currentWriteItem ? root._currentWriteItem.targetPath : "");
+                root._onWriterSaved();
+            }
+        }
+    }
+
     // Proceso seguro de renombrado atómico con Process (P0-3)
     Process {
         id: renameProc
@@ -467,7 +479,29 @@ Singleton {
 
     // ── Cola serial de escritura a disco (P0-7) ───────────────────────────
     function _enqueueWrite(item) {
-        root._saveQueue.push(item);
+        if (!item) return;
+
+        // Si ya hay una escritura pendiente para la misma nota en la cola, actualizarla con el contenido más reciente
+        var found = false;
+        for (var i = 0; i < root._saveQueue.length; i++) {
+            if (root._saveQueue[i].slug === item.slug) {
+                var prevCb = root._saveQueue[i].callback;
+                var newCb = item.callback;
+                root._saveQueue[i] = item;
+                if (typeof prevCb === "function" || typeof newCb === "function") {
+                    root._saveQueue[i].callback = function(saved) {
+                        if (typeof prevCb === "function") prevCb(saved);
+                        if (typeof newCb === "function") newCb(saved);
+                    };
+                }
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            root._saveQueue.push(item);
+        }
+
         if (!root._isWriting) {
             root._processNextWrite();
         }
@@ -477,6 +511,7 @@ Singleton {
         if (root._saveQueue.length === 0) {
             root._isWriting = false;
             root._currentWriteItem = null;
+            writeWatchdogTimer.stop();
             if (root.saveState === "saving") {
                 root.saveState = "saved";
             }
@@ -489,31 +524,53 @@ Singleton {
 
         var targetSlug = root._currentWriteItem.slug;
         var serialized = root._currentWriteItem.serialized;
+        var targetPath = root._currentWriteItem.targetPath;
         root._lastContentHash[targetSlug] = _contentHash(serialized);
 
-        noteWriter.path = root._currentWriteItem.targetPath;
+        // Si noteWriter ya tiene exactamente este archivo y contenido idéntico,
+        // FileView no emitirá onSaved. Completamos inmediatamente para no bloquear la cola.
+        if (noteWriter.path === targetPath && typeof noteWriter.text === "function" && noteWriter.text() === serialized) {
+            root.log("[NotesService] Contenido idéntico ya presente en FileView para:", targetPath, "- completando");
+            Qt.callLater(() => {
+                root._onWriterSaved();
+            });
+            return;
+        }
+
+        writeWatchdogTimer.restart();
+        noteWriter.path = targetPath;
         noteWriter.setText(serialized);
     }
 
     function _onWriterSaved() {
+        writeWatchdogTimer.stop();
         var item = root._currentWriteItem;
         root.log("[NotesService] Escritura completada exitosamente:", item ? item.targetPath : "");
         if (item) {
-            if (typeof item.callback === "function") {
-                item.callback(item.parsed);
+            try {
+                if (typeof item.callback === "function") {
+                    item.callback(item.parsed);
+                }
+                root.noteSaved(item.parsed);
+            } catch (err) {
+                console.error("[NotesService] Error en callback tras guardar:", err);
             }
-            root.noteSaved(item.parsed);
         }
         _processNextWrite();
     }
 
     function _onWriterSaveFailed(error) {
+        writeWatchdogTimer.stop();
         var item = root._currentWriteItem;
         console.error("[NotesService] Error al guardar archivo en disco:", item ? item.targetPath : "", "error:", error);
         root.saveState = "error";
         root.saveErrorMessage = "Error al guardar: " + error;
         if (item && typeof item.callback === "function") {
-            item.callback(null, error);
+            try {
+                item.callback(null, error);
+            } catch (err) {
+                console.error("[NotesService] Error en callback tras fallo:", err);
+            }
         }
         _processNextWrite();
     }

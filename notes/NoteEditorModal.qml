@@ -125,7 +125,7 @@ Item {
         });
     }
 
-    function performSave(callback) {
+    function performSave(callback, force) {
         if (!root.loadedSlug) {
             if (typeof callback === "function") callback();
             return;
@@ -136,7 +136,7 @@ Item {
         var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
         var bodyText = root._currentBody;
 
-        if (!root.dirty && newTitle === root._originalTitle && bodyText === root._originalBody) {
+        if (!force && !root.dirty && newTitle === root._originalTitle && bodyText === root._originalBody) {
             if (typeof callback === "function") callback();
             return;
         }
@@ -304,7 +304,7 @@ Item {
         if (isCtrl && !isShift && !isAlt) {
             if (event.key === Qt.Key_S) {
                 event.accepted = true;
-                root.performSave();
+                root.performSave(null, true);
                 return;
             }
             if (event.key === Qt.Key_Z) {
@@ -329,6 +329,11 @@ Item {
             }
             if (event.key === Qt.Key_U) {
                 blockEditor.applyAction("underline");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_H) {
+                blockEditor.applyAction("highlight");
                 event.accepted = true;
                 return;
             }
@@ -630,7 +635,7 @@ Item {
                             if (NotesService.saveState === "error") {
                                 NotesService.flushPendingSave();
                             } else {
-                                root.performSave();
+                                root.performSave(null, true);
                             }
                         }
                     }
@@ -773,7 +778,15 @@ Item {
                             onClicked: blockEditor.applyAction("strike")
                         }
 
-                        // 5. Código inline
+                        // 5. Resaltado
+                        ToolbarButton {
+                            actionId: "highlight"
+                            tooltipLayer: tooltipLayer
+                            iconSource: Theme.iconsPath + "format-highlight.svg"
+                            onClicked: blockEditor.applyAction("highlight")
+                        }
+
+                        // 6. Código inline
                         ToolbarButton {
                             actionId: "inline_code"
                             tooltipLayer: tooltipLayer
