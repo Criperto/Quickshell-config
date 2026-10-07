@@ -80,51 +80,38 @@ Item {
     // ── Sincronización al cambiar la nota activa ───────────────────────────
     onNoteDataChanged: {
         if (!root.noteData) {
-            if (root.dirty && root.loadedSlug) {
-                root.performSave();
-            }
             root.loadedSlug = "";
             return;
         }
 
         var incomingSlug = root.noteData.slug || root.noteData.id || "";
 
-        if (root.loadedSlug && root.loadedSlug !== incomingSlug) {
-            if (root.dirty) {
-                if (NotesService.debug) console.log("[NoteEditorModal] Persistiendo nota previa antes de abrir nueva:", root.loadedSlug);
-                root.performSave();
-            }
+        // Si es la misma nota ya cargada en este editor, no hacer nada para evitar bucle de binding
+        if (root.loadedSlug && root.loadedSlug === incomingSlug) {
+            return;
         }
 
-        if (root.loadedSlug !== incomingSlug) {
-            if (NotesService.debug) console.log("[NoteEditorModal] Abriendo nueva nota:", incomingSlug, "Título:", root.noteData.title);
-            root.loadedSlug = incomingSlug;
-            root.isLoading = true;
-
-            var titleStr = root.noteData.title || "";
-            titleInput.text = titleStr;
-
-            var cleanBody = MD.getCleanBody(root.noteData);
-            root._originalTitle = titleStr;
-            root._originalBody = cleanBody;
-            root._currentBody = cleanBody;
-            root.isPinned = !!root.noteData.pinned;
-            root.dirty = false;
-            root.isLoading = false;
-
-            blockEditor.loadMarkdown(cleanBody);
-        } else if (!root.dirty && !titleInput.activeFocus && blockEditor.activeBlockBid === -1) {
-            root.isLoading = true;
-            var tStr = root.noteData.title || "";
-            titleInput.text = tStr;
-            var cBody = MD.getCleanBody(root.noteData);
-            root._originalTitle = tStr;
-            root._originalBody = cBody;
-            root._currentBody = cBody;
-            root.isPinned = !!root.noteData.pinned;
-            root.isLoading = false;
-            blockEditor.loadMarkdown(cBody);
+        if (root.loadedSlug && root.dirty) {
+            if (NotesService.debug) console.log("[NoteEditorModal] Persistiendo nota previa antes de abrir nueva:", root.loadedSlug);
+            root.performSave();
         }
+
+        if (NotesService.debug) console.log("[NoteEditorModal] Abriendo nueva nota:", incomingSlug, "Título:", root.noteData.title);
+        root.loadedSlug = incomingSlug;
+        root.isLoading = true;
+
+        var titleStr = root.noteData.title || "";
+        titleInput.text = titleStr;
+
+        var cleanBody = MD.getCleanBody(root.noteData);
+        root._originalTitle = titleStr;
+        root._originalBody = cleanBody;
+        root._currentBody = cleanBody;
+        root.isPinned = !!root.noteData.pinned;
+        root.dirty = false;
+        root.isLoading = false;
+
+        blockEditor.loadMarkdown(cleanBody);
     }
 
     function _confirmTitleRename() {
