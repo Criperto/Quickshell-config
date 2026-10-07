@@ -13,9 +13,49 @@ Item {
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isEditing ? (editInput.paintedHeight + 16) : (viewCol.implicitHeight + 12)
 
+    readonly property string cleanQuoteText: {
+        if (!blockData || !blockData.raw) return "";
+        return blockData.raw.replace(/^[ \t]*>[ \t]?/gm, "");
+    }
+
+    property bool _syncingModel: false
+
+    function _syncTextFromModel() {
+        if (!root.blockData) return;
+        var formatted = Inline.formatForLiveEditing(root.cleanQuoteText);
+        var curRaw = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+        if (curRaw !== root.cleanQuoteText || editInput.text === "") {
+            var oldPos = editInput.cursorPosition;
+            root._syncingModel = true;
+            editInput.text = formatted;
+            root._syncingModel = false;
+            editInput.cursorPosition = Math.min(editInput.length, oldPos);
+        }
+    }
+
+    onIsEditingChanged: {
+        if (root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
+    onBlockDataChanged: {
+        if (root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
     function getRaw() {
         if (root.isEditing && editInput) {
-            return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+            var clean = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+            var lines = clean.split("\n");
+            return lines.map(function(l) { return "> " + l; }).join("\n");
         }
         return root.blockData ? (root.blockData.raw || "") : "";
     }
@@ -26,11 +66,12 @@ Item {
 
     function focusInput(cursorPos) {
         if (editInput) {
+            _syncTextFromModel();
             editInput.forceActiveFocus();
-            if (cursorPos !== undefined && cursorPos >= 0) {
-                editInput.cursorPosition = Math.min(editInput.length, cursorPos);
-            } else {
+            if (cursorPos === -1 || cursorPos === undefined || cursorPos > editInput.length) {
                 editInput.cursorPosition = editInput.length;
+            } else {
+                editInput.cursorPosition = Math.max(0, Math.min(editInput.length, cursorPos));
             }
         }
     }
@@ -58,12 +99,7 @@ Item {
             id: viewText
             width: parent.width
             textFormat: Text.RichText
-            text: {
-                if (!root.blockData || !root.blockData.raw) return "";
-                // Quitar prefijo '>' de cada línea para el renderizado visual
-                var clean = root.blockData.raw.replace(/^[ \t]*>[ \t]?/gm, "");
-                return Inline.inlineToHtml(clean, { linkColor: "" + Theme.accent });
-            }
+            text: Inline.inlineToHtml(root.cleanQuoteText, { linkColor: "" + Theme.accent })
             color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.88)
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSizeBody
@@ -104,7 +140,7 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.IBeamCursor
-                onPressed: (mouse) => {
+                onClicked: (mouse) => {
                     if (root.editor) {
                         root.editor.requestEditBlock(root.blockData.bid);
                     }
@@ -113,18 +149,19 @@ Item {
         }
     }
 
-    // Vista de edición cruda
+    // Vista de edición estilizada (sin prefijo '>' redundante y con RichText en vivo)
     TextEdit {
         id: editInput
         visible: root.isEditing
         anchors.left: quoteBar.right
         anchors.right: parent.right
         anchors.leftMargin: 12
-        textFormat: TextEdit.PlainText
-        text: root.blockData ? root.blockData.raw : ""
-        color: Theme.text
+        textFormat: TextEdit.RichText
+        text: ""
+        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.92)
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSizeBody
+        font.italic: true
         wrapMode: TextEdit.Wrap
         selectByMouse: true
         selectedTextColor: Theme.text
@@ -141,14 +178,19 @@ Item {
         }
 
         onTextChanged: {
+            if (root._syncingModel) return;
             if (root.isEditing && root.editor && root.blockData) {
-                root.editor.onBlockRawChanged(root.blockData.bid, editInput.text);
+                var clean = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+                var raw = clean.split("\n").map(function(l) { return "> " + l; }).join("\n");
+                if (raw !== root.blockData.raw) {
+                    root.editor.onBlockRawChanged(root.blockData.bid, raw);
+                }
             }
         }
 
         Keys.onReturnPressed: (event) => {
             if (event.modifiers & Qt.ShiftModifier) {
-                editInput.insert(editInput.cursorPosition, "\n> ");
+                editInput.insert(editInput.cursorPosition, "\n");
                 event.accepted = true;
             } else {
                 if (root.editor) {
@@ -175,6 +217,24 @@ Item {
                     root.editor.handleBlockDeleteAtEnd(root.blockData.bid);
                     event.accepted = true;
                 }
+            }
+        }
+
+        Keys.onUpPressed: (event) => {
+            var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
+            var topY = editInput.positionToRectangle(0).y;
+            if (curY <= topY + 4) {
+                if (root.editor) root.editor.focusPreviousBlock(root.blockData.bid);
+                event.accepted = true;
+            }
+        }
+
+        Keys.onDownPressed: (event) => {
+            var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
+            var botY = editInput.positionToRectangle(editInput.length).y;
+            if (curY >= botY - 4) {
+                if (root.editor) root.editor.focusNextBlock(root.blockData.bid);
+                event.accepted = true;
             }
         }
 
