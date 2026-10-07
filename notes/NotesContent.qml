@@ -17,7 +17,8 @@ Item {
     property var morphingNoteData: null
     property bool isCardMorph: false
     property var _cardRegistry: ({})
-    property int currentCardIndex: 0
+    property string keyboardSelectedSlug: ""
+    property bool keyboardNavActive: false
 
     readonly property color cardBaseColor: Qt.hsva(Theme.surface.hsvHue,
                                                   Math.min(1, Theme.surface.hsvSaturation),
@@ -62,36 +63,43 @@ Item {
 
         if (activeList.length > 0 && !searchInput.activeFocus) {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                var curIdx = root.currentCardIndex;
-                if (curIdx >= 0 && curIdx < activeList.length) {
-                    var noteData = activeList[curIdx];
-                    var originCard = _findCurrentCardPosition(noteData.slug || noteData.id) || { x: width * 0.2, y: height * 0.2, width: width * 0.6, height: height * 0.6, radius: 16 };
-                    root.openNoteWithMorph(noteData, originCard);
-                    event.accepted = true;
-                    return;
+                if (root.keyboardSelectedSlug !== "") {
+                    var noteData = activeList.find(n => (n.slug || n.id) === root.keyboardSelectedSlug);
+                    if (noteData) {
+                        var originCard = _findCurrentCardPosition(noteData.slug || noteData.id) || { x: width * 0.2, y: height * 0.2, width: width * 0.6, height: height * 0.6, radius: 16 };
+                        root.openNoteWithMorph(noteData, originCard);
+                        event.accepted = true;
+                        return;
+                    }
                 }
             } else if (event.key === Qt.Key_Delete) {
-                var delIdx = root.currentCardIndex;
-                if (delIdx >= 0 && delIdx < activeList.length) {
-                    var toDelete = activeList[delIdx];
+                if (root.keyboardSelectedSlug !== "") {
+                    var toDelete = activeList.find(n => (n.slug || n.id) === root.keyboardSelectedSlug);
                     if (toDelete) {
                         undoToast.showUndo(toDelete.slug || toDelete.id, toDelete);
                         event.accepted = true;
                         return;
                     }
                 }
-            } else if (event.key === Qt.Key_Right) {
-                root.currentCardIndex = Math.min(activeList.length - 1, root.currentCardIndex + 1);
+            } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Left || event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+                root.keyboardNavActive = true;
+                var curIdx = activeList.findIndex(n => (n.slug || n.id) === root.keyboardSelectedSlug);
+                if (curIdx === -1) {
+                    curIdx = 0;
+                } else if (event.key === Qt.Key_Right) {
+                    curIdx = Math.min(activeList.length - 1, curIdx + 1);
+                } else if (event.key === Qt.Key_Left) {
+                    curIdx = Math.max(0, curIdx - 1);
+                } else if (event.key === Qt.Key_Down) {
+                    curIdx = Math.min(activeList.length - 1, curIdx + (notesScroll ? notesScroll.cols : 2));
+                } else if (event.key === Qt.Key_Up) {
+                    curIdx = Math.max(0, curIdx - (notesScroll ? notesScroll.cols : 2));
+                }
+                if (curIdx >= 0 && curIdx < activeList.length) {
+                    root.keyboardSelectedSlug = activeList[curIdx].slug || activeList[curIdx].id;
+                }
                 event.accepted = true;
-            } else if (event.key === Qt.Key_Left) {
-                root.currentCardIndex = Math.max(0, root.currentCardIndex - 1);
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Down) {
-                root.currentCardIndex = Math.min(activeList.length - 1, root.currentCardIndex + (notesScroll ? notesScroll.cols : 2));
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Up) {
-                root.currentCardIndex = Math.max(0, root.currentCardIndex - (notesScroll ? notesScroll.cols : 2));
-                event.accepted = true;
+                return;
             }
         }
     }
@@ -445,18 +453,11 @@ Item {
                                             id: cardDelegate
                                             width: colContainer.width
                                             noteData: modelData
-                                            isCurrent: {
-                                                var activeList = undoToast.pendingSlug !== ""
-                                                    ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
-                                                    : NotesService.filteredNotes;
-                                                return root.currentCardIndex === activeList.indexOf(modelData) && !searchInput.activeFocus;
-                                            }
+                                            isCurrent: root.keyboardNavActive && root.keyboardSelectedSlug !== "" && modelData && ((modelData.slug || modelData.id) === root.keyboardSelectedSlug)
                                             isMorphing: (root.activeMorphSlug !== "" && modelData && (root.activeMorphSlug === (modelData.slug || modelData.id)))
                                             onClicked: (cardItem) => {
-                                                var activeList = undoToast.pendingSlug !== ""
-                                                    ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
-                                                    : NotesService.filteredNotes;
-                                                root.currentCardIndex = activeList.indexOf(modelData);
+                                                root.keyboardNavActive = false;
+                                                root.keyboardSelectedSlug = "";
                                                 var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
                                                 root.openNoteWithMorph(modelData, origin);
                                             }
@@ -801,6 +802,8 @@ Item {
         };
 
         root._morphTransitioning = true;
+        root.keyboardNavActive = false;
+        root.keyboardSelectedSlug = "";
         root.isCardMorph = true;
         root.activeMorphSlug = noteData.slug || noteData.id || "";
         root.morphingNoteData = noteData;
@@ -867,6 +870,8 @@ Item {
 
     function closeNoteWithMorph() {
         if (NotesService.debug) console.log("[NotesContent - morph] Cerrando nota con contracción de morfismo");
+        root.keyboardNavActive = false;
+        root.keyboardSelectedSlug = "";
         var curSlug = root.activeMorphSlug || (editorModal.loadedSlug || "");
         if (editorModal.dirty && !NotesService._deletingSlugs[curSlug]) {
             editorModal.performSave();
@@ -904,7 +909,7 @@ Item {
     function _findCurrentCardPosition(slug) {
         if (!slug) return null;
         var card = root._cardRegistry[slug];
-        if (card && card.visible) {
+        if (card) {
             var mapped = card.mapToItem(clippingRoot, 0, 0, card.width, card.height);
             if (NotesService.debug) console.log("[NotesContent] Posición actual de card", slug, "→", mapped.x, mapped.y, mapped.width, mapped.height);
             return mapped;

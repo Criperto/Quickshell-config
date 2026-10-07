@@ -104,7 +104,16 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
     }
 
     // Previsualización limpia para la tarjeta (sin etiquetas de imagen para evitar advertencias de carga)
-    var cleanPreview = body.replace(/!\[.*?\]\(.*?\)/g, "").substring(0, 350).trim();
+    var cleanBodyForPreview = body.replace(/!\[.*?\]\(.*?\)/g, "").trim();
+    var firstH1Match = cleanBodyForPreview.match(/^#+\s*(.+)\r?\n+/);
+    if (firstH1Match) {
+        var h1Text = firstH1Match[1].trim().toLowerCase();
+        var titleText = (meta.title || "").trim().toLowerCase();
+        if (titleText && (h1Text === titleText || h1Text.indexOf(titleText) === 0 || titleText.indexOf(h1Text) === 0)) {
+            cleanBodyForPreview = cleanBodyForPreview.substring(firstH1Match[0].length).trim();
+        }
+    }
+    var cleanPreview = cleanBodyForPreview.substring(0, 350).trim();
     var searchBlob = normalizeSearchText((meta.title || "") + " " + (meta.subtitle || "") + " " + body);
 
     return {
