@@ -1,6 +1,6 @@
 {
   "header": {
-    "title": "Mis Notas",
+    "title": "Notas",
     "tooltip_close": "Cerrar"
   },
   "search": {
@@ -63,7 +63,8 @@
       "pin": "Fijar nota",
       "unpin": "Desfijar nota",
       "delete": "Eliminar nota",
-      "preview": "Vista previa"
+      "preview": "Vista previa",
+      "highlight": "Resaltar"
     },
     "copy": "Copiar",
     "copied": "Copiado",

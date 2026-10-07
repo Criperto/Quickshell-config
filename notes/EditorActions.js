@@ -26,6 +26,12 @@ var ACTIONS = {
         fallbackLabel: "Tachado",
         shortcut: "Ctrl+Shift+X"
     },
+    "highlight": {
+        id: "highlight",
+        labelKey: "notes.editor.action.highlight",
+        fallbackLabel: "Resaltar",
+        shortcut: "Ctrl+H"
+    },
     "inline_code": {
         id: "inline_code",
         labelKey: "notes.editor.action.inline_code",

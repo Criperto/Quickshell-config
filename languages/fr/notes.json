@@ -1,6 +1,6 @@
 {
   "header": {
-    "title": "Mes Notes",
+    "title": "Notes",
     "tooltip_close": "Fermer"
   },
   "search": {
@@ -63,7 +63,8 @@
       "pin": "Épingler la note",
       "unpin": "Désépingler la note",
       "delete": "Supprimer la note",
-      "preview": "Aperçu"
+      "preview": "Aperçu",
+      "highlight": "Surligner"
     },
     "copy": "Copier",
     "copied": "Copié",

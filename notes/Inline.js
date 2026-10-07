@@ -400,5 +400,10 @@ function formatForLiveEditing(src) {
         return '<code><font color="#888888">&#96;</font>' + inner + '<font color="#888888">&#96;</font></code>';
     });
 
+    // Resaltado: ==texto==
+    text = text.replace(/==(.*?)==/g, function(m, inner) {
+        return '<span style="background-color: rgba(240, 198, 116, 0.35); padding: 0 3px; border-radius: 3px;"><font color="#888888">==</font>' + inner + '<font color="#888888">==</font></span>';
+    });
+
     return text;
 }

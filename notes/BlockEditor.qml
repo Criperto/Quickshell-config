@@ -412,12 +412,13 @@ Flickable {
             return te.text || "";
         }
 
-        if (actionId === "bold" || actionId === "italic" || actionId === "underline" || actionId === "strike" || actionId === "inline_code") {
+        if (actionId === "bold" || actionId === "italic" || actionId === "underline" || actionId === "strike" || actionId === "inline_code" || actionId === "highlight") {
             var marker = "**";
             if (actionId === "italic") marker = "*";
             else if (actionId === "underline") marker = "<u>";
             else if (actionId === "strike") marker = "~~";
             else if (actionId === "inline_code") marker = "`";
+            else if (actionId === "highlight") marker = "==";
 
             if (textEdit) {
                 var s = textEdit.selectionStart;

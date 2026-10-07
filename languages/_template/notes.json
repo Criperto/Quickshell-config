@@ -1,6 +1,6 @@
 {
   "header": {
-    "title": "My Notes",
+    "title": "Notes",
     "tooltip_close": "Close"
   },
   "search": {
@@ -63,7 +63,8 @@
       "pin": "Pin note",
       "unpin": "Unpin note",
       "delete": "Delete note",
-      "preview": "Preview"
+      "preview": "Preview",
+      "highlight": "Highlight"
     },
     "copy": "Copy",
     "copied": "Copied",
