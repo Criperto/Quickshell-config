@@ -120,7 +120,7 @@ ClippingRectangle {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    console.log("[MorphingFab] Creando nota de lista (checklist)");
+                    if (NotesService.debug) console.log("[MorphingFab] Creando nota de lista (checklist)");
                     root.expanded = false;
                     root.listNoteRequested();
                 }
@@ -167,7 +167,7 @@ ClippingRectangle {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    console.log("[MorphingFab] Creando nota de texto estándar");
+                    if (NotesService.debug) console.log("[MorphingFab] Creando nota de texto estándar");
                     root.expanded = false;
                     root.textNoteRequested();
                 }
@@ -216,7 +216,7 @@ ClippingRectangle {
             cursorShape: Qt.PointingHandCursor
             onClicked: {
                 root.expanded = !root.expanded;
-                console.log("[MorphingFab] Estado del botón FAB expandido:", root.expanded);
+                if (NotesService.debug) console.log("[MorphingFab] Estado del botón FAB expandido:", root.expanded);
             }
         }
     }

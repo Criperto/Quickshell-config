@@ -22,12 +22,62 @@ Item {
                                                   0.55)
 
     focus: true
-    Keys.onEscapePressed: {
+    Keys.onPressed: (event) => {
         if (morphContainer.isExpanded || NotesService.isEditing) {
-            NotesService.flushPendingSave();
-            root.closeNoteWithMorph();
-        } else {
+            if (event.key === Qt.Key_Escape) {
+                NotesService.flushPendingSave();
+                root.closeNoteWithMorph();
+                event.accepted = true;
+            }
+            return;
+        }
+
+        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_F) {
+            searchInput.forceActiveFocus();
+            searchInput.selectAll();
+            event.accepted = true;
+            return;
+        }
+
+        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_N) {
+            var origin = fab.mapToItem(clippingRoot, 0, 0, fab.width, fab.height);
+            root.createNoteWithMorph("text", origin);
+            event.accepted = true;
+            return;
+        }
+
+        if (event.key === Qt.Key_Escape) {
             root.closeRequested();
+            event.accepted = true;
+            return;
+        }
+
+        // Navegación con teclado en el grid (flechas, Enter y Supr)
+        if (notesGrid.count > 0 && !searchInput.activeFocus) {
+            var activeList = undoToast.pendingSlug !== ""
+                ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
+                : NotesService.filteredNotes;
+
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                var curIdx = notesGrid.currentIndex;
+                if (curIdx >= 0 && curIdx < activeList.length) {
+                    var noteData = activeList[curIdx];
+                    var originCard = { x: width * 0.2, y: height * 0.2, width: width * 0.6, height: height * 0.6, radius: 16 };
+                    root.openNoteWithMorph(noteData, originCard);
+                    event.accepted = true;
+                    return;
+                }
+            } else if (event.key === Qt.Key_Delete) {
+                var delIdx = notesGrid.currentIndex;
+                if (delIdx >= 0 && delIdx < activeList.length) {
+                    var toDelete = activeList[delIdx];
+                    if (toDelete) {
+                        undoToast.showUndo(toDelete.slug || toDelete.id, toDelete);
+                        event.accepted = true;
+                        return;
+                    }
+                }
+            }
         }
     }
 
@@ -348,19 +398,24 @@ Item {
                         cellWidth: Math.floor(width / cols)
                         cellHeight: 330
 
-                        model: NotesService.filteredNotes
+                        keyNavigationEnabled: true
+                        model: undoToast.pendingSlug !== ""
+                            ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
+                            : NotesService.filteredNotes
 
                         delegate: NoteCard {
                             id: cardDelegate
                             width: notesGrid.cellWidth - 14
                             height: notesGrid.cellHeight - 14
                             noteData: modelData
+                            isCurrent: notesGrid.currentIndex === index && !searchInput.activeFocus
                             isMorphing: (root.activeMorphSlug !== "" && modelData && (root.activeMorphSlug === (modelData.slug || modelData.id)))
                             onClicked: (cardItem) => {
+                                notesGrid.currentIndex = index;
                                 var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
                                 root.openNoteWithMorph(modelData, origin);
                             }
-                            onDeleteRequested: NotesService.deleteNote(modelData.slug)
+                            onDeleteRequested: undoToast.showUndo(modelData.slug, modelData)
                             onPinToggled: NotesService.togglePin(modelData)
                         }
                     }
@@ -632,10 +687,179 @@ Item {
                 onCloseRequested: root.closeNoteWithMorph()
                 onSaveRequested: (data, cb) => NotesService.saveNote(data, cb)
                 onDeleteRequested: (slug) => {
+                    var note = NotesService.getNote(slug) || NotesService.activeNote;
                     root.closeNoteWithMorph();
-                    NotesService.deleteNote(slug);
+                    undoToast.showUndo(slug, note);
                 }
                 onPasteImageRequested: (slug, cb) => NotesService.pasteImage(slug, cb)
+            }
+        }
+
+        // ── Toast flotante de Deshacer borrado ───────────────────────────────
+        Rectangle {
+            id: undoToast
+            property string pendingSlug: ""
+            property var pendingNoteData: null
+            property bool active: false
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 24
+            z: 1000
+
+            width: Math.min(360, parent.width - 32)
+            height: 48
+            radius: 12
+            color: Qt.rgba(0.12, 0.12, 0.16, 0.95)
+            border.color: Qt.rgba(1, 1, 1, 0.14)
+            border.width: 1
+
+            opacity: active ? 1.0 : 0.0
+            visible: opacity > 0.0
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            }
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#80000000"
+                shadowBlur: 0.6
+                shadowVerticalOffset: 6
+            }
+
+            Timer {
+                id: undoTimer
+                interval: 5000
+                repeat: false
+                onTriggered: undoToast.commitDelete()
+            }
+
+            function showUndo(slug, noteData) {
+                if (active && pendingSlug) {
+                    commitDelete();
+                }
+                pendingSlug = slug;
+                pendingNoteData = noteData;
+                active = true;
+                undoTimer.restart();
+            }
+
+            function commitDelete() {
+                if (!active || !pendingSlug) return;
+                var s = pendingSlug;
+                pendingSlug = "";
+                pendingNoteData = null;
+                active = false;
+                undoTimer.stop();
+                if (s) {
+                    NotesService.deleteNote(s);
+                }
+            }
+
+            function undo() {
+                if (!active) return;
+                undoTimer.stop();
+                pendingSlug = "";
+                pendingNoteData = null;
+                active = false;
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 12
+                spacing: 12
+
+                Image {
+                    width: 18
+                    height: 18
+                    source: Theme.iconsPath + "delete.svg"
+                    sourceSize: Qt.size(18, 18)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: "#ff5555"
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("notes.toast.deleted", "Nota eliminada")
+                    color: Theme.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeBody
+                    elide: Text.ElideRight
+                }
+
+                // Botón Deshacer
+                Rectangle {
+                    width: undoBtnContent.implicitWidth + 18
+                    height: 30
+                    radius: 8
+                    color: undoBtnMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
+                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                    border.width: 1
+
+                    RowLayout {
+                        id: undoBtnContent
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Image {
+                            width: 14
+                            height: 14
+                            source: Theme.iconsPath + "undo.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
+                        }
+
+                        Text {
+                            text: I18n.t("notes.toast.undo", "Deshacer")
+                            color: Theme.accent
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeBody - 1
+                            font.bold: true
+                        }
+                    }
+
+                    MouseArea {
+                        id: undoBtnMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: undoToast.undo()
+                    }
+                }
+
+                // Botón descartar / cerrar toast
+                Rectangle {
+                    width: 26
+                    height: 26
+                    radius: 6
+                    color: dismissMa.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "✕"
+                        color: Theme.muted
+                        font.pixelSize: Theme.fontSizeSmall
+                    }
+
+                    MouseArea {
+                        id: dismissMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: undoToast.commitDelete()
+                    }
+                }
             }
         }
     }
@@ -643,7 +867,8 @@ Item {
     // ── Funciones de animación y ciclo de vida de morfismo ──────────────────
     function openNoteWithMorph(noteData, origin) {
         if (!noteData) return;
-        console.log("[NotesContent - morph] Abriendo nota con morfismo:", noteData.slug || noteData.title);
+        undoToast.commitDelete();
+        if (NotesService.debug) console.log("[NotesContent - morph] Abriendo nota con morfismo:", noteData.slug || noteData.title);
         var orig = origin || {
             x: width * 0.2,
             y: height * 0.2,
@@ -681,7 +906,8 @@ Item {
     }
 
     function createNoteWithMorph(type, origin) {
-        console.log("[NotesContent - morph] Creando nota con morfismo tipo:", type);
+        undoToast.commitDelete();
+        if (NotesService.debug) console.log("[NotesContent - morph] Creando nota con morfismo tipo:", type);
         var orig = origin || {
             x: fab.x,
             y: fab.y,
@@ -717,11 +943,12 @@ Item {
     }
 
     function closeNoteWithMorph() {
-        console.log("[NotesContent - morph] Cerrando nota con contracción de morfismo");
-        // Forzar guardado del estado actual del editor antes de cerrar,
-        // independientemente de si dirty es true o no (cubre el caso de borrado rápido).
-        editorModal.performSave();
-        NotesService.flushPendingSave();
+        if (NotesService.debug) console.log("[NotesContent - morph] Cerrando nota con contracción de morfismo");
+        var curSlug = root.activeMorphSlug || (editorModal.loadedSlug || "");
+        if (editorModal.dirty && !NotesService._deletingSlugs[curSlug]) {
+            editorModal.performSave();
+            NotesService.flushPendingSave();
+        }
 
         // Actualizar la posición destino del cierre con la posición ACTUAL de la card
         // en el grid (puede haber cambiado si la lista se reordenó al abrir la nota)
@@ -760,12 +987,12 @@ Item {
                 var childSlug = child.noteData.slug || child.noteData.id || "";
                 if (childSlug === slug) {
                     var mapped = child.mapToItem(clippingRoot, 0, 0, child.width, child.height);
-                    console.log("[NotesContent] Posición actual de card", slug, "→", mapped.x, mapped.y, mapped.width, mapped.height);
+                    if (NotesService.debug) console.log("[NotesContent] Posición actual de card", slug, "→", mapped.x, mapped.y, mapped.width, mapped.height);
                     return mapped;
                 }
             }
         }
-        console.log("[NotesContent] No se encontró card para slug:", slug, "— usando posición guardada");
+        if (NotesService.debug) console.log("[NotesContent] No se encontró card para slug:", slug, "— usando posición guardada");
         return null;
     }
 
@@ -775,26 +1002,13 @@ Item {
         interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 340 : 10
         repeat: false
         onTriggered: {
-            console.log("[NotesContent - morph] Contracción completada, restaurando vista de tarjetas");
+            if (NotesService.debug) console.log("[NotesContent - morph] Contracción completada, restaurando vista de tarjetas");
             morphContainer.isVisible = false;
             morphContainer.springEnabled = false;
             root.activeMorphSlug = "";
             root.morphingNoteData = null;
             root.isCardMorph = false;
             NotesService.closeNote();
-            // Releer desde disco tras el cierre para que las tarjetas
-            // reflejen el último contenido guardado (cubre borrados rápidos)
-            postCloseRefreshTimer.restart();
-        }
-    }
-
-    Timer {
-        id: postCloseRefreshTimer
-        interval: 50
-        repeat: false
-        onTriggered: {
-            console.log("[NotesContent] Refrescando lista de notas desde disco post-cierre");
-            NotesService.refresh();
         }
     }
 
@@ -808,5 +1022,9 @@ Item {
                 root.closeNoteWithMorph();
             }
         }
+    }
+
+    Component.onDestruction: {
+        undoToast.commitDelete();
     }
 }
