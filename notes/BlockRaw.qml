@@ -12,10 +12,18 @@ Item {
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isEditing ? (editInput.paintedHeight + 12) : (viewText.paintedHeight + 8)
 
-    function focusInput() {
+    function getTextEdit() {
+        return editInput;
+    }
+
+    function focusInput(cursorPos) {
         if (editInput) {
             editInput.forceActiveFocus();
-            editInput.cursorPosition = editInput.text.length;
+            if (cursorPos !== undefined && cursorPos >= 0) {
+                editInput.cursorPosition = Math.min(editInput.text.length, cursorPos);
+            } else {
+                editInput.cursorPosition = editInput.text.length;
+            }
         }
     }
 
@@ -52,8 +60,17 @@ Item {
         wrapMode: TextEdit.Wrap
         selectByMouse: true
         selectedTextColor: Theme.text
-        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
         activeFocusOnTab: false
+
+        cursorDelegate: Component {
+            Rectangle {
+                visible: parent.cursorVisible && parent.activeFocus
+                width: 2.5
+                radius: 1.25
+                color: Theme.accent
+            }
+        }
 
         onTextChanged: {
             if (root.isEditing && root.editor && root.blockData) {

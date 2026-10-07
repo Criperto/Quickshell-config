@@ -13,10 +13,18 @@ Item {
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isEditing ? (editInput.paintedHeight + 12) : (viewText.paintedHeight + 8)
 
-    function focusInput() {
+    function getTextEdit() {
+        return editInput;
+    }
+
+    function focusInput(cursorPos) {
         if (editInput) {
             editInput.forceActiveFocus();
-            editInput.cursorPosition = editInput.text.length;
+            if (cursorPos !== undefined && cursorPos >= 0) {
+                editInput.cursorPosition = Math.min(editInput.text.length, cursorPos);
+            } else {
+                editInput.cursorPosition = editInput.text.length;
+            }
         }
     }
 
@@ -26,17 +34,41 @@ Item {
         visible: !root.isEditing
         width: parent.width
         textFormat: Text.RichText
-        text: root.blockData ? Inline.inlineToHtml(root.blockData.raw) : ""
+        text: root.blockData ? Inline.inlineToHtml(root.blockData.raw, { linkColor: "" + Theme.accent }) : ""
         color: Theme.text
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSizeBody
         wrapMode: Text.Wrap
         lineHeight: 1.25
 
+        property bool isLinkActive: false
+        scale: isLinkActive ? 0.96 : 1.0
+        Behavior on scale {
+            SpringAnimation {
+                spring: 4.0
+                damping: 0.28
+                epsilon: 0.005
+            }
+        }
+
         onLinkActivated: (link) => {
+            viewText.isLinkActive = true;
+            linkTimer.restart();
             if (root.editor && typeof root.editor.handleLink === "function") {
                 root.editor.handleLink(link);
             }
+        }
+
+        Timer {
+            id: linkTimer
+            interval: 160
+            repeat: false
+            onTriggered: viewText.isLinkActive = false
+        }
+
+        HoverHandler {
+            enabled: parent.hoveredLink !== ""
+            cursorShape: Qt.PointingHandCursor
         }
 
         MouseArea {
@@ -64,8 +96,17 @@ Item {
         wrapMode: TextEdit.Wrap
         selectByMouse: true
         selectedTextColor: Theme.text
-        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
         activeFocusOnTab: false
+
+        cursorDelegate: Component {
+            Rectangle {
+                visible: parent.cursorVisible && parent.activeFocus
+                width: 2.5
+                radius: 1.25
+                color: Theme.accent
+            }
+        }
 
         onTextChanged: {
             if (root.isEditing && root.editor && root.blockData) {
@@ -89,6 +130,15 @@ Item {
             if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
                 if (root.editor) {
                     root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
+                    event.accepted = true;
+                }
+            }
+        }
+
+        Keys.onDeletePressed: (event) => {
+            if (editInput.cursorPosition === editInput.text.length && editInput.selectionStart === editInput.selectionEnd) {
+                if (root.editor && typeof root.editor.handleBlockDeleteAtEnd === "function") {
+                    root.editor.handleBlockDeleteAtEnd(root.blockData.bid);
                     event.accepted = true;
                 }
             }
