@@ -131,9 +131,6 @@ Item {
             return;
         }
 
-        if (blockEditor.activeBlockBid !== -1) {
-            blockEditor.confirmActiveBlock();
-        }
         root._currentBody = blockEditor.getMarkdown();
 
         var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
