@@ -23,6 +23,31 @@ Item {
     signal deleteRequested(string slug)
     signal pasteImageRequested(string slug, var callback)
 
+    // ── Normalización bidireccional de Markdown (preserva <u> y <s> simultáneos) ──
+    function normalizeForQt(md) {
+        if (!md || typeof md !== "string") return "";
+        var s = md;
+        // 1. Tachado: Qt requiere <s> para renderizar visualmente con text-decoration: line-through
+        s = s.replace(/~~(.*?)~~/g, "<s>$1</s>");
+        // 2. Subrayado: Si Qt exportó _word_ como subrayado, asegurar que pase como <u>word</u>
+        s = s.replace(/(?<!\w)_([^_]+)_(?!\w)/g, "<u>$1</u>");
+        return s;
+    }
+
+    function normalizeForDisk(md) {
+        if (!md || typeof md !== "string") return "";
+        var s = md;
+        // 1. Convertir _word_ de Qt a <u>word</u> para Markdown estándar (elimina ambigüedad con cursiva)
+        s = s.replace(/(?<!\w)_([^_]+)_(?!\w)/g, "<u>$1</u>");
+        // 2. Convertir <s>word</s> de vuelta a ~~word~~ para compatibilidad con CommonMark estándar
+        s = s.replace(/<s>(.*?)<\/s>/g, "~~$1~~");
+        // 3. Limpiar barras espurias que Qt pudiera haber escapado en listas/encabezados
+        s = s.replace(/^(\s*)\\([*#>-])/gm, "$1$2");
+        s = s.replace(/^(\s*)\\(\d+\.)/gm, "$1$2");
+        s = s.replace(/^(\s*)\\+--/gm, "$1-");
+        return s;
+    }
+
     // ── Sanitización de Markdown entrante y saliente ─────────────────────────
     function sanitizeIncomingBody(body) {
         if (!body || typeof body !== "string") return "";
@@ -48,22 +73,11 @@ Item {
             l = l.replace(/^(\s*)\\(\d+\.)/g, "$1$2");
             cleaned.push(l);
         }
-        return cleaned.join("\n").replace(/~~(.*?)~~/g, "<s>$1</s>");
+        return normalizeForQt(cleaned.join("\n"));
     }
 
     function cleanBodyToPersist(text) {
-        if (!text || typeof text !== "string") return "";
-        var lines = text.split("\n");
-        var cleaned = [];
-        for (var i = 0; i < lines.length; i++) {
-            var l = lines[i];
-            // Des-escapar cualquier prefijo de lista o encabezado que Qt haya escapado como texto plano
-            l = l.replace(/^(\s*)\\([*#>-])/g, "$1$2");
-            l = l.replace(/^(\s*)\\(\d+\.)/g, "$1$2");
-            l = l.replace(/^(\s*)\\+--/g, "$1-");
-            cleaned.push(l);
-        }
-        return cleaned.join("\n");
+        return normalizeForDisk(text);
     }
 
     // ── Guardado desacoplado en segundo plano (NotesService) ──────────────
@@ -232,7 +246,7 @@ Item {
         var sel = contentEditor.selectedText;
         if (!sel) return false;
         var vt = contentEditor.getText(0, contentEditor.length);
-        var md = contentEditor.text;
+        var md = normalizeForQt(contentEditor.text);
         var mdHint = mapVtToMd(vt, md, contentEditor.selectionStart);
         var wrap = _getWrappingMarkers(md, sel, mdHint);
         if (!wrap) return false;
@@ -249,7 +263,7 @@ Item {
         } else if (prefix === "~~" || prefix === "<s>") {
             return b.indexOf("~~") !== -1 || b.indexOf("<s>") !== -1 || b.indexOf("<del>") !== -1;
         } else if (prefix === "<u>") {
-            return b.indexOf("<u>") !== -1;
+            return b.indexOf("<u>") !== -1 || b.indexOf("<ins>") !== -1;
         } else if (prefix === "`") {
             return b.indexOf("`") !== -1;
         }
@@ -272,7 +286,8 @@ Item {
         if (!sel) return;
 
         var vt      = contentEditor.getText(0, contentEditor.length);
-        var md      = contentEditor.text;
+        var rawMd   = contentEditor.text;
+        var md      = normalizeForQt(rawMd);
         var vtStart = contentEditor.selectionStart;
         var vtEnd   = contentEditor.selectionEnd;
         var mdHint  = mapVtToMd(vt, md, vtStart);
@@ -280,8 +295,11 @@ Item {
 
         if (!wrap) {
             // Fallback: insert/remove simple sin markers existentes
+            var p = prefix;
+            var s = suffix;
+            if (prefix === "~~") { p = "<s>"; s = "</s>"; }
             contentEditor.remove(vtStart, vtEnd);
-            contentEditor.insert(vtStart, prefix + sel + suffix);
+            contentEditor.insert(vtStart, p + sel + s);
             contentEditor.select(vtStart, vtStart + sel.length);
             contentEditor.forceActiveFocus();
             return;
@@ -309,7 +327,7 @@ Item {
             if (sIdx !== -1) {
                 afterStr = afterStr.substring(0, sIdx) + afterStr.substring(sIdx + targetSuffix.length);
             }
-            contentEditor.text = beforeStr + sel + afterStr;
+            contentEditor.text = normalizeForQt(beforeStr + sel + afterStr);
         } else {
             // Añadir al exterior
             // Para tachado, usar <s>sel</s> para que Qt lo renderice visualmente
@@ -319,7 +337,7 @@ Item {
                 applyPrefix = "<s>";
                 applySuffix = "</s>";
             }
-            contentEditor.text = beforeStr + applyPrefix + sel + applySuffix + afterStr;
+            contentEditor.text = normalizeForQt(beforeStr + applyPrefix + sel + applySuffix + afterStr);
         }
 
         // Reposicionar selección visual (vtStart no cambia porque sel no cambia)
@@ -419,11 +437,11 @@ Item {
             return true;
         }
 
-        // 2. Viñetas: * o - o + + Espacio
+        // 2. Viñetas: * o - o + + Espacio -> convertir a viñeta '* ' (Google Docs style)
         if (lineBefore === "*" || lineBefore === "-" || lineBefore === "+") {
             event.accepted = true;
             contentEditor.remove(vStart, pos);
-            root.insertLinePrefix("- ");
+            root.insertLinePrefix("* ");
             return true;
         }
 
@@ -457,7 +475,30 @@ Item {
 
     function _handleSmartTyping(event) {
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return false;
-        if (event.key === Qt.Key_Backspace || event.key === Qt.Key_Delete || event.key === Qt.Key_Escape ||
+
+        // Soporte Google Docs: Backspace en ítem de lista vacío elimina el viñetado
+        if (event.key === Qt.Key_Backspace) {
+            var sepBs = String.fromCharCode(0x2029);
+            var vtBs = contentEditor.getText(0, contentEditor.length);
+            var posBs = contentEditor.cursorPosition;
+            var vStartBs = vtBs.lastIndexOf(sepBs, posBs - 1);
+            vStartBs = (vStartBs === -1) ? 0 : vStartBs + 1;
+            var vEndBs = vtBs.indexOf(sepBs, posBs);
+            if (vEndBs === -1) vEndBs = vtBs.length;
+            var lineBeforeBs = vtBs.substring(vStartBs, posBs);
+
+            function isBlank(str) { return !str || str.replace(/[\s\u200B\uFEFF]/g, "") === ""; }
+
+            var listMatchBs = lineBeforeBs.match(/^(\s*[-*+]\s*|\s*\d+\.\s*|\s*-\s*\[[ x]\]\s*|\s*>+\s*)(.*)$/);
+            if (listMatchBs && isBlank(listMatchBs[2])) {
+                event.accepted = true;
+                contentEditor.remove(vStartBs, vEndBs);
+                return true;
+            }
+            return false;
+        }
+
+        if (event.key === Qt.Key_Delete || event.key === Qt.Key_Escape ||
             event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Up || event.key === Qt.Key_Down ||
             event.key === Qt.Key_Shift || event.key === Qt.Key_Control || event.key === Qt.Key_Alt) {
             return false;
@@ -482,10 +523,10 @@ Item {
             return false;
         }
 
-        // Si la línea tiene únicamente '*' y se escribe un caracter que no es '*' (para no interferir con '**' negrita)
-        if (lineBefore === "*" && event.key !== Qt.Key_Asterisk && event.text !== "*") {
+        // Si la línea tiene únicamente '*' o '-' y se escribe un caracter que no es '*' ni '-'
+        if ((lineBefore === "*" || lineBefore === "-") && event.key !== Qt.Key_Asterisk && event.text !== "*" && event.key !== Qt.Key_Minus && event.text !== "-") {
             contentEditor.remove(vStart, pos);
-            root.insertLinePrefix("- ");
+            root.insertLinePrefix("* ");
             return false;
         }
 
@@ -525,7 +566,7 @@ Item {
         contentEditor.forceActiveFocus();
     }
 
-    // ── Smart Enter: continuación automática de listas y salida con doble enter ─
+    // ── Smart Enter: continuación automática de listas y salida con doble enter (Google Docs style) ─
     function _handleSmartEnter() {
         var sep = String.fromCharCode(0x2029);
         var vt = contentEditor.getText(0, contentEditor.length);
@@ -541,6 +582,11 @@ Item {
 
         if (lineAfterCursor.trim() !== "") return false;
 
+        function isEmptyText(str) {
+            if (!str) return true;
+            return str.replace(/[\s\u200B\uFEFF]/g, "") === "";
+        }
+
         // 0. Si la línea actual empieza con encabezado Markdown no formateado
         var headingLineMatch = lineBeforeCursor.match(/^(\s*)(#{1,6})\s+(.*)$/);
         if (headingLineMatch) {
@@ -552,8 +598,8 @@ Item {
         // 1. Checklist
         var checkMatch = lineBeforeCursor.match(/^(\s*-\s*\[[ x]\]\s*)(.*)$/);
         if (checkMatch) {
-            if (checkMatch[2].trim() === "") {
-                contentEditor.remove(vStart, pos);
+            if (isEmptyText(checkMatch[2])) {
+                contentEditor.remove(vStart, vEnd);
                 return true;
             } else {
                 contentEditor.insert(pos, "\n- [ ] ");
@@ -562,24 +608,24 @@ Item {
             }
         }
 
-        // 2. Viñetas
-        var bulletMatch = lineBeforeCursor.match(/^(\s*[-*+]\s+)(.*)$/);
+        // 2. Viñetas (Google Docs: continuas con '* ' y salir si está vacío)
+        var bulletMatch = lineBeforeCursor.match(/^(\s*[-*+]\s*)(.*)$/);
         if (bulletMatch) {
-            if (bulletMatch[2].trim() === "") {
-                contentEditor.remove(vStart, pos);
+            if (isEmptyText(bulletMatch[2])) {
+                contentEditor.remove(vStart, vEnd);
                 return true;
             } else {
-                contentEditor.insert(pos, "\n" + bulletMatch[1]);
-                contentEditor.cursorPosition = pos + 1 + bulletMatch[1].length;
+                contentEditor.insert(pos, "\n* ");
+                contentEditor.cursorPosition = pos + 3;
                 return true;
             }
         }
 
         // 3. Numeradas
-        var numMatch = lineBeforeCursor.match(/^(\s*)(\d+)\.\s+(.*)$/);
+        var numMatch = lineBeforeCursor.match(/^(\s*)(\d+)\.\s*(.*)$/);
         if (numMatch) {
-            if (numMatch[3].trim() === "") {
-                contentEditor.remove(vStart, pos);
+            if (isEmptyText(numMatch[3])) {
+                contentEditor.remove(vStart, vEnd);
                 return true;
             } else {
                 var nextNum = parseInt(numMatch[2]) + 1;
@@ -593,12 +639,29 @@ Item {
         // 4. Cita
         var quoteMatch = lineBeforeCursor.match(/^(\s*>+\s*)(.*)$/);
         if (quoteMatch) {
-            if (quoteMatch[2].trim() === "") {
-                contentEditor.remove(vStart, pos);
+            if (isEmptyText(quoteMatch[2])) {
+                contentEditor.remove(vStart, vEnd);
                 return true;
             } else {
                 contentEditor.insert(pos, "\n" + quoteMatch[1]);
                 contentEditor.cursorPosition = pos + 1 + quoteMatch[1].length;
+                return true;
+            }
+        }
+
+        // 5. Salida de bloque de lista nativo si la línea visual está completamente vacía
+        if (isEmptyText(lineBeforeCursor)) {
+            var rawMd = contentEditor.text;
+            var mdHint = mapVtToMd(vt, rawMd, vStart);
+            var mdStart = rawMd.lastIndexOf("\n", mdHint - 1);
+            mdStart = (mdStart === -1) ? 0 : mdStart + 1;
+            var mdEnd = rawMd.indexOf("\n", mdHint);
+            if (mdEnd === -1) mdEnd = rawMd.length;
+            var mdLine = rawMd.substring(mdStart, mdEnd).trim();
+            if (mdLine.match(/^([-*+]|\d+\.|>)\s*$/)) {
+                var newMd = rawMd.substring(0, mdStart) + rawMd.substring(mdEnd);
+                contentEditor.text = normalizeForQt(newMd);
+                contentEditor.cursorPosition = Math.min(vStart, contentEditor.length);
                 return true;
             }
         }
