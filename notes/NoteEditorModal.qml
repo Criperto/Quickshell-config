@@ -23,15 +23,60 @@ Item {
     signal deleteRequested(string slug)
     signal pasteImageRequested(string slug, var callback)
 
+    // ── Sanitización de Markdown entrante y saliente ─────────────────────────
+    function sanitizeIncomingBody(body) {
+        if (!body || typeof body !== "string") return "";
+        var lines = body.split("\n");
+        var cleaned = [];
+        for (var i = 0; i < lines.length; i++) {
+            var l = lines[i];
+            // 1. Remover backticks que envuelven accidentalmente toda una línea que contiene viñetas o listas
+            var backtickMatch = l.match(/^`\s*(\\*)([*#>-].*?)`$/);
+            if (backtickMatch) {
+                l = backtickMatch[2];
+            } else {
+                var fullBacktick = l.match(/^`\s*(.*?)\s*`$/);
+                if (fullBacktick && (fullBacktick[1].indexOf("\\") !== -1 || fullBacktick[1].match(/^[*#>-]/))) {
+                    l = fullBacktick[1];
+                }
+            }
+            // 2. Des-escapar barras acumuladas antes de disparadores de Markdown
+            l = l.replace(/\\+([*#>-])/g, "$1");
+            l = l.replace(/\\+--/g, "-");
+            l = l.replace(/\\+\[/g, "[");
+            l = l.replace(/^(\s*)\\([*#>-])/g, "$1$2");
+            l = l.replace(/^(\s*)\\(\d+\.)/g, "$1$2");
+            cleaned.push(l);
+        }
+        return cleaned.join("\n").replace(/~~(.*?)~~/g, "<s>$1</s>");
+    }
+
+    function cleanBodyToPersist(text) {
+        if (!text || typeof text !== "string") return "";
+        var lines = text.split("\n");
+        var cleaned = [];
+        for (var i = 0; i < lines.length; i++) {
+            var l = lines[i];
+            // Des-escapar cualquier prefijo de lista o encabezado que Qt haya escapado como texto plano
+            l = l.replace(/^(\s*)\\([*#>-])/g, "$1$2");
+            l = l.replace(/^(\s*)\\(\d+\.)/g, "$1$2");
+            l = l.replace(/^(\s*)\\+--/g, "$1-");
+            cleaned.push(l);
+        }
+        return cleaned.join("\n");
+    }
+
     // ── Guardado desacoplado en segundo plano (NotesService) ──────────────
     function markDirty() {
         if (root.isLoading || !root.loadedSlug) return;
         root.dirty = true;
+        var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
+        var bodyText = cleanBodyToPersist(contentEditor.text);
         var currentData = {
-            title: titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título"),
+            title: newTitle,
             subtitle: "",
-            content: contentEditor.text,
-            body: contentEditor.text,
+            content: bodyText,
+            body: bodyText,
             pinned: root.isPinned
         };
         NotesService.queueSave(root.loadedSlug, currentData);
@@ -77,8 +122,8 @@ Item {
 
             titleInput.text = root.noteData.title || "";
 
-            var cleanBody = MD.getCleanBody(root.noteData);
-            contentEditor.text = cleanBody.replace(/~~(.*?)~~/g, "<s>$1</s>");
+            var cleanBody = sanitizeIncomingBody(MD.getCleanBody(root.noteData));
+            contentEditor.text = cleanBody;
 
             root.isPinned = !!root.noteData.pinned;
             root.dirty = false;
@@ -91,7 +136,7 @@ Item {
             console.log("[NoteEditorModal] Sincronización pasiva de nota:", incomingSlug);
             root.isLoading = true;
             titleInput.text = root.noteData.title || "";
-            contentEditor.text = MD.getCleanBody(root.noteData).replace(/~~(.*?)~~/g, "<s>$1</s>");
+            contentEditor.text = sanitizeIncomingBody(MD.getCleanBody(root.noteData));
             root.isPinned = !!root.noteData.pinned;
             root.isLoading = false;
         }
@@ -104,17 +149,24 @@ Item {
         }
         root.isSaving = true;
 
+        var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
+        var bodyText = cleanBodyToPersist(contentEditor.text);
         var currentData = {
-            title: titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título"),
+            title: newTitle,
             subtitle: "",
-            content: contentEditor.text,
-            body: contentEditor.text,
+            content: bodyText,
+            body: bodyText,
             pinned: root.isPinned
         };
 
         console.log("[NoteEditorModal - performSave] Forzando persistencia directa a disco para:", root.loadedSlug);
         NotesService.queueSave(root.loadedSlug, currentData);
         NotesService.flushPendingSave();
+
+        var newSlug = MD.slugify(newTitle);
+        if (newSlug && newSlug.length > 0) {
+            root.loadedSlug = newSlug;
+        }
 
         root.dirty = false;
         root.isSaving = false;
@@ -312,7 +364,7 @@ Item {
         var md = contentEditor.text;
 
         if (lineText.length === 0) {
-            contentEditor.insert(pos, prefix);
+            contentEditor.insert(pos, prefix.trim() + " \u200B");
             contentEditor.forceActiveFocus();
             return;
         }
@@ -347,6 +399,97 @@ Item {
             contentEditor.insert(vStart, prefix);
         }
         contentEditor.forceActiveFocus();
+    }
+
+    // ── Autoformato dinámico al escribir (WYSIWYG: Espacio y caracteres) ──────
+    function _handleSmartSpace(event) {
+        var sep = String.fromCharCode(0x2029);
+        var vt = contentEditor.getText(0, contentEditor.length);
+        var pos = contentEditor.cursorPosition;
+        var vStart = vt.lastIndexOf(sep, pos - 1);
+        vStart = (vStart === -1) ? 0 : vStart + 1;
+        var lineBefore = vt.substring(vStart, pos);
+
+        // 1. Encabezados: #, ##, ###, ####, #####, ###### + Espacio
+        var hMatch = lineBefore.match(/^(#{1,6})$/);
+        if (hMatch) {
+            event.accepted = true;
+            contentEditor.remove(vStart, pos);
+            root.insertLinePrefix(hMatch[1] + " ");
+            return true;
+        }
+
+        // 2. Viñetas: * o - o + + Espacio
+        if (lineBefore === "*" || lineBefore === "-" || lineBefore === "+") {
+            event.accepted = true;
+            contentEditor.remove(vStart, pos);
+            root.insertLinePrefix("- ");
+            return true;
+        }
+
+        // 3. Listas numeradas: 1. o \d+\. + Espacio
+        var numMatch = lineBefore.match(/^(\d+)\.$/);
+        if (numMatch) {
+            event.accepted = true;
+            contentEditor.remove(vStart, pos);
+            root.insertLinePrefix(numMatch[1] + ". ");
+            return true;
+        }
+
+        // 4. Checklists: [] o - [] o - [ ] + Espacio
+        if (lineBefore === "[]" || lineBefore === "- []" || lineBefore === "- [ ]") {
+            event.accepted = true;
+            contentEditor.remove(vStart, pos);
+            root.insertLinePrefix("- [ ] ");
+            return true;
+        }
+
+        // 5. Cita: > o >> + Espacio
+        if (lineBefore === ">" || lineBefore === ">>") {
+            event.accepted = true;
+            contentEditor.remove(vStart, pos);
+            root.insertLinePrefix("> ");
+            return true;
+        }
+
+        return false;
+    }
+
+    function _handleSmartTyping(event) {
+        if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return false;
+        if (event.key === Qt.Key_Backspace || event.key === Qt.Key_Delete || event.key === Qt.Key_Escape ||
+            event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Up || event.key === Qt.Key_Down ||
+            event.key === Qt.Key_Shift || event.key === Qt.Key_Control || event.key === Qt.Key_Alt) {
+            return false;
+        }
+
+        if (event.key === Qt.Key_Space) {
+            return _handleSmartSpace(event);
+        }
+
+        var sep = String.fromCharCode(0x2029);
+        var vt = contentEditor.getText(0, contentEditor.length);
+        var pos = contentEditor.cursorPosition;
+        var vStart = vt.lastIndexOf(sep, pos - 1);
+        vStart = (vStart === -1) ? 0 : vStart + 1;
+        var lineBefore = vt.substring(vStart, pos);
+
+        // Si la línea tiene únicamente hashes (#{1,6}) y se escribe un caracter que no es '#'
+        var hMatch = lineBefore.match(/^(#{1,6})$/);
+        if (hMatch && event.key !== Qt.Key_NumberSign && event.text !== "#") {
+            contentEditor.remove(vStart, pos);
+            root.insertLinePrefix(hMatch[1] + " ");
+            return false;
+        }
+
+        // Si la línea tiene únicamente '*' y se escribe un caracter que no es '*' (para no interferir con '**' negrita)
+        if (lineBefore === "*" && event.key !== Qt.Key_Asterisk && event.text !== "*") {
+            contentEditor.remove(vStart, pos);
+            root.insertLinePrefix("- ");
+            return false;
+        }
+
+        return false;
     }
 
     // ── insertTable ───────────────────────────────────────────────────────────
@@ -397,6 +540,14 @@ Item {
         var lineAfterCursor = vt.substring(pos, vEnd);
 
         if (lineAfterCursor.trim() !== "") return false;
+
+        // 0. Si la línea actual empieza con encabezado Markdown no formateado
+        var headingLineMatch = lineBeforeCursor.match(/^(\s*)(#{1,6})\s+(.*)$/);
+        if (headingLineMatch) {
+            root.insertLinePrefix(headingLineMatch[2] + " ");
+            contentEditor.insert(contentEditor.cursorPosition, "\n");
+            return true;
+        }
 
         // 1. Checklist
         var checkMatch = lineBeforeCursor.match(/^(\s*-\s*\[[ x]\]\s*)(.*)$/);
@@ -1042,6 +1193,12 @@ Item {
                             width: 2.5
                             radius: 1.25
                             color: Theme.accent
+                        }
+                    }
+
+                    Keys.onPressed: (event) => {
+                        if (root._handleSmartTyping(event)) {
+                            event.accepted = true;
                         }
                     }
 
