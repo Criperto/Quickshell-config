@@ -1,0 +1,78 @@
+.pragma library
+
+// ListParser.js — Parser y serializador de listas y tareas Markdown
+// Soporta viñetas (- * +), numeradas (1. 1)), casillas de tareas (- [ ] - [x]), y sangría anidada.
+
+function parseList(raw) {
+    if (!raw || typeof raw !== "string") return [];
+    var lines = raw.split("\n");
+    var items = [];
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        // Línea con marcador de lista
+        var m = line.match(/^([ \t]*)([-*+]|\d+[.)])([ \t]+)(?:\[([ xX])\]([ \t]+))?(.*)$/);
+        if (m) {
+            items.push({
+                indent: m[1],
+                marker: m[2],
+                spacing: m[3],
+                isTask: !!m[4],
+                checked: m[4] ? (m[4].toLowerCase() === "x") : false,
+                text: m[6] || "",
+                lineIndex: i
+            });
+        } else if (items.length > 0) {
+            // Línea de continuación sangrada
+            items[items.length - 1].text += "\n" + line;
+        } else {
+            // Línea sin marcador inicial (fallback)
+            items.push({
+                indent: "",
+                marker: "-",
+                spacing: " ",
+                isTask: false,
+                checked: false,
+                text: line,
+                lineIndex: i
+            });
+        }
+    }
+
+    return items;
+}
+
+function serializeList(items) {
+    if (!items || !Array.isArray(items)) return "";
+    var lines = [];
+    for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        var taskStr = it.isTask ? ("[" + (it.checked ? "x" : " ") + "] ") : "";
+        var sp = it.spacing || " ";
+        var line = (it.indent || "") + (it.marker || "-") + sp + taskStr + (it.text || "");
+        lines.push(line);
+    }
+    return lines.join("\n");
+}
+
+// Alterna la casilla de tarea del ítem N en el texto crudo sin alterar nada más
+function toggleTask(raw, itemIndex) {
+    if (!raw || typeof raw !== "string") return raw;
+    var lines = raw.split("\n");
+    var taskCount = 0;
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        var m = line.match(/^([ \t]*[-*+][ \t]+\[)([ xX])(\][ \t]+.*)$/);
+        if (m) {
+            if (taskCount === itemIndex) {
+                var newChar = (m[2].toLowerCase() === "x") ? " " : "x";
+                lines[i] = m[1] + newChar + m[3];
+                return lines.join("\n");
+            }
+            taskCount++;
+        }
+    }
+
+    return raw;
+}

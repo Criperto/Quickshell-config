@@ -1,0 +1,165 @@
+.pragma library
+
+// EditorActions.js — Definición centralizada de acciones, atajos e i18n del editor de notas
+var ACTIONS = {
+    "bold": {
+        id: "bold",
+        labelKey: "notes.editor.action.bold",
+        fallbackLabel: "Negrita",
+        shortcut: "Ctrl+B"
+    },
+    "italic": {
+        id: "italic",
+        labelKey: "notes.editor.action.italic",
+        fallbackLabel: "Cursiva",
+        shortcut: "Ctrl+I"
+    },
+    "underline": {
+        id: "underline",
+        labelKey: "notes.editor.action.underline",
+        fallbackLabel: "Subrayado",
+        shortcut: "Ctrl+U"
+    },
+    "strike": {
+        id: "strike",
+        labelKey: "notes.editor.action.strike",
+        fallbackLabel: "Tachado",
+        shortcut: "Ctrl+Shift+X"
+    },
+    "inline_code": {
+        id: "inline_code",
+        labelKey: "notes.editor.action.inline_code",
+        fallbackLabel: "Código inline",
+        shortcut: "Ctrl+E"
+    },
+    "h1": {
+        id: "h1",
+        labelKey: "notes.editor.action.h1",
+        fallbackLabel: "Encabezado 1",
+        shortcut: "Ctrl+Alt+1"
+    },
+    "h2": {
+        id: "h2",
+        labelKey: "notes.editor.action.h2",
+        fallbackLabel: "Encabezado 2",
+        shortcut: "Ctrl+Alt+2"
+    },
+    "h3": {
+        id: "h3",
+        labelKey: "notes.editor.action.h3",
+        fallbackLabel: "Encabezado 3",
+        shortcut: "Ctrl+Alt+3"
+    },
+    "bullet_list": {
+        id: "bullet_list",
+        labelKey: "notes.editor.action.bullet_list",
+        fallbackLabel: "Lista de viñetas",
+        shortcut: "Ctrl+Shift+8"
+    },
+    "ordered_list": {
+        id: "ordered_list",
+        labelKey: "notes.editor.action.ordered_list",
+        fallbackLabel: "Lista numerada",
+        shortcut: "Ctrl+Shift+7"
+    },
+    "task_list": {
+        id: "task_list",
+        labelKey: "notes.editor.action.task_list",
+        fallbackLabel: "Lista de tareas",
+        shortcut: "Ctrl+Shift+9"
+    },
+    "quote": {
+        id: "quote",
+        labelKey: "notes.editor.action.quote",
+        fallbackLabel: "Cita",
+        shortcut: "Ctrl+Shift+Q"
+    },
+    "code_block": {
+        id: "code_block",
+        labelKey: "notes.editor.action.code_block",
+        fallbackLabel: "Bloque de código",
+        shortcut: "Ctrl+Shift+E"
+    },
+    "table": {
+        id: "table",
+        labelKey: "notes.editor.action.table",
+        fallbackLabel: "Tabla",
+        shortcut: "Ctrl+Shift+T"
+    },
+    "hr": {
+        id: "hr",
+        labelKey: "notes.editor.action.hr",
+        fallbackLabel: "Línea divisoria",
+        shortcut: "Ctrl+Shift+H"
+    },
+    "image": {
+        id: "image",
+        labelKey: "notes.editor.action.image",
+        fallbackLabel: "Insertar imagen",
+        shortcut: "Ctrl+Shift+I"
+    },
+    "link": {
+        id: "link",
+        labelKey: "notes.editor.action.link",
+        fallbackLabel: "Insertar enlace",
+        shortcut: "Ctrl+K"
+    },
+    "preview": {
+        id: "preview",
+        labelKey: "notes.editor.action.preview",
+        fallbackLabel: "Vista previa",
+        shortcut: "Ctrl+P"
+    },
+    "save": {
+        id: "save",
+        labelKey: "notes.editor.action.save",
+        fallbackLabel: "Guardar",
+        shortcut: "Ctrl+S"
+    },
+    "close": {
+        id: "close",
+        labelKey: "notes.editor.action.close",
+        fallbackLabel: "Cerrar",
+        shortcut: "Esc"
+    },
+    "pin": {
+        id: "pin",
+        labelKey: "notes.editor.action.pin",
+        fallbackLabel: "Fijar nota",
+        shortcut: ""
+    },
+    "unpin": {
+        id: "unpin",
+        labelKey: "notes.editor.action.unpin",
+        fallbackLabel: "Desfijar nota",
+        shortcut: ""
+    },
+    "delete": {
+        id: "delete",
+        labelKey: "notes.editor.action.delete",
+        fallbackLabel: "Eliminar nota",
+        shortcut: ""
+    }
+};
+
+function getAction(id) {
+    return ACTIONS[id] || null;
+}
+
+function getLabel(id, i18n) {
+    var act = getAction(id);
+    if (!act) return "";
+    if (i18n && typeof i18n.t === "function") {
+        return i18n.t(act.labelKey, act.fallbackLabel);
+    }
+    return act.fallbackLabel;
+}
+
+function getShortcut(id) {
+    var act = getAction(id);
+    return act ? act.shortcut : "";
+}
+
+function getAllActions() {
+    return Object.assign({}, ACTIONS);
+}

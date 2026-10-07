@@ -1,9 +1,10 @@
-// NoteCard.qml — Tarjeta de nota diseñada según la maqueta de Figma
+// NoteCard.qml — Tarjeta de nota con altura dinámica y preview de bloques/imágenes (Fase 9)
 import "."
 import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import "PreviewLogic.js" as PreviewLogic
 
 Rectangle {
     id: root
@@ -20,11 +21,8 @@ Rectangle {
     signal deleteRequested
     signal pinToggled
 
-    // Hover activo solo cuando el mouse está sobre el cuerpo de la tarjeta
-    // (no sobre los botones de acción — evita que los textos se desplacen)
     readonly property bool isHovered: cardMa.containsMouse
 
-    // Color constante sin efecto de hover al pasar sobre la tarjeta
     readonly property color cardBgColor: Qt.hsva(Theme.surface.hsvHue,
                                                   Math.min(1, Theme.surface.hsvSaturation),
                                                   Math.min(1, Theme.surface.hsvValue + 0.03),
@@ -39,6 +37,49 @@ Rectangle {
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08))
     border.width: (root.noteData && root.noteData.pinned) || isCurrent ? 1.5 : 1
+    clip: true
+
+    // ── Altura dinámica (Masonry, clamp [110, 316]) ─────────────────────────
+    implicitHeight: Math.min(316, Math.max(110, cardCol.implicitHeight + 28))
+    height: implicitHeight
+
+    // ── Resolución y validación de imagen de preview (Fase 9) ───────────────
+    readonly property string previewImgUrl: PreviewLogic.getPreviewImage(root.noteData)
+    property bool previewImgValid: false
+
+    function resolveImgSource(src) {
+        if (!src) return "";
+        if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("file://")) {
+            return src;
+        }
+        if (src.startsWith("/")) {
+            return "file://" + src;
+        }
+        return "file://" + NotesService.notesDir + "/" + src;
+    }
+
+    Image {
+        id: candidateImage
+        visible: false
+        asynchronous: true
+        source: root.resolveImgSource(root.previewImgUrl)
+        onStatusChanged: {
+            if (status === Image.Ready) {
+                var w = implicitWidth;
+                var h = implicitHeight;
+                var aspect = w / Math.max(1, h);
+                if (w >= PreviewLogic.PREVIEW_IMG_MIN_W && h >= PreviewLogic.PREVIEW_IMG_MIN_H && aspect <= PreviewLogic.PREVIEW_IMG_MAX_ASPECT) {
+                    root.previewImgValid = true;
+                } else if (root.previewImgUrl.startsWith("assets/") || root.previewImgUrl.startsWith("/")) {
+                    root.previewImgValid = true;
+                } else {
+                    root.previewImgValid = false;
+                }
+            } else if (status === Image.Error) {
+                root.previewImgValid = false;
+            }
+        }
+    }
 
     MouseArea {
         id: cardMa
@@ -52,6 +93,7 @@ Rectangle {
     }
 
     ColumnLayout {
+        id: cardCol
         anchors.fill: parent
         anchors.margins: 14
         spacing: 0
@@ -67,7 +109,7 @@ Rectangle {
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.noteData ? (root.noteData.title || "Sin título") : ""
+                    text: root.noteData ? (root.noteData.title || I18n.t("notes.card.untitled", "Sin título")) : I18n.t("notes.card.untitled", "Sin título")
                     color: Theme.text
                     font.family: Theme.fontFamilyDisplay
                     font.pixelSize: Theme.fontSizeTitle - 1
@@ -92,7 +134,6 @@ Rectangle {
             Rectangle {
                 width: 28; height: 28; radius: 8
                 color: pinMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : "transparent"
-                // Visible siempre si está pinned, fade in/out con hover
                 opacity: (root.noteData && root.noteData.pinned) ? 1.0 : (root.isHovered || pinMa.containsMouse ? 1.0 : 0.0)
 
                 Behavior on opacity {
@@ -136,53 +177,50 @@ Rectangle {
         }
 
         // Espaciador superior
-        Item { Layout.preferredHeight: 10 }
+        Item { Layout.preferredHeight: 8 }
 
-        // ── Cuerpo de la tarjeta: Preview Markdown e Imágenes ─────────────
-        Item {
+        // ── Cuerpo de la tarjeta: Preview Markdown (Arriba de la imagen) ──
+        Text {
+            id: previewTextItem
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.fillHeight: !root.previewImgValid
+            text: root.noteData ? (root.noteData.preview || "") : ""
+            textFormat: Text.MarkdownText
+            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.Wrap
+            elide: Text.ElideRight
+            maximumLineCount: root.previewImgValid ? 3 : 7
+            visible: text.length > 0
+        }
+
+        // Espaciador si hay imagen válida
+        Item {
+            Layout.preferredHeight: 8
+            visible: root.previewImgValid
+        }
+
+        // ── Previsualización de imagen válida (Debajo del texto) ───────────
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 120
+            radius: 8
             clip: true
+            visible: root.previewImgValid
+            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
 
-            ColumnLayout {
+            Image {
                 anchors.fill: parent
-                spacing: 8
-
-                // Previsualización de imágenes (Fase 5)
-                Image {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(100, parent.height * 0.45)
-                    visible: root.noteData && root.noteData.assets && root.noteData.assets.length > 0
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    source: {
-                        if (!visible || !root.noteData || !root.noteData.assets || root.noteData.assets.length === 0) return "";
-                        var asset = root.noteData.assets[0];
-                        if (asset.startsWith("http://") || asset.startsWith("https://") || asset.startsWith("file://") || asset.startsWith("/")) {
-                            return asset;
-                        }
-                        return "file://" + NotesService.notesDir + "/" + asset;
-                    }
-                }
-
-                // Texto de previsualización limpio
-                Text {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    text: root.noteData ? (root.noteData.preview || "") : ""
-                    textFormat: Text.MarkdownText
-                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeSmall
-                    wrapMode: Text.Wrap
-                    elide: Text.ElideRight
-                    maximumLineCount: root.noteData && root.noteData.assets && root.noteData.assets.length > 0 ? 3 : 6
-                }
+                source: root.previewImgValid ? root.resolveImgSource(root.previewImgUrl) : ""
+                sourceSize.width: 600
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
             }
         }
 
-        // Espaciador medio
-        Item { Layout.preferredHeight: 10 }
+        // Espaciador inferior
+        Item { Layout.preferredHeight: 8 }
 
         // ── Línea divisoria sutil ─────────────────────────────────────────
         Rectangle {
@@ -191,7 +229,7 @@ Rectangle {
             color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
         }
 
-        Item { Layout.preferredHeight: 10 }
+        Item { Layout.preferredHeight: 8 }
 
         // ── Información del archivo (Footer) ──────────────────────────────
         RowLayout {
