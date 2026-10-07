@@ -1,6 +1,6 @@
 {
   "header": {
-    "title": "マイノート",
+    "title": "ノート",
     "tooltip_close": "閉じる"
   },
   "search": {
@@ -63,7 +63,8 @@
       "pin": "ノートを固定",
       "unpin": "ノートの固定を解除",
       "delete": "ノートを削除",
-      "preview": "プレビュー"
+      "preview": "プレビュー",
+      "highlight": "ハイライト"
     },
     "copy": "コピー",
     "copied": "コピーしました",

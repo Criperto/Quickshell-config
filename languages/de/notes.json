@@ -1,6 +1,6 @@
 {
   "header": {
-    "title": "Meine Notizen",
+    "title": "Notizen",
     "tooltip_close": "Schließen"
   },
   "search": {
@@ -63,7 +63,8 @@
       "pin": "Notiz anheften",
       "unpin": "Notiz lösen",
       "delete": "Notiz löschen",
-      "preview": "Vorschau"
+      "preview": "Vorschau",
+      "highlight": "Hervorheben"
     },
     "copy": "Kopieren",
     "copied": "Kopiert",

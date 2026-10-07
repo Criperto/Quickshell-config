@@ -161,37 +161,6 @@ Item {
                     anchors.rightMargin: 20
                     spacing: 14
 
-                    // Menú / Cajón
-                    Rectangle {
-                        width: 36; height: 36; radius: 10
-                        color: menuMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                            ColorAnimation { duration: 150 }
-                        }
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 22; height: 22
-                            source: Theme.iconsPath + "menu.svg"
-                            sourceSize: Qt.size(22, 22)
-                            smooth: true
-                            mipmap: true
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: menuMa.containsMouse ? Theme.accent : Theme.text
-                            }
-                        }
-
-                        MouseArea {
-                            id: menuMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: NotesService.refresh()
-                        }
-                    }
 
                     // Título de la aplicación
                     Text {
