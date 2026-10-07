@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell.Widgets
+import "PreviewLogic.js" as PreviewLogic
 
 Item {
     id: root
@@ -15,6 +16,8 @@ Item {
     property string activeMorphSlug: ""
     property var morphingNoteData: null
     property bool isCardMorph: false
+    property var _cardRegistry: ({})
+    property int currentCardIndex: 0
 
     readonly property color cardBaseColor: Qt.hsva(Theme.surface.hsvHue,
                                                   Math.min(1, Theme.surface.hsvSaturation),
@@ -52,23 +55,23 @@ Item {
             return;
         }
 
-        // Navegación con teclado en el grid (flechas, Enter y Supr)
-        if (notesGrid.count > 0 && !searchInput.activeFocus) {
-            var activeList = undoToast.pendingSlug !== ""
-                ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
-                : NotesService.filteredNotes;
+        // Navegación con teclado en las tarjetas (flechas, Enter y Supr)
+        var activeList = undoToast.pendingSlug !== ""
+            ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
+            : NotesService.filteredNotes;
 
+        if (activeList.length > 0 && !searchInput.activeFocus) {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                var curIdx = notesGrid.currentIndex;
+                var curIdx = root.currentCardIndex;
                 if (curIdx >= 0 && curIdx < activeList.length) {
                     var noteData = activeList[curIdx];
-                    var originCard = { x: width * 0.2, y: height * 0.2, width: width * 0.6, height: height * 0.6, radius: 16 };
+                    var originCard = _findCurrentCardPosition(noteData.slug || noteData.id) || { x: width * 0.2, y: height * 0.2, width: width * 0.6, height: height * 0.6, radius: 16 };
                     root.openNoteWithMorph(noteData, originCard);
                     event.accepted = true;
                     return;
                 }
             } else if (event.key === Qt.Key_Delete) {
-                var delIdx = notesGrid.currentIndex;
+                var delIdx = root.currentCardIndex;
                 if (delIdx >= 0 && delIdx < activeList.length) {
                     var toDelete = activeList[delIdx];
                     if (toDelete) {
@@ -77,6 +80,18 @@ Item {
                         return;
                     }
                 }
+            } else if (event.key === Qt.Key_Right) {
+                root.currentCardIndex = Math.min(activeList.length - 1, root.currentCardIndex + 1);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Left) {
+                root.currentCardIndex = Math.max(0, root.currentCardIndex - 1);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Down) {
+                root.currentCardIndex = Math.min(activeList.length - 1, root.currentCardIndex + (notesScroll ? notesScroll.cols : 2));
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Up) {
+                root.currentCardIndex = Math.max(0, root.currentCardIndex - (notesScroll ? notesScroll.cols : 2));
+                event.accepted = true;
             }
         }
     }
@@ -385,38 +400,83 @@ Item {
                         }
                     }
 
-                    // Cuadrícula dinámica de notas
-                    GridView {
-                        id: notesGrid
+                    // Cuadrícula dinámica de notas (Masonry por columnas, Fase 9)
+                    Flickable {
+                        id: notesScroll
                         anchors.fill: parent
                         anchors.margins: 18
                         clip: true
+                        contentWidth: width
+                        contentHeight: masonryRow.implicitHeight + 40
                         boundsBehavior: Flickable.StopAtBounds
                         enabled: !morphContainer.isVisible && !morphContainer.isExpanded
 
                         readonly property int cols: Math.max(2, Math.min(NotesConfig.cardsPerRow || 3, Math.floor(width / 260)))
-                        cellWidth: Math.floor(width / cols)
-                        cellHeight: 330
+                        readonly property real colWidth: Math.floor((width - (cols - 1) * 14) / cols)
 
-                        keyNavigationEnabled: true
-                        model: undoToast.pendingSlug !== ""
-                            ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
-                            : NotesService.filteredNotes
+                        Row {
+                            id: masonryRow
+                            width: parent.width
+                            spacing: 14
 
-                        delegate: NoteCard {
-                            id: cardDelegate
-                            width: notesGrid.cellWidth - 14
-                            height: notesGrid.cellHeight - 14
-                            noteData: modelData
-                            isCurrent: notesGrid.currentIndex === index && !searchInput.activeFocus
-                            isMorphing: (root.activeMorphSlug !== "" && modelData && (root.activeMorphSlug === (modelData.slug || modelData.id)))
-                            onClicked: (cardItem) => {
-                                notesGrid.currentIndex = index;
-                                var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
-                                root.openNoteWithMorph(modelData, origin);
+                            Repeater {
+                                id: colRepeater
+                                model: notesScroll.cols
+
+                                Column {
+                                    id: colContainer
+                                    width: notesScroll.colWidth
+                                    spacing: 14
+
+                                    readonly property int colIndex: index
+                                    readonly property var colNotes: {
+                                        var allNotes = undoToast.pendingSlug !== ""
+                                            ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
+                                            : NotesService.filteredNotes;
+                                        var distributed = PreviewLogic.distributeToColumns(allNotes, notesScroll.cols);
+                                        return distributed[colIndex] || [];
+                                    }
+
+                                    Repeater {
+                                        id: cardRepeater
+                                        model: colContainer.colNotes
+
+                                        NoteCard {
+                                            id: cardDelegate
+                                            width: colContainer.width
+                                            noteData: modelData
+                                            isCurrent: {
+                                                var activeList = undoToast.pendingSlug !== ""
+                                                    ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
+                                                    : NotesService.filteredNotes;
+                                                return root.currentCardIndex === activeList.indexOf(modelData) && !searchInput.activeFocus;
+                                            }
+                                            isMorphing: (root.activeMorphSlug !== "" && modelData && (root.activeMorphSlug === (modelData.slug || modelData.id)))
+                                            onClicked: (cardItem) => {
+                                                var activeList = undoToast.pendingSlug !== ""
+                                                    ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
+                                                    : NotesService.filteredNotes;
+                                                root.currentCardIndex = activeList.indexOf(modelData);
+                                                var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
+                                                root.openNoteWithMorph(modelData, origin);
+                                            }
+                                            onDeleteRequested: undoToast.showUndo(modelData.slug, modelData)
+                                            onPinToggled: NotesService.togglePin(modelData)
+
+                                            Component.onCompleted: {
+                                                var s = modelData ? (modelData.slug || modelData.id) : "";
+                                                if (s) root._cardRegistry[s] = cardDelegate;
+                                            }
+                                            Component.onDestruction: {
+                                                var s = modelData ? (modelData.slug || modelData.id) : "";
+                                                if (s && root._cardRegistry[s] === cardDelegate) {
+                                                    delete root._cardRegistry[s];
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
-                            onDeleteRequested: undoToast.showUndo(modelData.slug, modelData)
-                            onPinToggled: NotesService.togglePin(modelData)
                         }
                     }
 
@@ -518,156 +578,19 @@ Item {
                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
             }
 
-            // ── Clon exacto del contenido de la tarjeta para continuidad 1:1 ──
-            Item {
+            // ── Instancia única de NoteCard para continuidad 1:1 en el morfismo ──
+            NoteCard {
                 id: cardContentClone
                 anchors.fill: parent
                 visible: opacity > 0.0 && root.isCardMorph
                 opacity: morphContainer.isExpanded ? 0.0 : 1.0
+                noteData: NotesService.activeNote || NotesService.getNote(root.activeMorphSlug) || root.morphingNoteData
+                isMorphing: false
+                enabled: false
 
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
-                }
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 0
-
-                    // Encabezado de la tarjeta (Título y Subtítulo)
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: {
-                                    var n = NotesService.activeNote || NotesService.getNote(root.activeMorphSlug) || root.morphingNoteData;
-                                    if (n && n.title) return n.title;
-                                    return I18n.t("notes.card.untitled", "Sin título");
-                                }
-                                color: Theme.text
-                                font.family: Theme.fontFamilyDisplay
-                                font.pixelSize: Theme.fontSizeTitle - 1
-                                font.bold: true
-                                elide: Text.ElideRight
-                                maximumLineCount: 1
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: {
-                                    var n = NotesService.activeNote || NotesService.getNote(root.activeMorphSlug) || root.morphingNoteData;
-                                    if (n && n.subtitle !== undefined) return n.subtitle;
-                                    return "";
-                                }
-                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.8)
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeBody - 1
-                                elide: Text.ElideRight
-                                maximumLineCount: 1
-                                visible: text !== ""
-                            }
-                        }
-
-                        // Ícono Fijar / Pin
-                        Rectangle {
-                            width: 28; height: 28; radius: 8
-                            color: "transparent"
-                            visible: morphContainer.isNotePinned
-
-                            Image {
-                                anchors.centerIn: parent
-                                width: 14; height: 14
-                                source: Theme.iconsPath + "push-pin.svg"
-                                sourceSize: Qt.size(14, 14)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: Theme.accent
-                                }
-                            }
-                        }
-                    }
-
-                    // Espaciador superior
-                    Item { Layout.preferredHeight: 10 }
-
-                    // Cuerpo de la tarjeta: Preview
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        clip: true
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            spacing: 8
-
-                            Text {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                text: {
-                                    var n = NotesService.activeNote || NotesService.getNote(root.activeMorphSlug) || root.morphingNoteData;
-                                    if (n && n.preview !== undefined) return n.preview;
-                                    return "";
-                                }
-                                textFormat: Text.MarkdownText
-                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeSmall
-                                wrapMode: Text.Wrap
-                                elide: Text.ElideRight
-                                maximumLineCount: 6
-                            }
-                        }
-                    }
-
-                    // Espaciador medio
-                    Item { Layout.preferredHeight: 10 }
-
-                    // Línea divisoria sutil
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 1
-                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                    }
-
-                    Item { Layout.preferredHeight: 10 }
-
-                    // Información del archivo (Footer)
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 1
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: root.morphingNoteData ? (root.morphingNoteData.fileName || "") : ""
-                                color: Theme.text
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeBody - 1
-                                font.bold: true
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: root.morphingNoteData ? (root.morphingNoteData.created || root.morphingNoteData.modified || "") : ""
-                                color: Theme.muted
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeSmall - 1
-                                elide: Text.ElideRight
-                            }
-                        }
-                    }
                 }
             }
 
@@ -976,21 +899,15 @@ Item {
         settleCloseTimer.restart();
     }
 
-    // Busca la posición actual de la card con el slug dado en el notesGrid
-    // Retorna { x, y, width, height } relativo a clippingRoot, o null si no se encontra.
+    // Busca la posición actual de la card con el slug dado en las columnas de masonry
+    // Retorna { x, y, width, height } relativo a clippingRoot, o null si no se encuentra.
     function _findCurrentCardPosition(slug) {
-        var children = notesGrid.contentItem.children;
-        for (var i = 0; i < children.length; i++) {
-            var child = children[i];
-            // El delegate expone noteData
-            if (child && child.noteData) {
-                var childSlug = child.noteData.slug || child.noteData.id || "";
-                if (childSlug === slug) {
-                    var mapped = child.mapToItem(clippingRoot, 0, 0, child.width, child.height);
-                    if (NotesService.debug) console.log("[NotesContent] Posición actual de card", slug, "→", mapped.x, mapped.y, mapped.width, mapped.height);
-                    return mapped;
-                }
-            }
+        if (!slug) return null;
+        var card = root._cardRegistry[slug];
+        if (card && card.visible) {
+            var mapped = card.mapToItem(clippingRoot, 0, 0, card.width, card.height);
+            if (NotesService.debug) console.log("[NotesContent] Posición actual de card", slug, "→", mapped.x, mapped.y, mapped.width, mapped.height);
+            return mapped;
         }
         if (NotesService.debug) console.log("[NotesContent] No se encontró card para slug:", slug, "— usando posición guardada");
         return null;

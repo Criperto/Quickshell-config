@@ -1,4 +1,4 @@
-// NoteEditorModal.qml — Vista y editor integrado de notas (estilo normal, sin división, sin oscurecer fondo)
+// NoteEditorModal.qml — Vista y editor de notas basado en bloques
 import "."
 import quickshell 1.0
 import Quickshell
@@ -7,7 +7,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import "MarkdownParser.js" as MD
-import "EditorLogic.js" as EL
 
 Item {
     id: root
@@ -19,11 +18,10 @@ Item {
     property bool isLoading: false
     property bool isSaving: false
     property bool isExpanded: true
-    property bool isPreviewMode: false
-    property var _cursorPositions: ({})
 
     property string _originalTitle: ""
     property string _originalBody: ""
+    property string _currentBody: ""
     property bool hasConflict: false
     property string conflictContent: ""
 
@@ -37,7 +35,7 @@ Item {
         if (root.isLoading || !root.loadedSlug) return;
         root.dirty = true;
         var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
-        var bodyText = contentEditor.text;
+        var bodyText = root._currentBody;
         var currentData = {
             title: newTitle,
             subtitle: "",
@@ -57,22 +55,14 @@ Item {
     }
 
     onVisibleChanged: {
-        if (!visible) {
-            if (root.loadedSlug) {
-                root._cursorPositions[root.loadedSlug] = contentEditor.cursorPosition;
-            }
-            if (root.dirty && root.loadedSlug) {
-                root.performSave();
-            }
+        if (!visible && root.dirty && root.loadedSlug) {
+            root.performSave();
         }
     }
 
     // ── Sincronización al cambiar la nota activa ───────────────────────────
     onNoteDataChanged: {
         if (!root.noteData) {
-            if (root.loadedSlug) {
-                root._cursorPositions[root.loadedSlug] = contentEditor.cursorPosition;
-            }
             if (root.dirty && root.loadedSlug) {
                 root.performSave();
             }
@@ -82,16 +72,13 @@ Item {
 
         var incomingSlug = root.noteData.slug || root.noteData.id || "";
 
-        // Si teníamos cambios sin guardar de una nota anterior, persistirlos antes de cambiar
         if (root.loadedSlug && root.loadedSlug !== incomingSlug) {
-            root._cursorPositions[root.loadedSlug] = contentEditor.cursorPosition;
             if (root.dirty) {
                 if (NotesService.debug) console.log("[NoteEditorModal] Persistiendo nota previa antes de abrir nueva:", root.loadedSlug);
                 root.performSave();
             }
         }
 
-        // Solo recargar si es una nota distinta que se abre
         if (root.loadedSlug !== incomingSlug) {
             if (NotesService.debug) console.log("[NoteEditorModal] Abriendo nueva nota:", incomingSlug, "Título:", root.noteData.title);
             root.loadedSlug = incomingSlug;
@@ -101,33 +88,25 @@ Item {
             titleInput.text = titleStr;
 
             var cleanBody = MD.getCleanBody(root.noteData);
-            contentEditor.text = cleanBody;
-
             root._originalTitle = titleStr;
             root._originalBody = cleanBody;
+            root._currentBody = cleanBody;
             root.isPinned = !!root.noteData.pinned;
             root.dirty = false;
             root.isLoading = false;
 
-            contentEditor.forceActiveFocus();
-            var savedPos = root._cursorPositions[incomingSlug];
-            if (savedPos !== undefined && savedPos >= 0 && savedPos <= contentEditor.text.length) {
-                contentEditor.cursorPosition = savedPos;
-            } else {
-                contentEditor.cursorPosition = contentEditor.text.length;
-            }
-        } else if (!root.dirty && !contentEditor.activeFocus && !titleInput.activeFocus) {
-            // Misma nota pero vino una actualización externa y el usuario no está escribiendo
-            if (NotesService.debug) console.log("[NoteEditorModal] Sincronización pasiva de nota:", incomingSlug);
+            blockEditor.loadMarkdown(cleanBody);
+        } else if (!root.dirty && !titleInput.activeFocus && blockEditor.activeBlockBid === -1) {
             root.isLoading = true;
             var tStr = root.noteData.title || "";
             titleInput.text = tStr;
             var cBody = MD.getCleanBody(root.noteData);
-            contentEditor.text = cBody;
             root._originalTitle = tStr;
             root._originalBody = cBody;
+            root._currentBody = cBody;
             root.isPinned = !!root.noteData.pinned;
             root.isLoading = false;
+            blockEditor.loadMarkdown(cBody);
         }
     }
 
@@ -149,9 +128,8 @@ Item {
         }
 
         var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
-        var bodyText = contentEditor.text;
+        var bodyText = root._currentBody;
 
-        // Si nada cambió en absoluto, NO reescribir ni alterar modified (P0-8)
         if (!root.dirty && newTitle === root._originalTitle && bodyText === root._originalBody) {
             if (typeof callback === "function") callback();
             return;
@@ -166,7 +144,7 @@ Item {
             pinned: root.isPinned
         };
 
-        if (NotesService.debug) console.log("[NoteEditorModal - performSave] Forzando persistencia directa a disco para:", root.loadedSlug);
+        if (NotesService.debug) console.log("[NoteEditorModal - performSave] Forzando persistencia a disco:", root.loadedSlug);
         NotesService.queueSave(root.loadedSlug, currentData);
         NotesService.flushPendingSave();
 
@@ -178,10 +156,9 @@ Item {
     }
 
     function requestClose() {
-        if (root.loadedSlug) {
-            root._cursorPositions[root.loadedSlug] = contentEditor.cursorPosition;
+        if (blockEditor.activeBlockBid !== -1) {
+            blockEditor.confirmActiveBlock();
         }
-        if (NotesService.debug) console.log("[NoteEditorModal - requestClose] Solicitado cierre, dirty:", root.dirty);
         if (root.dirty) {
             root.performSave();
         } else {
@@ -190,160 +167,7 @@ Item {
         root.closeRequested();
     }
 
-    // ── Detección y formato con funciones puras (EditorLogic) ─────────────
-    function isFormatActive(prefix, suffix) {
-        return EL.isInlineFormatActive(contentEditor.text, contentEditor.selectionStart, contentEditor.selectionEnd, prefix, suffix);
-    }
-
-    readonly property bool isBoldActive: isFormatActive("**")
-    readonly property bool isItalicActive: isFormatActive("*")
-    readonly property bool isUnderlineActive: isFormatActive("<u>", "</u>")
-    readonly property bool isStrikeActive: isFormatActive("~~")
-    readonly property bool isCodeActive: isFormatActive("`")
-
-    function toggleInlineFormat(prefix, suffix) {
-        var res = EL.getInlineToggleOps(contentEditor.text, contentEditor.selectionStart, contentEditor.selectionEnd, prefix, suffix);
-        if (!res || !res.ops) return;
-        for (var i = 0; i < res.ops.length; i++) {
-            var op = res.ops[i];
-            if (op.type === "remove") {
-                contentEditor.remove(op.start, op.end);
-            } else if (op.type === "insert") {
-                contentEditor.insert(op.pos, op.text);
-            }
-        }
-        if (res.newSelStart !== undefined && res.newSelEnd !== undefined) {
-            contentEditor.select(res.newSelStart, res.newSelEnd);
-        }
-        contentEditor.forceActiveFocus();
-    }
-
-    // ── Inserción de snippets (sin placeholders ficticios si no hay selección) ─
-    function insertSnippet(prefix, suffix) {
-        var start = contentEditor.selectionStart;
-        var end = contentEditor.selectionEnd;
-
-        if (start !== end) {
-            var selected = contentEditor.selectedText;
-            var replacement = prefix + selected + suffix;
-            contentEditor.remove(start, end);
-            contentEditor.insert(start, replacement);
-            contentEditor.select(start + prefix.length, start + prefix.length + selected.length);
-        } else {
-            var insertStr = prefix + suffix;
-            if (insertStr.length > 0) {
-                contentEditor.insert(start, insertStr);
-                contentEditor.cursorPosition = start + prefix.length;
-            }
-        }
-        contentEditor.forceActiveFocus();
-    }
-
-    function insertLinePrefix(prefix) {
-        var res = EL.getLinePrefixOps(contentEditor.text, contentEditor.cursorPosition, prefix);
-        if (!res || !res.ops) return;
-        for (var i = 0; i < res.ops.length; i++) {
-            var op = res.ops[i];
-            if (op.type === "remove") {
-                contentEditor.remove(op.start, op.end);
-            } else if (op.type === "insert") {
-                contentEditor.insert(op.pos, op.text);
-            }
-        }
-        if (res.newCursor !== undefined) {
-            contentEditor.cursorPosition = res.newCursor;
-        }
-        contentEditor.forceActiveFocus();
-    }
-
-    function _handleSmartTyping(event) {
-        // Ctrl+Enter para alternar checkbox
-        if (event.modifiers & Qt.ControlModifier) {
-            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                var checkRes = EL.getToggleCheckboxOps(contentEditor.text, contentEditor.cursorPosition);
-                if (checkRes && checkRes.ops) {
-                    for (var ci = 0; ci < checkRes.ops.length; ci++) {
-                        var cop = checkRes.ops[ci];
-                        if (cop.type === "remove") contentEditor.remove(cop.start, cop.end);
-                        else if (cop.type === "insert") contentEditor.insert(cop.pos, cop.text);
-                    }
-                    event.accepted = true;
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        // Tab y Shift+Tab para indentación
-        if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-            var isUnindent = (event.key === Qt.Key_Backtab) || !!(event.modifiers & Qt.ShiftModifier);
-            var indRes = EL.getIndentOps(contentEditor.text, contentEditor.cursorPosition, isUnindent);
-            if (indRes && indRes.ops) {
-                for (var ii = 0; ii < indRes.ops.length; ii++) {
-                    var iop = indRes.ops[ii];
-                    if (iop.type === "remove") contentEditor.remove(iop.start, iop.end);
-                    else if (iop.type === "insert") contentEditor.insert(iop.pos, iop.text);
-                }
-                if (indRes.newCursor !== undefined) contentEditor.cursorPosition = indRes.newCursor;
-                event.accepted = true;
-                return true;
-            }
-        }
-
-        // Backspace inteligente en ítem de lista vacío
-        if (event.key === Qt.Key_Backspace) {
-            var bsRes = EL.getSmartBackspace(contentEditor.text, contentEditor.cursorPosition);
-            if (bsRes && bsRes.ops) {
-                for (var bi = 0; bi < bsRes.ops.length; bi++) {
-                    var bop = bsRes.ops[bi];
-                    if (bop.type === "remove") contentEditor.remove(bop.start, bop.end);
-                    else if (bop.type === "insert") contentEditor.insert(bop.pos, bop.text);
-                }
-                if (bsRes.newCursor !== undefined) contentEditor.cursorPosition = bsRes.newCursor;
-                event.accepted = true;
-                return true;
-            }
-        }
-
-        // Auto-cierre de pares al seleccionar texto
-        if (contentEditor.selectionStart !== contentEditor.selectionEnd && event.text) {
-            var pair = EL.getPairAutoClose(event.text);
-            if (pair) {
-                var s = Math.min(contentEditor.selectionStart, contentEditor.selectionEnd);
-                var e = Math.max(contentEditor.selectionStart, contentEditor.selectionEnd);
-                contentEditor.insert(e, pair);
-                contentEditor.insert(s, event.text);
-                contentEditor.select(s + 1, e + 1);
-                event.accepted = true;
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // ── insertTable ───────────────────────────────────────────────────────────
-    function insertTable() {
-        var tpl = "\n| Columna 1 | Columna 2 | Columna 3 |\n| --- | --- | --- |\n|  |  |  |\n";
-        contentEditor.insert(contentEditor.cursorPosition, tpl);
-        contentEditor.forceActiveFocus();
-    }
-
-    // ── insertLink ────────────────────────────────────────────────────────────
-    function insertLink() {
-        var sel = contentEditor.selectedText;
-        if (sel) {
-            var s = contentEditor.selectionStart;
-            var e = contentEditor.selectionEnd;
-            contentEditor.remove(s, e);
-            contentEditor.insert(s, "[" + sel + "](url)");
-        } else {
-            contentEditor.insert(contentEditor.cursorPosition, "[texto](url)");
-        }
-        contentEditor.forceActiveFocus();
-    }
-
-    // ── Imágenes y Portapapeles (Fase 5) ──────────────────────────────────────
+    // ── Manejo de imágenes (Portal y Copia) ──────────────────────────────────
     function _openImagePicker() {
         imagePickerProc.running = true;
     }
@@ -353,97 +177,170 @@ Item {
         var parts = src.split("/");
         var filename = parts[parts.length - 1];
         var ext = filename.indexOf(".") !== -1 ? filename.substring(filename.lastIndexOf(".")) : ".png";
-        var baseSlug = root.loadedSlug || "nota";
-        var safeName = baseSlug + "_" + Date.now() + ext;
-        var assetsDir = NotesService.notesDir + "/assets";
-        var destPath = assetsDir + "/" + safeName;
-        var relPath = "assets/" + safeName;
+        var baseSlug = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "nota");
 
-        copyImageProc.pendingRelTag = relPath;
-        copyImageProc.pendingAlt = filename;
-        copyImageProc.command = ["sh", "-c", 'mkdir -p "$1" && cp "$2" "$3"', "_", assetsDir, src, destPath];
-        copyImageProc.running = true;
+        var d = new Date();
+        var pad = function(n) { return n < 10 ? "0" + n : "" + n; };
+        var timeStr = "" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+
+        var imgFilename = "img_" + timeStr + ext;
+        var noteAssetsDir = NotesService.notesDir + "/assets/" + baseSlug;
+        var destPath = noteAssetsDir + "/" + imgFilename;
+        var relPath = "assets/" + baseSlug + "/" + imgFilename;
+
+        mkdirImageProc.pendingSrc = src;
+        mkdirImageProc.pendingDest = destPath;
+        mkdirImageProc.pendingRelTag = relPath;
+        mkdirImageProc.pendingAlt = filename;
+        mkdirImageProc.command = ["mkdir", "-p", noteAssetsDir];
+        mkdirImageProc.running = true;
     }
 
-    function pasteImageFromClipboard() {
-        if (!root.loadedSlug) return;
-        NotesService.pasteImage(root.loadedSlug, function(relPath) {
-            if (relPath) {
-                root._insertImageTag(relPath, "imagen");
-            }
-        });
-    }
-
-    // ── _insertImageTag ───────────────────────────────────────────────────────
-    function _insertImageTag(src, alt) {
-        var altText = alt || "imagen";
-        var tag = "![" + altText + "](" + src + ")";
-        contentEditor.insert(contentEditor.cursorPosition, "\n" + tag + "\n");
-        contentEditor.forceActiveFocus();
-    }
-
-    // ── Smart Enter: continuación de listas y salida con doble enter ───────────
-    function _handleSmartEnter() {
-        var res = EL.getSmartEnter(contentEditor.text, contentEditor.cursorPosition);
-        if (!res || !res.ops) return false;
-        for (var i = 0; i < res.ops.length; i++) {
-            var op = res.ops[i];
-            if (op.type === "remove") {
-                contentEditor.remove(op.start, op.end);
-            } else if (op.type === "insert") {
-                contentEditor.insert(op.pos, op.text);
-            }
+    function _confirmWebImageUrl() {
+        var url = webUrlInput.text.trim();
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            blockEditor.insertImageBlock(url, "imagen");
+            webUrlBar.visible = false;
+            webUrlInput.text = "";
         }
-        if (res.newCursor !== undefined) {
-            contentEditor.cursorPosition = res.newCursor;
-        }
-        return true;
     }
 
-    // Atajos de teclado en el editor
+    // ── Atajos de teclado en el editor (Fase 1: tabla unificada de atajos) ─────
     Keys.onPressed: (event) => {
-        if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
-            root.pasteImageFromClipboard();
-            event.accepted = true;
-            return;
-        }
-        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_E) {
-            root.isPreviewMode = !root.isPreviewMode;
-            if (!root.isPreviewMode) contentEditor.forceActiveFocus();
-            event.accepted = true;
-            return;
-        }
-        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_QuoteLeft) {
-            root.toggleInlineFormat("`", "`");
-            event.accepted = true;
-            return;
-        }
-        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_K) {
-            root.insertLink();
-            event.accepted = true;
-            return;
-        }
-        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_U) {
-            root.toggleInlineFormat("<u>", "</u>");
-            event.accepted = true;
-            return;
-        }
+        var isCtrl = !!(event.modifiers & Qt.ControlModifier);
+        var isShift = !!(event.modifiers & Qt.ShiftModifier);
+        var isAlt = !!(event.modifiers & Qt.AltModifier);
+
+        // Escape: Si hay bloque en edición, confirma; si no, cierra la nota
         if (event.key === Qt.Key_Escape) {
             event.accepted = true;
-            root.requestClose();
-        } else if (event.key === Qt.Key_S && (event.modifiers & Qt.ControlModifier)) {
-            event.accepted = true;
-            root.performSave();
-        } else if (event.key === Qt.Key_B && (event.modifiers & Qt.ControlModifier)) {
-            event.accepted = true;
-            root.toggleInlineFormat("**", "**");
-        } else if (event.key === Qt.Key_I && (event.modifiers & Qt.ControlModifier)) {
-            event.accepted = true;
-            root.toggleInlineFormat("*", "*");
+            if (blockEditor.activeBlockBid !== -1) {
+                blockEditor.confirmActiveBlock();
+            } else {
+                root.requestClose();
+            }
+            return;
+        }
+
+        // Atajos con Ctrl + Shift
+        if (isCtrl && isShift && !isAlt) {
+            if (event.key === Qt.Key_Z) {
+                blockEditor.redo();
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_X) {
+                blockEditor.applyAction("strike");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_8) {
+                blockEditor.applyAction("bullet_list");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_7) {
+                blockEditor.applyAction("ordered_list");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_9) {
+                blockEditor.applyAction("task_list");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_Q) {
+                blockEditor.applyAction("quote");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_E) {
+                blockEditor.applyAction("code_block");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_T) {
+                blockEditor.applyAction("table");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_H) {
+                blockEditor.applyAction("hr");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_I) {
+                root._openImagePicker();
+                event.accepted = true;
+                return;
+            }
+        }
+
+        // Atajos con Ctrl + Alt
+        if (isCtrl && isAlt && !isShift) {
+            if (event.key === Qt.Key_1) {
+                blockEditor.applyAction("h1");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_2) {
+                blockEditor.applyAction("h2");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_3) {
+                blockEditor.applyAction("h3");
+                event.accepted = true;
+                return;
+            }
+        }
+
+        // Atajos con Ctrl solo
+        if (isCtrl && !isShift && !isAlt) {
+            if (event.key === Qt.Key_S) {
+                event.accepted = true;
+                root.performSave();
+                return;
+            }
+            if (event.key === Qt.Key_Z) {
+                blockEditor.undo();
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_Y) {
+                blockEditor.redo();
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_B) {
+                blockEditor.applyAction("bold");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_I) {
+                blockEditor.applyAction("italic");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_U) {
+                blockEditor.applyAction("underline");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_K) {
+                blockEditor.applyAction("link");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_E || event.key === Qt.Key_QuoteLeft) {
+                blockEditor.applyAction("inline_code");
+                event.accepted = true;
+                return;
+            }
         }
     }
 
-    // ── Contenedor principal de la nota: transparencia nativa de la ventana ──
+    // ── Contenedor principal de la nota ──────────────────────────────────────
     Item {
         id: modalContainer
         anchors.fill: parent
@@ -499,14 +396,16 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
+                        onEntered: tooltipLayer.showTooltip(parent, I18n.t("notes.editor.action.close", "Cerrar editor"), "Esc")
+                        onExited: tooltipLayer.hideTooltip()
                         onClicked: {
-                            if (NotesService.debug) console.log("[NoteEditorModal] Clic en botón cerrar");
+                            tooltipLayer.hideTooltip();
                             root.requestClose();
                         }
                     }
                 }
 
-                // Título y subtítulo directamente editables
+                // Título y nombre de archivo .md
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
@@ -545,15 +444,8 @@ Item {
                             }
                         }
 
-                        onAccepted: {
-                            root._confirmTitleRename();
-                        }
-
-                        onActiveFocusChanged: {
-                            if (!activeFocus) {
-                                root._confirmTitleRename();
-                            }
-                        }
+                        onAccepted: root._confirmTitleRename()
+                        onActiveFocusChanged: if (!activeFocus) root._confirmTitleRename()
 
                         MouseArea {
                             anchors.fill: parent
@@ -567,7 +459,6 @@ Item {
                         }
                     }
 
-                    // Nombre de archivo .md real en lugar de subtítulo editable redundante
                     Text {
                         id: fileNameLabel
                         Layout.fillWidth: true
@@ -581,11 +472,6 @@ Item {
                         elide: Text.ElideRight
                         opacity: root.isExpanded ? 0.75 : 0.0
                         visible: opacity > 0.0 && text.length > 0
-
-                        Behavior on opacity {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-                        }
                     }
                 }
 
@@ -596,10 +482,6 @@ Item {
                     radius: 10
                     opacity: root.isExpanded ? 1.0 : 0.0
                     visible: opacity > 0.0
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-                    }
                     color: root.isPinned
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
                         : (pinBtnMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
@@ -621,10 +503,6 @@ Item {
                             colorizationColor: root.isPinned
                                 ? Theme.accent
                                 : (pinBtnMa.containsMouse ? Theme.accent : Theme.muted)
-                            Behavior on colorizationColor {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                ColorAnimation { duration: 140 }
-                            }
                         }
                     }
 
@@ -633,9 +511,11 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
+                        onEntered: tooltipLayer.showTooltip(parent, root.isPinned ? I18n.t("notes.editor.action.unpin", "Desfijar nota") : I18n.t("notes.editor.action.pin", "Fijar nota"), "")
+                        onExited: tooltipLayer.hideTooltip()
                         onClicked: {
+                            tooltipLayer.hideTooltip();
                             root.isPinned = !root.isPinned;
-                            if (NotesService.debug) console.log("[NoteEditorModal - pin] Alternado pin en nota, fijada:", root.isPinned);
                             root.performSave();
                         }
                     }
@@ -648,10 +528,6 @@ Item {
                     radius: 10
                     opacity: root.isExpanded ? 1.0 : 0.0
                     visible: opacity > 0.0
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-                    }
                     color: delBtnMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.22) : "transparent"
 
                     Behavior on color {
@@ -669,10 +545,6 @@ Item {
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: delBtnMa.containsMouse ? "#ff5555" : Theme.muted
-                            Behavior on colorizationColor {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                ColorAnimation { duration: 140 }
-                            }
                         }
                     }
 
@@ -681,9 +553,11 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
+                        onEntered: tooltipLayer.showTooltip(parent, I18n.t("notes.editor.action.delete", "Eliminar nota"), "")
+                        onExited: tooltipLayer.hideTooltip()
                         onClicked: {
+                            tooltipLayer.hideTooltip();
                             var slugToDelete = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
-                            if (NotesService.debug) console.log("[NoteEditorModal - delete] Clic en borrar nota, cancelando auto-save y borrando:", slugToDelete);
                             if (NotesService._pendingSlug === slugToDelete) {
                                 NotesService._pendingSave = null;
                                 NotesService._pendingSlug = "";
@@ -702,10 +576,6 @@ Item {
                     Layout.preferredWidth: saveStatusRow.implicitWidth + 20
                     opacity: root.isExpanded ? 1.0 : 0.0
                     visible: opacity > 0.0
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-                    }
 
                     RowLayout {
                         id: saveStatusRow
@@ -744,9 +614,14 @@ Item {
                     }
 
                     MouseArea {
+                        id: saveStatusMa
                         anchors.fill: parent
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
+                        onEntered: tooltipLayer.showTooltip(parent, I18n.t("notes.editor.action.save", "Guardar nota"), "Ctrl+S")
+                        onExited: tooltipLayer.hideTooltip()
                         onClicked: {
+                            tooltipLayer.hideTooltip();
                             if (NotesService.saveState === "error") {
                                 NotesService.flushPendingSave();
                             } else {
@@ -757,7 +632,7 @@ Item {
                 }
             }
 
-            // Banner de resolución de conflicto externo (P0-5)
+            // Banner de conflicto externo
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.hasConflict ? 36 : 0
@@ -797,8 +672,9 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 var clean = MD.getCleanBody({ body: root.conflictContent });
-                                contentEditor.text = clean;
                                 root._originalBody = clean;
+                                root._currentBody = clean;
+                                blockEditor.loadMarkdown(clean);
                                 root.dirty = false;
                                 root.hasConflict = false;
                                 NotesService.saveState = "saved";
@@ -830,6 +706,7 @@ Item {
 
             // ── Barra de herramientas de formato Markdown ─────────────────
             Rectangle {
+                id: toolbarRect
                 Layout.fillWidth: true
                 height: 42
                 radius: 10
@@ -851,6 +728,7 @@ Item {
                     flickableDirection: Flickable.HorizontalFlick
                     boundsBehavior: Flickable.StopAtBounds
                     interactive: contentWidth > width
+                    onContentXChanged: tooltipLayer.hideTooltip()
 
                     RowLayout {
                         id: toolbarRow
@@ -859,154 +737,259 @@ Item {
 
                         // 1. Negrita
                         ToolbarButton {
+                            actionId: "bold"
+                            tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-bold.svg"
-                            tooltipLabel: "Negrita"
-                            tooltipShortcut: "Ctrl+B"
-                            active: root.isBoldActive
-                            onClicked: root.toggleInlineFormat("**", "**")
+                            onClicked: blockEditor.applyAction("bold")
                         }
 
                         // 2. Cursiva
                         ToolbarButton {
+                            actionId: "italic"
+                            tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-italic.svg"
-                            tooltipLabel: "Cursiva"
-                            tooltipShortcut: "Ctrl+I"
-                            active: root.isItalicActive
-                            onClicked: root.toggleInlineFormat("*", "*")
+                            onClicked: blockEditor.applyAction("italic")
                         }
 
                         // 3. Subrayado
                         ToolbarButton {
+                            actionId: "underline"
+                            tooltipLayer: tooltipLayer
                             textLabel: "U"
                             underlineText: true
-                            tooltipLabel: "Subrayado"
-                            tooltipShortcut: "Ctrl+U"
-                            active: root.isUnderlineActive
-                            onClicked: root.toggleInlineFormat("<u>", "</u>")
+                            onClicked: blockEditor.applyAction("underline")
                         }
 
                         // 4. Tachado
                         ToolbarButton {
+                            actionId: "strike"
+                            tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-strikethrough.svg"
-                            tooltipLabel: "Tachado"
-                            active: root.isStrikeActive
-                            onClicked: root.toggleInlineFormat("~~", "~~")
+                            onClicked: blockEditor.applyAction("strike")
                         }
 
                         // 5. Código inline
                         ToolbarButton {
+                            actionId: "inline_code"
+                            tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "code.svg"
-                            tooltipLabel: "Código inline"
-                            tooltipShortcut: "Ctrl+`"
-                            active: root.isCodeActive
-                            onClicked: root.toggleInlineFormat("`", "`")
+                            onClicked: blockEditor.applyAction("inline_code")
                         }
 
                         Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
 
                         // 6. H1
                         ToolbarButton {
+                            actionId: "h1"
+                            tooltipLayer: tooltipLayer
                             textLabel: "H1"
-                            tooltipLabel: "Encabezado 1"
-                            onClicked: root.insertLinePrefix("# ")
+                            onClicked: blockEditor.applyAction("h1")
                         }
 
                         // 7. H2
                         ToolbarButton {
+                            actionId: "h2"
+                            tooltipLayer: tooltipLayer
                             textLabel: "H2"
-                            tooltipLabel: "Encabezado 2"
-                            onClicked: root.insertLinePrefix("## ")
+                            onClicked: blockEditor.applyAction("h2")
                         }
 
                         // 8. H3
                         ToolbarButton {
+                            actionId: "h3"
+                            tooltipLayer: tooltipLayer
                             textLabel: "H3"
-                            tooltipLabel: "Encabezado 3"
-                            onClicked: root.insertLinePrefix("### ")
+                            onClicked: blockEditor.applyAction("h3")
                         }
 
                         Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
 
                         // 9. Bullet list
                         ToolbarButton {
+                            actionId: "bullet_list"
+                            tooltipLayer: tooltipLayer
                             textLabel: "•"
-                            tooltipLabel: "Lista de viñetas"
-                            onClicked: root.insertLinePrefix("- ")
+                            onClicked: blockEditor.applyAction("bullet_list")
                         }
 
                         // 10. Numbered list
                         ToolbarButton {
+                            actionId: "ordered_list"
+                            tooltipLayer: tooltipLayer
                             textLabel: "1."
-                            tooltipLabel: "Lista numerada"
-                            onClicked: root.insertLinePrefix("1. ")
+                            onClicked: blockEditor.applyAction("ordered_list")
                         }
 
                         // 11. Checklist
                         ToolbarButton {
+                            actionId: "task_list"
+                            tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "checklist.svg"
-                            tooltipLabel: "Lista de tareas"
-                            onClicked: root.insertLinePrefix("- [ ] ")
+                            onClicked: blockEditor.applyAction("task_list")
                         }
 
                         Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
 
                         // 12. Blockquote
                         ToolbarButton {
+                            actionId: "quote"
+                            tooltipLayer: tooltipLayer
                             textLabel: ">"
-                            tooltipLabel: "Cita"
-                            onClicked: root.insertLinePrefix("> ")
+                            onClicked: blockEditor.applyAction("quote")
                         }
 
                         // 13. Code block
                         ToolbarButton {
+                            actionId: "code_block"
+                            tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "code-blocks.svg"
-                            tooltipLabel: "Bloque de código"
-                            onClicked: root.insertSnippet("\n```\n", "\n```\n")
+                            onClicked: blockEditor.applyAction("code_block")
                         }
 
                         // 14. Table
                         ToolbarButton {
+                            actionId: "table"
+                            tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "table.svg"
-                            tooltipLabel: "Tabla"
-                            onClicked: root.insertTable()
+                            onClicked: blockEditor.applyAction("table")
                         }
 
                         // 15. HR
                         ToolbarButton {
+                            actionId: "hr"
+                            tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "horizontal-rule.svg"
-                            tooltipLabel: "Línea divisoria"
-                            onClicked: root.insertSnippet("\n\n---\n\n", "")
+                            onClicked: blockEditor.applyAction("hr")
                         }
 
                         Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
 
                         // 16. Image
                         ToolbarButton {
+                            id: imgToolbarBtn
+                            actionId: "image"
+                            tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "image.svg"
-                            tooltipLabel: "Insertar imagen"
-                            onClicked: root._openImagePicker()
+                            onClicked: imageMenuPopup.visible = !imageMenuPopup.visible
                         }
 
                         // 17. Link
                         ToolbarButton {
+                            actionId: "link"
+                            tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "link.svg"
-                            tooltipLabel: "Insertar enlace"
-                            tooltipShortcut: "Ctrl+K"
-                            onClicked: root.insertLink()
+                            onClicked: blockEditor.applyAction("link")
+                        }
+                    }
+                }
+            }
+
+            // Barra para ingresar URL de imagen web (Fase 8)
+            Rectangle {
+                id: webUrlBar
+                Layout.fillWidth: true
+                Layout.preferredHeight: visible ? 40 : 0
+                visible: false
+                clip: true
+                radius: 8
+                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
+                border.color: Theme.accent
+                border.width: 1
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 8
+
+                    Image {
+                        width: 16; height: 16
+                        source: Theme.iconsPath + "link.svg"
+                        sourceSize: Qt.size(16, 16)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.accent
+                        }
+                    }
+
+                    TextInput {
+                        id: webUrlInput
+                        Layout.fillWidth: true
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeBody
+                        selectByMouse: true
+                        selectionColor: Theme.accent
+                        selectedTextColor: "white"
+
+                        Text {
+                            anchors.fill: parent
+                            text: I18n.t("notes.image_url_placeholder", "Pegar URL de imagen (https://...)")
+                            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.4)
+                            font: parent.font
+                            visible: !parent.text && !parent.activeFocus
                         }
 
-                        Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
+                        Keys.onReturnPressed: root._confirmWebImageUrl()
+                        Keys.onEnterPressed: root._confirmWebImageUrl()
+                        Keys.onEscapePressed: {
+                            webUrlBar.visible = false;
+                        }
 
-                        // 18. Modo Vista Previa / Edición
-                        ToolbarButton {
-                            iconSource: Theme.iconsPath + (root.isPreviewMode ? "edit.svg" : "visibility.svg")
-                            tooltipLabel: root.isPreviewMode ? "Modo edición" : "Vista previa"
-                            tooltipShortcut: "Ctrl+E"
-                            active: root.isPreviewMode
-                            onClicked: {
-                                root.isPreviewMode = !root.isPreviewMode;
-                                if (!root.isPreviewMode) contentEditor.forceActiveFocus();
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    webUrlInput.forceActiveFocus();
+                                    editorContextMenu.open(parent);
+                                }
                             }
+                        }
+                    }
+
+                    // Botón confirmar
+                    Rectangle {
+                        width: 28; height: 28; radius: 6
+                        color: confirmWebMa.containsMouse ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                        Text {
+                            anchors.centerIn: parent
+                            text: "✓"
+                            font.pixelSize: 14
+                            font.bold: true
+                            color: confirmWebMa.containsMouse ? "white" : Theme.text
+                        }
+                        MouseArea {
+                            id: confirmWebMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root._confirmWebImageUrl()
+                        }
+                    }
+
+                    // Botón cancelar
+                    Rectangle {
+                        width: 28; height: 28; radius: 6
+                        color: cancelWebMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.2) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                        Image {
+                            anchors.centerIn: parent
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "close.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: cancelWebMa.containsMouse ? "#ff5555" : Theme.muted
+                            }
+                        }
+                        MouseArea {
+                            id: cancelWebMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: { webUrlBar.visible = false; }
                         }
                     }
                 }
@@ -1019,145 +1002,128 @@ Item {
                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
                 opacity: root.isExpanded ? 1.0 : 0.0
                 visible: opacity > 0.0
-
-                Behavior on opacity {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-                }
             }
 
-            // ── Área de edición principal (Vista normal unificada y editable) ─────
-            Flickable {
-                id: editFlickable
+            // ── Área de edición principal por bloques ──────────────────────
+            BlockEditor {
+                id: blockEditor
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                opacity: root.isExpanded ? 1.0 : 0.0
+                contextMenu: editorContextMenu
+                onContentYChanged: tooltipLayer.hideTooltip()
 
-                Behavior on opacity {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                onMarkdownEdited: (newMd) => {
+                    root._currentBody = newMd;
+                    root.markDirty();
                 }
+            }
+        }
 
-                contentWidth: width
-                contentHeight: Math.max(height, (root.isPreviewMode ? markdownPreview.paintedHeight : contentEditor.paintedHeight) + 100)
+        // Menú emergente de inserción de imagen (Fase 8)
+        Rectangle {
+            id: imageMenuPopup
+            visible: false
+            z: 200
+            width: 190
+            height: imageMenuCol.implicitHeight + 12
+            radius: 8
+            color: Theme.surfaceContainerHighest || Qt.rgba(0.12, 0.12, 0.18, 0.98)
+            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
+            border.width: 1
 
-                function ensureVisible(r) {
-                    if (contentY >= r.y)
-                        contentY = r.y;
-                    else if (contentY + height <= r.y + r.height + 40)
-                        contentY = r.y + r.height + 40 - height;
-                }
+            x: Math.max(0, toolbarRect.x + toolbarRect.width - width)
+            y: toolbarRect.y + toolbarRect.height + 4
 
-                // Clic en cualquier área libre del lienzo enfoca el editor de texto
-                MouseArea {
-                    anchors.fill: parent
-                    z: -1
-                    onClicked: {
-                        if (!root.isPreviewMode) {
-                            contentEditor.forceActiveFocus();
-                            contentEditor.cursorPosition = contentEditor.text.length;
-                        }
-                    }
-                }
+            Column {
+                id: imageMenuCol
+                anchors.centerIn: parent
+                width: parent.width - 12
+                spacing: 2
 
-                TextEdit {
-                    id: contentEditor
-                    visible: !root.isPreviewMode
-                    width: editFlickable.width - 24
-                    height: Math.max(editFlickable.height - 24, paintedHeight)
-                    x: 12
-                    y: 12
-                    focus: true
-                    textFormat: TextEdit.PlainText
-                    color: Theme.text
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeBody + 1
-                    wrapMode: TextEdit.Wrap
-                    selectByMouse: true
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                    selectedTextColor: Theme.text
-                    cursorDelegate: Component {
-                        Rectangle {
-                            visible: parent.cursorVisible && parent.activeFocus
-                            width: 2.5
-                            radius: 1.25
-                            color: Theme.accent
-                        }
-                    }
-
-                    Keys.onPressed: (event) => {
-                        if (root._handleSmartTyping(event)) {
-                            event.accepted = true;
-                        }
-                    }
-
-                    Keys.onReturnPressed: (event) => {
-                        if (!(event.modifiers & Qt.ShiftModifier) && root._handleSmartEnter()) {
-                            event.accepted = true;
-                        } else {
-                            event.accepted = false;
-                        }
-                    }
-                    Keys.onEnterPressed: (event) => {
-                        if (!(event.modifiers & Qt.ShiftModifier) && root._handleSmartEnter()) {
-                            event.accepted = true;
-                        } else {
-                            event.accepted = false;
-                        }
-                    }
-
-                    onCursorRectangleChanged: editFlickable.ensureVisible(cursorRectangle)
-
-                    onTextChanged: {
-                        if (!root.isLoading && root.loadedSlug !== "") {
-                            root.markDirty();
-                        }
-                    }
-
-                    // Placeholder
-                    Text {
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        text: I18n.t("notes.editor.placeholder", "Escribe aquí tu nota...")
-                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.28)
-                        font: parent.font
-                        visible: !parent.text && !parent.activeFocus
-                    }
-
-                    MouseArea {
+                // Opción 1: Archivo local
+                Rectangle {
+                    width: parent.width
+                    height: 32
+                    radius: 6
+                    color: optLocalMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) : "transparent"
+                    RowLayout {
                         anchors.fill: parent
-                        acceptedButtons: Qt.RightButton
-                        propagateComposedEvents: true
-                        onClicked: (mouse) => {
-                            if (mouse.button === Qt.RightButton) {
-                                contentEditor.forceActiveFocus();
-                                editorContextMenu.open(parent);
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 8
+                        Image {
+                            width: 16; height: 16
+                            source: Theme.iconsPath + "folder.svg"
+                            sourceSize: Qt.size(16, 16)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
                             }
                         }
+                        Text {
+                            Layout.fillWidth: true
+                            text: I18n.t("notes.image_from_local", "Desde archivo local")
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeCaption
+                            elide: Text.ElideRight
+                        }
+                    }
+                    MouseArea {
+                        id: optLocalMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            imageMenuPopup.visible = false;
+                            root._openImagePicker();
+                        }
                     }
                 }
 
-                // Vista previa de Markdown (Solo lectura)
-                TextEdit {
-                    id: markdownPreview
-                    visible: root.isPreviewMode
-                    baseUrl: "file://" + NotesService.notesDir + "/"
-                    width: editFlickable.width - 24
-                    height: Math.max(editFlickable.height - 24, paintedHeight)
-                    x: 12
-                    y: 12
-                    readOnly: true
-                    selectByMouse: true
-                    textFormat: TextEdit.MarkdownText
-                    text: contentEditor.text
-                    color: Theme.text
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeBody + 1
-                    wrapMode: TextEdit.Wrap
-                    selectedTextColor: Theme.text
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                // Opción 2: Enlace web
+                Rectangle {
+                    width: parent.width
+                    height: 32
+                    radius: 6
+                    color: optWebMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) : "transparent"
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 8
+                        Image {
+                            width: 16; height: 16
+                            source: Theme.iconsPath + "link.svg"
+                            sourceSize: Qt.size(16, 16)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: I18n.t("notes.image_from_web", "Desde enlace web")
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeCaption
+                            elide: Text.ElideRight
+                        }
+                    }
+                    MouseArea {
+                        id: optWebMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            imageMenuPopup.visible = false;
+                            webUrlBar.visible = true;
+                            webUrlInput.text = "";
+                            webUrlInput.forceActiveFocus();
+                        }
+                    }
                 }
             }
         }
@@ -1168,21 +1134,40 @@ Item {
         id: editorContextMenu
     }
 
-    // Proceso para copiar imagen seleccionada a la carpeta assets/ (Fase 5)
+    // Proceso para crear la carpeta assets/ si no existe
+    Process {
+        id: mkdirImageProc
+        property string pendingSrc: ""
+        property string pendingDest: ""
+        property string pendingRelTag: ""
+        property string pendingAlt: ""
+        onExited: exitCode => {
+            if (exitCode === 0) {
+                copyImageProc.pendingRelTag = pendingRelTag;
+                copyImageProc.pendingAlt = pendingAlt;
+                copyImageProc.command = ["cp", "--", pendingSrc, pendingDest];
+                copyImageProc.running = true;
+            } else {
+                console.error("[NoteEditorModal] Error al crear directorio assets (código " + exitCode + ")");
+            }
+        }
+    }
+
+    // Proceso para copiar imagen seleccionada a la carpeta assets/
     Process {
         id: copyImageProc
         property string pendingRelTag: ""
         property string pendingAlt: ""
         onExited: exitCode => {
             if (exitCode === 0) {
-                root._insertImageTag(copyImageProc.pendingRelTag, copyImageProc.pendingAlt);
+                blockEditor.insertImageBlock(copyImageProc.pendingRelTag, copyImageProc.pendingAlt);
             } else {
                 console.error("[NoteEditorModal] Error al copiar imagen a assets/ (código " + exitCode + ")");
             }
         }
     }
 
-    // Proceso para seleccionar imagen vía xdg-desktop-portal (Fase 5)
+    // Proceso para seleccionar imagen vía xdg-desktop-portal
     Process {
         id: imagePickerProc
         command: [
@@ -1210,5 +1195,10 @@ Item {
                 root.conflictContent = diskContent;
             }
         }
+    }
+
+    // Capa única no recortada de tooltips para botones de barra y encabezado (Fase 1)
+    EditorTooltipLayer {
+        id: tooltipLayer
     }
 }

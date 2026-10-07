@@ -1,0 +1,215 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import quickshell 1.0
+import "."
+
+Rectangle {
+    id: root
+
+    property var blockData: null
+    property bool isEditing: false
+    property var editor: null
+    property bool copiedRecently: false
+
+    readonly property string lang: {
+        if (!blockData || !blockData.raw) return "";
+        var firstLine = blockData.raw.split("\n")[0];
+        var m = firstLine.match(/^[ \t]*(`{3,}|~{3,})([a-zA-Z0-9_-]*)/);
+        return m ? m[2] : "";
+    }
+
+    readonly property string pureCodeText: {
+        if (!blockData || !blockData.raw) return "";
+        var lines = blockData.raw.split("\n");
+        if (lines.length >= 2 && /^[ \t]*(`{3,}|~{3,})/.test(lines[0])) {
+            lines.shift();
+            if (lines.length > 0 && /^[ \t]*(`{3,}|~{3,})[ \t]*$/.test(lines[lines.length - 1])) {
+                lines.pop();
+            }
+        }
+        return lines.join("\n");
+    }
+
+    implicitWidth: parent ? parent.width : 400
+    implicitHeight: isEditing ? (editInput.paintedHeight + 40) : (headerRow.height + codeFlickable.contentHeight + 28)
+
+    radius: 10
+    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+    border.color: Qt.rgba(1, 1, 1, 0.08)
+    border.width: 1
+
+    function focusInput() {
+        if (editInput) {
+            editInput.forceActiveFocus();
+            editInput.cursorPosition = editInput.text.length;
+        }
+    }
+
+    Timer {
+        id: copiedTimer
+        interval: 1600
+        onTriggered: root.copiedRecently = false
+    }
+
+    // Cabecera superior con lenguaje y botón de copiar
+    RowLayout {
+        id: headerRow
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: 10
+        height: 24
+        visible: !root.isEditing
+
+        Text {
+            text: root.lang ? root.lang.toLowerCase() : "code"
+            color: Theme.muted
+            font.family: "monospace"
+            font.pixelSize: Theme.fontSizeCaption
+            Layout.fillWidth: true
+        }
+
+        Rectangle {
+            id: copyBtn
+            width: copyRow.implicitWidth + 12
+            height: 22
+            radius: 6
+            color: copyMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+
+            RowLayout {
+                id: copyRow
+                anchors.centerIn: parent
+                spacing: 4
+
+                Image {
+                    width: 12; height: 12
+                    source: Theme.iconsPath + (root.copiedRecently ? "check.svg" : "content-copy.svg")
+                    sourceSize: Qt.size(12, 12)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: root.copiedRecently ? Theme.success : Theme.muted
+                    }
+                }
+
+                Text {
+                    text: root.copiedRecently ? I18n.t("notes.editor.copied", "Copiado") : I18n.t("notes.editor.copy", "Copiar")
+                    color: root.copiedRecently ? Theme.success : Theme.muted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeCaption - 1
+                }
+            }
+
+            MouseArea {
+                id: copyMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    Quickshell.execDetached(["wl-copy", "--", root.pureCodeText]);
+                    root.copiedRecently = true;
+                    copiedTimer.restart();
+                }
+            }
+        }
+    }
+
+    // Vista de código renderizada con scroll horizontal sin quiebre de línea
+    Flickable {
+        id: codeFlickable
+        visible: !root.isEditing
+        anchors.top: headerRow.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 12
+        clip: true
+        flickableDirection: Flickable.HorizontalFlick
+        contentWidth: Math.max(width, viewText.implicitWidth)
+        contentHeight: viewText.implicitHeight
+
+        Text {
+            id: viewText
+            text: root.pureCodeText
+            color: Theme.text
+            font.family: "monospace"
+            font.pixelSize: Theme.fontSizeCaption + 1
+            lineHeight: 1.3
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.IBeamCursor
+                onClicked: {
+                    if (root.editor) {
+                        root.editor.requestEditBlock(root.blockData.bid);
+                    }
+                }
+            }
+        }
+    }
+
+    // Vista de edición cruda
+    TextEdit {
+        id: editInput
+        visible: root.isEditing
+        anchors.fill: parent
+        anchors.margins: 12
+        textFormat: TextEdit.PlainText
+        text: root.blockData ? root.blockData.raw : ""
+        color: Theme.text
+        font.family: "monospace"
+        font.pixelSize: Theme.fontSizeCaption + 1
+        wrapMode: TextEdit.NoWrap
+        selectByMouse: true
+        selectedTextColor: Theme.text
+        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+        activeFocusOnTab: false
+
+        onTextChanged: {
+            if (root.isEditing && root.editor && root.blockData) {
+                root.editor.onBlockRawChanged(root.blockData.bid, editInput.text);
+            }
+        }
+
+        Keys.onReturnPressed: (event) => {
+            if (event.modifiers & Qt.ControlModifier) {
+                if (root.editor) {
+                    root.editor.confirmActiveBlock();
+                    event.accepted = true;
+                }
+            } else {
+                editInput.insert(editInput.cursorPosition, "\n");
+                event.accepted = true;
+            }
+        }
+
+        Keys.onBackPressed: (event) => {
+            if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
+                if (root.editor) {
+                    root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
+                    event.accepted = true;
+                }
+            }
+        }
+
+        Keys.onEscapePressed: (event) => {
+            if (root.editor) {
+                root.editor.confirmActiveBlock();
+                event.accepted = true;
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.RightButton
+            propagateComposedEvents: true
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.RightButton && root.editor && root.editor.contextMenu) {
+                    editInput.forceActiveFocus();
+                    root.editor.contextMenu.open(editInput);
+                }
+            }
+        }
+    }
+}

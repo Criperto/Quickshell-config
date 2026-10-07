@@ -1,0 +1,358 @@
+.pragma library
+
+// Inline.js — Formateo y renderizado inline enriquecido para bloques Markdown
+// Soporta: negrita, cursiva, subrayado, tachado, resaltado, código inline, enlaces, escapes.
+
+function escapeHtml(text) {
+    if (!text || typeof text !== "string") return "";
+    return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+// Convierte texto markdown inline a HTML seguro para componentes Text de Qt
+function inlineToHtml(src, opts) {
+    if (!src || typeof src !== "string") return "";
+    var options = opts || {};
+    var linkColor = options.linkColor || "#5294e2";
+    var codeBg = options.codeBg || "rgba(255, 255, 255, 0.08)";
+    var codeColor = options.codeColor || "#f0f0f0";
+    var highlightBg = options.highlightBg || "rgba(240, 198, 116, 0.35)";
+
+    var text = src;
+
+    // 1. Escapar caracteres con barra invertida (\*, \_, \[, \], \~, \=, \\)
+    var escapes = [];
+    text = text.replace(/\\([*_\[\]~=\\])/g, function(match, char) {
+        var token = "%%ESC_" + escapes.length + "%%";
+        escapes.push(char);
+        return token;
+    });
+
+    // 2. Extraer código inline (`code`) antes de procesar cualquier formato
+    var codeSpans = [];
+    text = text.replace(/`([^`\r\n]+)`/g, function(match, codeContent) {
+        var token = "%%CODE_" + codeSpans.length + "%%";
+        var safeCode = escapeHtml(codeContent);
+        var html = '<span style="font-family: monospace; background-color: ' + codeBg + '; color: ' + codeColor + '; padding: 1px 4px; border-radius: 4px;">' + safeCode + '</span>';
+        codeSpans.push(html);
+        return token;
+    });
+
+    // 3. Extraer enlaces markdown: [texto](url) o [texto](url "titulo")
+    // Soporta URLs con paréntesis balanceados, ej: https://es.wikipedia.org/wiki/Algo_(desambiguacion)
+    var links = [];
+    var linkRegex = /\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
+    text = text.replace(linkRegex, function(match, linkText, url, title) {
+        var token = "%%LINK_" + links.length + "%%";
+        var innerHtml = inlineToHtml(linkText, options);
+        var titleAttr = title ? ' title="' + escapeHtml(title) + '"' : '';
+        var html = '<a href="' + escapeHtml(url) + '"' + titleAttr + ' style="color: ' + linkColor + '; text-decoration: none;">' + innerHtml + '</a>';
+        links.push(html);
+        return token;
+    });
+
+    // 4. Proteger etiquetas HTML permitidas (<u>, </u>, <br>, <br/>, <br />) y escapar las demás
+    var allowedTags = [];
+    text = text.replace(/<\/?u>|<br\s*\/?>/gi, function(tag) {
+        var token = "%%ALLOWED_" + allowedTags.length + "%%";
+        allowedTags.push(tag.toLowerCase());
+        return token;
+    });
+
+    // Escapar cualquier otro HTML (<script>, <div>, &, <, >, etc.)
+    text = escapeHtml(text);
+
+    // Restaurar etiquetas HTML permitidas
+    for (var a = 0; a < allowedTags.length; a++) {
+        text = text.replace("%%ALLOWED_" + a + "%%", allowedTags[a]);
+    }
+
+    // 5. Formato inline
+
+    // Negrita + Cursiva (***texto*** o ___texto___)
+    text = text.replace(/\*\*\*([^\s*](?:[\s\S]*?[^\s*])?)\*\*\*/g, "<b><i>$1</i></b>");
+    text = text.replace(/(?:^|[^\w])___([^\s_](?:[\s\S]*?[^\s_])?)___(?=[^\w]|$)/g, function(match, p1) {
+        var prefix = match.substring(0, match.indexOf("___"));
+        return prefix + "<b><i>" + p1 + "</i></b>";
+    });
+
+    // Negrita (**texto** o __texto__)
+    text = text.replace(/\*\*([^\s*](?:[\s\S]*?[^\s*])?)\*\*/g, "<b>$1</b>");
+    text = text.replace(/(?:^|[^\w])__([^\s_](?:[\s\S]*?[^\s_])?)__(?=[^\w]|$)/g, function(match, p1) {
+        var prefix = match.substring(0, match.indexOf("__"));
+        return prefix + "<b>" + p1 + "</b>";
+    });
+
+    // Cursiva (*texto*)
+    text = text.replace(/\*([^\s*](?:[\s\S]*?[^\s*])?)\*/g, "<i>$1</i>");
+
+    // Cursiva con guion bajo (_texto_): SOLO si no es snake_case_name
+    text = text.replace(/(^|[^\w])_([^\s_](?:[\s\S]*?[^\s_])?)_([^\w]|$)/g, function(match, before, inner, after) {
+        return before + "<i>" + inner + "</i>" + after;
+    });
+
+    // Tachado (~~texto~~)
+    text = text.replace(/~~([^\s~](?:[\s\S]*?[^\s~])?)~~/g, "<s>$1</s>");
+
+    // Resaltado (==texto==)
+    text = text.replace(/==([^\s=](?:[\s\S]*?[^\s=])?)==/g, function(match, p1) {
+        return '<span style="background-color: ' + highlightBg + '; padding: 0 3px; border-radius: 3px;">' + p1 + '</span>';
+    });
+
+    // 6. Restaurar enlaces
+    for (var l = 0; l < links.length; l++) {
+        text = text.replace("%%LINK_" + l + "%%", links[l]);
+    }
+
+    // 7. Restaurar código inline
+    for (var c = 0; c < codeSpans.length; c++) {
+        text = text.replace("%%CODE_" + c + "%%", codeSpans[c]);
+    }
+
+    // 8. Restaurar caracteres escapados a texto plano seguro
+    for (var e = 0; e < escapes.length; e++) {
+        text = text.replace("%%ESC_" + e + "%%", escapeHtml(escapes[e]));
+    }
+
+    return text;
+}
+
+// Extrae todos los enlaces [texto](url) del string dado
+function extractLinks(src) {
+    if (!src || typeof src !== "string") return [];
+    var links = [];
+    var linkRegex = /\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
+    var match;
+    while ((match = linkRegex.exec(src)) !== null) {
+        links.push({
+            text: match[1],
+            url: match[2],
+            title: match[3] || ""
+        });
+    }
+    return links;
+}
+
+// Aplica o quita marcadores de formato envolvente (toggleWrap)
+// Funciona estrictamente sobre el rango [selStart, selEnd], sin efectos colaterales globales.
+function toggleWrap(text, selStart, selEnd, marker) {
+    if (typeof text !== "string") return { text: "", newSelStart: 0, newSelEnd: 0 };
+    var s = Math.min(selStart, selEnd);
+    var e = Math.max(selStart, selEnd);
+    if (s < 0) s = 0;
+    if (e > text.length) e = text.length;
+
+    // Manejo especial para HTML <u> ... </u>
+    if (marker === "<u>" || marker === "</u>" || marker === "<u></u>") {
+        return _toggleTagWrap(text, s, e, "<u>", "</u>");
+    }
+
+    // Manejo de asteriscos (* y **) y guiones bajos (_ y __)
+    if (marker === "*" || marker === "**" || marker === "_" || marker === "__") {
+        return _toggleAsteriskOrUnderscore(text, s, e, marker);
+    }
+
+    // Manejo general para ~~ y `
+    var openMarker = marker;
+    var closeMarker = marker;
+    var openLen = openMarker.length;
+    var closeLen = closeMarker.length;
+
+    if (s === e) {
+        var beforeCursor = text.substring(Math.max(0, s - openLen), s);
+        var afterCursor = text.substring(s, Math.min(text.length, s + closeLen));
+        if (beforeCursor === openMarker && afterCursor === closeMarker) {
+            return {
+                text: text.substring(0, s - openLen) + text.substring(s + closeLen),
+                newSelStart: s - openLen,
+                newSelEnd: s - openLen
+            };
+        } else {
+            return {
+                text: text.substring(0, s) + openMarker + closeMarker + text.substring(s),
+                newSelStart: s + openLen,
+                newSelEnd: s + openLen
+            };
+        }
+    }
+
+    var selected = text.substring(s, e);
+    if (selected.length >= openLen + closeLen && selected.startsWith(openMarker) && selected.endsWith(closeMarker)) {
+        var unwrapInside = selected.substring(openLen, selected.length - closeLen);
+        return {
+            text: text.substring(0, s) + unwrapInside + text.substring(e),
+            newSelStart: s,
+            newSelEnd: s + unwrapInside.length
+        };
+    }
+
+    var beforeSel = text.substring(Math.max(0, s - openLen), s);
+    var afterSel = text.substring(e, Math.min(text.length, e + closeLen));
+    if (beforeSel === openMarker && afterSel === closeMarker) {
+        return {
+            text: text.substring(0, s - openLen) + selected + text.substring(e + closeLen),
+            newSelStart: s - openLen,
+            newSelEnd: s - openLen + selected.length
+        };
+    }
+
+    return {
+        text: text.substring(0, s) + openMarker + selected + closeMarker + text.substring(e),
+        newSelStart: s + openLen,
+        newSelEnd: s + openLen + selected.length
+    };
+}
+
+function _toggleTagWrap(text, s, e, openTag, closeTag) {
+    var oLen = openTag.length;
+    var cLen = closeTag.length;
+
+    if (s === e) {
+        var b = text.substring(Math.max(0, s - oLen), s);
+        var a = text.substring(s, Math.min(text.length, s + cLen));
+        if (b.toLowerCase() === openTag && a.toLowerCase() === closeTag) {
+            return {
+                text: text.substring(0, s - oLen) + text.substring(s + cLen),
+                newSelStart: s - oLen,
+                newSelEnd: s - oLen
+            };
+        }
+        return {
+            text: text.substring(0, s) + openTag + closeTag + text.substring(s),
+            newSelStart: s + oLen,
+            newSelEnd: s + oLen
+        };
+    }
+
+    var selected = text.substring(s, e);
+    if (selected.length >= oLen + cLen &&
+        selected.substring(0, oLen).toLowerCase() === openTag &&
+        selected.substring(selected.length - cLen).toLowerCase() === closeTag) {
+        var inner = selected.substring(oLen, selected.length - cLen);
+        return {
+            text: text.substring(0, s) + inner + text.substring(e),
+            newSelStart: s,
+            newSelEnd: s + inner.length
+        };
+    }
+
+    var beforeSel = text.substring(Math.max(0, s - oLen), s);
+    var afterSel = text.substring(e, Math.min(text.length, e + cLen));
+    if (beforeSel.toLowerCase() === openTag && afterSel.toLowerCase() === closeTag) {
+        return {
+            text: text.substring(0, s - oLen) + selected + text.substring(e + cLen),
+            newSelStart: s - oLen,
+            newSelEnd: s - oLen + selected.length
+        };
+    }
+
+    return {
+        text: text.substring(0, s) + openTag + selected + closeTag + text.substring(e),
+        newSelStart: s + oLen,
+        newSelEnd: s + oLen + selected.length
+    };
+}
+
+function _toggleAsteriskOrUnderscore(text, s, e, marker) {
+    var char = marker[0];
+    var isDouble = (marker.length === 2);
+
+    if (s === e) {
+        var bChar = (s > 0 ? text[s - 1] : "");
+        var aChar = (s < text.length ? text[s] : "");
+        if (bChar === char && aChar === char) {
+            var removeCount = isDouble ? 2 : 1;
+            var canRemove = (s >= removeCount && s + removeCount <= text.length &&
+                             text.substring(s - removeCount, s) === marker &&
+                             text.substring(s, s + removeCount) === marker);
+            if (canRemove) {
+                return {
+                    text: text.substring(0, s - removeCount) + text.substring(s + removeCount),
+                    newSelStart: s - removeCount,
+                    newSelEnd: s - removeCount
+                };
+            }
+        }
+        return {
+            text: text.substring(0, s) + marker + marker + text.substring(s),
+            newSelStart: s + marker.length,
+            newSelEnd: s + marker.length
+        };
+    }
+
+    var countBefore = 0;
+    while (s - 1 - countBefore >= 0 && text[s - 1 - countBefore] === char) {
+        countBefore++;
+    }
+    var countAfter = 0;
+    while (e + countAfter < text.length && text[e + countAfter] === char) {
+        countAfter++;
+    }
+
+    var selected = text.substring(s, e);
+    var insideLead = 0;
+    while (insideLead < selected.length && selected[insideLead] === char) {
+        insideLead++;
+    }
+    var insideTrail = 0;
+    while (selected.length - 1 - insideTrail >= 0 && selected[selected.length - 1 - insideTrail] === char) {
+        insideTrail++;
+    }
+
+    if (isDouble) {
+        if (insideLead >= 2 && insideTrail >= 2 && selected.length >= 4) {
+            var unwrapped = selected.substring(2, selected.length - 2);
+            return {
+                text: text.substring(0, s) + unwrapped + text.substring(e),
+                newSelStart: s,
+                newSelEnd: s + unwrapped.length
+            };
+        }
+        if (countBefore >= 2 && countAfter >= 2) {
+            var newT = text.substring(0, s - 2) + selected + text.substring(e + 2);
+            return {
+                text: newT,
+                newSelStart: s - 2,
+                newSelEnd: s - 2 + selected.length
+            };
+        }
+        var addT = text.substring(0, s) + marker + selected + marker + text.substring(e);
+        return {
+            text: addT,
+            newSelStart: s + 2,
+            newSelEnd: s + 2 + selected.length
+        };
+    } else {
+        var totalOutside = Math.min(countBefore, countAfter);
+        var totalInside = Math.min(insideLead, insideTrail);
+
+        if (totalInside === 1 || totalInside === 3) {
+            var unwrappedI = selected.substring(1, selected.length - 1);
+            return {
+                text: text.substring(0, s) + unwrappedI + text.substring(e),
+                newSelStart: s,
+                newSelEnd: s + unwrappedI.length
+            };
+        }
+
+        if (totalOutside === 1 || totalOutside === 3) {
+            var newTI = text.substring(0, s - 1) + selected + text.substring(e + 1);
+            return {
+                text: newTI,
+                newSelStart: s - 1,
+                newSelEnd: s - 1 + selected.length
+            };
+        }
+
+        var addTI = text.substring(0, s) + marker + selected + marker + text.substring(e);
+        return {
+            text: addTI,
+            newSelStart: s + 1,
+            newSelEnd: s + 1 + selected.length
+        };
+    }
+}
