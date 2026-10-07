@@ -20,6 +20,9 @@ function extractImages(blocksOrMd) {
     } else if (Array.isArray(blocksOrMd)) {
         for (var i = 0; i < blocksOrMd.length; i++) {
             var b = blocksOrMd[i];
+            if (b && b.type === "code") {
+                continue;
+            }
             if (b && b.raw) {
                 rawText += b.raw + "\n";
             }
@@ -29,11 +32,16 @@ function extractImages(blocksOrMd) {
     var images = [];
     if (!rawText) return images;
 
+    // Ignorar bloques de código cercados (```...```) y fragmentos inline (`...`)
+    var cleanText = rawText
+        .replace(/```[\s\S]*?```/g, "")
+        .replace(/`[^`\n]+`/g, "");
+
     // Patrón 1: [![alt](img)](link)
     // Patrón 2: ![alt](img)
     var imgRegex = /(?:\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)|!\[([^\]]*)\]\(([^)]+)\))/g;
     var match;
-    while ((match = imgRegex.exec(rawText)) !== null) {
+    while ((match = imgRegex.exec(cleanText)) !== null) {
         var alt = match[1] || match[4] || "";
         var url = match[2] || match[5] || "";
         var link = match[3] || "";

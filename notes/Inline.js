@@ -356,3 +356,49 @@ function _toggleAsteriskOrUnderscore(text, s, e, marker) {
         };
     }
 }
+
+// Formatea texto markdown para edición en vivo estilo Typora:
+// Mantiene activos los formatos visuales (tachado, negrita, cursiva, subrayado)
+// mientras muestra los caracteres de sintaxis (~~, **, *, <u>) en color atenuado.
+function formatForLiveEditing(src) {
+    if (!src || typeof src !== "string") return "";
+
+    var text = escapeHtml(src);
+
+    // Re-habilitar etiquetas <u>
+    text = text.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, function(m, inner) {
+        return '<u><font color="#888888">&lt;u&gt;</font>' + inner + '<font color="#888888">&lt;/u&gt;</font></u>';
+    });
+
+    // Encabezados (# a ######)
+    text = text.replace(/^(#{1,6}) (.*)$/, function(m, hashes, title) {
+        return '<font color="#888888">' + hashes + ' </font><b>' + title + '</b>';
+    });
+
+    // Strikethrough: ~~texto~~
+    text = text.replace(/~~(.*?)~~/g, function(m, inner) {
+        return '<s><font color="#888888">~~</font>' + inner + '<font color="#888888">~~</font></s>';
+    });
+
+    // Negrita + Cursiva: ***texto***
+    text = text.replace(/\*\*\*(.*?)\*\*\*/g, function(m, inner) {
+        return '<b><i><font color="#888888">***</font>' + inner + '<font color="#888888">***</font></i></b>';
+    });
+
+    // Negrita: **texto**
+    text = text.replace(/\*\*(.*?)\*\*/g, function(m, inner) {
+        return '<b><font color="#888888">**</font>' + inner + '<font color="#888888">**</font></b>';
+    });
+
+    // Cursiva: *texto*
+    text = text.replace(/(^|[^\*])\*([^\*\s][^\*]*?)\*([^\*]|$)/g, function(m, pfx, inner, sfx) {
+        return pfx + '<i><font color="#888888">*</font>' + inner + '<font color="#888888">*</font></i>' + sfx;
+    });
+
+    // Código inline: `código`
+    text = text.replace(/`([^`]+)`/g, function(m, inner) {
+        return '<code><font color="#888888">&#96;</font>' + inner + '<font color="#888888">&#96;</font></code>';
+    });
+
+    return text;
+}
