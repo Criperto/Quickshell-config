@@ -39,12 +39,50 @@ Rectangle {
     border.color: Qt.rgba(1, 1, 1, 0.08)
     border.width: 1
 
+    property bool _syncingModel: false
+
+    function _syncTextFromModel() {
+        if (!editInput || !root.blockData) return;
+        _syncingModel = true;
+        var targetText = root.blockData.raw || "";
+        if (editInput.text !== targetText) {
+            editInput.text = targetText;
+        }
+        _syncingModel = false;
+    }
+
+    onBlockDataChanged: {
+        if (!root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
+    onIsEditingChanged: {
+        if (root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
+    function getRaw() {
+        if (root.isEditing && editInput) {
+            return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+        }
+        return root.blockData ? (root.blockData.raw || "") : "";
+    }
+
     function getTextEdit() {
         return editInput;
     }
 
     function focusInput(cursorPos) {
         if (editInput) {
+            _syncTextFromModel();
             editInput.forceActiveFocus();
             if (cursorPos !== undefined && cursorPos >= 0) {
                 editInput.cursorPosition = Math.min(editInput.text.length, cursorPos);
@@ -164,7 +202,7 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: 12
         textFormat: TextEdit.PlainText
-        text: root.blockData ? root.blockData.raw : ""
+        text: ""
         color: Theme.text
         font.family: "monospace"
         font.pixelSize: Theme.fontSizeCaption + 1
@@ -184,8 +222,12 @@ Rectangle {
         }
 
         onTextChanged: {
+            if (root._syncingModel) return;
             if (root.isEditing && root.editor && root.blockData) {
-                root.editor.onBlockRawChanged(root.blockData.bid, editInput.text);
+                var cleanText = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+                if (cleanText !== root.blockData.raw) {
+                    root.editor.onBlockRawChanged(root.blockData.bid, cleanText);
+                }
             }
         }
 

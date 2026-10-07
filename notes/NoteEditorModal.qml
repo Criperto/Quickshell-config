@@ -33,11 +33,11 @@ Item {
     // ── Guardado desacoplado en segundo plano (NotesService) ──────────────
     Timer {
         id: autoSaveTimer
-        interval: 1000 // 1 segundo después de escribir
+        interval: 500 // 500ms después de escribir para respuesta ágil
         repeat: false
         onTriggered: {
             if (root.dirty && root.loadedSlug) {
-                if (NotesService.debug) console.log("[NoteEditorModal] Auto-guardado de 1s ejecutándose:", root.loadedSlug);
+                if (NotesService.debug) console.log("[NoteEditorModal] Auto-guardado de 500ms ejecutándose:", root.loadedSlug);
                 root.performSave();
             }
         }
