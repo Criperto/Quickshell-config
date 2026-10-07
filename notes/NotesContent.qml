@@ -615,10 +615,11 @@ Item {
                 onCloseRequested: root.closeNoteWithMorph()
                 onSaveRequested: (data, cb) => NotesService.saveNote(data, cb)
                 onDeleteRequested: (slug) => {
-                    var note = NotesService.getNote(slug) || NotesService.activeNote;
-                    NotesService._deletingSlugs[slug] = true;
+                    var cs = NotesService._canonSlug(slug);
+                    var note = NotesService.getNote(cs) || NotesService.activeNote;
+                    NotesService._deletingSlugs[cs] = true;
                     root.closeNoteWithMorph();
-                    undoToast.showUndo(slug, note);
+                    undoToast.showUndo(cs, note);
                 }
                 onPasteImageRequested: (slug, cb) => NotesService.pasteImage(slug, cb)
             }
@@ -673,10 +674,16 @@ Item {
                 if (active && pendingSlug) {
                     commitDelete();
                 }
-                pendingSlug = slug;
+                var cs = NotesService._canonSlug(slug);
+                pendingSlug = cs;
                 pendingNoteData = noteData;
                 active = true;
-                NotesService._deletingSlugs[slug] = true;
+                NotesService._deletingSlugs[cs] = true;
+                for (var k in NotesService._notesDict) {
+                    if (NotesService._canonSlug(k) === cs) {
+                        NotesService._deletingSlugs[k] = true;
+                    }
+                }
                 NotesService._rebuildNotes();
                 undoTimer.restart();
             }
@@ -702,6 +709,11 @@ Item {
                 active = false;
                 if (s) {
                     delete NotesService._deletingSlugs[s];
+                    for (var k in NotesService._deletingSlugs) {
+                        if (NotesService._canonSlug(k) === s) {
+                            delete NotesService._deletingSlugs[k];
+                        }
+                    }
                     NotesService._rebuildNotes();
                 }
             }
@@ -888,10 +900,11 @@ Item {
         root.keyboardNavActive = false;
         root.keyboardSelectedSlug = "";
         var curSlug = root.activeMorphSlug || (editorModal.loadedSlug || "");
+        var canonSlug = NotesService._canonSlug(curSlug);
         if (editorModal.blockEditor && editorModal.blockEditor.activeBlockBid !== -1) {
             editorModal.blockEditor.confirmActiveBlock();
         }
-        if (!NotesService._deletingSlugs[curSlug]) {
+        if (!NotesService._deletingSlugs[canonSlug]) {
             editorModal.performSave();
             NotesService.flushPendingSave();
         }

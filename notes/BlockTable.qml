@@ -20,6 +20,13 @@ Item {
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isEditing ? (rawEditor.paintedHeight + 16) : (tableContainer.implicitHeight + 24)
 
+    function getRaw() {
+        if (root.isEditing && rawEditor) {
+            return (typeof rawEditor.getText === "function") ? rawEditor.getText(0, rawEditor.length) : rawEditor.text;
+        }
+        return root.blockData ? (root.blockData.raw || "") : "";
+    }
+
     function getTextEdit() {
         return rawEditor;
     }

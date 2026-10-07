@@ -109,9 +109,11 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
         }
     }
 
-    var slug = fileName.replace(/\.md$/i, "");
+    var rawName = fileName.replace(/\.md$/i, "");
+    var baseName = rawName.indexOf("/") !== -1 ? rawName.substring(rawName.lastIndexOf("/") + 1) : rawName;
+    var slug = rawName.toLowerCase();
     if (!meta.title || meta.title === "") {
-        meta.title = slug.replace(/[_-]/g, " ").replace(/\b\w/g, function(c) { return c.toUpperCase(); });
+        meta.title = baseName.replace(/[_-]/g, " ").replace(/\b\w/g, function(c) { return c.toUpperCase(); });
     }
 
     // 2. Extraer assets e imágenes referenciadas en el Markdown

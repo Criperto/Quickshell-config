@@ -142,6 +142,9 @@ Flickable {
         } else if (reparsed.length === 1) {
             blocksModel.setProperty(idx, "type", reparsed[0].type);
             blocksModel.setProperty(idx, "raw", reparsed[0].raw);
+            if (reparsed[0].sep !== undefined && reparsed[0].sep !== "") {
+                blocksModel.setProperty(idx, "sep", reparsed[0].sep);
+            }
         } else {
             blocksModel.remove(idx);
             for (var k = 0; k < reparsed.length; k++) {
