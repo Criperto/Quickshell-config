@@ -39,6 +39,31 @@ function _extractFrontmatter(text) {
 }
 
 /**
+ * Sanitiza documentos de texto generados por Qt RichText para extraer texto plano o cadena vacía.
+ */
+function sanitizeQtHtml(str) {
+    if (!str || typeof str !== "string") return "";
+    if (str.indexOf("<!DOCTYPE HTML") !== -1 || str.indexOf("<meta name=\"qrichtext\"") !== -1) {
+        if (str.indexOf("-qt-paragraph-type:empty") !== -1 && str.replace(/<[^>]+>/g, "").trim() === "") {
+            return "";
+        }
+        return str.replace(/<style[\s\S]*?<\/style>/gi, "")
+                  .replace(/<head[\s\S]*?<\/head>/gi, "")
+                  .replace(/<p[^>]*>/gi, "")
+                  .replace(/<\/p>/gi, "\n")
+                  .replace(/<br\s*\/?>/gi, "\n")
+                  .replace(/<[^>]+>/g, "")
+                  .replace(/&amp;/g, "&")
+                  .replace(/&lt;/g, "<")
+                  .replace(/&gt;/g, ">")
+                  .replace(/&quot;/g, '"')
+                  .replace(/&#39;/g, "'")
+                  .trim();
+    }
+    return str;
+}
+
+/**
  * Parsea el contenido crudo de una nota Markdown y extrae metadatos y cuerpo.
  */
 function parseNote(fileName, filePath, fileIsDir, rawContent) {
@@ -67,6 +92,8 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
         if (fm.meta.type) meta.type = fm.meta.type.toLowerCase();
         if (fm.meta.pinned) meta.pinned = (fm.meta.pinned.toLowerCase() === "true" || fm.meta.pinned === "1" || fm.meta.pinned.toLowerCase() === "yes");
     }
+
+    body = sanitizeQtHtml(body);
 
     if (!hadFm) {
         // Fallback: extraer títulos de encabezados Markdown (# Título, ## Subtítulo)
@@ -144,6 +171,7 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
 function serializeNote(meta, body) {
     meta = meta || {};
     var cleanBody = (body !== undefined && body !== null ? body : "");
+    cleanBody = sanitizeQtHtml(cleanBody);
     cleanBody = cleanBody.replace(/[\u200B\uFEFF]/g, "");
 
     var fmCheck = _extractFrontmatter(cleanBody);
@@ -214,9 +242,9 @@ function getCleanBody(note) {
     var body = (note.body !== undefined && note.body !== null) ? note.body : (note.content || "");
     var fm = _extractFrontmatter(body);
     if (fm) {
-        return body.substring(fm.matchedLength);
+        body = body.substring(fm.matchedLength);
     }
-    return body;
+    return sanitizeQtHtml(body);
 }
 
 /**

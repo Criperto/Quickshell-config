@@ -46,6 +46,13 @@ Item {
         }
     }
 
+    function getRaw() {
+        if (root.isEditing && editInput) {
+            return editInput.getText(0, editInput.length);
+        }
+        return root.blockData ? (root.blockData.raw || "") : "";
+    }
+
     function getTextEdit() {
         return editInput;
     }
@@ -107,9 +114,8 @@ Item {
 
         MouseArea {
             anchors.fill: parent
-            z: -1
             cursorShape: Qt.IBeamCursor
-            onClicked: {
+            onPressed: (mouse) => {
                 if (root.editor) {
                     root.editor.requestEditBlock(root.blockData.bid);
                 }

@@ -316,6 +316,7 @@ Singleton {
     function _rebuildNotes() {
         var arr = [];
         for (var k in root._notesDict) {
+            if (root._deletingSlugs && root._deletingSlugs[k]) continue;
             arr.push(root._notesDict[k]);
         }
 
@@ -435,7 +436,7 @@ Singleton {
         root._notesDict[slug] = parsed;
 
         if (root.activeNote && (root.activeNote.slug === slug || root.activeNote.id === slug)) {
-            root.activeNote = parsed;
+            Object.assign(root.activeNote, parsed);
         }
 
         root._rebuildNotes();
@@ -480,7 +481,7 @@ Singleton {
         root._notesDict[slug] = updated;
 
         if (root.activeNote && (root.activeNote.slug === slug || root.activeNote.id === slug)) {
-            root.activeNote = updated;
+            Object.assign(root.activeNote, updated);
         }
 
         root.saveState = "dirty";

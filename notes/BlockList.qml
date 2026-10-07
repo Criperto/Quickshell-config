@@ -21,6 +21,13 @@ Item {
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isEditing ? (editInput.paintedHeight + 14) : (viewCol.implicitHeight + 8)
 
+    function getRaw() {
+        if (root.isEditing && editInput) {
+            return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+        }
+        return root.blockData ? (root.blockData.raw || "") : "";
+    }
+
     function getTextEdit() {
         return editInput;
     }
@@ -29,9 +36,9 @@ Item {
         if (editInput) {
             editInput.forceActiveFocus();
             if (cursorPos !== undefined && cursorPos >= 0) {
-                editInput.cursorPosition = Math.min(editInput.text.length, cursorPos);
+                editInput.cursorPosition = Math.min(editInput.length, cursorPos);
             } else {
-                editInput.cursorPosition = editInput.text.length;
+                editInput.cursorPosition = editInput.length;
             }
         }
     }
@@ -147,9 +154,8 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
-                        z: -1
                         cursorShape: Qt.IBeamCursor
-                        onClicked: {
+                        onPressed: (mouse) => {
                             if (root.editor) {
                                 root.editor.requestEditBlock(root.blockData.bid);
                             }

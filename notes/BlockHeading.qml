@@ -37,6 +37,15 @@ Item {
         return m ? m[1] : blockData.raw;
     }
 
+    function getRaw() {
+        if (root.isEditing && editInput) {
+            var prefix = "#".repeat(root.level) + " ";
+            var hText = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+            return prefix + hText;
+        }
+        return root.blockData ? (root.blockData.raw || "") : "";
+    }
+
     function getTextEdit() {
         return editInput;
     }
@@ -45,9 +54,9 @@ Item {
         if (editInput) {
             editInput.forceActiveFocus();
             if (cursorPos !== undefined && cursorPos >= 0) {
-                editInput.cursorPosition = Math.min(editInput.text.length, cursorPos);
+                editInput.cursorPosition = Math.min(editInput.length, cursorPos);
             } else {
-                editInput.cursorPosition = editInput.text.length;
+                editInput.cursorPosition = editInput.length;
             }
         }
     }
@@ -69,7 +78,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.IBeamCursor
-            onClicked: {
+            onPressed: (mouse) => {
                 if (root.editor) {
                     root.editor.requestEditBlock(root.blockData.bid);
                 }

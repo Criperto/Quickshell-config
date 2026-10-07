@@ -18,32 +18,36 @@ Item {
     Rectangle {
         id: tipBg
         anchors.centerIn: parent
-        width: tipCol.implicitWidth + 16
-        height: tipCol.implicitHeight + 10
-        radius: 7
-        color: Qt.rgba(0.08, 0.08, 0.12, 0.97)
-        border.color: Qt.rgba(1, 1, 1, 0.08)
+        width: tipCol.implicitWidth + 22
+        height: tipCol.implicitHeight + 14
+        radius: 8
+        color: Qt.hsva(Theme.surface.hsvHue,
+                       Math.min(1, Theme.surface.hsvSaturation),
+                       Math.min(1, Theme.surface.hsvValue + 0.08),
+                       0.95)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.16)
         border.width: 1
 
         Column {
             id: tipCol
             anchors.centerIn: parent
-            spacing: 2
+            spacing: 3
 
             Text {
                 text: root.label
-                color: "white"
+                color: Theme.text
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeCaption
+                font.pixelSize: Theme.fontSizeCaption + 2
+                font.bold: true
                 visible: root.label !== ""
                 anchors.horizontalCenter: parent.horizontalCenter
             }
 
             Text {
                 text: root.shortcut
-                color: Qt.rgba(1, 1, 1, 0.55)
+                color: Theme.muted
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeCaption - 1
+                font.pixelSize: Theme.fontSizeCaption + 1
                 visible: root.shortcut !== ""
                 anchors.horizontalCenter: parent.horizontalCenter
             }
