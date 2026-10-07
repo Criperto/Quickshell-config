@@ -21,10 +21,18 @@ Item {
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isEditing ? (editInput.paintedHeight + 14) : (viewCol.implicitHeight + 8)
 
-    function focusInput() {
+    function getTextEdit() {
+        return editInput;
+    }
+
+    function focusInput(cursorPos) {
         if (editInput) {
             editInput.forceActiveFocus();
-            editInput.cursorPosition = editInput.text.length;
+            if (cursorPos !== undefined && cursorPos >= 0) {
+                editInput.cursorPosition = Math.min(editInput.text.length, cursorPos);
+            } else {
+                editInput.cursorPosition = editInput.text.length;
+            }
         }
     }
 
@@ -95,9 +103,10 @@ Item {
 
                 // Texto enriquecido inline del ítem
                 Text {
+                    id: itemTextItem
                     Layout.fillWidth: true
                     textFormat: Text.RichText
-                    text: Inline.inlineToHtml(modelData.text)
+                    text: Inline.inlineToHtml(modelData.text, { linkColor: "" + Theme.accent })
                     color: Theme.text
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeBody
@@ -106,10 +115,34 @@ Item {
                     opacity: (modelData.isTask && modelData.checked) ? 0.55 : 1.0
                     font.strikeout: (modelData.isTask && modelData.checked)
 
+                    property bool isLinkActive: false
+                    scale: isLinkActive ? 0.96 : 1.0
+                    Behavior on scale {
+                        SpringAnimation {
+                            spring: 4.0
+                            damping: 0.28
+                            epsilon: 0.005
+                        }
+                    }
+
                     onLinkActivated: (link) => {
+                        itemTextItem.isLinkActive = true;
+                        linkTimer.restart();
                         if (root.editor && typeof root.editor.handleLink === "function") {
                             root.editor.handleLink(link);
                         }
+                    }
+
+                    Timer {
+                        id: linkTimer
+                        interval: 160
+                        repeat: false
+                        onTriggered: itemTextItem.isLinkActive = false
+                    }
+
+                    HoverHandler {
+                        enabled: parent.hoveredLink !== ""
+                        cursorShape: Qt.PointingHandCursor
                     }
 
                     MouseArea {
@@ -140,8 +173,17 @@ Item {
         wrapMode: TextEdit.Wrap
         selectByMouse: true
         selectedTextColor: Theme.text
-        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
         activeFocusOnTab: false
+
+        cursorDelegate: Component {
+            Rectangle {
+                visible: parent.cursorVisible && parent.activeFocus
+                width: 2.5
+                radius: 1.25
+                color: Theme.accent
+            }
+        }
 
         onTextChanged: {
             if (root.isEditing && root.editor && root.blockData) {
@@ -166,7 +208,10 @@ Item {
                 if (mTask[2].trim() === "") {
                     // Ítem vacío: salir de la lista
                     editInput.remove(lineStart, pos);
-                    if (root.editor) root.editor.confirmActiveBlock();
+                    if (root.editor) {
+                        root.editor.onBlockRawChanged(root.blockData.bid, editInput.text);
+                        root.editor.confirmActiveBlock();
+                    }
                 } else {
                     editInput.insert(pos, "\n" + mTask[1].replace(/\[[xX]\]/, "[ ]"));
                 }
@@ -175,7 +220,10 @@ Item {
             } else if (mBullet) {
                 if (mBullet[2].trim() === "") {
                     editInput.remove(lineStart, pos);
-                    if (root.editor) root.editor.confirmActiveBlock();
+                    if (root.editor) {
+                        root.editor.onBlockRawChanged(root.blockData.bid, editInput.text);
+                        root.editor.confirmActiveBlock();
+                    }
                 } else {
                     editInput.insert(pos, "\n" + mBullet[1]);
                 }
@@ -184,7 +232,10 @@ Item {
             } else if (mOrd) {
                 if (mOrd[4].trim() === "") {
                     editInput.remove(lineStart, pos);
-                    if (root.editor) root.editor.confirmActiveBlock();
+                    if (root.editor) {
+                        root.editor.onBlockRawChanged(root.blockData.bid, editInput.text);
+                        root.editor.confirmActiveBlock();
+                    }
                 } else {
                     var nextNum = parseInt(mOrd[2], 10) + 1;
                     editInput.insert(pos, "\n" + mOrd[1] + nextNum + mOrd[3]);
@@ -206,6 +257,15 @@ Item {
             if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
                 if (root.editor) {
                     root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
+                    event.accepted = true;
+                }
+            }
+        }
+
+        Keys.onDeletePressed: (event) => {
+            if (editInput.cursorPosition === editInput.text.length && editInput.selectionStart === editInput.selectionEnd) {
+                if (root.editor && typeof root.editor.handleBlockDeleteAtEnd === "function") {
+                    root.editor.handleBlockDeleteAtEnd(root.blockData.bid);
                     event.accepted = true;
                 }
             }

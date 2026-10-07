@@ -31,10 +31,24 @@ Item {
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isEditing ? (editInput.paintedHeight + 14) : (viewText.paintedHeight + 10)
 
-    function focusInput() {
+    readonly property string cleanHeadingText: {
+        if (!blockData || !blockData.raw) return "";
+        var m = blockData.raw.match(/^[ \t]*#{1,6}[ \t]*(.*)$/);
+        return m ? m[1] : blockData.raw;
+    }
+
+    function getTextEdit() {
+        return editInput;
+    }
+
+    function focusInput(cursorPos) {
         if (editInput) {
             editInput.forceActiveFocus();
-            editInput.cursorPosition = editInput.text.length;
+            if (cursorPos !== undefined && cursorPos >= 0) {
+                editInput.cursorPosition = Math.min(editInput.text.length, cursorPos);
+            } else {
+                editInput.cursorPosition = editInput.text.length;
+            }
         }
     }
 
@@ -44,12 +58,7 @@ Item {
         visible: !root.isEditing
         width: parent.width
         textFormat: Text.RichText
-        text: {
-            if (!root.blockData || !root.blockData.raw) return "";
-            var m = root.blockData.raw.match(/^[ \t]*#{1,6}[ \t]*(.*)$/);
-            var title = m ? m[1] : root.blockData.raw;
-            return Inline.inlineToHtml(title);
-        }
+        text: root.blockData ? Inline.inlineToHtml(root.cleanHeadingText, { linkColor: "" + Theme.accent }) : ""
         color: Theme.text
         font.family: Theme.fontFamilyDisplay || Theme.fontFamily
         font.pixelSize: root.headingFontSize
@@ -68,13 +77,13 @@ Item {
         }
     }
 
-    // Vista de edición cruda
+    // Vista de edición limpia (estilo Typora: sin '#' visibles al editar)
     TextEdit {
         id: editInput
         visible: root.isEditing
         width: parent.width
         textFormat: TextEdit.PlainText
-        text: root.blockData ? root.blockData.raw : ""
+        text: root.cleanHeadingText
         color: Theme.text
         font.family: Theme.fontFamilyDisplay || Theme.fontFamily
         font.pixelSize: root.headingFontSize
@@ -82,18 +91,30 @@ Item {
         wrapMode: TextEdit.Wrap
         selectByMouse: true
         selectedTextColor: Theme.text
-        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
         activeFocusOnTab: false
+
+        cursorDelegate: Component {
+            Rectangle {
+                visible: parent.cursorVisible && parent.activeFocus
+                width: 2.5
+                radius: 1.25
+                color: Theme.accent
+            }
+        }
 
         onTextChanged: {
             if (root.isEditing && root.editor && root.blockData) {
-                root.editor.onBlockRawChanged(root.blockData.bid, editInput.text);
+                var prefix = "#".repeat(root.level) + " ";
+                root.editor.onBlockRawChanged(root.blockData.bid, prefix + editInput.text);
             }
         }
 
         Keys.onReturnPressed: (event) => {
             if (root.editor) {
-                root.editor.handleBlockEnter(root.blockData.bid, editInput.cursorPosition);
+                var pos = editInput.cursorPosition;
+                var prefix = "#".repeat(root.level) + " ";
+                root.editor.handleBlockEnter(root.blockData.bid, pos + prefix.length);
                 event.accepted = true;
             }
         }
@@ -101,7 +122,23 @@ Item {
         Keys.onBackPressed: (event) => {
             if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
                 if (root.editor) {
-                    root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
+                    if (editInput.text.trim() === "") {
+                        root.editor.convertBlockType(root.blockData.bid, "paragraph", "");
+                    } else if (root.level > 1) {
+                        var newPrefix = "#".repeat(root.level - 1) + " ";
+                        root.editor.onBlockRawChanged(root.blockData.bid, newPrefix + editInput.text);
+                    } else {
+                        root.editor.convertBlockType(root.blockData.bid, "paragraph", editInput.text);
+                    }
+                    event.accepted = true;
+                }
+            }
+        }
+
+        Keys.onDeletePressed: (event) => {
+            if (editInput.cursorPosition === editInput.text.length && editInput.selectionStart === editInput.selectionEnd) {
+                if (root.editor && typeof root.editor.handleBlockDeleteAtEnd === "function") {
+                    root.editor.handleBlockDeleteAtEnd(root.blockData.bid);
                     event.accepted = true;
                 }
             }

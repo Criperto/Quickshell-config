@@ -47,16 +47,30 @@ Item {
     }
 
     Component.onDestruction: {
-        if (root.dirty && root.loadedSlug) {
-            root.performSave();
-        } else {
-            NotesService.flushPendingSave();
+        if (root.loadedSlug) {
+            if (blockEditor.activeBlockBid !== -1) {
+                blockEditor.confirmActiveBlock();
+            }
+            root._currentBody = blockEditor.getMarkdown();
+            var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
+            if (root.dirty || root._currentBody !== root._originalBody || newTitle !== root._originalTitle) {
+                root.performSave();
+            } else {
+                NotesService.flushPendingSave();
+            }
         }
     }
 
     onVisibleChanged: {
-        if (!visible && root.dirty && root.loadedSlug) {
-            root.performSave();
+        if (!visible && root.loadedSlug) {
+            if (blockEditor.activeBlockBid !== -1) {
+                blockEditor.confirmActiveBlock();
+            }
+            root._currentBody = blockEditor.getMarkdown();
+            var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
+            if (root.dirty || root._currentBody !== root._originalBody || newTitle !== root._originalTitle) {
+                root.performSave();
+            }
         }
     }
 
@@ -127,6 +141,11 @@ Item {
             return;
         }
 
+        if (blockEditor.activeBlockBid !== -1) {
+            blockEditor.confirmActiveBlock();
+        }
+        root._currentBody = blockEditor.getMarkdown();
+
         var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
         var bodyText = root._currentBody;
 
@@ -159,7 +178,9 @@ Item {
         if (blockEditor.activeBlockBid !== -1) {
             blockEditor.confirmActiveBlock();
         }
-        if (root.dirty) {
+        root._currentBody = blockEditor.getMarkdown();
+        var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
+        if (root.dirty || root._currentBody !== root._originalBody || newTitle !== root._originalTitle) {
             root.performSave();
         } else {
             NotesService.flushPendingSave();
