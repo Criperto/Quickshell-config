@@ -616,6 +616,7 @@ Item {
                 onSaveRequested: (data, cb) => NotesService.saveNote(data, cb)
                 onDeleteRequested: (slug) => {
                     var note = NotesService.getNote(slug) || NotesService.activeNote;
+                    NotesService._deletingSlugs[slug] = true;
                     root.closeNoteWithMorph();
                     undoToast.showUndo(slug, note);
                 }
@@ -638,8 +639,11 @@ Item {
             width: Math.min(360, parent.width - 32)
             height: 48
             radius: 12
-            color: Qt.rgba(0.12, 0.12, 0.16, 0.95)
-            border.color: Qt.rgba(1, 1, 1, 0.14)
+            color: Qt.hsva(Theme.surface.hsvHue,
+                           Math.min(1, Theme.surface.hsvSaturation),
+                           Math.min(1, Theme.surface.hsvValue + 0.04),
+                           0.75)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
             border.width: 1
 
             opacity: active ? 1.0 : 0.0
@@ -672,6 +676,8 @@ Item {
                 pendingSlug = slug;
                 pendingNoteData = noteData;
                 active = true;
+                NotesService._deletingSlugs[slug] = true;
+                NotesService._rebuildNotes();
                 undoTimer.restart();
             }
 
@@ -690,9 +696,14 @@ Item {
             function undo() {
                 if (!active) return;
                 undoTimer.stop();
+                var s = pendingSlug;
                 pendingSlug = "";
                 pendingNoteData = null;
                 active = false;
+                if (s) {
+                    delete NotesService._deletingSlugs[s];
+                    NotesService._rebuildNotes();
+                }
             }
 
             RowLayout {
@@ -771,7 +782,7 @@ Item {
                     width: 26
                     height: 26
                     radius: 6
-                    color: dismissMa.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+                    color: dismissMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
 
                     Text {
                         anchors.centerIn: parent
