@@ -61,10 +61,10 @@ Item {
         if (editInput) {
             _syncTextFromModel();
             editInput.forceActiveFocus();
-            if (cursorPos !== undefined && cursorPos >= 0) {
-                editInput.cursorPosition = Math.min(editInput.length, cursorPos);
-            } else {
+            if (cursorPos === -1 || cursorPos === undefined || cursorPos > editInput.length) {
                 editInput.cursorPosition = editInput.length;
+            } else {
+                editInput.cursorPosition = Math.max(0, Math.min(editInput.length, cursorPos));
             }
         }
     }
@@ -115,7 +115,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.IBeamCursor
-            onPressed: (mouse) => {
+            onClicked: (mouse) => {
                 if (root.editor) {
                     root.editor.requestEditBlock(root.blockData.bid);
                 }
@@ -191,14 +191,18 @@ Item {
         }
 
         Keys.onUpPressed: (event) => {
-            if (editInput.cursorPosition === 0) {
+            var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
+            var topY = editInput.positionToRectangle(0).y;
+            if (curY <= topY + 4) {
                 if (root.editor) root.editor.focusPreviousBlock(root.blockData.bid);
                 event.accepted = true;
             }
         }
 
         Keys.onDownPressed: (event) => {
-            if (editInput.cursorPosition === editInput.length) {
+            var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
+            var botY = editInput.positionToRectangle(editInput.length).y;
+            if (curY >= botY - 4) {
                 if (root.editor) root.editor.focusNextBlock(root.blockData.bid);
                 event.accepted = true;
             }
