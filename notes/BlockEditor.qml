@@ -55,6 +55,25 @@ Flickable {
     }
 
     function getMarkdown() {
+        if (root.activeBlockBid !== -1) {
+            var activeIdx = _findBlockIndex(root.activeBlockBid);
+            if (activeIdx !== -1) {
+                var loader = _getDelegateItemForBid(root.activeBlockBid);
+                var curRaw = "";
+                if (loader && loader.item && typeof loader.item.getRaw === "function") {
+                    curRaw = loader.item.getRaw();
+                } else {
+                    var textEdit = _getTextEditForBid(root.activeBlockBid);
+                    if (textEdit) {
+                        curRaw = (typeof textEdit.getText === "function") ? textEdit.getText(0, textEdit.length) : textEdit.text;
+                    }
+                }
+                if (typeof curRaw === "string") {
+                    curRaw = _stripQtHtml(curRaw);
+                    blocksModel.setProperty(activeIdx, "raw", curRaw);
+                }
+            }
+        }
         var blist = [];
         for (var i = 0; i < blocksModel.count; i++) {
             blist.push(blocksModel.get(i));

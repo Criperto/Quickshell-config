@@ -51,6 +51,13 @@ Item {
 
     onBlockDataChanged: {
         if (!root._internalSync) {
+            var curSerialized = LP.serializeList(root._itemsRawArray);
+            if (root.blockData && root.blockData.raw === curSerialized) {
+                return;
+            }
+            if (root.isEditing) {
+                return;
+            }
             _reloadFromRaw();
         }
     }
