@@ -12,6 +12,13 @@ Item {
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isEditing ? (editInput.paintedHeight + 12) : (viewText.paintedHeight + 8)
 
+    function getRaw() {
+        if (root.isEditing && editInput) {
+            return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+        }
+        return root.blockData ? (root.blockData.raw || "") : "";
+    }
+
     function getTextEdit() {
         return editInput;
     }
