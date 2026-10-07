@@ -155,7 +155,7 @@ function slugify(text) {
     var s = text.toLowerCase().trim();
     s = s.replace(/[^\w\s-]/g, "");
     s = s.replace(/[\s_-]+/g, "_");
-    return s.substring(0, 40) || "nota";
+    return s.substring(0, 80) || "nota";
 }
 
 /**
