@@ -193,13 +193,34 @@ Singleton {
 
     function saveNote(noteData, callback) {
         if (!noteData) return;
-        var slug = noteData.slug || MD.slugify(noteData.title);
-        var targetPath = noteData.filePath;
+        var oldSlug = noteData.slug || "";
+        var oldPath = noteData.filePath || "";
         var isFolder = !!noteData.isFolderNote;
 
-        if (!targetPath || targetPath === "") {
-            targetPath = root.notesDir + "/" + slug + ".md";
+        // El nuevo nombre de archivo debe coincidir con el título slugificado con _
+        var titleSlug = MD.slugify(noteData.title);
+        var slug = (!isFolder && titleSlug && titleSlug.length > 0) ? titleSlug : (oldSlug || "nota");
+        var fileName = slug + ".md";
+        var targetPath = root.notesDir + "/" + fileName;
+
+        if (isFolder && oldPath) {
+            targetPath = oldPath;
+            fileName = noteData.fileName || (slug + ".md");
         }
+
+        // Si el archivo cambió de nombre/ruta y existía el anterior, renombrar en disco
+        if (oldPath && oldPath !== "" && oldPath !== targetPath && !isFolder) {
+            console.log("[NotesService - saveNote] Renombrando archivo:", oldPath, "->", targetPath);
+            Quickshell.execDetached(["mv", "-f", oldPath, targetPath]);
+            if (oldSlug && oldSlug !== slug && root._notesDict[oldSlug]) {
+                delete root._notesDict[oldSlug];
+            }
+        }
+
+        noteData.slug = slug;
+        noteData.id = slug;
+        noteData.fileName = fileName;
+        noteData.filePath = targetPath;
 
         var body = (noteData.body !== undefined && noteData.body !== null) ? noteData.body : (noteData.content || "");
         var serialized = MD.serializeNote(noteData, body);
@@ -209,11 +230,10 @@ Singleton {
         noteWriter.setText(serialized);
 
         // Actualización inmediata del cache y modelo desde el archivo guardado
-        var fileName = noteData.fileName || (slug + ".md");
         var parsed = MD.parseNote(fileName, targetPath, isFolder, serialized);
         root._notesDict[slug] = parsed;
 
-        if (root.activeNote && (root.activeNote.slug === slug || root.activeNote.id === slug)) {
+        if (root.activeNote && (root.activeNote.slug === oldSlug || root.activeNote.slug === slug || root.activeNote.id === oldSlug || root.activeNote.id === slug)) {
             root.activeNote = parsed;
         }
 
