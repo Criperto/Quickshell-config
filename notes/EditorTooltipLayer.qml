@@ -69,14 +69,13 @@ Item {
         width: tipCol.implicitWidth + 20
         height: tipCol.implicitHeight + 12
         radius: 8
-        color: Qt.rgba(Theme.color0.r, Theme.color0.g, Theme.color0.b, 0.96)
-        border.color: Theme.color1
-        border.width: 1.5
+        color: Theme.color0
+        border.width: 0
 
         layer.enabled: true
         layer.effect: MultiEffect {
             shadowEnabled: true
-            shadowColor: Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue * 0.4, 0.45)
+            shadowColor: Qt.rgba(0, 0, 0, 0.5)
             shadowBlur: 0.6
             shadowVerticalOffset: 3
         }
