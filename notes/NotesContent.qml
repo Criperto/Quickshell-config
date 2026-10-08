@@ -27,7 +27,7 @@ Item {
 
     focus: true
     Keys.onPressed: (event) => {
-        if (morphContainer.isExpanded || NotesService.isEditing) {
+        if (morphContainer.isExpanded || NotesService.isEditing || editorModal.visible || root.activeMorphSlug !== "") {
             if (event.key === Qt.Key_Escape) {
                 if (editorModal.blockEditor && editorModal.blockEditor.activeBlockBid !== -1) {
                     editorModal.blockEditor.confirmActiveBlock();

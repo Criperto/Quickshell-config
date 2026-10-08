@@ -238,26 +238,6 @@ Item {
             }
         }
 
-        Keys.onLeftPressed: (event) => {
-            if (event.modifiers & Qt.ShiftModifier) return;
-            if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
-                if (root.editor) {
-                    root.editor.focusPreviousBlock(root.blockData.bid);
-                    event.accepted = true;
-                }
-            }
-        }
-
-        Keys.onRightPressed: (event) => {
-            if (event.modifiers & Qt.ShiftModifier) return;
-            if (editInput.cursorPosition === editInput.length && editInput.selectionStart === editInput.selectionEnd) {
-                if (root.editor) {
-                    root.editor.focusNextBlock(root.blockData.bid);
-                    event.accepted = true;
-                }
-            }
-        }
-
         Keys.onEscapePressed: (event) => {
             if (root.editor) {
                 root.editor.confirmActiveBlock();
