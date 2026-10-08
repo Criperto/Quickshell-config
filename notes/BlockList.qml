@@ -132,18 +132,16 @@ Item {
         if (idx < 0) return;
         var attempts = 0;
         var attemptFocus = function() {
-            if (idx >= itemsRepeater.count) {
+            var itemDelegate = (idx < itemsRepeater.count) ? itemsRepeater.itemAt(idx) : null;
+            if (!itemDelegate || typeof itemDelegate.focusInput !== "function") {
                 attempts++;
-                if (attempts < 5) Qt.callLater(attemptFocus);
+                if (attempts < 10) Qt.callLater(attemptFocus);
                 return;
             }
-            var itemDelegate = itemsRepeater.itemAt(idx);
-            if (itemDelegate && typeof itemDelegate.focusInput === "function") {
-                itemDelegate.focusInput(pos);
-                root.activeItemIndex = idx;
-                if (root.editor && root.blockData && root.editor.activeBlockBid !== root.blockData.bid) {
-                    root.editor.requestEditBlock(root.blockData.bid);
-                }
+            itemDelegate.focusInput(pos);
+            root.activeItemIndex = idx;
+            if (root.editor && root.blockData && root.editor.activeBlockBid !== root.blockData.bid) {
+                root.editor.requestEditBlock(root.blockData.bid);
             }
         };
         attemptFocus();
@@ -239,6 +237,20 @@ Item {
         if (!root._itemsRawArray || itemIdx < 0 || itemIdx >= root._itemsRawArray.length) return false;
         var editorRef = root.editor;
         var bidRef = root.blockData ? root.blockData.bid : -1;
+
+        if (cursorPos === 0) {
+            var curTaskItem = root._itemsRawArray[itemIdx];
+            if (curTaskItem && curTaskItem.isTask) {
+                curTaskItem.isTask = false;
+                curTaskItem.checked = false;
+                if (itemIdx < itemsModel.count) {
+                    itemsModel.setProperty(itemIdx, "isTask", false);
+                    itemsModel.setProperty(itemIdx, "checked", false);
+                }
+                root._notifyRawChanged();
+                return true;
+            }
+        }
 
         if (cursorPos === 0 || fullTxt.substring(0, cursorPos).trim() === "") {
             if (fullTxt.trim() === "") {
@@ -367,7 +379,7 @@ Item {
                     if (!root.isEditing && root.editor && root.blockData && root.editor.activeBlockBid !== root.blockData.bid) {
                         root.editor.requestEditBlock(root.blockData.bid);
                     }
-                    Qt.callLater(() => {
+                    var applyFocus = () => {
                         lineEdit.forceActiveFocus();
                         if (pos === -1) {
                             lineEdit.cursorPosition = lineEdit.length;
@@ -375,10 +387,14 @@ Item {
                             lineEdit.cursorPosition = lineEdit.positionAt(pos.x, pos.y);
                         } else if (typeof pos === "number" && pos >= 0) {
                             lineEdit.cursorPosition = Math.min(lineEdit.length, pos);
-                        } else if (!lineEdit.activeFocus) {
+                        } else {
                             lineEdit.cursorPosition = lineEdit.length;
                         }
-                    });
+                    };
+                    if (root.isEditing && lineEdit.visible) {
+                        applyFocus();
+                    }
+                    Qt.callLater(applyFocus);
                 }
 
                 function getCurrentText() {
@@ -530,9 +546,20 @@ Item {
                                 it.isTask = true;
                                 it.checked = sh.checked;
                                 it.text = sh.rest;
+
+                                if (idxNow < itemsModel.count) {
+                                    itemsModel.setProperty(idxNow, "isTask", true);
+                                    itemsModel.setProperty(idxNow, "checked", sh.checked);
+                                    itemsModel.setProperty(idxNow, "text", sh.rest);
+                                }
+
+                                _syncingLocal = true;
+                                lineEdit.text = Inline.formatForLiveEditing(sh.rest);
+                                lineEdit.cursorPosition = (sh.rest === "") ? 0 : sh.rest.length;
+                                _syncingLocal = false;
+                                lineEdit.forceActiveFocus();
+
                                 root._notifyRawChanged();
-                                root._reloadFromRaw();
-                                Qt.callLater(function() { root._focusItem(idxNow, 0); });
                                 return;
                             }
 
