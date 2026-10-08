@@ -16,7 +16,7 @@ Singleton {
     property var  activeNote: null
     property bool isEditing: false
     property bool _rebuildPending: false
-    property bool debug: false
+    property bool debug: true
 
     onIsEditingChanged: {
         if (!isEditing && _rebuildPending) {
@@ -46,6 +46,30 @@ Singleton {
 
     // Hash de contenido en disco para detectar cambios externos (P0-5)
     property var _lastContentHash: ({})
+
+    // Mapa de slugs actualmente en proceso de escritura en disco o eco reciente: { [slug]: timestampExpiry }
+    property var _writingSlugs: ({})
+
+    function _isWritingSlug(slug) {
+        var s = root._canonSlug(slug);
+        if (!s || !root._writingSlugs) return false;
+        var expiry = root._writingSlugs[s];
+        if (!expiry) return false;
+        if (Date.now() < expiry) return true;
+        delete root._writingSlugs[s];
+        return false;
+    }
+
+    function _markWritingSlug(slug, durationMs) {
+        var s = root._canonSlug(slug);
+        if (!s) return;
+        var dur = durationMs || 1500;
+        var now = Date.now();
+        var map = Object.assign({}, root._writingSlugs);
+        map[s] = now + dur;
+        root._writingSlugs = map;
+        if (root.debug) console.log("[StateDebug:Echo] Marcado slug en escritura activa:", s, "expira en +" + dur + "ms");
+    }
 
     // Slugs en proceso de eliminación para evitar guardar notas que se están borrando (P0-6)
     property var _deletingSlugs: ({})
@@ -207,23 +231,47 @@ Singleton {
         id: notesInstantiator
         model: filesModel
 
-        delegate: FileView {
-            id: noteFv
+        delegate: QtObject {
+            id: noteDelegate
             required property string fileName
             required property string filePath
             required property date fileModified
 
-            path: filePath
-            preload: true
-            watchChanges: true
-            printErrors: false
-
-            onLoaded: {
-                root._onNoteContentLoaded(fileName, filePath, false, fileModified, text());
+            property var reloadDebounce: Timer {
+                interval: 80
+                repeat: false
+                onTriggered: {
+                    if (root.debug) console.log("[StateDebug:External] Ejecutando reload() en FileView para:", noteDelegate.fileName);
+                    noteFv.reload();
+                }
             }
 
-            onFileChanged: {
-                root._onNoteContentLoaded(fileName, filePath, false, fileModified, text());
+            property var noteFv: FileView {
+                path: noteDelegate.filePath
+                preload: true
+                watchChanges: true
+                printErrors: false
+
+                onLoaded: {
+                    var slug = root._canonSlug(noteDelegate.fileName.replace(/\.md$/i, ""));
+                    if (root._isWritingSlug(slug)) {
+                        if (root.debug) console.log("[StateDebug:Echo] onLoaded ignorado por escritura interna activa para:", slug);
+                        return;
+                    }
+                    var content = text();
+                    if (root.debug) console.log("[StateDebug:FileView] onLoaded procesando contenido para:", slug, "bytes:", content ? content.length : 0);
+                    root._onNoteContentLoaded(noteDelegate.fileName, noteDelegate.filePath, false, noteDelegate.fileModified, content);
+                }
+
+                onFileChanged: {
+                    var slug = root._canonSlug(noteDelegate.fileName.replace(/\.md$/i, ""));
+                    if (root._isWritingSlug(slug)) {
+                        if (root.debug) console.log("[StateDebug:Echo] onFileChanged ignorado (eco de guardado propio) para:", slug);
+                        return;
+                    }
+                    if (root.debug) console.log("[StateDebug:External] onFileChanged detectado para:", slug, "- programando reload()");
+                    noteDelegate.reloadDebounce.restart();
+                }
             }
 
             Component.onDestruction: {
@@ -414,6 +462,14 @@ Singleton {
         var contentHash = _contentHash(content);
         var lastKnownHash = root._lastContentHash[slug];
 
+        if (root.debug) console.log("[StateDebug:ContentLoaded] slug:", slug, "hash:", contentHash, "lastKnown:", lastKnownHash);
+
+        // Si ya conocemos el hash y coincide con lo que ya guardamos, es eco y no hacemos nada
+        if (lastKnownHash !== undefined && contentHash === lastKnownHash) {
+            if (root.debug) console.log("[StateDebug:Echo] Hash idéntico al último guardado, ignorando recarga para:", slug);
+            return;
+        }
+
         var parsed = MD.parseNote(fileName, filePath, fileIsDir, content);
         parsed.slug = slug;
         parsed.id = slug;
@@ -425,31 +481,21 @@ Singleton {
             }
         }
         root._notesDict[slug] = parsed;
+        root._lastContentHash[slug] = contentHash;
 
         if (root.activeNote && (root._canonSlug(root.activeNote.slug) === slug || root._canonSlug(root.activeNote.id) === slug)) {
-            if (lastKnownHash !== undefined && contentHash === lastKnownHash) {
-                // Eco de guardado propio, no emitir conflicto ni recarga
-            } else if (lastKnownHash !== undefined && contentHash !== lastKnownHash) {
-                if (root.isEditing) {
-                    if (root.saveState === "dirty") {
-                        root.saveState = "conflict";
-                        root.externalConflictDetected(slug, content);
-                    } else {
-                        root.activeNote = parsed;
-                        root._lastContentHash[slug] = contentHash;
-                    }
+            if (root.isEditing) {
+                if (root.saveState === "dirty") {
+                    if (root.debug) console.warn("[StateDebug:Conflict] Conflicto externo detectado en nota abierta con cambios locales:", slug);
+                    root.saveState = "conflict";
+                    root.externalConflictDetected(slug, content);
                 } else {
+                    if (root.debug) console.log("[StateDebug:External] Actualizando activeNote con cambio externo (sin cambios locales):", slug);
                     root.activeNote = parsed;
-                    root._lastContentHash[slug] = contentHash;
                 }
             } else {
-                root._lastContentHash[slug] = contentHash;
-                if (!root.isEditing) {
-                    root.activeNote = parsed;
-                }
+                root.activeNote = parsed;
             }
-        } else {
-            root._lastContentHash[slug] = contentHash;
         }
 
         rebuildDebounce.restart();
@@ -502,7 +548,7 @@ Singleton {
 
         root.notes = arr;
         root.loading = false;
-        root.log("[NotesService] Lista de notas actualizada en memoria (total:", arr.length, ")");
+        if (root.debug) console.log("[StateDebug:Grid] Lista de notas reconstruida en memoria (total:", arr.length, ")");
         root.notesRefreshed();
     }
 
@@ -568,6 +614,7 @@ Singleton {
             writeWatchdogTimer.stop();
             if (root.saveState === "saving") {
                 root.saveState = "saved";
+                if (root.debug) console.log("[StateDebug:Save] saveState -> saved (cola de escrituras vacía)");
             }
             return;
         }
@@ -584,10 +631,15 @@ Singleton {
         var serialized = root._currentWriteItem.serialized;
         var targetPath = root._currentWriteItem.targetPath;
 
+        root._markWritingSlug(targetSlug, 2000);
+        root._lastContentHash[targetSlug] = _contentHash(serialized);
+
+        if (root.debug) console.log("[StateDebug:Save] saveState -> saving (token: " + writeToken + ") para:", targetSlug, "ruta:", targetPath);
+
         // Si noteWriter ya tiene exactamente este archivo y contenido idéntico,
         // FileView no emitirá onSaved. Completamos inmediatamente para no bloquear la cola.
         if (noteWriter.path === targetPath && typeof noteWriter.text === "function" && noteWriter.text() === serialized) {
-            root.log("[NotesService] Contenido idéntico ya presente en FileView para:", targetPath, "- completando");
+            if (root.debug) console.log("[StateDebug:Save] Contenido idéntico ya presente en FileView para:", targetPath, "- completando inmediato");
             Qt.callLater(() => {
                 root._onWriterSaved(writeToken);
             });
@@ -606,8 +658,9 @@ Singleton {
         }
         writeWatchdogTimer.stop();
         var item = root._currentWriteItem;
-        root.log("[NotesService] Escritura completada exitosamente:", item ? item.targetPath : "");
+        if (root.debug) console.log("[StateDebug:Save] Escritura completada exitosamente:", item ? item.targetPath : "");
         if (item) {
+            root._markWritingSlug(item.slug, 1200);
             root._lastContentHash[item.slug] = _contentHash(item.serialized);
             try {
                 if (typeof item.callback === "function") {
@@ -617,6 +670,10 @@ Singleton {
             } catch (err) {
                 console.error("[NotesService] Error en callback tras guardar:", err);
             }
+        }
+        if (root._saveQueue.length === 0) {
+            root.saveState = "saved";
+            if (root.debug) console.log("[StateDebug:Save] saveState -> saved para slug:", item ? item.slug : "");
         }
         _processNextWrite();
     }
@@ -628,14 +685,17 @@ Singleton {
         }
         writeWatchdogTimer.stop();
         var item = root._currentWriteItem;
-        console.error("[NotesService] Error al guardar archivo en disco:", item ? item.targetPath : "", "error:", error);
+        console.error("[StateDebug:Save] saveState -> error al guardar archivo en disco:", item ? item.targetPath : "", "error:", error);
         root.saveState = "error";
         root.saveErrorMessage = "Error al guardar: " + error;
-        if (item && typeof item.callback === "function") {
-            try {
-                item.callback(null, error);
-            } catch (err) {
-                console.error("[NotesService] Error en callback tras fallo:", err);
+        if (item) {
+            root._markWritingSlug(item.slug, 100);
+            if (typeof item.callback === "function") {
+                try {
+                    item.callback(null, error);
+                } catch (err) {
+                    console.error("[NotesService] Error en callback tras fallo:", err);
+                }
             }
         }
         _processNextWrite();
@@ -670,6 +730,10 @@ Singleton {
         parsed.slug = slug;
         parsed.id = slug;
 
+        // Pre-registrar hash y marcar escritura activa para evitar ecos en FileView
+        root._markWritingSlug(slug, 2000);
+        root._lastContentHash[slug] = _contentHash(serialized);
+
         for (var k in root._notesDict) {
             if (root._canonSlug(k) === slug && k !== slug) {
                 delete root._notesDict[k];
@@ -687,7 +751,7 @@ Singleton {
             root._rebuildNotes();
         }
 
-        root.log("[NotesService - saveNote] Encolando guardado en disco:", targetPath);
+        if (root.debug) console.log("[StateDebug:Save] saveNote encolando:", targetPath, "hash:", root._lastContentHash[slug]);
         _enqueueWrite({
             slug: slug,
             targetPath: targetPath,
@@ -744,7 +808,10 @@ Singleton {
             Object.assign(root.activeNote, updated);
         }
 
-        root.saveState = "dirty";
+        if (root.saveState !== "saving") {
+            root.saveState = "dirty";
+        }
+        if (root.debug) console.log("[StateDebug:Save] queueSave -> saveState dirty para:", canon);
 
         root._pendingSlug = canon;
         root._pendingSave = updated;
@@ -761,7 +828,7 @@ Singleton {
         root._pendingSlug = "";
         root._pendingCallback = null;
 
-        root.log("[NotesService - flushPendingSave] Escribiendo cambios pendientes para:", toSave.slug);
+        if (root.debug) console.log("[StateDebug:Save] flushPendingSave ejecutando saveNote para:", toSave.slug);
         root.saveNote(toSave, cb);
     }
 
