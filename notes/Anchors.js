@@ -63,3 +63,62 @@ function buildAnchorIndex(blocks) {
 
     return index;
 }
+
+function parseInternalLink(link, currentSlug) {
+    if (!link || typeof link !== "string") return null;
+
+    var target = link.trim();
+    // Soporte para wikilinks: [[nota]] o [[nota|alias]]
+    if (target.startsWith("[[") && target.endsWith("]]")) {
+        target = target.substring(2, target.length - 2).trim();
+        var pipeIdx = target.indexOf("|");
+        if (pipeIdx !== -1) {
+            target = target.substring(0, pipeIdx).trim();
+        }
+    }
+
+    // Extraer ancla si existe: ruta#ancla
+    var anchor = "";
+    var hashIdx = target.indexOf("#");
+    if (hashIdx !== -1) {
+        anchor = target.substring(hashIdx + 1).trim();
+        target = target.substring(0, hashIdx).trim();
+    }
+
+    if (!target && anchor) {
+        return { isSameNote: true, anchor: anchor };
+    }
+
+    if (target.endsWith(".md")) {
+        target = target.substring(0, target.length - 3);
+    }
+
+    // Resolver ruta relativa contra la carpeta de la nota actual
+    var resolvedSlug = target;
+    if (currentSlug && (target.startsWith("./") || target.startsWith("../") || target.indexOf("/") !== -1)) {
+        var baseParts = currentSlug.split("/");
+        baseParts.pop();
+        var relParts = target.split("/");
+        for (var p = 0; p < relParts.length; p++) {
+            var part = relParts[p];
+            if (part === "" || part === ".") continue;
+            if (part === "..") {
+                if (baseParts.length > 0) baseParts.pop();
+            } else {
+                baseParts.push(part);
+            }
+        }
+        resolvedSlug = baseParts.join("/");
+    } else {
+        resolvedSlug = resolvedSlug.replace(/^\.\//, "");
+    }
+
+    resolvedSlug = resolvedSlug.toLowerCase();
+    var isSame = currentSlug && (resolvedSlug === currentSlug.toLowerCase());
+
+    return {
+        isSameNote: isSame,
+        slug: resolvedSlug,
+        anchor: anchor
+    };
+}
