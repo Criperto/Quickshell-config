@@ -139,8 +139,17 @@ Item {
 
             MouseArea {
                 anchors.fill: parent
-                cursorShape: Qt.IBeamCursor
+                cursorShape: viewText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
                 onClicked: (mouse) => {
+                    var link = viewText.linkAt(mouse.x, mouse.y);
+                    if (link && link !== "") {
+                        viewText.isLinkActive = true;
+                        linkTimer.restart();
+                        if (root.editor && typeof root.editor.handleLink === "function") {
+                            root.editor.handleLink(link);
+                        }
+                        return;
+                    }
                     if (root.editor) {
                         root.editor.requestEditBlock(root.blockData.bid);
                     }
