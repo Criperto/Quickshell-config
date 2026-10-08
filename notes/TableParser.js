@@ -127,11 +127,11 @@ function removeRow(table, index) {
     return table;
 }
 
-function addCol(table, index) {
+function addCol(table, index, defaultHeader) {
     if (!table || !table.headers) return table;
     table.rawDelimLine = null;
     var idx = (typeof index === "number" && index >= 0 && index <= table.headers.length) ? index : table.headers.length;
-    table.headers.splice(idx, 0, "Columna");
+    table.headers.splice(idx, 0, defaultHeader || "Columna");
     if (table.aligns) table.aligns.splice(idx, 0, "left");
     for (var r = 0; r < table.rows.length; r++) {
         table.rows[r].splice(idx, 0, "");
@@ -148,5 +148,22 @@ function removeCol(table, index) {
     for (var r = 0; r < table.rows.length; r++) {
         table.rows[r].splice(idx, 1);
     }
+    return table;
+}
+
+function toggleColAlign(table, colIndex) {
+    if (!table || !table.headers || colIndex < 0 || colIndex >= table.headers.length) return table;
+    if (!table.aligns) {
+        table.aligns = [];
+        for (var i = 0; i < table.headers.length; i++) table.aligns.push("none");
+    }
+    table._alignsChanged = true;
+    var current = table.aligns[colIndex] || "none";
+    var next = "left";
+    if (current === "left") next = "center";
+    else if (current === "center") next = "right";
+    else if (current === "right") next = "none";
+    else next = "left";
+    table.aligns[colIndex] = next;
     return table;
 }
