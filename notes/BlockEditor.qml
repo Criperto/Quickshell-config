@@ -309,15 +309,6 @@ Flickable {
             root._activeBlockDirty = true;
             blocksModel.setProperty(idx, "raw", newRaw);
 
-            // Autoformato al vuelo si escribe espacio al inicio
-            var auto = BlockModel.detectAutoformat(newRaw);
-            if (auto.matched && auto.type !== "heading" && auto.type !== "code") {
-                var currentType = blocksModel.get(idx).type;
-                if (currentType === "paragraph") {
-                    blocksModel.setProperty(idx, "type", auto.type);
-                }
-            }
-
             // Notificar cambio inmediato y diferir unión completa de markdown (P2-8)
             root.contentModified();
             debouncedMarkdownTimer.restart();
@@ -354,18 +345,7 @@ Flickable {
             return;
         }
 
-        // Si el párrafo empieza con viñeta y el cursor está al inicio de la palabra (cursorPos === 0 o antes del texto),
-        // quitar la viñeta y dejar el párrafo normal
-        var bulletPrefixMatch = (item.type === "paragraph") ? raw.match(/^(\s*[-*+](\s*\[[ xX]\])?\s+|\s*\d+[.)]\s+)(.*)$/) : null;
-        if (bulletPrefixMatch && (cursorPos === 0 || cursorPos <= bulletPrefixMatch[1].length)) {
-            var restOfText = bulletPrefixMatch[3];
-            blocksModel.setProperty(idx, "raw", restOfText);
-            root.onBlockRawChanged(bid, restOfText);
-            root.activeBlockBid = item.bid;
-            _saveSnapshot();
-            root.safeFocusDelegate(item.bid, 0);
-            return;
-        }
+
 
         // Detección de creación de bloque de código: ``` o ```lang + Enter
         var codeAuto = BlockModel.detectAutoformat(trimmedLine);
@@ -535,19 +515,6 @@ Flickable {
         if (idx === -1) return;
 
         var item = blocksModel.get(idx);
-
-        // Si el párrafo empieza con viñeta, quitar la viñeta y dejar párrafo limpio
-        var bulletPrefixMatch = (item.type === "paragraph") ? (item.raw || "").match(/^(\s*[-*+](\s*\[[ xX]\])?\s+|\s*\d+[.)]\s+)(.*)$/) : null;
-        if (bulletPrefixMatch) {
-            var restOfText = bulletPrefixMatch[3];
-            blocksModel.setProperty(idx, "raw", restOfText);
-            root.onBlockRawChanged(bid, restOfText);
-            root.activeBlockBid = item.bid;
-            _saveSnapshot();
-            root.safeFocusDelegate(item.bid, 0);
-            return;
-        }
-
         if ((item.raw || "").trim() === "") {
             // Eliminar bloque vacío si hay más de uno
             if (blocksModel.count <= 1) return;
