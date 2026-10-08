@@ -86,8 +86,35 @@ Item {
 
         var incomingSlug = root.noteData.slug || root.noteData.id || "";
 
-        // Si es la misma nota ya cargada en este editor, no hacer nada para evitar bucle de binding
+        // Si es la misma nota ya cargada en este editor
         if (root.loadedSlug && root.loadedSlug === incomingSlug) {
+            var incomingClean = MD.getCleanBody(root.noteData);
+            if (incomingClean !== root._originalBody) {
+                var currentEditorMd = blockEditor ? blockEditor.getMarkdown() : root._currentBody;
+                var hasLocalChanges = root.dirty || (currentEditorMd !== root._originalBody);
+                if (!hasLocalChanges) {
+                    var savedContentY = blockEditor ? blockEditor.contentY : 0;
+                    var savedBid = blockEditor ? blockEditor.activeBlockBid : -1;
+                    root._originalBody = incomingClean;
+                    root._currentBody = incomingClean;
+                    root._originalTitle = root.noteData.title || "";
+                    titleInput.text = root._originalTitle;
+                    root.isPinned = !!root.noteData.pinned;
+                    if (blockEditor) {
+                        blockEditor.loadMarkdown(incomingClean);
+                        Qt.callLater(() => {
+                            if (blockEditor) {
+                                blockEditor.contentY = savedContentY;
+                                if (savedBid !== -1) blockEditor.activeBlockBid = savedBid;
+                            }
+                        });
+                    }
+                } else {
+                    root.hasConflict = true;
+                    root.conflictContent = root.noteData.content || root.noteData.body || incomingClean;
+                    NotesService.saveState = "conflict";
+                }
+            }
             return;
         }
 
@@ -127,6 +154,11 @@ Item {
 
     function performSave(callback, force) {
         if (!root.loadedSlug) {
+            if (typeof callback === "function") callback();
+            return;
+        }
+
+        if (!force && root.hasConflict) {
             if (typeof callback === "function") callback();
             return;
         }
@@ -645,12 +677,12 @@ Item {
             // Banner de conflicto externo
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.hasConflict ? 36 : 0
+                Layout.preferredHeight: root.hasConflict ? 38 : 0
                 visible: root.hasConflict
                 clip: true
                 radius: 8
-                color: Qt.rgba(0.9, 0.7, 0.2, 0.15)
-                border.color: "#e5c07b"
+                color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.15)
+                border.color: Theme.warning
                 border.width: 1
 
                 RowLayout {
@@ -662,19 +694,20 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: I18n.t("notes.editor.conflict_detected", "El archivo fue modificado externamente.")
-                        color: "#e5c07b"
+                        color: Theme.warning
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeCaption
                         font.bold: true
                     }
 
+                    // Opción 1: Recargar disco
                     Rectangle {
-                        width: 120; height: 26; radius: 6
-                        color: Qt.rgba(1, 1, 1, 0.1)
+                        width: 110; height: 26; radius: 6
+                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
                         Text {
                             anchors.centerIn: parent
                             text: I18n.t("notes.editor.reload_disk", "Recargar disco")
-                            color: "white"
+                            color: Theme.text
                             font.pixelSize: Theme.fontSizeCaption - 1
                         }
                         MouseArea {
@@ -692,13 +725,47 @@ Item {
                         }
                     }
 
+                    // Opción 2: Conservar ambas
+                    Rectangle {
+                        width: 120; height: 26; radius: 6
+                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
+                        Text {
+                            anchors.centerIn: parent
+                            text: I18n.t("notes.editor.keep_both", "Conservar ambas")
+                            color: Theme.accent
+                            font.pixelSize: Theme.fontSizeCaption - 1
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                var now = new Date();
+                                var pad = n => n < 10 ? "0" + n : "" + n;
+                                var dateStr = now.getFullYear() + "" + pad(now.getMonth() + 1) + pad(now.getDate()) + "_" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+                                var conflictSlug = root.loadedSlug + ".conflict-" + dateStr;
+                                var conflictTitle = (root.noteData ? root.noteData.title : "Nota") + " (Conflicto " + dateStr + ")";
+                                NotesService.saveNote({
+                                    slug: conflictSlug,
+                                    title: conflictTitle,
+                                    content: root.conflictContent,
+                                    body: root.conflictContent
+                                }, function() {
+                                    root.hasConflict = false;
+                                    root.dirty = true;
+                                    root.performSave(null, true);
+                                });
+                            }
+                        }
+                    }
+
+                    // Opción 3: Sobrescribir
                     Rectangle {
                         width: 100; height: 26; radius: 6
-                        color: Qt.rgba(1, 0.3, 0.3, 0.2)
+                        color: Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.2)
                         Text {
                             anchors.centerIn: parent
                             text: I18n.t("notes.editor.overwrite_disk", "Sobrescribir")
-                            color: "#ff5555"
+                            color: Theme.danger
                             font.pixelSize: Theme.fontSizeCaption - 1
                         }
                         MouseArea {
@@ -707,7 +774,7 @@ Item {
                             onClicked: {
                                 root.hasConflict = false;
                                 root.dirty = true;
-                                root.performSave();
+                                root.performSave(null, true);
                             }
                         }
                     }
