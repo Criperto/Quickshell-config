@@ -1173,8 +1173,10 @@ Flickable {
     // ── Renderizado en columna no virtualizada ──────────────────────────────
     Column {
         id: blocksColumn
-        width: root.width - 24
-        x: 12
+        readonly property real pageMaxWidth: 794
+        readonly property real pageW: Math.min(root.width - 24, pageMaxWidth)
+        width: pageW
+        x: Math.round((root.width - pageW) / 2)
         y: 12
         spacing: 6
 
