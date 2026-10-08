@@ -461,7 +461,11 @@ Item {
                     visible: !root.isEditing
                     Layout.fillWidth: true
                     textFormat: Text.RichText
-                    text: Inline.inlineToHtml(itemRow.text, { linkColor: "" + Theme.accent })
+                    text: Inline.inlineToHtml(itemRow.text, {
+                        linkColor: "" + Theme.accent,
+                        searchQuery: root.editor ? root.editor.searchQuery : "",
+                        searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
+                    })
                     color: Theme.text
                     font.family: Theme.fontFamily
                     font.pixelSize: EditorMetrics.body

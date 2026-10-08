@@ -11,6 +11,19 @@ Item {
     property var blockData: null
     property bool isEditing: false
     property var editor: null
+    property bool showRawSource: false
+
+    readonly property bool isRawActive: root.showRawSource || root.imagesList.length === 0
+
+    onIsEditingChanged: {
+        if (!root.isEditing) {
+            root.showRawSource = false;
+        } else {
+            if (!root.isRawActive && imageFocusProxy) {
+                imageFocusProxy.forceActiveFocus();
+            }
+        }
+    }
 
     readonly property var imagesList: {
         if (!blockData || !blockData.raw) return [];
@@ -28,19 +41,25 @@ Item {
     }
 
     implicitWidth: parent ? parent.width : 400
-    implicitHeight: isEditing ? (rawEditor.paintedHeight + 16) : (imagesFlow.implicitHeight + 12)
+    implicitHeight: isRawActive ? (rawEditor.paintedHeight + 16) : (imagesFlow.implicitHeight + 12)
 
     function getTextEdit() {
         return rawEditor;
     }
 
     function focusInput(cursorPos) {
-        if (rawEditor) {
-            rawEditor.forceActiveFocus();
-            if (typeof cursorPos === "number") {
-                rawEditor.cursorPosition = Math.max(0, Math.min(rawEditor.text.length, cursorPos));
-            } else {
-                rawEditor.cursorPosition = rawEditor.text.length;
+        if (root.isRawActive) {
+            if (rawEditor) {
+                rawEditor.forceActiveFocus();
+                if (typeof cursorPos === "number") {
+                    rawEditor.cursorPosition = Math.max(0, Math.min(rawEditor.text.length, cursorPos));
+                } else {
+                    rawEditor.cursorPosition = rawEditor.text.length;
+                }
+            }
+        } else {
+            if (imageFocusProxy) {
+                imageFocusProxy.forceActiveFocus();
             }
         }
     }
@@ -60,10 +79,55 @@ Item {
         return "file://" + encodeURI(baseDir + "/" + src);
     }
 
-    // Vista renderizada de imágenes
+    // Proxy de foco para navegación fluida con flechas cuando la imagen está renderizada
+    Item {
+        id: imageFocusProxy
+        anchors.fill: parent
+        visible: !root.isRawActive && root.imagesList.length > 0
+        focus: root.isEditing && !root.isRawActive
+
+        Keys.onUpPressed: (event) => {
+            if (root.editor && root.blockData) {
+                root.editor.focusPreviousBlock(root.blockData.bid);
+                event.accepted = true;
+            }
+        }
+
+        Keys.onDownPressed: (event) => {
+            if (root.editor && root.blockData) {
+                root.editor.focusNextBlock(root.blockData.bid);
+                event.accepted = true;
+            }
+        }
+
+        Keys.onLeftPressed: (event) => {
+            root.showRawSource = true;
+            Qt.callLater(() => {
+                if (rawEditor) {
+                    rawEditor.forceActiveFocus();
+                    rawEditor.cursorPosition = rawEditor.text.length;
+                }
+            });
+            event.accepted = true;
+        }
+
+        Keys.onReturnPressed: (event) => {
+            root.showRawSource = true;
+            Qt.callLater(() => {
+                if (rawEditor) {
+                    rawEditor.forceActiveFocus();
+                    rawEditor.cursorPosition = rawEditor.text.length;
+                }
+            });
+            event.accepted = true;
+        }
+        Keys.onEnterPressed: (event) => Keys.onReturnPressed(event)
+    }
+
+    // Vista renderizada de imágenes con relación de aspecto completa
     Flow {
         id: imagesFlow
-        visible: !root.isEditing && root.imagesList.length > 0
+        visible: !root.isRawActive && root.imagesList.length > 0
         width: parent.width
         spacing: 10
 
@@ -72,15 +136,31 @@ Item {
 
             delegate: Item {
                 id: imgCard
-                width: Math.min(imagesFlow.width, Math.max(120, imgItem.implicitWidth))
-                height: Math.min(420, Math.max(80, imgItem.implicitHeight))
+                readonly property real availW: imagesFlow.width > 0 ? imagesFlow.width : 400
+                readonly property real targetW: {
+                    if (root.imagesList.length > 1) {
+                        return Math.min((availW - 10) / 2, (imgItem.implicitWidth > 0 ? imgItem.implicitWidth : availW / 2));
+                    }
+                    return Math.min(availW, (imgItem.implicitWidth > 0 ? imgItem.implicitWidth : availW));
+                }
+                readonly property real targetH: {
+                    if (imgItem.implicitWidth > 0 && imgItem.implicitHeight > 0) {
+                        return Math.round(targetW * (imgItem.implicitHeight / imgItem.implicitWidth));
+                    }
+                    return 240;
+                }
+
+                width: targetW
+                height: targetH
 
                 Rectangle {
                     anchors.fill: parent
                     radius: 8
                     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
-                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                    border.width: 1
+                    border.color: (root.isEditing && !root.isRawActive)
+                        ? Theme.accent
+                        : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                    border.width: (root.isEditing && !root.isRawActive) ? 1.5 : 1
                     clip: true
 
                     Image {
@@ -121,12 +201,20 @@ Item {
 
                 MouseArea {
                     anchors.fill: parent
-                    cursorShape: modelData.link ? Qt.PointingHandCursor : Qt.IBeamCursor
+                    cursorShape: modelData.link ? Qt.PointingHandCursor : Qt.PointingHandCursor
                     onClicked: {
                         if (modelData.link) {
                             Quickshell.execDetached(["xdg-open", modelData.link]);
-                        } else if (root.editor) {
-                            root.editor.requestEditBlock(root.blockData.bid);
+                        } else {
+                            root.showRawSource = true;
+                            if (root.editor && root.blockData) {
+                                root.editor.requestEditBlock(root.blockData.bid);
+                            }
+                            Qt.callLater(() => {
+                                if (rawEditor) {
+                                    rawEditor.forceActiveFocus();
+                                }
+                            });
                         }
                     }
                 }
@@ -134,10 +222,10 @@ Item {
         }
     }
 
-    // Modo de edición cruda de imagen
+    // Modo de edición cruda de imagen (solo visible con confirmación o si no hay imagen válida)
     TextEdit {
         id: rawEditor
-        visible: root.isEditing || root.imagesList.length === 0
+        visible: root.isRawActive
         width: parent.width
         textFormat: TextEdit.PlainText
         text: root.blockData ? root.blockData.raw : ""
@@ -167,6 +255,7 @@ Item {
 
         Keys.onReturnPressed: (event) => {
             if (event.modifiers & Qt.ControlModifier) {
+                root.showRawSource = false;
                 if (root.editor) {
                     root.editor.confirmActiveBlock();
                     event.accepted = true;
@@ -181,12 +270,55 @@ Item {
             Keys.onReturnPressed(event);
         }
 
+        Keys.onUpPressed: (event) => {
+            if (event.modifiers & Qt.ShiftModifier) {
+                event.accepted = false;
+                return;
+            }
+            var pos = rawEditor.cursorPosition;
+            var txt = rawEditor.text;
+            var lineStart = txt.lastIndexOf("\n", pos - 1);
+            if (lineStart === -1) {
+                root.showRawSource = false;
+                if (root.editor && root.blockData) {
+                    root.editor.focusPreviousBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
+            }
+        }
+
+        Keys.onDownPressed: (event) => {
+            if (event.modifiers & Qt.ShiftModifier) {
+                event.accepted = false;
+                return;
+            }
+            var pos = rawEditor.cursorPosition;
+            var txt = rawEditor.text;
+            var lineEnd = txt.indexOf("\n", pos);
+            if (lineEnd === -1) {
+                root.showRawSource = false;
+                if (root.editor && root.blockData) {
+                    root.editor.focusNextBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
+            }
+        }
+
         Keys.onLeftPressed: (event) => {
             if (event.modifiers & Qt.ShiftModifier) {
                 event.accepted = false;
                 return;
             }
             if (rawEditor.cursorPosition === 0 && rawEditor.selectionStart === rawEditor.selectionEnd) {
+                root.showRawSource = false;
                 if (root.editor && root.blockData) {
                     root.editor.focusPreviousBlock(root.blockData.bid);
                     event.accepted = true;
@@ -204,6 +336,7 @@ Item {
                 return;
             }
             if (rawEditor.cursorPosition === rawEditor.text.length && rawEditor.selectionStart === rawEditor.selectionEnd) {
+                root.showRawSource = false;
                 if (root.editor && root.blockData) {
                     root.editor.focusNextBlock(root.blockData.bid);
                     event.accepted = true;
@@ -216,6 +349,7 @@ Item {
         }
 
         Keys.onEscapePressed: (event) => {
+            root.showRawSource = false;
             if (root.editor) {
                 root.editor.confirmActiveBlock();
                 event.accepted = true;

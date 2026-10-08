@@ -96,7 +96,11 @@ Item {
             id: viewText
             width: parent.width
             textFormat: Text.RichText
-            text: Inline.inlineToHtml(root.cleanQuoteText, { linkColor: "" + Theme.accent })
+            text: Inline.inlineToHtml(root.cleanQuoteText, {
+                linkColor: "" + Theme.accent,
+                searchQuery: root.editor ? root.editor.searchQuery : "",
+                searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
+            })
             color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.88)
             font.family: Theme.fontFamily
             font.pixelSize: EditorMetrics.body

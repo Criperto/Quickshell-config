@@ -124,7 +124,11 @@ Item {
         visible: !root.isEditing
         width: parent.width
         textFormat: Text.RichText
-        text: root.blockData ? Inline.inlineToHtml(root.blockData.raw, { linkColor: "" + Theme.accent }) : ""
+        text: root.blockData ? Inline.inlineToHtml(root.blockData.raw, {
+            linkColor: "" + Theme.accent,
+            searchQuery: root.editor ? root.editor.searchQuery : "",
+            searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
+        }) : ""
         color: Theme.text
         font.family: Theme.fontFamily
         font.pixelSize: EditorMetrics.body

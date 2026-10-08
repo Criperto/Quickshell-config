@@ -554,7 +554,11 @@ Item {
                                 anchors.leftMargin: 8
                                 anchors.rightMargin: 8
                                 verticalAlignment: Text.AlignVCenter
-                                text: Inline.inlineToHtml(modelData, { linkColor: "" + Theme.accent })
+                                text: Inline.inlineToHtml(modelData, {
+                                    linkColor: "" + Theme.accent,
+                                    searchQuery: root.editor ? root.editor.searchQuery : "",
+                                    searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
+                                })
                                 textFormat: Text.RichText
                                 font.family: Theme.fontFamily
                                 font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
@@ -732,7 +736,11 @@ Item {
                                     anchors.leftMargin: 8
                                     anchors.rightMargin: 8
                                     verticalAlignment: Text.AlignVCenter
-                                    text: Inline.inlineToHtml(modelData, { linkColor: "" + Theme.accent })
+                                    text: Inline.inlineToHtml(modelData, {
+                                        linkColor: "" + Theme.accent,
+                                        searchQuery: root.editor ? root.editor.searchQuery : "",
+                                        searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
+                                    })
                                     textFormat: Text.RichText
                                     font.family: Theme.fontFamily
                                     font.pixelSize: EditorMetrics.caption
