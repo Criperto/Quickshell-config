@@ -80,17 +80,17 @@ Item {
         if (cursorPos === -1) {
             // Navegación desde abajo: enfocar última celda
             if (numRows > 0) {
-                focusCell(numRows - 1, numCols - 1);
+                focusCell(numRows - 1, numCols - 1, -1);
             } else {
-                focusCell(-1, numCols - 1);
+                focusCell(-1, numCols - 1, -1);
             }
         } else {
             // Navegación desde arriba: enfocar primera celda de encabezado
-            focusCell(-1, 0);
+            focusCell(-1, 0, 0);
         }
     }
 
-    function focusCell(r, c) {
+    function focusCell(r, c, pos) {
         if (!_activeTable) return;
         var numCols = _activeTable.headers ? _activeTable.headers.length : 0;
         var numRows = _activeTable.rows ? _activeTable.rows.length : 0;
@@ -104,6 +104,11 @@ Item {
             var input = _getCellInput(r, c);
             if (input) {
                 input.forceActiveFocus();
+                if (pos === -1) {
+                    input.cursorPosition = input.length;
+                } else if (typeof pos === "number" && pos >= 0) {
+                    input.cursorPosition = Math.min(input.length, pos);
+                }
             }
         });
     }
@@ -330,6 +335,84 @@ Item {
         }
     }
 
+    function _handleCellLeft(r, c, input, event) {
+        if (event.modifiers & Qt.ShiftModifier) {
+            event.accepted = false;
+            return;
+        }
+        if (input.cursorPosition === 0 && input.selectionStart === input.selectionEnd) {
+            if (!_activeTable) {
+                event.accepted = false;
+                return;
+            }
+            var numCols = _activeTable.headers ? _activeTable.headers.length : 0;
+            if (c > 0) {
+                focusCell(r, c - 1, -1);
+                event.accepted = true;
+            } else if (r > 0) {
+                focusCell(r - 1, numCols - 1, -1);
+                event.accepted = true;
+            } else if (r === 0) {
+                focusCell(-1, numCols - 1, -1);
+                event.accepted = true;
+            } else if (r === -1) {
+                if (root.editor && typeof root.editor.focusPreviousBlock === "function") {
+                    root.editor.focusPreviousBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
+            }
+        } else {
+            event.accepted = false;
+        }
+    }
+
+    function _handleCellRight(r, c, input, event) {
+        if (event.modifiers & Qt.ShiftModifier) {
+            event.accepted = false;
+            return;
+        }
+        if (input.cursorPosition === input.length && input.selectionStart === input.selectionEnd) {
+            if (!_activeTable) {
+                event.accepted = false;
+                return;
+            }
+            var numCols = _activeTable.headers ? _activeTable.headers.length : 0;
+            var numRows = _activeTable.rows ? _activeTable.rows.length : 0;
+            if (c < numCols - 1) {
+                focusCell(r, c + 1, 0);
+                event.accepted = true;
+            } else if (r === -1) {
+                if (numRows > 0) {
+                    focusCell(0, 0, 0);
+                    event.accepted = true;
+                } else {
+                    if (root.editor && typeof root.editor.focusNextBlock === "function") {
+                        root.editor.focusNextBlock(root.blockData.bid);
+                        event.accepted = true;
+                    } else {
+                        event.accepted = false;
+                    }
+                }
+            } else if (r < numRows - 1) {
+                focusCell(r + 1, 0, 0);
+                event.accepted = true;
+            } else {
+                if (root.editor && typeof root.editor.focusNextBlock === "function") {
+                    root.editor.focusNextBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            }
+        } else {
+            event.accepted = false;
+        }
+    }
+
     function _handleCellEscape(event) {
         if (root.editor) {
             root.editor.confirmActiveBlock();
@@ -483,6 +566,8 @@ Item {
                                     Keys.onEnterPressed: (event) => root._handleCellReturn(-1, colIndex, event)
                                     Keys.onUpPressed: (event) => root._handleCellUp(-1, colIndex, event)
                                     Keys.onDownPressed: (event) => root._handleCellDown(-1, colIndex, event)
+                                    Keys.onLeftPressed: (event) => root._handleCellLeft(-1, colIndex, hInput, event)
+                                    Keys.onRightPressed: (event) => root._handleCellRight(-1, colIndex, hInput, event)
                                     Keys.onEscapePressed: (event) => root._handleCellEscape(event)
                                     Keys.onPressed: (event) => root._handleCellSpecialKeys(event)
                                 }
@@ -652,6 +737,8 @@ Item {
                                     Keys.onEnterPressed: (event) => root._handleCellReturn(rowRect.rowIndex, colIndex, event)
                                     Keys.onUpPressed: (event) => root._handleCellUp(rowRect.rowIndex, colIndex, event)
                                     Keys.onDownPressed: (event) => root._handleCellDown(rowRect.rowIndex, colIndex, event)
+                                    Keys.onLeftPressed: (event) => root._handleCellLeft(rowRect.rowIndex, colIndex, cellInput, event)
+                                    Keys.onRightPressed: (event) => root._handleCellRight(rowRect.rowIndex, colIndex, cellInput, event)
                                     Keys.onEscapePressed: (event) => root._handleCellEscape(event)
                                     Keys.onPressed: (event) => root._handleCellSpecialKeys(event)
                                 }
@@ -813,6 +900,40 @@ Item {
 
         Keys.onEnterPressed: (event) => {
             Keys.onReturnPressed(event);
+        }
+
+        Keys.onLeftPressed: (event) => {
+            if (event.modifiers & Qt.ShiftModifier) {
+                event.accepted = false;
+                return;
+            }
+            if (rawEditor.cursorPosition === 0 && rawEditor.selectionStart === rawEditor.selectionEnd) {
+                if (root.editor && root.blockData) {
+                    root.editor.focusPreviousBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
+            }
+        }
+
+        Keys.onRightPressed: (event) => {
+            if (event.modifiers & Qt.ShiftModifier) {
+                event.accepted = false;
+                return;
+            }
+            if (rawEditor.cursorPosition === rawEditor.text.length && rawEditor.selectionStart === rawEditor.selectionEnd) {
+                if (root.editor && root.blockData) {
+                    root.editor.focusNextBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
+            }
         }
 
         Keys.onEscapePressed: (event) => {
