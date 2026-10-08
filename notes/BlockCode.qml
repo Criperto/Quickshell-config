@@ -179,7 +179,10 @@ Rectangle {
 
         Text {
             id: viewText
-            text: root.pureCodeText
+            textFormat: (root.editor && root.editor.searchQuery) ? Text.RichText : Text.PlainText
+            text: (root.editor && root.editor.searchQuery)
+                ? Inline.highlightInHtml(Inline.escapeHtml(root.pureCodeText), root.editor.searchQuery, "" + root.editor.searchHighlightColor)
+                : root.pureCodeText
             color: Theme.text
             font.family: Theme.fontFamilyMonospace || "monospace"
             font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)

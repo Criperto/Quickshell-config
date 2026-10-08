@@ -32,6 +32,11 @@ Flickable {
     property int selAnchorBid: -1
     readonly property bool hasBlockSelection: Sel.count(selectedBids) > 0
 
+    // ── Resaltado de búsqueda en tiempo real ────────────────────────────────
+    property string searchQuery: ""
+    property int activeMatchBid: -1
+    readonly property color searchHighlightColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+
     function clearBlockSelection() {
         if (hasBlockSelection) selectedBids = ({});
         selAnchorBid = -1;

@@ -159,6 +159,33 @@ runTest('T1: detectTaskShorthand convierte [] y [ ] dentro de item', () => {
     assert.strictEqual(shEmpty3.rest, "");
 });
 
+// ── Search Highlight (Inline.highlightInHtml) ──────────────────────────────
+runTest('Search Highlight: resalta texto case-insensitive', () => {
+    const html = 'Hola mundo, rehacer la UI del editor';
+    const res = Inline.highlightInHtml(html, 'ui', 'rgba(100, 149, 237, 0.38)');
+    assert.ok(res.includes('<span style="background-color: rgba(100, 149, 237, 0.38); border-radius: 3px; padding: 0 2px;">UI</span>'));
+});
+
+runTest('Search Highlight: no altera tags ni atributos HTML (href/style)', () => {
+    const html = '<a href="https://ui.example.com">UI del editor</a>';
+    const res = Inline.highlightInHtml(html, 'ui', '#ff0000');
+    assert.ok(res.includes('href="https://ui.example.com"'), 'href no debe ser modificado');
+    assert.ok(res.includes('<span style="background-color: #ff0000; border-radius: 3px; padding: 0 2px;">UI</span>'));
+});
+
+runTest('Search Highlight: maneja caracteres especiales de regex de forma segura', () => {
+    const html = 'Código con [item] y *estrella*';
+    const res = Inline.highlightInHtml(html, '[item]', '#ff0000');
+    assert.ok(res.includes('<span style="background-color: #ff0000; border-radius: 3px; padding: 0 2px;">[item]</span>'));
+});
+
+runTest('Search Highlight: inlineToHtml integra searchQuery', () => {
+    const md = 'Rehacer la **UI** del editor';
+    const res = Inline.inlineToHtml(md, { searchQuery: 'ui', searchHighlightBg: 'rgba(1,2,3,0.5)' });
+    assert.ok(res.includes('<b>'));
+    assert.ok(res.includes('background-color: rgba(1,2,3,0.5)'));
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

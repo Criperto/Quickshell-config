@@ -484,17 +484,16 @@ Item {
             if (typeof blockEditor.scrollToBid === "function") {
                 blockEditor.scrollToBid(m.bid);
             }
-            blockEditor.requestEditBlock(m.bid);
-            Qt.callLater(() => {
+            if (blockEditor.activeBlockBid === m.bid) {
                 var te = blockEditor._getTextEditForBid(m.bid);
                 if (te) {
                     te.select(m.pos, m.pos + m.len);
                     te.cursorPosition = m.pos + m.len;
                 }
-                if (root.isFindActive) {
-                    findInput.forceActiveFocus();
-                }
-            });
+            }
+            if (root.isFindActive) {
+                findInput.forceActiveFocus();
+            }
         }
     }
 
@@ -504,10 +503,12 @@ Item {
         var isShift = !!(event.modifiers & Qt.ShiftModifier);
         var isAlt = !!(event.modifiers & Qt.AltModifier);
 
-        // Escape: Si la barra de búsqueda está activa, la cierra; si hay bloque en edición, confirma; si no, cierra la nota
+        // Escape: Si el popup de imagen está abierto, lo cierra; si la barra de búsqueda está activa, la cierra; si hay bloque en edición, confirma; si no, cierra la nota
         if (event.key === Qt.Key_Escape) {
             event.accepted = true;
-            if (root.isFindActive) {
+            if (imageMenuPopup.isOpen) {
+                imageMenuPopup.isOpen = false;
+            } else if (root.isFindActive) {
                 root.closeFind();
             } else if (!root.isSourceMode && blockEditor.activeBlockBid !== -1) {
                 blockEditor.confirmActiveBlock();
@@ -1268,7 +1269,7 @@ Item {
                             actionId: "image"
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "image.svg"
-                            onClicked: imageMenuPopup.visible = !imageMenuPopup.visible
+                            onClicked: imageMenuPopup.isOpen = !imageMenuPopup.isOpen
                         }
 
                         // 17. Link
@@ -1421,8 +1422,22 @@ Item {
                 id: findBar
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.isFindActive ? 38 : 0
-                visible: root.isFindActive
+                visible: root.isFindActive || Layout.preferredHeight > 1
                 clip: true
+                opacity: root.isFindActive ? 1.0 : 0.0
+
+                Behavior on Layout.preferredHeight {
+                    SpringAnimation {
+                        spring: 5.5
+                        damping: 0.78
+                        mass: 1.0
+                        epsilon: 0.25
+                    }
+                }
+                Behavior on opacity {
+                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                }
+
                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
                 border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
                 border.width: 1
@@ -1523,11 +1538,17 @@ Item {
                     Rectangle {
                         width: 24; height: 24; radius: 4
                         color: prevFindMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) : "transparent"
-                        Text {
+                        Image {
                             anchors.centerIn: parent
-                            text: "▲"
-                            color: Theme.text
-                            font.pixelSize: 10
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "chevron-down.svg"
+                            sourceSize: Qt.size(14, 14)
+                            rotation: 180
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: prevFindMa.containsMouse ? Theme.accent : Theme.text
+                            }
                         }
                         MouseArea {
                             id: prevFindMa
@@ -1542,11 +1563,17 @@ Item {
                     Rectangle {
                         width: 24; height: 24; radius: 4
                         color: nextFindMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) : "transparent"
-                        Text {
+                        Image {
                             anchors.centerIn: parent
-                            text: "▼"
-                            color: Theme.text
-                            font.pixelSize: 10
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "chevron-down.svg"
+                            sourceSize: Qt.size(14, 14)
+                            rotation: 0
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: nextFindMa.containsMouse ? Theme.accent : Theme.text
+                            }
                         }
                         MouseArea {
                             id: nextFindMa
@@ -1638,6 +1665,9 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: !root.isSourceMode
+                searchQuery: root.isFindActive ? root.findQuery : ""
+                activeMatchBid: (root.isFindActive && root._findMatchesList.length > 0 && root._findMatchesList[root.findMatchIndex])
+                    ? root._findMatchesList[root.findMatchIndex].bid : -1
                 contextMenu: editorContextMenu
                 tooltipLayer: tooltipLayer
                 onContentYChanged: tooltipLayer.hideTooltip()
@@ -1669,20 +1699,67 @@ Item {
             }
         }
 
+        // Área transparente para cerrar el popup de imagen al hacer clic fuera
+        MouseArea {
+            anchors.fill: parent
+            z: 199
+            visible: imageMenuPopup.isOpen
+            onClicked: imageMenuPopup.isOpen = false
+        }
+
         // Menú emergente de inserción de imagen (Fase 8)
         Rectangle {
             id: imageMenuPopup
-            visible: false
+            property bool isOpen: false
+            visible: isOpen || scale > 0.02
             z: 200
             width: 190
             height: imageMenuCol.implicitHeight + 12
             radius: 8
-            color: Theme.surfaceContainerHighest || Qt.rgba(0.12, 0.12, 0.18, 0.98)
-            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
-            border.width: 1
+            color: Theme.color0
+            border.width: 0
 
-            x: Math.max(0, toolbarRect.x + toolbarRect.width - width)
-            y: toolbarRect.y + toolbarRect.height + 4
+            transformOrigin: Item.Top
+            scale: isOpen ? 1.0 : 0.0
+            opacity: isOpen ? 1.0 : 0.0
+
+            Behavior on scale {
+                SpringAnimation {
+                    spring: 5.5
+                    damping: 0.42
+                    epsilon: 0.01
+                }
+            }
+            Behavior on opacity {
+                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+            }
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: Qt.rgba(0, 0, 0, 0.45)
+                shadowBlur: 0.6
+                shadowVerticalOffset: 3
+            }
+
+            x: {
+                if (!imgToolbarBtn || !imageMenuPopup.parent) return 0;
+                try {
+                    var pt = imgToolbarBtn.mapToItem(imageMenuPopup.parent, 0, 0);
+                    return Math.max(16, Math.min(imageMenuPopup.parent.width - width - 16, pt.x + (imgToolbarBtn.width - width) / 2));
+                } catch(e) {
+                    return Math.max(0, toolbarRect.x + toolbarRect.width - width);
+                }
+            }
+            y: {
+                if (!imgToolbarBtn || !imageMenuPopup.parent) return toolbarRect.y + toolbarRect.height + 4;
+                try {
+                    var pt = imgToolbarBtn.mapToItem(imageMenuPopup.parent, 0, 0);
+                    return pt.y + imgToolbarBtn.height + 6;
+                } catch(e) {
+                    return toolbarRect.y + toolbarRect.height + 4;
+                }
+            }
 
             Column {
                 id: imageMenuCol
@@ -1726,7 +1803,7 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            imageMenuPopup.visible = false;
+                            imageMenuPopup.isOpen = false;
                             root._openImagePicker();
                         }
                     }
@@ -1768,7 +1845,7 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            imageMenuPopup.visible = false;
+                            imageMenuPopup.isOpen = false;
                             webUrlBar.visible = true;
                             webUrlInput.text = "";
                             webUrlInput.forceActiveFocus();
