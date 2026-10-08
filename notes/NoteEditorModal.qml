@@ -56,6 +56,14 @@ Item {
 
     function markDirty() {
         if (root.isLoading || !root.loadedSlug) return;
+        var curTitle = (typeof titleInput !== "undefined" && titleInput) ? titleInput.text.trim() : root._originalTitle;
+        var curMd = root.isSourceMode ? (sourceCodeEditor ? sourceCodeEditor.text : root._currentBody) : (blockEditor ? blockEditor.getMarkdown() : root._currentBody);
+        var hasChanges = (curMd !== root._originalBody || curTitle !== root._originalTitle || root.isPinned !== root._originalPinned);
+        if (!hasChanges) {
+            root.dirty = false;
+            autoSaveTimer.stop();
+            return;
+        }
         root.dirty = true;
         autoSaveTimer.restart();
     }
@@ -218,7 +226,9 @@ Item {
         var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
         var bodyText = root._currentBody;
 
-        if (!force && !root.dirty && root.isPinned === root._originalPinned && newTitle === root._originalTitle && bodyText === root._originalBody) {
+        var hasChanges = (bodyText !== root._originalBody || newTitle !== root._originalTitle || root.isPinned !== root._originalPinned);
+        if (!force && !hasChanges) {
+            root.dirty = false;
             if (typeof callback === "function") callback();
             return;
         }
@@ -740,7 +750,9 @@ Item {
 
                         onTextChanged: {
                             if (!root.isLoading && root.loadedSlug !== "") {
-                                root.markDirty();
+                                if (titleInput.text.trim() !== root._originalTitle) {
+                                    root.markDirty();
+                                }
                             }
                         }
 
@@ -1539,7 +1551,9 @@ Item {
                     onTextChanged: {
                         if (root.isSourceMode && !root.isLoading) {
                             root._currentBody = text;
-                            root.markDirty();
+                            if (text !== root._originalBody) {
+                                root.markDirty();
+                            }
                         }
                     }
                 }
@@ -1557,7 +1571,9 @@ Item {
                 onContentModified: root.markDirty()
                 onMarkdownEdited: (newMd) => {
                     root._currentBody = newMd;
-                    root.markDirty();
+                    if (newMd !== root._originalBody) {
+                        root.markDirty();
+                    }
                 }
 
                 DropArea {
