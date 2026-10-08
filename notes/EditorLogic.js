@@ -203,9 +203,9 @@ function getSmartEnter(text, cursorPos) {
     }
 
     // 1. Checklist: - [ ] o - [x]
-    var checkMatch = lineBefore.match(/^(\s*-\s*\[[ x]\]\s*)(.*)$/);
+    var checkMatch = lineBefore.match(/^(\s*)(-\s*\[[ xX]\]\s+)(.*)$/);
     if (checkMatch) {
-        if (isBlank(checkMatch[2])) {
+        if (isBlank(checkMatch[3])) {
             // Salir de la lista (remover prefijo vacío)
             return {
                 action: "exit_list",
@@ -213,16 +213,17 @@ function getSmartEnter(text, cursorPos) {
                 newCursor: line.start
             };
         } else {
+            var checkPrefix = "\n" + checkMatch[1] + "- [ ] ";
             return {
                 action: "continue_list",
-                ops: [{ type: "insert", pos: cursorPos, text: "\n- [ ] " }],
-                newCursor: cursorPos + 7
+                ops: [{ type: "insert", pos: cursorPos, text: checkPrefix }],
+                newCursor: cursorPos + checkPrefix.length
             };
         }
     }
 
-    // 2. Viñetas: - o * o + (respetar marcador existente)
-    var bulletMatch = lineBefore.match(/^(\s*([-*+])\s*)(.*)$/);
+    // 2. Viñetas: - o * o + (exigir \s+ tras el marcador para evitar falsos positivos como -5 o *texto*)
+    var bulletMatch = lineBefore.match(/^(\s*)([-*+])\s+(.*)$/);
     if (bulletMatch) {
         if (isBlank(bulletMatch[3])) {
             return {
@@ -232,7 +233,7 @@ function getSmartEnter(text, cursorPos) {
             };
         } else {
             var marker = bulletMatch[2];
-            var nextPrefix = "\n" + marker + " ";
+            var nextPrefix = "\n" + bulletMatch[1] + marker + " ";
             return {
                 action: "continue_list",
                 ops: [{ type: "insert", pos: cursorPos, text: nextPrefix }],
@@ -241,10 +242,10 @@ function getSmartEnter(text, cursorPos) {
         }
     }
 
-    // 3. Lista numerada: 1. 2.
-    var numMatch = lineBefore.match(/^(\s*)(\d+)\.\s*(.*)$/);
+    // 3. Lista numerada: 1. o 1) (exigir \s+ para evitar falsos positivos como 3.14)
+    var numMatch = lineBefore.match(/^(\s*)(\d+)([\.\)])\s+(.*)$/);
     if (numMatch) {
-        if (isBlank(numMatch[3])) {
+        if (isBlank(numMatch[4])) {
             return {
                 action: "exit_list",
                 ops: [{ type: "remove", start: line.start, end: line.end }],
@@ -252,7 +253,8 @@ function getSmartEnter(text, cursorPos) {
             };
         } else {
             var nextNum = parseInt(numMatch[2], 10) + 1;
-            var numPrefix = "\n" + numMatch[1] + nextNum + ". ";
+            var delim = numMatch[3];
+            var numPrefix = "\n" + numMatch[1] + nextNum + delim + " ";
             return {
                 action: "continue_list",
                 ops: [{ type: "insert", pos: cursorPos, text: numPrefix }],
@@ -262,7 +264,7 @@ function getSmartEnter(text, cursorPos) {
     }
 
     // 4. Cita: >
-    var quoteMatch = lineBefore.match(/^(\s*>+\s*)(.*)$/);
+    var quoteMatch = lineBefore.match(/^(\s*>+\s+)(.*)$/);
     if (quoteMatch) {
         if (isBlank(quoteMatch[2])) {
             return {
@@ -294,7 +296,7 @@ function getSmartBackspace(text, cursorPos) {
         return !s || s.replace(/[\s\u200B\uFEFF]/g, "") === "";
     }
 
-    var listMatch = lineBefore.match(/^(\s*[-*+]\s*|\s*\d+\.\s*|\s*-\s*\[[ x]\]\s*|\s*>+\s*)(.*)$/);
+    var listMatch = lineBefore.match(/^(\s*[-*+]\s*|\s*\d+[\.\)]\s*|\s*-\s*\[[ xX]\]\s*|\s*>+\s*)(.*)$/);
     if (listMatch && isBlank(listMatch[2])) {
         return {
             ops: [{ type: "remove", start: line.start, end: line.end }],
@@ -306,6 +308,7 @@ function getSmartBackspace(text, cursorPos) {
 
 /**
  * Auto-cierre de pares (paréntesis, corchetes, comillas, backticks).
+ * Nota: No auto-cerrar '*' porque choca con negrita y viñetas.
  */
 function getPairAutoClose(char) {
     var pairs = {
@@ -313,8 +316,7 @@ function getPairAutoClose(char) {
         "[": "]",
         "{": "}",
         "`": "`",
-        "\"": "\"",
-        "*": "*"
+        "\"": "\""
     };
     return pairs[char] || null;
 }
