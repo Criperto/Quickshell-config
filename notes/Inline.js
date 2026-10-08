@@ -365,6 +365,9 @@ function formatForLiveEditing(src) {
 
     var text = escapeHtml(src);
 
+    // Convert newlines to <br/> so RichText preserves line breaks
+    text = text.replace(/\r?\n/g, "<br/>");
+
     // Re-habilitar etiquetas <u>
     text = text.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, function(m, inner) {
         return '<u><font color="#888888">&lt;u&gt;</font>' + inner + '<font color="#888888">&lt;/u&gt;</font></u>';
@@ -405,5 +408,5 @@ function formatForLiveEditing(src) {
         return '<span style="background-color: rgba(240, 198, 116, 0.35); padding: 0 3px; border-radius: 3px;"><font color="#888888">==</font>' + inner + '<font color="#888888">==</font></span>';
     });
 
-    return text;
+    return '<span style="white-space: pre-wrap;">' + text + '</span>';
 }
