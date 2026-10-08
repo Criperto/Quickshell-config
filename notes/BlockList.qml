@@ -55,17 +55,12 @@ Item {
             if (root.blockData && root.blockData.raw === curSerialized) {
                 return;
             }
-            if (root.isEditing) {
-                return;
-            }
             _reloadFromRaw();
         }
     }
 
     onIsEditingChanged: {
-        if (!isEditing) {
-            _reloadFromRaw();
-        }
+        _reloadFromRaw();
     }
 
     Component.onCompleted: {
@@ -135,8 +130,13 @@ Item {
 
     function _focusItem(idx, pos) {
         if (idx < 0) return;
+        var attempts = 0;
         var attemptFocus = function() {
-            if (idx >= itemsRepeater.count) return;
+            if (idx >= itemsRepeater.count) {
+                attempts++;
+                if (attempts < 5) Qt.callLater(attemptFocus);
+                return;
+            }
             var itemDelegate = itemsRepeater.itemAt(idx);
             if (itemDelegate && typeof itemDelegate.focusInput === "function") {
                 itemDelegate.focusInput(pos);
@@ -147,7 +147,6 @@ Item {
             }
         };
         attemptFocus();
-        Qt.callLater(attemptFocus);
     }
 
     function handleItemReturn(itemIdx, cursorPos, fullTxt) {
@@ -242,7 +241,7 @@ Item {
             if (fullTxt.trim() === "") {
                 if (root._itemsRawArray.length <= 1) {
                     if (editorRef && bidRef !== -1) {
-                        editorRef.handleBlockBackspaceAtStart(bidRef);
+                        editorRef.convertBlockType(bidRef, "paragraph", "");
                     }
                 } else {
                     var prevIdx = Math.max(0, itemIdx - 1);
@@ -329,15 +328,13 @@ Item {
     }
 
     function focusInput(cursorPos) {
-        if (itemsRepeater.count > 0) {
-            var targetIdx = 0;
-            if (cursorPos === -1) {
-                targetIdx = itemsRepeater.count - 1;
-            } else if (root.activeItemIndex >= 0 && root.activeItemIndex < itemsRepeater.count) {
-                targetIdx = root.activeItemIndex;
-            }
-            _focusItem(targetIdx, cursorPos);
+        var targetIdx = 0;
+        if (cursorPos === -1 && itemsRepeater.count > 0) {
+            targetIdx = itemsRepeater.count - 1;
+        } else if (root.activeItemIndex >= 0 && (itemsRepeater.count === 0 || root.activeItemIndex < itemsRepeater.count)) {
+            targetIdx = root.activeItemIndex;
         }
+        _focusItem(targetIdx, cursorPos);
     }
 
     // Columna de ítems: renderizado y edición in-situ

@@ -309,6 +309,16 @@ Flickable {
             root._activeBlockDirty = true;
             blocksModel.setProperty(idx, "raw", newRaw);
 
+            // Autoformato al vuelo si escribe prefijo de lista o cita seguido de espacio
+            var item = blocksModel.get(idx);
+            if (item && item.type === "paragraph") {
+                var auto = BlockModel.detectAutoformat(newRaw);
+                if (auto.matched && auto.type !== "heading" && auto.type !== "code") {
+                    root.convertBlockType(bid, auto.type, newRaw);
+                    return;
+                }
+            }
+
             // Notificar cambio inmediato y diferir unión completa de markdown (P2-8)
             root.contentModified();
             debouncedMarkdownTimer.restart();
@@ -345,7 +355,32 @@ Flickable {
             return;
         }
 
-
+        // Si el cursor está al inicio (cursorPos === 0) y el bloque de arriba es una viñeta vacía,
+        // subir el texto a la viñeta de arriba en lugar de empujar hacia abajo
+        if (cursorPos === 0 && idx > 0) {
+            var prevBlock = blocksModel.get(idx - 1);
+            if (prevBlock && prevBlock.type === "list") {
+                var prevListItems = LP.parseList(prevBlock.raw || "");
+                if (prevListItems && prevListItems.length > 0) {
+                    var lastPIdx = prevListItems.length - 1;
+                    if ((prevListItems[lastPIdx].text || "").trim() === "") {
+                        prevListItems[lastPIdx].text = raw;
+                        var mergedRaw = LP.serializeList(prevListItems);
+                        var newBid = BlockModel.getNextBid();
+                        root._bidCacheDirty = true;
+                        root.activeBlockBid = newBid;
+                        blocksModel.setProperty(idx - 1, "bid", newBid);
+                        blocksModel.setProperty(idx - 1, "raw", mergedRaw);
+                        blocksModel.remove(idx);
+                        _saveSnapshot();
+                        root.contentModified();
+                        debouncedMarkdownTimer.restart();
+                        root.safeFocusDelegate(newBid, 0);
+                        return;
+                    }
+                }
+            }
+        }
 
         // Detección de creación de bloque de código: ``` o ```lang + Enter
         var codeAuto = BlockModel.detectAutoformat(trimmedLine);
@@ -540,6 +575,32 @@ Flickable {
                 return;
             }
 
+            if (prevBlock.type === "list") {
+                var prevItems = LP.parseList(prevBlock.raw || "");
+                if (prevItems && prevItems.length > 0) {
+                    var lastIdx = prevItems.length - 1;
+                    var lastIt = prevItems[lastIdx];
+                    var prevCleanLen = (lastIt.text || "").length;
+                    var isLastEmpty = (lastIt.text || "").trim() === "";
+
+                    lastIt.text = (lastIt.text || "") + (item.raw || "");
+                    var newMergedRaw = LP.serializeList(prevItems);
+
+                    var newBid = BlockModel.getNextBid();
+                    root._bidCacheDirty = true;
+                    root.activeBlockBid = newBid;
+                    blocksModel.setProperty(idx - 1, "bid", newBid);
+                    blocksModel.setProperty(idx - 1, "raw", newMergedRaw);
+                    blocksModel.remove(idx);
+                    _saveSnapshot();
+                    root.contentModified();
+                    debouncedMarkdownTimer.restart();
+                    var focusPos = isLastEmpty ? 0 : prevCleanLen;
+                    root.safeFocusDelegate(newBid, focusPos);
+                    return;
+                }
+            }
+
             // Unir con el bloque anterior
             var prevClean = (prevBlock.raw || "");
             if (prevBlock.type === "heading") {
@@ -547,15 +608,20 @@ Flickable {
             }
             var prevCursorPos = prevClean.length;
             var merged = (prevBlock.raw || "") + item.raw;
+            var newMergeBid = BlockModel.getNextBid();
+            root._bidCacheDirty = true;
+            root.activeBlockBid = newMergeBid;
+            blocksModel.setProperty(idx - 1, "bid", newMergeBid);
             blocksModel.setProperty(idx - 1, "raw", merged);
-            var rep = BlockModel.reparseBlock(merged, prevBlock.bid);
+            var rep = BlockModel.reparseBlock(merged, newMergeBid);
             if (rep.length > 0) {
                 blocksModel.setProperty(idx - 1, "type", rep[0].type);
             }
             blocksModel.remove(idx);
-            root.activeBlockBid = prevBlock.bid;
             _saveSnapshot();
-            root.safeFocusDelegate(prevBlock.bid, prevCursorPos);
+            root.contentModified();
+            debouncedMarkdownTimer.restart();
+            root.safeFocusDelegate(newMergeBid, prevCursorPos);
         }
     }
 
