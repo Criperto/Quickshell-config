@@ -13,12 +13,15 @@ Flickable {
 
     property string markdown: ""
     signal markdownEdited(string md)
+    signal contentModified()
 
     property var contextMenu: null
     property int activeBlockBid: -1
     property string documentLead: ""
     property var docHistory: null
     property bool _internalChange: false
+    property var _bidIndexCache: ({})
+    property bool _bidCacheDirty: true
 
     contentWidth: width
     contentHeight: blocksColumn.implicitHeight + 120
@@ -29,6 +32,25 @@ Flickable {
         id: blocksModel
     }
 
+    readonly property int blocksCount: blocksModel.count
+    function getBlockAt(index) {
+        if (index >= 0 && index < blocksModel.count) {
+            return blocksModel.get(index);
+        }
+        return null;
+    }
+
+    Timer {
+        id: debouncedMarkdownTimer
+        interval: 300
+        repeat: false
+        onTriggered: {
+            root._internalChange = true;
+            root.markdownEdited(root.getMarkdown());
+            root._internalChange = false;
+        }
+    }
+
     Timer {
         id: typingSnapshotTimer
         interval: 600
@@ -37,12 +59,12 @@ Flickable {
     }
 
     Shortcut {
-        sequence: StandardKey.Undo
+        sequences: [ StandardKey.Undo ]
         onActivated: root.undo()
     }
 
     Shortcut {
-        sequence: StandardKey.Redo
+        sequences: [ StandardKey.Redo ]
         onActivated: root.redo()
     }
 
@@ -209,6 +231,10 @@ Flickable {
 
         root.activeBlockBid = -1;
         _saveSnapshot();
+        debouncedMarkdownTimer.stop();
+        root._internalChange = true;
+        root.markdownEdited(root.getMarkdown());
+        root._internalChange = false;
     }
 
     function convertBlockType(bid, newType, newRaw) {
@@ -236,10 +262,9 @@ Flickable {
                 }
             }
 
-            // Emitir cambio de markdown sin re-dividir
-            root._internalChange = true;
-            root.markdownEdited(root.getMarkdown());
-            root._internalChange = false;
+            // Notificar cambio inmediato y diferir unión completa de markdown (P2-8)
+            root.contentModified();
+            debouncedMarkdownTimer.restart();
             typingSnapshotTimer.restart();
         }
     }
@@ -803,11 +828,28 @@ Flickable {
         }
     }
 
-    function _findBlockIndex(bid) {
+    function _rebuildBidCache() {
+        var map = {};
         for (var i = 0; i < blocksModel.count; i++) {
-            if (blocksModel.get(i).bid === bid) return i;
+            map[blocksModel.get(i).bid] = i;
         }
-        return -1;
+        root._bidIndexCache = map;
+        root._bidCacheDirty = false;
+    }
+
+    function _findBlockIndex(bid) {
+        if (bid === undefined || bid === -1) return -1;
+        if (!root._bidCacheDirty) {
+            var cached = root._bidIndexCache[bid];
+            if (cached !== undefined && cached >= 0 && cached < blocksModel.count) {
+                if (blocksModel.get(cached).bid === bid) {
+                    return cached;
+                }
+            }
+        }
+        root._rebuildBidCache();
+        var idx = root._bidIndexCache[bid];
+        return (idx !== undefined) ? idx : -1;
     }
 
     function _saveSnapshot() {
