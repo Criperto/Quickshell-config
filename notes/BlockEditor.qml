@@ -46,6 +46,41 @@ Flickable {
         selectedBids = Sel.toMap(bids);
     }
 
+    property bool isDraggingSelection: false
+
+    function startCrossBlockDrag(anchorBid) {
+        root.clearBlockSelection();
+        root.selAnchorBid = anchorBid;
+        root.isDraggingSelection = true;
+    }
+
+    function handleCrossBlockDrag(anchorBid, targetY) {
+        if (root.selAnchorBid === -1) root.selAnchorBid = anchorBid;
+        root.isDraggingSelection = true;
+        var curBid = root._findBlockNearY(targetY);
+        if (curBid === -1) return;
+
+        if (curBid === root.selAnchorBid) {
+            if (root.hasBlockSelection) root.clearBlockSelection();
+            if (root.activeBlockBid !== root.selAnchorBid) {
+                root.requestEditBlock(root.selAnchorBid);
+            }
+            return;
+        }
+
+        root.confirmActiveBlock();
+        root.forceActiveFocus();
+        var list = root._getBlockListSnapshot();
+        root._setBlockSelection(Sel.rangeBids(list, root.selAnchorBid, curBid));
+    }
+
+    function endCrossBlockDrag() {
+        root.isDraggingSelection = false;
+        if (root.hasBlockSelection) {
+            root.forceActiveFocus();
+        }
+    }
+
     function _getBlockListSnapshot() {
         var list = [];
         for (var i = 0; i < blocksModel.count; i++) {
@@ -1373,6 +1408,9 @@ Flickable {
 
                 readonly property var blockItemData: model
                 readonly property bool blockIsEditing: root.activeBlockBid === model.bid
+                readonly property bool isSelected: !!(root.selectedBids && root.selectedBids[model.bid] === true)
+                readonly property bool isPrevSelected: isSelected && (index > 0) && !!(root.selectedBids && root.selectedBids[blocksModel.get(index - 1).bid] === true)
+                readonly property bool isNextSelected: isSelected && (index < blocksModel.count - 1) && !!(root.selectedBids && root.selectedBids[blocksModel.get(index + 1).bid] === true)
 
                 sourceComponent: {
                     switch (model.type) {
@@ -1407,12 +1445,19 @@ Flickable {
                 }
 
                 Rectangle {
-                    anchors.fill: parent
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.topMargin: isPrevSelected ? -4 : -2
+                    anchors.bottomMargin: isNextSelected ? -4 : -2
+                    anchors.leftMargin: -4
+                    anchors.rightMargin: -4
                     z: 50
                     enabled: false
-                    radius: 4
-                    visible: !!(root.selectedBids && root.selectedBids[model.bid] === true)
-                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                    radius: (isPrevSelected && isNextSelected) ? 0 : 4
+                    visible: isSelected
+                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                 }
             }
         }

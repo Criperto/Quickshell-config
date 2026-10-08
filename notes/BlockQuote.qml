@@ -149,7 +149,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.leftMargin: 12
         z: 5
-        enabled: !root.isEditing || viewMa.dragging
+        enabled: true
         cursorShape: viewText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
         preventStealing: dragging
 
@@ -158,6 +158,7 @@ Item {
         property int anchorPos: -1
         property real startX: 0
         property real startY: 0
+        property bool isCrossDragging: false
 
         onPressed: (mouse) => {
             var ptView = mapToItem(viewText, mouse.x, mouse.y);
@@ -165,22 +166,74 @@ Item {
             pressedOnLink = (link && link !== "");
             if (pressedOnLink) return;
             dragging = true;
+            isCrossDragging = false;
             startX = mouse.x;
             startY = mouse.y;
             var ptEdit = mapToItem(editInput, mouse.x, mouse.y);
             if (root.editor && root.blockData) {
                 root.editor.requestEditBlock(root.blockData.bid, { x: ptEdit.x, y: ptEdit.y });
+                if (typeof root.editor.startCrossBlockDrag === "function") {
+                    root.editor.startCrossBlockDrag(root.blockData.bid);
+                }
             }
             anchorPos = editInput.positionAt(ptEdit.x, ptEdit.y);
         }
+
         onPositionChanged: (mouse) => {
             if (!dragging || anchorPos < 0) return;
-            if (Math.abs(mouse.x - startX) < 3 && Math.abs(mouse.y - startY) < 3) return;
+            if (!isCrossDragging && Math.abs(mouse.x - startX) < 3 && Math.abs(mouse.y - startY) < 3) return;
+
+            // Detectar si el arrastre se salió verticalmente de este bloque
+            if (mouse.y < -4 || mouse.y > height + 4) {
+                isCrossDragging = true;
+                if (root.editor && typeof root.editor.handleCrossBlockDrag === "function") {
+                    var ptInContent = mapToItem(root.editor.contentItem, mouse.x, mouse.y);
+                    root.editor.handleCrossBlockDrag(root.blockData.bid, ptInContent.y);
+                    return;
+                }
+            }
+
+            // Si está dentro del bloque
+            if (isCrossDragging) {
+                isCrossDragging = false;
+                if (root.editor && root.editor.hasBlockSelection) {
+                    root.editor.clearBlockSelection();
+                }
+            }
             var ptEdit = mapToItem(editInput, mouse.x, mouse.y);
             editInput.select(anchorPos, editInput.positionAt(ptEdit.x, ptEdit.y));
         }
-        onReleased: { dragging = false; anchorPos = -1; }
-        onCanceled: { dragging = false; anchorPos = -1; }
+
+        onReleased: {
+            dragging = false;
+            anchorPos = -1;
+            if (isCrossDragging) {
+                isCrossDragging = false;
+                if (root.editor && typeof root.editor.endCrossBlockDrag === "function") {
+                    root.editor.endCrossBlockDrag();
+                }
+            }
+        }
+
+        onCanceled: {
+            dragging = false;
+            anchorPos = -1;
+            isCrossDragging = false;
+        }
+
+        onDoubleClicked: (mouse) => {
+            var ptEdit = mapToItem(editInput, mouse.x, mouse.y);
+            var pos = editInput.positionAt(ptEdit.x, ptEdit.y);
+            var txt = editInput.text;
+            var start = pos;
+            while (start > 0 && /\w/.test(txt[start - 1])) start--;
+            var end = pos;
+            while (end < txt.length && /\w/.test(txt[end])) end++;
+            if (start < end) {
+                editInput.select(start, end);
+            }
+        }
+
         onClicked: (mouse) => {
             if (pressedOnLink) {
                 var ptView = mapToItem(viewText, mouse.x, mouse.y);
