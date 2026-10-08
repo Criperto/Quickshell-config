@@ -244,6 +244,25 @@ Rectangle {
         }
 
         Keys.onPressed: (event) => {
+            if (event.modifiers & Qt.ControlModifier) {
+                if (event.key === Qt.Key_Z) {
+                    if (root.editor) {
+                        if (event.modifiers & Qt.ShiftModifier) {
+                            root.editor.redo();
+                        } else {
+                            root.editor.undo();
+                        }
+                    }
+                    event.accepted = true;
+                    return;
+                }
+                if (event.key === Qt.Key_Y) {
+                    if (root.editor) root.editor.redo();
+                    event.accepted = true;
+                    return;
+                }
+            }
+
             if (event.key === Qt.Key_Backspace) {
                 if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
                     if (root.editor) {

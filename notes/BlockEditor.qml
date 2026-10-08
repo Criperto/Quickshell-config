@@ -29,6 +29,23 @@ Flickable {
         id: blocksModel
     }
 
+    Timer {
+        id: typingSnapshotTimer
+        interval: 600
+        repeat: false
+        onTriggered: root._saveSnapshot()
+    }
+
+    Shortcut {
+        sequence: StandardKey.Undo
+        onActivated: root.undo()
+    }
+
+    Shortcut {
+        sequence: StandardKey.Redo
+        onActivated: root.redo()
+    }
+
     onMarkdownChanged: {
         if (!root._internalChange) {
             root.loadMarkdown(root.markdown);
@@ -223,6 +240,7 @@ Flickable {
             root._internalChange = true;
             root.markdownEdited(root.getMarkdown());
             root._internalChange = false;
+            typingSnapshotTimer.restart();
         }
     }
 
@@ -608,25 +626,21 @@ Flickable {
     }
 
     function undo() {
+        typingSnapshotTimer.stop();
         if (History.canUndo(root.docHistory)) {
-            var prevMd = History.undo(root.docHistory);
-            if (prevMd !== null) {
-                root.loadMarkdown(prevMd);
-                root._internalChange = true;
-                root.markdownEdited(prevMd);
-                root._internalChange = false;
+            var prevSnapshot = History.undo(root.docHistory);
+            if (prevSnapshot !== null) {
+                root._applySnapshot(prevSnapshot);
             }
         }
     }
 
     function redo() {
+        typingSnapshotTimer.stop();
         if (History.canRedo(root.docHistory)) {
-            var nextMd = History.redo(root.docHistory);
-            if (nextMd !== null) {
-                root.loadMarkdown(nextMd);
-                root._internalChange = true;
-                root.markdownEdited(nextMd);
-                root._internalChange = false;
+            var nextSnapshot = History.redo(root.docHistory);
+            if (nextSnapshot !== null) {
+                root._applySnapshot(nextSnapshot);
             }
         }
     }
@@ -715,10 +729,85 @@ Flickable {
     }
 
     function _saveSnapshot() {
+        typingSnapshotTimer.stop();
         var cur = root.getMarkdown();
-        History.pushState(root.docHistory, cur);
+        var cursorPos = 0;
+        var textEdit = _getTextEditForBid(root.activeBlockBid);
+        if (textEdit) {
+            cursorPos = textEdit.cursorPosition;
+        }
+        var state = {
+            md: cur,
+            activeBid: root.activeBlockBid,
+            cursorPos: cursorPos,
+            contentY: root.contentY
+        };
+        History.pushState(root.docHistory, state);
         root._internalChange = true;
         root.markdownEdited(cur);
+        root._internalChange = false;
+    }
+
+    function _applySnapshot(snapshot) {
+        if (!snapshot) return;
+        typingSnapshotTimer.stop();
+        var targetMd = (typeof snapshot === "object" && snapshot !== null) ? (snapshot.md || "") : snapshot;
+        var res = BlockModel.splitBlocks(targetMd);
+        root.documentLead = res.lead;
+
+        var newBlocks = res.blocks;
+        if (newBlocks.length === 0) {
+            newBlocks.push({
+                bid: BlockModel.getNextBid(),
+                type: "paragraph",
+                raw: "",
+                sep: "\n\n"
+            });
+        }
+
+        var commonLen = Math.min(blocksModel.count, newBlocks.length);
+        for (var i = 0; i < commonLen; i++) {
+            var cur = blocksModel.get(i);
+            var nb = newBlocks[i];
+            if (cur.type !== nb.type) blocksModel.setProperty(i, "type", nb.type);
+            if (cur.raw !== nb.raw) blocksModel.setProperty(i, "raw", nb.raw);
+            if (cur.sep !== nb.sep) blocksModel.setProperty(i, "sep", nb.sep);
+            nb.bid = cur.bid;
+        }
+
+        if (blocksModel.count > newBlocks.length) {
+            while (blocksModel.count > newBlocks.length) {
+                blocksModel.remove(blocksModel.count - 1);
+            }
+        } else if (newBlocks.length > blocksModel.count) {
+            for (var j = blocksModel.count; j < newBlocks.length; j++) {
+                blocksModel.append(newBlocks[j]);
+            }
+        }
+
+        if (typeof snapshot === "object" && snapshot !== null) {
+            if (snapshot.contentY !== undefined) {
+                root.contentY = snapshot.contentY;
+            }
+            if (snapshot.activeBid !== undefined && snapshot.activeBid !== -1) {
+                var activeIdx = _findBlockIndex(snapshot.activeBid);
+                if (activeIdx !== -1) {
+                    root.activeBlockBid = snapshot.activeBid;
+                    Qt.callLater(() => {
+                        _focusDelegateForBid(snapshot.activeBid, snapshot.cursorPos);
+                    });
+                } else {
+                    root.activeBlockBid = -1;
+                }
+            } else {
+                root.activeBlockBid = -1;
+            }
+        } else {
+            root.activeBlockBid = -1;
+        }
+
+        root._internalChange = true;
+        root.markdownEdited(targetMd);
         root._internalChange = false;
     }
 
