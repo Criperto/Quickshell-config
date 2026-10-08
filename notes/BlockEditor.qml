@@ -23,6 +23,7 @@ Flickable {
     property var _bidIndexCache: ({})
     property bool _bidCacheDirty: true
     property bool _activeBlockDirty: false
+    property var tooltipLayer: null
 
     function safeFocusDelegate(bid, cursorPos) {
         Qt.callLater(() => {
@@ -147,7 +148,9 @@ Flickable {
 
     function requestEditBlock(bid, cursorPos) {
         if (root.activeBlockBid === bid) {
-            root.safeFocusDelegate(bid, cursorPos);
+            if (cursorPos !== undefined) {
+                root.safeFocusDelegate(bid, cursorPos);
+            }
             return;
         }
         root.confirmActiveBlock();

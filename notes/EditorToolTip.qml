@@ -10,14 +10,49 @@ Item {
     property bool show: false
 
     visible: show && (label !== "" || shortcut !== "")
-    anchors.bottom: parent ? parent.top : undefined
-    anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
-    anchors.bottomMargin: 6
     z: 1000
+
+    readonly property real windowW: {
+        var p = root.parent;
+        while (p && p.parent) p = p.parent;
+        return p ? p.width : 1000;
+    }
+
+    readonly property real globalX: {
+        if (!root.parent || !root.visible) return 0;
+        try {
+            var p = root.parent;
+            var topItem = p;
+            while (topItem && topItem.parent) topItem = topItem.parent;
+            if (topItem && typeof p.mapToItem === "function") {
+                return p.mapToItem(topItem, 0, 0).x;
+            }
+        } catch(e) {}
+        return 0;
+    }
 
     Rectangle {
         id: tipBg
-        anchors.centerIn: parent
+        anchors.bottom: parent ? parent.top : undefined
+        anchors.bottomMargin: 6
+
+        x: {
+            if (!root.parent) return 0;
+            var pw = root.parent.width;
+            var idealX = (pw - width) / 2;
+            var gx = root.globalX;
+            var winW = root.windowW;
+            var curRight = gx + idealX + width;
+            if (curRight > winW - 16) {
+                var shift = curRight - (winW - 16);
+                return idealX - shift;
+            }
+            var curLeft = gx + idealX;
+            if (curLeft < 16) {
+                return idealX + (16 - curLeft);
+            }
+            return idealX;
+        }
         width: tipCol.implicitWidth + 22
         height: tipCol.implicitHeight + 14
         radius: 8
