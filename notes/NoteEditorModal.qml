@@ -336,6 +336,21 @@ Item {
                 event.accepted = true;
                 return;
             }
+            if (event.key === Qt.Key_4) {
+                blockEditor.applyAction("h4");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_5) {
+                blockEditor.applyAction("h5");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_6) {
+                blockEditor.applyAction("h6");
+                event.accepted = true;
+                return;
+            }
         }
 
         // Atajos con Ctrl solo

@@ -56,6 +56,24 @@ var ACTIONS = {
         fallbackLabel: "Encabezado 3",
         shortcut: "Ctrl+Alt+3"
     },
+    "h4": {
+        id: "h4",
+        labelKey: "notes.editor.action.h4",
+        fallbackLabel: "Encabezado 4",
+        shortcut: "Ctrl+Alt+4"
+    },
+    "h5": {
+        id: "h5",
+        labelKey: "notes.editor.action.h5",
+        fallbackLabel: "Encabezado 5",
+        shortcut: "Ctrl+Alt+5"
+    },
+    "h6": {
+        id: "h6",
+        labelKey: "notes.editor.action.h6",
+        fallbackLabel: "Encabezado 6",
+        shortcut: "Ctrl+Alt+6"
+    },
     "bullet_list": {
         id: "bullet_list",
         labelKey: "notes.editor.action.bullet_list",
