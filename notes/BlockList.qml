@@ -134,15 +134,131 @@ Item {
     }
 
     function _focusItem(idx, pos) {
-        if (idx < 0 || idx >= itemsRepeater.count) return;
-        var itemDelegate = itemsRepeater.itemAt(idx);
-        if (itemDelegate && typeof itemDelegate.focusInput === "function") {
-            itemDelegate.focusInput(pos);
-            root.activeItemIndex = idx;
-            if (root.editor && root.blockData && root.editor.activeBlockBid !== root.blockData.bid) {
-                root.editor.requestEditBlock(root.blockData.bid);
+        if (idx < 0) return;
+        var attemptFocus = function() {
+            if (idx >= itemsRepeater.count) return;
+            var itemDelegate = itemsRepeater.itemAt(idx);
+            if (itemDelegate && typeof itemDelegate.focusInput === "function") {
+                itemDelegate.focusInput(pos);
+                root.activeItemIndex = idx;
+                if (root.editor && root.blockData && root.editor.activeBlockBid !== root.blockData.bid) {
+                    root.editor.requestEditBlock(root.blockData.bid);
+                }
+            }
+        };
+        attemptFocus();
+        Qt.callLater(attemptFocus);
+    }
+
+    function handleItemReturn(itemIdx, cursorPos, fullTxt) {
+        if (!root._itemsRawArray || itemIdx < 0 || itemIdx >= root._itemsRawArray.length) return;
+        var curItem = root._itemsRawArray[itemIdx];
+        var editorRef = root.editor;
+        var bidRef = root.blockData ? root.blockData.bid : -1;
+
+        if (fullTxt.trim() === "") {
+            // Ítem vacío: salir de la lista / eliminar ítem
+            if (root._itemsRawArray.length <= 1) {
+                if (editorRef && bidRef !== -1) {
+                    editorRef.convertBlockType(bidRef, "paragraph", "");
+                }
+            } else {
+                root._removeItem(itemIdx);
+                if (itemIdx >= root._itemsRawArray.length) {
+                    // Era el último ítem de la lista: crear nuevo párrafo a continuación
+                    if (editorRef && bidRef !== -1) {
+                        if (typeof editorRef.insertParagraphAfter === "function") {
+                            editorRef.insertParagraphAfter(bidRef);
+                        } else if (typeof editorRef.handleBlockEnter === "function") {
+                            editorRef.handleBlockEnter(bidRef, 0);
+                        }
+                    }
+                } else {
+                    root._focusItem(itemIdx, 0);
+                }
+            }
+            return;
+        }
+
+        // Dividir texto si Enter se presionó en el medio o al final
+        var textBefore = fullTxt.substring(0, cursorPos);
+        var textAfter = fullTxt.substring(cursorPos);
+
+        curItem.text = textBefore;
+        if (itemIdx < itemsModel.count) {
+            itemsModel.setProperty(itemIdx, "text", textBefore);
+        }
+
+        var nextMarker = curItem.marker;
+        var isOrdered = (nextMarker.indexOf(".") !== -1 || nextMarker.indexOf(")") !== -1);
+        if (isOrdered) {
+            var num = parseInt(nextMarker, 10);
+            var delim = nextMarker.endsWith(")") ? ")" : ".";
+            nextMarker = (!isNaN(num) ? (num + 1) : 1) + delim;
+        }
+
+        var newItem = {
+            indent: curItem.indent,
+            marker: nextMarker,
+            spacing: curItem.spacing || " ",
+            isTask: curItem.isTask,
+            checked: false,
+            text: textAfter
+        };
+
+        var insertIdx = itemIdx + 1;
+        root._insertItem(insertIdx, newItem);
+        root._focusItem(insertIdx, 0);
+    }
+
+    function handleItemBackspace(itemIdx, cursorPos, fullTxt) {
+        if (!root._itemsRawArray || itemIdx < 0 || itemIdx >= root._itemsRawArray.length) return false;
+        var editorRef = root.editor;
+        var bidRef = root.blockData ? root.blockData.bid : -1;
+
+        if (cursorPos === 0) {
+            if (fullTxt.trim() === "") {
+                if (root._itemsRawArray.length <= 1) {
+                    if (editorRef && bidRef !== -1) {
+                        editorRef.handleBlockBackspaceAtStart(bidRef);
+                    }
+                } else {
+                    var prevIdx = Math.max(0, itemIdx - 1);
+                    root._removeItem(itemIdx);
+                    root._focusItem(prevIdx, -1);
+                }
+                return true;
+            } else if (itemIdx > 0) {
+                var prevItem = root._itemsRawArray[itemIdx - 1];
+                var prevLen = prevItem.text.length;
+                prevItem.text += fullTxt;
+                if (itemIdx - 1 < itemsModel.count) {
+                    itemsModel.setProperty(itemIdx - 1, "text", prevItem.text);
+                }
+                root._removeItem(itemIdx);
+                root._focusItem(itemIdx - 1, prevLen);
+                return true;
+            } else if (itemIdx === 0) {
+                var curIt = root._itemsRawArray[0];
+                if (curIt.indent.length >= 2) {
+                    curIt.indent = curIt.indent.substring(2);
+                    root._notifyRawChanged();
+                    root._reloadFromRaw();
+                    root._focusItem(0, 0);
+                    return true;
+                } else if (root._itemsRawArray.length <= 1) {
+                    if (editorRef && bidRef !== -1) {
+                        editorRef.convertBlockType(bidRef, "paragraph", fullTxt);
+                        return true;
+                    }
+                } else if (fullTxt.trim() === "") {
+                    root._removeItem(0);
+                    root._focusItem(0, 0);
+                    return true;
+                }
             }
         }
+        return false;
     }
 
     function getRaw() {
@@ -376,65 +492,8 @@ Item {
                     Keys.onReturnPressed: (event) => {
                         var pos = lineEdit.cursorPosition;
                         var fullTxt = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
-                        var curItem = root._itemsRawArray[itemRow.index];
-
-                        if (fullTxt.trim() === "") {
-                            // Ítem vacío: salir de la lista / eliminar ítem
-                            if (root._itemsRawArray.length <= 1) {
-                                if (root.editor && root.blockData) {
-                                    root.editor.convertBlockType(root.blockData.bid, "paragraph", "");
-                                }
-                            } else {
-                                var curIdx = itemRow.index;
-                                root._removeItem(curIdx);
-                                if (curIdx >= root._itemsRawArray.length) {
-                                    if (root.editor && root.blockData) {
-                                        if (typeof root.editor.insertParagraphAfter === "function") {
-                                            root.editor.insertParagraphAfter(root.blockData.bid);
-                                        } else {
-                                            root.editor.handleBlockEnter(root.blockData.bid, root.blockData.raw.length);
-                                        }
-                                    }
-                                } else {
-                                    root._focusItem(curIdx, 0);
-                                }
-                            }
-                            event.accepted = true;
-                            return;
-                        }
-
-                        // Dividir texto si Enter se presionó en el medio
-                        var textBefore = fullTxt.substring(0, pos);
-                        var textAfter = fullTxt.substring(pos);
-
-                        curItem.text = textBefore;
-                        _syncingLocal = true;
-                        lineEdit.text = Inline.formatForLiveEditing(textBefore);
-                        _syncingLocal = false;
-
-                        var nextMarker = curItem.marker;
-                        var isOrdered = (nextMarker.indexOf(".") !== -1 || nextMarker.indexOf(")") !== -1);
-                        if (isOrdered) {
-                            var num = parseInt(nextMarker, 10);
-                            var delim = nextMarker.endsWith(")") ? ")" : ".";
-                            nextMarker = (!isNaN(num) ? (num + 1) : 1) + delim;
-                        }
-
-                        var newItem = {
-                            indent: curItem.indent,
-                            marker: nextMarker,
-                            spacing: curItem.spacing || " ",
-                            isTask: curItem.isTask,
-                            checked: false,
-                            text: textAfter
-                        };
-
-                        var insertIdx = itemRow.index + 1;
-                        root._insertItem(insertIdx, newItem);
-                        Qt.callLater(() => {
-                            root._focusItem(insertIdx, 0);
-                        });
                         event.accepted = true;
+                        root.handleItemReturn(itemRow.index, pos, fullTxt);
                     }
 
                     Keys.onEnterPressed: (event) => {
@@ -464,48 +523,9 @@ Item {
                         if (event.key === Qt.Key_Backspace) {
                             if (lineEdit.cursorPosition === 0 && lineEdit.selectionStart === lineEdit.selectionEnd) {
                                 var fullTxt = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
-                                if (fullTxt.trim() === "") {
-                                    if (root._itemsRawArray.length <= 1) {
-                                        if (root.editor && root.blockData) {
-                                            root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
-                                        }
-                                    } else {
-                                        var prevIdx = Math.max(0, itemRow.index - 1);
-                                        root._removeItem(itemRow.index);
-                                        root._focusItem(prevIdx, -1);
-                                    }
+                                if (root.handleItemBackspace(itemRow.index, lineEdit.cursorPosition, fullTxt)) {
                                     event.accepted = true;
                                     return;
-                                } else if (itemRow.index > 0) {
-                                    var prevItem = root._itemsRawArray[itemRow.index - 1];
-                                    var prevLen = prevItem.text.length;
-                                    prevItem.text += fullTxt;
-                                    var removeIdx = itemRow.index;
-                                    root._removeItem(removeIdx);
-                                    root._focusItem(removeIdx - 1, prevLen);
-                                    event.accepted = true;
-                                    return;
-                                } else if (itemRow.index === 0) {
-                                    var curIt = root._itemsRawArray[0];
-                                    if (curIt.indent.length >= 2) {
-                                        curIt.indent = curIt.indent.substring(2);
-                                        root._notifyRawChanged();
-                                        root._reloadFromRaw();
-                                        root._focusItem(0, 0);
-                                        event.accepted = true;
-                                        return;
-                                    } else if (root._itemsRawArray.length <= 1) {
-                                        if (root.editor && root.blockData) {
-                                            root.editor.convertBlockType(root.blockData.bid, "paragraph", fullTxt);
-                                            event.accepted = true;
-                                            return;
-                                        }
-                                    } else if (fullTxt.trim() === "") {
-                                        root._removeItem(0);
-                                        root._focusItem(0, 0);
-                                        event.accepted = true;
-                                        return;
-                                    }
                                 }
                             }
                         } else if (event.key === Qt.Key_Tab) {
