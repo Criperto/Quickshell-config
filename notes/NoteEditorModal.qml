@@ -1566,6 +1566,7 @@ Item {
                 Layout.fillHeight: true
                 visible: !root.isSourceMode
                 contextMenu: editorContextMenu
+                tooltipLayer: tooltipLayer
                 onContentYChanged: tooltipLayer.hideTooltip()
 
                 onContentModified: root.markDirty()

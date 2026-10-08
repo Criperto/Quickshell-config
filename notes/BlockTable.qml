@@ -686,7 +686,20 @@ Item {
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
+                onEntered: {
+                    if (root.editor && root.editor.tooltipLayer) {
+                        root.editor.tooltipLayer.showTooltip(addRowDot, I18n.t("notes.table_dots_hint", "Click: agregar · Click derecho: quitar"), "");
+                    }
+                }
+                onExited: {
+                    if (root.editor && root.editor.tooltipLayer) {
+                        root.editor.tooltipLayer.hideTooltip();
+                    }
+                }
                 onClicked: (mouse) => {
+                    if (root.editor && root.editor.tooltipLayer) {
+                        root.editor.tooltipLayer.hideTooltip();
+                    }
                     if (!root._activeTable) return;
                     if (mouse.button === Qt.LeftButton) {
                         root.addNewRow();
@@ -698,7 +711,7 @@ Item {
 
             EditorToolTip {
                 label: I18n.t("notes.table_dots_hint", "Click: agregar · Click derecho: quitar")
-                show: addRowMa.containsMouse
+                show: addRowMa.containsMouse && (!root.editor || !root.editor.tooltipLayer)
             }
         }
 
@@ -725,7 +738,20 @@ Item {
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
+                onEntered: {
+                    if (root.editor && root.editor.tooltipLayer) {
+                        root.editor.tooltipLayer.showTooltip(addColDot, I18n.t("notes.table_dots_hint", "Click: agregar · Click derecho: quitar"), "");
+                    }
+                }
+                onExited: {
+                    if (root.editor && root.editor.tooltipLayer) {
+                        root.editor.tooltipLayer.hideTooltip();
+                    }
+                }
                 onClicked: (mouse) => {
+                    if (root.editor && root.editor.tooltipLayer) {
+                        root.editor.tooltipLayer.hideTooltip();
+                    }
                     if (!root._activeTable) return;
                     if (mouse.button === Qt.LeftButton) {
                         root.addNewCol();
@@ -737,7 +763,7 @@ Item {
 
             EditorToolTip {
                 label: I18n.t("notes.table_dots_hint", "Click: agregar · Click derecho: quitar")
-                show: addColMa.containsMouse
+                show: addColMa.containsMouse && (!root.editor || !root.editor.tooltipLayer)
             }
         }
     }

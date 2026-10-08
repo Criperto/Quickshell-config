@@ -399,6 +399,9 @@ function formatForLiveEditing(src, opts) {
     if (!src || typeof src !== "string") return "";
 
     var dimColor = (opts && opts.dimColor) ? opts.dimColor : "#888888";
+    var codeBg = (opts && opts.codeBg) ? opts.codeBg : "rgba(255, 255, 255, 0.12)";
+    var codeColor = (opts && opts.codeColor) ? opts.codeColor : "#f0f0f0";
+    var linkColor = (opts && opts.linkColor) ? opts.linkColor : "#5294e2";
     var text = escapeHtml(src);
 
     // Convert newlines to <br/> so RichText preserves line breaks
@@ -434,9 +437,14 @@ function formatForLiveEditing(src, opts) {
         return pfx + '<i><font color="' + dimColor + '">*</font>' + inner + '<font color="' + dimColor + '">*</font></i>' + sfx;
     });
 
-    // Código inline: `código`
+    // Código inline: `código` (usando span monospace y badge de fondo para Qt Quick TextEdit)
     text = text.replace(/`([^`]+)`/g, function(m, inner) {
-        return '<code><font color="' + dimColor + '">&#96;</font>' + inner + '<font color="' + dimColor + '">&#96;</font></code>';
+        return '<span style="font-family: monospace; background-color: ' + codeBg + '; color: ' + codeColor + '; border-radius: 4px; padding: 1px 4px;"><font color="' + dimColor + '">&#96;</font>' + inner + '<font color="' + dimColor + '">&#96;</font></span>';
+    });
+
+    // Enlaces markdown: [texto](url)
+    text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function(m, label, url) {
+        return '<span style="color: ' + linkColor + '; text-decoration: underline;"><font color="' + dimColor + '">[</font>' + label + '<font color="' + dimColor + '">](' + url + ')</font></span>';
     });
 
     // Resaltado: ==texto==
