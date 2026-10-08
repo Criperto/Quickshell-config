@@ -586,7 +586,7 @@ Item {
                 onDeleteRequested: (slug) => {
                     var cs = NotesService._canonSlug(slug);
                     var note = NotesService.getNote(cs) || NotesService.activeNote;
-                    NotesService._deletingSlugs[cs] = true;
+                    NotesService.markPendingDelete(cs);
                     root.closeNoteWithMorph();
                     undoToast.showUndo(cs, note);
                 }
@@ -647,13 +647,7 @@ Item {
                 pendingSlug = cs;
                 pendingNoteData = noteData;
                 active = true;
-                NotesService._deletingSlugs[cs] = true;
-                for (var k in NotesService._notesDict) {
-                    if (NotesService._canonSlug(k) === cs) {
-                        NotesService._deletingSlugs[k] = true;
-                    }
-                }
-                NotesService._rebuildNotes();
+                NotesService.markPendingDelete(cs);
                 undoTimer.restart();
             }
 
@@ -677,13 +671,7 @@ Item {
                 pendingNoteData = null;
                 active = false;
                 if (s) {
-                    delete NotesService._deletingSlugs[s];
-                    for (var k in NotesService._deletingSlugs) {
-                        if (NotesService._canonSlug(k) === s) {
-                            delete NotesService._deletingSlugs[k];
-                        }
-                    }
-                    NotesService._rebuildNotes();
+                    NotesService.cancelPendingDelete(s);
                 }
             }
 
@@ -873,7 +861,7 @@ Item {
         if (editorModal.blockEditor && editorModal.blockEditor.activeBlockBid !== -1) {
             editorModal.blockEditor.confirmActiveBlock();
         }
-        if (!NotesService._deletingSlugs[canonSlug]) {
+        if (!NotesService.isPendingDelete(canonSlug)) {
             editorModal.performSave();
             NotesService.flushPendingSave();
         }
