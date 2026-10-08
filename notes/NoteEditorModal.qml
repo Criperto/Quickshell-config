@@ -109,9 +109,24 @@ Item {
         if (root.loadedSlug && root.loadedSlug === incomingSlug) {
             var incomingClean = MD.getCleanBody(root.noteData);
             if (incomingClean !== root._originalBody) {
-                var currentEditorMd = blockEditor ? blockEditor.getMarkdown() : root._currentBody;
+                var currentEditorMd = root.isSourceMode
+                    ? (sourceCodeEditor ? sourceCodeEditor.text : root._currentBody)
+                    : (blockEditor ? blockEditor.getMarkdown() : root._currentBody);
+
+                // Si el texto entrante coincide con lo que el usuario ya tiene en pantalla,
+                // solo sincronizamos metadata sin resetear el editor ni perder foco/cursor
+                if (incomingClean === currentEditorMd) {
+                    if (NotesService.debug) console.log("[StateDebug:Editor] incomingClean coincide con el editor actual, sincronizando sin recargar bloques:", incomingSlug);
+                    root._originalBody = incomingClean;
+                    root._originalTitle = root.noteData.title || "";
+                    if (titleInput.text !== root._originalTitle) titleInput.text = root._originalTitle;
+                    root.isPinned = !!root.noteData.pinned;
+                    return;
+                }
+
                 var hasLocalChanges = root.dirty || (currentEditorMd !== root._originalBody);
                 if (!hasLocalChanges) {
+                    if (NotesService.debug) console.log("[StateDebug:Editor] Recarga externa aceptada (sin cambios locales) para:", incomingSlug);
                     var savedContentY = blockEditor ? blockEditor.contentY : 0;
                     var savedBid = blockEditor ? blockEditor.activeBlockBid : -1;
                     root._originalBody = incomingClean;
@@ -119,7 +134,9 @@ Item {
                     root._originalTitle = root.noteData.title || "";
                     titleInput.text = root._originalTitle;
                     root.isPinned = !!root.noteData.pinned;
-                    if (blockEditor) {
+                    if (root.isSourceMode && sourceCodeEditor) {
+                        sourceCodeEditor.text = incomingClean;
+                    } else if (blockEditor) {
                         blockEditor.loadMarkdown(incomingClean);
                         Qt.callLater(() => {
                             if (blockEditor) {
@@ -129,20 +146,28 @@ Item {
                         });
                     }
                 } else {
+                    if (NotesService.debug) console.warn("[StateDebug:Editor] Conflicto de contenido detectado para:", incomingSlug);
                     root.hasConflict = true;
                     root.conflictContent = root.noteData.content || root.noteData.body || incomingClean;
                     NotesService.saveState = "conflict";
                 }
+            } else {
+                var newT = root.noteData.title || "";
+                if (newT !== root._originalTitle) {
+                    root._originalTitle = newT;
+                    if (titleInput.text !== newT) titleInput.text = newT;
+                }
+                root.isPinned = !!root.noteData.pinned;
             }
             return;
         }
 
         if (root.loadedSlug && root.dirty) {
-            if (NotesService.debug) console.log("[NoteEditorModal] Persistiendo nota previa antes de abrir nueva:", root.loadedSlug);
+            if (NotesService.debug) console.log("[StateDebug:Editor] Persistiendo nota previa antes de abrir nueva:", root.loadedSlug);
             root.performSave();
         }
 
-        if (NotesService.debug) console.log("[NoteEditorModal] Abriendo nueva nota:", incomingSlug, "Título:", root.noteData.title);
+        if (NotesService.debug) console.log("[StateDebug:Editor] Abriendo nueva nota:", incomingSlug, "Título:", root.noteData.title);
         root.loadedSlug = incomingSlug;
         root.isLoading = true;
 
@@ -207,7 +232,7 @@ Item {
             pinned: root.isPinned
         };
 
-        if (NotesService.debug) console.log("[NoteEditorModal - performSave] Forzando persistencia a disco:", root.loadedSlug);
+        if (NotesService.debug) console.log("[StateDebug:Editor] performSave enviando a NotesService:", root.loadedSlug, "caracteres:", bodyText.length);
         NotesService.queueSave(root.loadedSlug, currentData);
         NotesService.flushPendingSave();
 
