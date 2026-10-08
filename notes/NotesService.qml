@@ -752,6 +752,9 @@ Singleton {
 
         var baseSlug = MD.slugify(title);
         var slug = _uniqueSlug(baseSlug, null);
+        var cs = root._canonSlug(slug);
+        if (root._deletingSlugs[cs]) delete root._deletingSlugs[cs];
+        if (root._deletingSlugs[slug]) delete root._deletingSlugs[slug];
 
         var targetFile = root.notesDir + "/" + slug + ".md";
         root.log("[NotesService - createNote] Creando nueva nota tipo:", t, "slug:", slug, "ruta:", targetFile);
@@ -837,6 +840,35 @@ Singleton {
         trashProc.running = true;
     }
 
+    function markPendingDelete(slug) {
+        var canon = root._canonSlug(slug);
+        if (!canon) return;
+        root._deletingSlugs[canon] = true;
+        for (var k in root._notesDict) {
+            if (root._canonSlug(k) === canon) {
+                root._deletingSlugs[k] = true;
+            }
+        }
+        root._rebuildNotes();
+    }
+
+    function cancelPendingDelete(slug) {
+        var canon = root._canonSlug(slug);
+        if (!canon) return;
+        delete root._deletingSlugs[canon];
+        for (var k in root._deletingSlugs) {
+            if (root._canonSlug(k) === canon) {
+                delete root._deletingSlugs[k];
+            }
+        }
+        root._rebuildNotes();
+    }
+
+    function isPendingDelete(slug) {
+        var canon = root._canonSlug(slug);
+        return !!(canon && root._deletingSlugs && root._deletingSlugs[canon]);
+    }
+
     function _finalizeDeletion(slug) {
         var canon = root._canonSlug(slug);
         for (var k in root._notesDict) {
@@ -845,7 +877,12 @@ Singleton {
             }
         }
         delete root._notesDict[canon];
-        root._deletingSlugs[canon] = true;
+        delete root._deletingSlugs[canon];
+        for (var d in root._deletingSlugs) {
+            if (root._canonSlug(d) === canon) {
+                delete root._deletingSlugs[d];
+            }
+        }
         delete root._lastContentHash[canon];
 
         for (var j = filesModel.count - 1; j >= 0; j--) {
