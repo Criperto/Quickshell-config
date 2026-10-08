@@ -8,6 +8,7 @@ import "Inline.js" as Inline
 import "History.js" as History
 import "Anchors.js" as Anchors
 import "ListParser.js" as LP
+import "Selection.js" as Sel
 
 Flickable {
     id: root
@@ -25,6 +26,68 @@ Flickable {
     property bool _bidCacheDirty: true
     property bool _activeBlockDirty: false
     property var tooltipLayer: null
+
+    // ── Selección múltiple de bloques (T6 Fase B) ───────────────────────────
+    property var selectedBids: ({})
+    property int selAnchorBid: -1
+    readonly property bool hasBlockSelection: Sel.count(selectedBids) > 0
+
+    function clearBlockSelection() {
+        if (hasBlockSelection) selectedBids = ({});
+        selAnchorBid = -1;
+    }
+
+    function _setBlockSelection(bids) {
+        selectedBids = Sel.toMap(bids);
+    }
+
+    function _getBlockListSnapshot() {
+        var list = [];
+        for (var i = 0; i < blocksModel.count; i++) {
+            var b = blocksModel.get(i);
+            list.push({
+                bid: b.bid,
+                type: b.type,
+                raw: b.raw || "",
+                sep: (b.sep !== undefined) ? b.sep : "\n\n"
+            });
+        }
+        return list;
+    }
+
+    function selectAllBlocks() {
+        confirmActiveBlock();
+        if (blocksModel.count === 0) return;
+        var list = _getBlockListSnapshot();
+        _setBlockSelection(Sel.rangeBids(list, list[0].bid, list[list.length - 1].bid));
+        root.forceActiveFocus();
+    }
+
+    function deleteSelectedBlocks() {
+        var list = _getBlockListSnapshot();
+        var res = Sel.removeSelected(list, selectedBids, function() {
+            return { bid: BlockModel.getNextBid(), type: "paragraph", raw: "", sep: "\n\n" };
+        });
+        blocksModel.clear();
+        for (var k = 0; k < res.blocks.length; k++) {
+            blocksModel.append({
+                bid: res.blocks[k].bid,
+                type: res.blocks[k].type,
+                raw: res.blocks[k].raw || "",
+                sep: (res.blocks[k].sep !== undefined) ? res.blocks[k].sep : "\n\n"
+            });
+        }
+        root._bidCacheDirty = true;
+        clearBlockSelection();
+        _saveSnapshot();
+        contentModified();
+        debouncedMarkdownTimer.restart();
+        var f = blocksModel.get(Math.max(0, res.focusIndex));
+        if (f) {
+            root.activeBlockBid = f.bid;
+            root.safeFocusDelegate(f.bid, 0);
+        }
+    }
 
     function safeFocusDelegate(bid, cursorPos) {
         Qt.callLater(() => {
@@ -89,6 +152,110 @@ Flickable {
     Shortcut {
         sequences: [ StandardKey.Redo ]
         onActivated: root.redo()
+    }
+
+    Shortcut {
+        sequences: [ StandardKey.SelectAll ]
+        enabled: root.activeBlockBid !== -1 || root.hasBlockSelection
+        onActivated: {
+            if (root.activeBlockBid !== -1) {
+                var te = root._getTextEditForBid(root.activeBlockBid);
+                if (te && (te.selectionEnd - te.selectionStart < te.length)) {
+                    te.selectAll();
+                    return;
+                }
+            }
+            root.selectAllBlocks();
+        }
+    }
+
+    Keys.onPressed: (event) => {
+        if (!root.hasBlockSelection) return;
+
+        var isCtrl = (event.modifiers & Qt.ControlModifier);
+        var isShift = (event.modifiers & Qt.ShiftModifier);
+        var isAlt = (event.modifiers & Qt.AltModifier);
+
+        if (isCtrl && !isShift && !isAlt && event.key === Qt.Key_C) {
+            var list = root._getBlockListSnapshot();
+            var md = Sel.selectedMarkdown(list, root.selectedBids);
+            if (md !== "") {
+                Quickshell.execDetached(["wl-copy", "--", md]);
+            }
+            event.accepted = true;
+            return;
+        }
+
+        if (isCtrl && !isShift && !isAlt && event.key === Qt.Key_X) {
+            var listX = root._getBlockListSnapshot();
+            var mdX = Sel.selectedMarkdown(listX, root.selectedBids);
+            if (mdX !== "") {
+                Quickshell.execDetached(["wl-copy", "--", mdX]);
+            }
+            root.deleteSelectedBlocks();
+            event.accepted = true;
+            return;
+        }
+
+        if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
+            root.deleteSelectedBlocks();
+            event.accepted = true;
+            return;
+        }
+
+        if (event.key === Qt.Key_Escape) {
+            root.clearBlockSelection();
+            event.accepted = true;
+            return;
+        }
+
+        if (event.key === Qt.Key_Up || event.key === Qt.Key_Left) {
+            var firstBid = -1;
+            for (var u = 0; u < blocksModel.count; u++) {
+                var bU = blocksModel.get(u);
+                if (root.selectedBids[bU.bid] === true) {
+                    firstBid = bU.bid;
+                    break;
+                }
+            }
+            root.clearBlockSelection();
+            if (firstBid !== -1) {
+                root.requestEditBlock(firstBid, 0);
+            }
+            event.accepted = true;
+            return;
+        }
+
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_Right) {
+            var lastBid = -1;
+            for (var d = blocksModel.count - 1; d >= 0; d--) {
+                var bD = blocksModel.get(d);
+                if (root.selectedBids[bD.bid] === true) {
+                    lastBid = bD.bid;
+                    break;
+                }
+            }
+            root.clearBlockSelection();
+            if (lastBid !== -1) {
+                root.requestEditBlock(lastBid);
+            }
+            event.accepted = true;
+            return;
+        }
+
+        if (!isCtrl && !isAlt && event.text && event.text.length > 0 && event.text >= " ") {
+            root.deleteSelectedBlocks();
+            if (root.activeBlockBid !== -1) {
+                var teInput = root._getTextEditForBid(root.activeBlockBid);
+                if (teInput) {
+                    teInput.text = event.text;
+                    teInput.cursorPosition = event.text.length;
+                    root.onBlockRawChanged(root.activeBlockBid, event.text);
+                }
+            }
+            event.accepted = true;
+            return;
+        }
     }
 
     onMarkdownChanged: {
@@ -165,6 +332,7 @@ Flickable {
     }
 
     function requestEditBlock(bid, cursorPos) {
+        root.clearBlockSelection();
         if (root.activeBlockBid === bid) {
             if (cursorPos !== undefined) {
                 root.safeFocusDelegate(bid, cursorPos);
@@ -1232,6 +1400,15 @@ Flickable {
                     property: "editor"
                     value: root
                 }
+
+                Rectangle {
+                    anchors.fill: parent
+                    z: 50
+                    enabled: false
+                    radius: 4
+                    visible: !!(root.selectedBids && root.selectedBids[model.bid] === true)
+                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                }
             }
         }
     }
@@ -1304,12 +1481,74 @@ Flickable {
         }
     }
 
-    // Activación y selección desde cualquier área vacía o márgenes del lienzo
+    // Activación y selección desde cualquier área vacía o márgenes del lienzo (T5 + T6 Fase B)
     MouseArea {
         id: emptyAreaMa
         anchors.fill: parent
         z: -1
         cursorShape: Qt.IBeamCursor
-        onClicked: (mouse) => root._focusFromEmptyArea(mouse.x, mouse.y)
+
+        property bool selecting: false
+        property real startY: 0
+        property real lastMouseY: 0
+        preventStealing: selecting
+
+        onPressed: (mouse) => {
+            root.clearBlockSelection();
+            startY = mouse.y;
+            lastMouseY = mouse.y;
+            root.selAnchorBid = root._findBlockNearY(mouse.y);
+            selecting = false;
+        }
+
+        onPositionChanged: (mouse) => {
+            lastMouseY = mouse.y;
+            if (!(mouse.buttons & Qt.LeftButton)) return;
+            var cur = root._findBlockNearY(mouse.y);
+            if (!selecting && (Math.abs(mouse.y - startY) < 4 || cur === root.selAnchorBid)) return;
+            if (!selecting) {
+                selecting = true;
+                root.confirmActiveBlock();
+                root.forceActiveFocus();
+                root.interactive = false;
+            }
+            var list = root._getBlockListSnapshot();
+            root._setBlockSelection(Sel.rangeBids(list, root.selAnchorBid, cur));
+        }
+
+        onReleased: (mouse) => {
+            root.interactive = true;
+            if (!selecting) {
+                root._focusFromEmptyArea(mouse.x, mouse.y);
+            }
+            selecting = false;
+        }
+
+        onCanceled: {
+            root.interactive = true;
+            selecting = false;
+        }
+
+        Timer {
+            id: selAutoScrollTimer
+            interval: 16
+            repeat: true
+            running: emptyAreaMa.selecting
+            onTriggered: {
+                var viewTop = root.contentY;
+                var viewBottom = root.contentY + root.height;
+                if (emptyAreaMa.lastMouseY < viewTop + 30) {
+                    root.contentY = Math.max(0, root.contentY - 14);
+                    var curT = root._findBlockNearY(emptyAreaMa.lastMouseY);
+                    var listT = root._getBlockListSnapshot();
+                    root._setBlockSelection(Sel.rangeBids(listT, root.selAnchorBid, curT));
+                } else if (emptyAreaMa.lastMouseY > viewBottom - 30) {
+                    root.contentY = Math.min(Math.max(0, root.contentHeight - root.height), root.contentY + 14);
+                    var curB = root._findBlockNearY(emptyAreaMa.lastMouseY);
+                    var listB = root._getBlockListSnapshot();
+                    root._setBlockSelection(Sel.rangeBids(listB, root.selAnchorBid, curB));
+                }
+            }
+        }
     }
 }
