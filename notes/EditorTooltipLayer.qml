@@ -66,19 +66,19 @@ Item {
             NumberAnimation { duration: 120 }
         }
 
-        width: tipCol.implicitWidth + 18
-        height: tipCol.implicitHeight + 10
-        radius: 7
-        color: Qt.rgba(0.08, 0.08, 0.12, 0.97)
-        border.color: Qt.rgba(1, 1, 1, 0.12)
-        border.width: 1
+        width: tipCol.implicitWidth + 20
+        height: tipCol.implicitHeight + 12
+        radius: 8
+        color: Qt.rgba(Theme.color0.r, Theme.color0.g, Theme.color0.b, 0.96)
+        border.color: Theme.color1
+        border.width: 1.5
 
         layer.enabled: true
         layer.effect: MultiEffect {
             shadowEnabled: true
-            shadowColor: "#90000000"
-            shadowBlur: 0.5
-            shadowVerticalOffset: 4
+            shadowColor: Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue * 0.4, 0.45)
+            shadowBlur: 0.6
+            shadowVerticalOffset: 3
         }
 
         x: {
@@ -102,21 +102,34 @@ Item {
             anchors.centerIn: parent
             spacing: 2
 
-            Text {
-                text: root.label
-                color: Theme.text
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeCaption
-                font.bold: true
-                visible: root.label !== ""
+            Row {
+                spacing: 6
                 anchors.horizontalCenter: parent.horizontalCenter
+
+                Rectangle {
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: Theme.color1
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    text: root.label
+                    color: Theme.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeCaption
+                    font.bold: true
+                    visible: root.label !== ""
+                }
             }
 
             Text {
                 text: root.shortcut
-                color: Qt.rgba(1, 1, 1, 0.6)
+                color: Theme.color1
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeCaption - 1
+                font.bold: true
                 visible: root.shortcut !== ""
                 anchors.horizontalCenter: parent.horizontalCenter
             }

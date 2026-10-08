@@ -180,6 +180,28 @@ Item {
             return;
         }
 
+        // Si el cursor está al inicio del texto (cursorPos === 0 o solo espacios antes),
+        // borrar la viñeta y convertir este ítem a texto normal/párrafo
+        if (cursorPos === 0 || fullTxt.substring(0, cursorPos).trim() === "") {
+            if (curItem.indent && curItem.indent.length >= 2) {
+                curItem.indent = curItem.indent.substring(2);
+                root._notifyRawChanged();
+                root._reloadFromRaw();
+                Qt.callLater(() => {
+                    root._focusItem(itemIdx, 0);
+                });
+                return;
+            }
+            root._itemsRawArray[itemIdx].text = fullTxt;
+            root._notifyRawChanged();
+            if (editorRef && bidRef !== -1 && typeof editorRef.unbulletListItem === "function") {
+                editorRef.unbulletListItem(bidRef, itemIdx);
+            } else if (editorRef && bidRef !== -1) {
+                editorRef.convertBlockType(bidRef, "paragraph", fullTxt.trim());
+            }
+            return;
+        }
+
         // Dividir texto si Enter se presionó en el medio o al final
         var textBefore = fullTxt.substring(0, cursorPos);
         var textAfter = fullTxt.substring(cursorPos);
@@ -216,7 +238,7 @@ Item {
         var editorRef = root.editor;
         var bidRef = root.blockData ? root.blockData.bid : -1;
 
-        if (cursorPos === 0) {
+        if (cursorPos === 0 || fullTxt.substring(0, cursorPos).trim() === "") {
             if (fullTxt.trim() === "") {
                 if (root._itemsRawArray.length <= 1) {
                     if (editorRef && bidRef !== -1) {
@@ -225,18 +247,10 @@ Item {
                 } else {
                     var prevIdx = Math.max(0, itemIdx - 1);
                     root._removeItem(itemIdx);
-                    root._focusItem(prevIdx, -1);
+                    Qt.callLater(() => {
+                        root._focusItem(prevIdx, -1);
+                    });
                 }
-                return true;
-            } else if (itemIdx > 0) {
-                var prevItem = root._itemsRawArray[itemIdx - 1];
-                var prevLen = prevItem.text.length;
-                prevItem.text += fullTxt;
-                if (itemIdx - 1 < itemsModel.count) {
-                    itemsModel.setProperty(itemIdx - 1, "text", prevItem.text);
-                }
-                root._removeItem(itemIdx);
-                root._focusItem(itemIdx - 1, prevLen);
                 return true;
             } else if (itemIdx === 0) {
                 var curIt = root._itemsRawArray[0];
@@ -244,18 +258,44 @@ Item {
                     curIt.indent = curIt.indent.substring(2);
                     root._notifyRawChanged();
                     root._reloadFromRaw();
-                    root._focusItem(0, 0);
+                    Qt.callLater(() => {
+                        root._focusItem(0, 0);
+                    });
                     return true;
-                } else if (root._itemsRawArray.length <= 1) {
-                    if (editorRef && bidRef !== -1) {
-                        editorRef.convertBlockType(bidRef, "paragraph", fullTxt);
+                } else {
+                    // Backspace al principio del primer ítem -> borrar viñeta y convertir a párrafo
+                    root._itemsRawArray[0].text = fullTxt;
+                    root._notifyRawChanged();
+                    if (editorRef && bidRef !== -1 && typeof editorRef.unbulletListItem === "function") {
+                        editorRef.unbulletListItem(bidRef, 0);
+                        return true;
+                    } else if (editorRef && bidRef !== -1) {
+                        editorRef.convertBlockType(bidRef, "paragraph", fullTxt.trim());
                         return true;
                     }
-                } else if (fullTxt.trim() === "") {
-                    root._removeItem(0);
-                    root._focusItem(0, 0);
+                }
+            } else if (itemIdx > 0) {
+                var curIt = root._itemsRawArray[itemIdx];
+                if (curIt.indent.length >= 2) {
+                    curIt.indent = curIt.indent.substring(2);
+                    root._notifyRawChanged();
+                    root._reloadFromRaw();
+                    Qt.callLater(() => {
+                        root._focusItem(itemIdx, 0);
+                    });
                     return true;
                 }
+                var prevItem = root._itemsRawArray[itemIdx - 1];
+                var prevLen = prevItem.text.length;
+                prevItem.text += fullTxt;
+                if (itemIdx - 1 < itemsModel.count) {
+                    itemsModel.setProperty(itemIdx - 1, "text", prevItem.text);
+                }
+                root._removeItem(itemIdx);
+                Qt.callLater(() => {
+                    root._focusItem(itemIdx - 1, prevLen);
+                });
+                return true;
             }
         }
         return false;
@@ -497,10 +537,21 @@ Item {
                     }
 
                     Keys.onEnterPressed: (event) => {
-                        Keys.onReturnPressed(event);
+                        var pos = lineEdit.cursorPosition;
+                        var fullTxt = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
+                        event.accepted = true;
+                        root.handleItemReturn(itemRow.index, pos, fullTxt);
                     }
 
                     Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                            var pos = lineEdit.cursorPosition;
+                            var fullTxt = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
+                            event.accepted = true;
+                            root.handleItemReturn(itemRow.index, pos, fullTxt);
+                            return;
+                        }
+
                         if (event.modifiers & Qt.ControlModifier) {
                             if (event.key === Qt.Key_Z) {
                                 if (root.editor) {

@@ -56,33 +56,43 @@ Item {
         width: tipCol.implicitWidth + 22
         height: tipCol.implicitHeight + 14
         radius: 8
-        color: Qt.hsva(Theme.surface.hsvHue,
-                       Math.min(1, Theme.surface.hsvSaturation),
-                       Math.min(1, Theme.surface.hsvValue + 0.08),
-                       0.95)
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.16)
-        border.width: 1
+        color: Qt.rgba(Theme.color0.r, Theme.color0.g, Theme.color0.b, 0.96)
+        border.color: Theme.color1
+        border.width: 1.5
 
         Column {
             id: tipCol
             anchors.centerIn: parent
             spacing: 3
 
-            Text {
-                text: root.label
-                color: Theme.text
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeCaption + 2
-                font.bold: true
-                visible: root.label !== ""
+            Row {
+                spacing: 6
                 anchors.horizontalCenter: parent.horizontalCenter
+
+                Rectangle {
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: Theme.color1
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    text: root.label
+                    color: Theme.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeCaption + 1
+                    font.bold: true
+                    visible: root.label !== ""
+                }
             }
 
             Text {
                 text: root.shortcut
-                color: Theme.muted
+                color: Theme.color1
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeCaption + 1
+                font.pixelSize: Theme.fontSizeCaption
+                font.bold: true
                 visible: root.shortcut !== ""
                 anchors.horizontalCenter: parent.horizontalCenter
             }
