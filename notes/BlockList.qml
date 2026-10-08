@@ -84,6 +84,29 @@ Item {
         root._internalSync = false;
     }
 
+    function _renumberOrderedList(startIdx) {
+        if (!root._itemsRawArray || startIdx < 0 || startIdx >= root._itemsRawArray.length) return;
+        var baseIndent = root._itemsRawArray[startIdx].indent || "";
+        var prevNum = 0;
+        if (startIdx > 0 && (root._itemsRawArray[startIdx - 1].indent || "") === baseIndent) {
+            prevNum = parseInt(root._itemsRawArray[startIdx - 1].marker, 10) || 0;
+        }
+        for (var j = startIdx; j < root._itemsRawArray.length; j++) {
+            var it = root._itemsRawArray[j];
+            if ((it.indent || "") === baseIndent) {
+                var isOrd = it.marker.indexOf(".") !== -1 || it.marker.indexOf(")") !== -1;
+                if (isOrd) {
+                    prevNum++;
+                    var delim = it.marker.endsWith(")") ? ")" : ".";
+                    it.marker = prevNum + delim;
+                    if (j < itemsModel.count) itemsModel.setProperty(j, "marker", it.marker);
+                }
+            } else if ((it.indent || "").length < baseIndent.length) {
+                break;
+            }
+        }
+    }
+
     function _insertItem(idx, item) {
         root._loadingModel = true;
         root._itemsRawArray.splice(idx, 0, item);
@@ -95,6 +118,7 @@ Item {
             checked: !!item.checked,
             text: item.text || ""
         });
+        _renumberOrderedList(idx + 1);
         root._loadingModel = false;
         root._notifyRawChanged();
     }
@@ -103,6 +127,7 @@ Item {
         root._loadingModel = true;
         root._itemsRawArray.splice(idx, 1);
         itemsModel.remove(idx);
+        _renumberOrderedList(idx);
         root._loadingModel = false;
         root._notifyRawChanged();
     }
@@ -381,9 +406,11 @@ Item {
                         _syncingLocal = false;
 
                         var nextMarker = curItem.marker;
-                        if (nextMarker.indexOf(".") !== -1 || nextMarker.indexOf(")") !== -1) {
+                        var isOrdered = (nextMarker.indexOf(".") !== -1 || nextMarker.indexOf(")") !== -1);
+                        if (isOrdered) {
                             var num = parseInt(nextMarker, 10);
-                            nextMarker = (!isNaN(num) ? (num + 1) : 1) + ".";
+                            var delim = nextMarker.endsWith(")") ? ")" : ".";
+                            nextMarker = (!isNaN(num) ? (num + 1) : 1) + delim;
                         }
 
                         var newItem = {
@@ -471,10 +498,17 @@ Item {
                                 }
                             }
                         } else if (event.key === Qt.Key_Tab) {
-                            root._itemsRawArray[itemRow.index].indent += "  ";
-                            root._notifyRawChanged();
-                            root._reloadFromRaw();
-                            root._focusItem(itemRow.index, lineEdit.cursorPosition);
+                            if (itemRow.index > 0) {
+                                var prevIndent = root._itemsRawArray[itemRow.index - 1].indent || "";
+                                var curIndent = root._itemsRawArray[itemRow.index].indent || "";
+                                var maxIndentLen = prevIndent.length + 2;
+                                if (curIndent.length < maxIndentLen && curIndent.length < 6) {
+                                    root._itemsRawArray[itemRow.index].indent += "  ";
+                                    root._notifyRawChanged();
+                                    root._reloadFromRaw();
+                                    root._focusItem(itemRow.index, lineEdit.cursorPosition);
+                                }
+                            }
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Backtab) {
                             var curIndent = root._itemsRawArray[itemRow.index].indent;
