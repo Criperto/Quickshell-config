@@ -26,6 +26,13 @@ Item {
     property bool hasConflict: false
     property string conflictContent: ""
 
+    property bool isSourceMode: false
+    property bool isFindActive: false
+    property string findQuery: ""
+    property int findMatchIndex: 0
+    property int findTotalMatches: 0
+    property var _findMatchesList: []
+
     signal closeRequested()
     signal saveRequested(var data, var callback)
     signal deleteRequested(string slug)
@@ -55,10 +62,14 @@ Item {
 
     Component.onDestruction: {
         if (root.loadedSlug) {
-            if (blockEditor.activeBlockBid !== -1) {
-                blockEditor.confirmActiveBlock();
+            if (root.isSourceMode) {
+                root._currentBody = sourceCodeEditor ? sourceCodeEditor.text : root._currentBody;
+            } else {
+                if (blockEditor.activeBlockBid !== -1) {
+                    blockEditor.confirmActiveBlock();
+                }
+                root._currentBody = blockEditor.getMarkdown();
             }
-            root._currentBody = blockEditor.getMarkdown();
             var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
             if (root.dirty || root._currentBody !== root._originalBody || newTitle !== root._originalTitle) {
                 root.performSave();
@@ -70,10 +81,14 @@ Item {
 
     onVisibleChanged: {
         if (!visible && root.loadedSlug) {
-            if (blockEditor.activeBlockBid !== -1) {
-                blockEditor.confirmActiveBlock();
+            if (root.isSourceMode) {
+                root._currentBody = sourceCodeEditor ? sourceCodeEditor.text : root._currentBody;
+            } else {
+                if (blockEditor.activeBlockBid !== -1) {
+                    blockEditor.confirmActiveBlock();
+                }
+                root._currentBody = blockEditor.getMarkdown();
             }
-            root._currentBody = blockEditor.getMarkdown();
             var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
             if (root.dirty || root._currentBody !== root._originalBody || newTitle !== root._originalTitle) {
                 root.performSave();
@@ -142,7 +157,8 @@ Item {
         root._originalPinned = root.isPinned;
         root.dirty = false;
         root.isLoading = false;
-
+        root.isSourceMode = false;
+        root.closeFind();
         blockEditor.loadMarkdown(cleanBody);
     }
 
@@ -168,7 +184,11 @@ Item {
             return;
         }
 
-        root._currentBody = blockEditor.getMarkdown();
+        if (root.isSourceMode) {
+            root._currentBody = sourceCodeEditor ? sourceCodeEditor.text : root._currentBody;
+        } else {
+            root._currentBody = blockEditor ? blockEditor.getMarkdown() : root._currentBody;
+        }
 
         var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
         var bodyText = root._currentBody;
@@ -201,10 +221,14 @@ Item {
 
     function requestClose() {
         autoSaveTimer.stop();
-        if (blockEditor.activeBlockBid !== -1) {
-            blockEditor.confirmActiveBlock();
+        if (root.isSourceMode) {
+            root._currentBody = sourceCodeEditor ? sourceCodeEditor.text : root._currentBody;
+        } else {
+            if (blockEditor.activeBlockBid !== -1) {
+                blockEditor.confirmActiveBlock();
+            }
+            root._currentBody = blockEditor.getMarkdown();
         }
-        root._currentBody = blockEditor.getMarkdown();
         root.performSave();
         NotesService.flushPendingSave();
         root.closeRequested();
@@ -248,16 +272,186 @@ Item {
         }
     }
 
+    // ── Modo Código Fuente (F5) ──────────────────────────────────────────────
+    function toggleSourceMode() {
+        if (!root.isSourceMode) {
+            if (blockEditor.activeBlockBid !== -1) {
+                blockEditor.confirmActiveBlock();
+            }
+            var fullMd = blockEditor.getMarkdown();
+            sourceCodeEditor.text = fullMd;
+            root._currentBody = fullMd;
+            root.isSourceMode = true;
+            Qt.callLater(() => {
+                sourceCodeEditor.forceActiveFocus();
+            });
+        } else {
+            var currentText = sourceCodeEditor.text;
+            blockEditor.loadMarkdown(currentText);
+            root._currentBody = currentText;
+            root.markDirty();
+            root.isSourceMode = false;
+            Qt.callLater(() => {
+                blockEditor.forceActiveFocus();
+            });
+        }
+    }
+
+    function _wrapSourceSelection(before, after) {
+        if (!sourceCodeEditor) return;
+        var s = sourceCodeEditor.selectionStart;
+        var e = sourceCodeEditor.selectionEnd;
+        if (s !== e) {
+            var sel = sourceCodeEditor.selectedText;
+            sourceCodeEditor.remove(s, e);
+            sourceCodeEditor.insert(s, before + sel + after);
+        } else {
+            var pos = sourceCodeEditor.cursorPosition;
+            sourceCodeEditor.insert(pos, before + after);
+            sourceCodeEditor.cursorPosition = pos + before.length;
+        }
+        sourceCodeEditor.forceActiveFocus();
+    }
+
+    function _prefixSourceLine(prefix) {
+        if (!sourceCodeEditor) return;
+        var pos = sourceCodeEditor.cursorPosition;
+        var txt = sourceCodeEditor.text;
+        var lineStart = pos;
+        while (lineStart > 0 && txt[lineStart - 1] !== "\n") lineStart--;
+        sourceCodeEditor.insert(lineStart, prefix);
+        sourceCodeEditor.forceActiveFocus();
+    }
+
+    function applyFormatOrAction(action) {
+        if (root.isSourceMode) {
+            if (action === "bold") _wrapSourceSelection("**", "**");
+            else if (action === "italic") _wrapSourceSelection("*", "*");
+            else if (action === "underline") _wrapSourceSelection("<u>", "</u>");
+            else if (action === "strike") _wrapSourceSelection("~~", "~~");
+            else if (action === "highlight") _wrapSourceSelection("==", "==");
+            else if (action === "inline_code") _wrapSourceSelection("`", "`");
+            else if (action === "h1") _prefixSourceLine("# ");
+            else if (action === "h2") _prefixSourceLine("## ");
+            else if (action === "h3") _prefixSourceLine("### ");
+            else if (action === "bullet_list") _prefixSourceLine("- ");
+            else if (action === "ordered_list") _prefixSourceLine("1. ");
+            else if (action === "task_list") _prefixSourceLine("- [ ] ");
+            else if (action === "quote") _prefixSourceLine("> ");
+            else if (action === "code_block") _wrapSourceSelection("```\n", "\n```");
+            else if (action === "hr") { sourceCodeEditor.insert(sourceCodeEditor.cursorPosition, "\n\n---\n\n"); }
+            else if (action === "table") { sourceCodeEditor.insert(sourceCodeEditor.cursorPosition, "\n| Columna 1 | Columna 2 |\n| --- | --- |\n|  |  |\n"); }
+            else if (action === "link") _wrapSourceSelection("[", "](url)");
+        } else {
+            blockEditor.applyAction(action);
+        }
+    }
+
+    // ── Buscar en la nota (F3) ───────────────────────────────────────────────
+    function openFind() {
+        root.isFindActive = true;
+        Qt.callLater(() => {
+            findInput.forceActiveFocus();
+            findInput.selectAll();
+            root._updateFindMatches();
+        });
+    }
+
+    function closeFind() {
+        root.isFindActive = false;
+        root.findQuery = "";
+        root._findMatchesList = [];
+        root.findTotalMatches = 0;
+        root.findMatchIndex = 0;
+        if (root.isSourceMode) {
+            sourceCodeEditor.forceActiveFocus();
+        } else {
+            blockEditor.forceActiveFocus();
+        }
+    }
+
+    function _updateFindMatches() {
+        var q = (root.findQuery || "").trim().toLowerCase();
+        if (!q) {
+            root._findMatchesList = [];
+            root.findTotalMatches = 0;
+            root.findMatchIndex = 0;
+            return;
+        }
+        var matches = [];
+        if (root.isSourceMode) {
+            var text = (sourceCodeEditor ? sourceCodeEditor.text : "").toLowerCase();
+            var pos = 0;
+            while ((pos = text.indexOf(q, pos)) !== -1) {
+                matches.push({ pos: pos, len: q.length });
+                pos += Math.max(1, q.length);
+            }
+        } else {
+            var count = blockEditor ? blockEditor.blocksCount : 0;
+            for (var i = 0; i < count; i++) {
+                var b = blockEditor.getBlockAt(i);
+                if (b && b.raw) {
+                    var bRaw = b.raw.toLowerCase();
+                    var bPos = 0;
+                    while ((bPos = bRaw.indexOf(q, bPos)) !== -1) {
+                        matches.push({ blockIndex: i, bid: b.bid, pos: bPos, len: q.length });
+                        bPos += Math.max(1, q.length);
+                    }
+                }
+            }
+        }
+        root._findMatchesList = matches;
+        root.findTotalMatches = matches.length;
+        if (root.findMatchIndex >= matches.length) {
+            root.findMatchIndex = 0;
+        }
+        if (matches.length > 0) {
+            root._highlightCurrentMatch();
+        }
+    }
+
+    function _findNext() {
+        if (root._findMatchesList.length === 0) return;
+        root.findMatchIndex = (root.findMatchIndex + 1) % root._findMatchesList.length;
+        root._highlightCurrentMatch();
+    }
+
+    function _findPrev() {
+        if (root._findMatchesList.length === 0) return;
+        root.findMatchIndex = (root.findMatchIndex - 1 + root._findMatchesList.length) % root._findMatchesList.length;
+        root._highlightCurrentMatch();
+    }
+
+    function _highlightCurrentMatch() {
+        if (root._findMatchesList.length === 0) return;
+        var m = root._findMatchesList[root.findMatchIndex];
+        if (root.isSourceMode) {
+            sourceCodeEditor.select(m.pos, m.pos + m.len);
+            sourceCodeEditor.cursorPosition = m.pos + m.len;
+        } else {
+            blockEditor.requestEditBlock(m.bid);
+            Qt.callLater(() => {
+                var te = blockEditor._getTextEditForBid(m.bid);
+                if (te) {
+                    te.select(m.pos, m.pos + m.len);
+                    te.cursorPosition = m.pos + m.len;
+                }
+            });
+        }
+    }
+
     // ── Atajos de teclado en el editor (Fase 1: tabla unificada de atajos) ─────
     Keys.onPressed: (event) => {
         var isCtrl = !!(event.modifiers & Qt.ControlModifier);
         var isShift = !!(event.modifiers & Qt.ShiftModifier);
         var isAlt = !!(event.modifiers & Qt.AltModifier);
 
-        // Escape: Si hay bloque en edición, confirma; si no, cierra la nota
+        // Escape: Si la barra de búsqueda está activa, la cierra; si hay bloque en edición, confirma; si no, cierra la nota
         if (event.key === Qt.Key_Escape) {
             event.accepted = true;
-            if (blockEditor.activeBlockBid !== -1) {
+            if (root.isFindActive) {
+                root.closeFind();
+            } else if (!root.isSourceMode && blockEditor.activeBlockBid !== -1) {
                 blockEditor.confirmActiveBlock();
             } else {
                 root.requestClose();
@@ -268,47 +462,48 @@ Item {
         // Atajos con Ctrl + Shift
         if (isCtrl && isShift && !isAlt) {
             if (event.key === Qt.Key_Z) {
-                blockEditor.redo();
+                if (root.isSourceMode && sourceCodeEditor) sourceCodeEditor.redo();
+                else blockEditor.redo();
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_X) {
-                blockEditor.applyAction("strike");
+                root.applyFormatOrAction("strike");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_8) {
-                blockEditor.applyAction("bullet_list");
+                root.applyFormatOrAction("bullet_list");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_7) {
-                blockEditor.applyAction("ordered_list");
+                root.applyFormatOrAction("ordered_list");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_9) {
-                blockEditor.applyAction("task_list");
+                root.applyFormatOrAction("task_list");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_Q) {
-                blockEditor.applyAction("quote");
+                root.applyFormatOrAction("quote");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_E) {
-                blockEditor.applyAction("code_block");
+                root.applyFormatOrAction("code_block");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_T) {
-                blockEditor.applyAction("table");
+                root.applyFormatOrAction("table");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_H) {
-                blockEditor.applyAction("hr");
+                root.applyFormatOrAction("hr");
                 event.accepted = true;
                 return;
             }
@@ -322,32 +517,32 @@ Item {
         // Atajos con Ctrl + Alt
         if (isCtrl && isAlt && !isShift) {
             if (event.key === Qt.Key_1) {
-                blockEditor.applyAction("h1");
+                root.applyFormatOrAction("h1");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_2) {
-                blockEditor.applyAction("h2");
+                root.applyFormatOrAction("h2");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_3) {
-                blockEditor.applyAction("h3");
+                root.applyFormatOrAction("h3");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_4) {
-                blockEditor.applyAction("h4");
+                root.applyFormatOrAction("h4");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_5) {
-                blockEditor.applyAction("h5");
+                root.applyFormatOrAction("h5");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_6) {
-                blockEditor.applyAction("h6");
+                root.applyFormatOrAction("h6");
                 event.accepted = true;
                 return;
             }
@@ -360,43 +555,60 @@ Item {
                 root.performSave(null, true);
                 return;
             }
+            if (event.key === Qt.Key_W) {
+                event.accepted = true;
+                root.requestClose();
+                return;
+            }
+            if (event.key === Qt.Key_F) {
+                event.accepted = true;
+                root.openFind();
+                return;
+            }
+            if (event.key === Qt.Key_Slash || event.key === Qt.Key_Question || event.text === "/") {
+                event.accepted = true;
+                root.toggleSourceMode();
+                return;
+            }
             if (event.key === Qt.Key_Z) {
-                blockEditor.undo();
+                if (root.isSourceMode && sourceCodeEditor) sourceCodeEditor.undo();
+                else blockEditor.undo();
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_Y) {
-                blockEditor.redo();
+                if (root.isSourceMode && sourceCodeEditor) sourceCodeEditor.redo();
+                else blockEditor.redo();
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_B) {
-                blockEditor.applyAction("bold");
+                root.applyFormatOrAction("bold");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_I) {
-                blockEditor.applyAction("italic");
+                root.applyFormatOrAction("italic");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_U) {
-                blockEditor.applyAction("underline");
+                root.applyFormatOrAction("underline");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_H) {
-                blockEditor.applyAction("highlight");
+                root.applyFormatOrAction("highlight");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_K) {
-                blockEditor.applyAction("link");
+                root.applyFormatOrAction("link");
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_E || event.key === Qt.Key_QuoteLeft) {
-                blockEditor.applyAction("inline_code");
+                root.applyFormatOrAction("inline_code");
                 event.accepted = true;
                 return;
             }
@@ -984,7 +1196,30 @@ Item {
                             actionId: "link"
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "link.svg"
-                            onClicked: blockEditor.applyAction("link")
+                            onClicked: root.applyFormatOrAction("link")
+                        }
+
+                        Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
+
+                        // 18. Buscar en la nota (F3)
+                        ToolbarButton {
+                            actionId: "find"
+                            tooltipLayer: tooltipLayer
+                            iconSource: Theme.iconsPath + "search.svg"
+                            active: root.isFindActive
+                            onClicked: {
+                                if (root.isFindActive) root.closeFind();
+                                else root.openFind();
+                            }
+                        }
+
+                        // 19. Modo código fuente (F5)
+                        ToolbarButton {
+                            actionId: "source_mode"
+                            tooltipLayer: tooltipLayer
+                            textLabel: "</>"
+                            active: root.isSourceMode
+                            onClicked: root.toggleSourceMode()
                         }
                     }
                 }
@@ -1101,6 +1336,146 @@ Item {
                 }
             }
 
+            // ── Barra de búsqueda dentro de la nota (F3) ──────────────────
+            Rectangle {
+                id: findBar
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.isFindActive ? 38 : 0
+                visible: root.isFindActive
+                clip: true
+                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
+                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
+                border.width: 1
+                radius: 8
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 8
+
+                    Image {
+                        width: 14; height: 14
+                        source: Theme.iconsPath + "search.svg"
+                        sourceSize: Qt.size(14, 14)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.muted
+                        }
+                    }
+
+                    TextInput {
+                        id: findInput
+                        Layout.fillWidth: true
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeBody - 1
+                        color: Theme.text
+                        selectionColor: Theme.accent
+                        selectedTextColor: Theme.surface
+                        clip: true
+
+                        Text {
+                            anchors.fill: parent
+                            text: I18n.t("notes.editor.find_placeholder", "Buscar en la nota...")
+                            color: Theme.muted
+                            font: findInput.font
+                            visible: !findInput.text && !findInput.activeFocus
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        onTextChanged: {
+                            root.findQuery = text;
+                            root._updateFindMatches();
+                        }
+
+                        Keys.onReturnPressed: (event) => {
+                            if (event.modifiers & Qt.ShiftModifier) {
+                                root._findPrev();
+                            } else {
+                                root._findNext();
+                            }
+                            event.accepted = true;
+                        }
+                        Keys.onEnterPressed: (event) => Keys.onReturnPressed(event)
+                        Keys.onEscapePressed: (event) => {
+                            root.closeFind();
+                            event.accepted = true;
+                        }
+                    }
+
+                    // Contador de coincidencias
+                    Text {
+                        text: {
+                            if (!root.findQuery) return "";
+                            if (root.findTotalMatches === 0) return I18n.t("notes.editor.no_matches", "Sin coincidencias");
+                            return (root.findMatchIndex + 1) + "/" + root.findTotalMatches;
+                        }
+                        color: root.findTotalMatches === 0 ? Theme.danger : Theme.muted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeCaption
+                        visible: root.findQuery.length > 0
+                    }
+
+                    // Botón Anterior
+                    Rectangle {
+                        width: 24; height: 24; radius: 4
+                        color: prevFindMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "▲"
+                            color: Theme.text
+                            font.pixelSize: 10
+                        }
+                        MouseArea {
+                            id: prevFindMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root._findPrev()
+                        }
+                    }
+
+                    // Botón Siguiente
+                    Rectangle {
+                        width: 24; height: 24; radius: 4
+                        color: nextFindMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "▼"
+                            color: Theme.text
+                            font.pixelSize: 10
+                        }
+                        MouseArea {
+                            id: nextFindMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root._findNext()
+                        }
+                    }
+
+                    // Botón Cerrar
+                    Rectangle {
+                        width: 24; height: 24; radius: 4
+                        color: closeFindMa.containsMouse ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.2) : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "✕"
+                            color: closeFindMa.containsMouse ? Theme.danger : Theme.muted
+                            font.pixelSize: 11
+                        }
+                        MouseArea {
+                            id: closeFindMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.closeFind()
+                        }
+                    }
+                }
+            }
+
             // Línea divisoria
             Rectangle {
                 Layout.fillWidth: true
@@ -1110,14 +1485,51 @@ Item {
                 visible: opacity > 0.0
             }
 
+            // ── Modo Código Fuente plano (F5) ──────────────────────────────
+            Flickable {
+                id: sourceFlickable
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: root.isSourceMode
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                contentWidth: width
+                contentHeight: Math.max(height, sourceCodeEditor.implicitHeight + 48)
+
+                TextEdit {
+                    id: sourceCodeEditor
+                    width: parent.width - 48
+                    x: 24
+                    y: 16
+                    wrapMode: TextEdit.Wrap
+                    textFormat: TextEdit.PlainText
+                    color: Theme.text
+                    font.family: Theme.fontFamilyMonospace || "monospace"
+                    font.pixelSize: Theme.fontSizeBody
+                    selectByMouse: true
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.surface
+                    cursorVisible: root.isSourceMode && activeFocus
+
+                    onTextChanged: {
+                        if (root.isSourceMode && !root.isLoading) {
+                            root._currentBody = text;
+                            root.markDirty();
+                        }
+                    }
+                }
+            }
+
             // ── Área de edición principal por bloques ──────────────────────
             BlockEditor {
                 id: blockEditor
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                visible: !root.isSourceMode
                 contextMenu: editorContextMenu
                 onContentYChanged: tooltipLayer.hideTooltip()
 
+                onContentModified: root.markDirty()
                 onMarkdownEdited: (newMd) => {
                     root._currentBody = newMd;
                     root.markDirty();
