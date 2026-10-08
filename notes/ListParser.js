@@ -63,7 +63,7 @@ function toggleTask(raw, itemIndex) {
 
     for (var i = 0; i < lines.length; i++) {
         var line = lines[i];
-        var m = line.match(/^([ \t]*[-*+][ \t]+\[)([ xX])(\][ \t]+.*)$/);
+        var m = line.match(/^([ \t]*(?:[-*+]|\d+[.)])[ \t]+\[)([ xX])(\][ \t]+.*)$/);
         if (m) {
             if (taskCount === itemIndex) {
                 var newChar = (m[2].toLowerCase() === "x") ? " " : "x";
