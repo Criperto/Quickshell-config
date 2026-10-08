@@ -142,6 +142,21 @@ runTest('T1: detectTaskShorthand convierte [] y [ ] dentro de item', () => {
 
     const shLink = ListParser.detectTaskShorthand("[x](http://test)");
     assert.strictEqual(shLink, null, "No debe capturar enlaces markdown");
+
+    const shEmpty1 = ListParser.detectTaskShorthand("[]");
+    assert.ok(shEmpty1 !== null);
+    assert.strictEqual(shEmpty1.checked, false);
+    assert.strictEqual(shEmpty1.rest, "");
+
+    const shEmpty2 = ListParser.detectTaskShorthand("[ ]");
+    assert.ok(shEmpty2 !== null);
+    assert.strictEqual(shEmpty2.checked, false);
+    assert.strictEqual(shEmpty2.rest, "");
+
+    const shEmpty3 = ListParser.detectTaskShorthand(" []");
+    assert.ok(shEmpty3 !== null);
+    assert.strictEqual(shEmpty3.checked, false);
+    assert.strictEqual(shEmpty3.rest, "");
 });
 
 console.log(`\n========================================`);
