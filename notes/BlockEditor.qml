@@ -593,17 +593,31 @@ Flickable {
 
     function handleLink(link) {
         if (!link) return;
-        if (link.startsWith("#")) {
-            var anchorId = link.substring(1);
-            scrollToAnchor(anchorId);
-        } else if (link.startsWith("http://") || link.startsWith("https://") || link.startsWith("mailto:")) {
+        if (link.startsWith("http://") || link.startsWith("https://") || link.startsWith("mailto:")) {
             Quickshell.execDetached(["xdg-open", link]);
-        } else if (link.endsWith(".md") || link.startsWith("./") || link.startsWith("../")) {
-            var cleanSlug = link.replace(/^\.\//, "").replace(/\.md$/, "");
-            if (NotesService.getNote(cleanSlug)) {
-                NotesService.activeSlug = cleanSlug;
+            return;
+        }
+
+        var curSlug = NotesService.activeNote ? (NotesService.activeNote.slug || NotesService.activeNote.id || "") : "";
+        var parsed = Anchors.parseInternalLink(link, curSlug);
+        if (!parsed) return;
+
+        if (parsed.isSameNote) {
+            if (parsed.anchor) scrollToAnchor(parsed.anchor);
+            return;
+        }
+
+        if (parsed.slug) {
+            var targetNote = NotesService.getNote(parsed.slug);
+            if (targetNote) {
+                NotesService.openNoteBySlug(parsed.slug);
+                if (parsed.anchor) {
+                    Qt.callLater(() => {
+                        scrollToAnchor(parsed.anchor);
+                    });
+                }
             } else {
-                console.warn("[BlockEditor] Nota relativa no encontrada:", link);
+                console.warn("[BlockEditor] Nota no encontrada para enlace:", link, "slug:", parsed.slug);
             }
         }
     }
