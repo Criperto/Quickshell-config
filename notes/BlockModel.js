@@ -180,21 +180,22 @@ function detectAutoformat(raw) {
         };
     }
 
-    // Lista de tareas (- [ ] o - [x])
-    var taskMatch = raw.match(/^([ \t]*[-*+]) \[( |x|X)\] (.*)$/);
+    // Lista de tareas (- [ ], - [x], - [], * [ ], * [], etc.)
+    var taskMatch = raw.match(/^([ \t]*[-*+])[ \t]*\[( |x|X)?\][ \t]*(.*)$/);
     if (taskMatch) {
+        var isChecked = (taskMatch[2] !== undefined && taskMatch[2].toLowerCase() === "x");
         return {
             matched: true,
             type: "list",
             subType: "task",
-            checked: taskMatch[2].toLowerCase() === "x",
-            prefix: taskMatch[1] + " [" + taskMatch[2] + "] ",
+            checked: isChecked,
+            prefix: taskMatch[1] + " [" + (isChecked ? "x" : " ") + "] ",
             content: taskMatch[3]
         };
     }
 
-    // Lista viñeta (- , * , + )
-    var bulletMatch = raw.match(/^([ \t]*[-*+]) (.*)$/);
+    // Lista viñeta (* , + ) - Se excluye '-' para permitir tipear '- []' sin formatear prematuramente a viñeta
+    var bulletMatch = raw.match(/^([ \t]*[*+]) (.*)$/);
     if (bulletMatch) {
         return {
             matched: true,

@@ -10,32 +10,46 @@ function parseList(raw) {
 
     for (var i = 0; i < lines.length; i++) {
         var line = lines[i];
-        // Línea con marcador de lista
-        var m = line.match(/^([ \t]*)([-*+]|\d+[.)])([ \t]+)(?:\[([ xX])\]([ \t]+))?(.*)$/);
-        if (m) {
+        // Línea con marcador de lista de tareas o viñeta estándar
+        var taskMatch = line.match(/^([ \t]*)([-*+]|\d+[.)])[ \t]*\[([ xX]?)\][ \t]*(.*)$/);
+        if (taskMatch) {
+            var isChecked = (taskMatch[3].toLowerCase() === "x");
             items.push({
-                indent: m[1],
-                marker: m[2],
-                spacing: m[3],
-                isTask: !!m[4],
-                checked: m[4] ? (m[4].toLowerCase() === "x") : false,
-                text: m[6] || "",
-                lineIndex: i
-            });
-        } else if (items.length > 0) {
-            // Línea de continuación sangrada
-            items[items.length - 1].text += "\n" + line;
-        } else {
-            // Línea sin marcador inicial (fallback)
-            items.push({
-                indent: "",
-                marker: "-",
+                indent: taskMatch[1],
+                marker: taskMatch[2],
                 spacing: " ",
-                isTask: false,
-                checked: false,
-                text: line,
+                isTask: true,
+                checked: isChecked,
+                text: taskMatch[4] || "",
                 lineIndex: i
             });
+        } else {
+            var m = line.match(/^([ \t]*)([-*+]|\d+[.)])([ \t]+)(.*)$/);
+            if (m) {
+                items.push({
+                    indent: m[1],
+                    marker: m[2],
+                    spacing: m[3],
+                    isTask: false,
+                    checked: false,
+                    text: m[4] || "",
+                    lineIndex: i
+                });
+            } else if (items.length > 0) {
+                // Línea de continuación sangrada
+                items[items.length - 1].text += "\n" + line;
+            } else {
+                // Línea sin marcador inicial (fallback)
+                items.push({
+                    indent: "",
+                    marker: "-",
+                    spacing: " ",
+                    isTask: false,
+                    checked: false,
+                    text: line,
+                    lineIndex: i
+                });
+            }
         }
     }
 
