@@ -153,7 +153,34 @@ function inlineToHtml(src, opts) {
         text = text.replace("\uE000ESC_" + e + "\uE000", function() { return escText; });
     }
 
+    // 12. Resaltar coincidencias de búsqueda si se proveyó searchQuery
+    if (options.searchQuery) {
+        text = highlightInHtml(text, options.searchQuery, options.searchHighlightBg);
+    }
+
     return text;
+}
+
+// Resalta apariciones de búsqueda en un string HTML sin alterar etiquetas ni atributos
+function highlightInHtml(html, query, highlightBg) {
+    if (!html || !query || typeof html !== "string" || typeof query !== "string") return html || "";
+    var trimmed = query.trim();
+    if (!trimmed) return html;
+
+    var bg = highlightBg || "rgba(100, 149, 237, 0.38)";
+    var escapedQuery = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    var re = new RegExp("(" + escapedQuery + ")", "gi");
+
+    var parts = html.split(/(<[^>]+>)/g);
+    for (var i = 0; i < parts.length; i++) {
+        // Los índices pares son texto visible fuera de tags HTML, los impares son tags HTML (<...>)
+        if (i % 2 === 0 && parts[i]) {
+            parts[i] = parts[i].replace(re, function(match, p1) {
+                return '<span style="background-color: ' + bg + '; border-radius: 3px; padding: 0 2px;">' + p1 + '</span>';
+            });
+        }
+    }
+    return parts.join("");
 }
 
 // Extrae todos los enlaces [texto](url) del string dado
