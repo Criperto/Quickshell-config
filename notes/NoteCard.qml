@@ -268,7 +268,36 @@ Rectangle {
             color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
         }
 
-        Item { Layout.preferredHeight: 8 }
+        // ── Etiquetas / Tags de la nota ───────────────────────────────────
+        Flow {
+            Layout.fillWidth: true
+            spacing: 4
+            visible: root.noteData && root.noteData.tags && root.noteData.tags.length > 0
+
+            Repeater {
+                model: (root.noteData && root.noteData.tags) ? root.noteData.tags : []
+                Rectangle {
+                    height: 18
+                    radius: 4
+                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+                    width: tagLabel.implicitWidth + 8
+
+                    Text {
+                        id: tagLabel
+                        anchors.centerIn: parent
+                        text: "#" + modelData
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeCaption - 1
+                    }
+                }
+            }
+        }
+
+        Item {
+            Layout.preferredHeight: (root.noteData && root.noteData.tags && root.noteData.tags.length > 0) ? 6 : 0
+            visible: Layout.preferredHeight > 0
+        }
 
         // ── Información del archivo (Footer) ──────────────────────────────
         RowLayout {
@@ -291,7 +320,7 @@ Rectangle {
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.noteData ? (root.noteData.created || root.noteData.modified || "") : ""
+                    text: root.noteData ? (root.noteData.modified || root.noteData.fileModified || root.noteData.created || "") : ""
                     color: Theme.muted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSmall - 1

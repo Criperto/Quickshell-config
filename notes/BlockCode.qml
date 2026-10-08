@@ -243,6 +243,10 @@ Rectangle {
             }
         }
 
+        Keys.onEnterPressed: (event) => {
+            Keys.onReturnPressed(event);
+        }
+
         Keys.onPressed: (event) => {
             if (event.modifiers & Qt.ControlModifier) {
                 if (event.key === Qt.Key_Z) {
