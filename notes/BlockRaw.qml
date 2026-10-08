@@ -41,7 +41,7 @@ Item {
         text: root.blockData ? root.blockData.raw : ""
         color: Theme.text
         font.family: "monospace"
-        font.pixelSize: Theme.fontSizeBody
+        font.pixelSize: EditorMetrics.body
         wrapMode: Text.Wrap
 
         MouseArea {
@@ -63,7 +63,7 @@ Item {
         text: root.blockData ? root.blockData.raw : ""
         color: Theme.text
         font.family: "monospace"
-        font.pixelSize: Theme.fontSizeBody
+        font.pixelSize: EditorMetrics.body
         wrapMode: TextEdit.Wrap
         selectByMouse: true
         selectedTextColor: Theme.text

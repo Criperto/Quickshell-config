@@ -1,6 +1,7 @@
 # notes/qmldir — módulo de notas Markdown para Quickshell
 
 singleton NotesService 1.0 NotesService.qml
+singleton EditorMetrics 1.0 EditorMetrics.qml
 
 NotesContent       1.0 NotesContent.qml
 NoteCard           1.0 NoteCard.qml

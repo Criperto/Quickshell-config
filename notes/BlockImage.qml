@@ -114,7 +114,7 @@ Item {
                             text: I18n.t("notes.image_load_error", "No se pudo cargar la imagen")
                             color: Theme.muted
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeCaption
+                            font.pixelSize: EditorMetrics.caption
                         }
                     }
                 }
@@ -143,7 +143,7 @@ Item {
         text: root.blockData ? root.blockData.raw : ""
         color: Theme.text
         font.family: "monospace"
-        font.pixelSize: Theme.fontSizeCaption + 1
+        font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
         wrapMode: TextEdit.Wrap
         selectByMouse: true
         selectedTextColor: Theme.text

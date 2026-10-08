@@ -434,7 +434,7 @@ Item {
                     text: itemRow.marker.indexOf(".") !== -1 || itemRow.marker.indexOf(")") !== -1 ? itemRow.marker : "•"
                     color: Theme.accent
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeBody
+                    font.pixelSize: EditorMetrics.body
                     font.bold: true
                     horizontalAlignment: Text.AlignRight
                 }
@@ -448,7 +448,7 @@ Item {
                     text: Inline.inlineToHtml(itemRow.text, { linkColor: "" + Theme.accent })
                     color: Theme.text
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeBody
+                    font.pixelSize: EditorMetrics.body
                     wrapMode: Text.Wrap
                     opacity: (itemRow.isTask && itemRow.checked) ? 0.55 : 1.0
                     font.strikeout: (itemRow.isTask && itemRow.checked)
@@ -489,7 +489,7 @@ Item {
                     text: Inline.formatForLiveEditing(itemRow.text)
                     color: Theme.text
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeBody
+                    font.pixelSize: EditorMetrics.body
                     wrapMode: TextEdit.Wrap
                     selectByMouse: true
                     selectedTextColor: Theme.text

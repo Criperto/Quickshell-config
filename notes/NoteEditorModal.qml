@@ -519,6 +519,11 @@ Item {
 
         // Atajos con Ctrl + Shift
         if (isCtrl && isShift && !isAlt) {
+            if (event.key === Qt.Key_Plus) {
+                EditorMetrics.zoomIn();
+                event.accepted = true;
+                return;
+            }
             if (event.key === Qt.Key_Z) {
                 if (root.isSourceMode && sourceCodeEditor) sourceCodeEditor.redo();
                 else blockEditor.redo();
@@ -608,6 +613,21 @@ Item {
 
         // Atajos con Ctrl solo
         if (isCtrl && !isShift && !isAlt) {
+            if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) {
+                EditorMetrics.zoomIn();
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_Minus) {
+                EditorMetrics.zoomOut();
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_0) {
+                EditorMetrics.zoomReset();
+                event.accepted = true;
+                return;
+            }
             if (event.key === Qt.Key_S) {
                 event.accepted = true;
                 root.performSave(null, true);
@@ -1578,6 +1598,14 @@ Item {
                 contentWidth: width
                 contentHeight: Math.max(height, sourceCodeEditor.implicitHeight + 48)
 
+                WheelHandler {
+                    acceptedModifiers: Qt.ControlModifier
+                    onWheel: (event) => {
+                        if (event.angleDelta.y > 0) EditorMetrics.zoomIn();
+                        else if (event.angleDelta.y < 0) EditorMetrics.zoomOut();
+                    }
+                }
+
                 TextEdit {
                     id: sourceCodeEditor
                     width: parent.width - 48
@@ -1587,7 +1615,7 @@ Item {
                     textFormat: TextEdit.PlainText
                     color: Theme.text
                     font.family: Theme.fontFamilyMonospace || "monospace"
-                    font.pixelSize: Theme.fontSizeBody
+                    font.pixelSize: EditorMetrics.body
                     selectByMouse: true
                     selectionColor: Theme.accent
                     selectedTextColor: Theme.surface
@@ -1822,6 +1850,59 @@ Item {
                 root.hasConflict = true;
                 root.conflictContent = diskContent;
             }
+        }
+    }
+
+    // Indicador flotante de nivel de zoom (T4)
+    Rectangle {
+        id: zoomPill
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 24
+        z: 900
+        width: zoomPillText.implicitWidth + 24
+        height: 32
+        radius: 16
+        color: Theme.color0
+        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
+        border.width: 1
+        opacity: zoomPillTimer.running ? 1.0 : 0.0
+        visible: opacity > 0.0
+
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 200 }
+        }
+
+        Text {
+            id: zoomPillText
+            anchors.centerIn: parent
+            text: Math.round(EditorMetrics.zoom * 100) + "%"
+            color: Theme.text
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSizeCaption
+            font.bold: true
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            hoverEnabled: true
+            onClicked: EditorMetrics.zoomReset()
+        }
+    }
+
+    Timer {
+        id: zoomPillTimer
+        interval: 1200
+        repeat: false
+    }
+
+    Connections {
+        target: EditorMetrics
+        function onZoomChanged() {
+            tooltipLayer.hideTooltip();
+            zoomPillTimer.restart();
         }
     }
 
