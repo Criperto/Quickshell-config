@@ -304,7 +304,11 @@ Item {
                                 root._removeItem(curIdx);
                                 if (curIdx >= root._itemsRawArray.length) {
                                     if (root.editor && root.blockData) {
-                                        root.editor.handleBlockEnter(root.blockData.bid, 0);
+                                        if (typeof root.editor.insertParagraphAfter === "function") {
+                                            root.editor.insertParagraphAfter(root.blockData.bid);
+                                        } else {
+                                            root.editor.handleBlockEnter(root.blockData.bid, root.blockData.raw.length);
+                                        }
                                     }
                                 } else {
                                     root._focusItem(curIdx, 0);
