@@ -607,7 +607,7 @@ Item {
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: delBtnMa.containsMouse ? "#ff5555" : Theme.muted
+                            colorizationColor: delBtnMa.containsMouse ? Theme.danger : Theme.muted
                         }
                     }
 
@@ -650,8 +650,8 @@ Item {
                             height: 6
                             radius: 3
                             color: {
-                                if (NotesService.saveState === "error") return "#ff5555";
-                                if (NotesService.saveState === "conflict" || root.hasConflict) return "#e5c07b";
+                                if (NotesService.saveState === "error") return Theme.danger;
+                                if (NotesService.saveState === "conflict" || root.hasConflict) return Theme.warning;
                                 if (NotesService.saveState === "saving") return Theme.accent;
                                 if (root.dirty) return Theme.warning;
                                 return Theme.success;
@@ -667,8 +667,8 @@ Item {
                                 return I18n.t("notes.editor.saved", "Guardado");
                             }
                             color: {
-                                if (NotesService.saveState === "error") return "#ff5555";
-                                if (NotesService.saveState === "conflict" || root.hasConflict) return "#e5c07b";
+                                if (NotesService.saveState === "error") return Theme.danger;
+                                if (NotesService.saveState === "conflict" || root.hasConflict) return Theme.warning;
                                 return Theme.muted;
                             }
                             font.family: Theme.fontFamily
@@ -1027,7 +1027,7 @@ Item {
                         font.pixelSize: Theme.fontSizeBody
                         selectByMouse: true
                         selectionColor: Theme.accent
-                        selectedTextColor: "white"
+                        selectedTextColor: Theme.surface
 
                         Text {
                             anchors.fill: parent
@@ -1064,7 +1064,7 @@ Item {
                             text: "✓"
                             font.pixelSize: 14
                             font.bold: true
-                            color: confirmWebMa.containsMouse ? "white" : Theme.text
+                            color: confirmWebMa.containsMouse ? Theme.surface : Theme.text
                         }
                         MouseArea {
                             id: confirmWebMa
@@ -1078,7 +1078,7 @@ Item {
                     // Botón cancelar
                     Rectangle {
                         width: 28; height: 28; radius: 6
-                        color: cancelWebMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.2) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                        color: cancelWebMa.containsMouse ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.2) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
                         Image {
                             anchors.centerIn: parent
                             width: 14; height: 14
@@ -1087,7 +1087,7 @@ Item {
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization: 1.0
-                                colorizationColor: cancelWebMa.containsMouse ? "#ff5555" : Theme.muted
+                                colorizationColor: cancelWebMa.containsMouse ? Theme.danger : Theme.muted
                             }
                         }
                         MouseArea {
