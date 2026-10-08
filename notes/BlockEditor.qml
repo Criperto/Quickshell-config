@@ -513,30 +513,84 @@ Flickable {
                 textEdit.select(res.newSelStart, res.newSelEnd);
                 root.onBlockRawChanged(root.activeBlockBid, res.text);
             }
-        } else if (actionId === "h1" || actionId === "h2" || actionId === "h3") {
-            var prefix = (actionId === "h1" ? "# " : (actionId === "h2" ? "## " : "### "));
+        } else if (actionId === "h1" || actionId === "h2" || actionId === "h3" || actionId === "h4" || actionId === "h5" || actionId === "h6") {
+            var targetLevel = 1;
+            if (actionId === "h2") targetLevel = 2;
+            else if (actionId === "h3") targetLevel = 3;
+            else if (actionId === "h4") targetLevel = 4;
+            else if (actionId === "h5") targetLevel = 5;
+            else if (actionId === "h6") targetLevel = 6;
+
+            var curItem = (idx !== -1) ? blocksModel.get(idx) : null;
             var clean = _getPlainText(textEdit).replace(/^[ \t]*#{1,6}[ \t]*/, "");
-            var newRaw = prefix + clean;
-            if (idx !== -1) {
-                blocksModel.setProperty(idx, "type", "heading");
-                blocksModel.setProperty(idx, "raw", newRaw);
+            var isSameHeading = (curItem && curItem.type === "heading" && curItem.raw && curItem.raw.startsWith("#".repeat(targetLevel) + " "));
+
+            if (isSameHeading) {
+                // Alternar: quitar encabezado y volver a párrafo
+                if (idx !== -1) {
+                    blocksModel.setProperty(idx, "type", "paragraph");
+                    blocksModel.setProperty(idx, "raw", clean);
+                }
+                root.onBlockRawChanged(root.activeBlockBid, clean);
+                if (textEdit) textEdit.text = Inline.formatForLiveEditing(clean);
+            } else {
+                var prefix = "#".repeat(targetLevel) + " ";
+                var newRaw = prefix + clean;
+                if (idx !== -1) {
+                    blocksModel.setProperty(idx, "type", "heading");
+                    blocksModel.setProperty(idx, "raw", newRaw);
+                }
+                root.onBlockRawChanged(root.activeBlockBid, newRaw);
+                if (textEdit) textEdit.text = Inline.formatForLiveEditing(clean);
             }
-            root.onBlockRawChanged(root.activeBlockBid, newRaw);
-            if (textEdit) {
-                textEdit.text = Inline.formatForLiveEditing(clean);
-            }
+            _saveSnapshot();
         } else if (actionId === "bullet_list" || actionId === "ordered_list" || actionId === "task_list") {
             var listPfx = (actionId === "bullet_list" ? "- " : (actionId === "ordered_list" ? "1. " : "- [ ] "));
-            if (textEdit) {
-                textEdit.insert(0, listPfx);
-                root.onBlockRawChanged(root.activeBlockBid, _getPlainText(textEdit));
+            var curItem = (idx !== -1) ? blocksModel.get(idx) : null;
+            var text = _getPlainText(textEdit);
+            var startsWithPfx = text.startsWith(listPfx);
+
+            if (startsWithPfx) {
+                // Alternar: remover prefijo y convertir a párrafo
+                var unlisted = text.substring(listPfx.length);
+                if (idx !== -1) {
+                    blocksModel.setProperty(idx, "type", "paragraph");
+                    blocksModel.setProperty(idx, "raw", unlisted);
+                }
+                root.onBlockRawChanged(root.activeBlockBid, unlisted);
+                if (textEdit) textEdit.text = Inline.formatForLiveEditing(unlisted);
+            } else {
+                var stripped = text.replace(/^(\s*[-*+]\s*\[[ xX]\]\s*|\s*[-*+]\s*|\s*\d+[\.\)]\s*)/, "");
+                var newRaw = listPfx + stripped;
+                if (idx !== -1) {
+                    blocksModel.setProperty(idx, "type", "list");
+                    blocksModel.setProperty(idx, "raw", newRaw);
+                }
+                root.onBlockRawChanged(root.activeBlockBid, newRaw);
+                if (textEdit) textEdit.text = Inline.formatForLiveEditing(newRaw);
             }
+            _saveSnapshot();
         } else if (actionId === "quote") {
-            if (textEdit) {
-                textEdit.insert(0, "> ");
-                blocksModel.setProperty(idx, "type", "quote");
-                root.onBlockRawChanged(root.activeBlockBid, _getPlainText(textEdit));
+            var curItem = (idx !== -1) ? blocksModel.get(idx) : null;
+            var text = _getPlainText(textEdit);
+            if (text.startsWith("> ") || (curItem && curItem.type === "quote")) {
+                var unquoted = text.replace(/^[ \t]*>[ \t]?/, "");
+                if (idx !== -1) {
+                    blocksModel.setProperty(idx, "type", "paragraph");
+                    blocksModel.setProperty(idx, "raw", unquoted);
+                }
+                root.onBlockRawChanged(root.activeBlockBid, unquoted);
+                if (textEdit) textEdit.text = Inline.formatForLiveEditing(unquoted);
+            } else {
+                var newRaw = "> " + text;
+                if (idx !== -1) {
+                    blocksModel.setProperty(idx, "type", "quote");
+                    blocksModel.setProperty(idx, "raw", newRaw);
+                }
+                root.onBlockRawChanged(root.activeBlockBid, newRaw);
+                if (textEdit) textEdit.text = Inline.formatForLiveEditing(newRaw);
             }
+            _saveSnapshot();
         } else if (actionId === "code_block") {
             var curItem = (idx !== -1) ? blocksModel.get(idx) : null;
             if (curItem && curItem.type === "code") {
@@ -580,9 +634,17 @@ Flickable {
             }
         } else if (actionId === "hr") {
             root.confirmActiveBlock();
+            var curIdx = _findBlockIndex(root.activeBlockBid);
+            var insertPos = (curIdx !== -1) ? curIdx + 1 : blocksModel.count;
             var hrBid = BlockModel.getNextBid();
-            blocksModel.insert(idx + 1, { bid: hrBid, type: "hr", raw: "---", sep: "\n\n" });
-            root.confirmActiveBlock();
+            blocksModel.insert(insertPos, { bid: hrBid, type: "hr", raw: "---", sep: "\n\n" });
+            if (insertPos === blocksModel.count - 1) {
+                var nextP = { bid: BlockModel.getNextBid(), type: "paragraph", raw: "", sep: "\n\n" };
+                blocksModel.append(nextP);
+                root.activeBlockBid = nextP.bid;
+                _focusDelegateForBid(nextP.bid, 0);
+            }
+            _saveSnapshot();
         } else if (actionId === "table") {
             root.confirmActiveBlock();
             var tblBid = BlockModel.getNextBid();
@@ -597,14 +659,32 @@ Flickable {
         } else if (actionId === "link") {
             if (textEdit) {
                 var selText = textEdit.selectedText;
-                if (selText) {
+                var isUrl = /^https?:\/\//i.test(selText);
+                var linkPlaceholder = I18n.t("notes.editor.link_text", "texto");
+                if (isUrl) {
                     var sPos = textEdit.selectionStart;
-                    textEdit.remove(sPos, textEdit.selectionEnd);
-                    textEdit.insert(sPos, "[" + selText + "](url)");
+                    var ePos = textEdit.selectionEnd;
+                    textEdit.remove(sPos, ePos);
+                    var linkTpl = "[" + linkPlaceholder + "](" + selText + ")";
+                    textEdit.insert(sPos, linkTpl);
+                    textEdit.select(sPos + 1, sPos + 1 + linkPlaceholder.length);
+                } else if (selText) {
+                    var sPos = textEdit.selectionStart;
+                    var ePos = textEdit.selectionEnd;
+                    textEdit.remove(sPos, ePos);
+                    var linkTpl = "[" + selText + "](url)";
+                    textEdit.insert(sPos, linkTpl);
+                    var urlStart = sPos + selText.length + 3;
+                    textEdit.select(urlStart, urlStart + 3);
                 } else {
-                    textEdit.insert(textEdit.cursorPosition, "[texto](url)");
+                    var pos = textEdit.cursorPosition;
+                    var linkTpl = "[" + linkPlaceholder + "](url)";
+                    textEdit.insert(pos, linkTpl);
+                    var urlStart = pos + linkPlaceholder.length + 3;
+                    textEdit.select(urlStart, urlStart + 3);
                 }
                 root.onBlockRawChanged(root.activeBlockBid, _getPlainText(textEdit));
+                _saveSnapshot();
             }
         }
     }
