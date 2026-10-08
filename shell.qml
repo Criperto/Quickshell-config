@@ -265,6 +265,10 @@ ShellRoot {
     WifiMonitor {
     }
 
+    // Monitor de Bluetooth en background (reconciliación y detección de wake/suspend)
+    BluetoothMonitor {
+    }
+
 
     // Registra el StatusNotifierWatcher en DBus desde el arranque.
     // Antes había un Scope vacío con `readonly property int _trayCount: SystemTray.items.values.length`

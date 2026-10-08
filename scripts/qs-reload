@@ -5,6 +5,7 @@
 # Uso:
 #   qs-reload          # soft reload  (Quickshell.reload(false))
 #   qs-reload --hard   # hard reload  (Quickshell.reload(true))
+#   qs-reload --restart# reinicio total del daemon (quickshell -d)
 #
 # Qué hace:
 #   1. Verifica que haya una instancia corriendo.
@@ -19,6 +20,33 @@
 set -euo pipefail
 
 # ── Argumentos ────────────────────────────────────────────────────────────────
+if [[ "${1:-}" == "--restart" || "${1:-}" == "-r" ]]; then
+    cleanup_orphans() {
+        local qs_pids
+        qs_pids=$(pgrep -f "quickshell" || true)
+        ps -u "$USER" -o pid,ppid,cmd | grep -E "inotifywait.*(quickshell|rec-|video|qt6ct|dnd)|gdbus monitor.*login1|pactl subscribe" | grep -v grep | while read -r p_pid p_ppid rest; do
+            local is_child=false
+            for qpid in $qs_pids; do
+                if [[ "$p_ppid" == "$qpid" ]]; then
+                    is_child=true
+                    break
+                fi
+            done
+            if ! $is_child; then
+                kill -9 "$p_pid" 2>/dev/null || true
+            fi
+        done
+    }
+    echo -e "\033[0;36m\033[1m⟳ Reiniciando proceso completo de Quickshell (quickshell -d)...\033[0m"
+    cleanup_orphans
+    killall quickshell 2>/dev/null || true
+    sleep 0.6
+    nohup quickshell -d >/dev/null 2>&1 &
+    sleep 0.8
+    echo -e "\033[0;32m\033[1m✓ Daemon de Quickshell reiniciado con éxito.\033[0m"
+    exit 0
+fi
+
 RELOAD_FN="reload"
 if [[ "${1:-}" == "--hard" ]]; then
     RELOAD_FN="hardReload"

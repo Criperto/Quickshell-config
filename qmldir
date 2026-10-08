@@ -7,6 +7,7 @@ module quickshell
 singleton Theme              1.0 Theme.qml
 singleton I18n               1.0 Singletons/I18n.qml
 singleton WifiState          1.0 Singletons/WifiState.qml
+singleton BluetoothState     1.0 Singletons/BluetoothState.qml
 singleton MediaPlayerState 1.0 Singletons/MediaPlayerState.qml
 singleton NotificationStore  1.0 Singletons/NotificationStore.qml
 singleton BatteryState       1.0 Singletons/BatteryState.qml
@@ -87,6 +88,7 @@ UnifiedOsd       1.0 modules/osd/UnifiedOsd.qml
 
 # Servicios + widgets reutilizables
 WifiMonitor          1.0 Services/WifiMonitor.qml
+BluetoothMonitor     1.0 Services/BluetoothMonitor.qml
 MediaColorSource     1.0 Services/MediaColorSource.qml
 AppIcon              1.0 Services/AppIcon.qml
 WaveProgressBar      1.0 Services/WaveProgressBar.qml
