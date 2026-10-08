@@ -7,6 +7,7 @@ import "BlockModel.js" as BlockModel
 import "Inline.js" as Inline
 import "History.js" as History
 import "Anchors.js" as Anchors
+import "ListParser.js" as LP
 
 Flickable {
     id: root
@@ -114,18 +115,27 @@ Flickable {
         if (root.activeBlockBid !== -1) {
             activeIdx = _findBlockIndex(root.activeBlockBid);
             if (activeIdx !== -1) {
+                var activeBlock = blocksModel.get(activeIdx);
                 var loader = _getDelegateItemForBid(root.activeBlockBid);
-                var curRaw = "";
-                if (loader && loader.item && typeof loader.item.getRaw === "function") {
-                    curRaw = loader.item.getRaw();
-                } else {
-                    var textEdit = _getTextEditForBid(root.activeBlockBid);
-                    if (textEdit) {
-                        curRaw = (typeof textEdit.getText === "function") ? textEdit.getText(0, textEdit.length) : textEdit.text;
+                var curRaw = null;
+                if (loader && loader.item && loader.item.blockData) {
+                    var delBid = loader.item.blockData.bid;
+                    var delType = loader.item.blockData.type;
+                    if (delBid === root.activeBlockBid && delType === activeBlock.type) {
+                        if (typeof loader.item.getRaw === "function") {
+                            curRaw = loader.item.getRaw();
+                        } else {
+                            var textEdit = _getTextEditForBid(root.activeBlockBid);
+                            if (textEdit) {
+                                curRaw = (typeof textEdit.getText === "function") ? textEdit.getText(0, textEdit.length) : textEdit.text;
+                            }
+                        }
                     }
                 }
                 if (typeof curRaw === "string") {
                     activeRaw = _stripQtHtml(curRaw);
+                } else {
+                    activeRaw = (activeBlock ? activeBlock.raw : "") || "";
                 }
             }
         }
@@ -199,21 +209,28 @@ Flickable {
 
         var item = blocksModel.get(idx);
         var loader = _getDelegateItemForBid(root.activeBlockBid);
-        var curRaw = "";
+        var curRaw = null;
 
-        if (loader && loader.item && typeof loader.item.getRaw === "function") {
-            curRaw = loader.item.getRaw();
-        } else {
-            var textEdit = _getTextEditForBid(root.activeBlockBid);
-            if (textEdit) {
-                if (typeof textEdit.getText === "function") {
-                    curRaw = textEdit.getText(0, textEdit.length);
-                } else if (typeof textEdit.text === "string") {
-                    curRaw = textEdit.text;
+        if (loader && loader.item && loader.item.blockData) {
+            var delBid = loader.item.blockData.bid;
+            var delType = loader.item.blockData.type;
+            if (delBid === root.activeBlockBid && delType === item.type) {
+                if (typeof loader.item.getRaw === "function") {
+                    curRaw = loader.item.getRaw();
+                } else {
+                    var textEdit = _getTextEditForBid(root.activeBlockBid);
+                    if (textEdit) {
+                        if (typeof textEdit.getText === "function") {
+                            curRaw = textEdit.getText(0, textEdit.length);
+                        } else if (typeof textEdit.text === "string") {
+                            curRaw = textEdit.text;
+                        }
+                    }
                 }
-            } else {
-                curRaw = item.raw || "";
             }
+        }
+        if (curRaw === null || typeof curRaw !== "string") {
+            curRaw = (item ? item.raw : "") || "";
         }
 
         curRaw = _stripQtHtml(curRaw);
@@ -275,12 +292,15 @@ Flickable {
     function convertBlockType(bid, newType, newRaw) {
         var idx = _findBlockIndex(bid);
         if (idx === -1) return;
-        root.activeBlockBid = bid;
+        var newBid = BlockModel.getNextBid();
+        root._bidCacheDirty = true;
+        root.activeBlockBid = newBid;
+        blocksModel.setProperty(idx, "bid", newBid);
         blocksModel.setProperty(idx, "type", newType);
         blocksModel.setProperty(idx, "raw", newRaw);
-        root.onBlockRawChanged(bid, newRaw);
+        root.onBlockRawChanged(newBid, newRaw);
         _saveSnapshot();
-        root.safeFocusDelegate(bid, 0);
+        root.safeFocusDelegate(newBid, 0);
     }
 
     function onBlockRawChanged(bid, newRaw) {
@@ -328,6 +348,19 @@ Flickable {
         if (item.type === "paragraph" && /^\s*([-*+](\s*\[[ xX]\])?|\d+[.)])\s*$/.test(trimmedLine)) {
             blocksModel.setProperty(idx, "raw", "");
             root.onBlockRawChanged(bid, "");
+            root.activeBlockBid = item.bid;
+            _saveSnapshot();
+            root.safeFocusDelegate(item.bid, 0);
+            return;
+        }
+
+        // Si el párrafo empieza con viñeta y el cursor está al inicio de la palabra (cursorPos === 0 o antes del texto),
+        // quitar la viñeta y dejar el párrafo normal
+        var bulletPrefixMatch = (item.type === "paragraph") ? raw.match(/^(\s*[-*+](\s*\[[ xX]\])?\s+|\s*\d+[.)]\s+)(.*)$/) : null;
+        if (bulletPrefixMatch && (cursorPos === 0 || cursorPos <= bulletPrefixMatch[1].length)) {
+            var restOfText = bulletPrefixMatch[3];
+            blocksModel.setProperty(idx, "raw", restOfText);
+            root.onBlockRawChanged(bid, restOfText);
             root.activeBlockBid = item.bid;
             _saveSnapshot();
             root.safeFocusDelegate(item.bid, 0);
@@ -422,11 +455,99 @@ Flickable {
         root.safeFocusDelegate(nextBid, 0);
     }
 
+    function unbulletListItem(bid, itemIdx) {
+        var idx = _findBlockIndex(bid);
+        if (idx === -1) return;
+
+        var item = blocksModel.get(idx);
+        var curRaw = item.raw || "";
+        var listItems = LP.parseList(curRaw);
+        if (!listItems || itemIdx < 0 || itemIdx >= listItems.length) return;
+
+        var targetItem = listItems[itemIdx];
+        var unbulletedText = targetItem.text !== undefined ? targetItem.text : "";
+
+        if (listItems.length <= 1) {
+            // Un solo ítem en la lista: convertir directamente el bloque a párrafo
+            root.convertBlockType(bid, "paragraph", unbulletedText);
+            return;
+        }
+
+        var itemsBefore = listItems.slice(0, itemIdx);
+        var itemsAfter = listItems.slice(itemIdx + 1);
+
+        var origSep = item.sep || "\n\n";
+        var pBid = BlockModel.getNextBid();
+
+        if (itemsBefore.length > 0 && itemsAfter.length > 0) {
+            // Ítem en el medio: dividir en Lista -> Párrafo -> Lista
+            var beforeRaw = LP.serializeList(itemsBefore);
+            var afterRaw = LP.serializeList(itemsAfter);
+            var nextListBid = BlockModel.getNextBid();
+
+            blocksModel.setProperty(idx, "raw", beforeRaw);
+            blocksModel.setProperty(idx, "sep", "\n\n");
+            blocksModel.insert(idx + 1, {
+                bid: pBid,
+                type: "paragraph",
+                raw: unbulletedText,
+                sep: "\n\n"
+            });
+            blocksModel.insert(idx + 2, {
+                bid: nextListBid,
+                type: "list",
+                raw: afterRaw,
+                sep: origSep
+            });
+        } else if (itemsBefore.length === 0) {
+            // Era el primer ítem: insertar Párrafo antes y actualizar la Lista existente después
+            var afterRaw = LP.serializeList(itemsAfter);
+            blocksModel.setProperty(idx, "raw", afterRaw);
+            blocksModel.insert(idx, {
+                bid: pBid,
+                type: "paragraph",
+                raw: unbulletedText,
+                sep: "\n\n"
+            });
+        } else {
+            // Era el último ítem: actualizar la Lista existente antes e insertar Párrafo después
+            var beforeRaw = LP.serializeList(itemsBefore);
+            blocksModel.setProperty(idx, "raw", beforeRaw);
+            blocksModel.setProperty(idx, "sep", "\n\n");
+            blocksModel.insert(idx + 1, {
+                bid: pBid,
+                type: "paragraph",
+                raw: unbulletedText,
+                sep: origSep
+            });
+        }
+
+        root._bidCacheDirty = true;
+        root.activeBlockBid = pBid;
+        _saveSnapshot();
+        root.contentModified();
+        debouncedMarkdownTimer.restart();
+        root.safeFocusDelegate(pBid, 0);
+    }
+
     function handleBlockBackspaceAtStart(bid) {
         var idx = _findBlockIndex(bid);
         if (idx === -1) return;
 
         var item = blocksModel.get(idx);
+
+        // Si el párrafo empieza con viñeta, quitar la viñeta y dejar párrafo limpio
+        var bulletPrefixMatch = (item.type === "paragraph") ? (item.raw || "").match(/^(\s*[-*+](\s*\[[ xX]\])?\s+|\s*\d+[.)]\s+)(.*)$/) : null;
+        if (bulletPrefixMatch) {
+            var restOfText = bulletPrefixMatch[3];
+            blocksModel.setProperty(idx, "raw", restOfText);
+            root.onBlockRawChanged(bid, restOfText);
+            root.activeBlockBid = item.bid;
+            _saveSnapshot();
+            root.safeFocusDelegate(item.bid, 0);
+            return;
+        }
+
         if ((item.raw || "").trim() === "") {
             // Eliminar bloque vacío si hay más de uno
             if (blocksModel.count <= 1) return;
