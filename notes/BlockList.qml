@@ -351,6 +351,25 @@ Item {
                     }
 
                     Keys.onPressed: (event) => {
+                        if (event.modifiers & Qt.ControlModifier) {
+                            if (event.key === Qt.Key_Z) {
+                                if (root.editor) {
+                                    if (event.modifiers & Qt.ShiftModifier) {
+                                        root.editor.redo();
+                                    } else {
+                                        root.editor.undo();
+                                    }
+                                }
+                                event.accepted = true;
+                                return;
+                            }
+                            if (event.key === Qt.Key_Y) {
+                                if (root.editor) root.editor.redo();
+                                event.accepted = true;
+                                return;
+                            }
+                        }
+
                         if (event.key === Qt.Key_Backspace) {
                             if (lineEdit.cursorPosition === 0 && lineEdit.selectionStart === lineEdit.selectionEnd) {
                                 var fullTxt = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
@@ -416,6 +435,7 @@ Item {
                             root._focusItem(itemRow.index, lineEdit.cursorPosition);
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Up) {
+                            if (event.modifiers & Qt.ShiftModifier) return;
                             var curUpY = lineEdit.positionToRectangle(lineEdit.cursorPosition).y;
                             var topY = lineEdit.positionToRectangle(0).y;
                             if (curUpY <= topY + 4) {
@@ -428,6 +448,7 @@ Item {
                                 }
                             }
                         } else if (event.key === Qt.Key_Down) {
+                            if (event.modifiers & Qt.ShiftModifier) return;
                             var curDownY = lineEdit.positionToRectangle(lineEdit.cursorPosition).y;
                             var botY = lineEdit.positionToRectangle(lineEdit.length).y;
                             if (curDownY >= botY - 4) {

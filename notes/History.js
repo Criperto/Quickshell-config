@@ -3,18 +3,27 @@
 // History.js — Pila de historial de snapshots para undo/redo a nivel de documento
 var MAX_HISTORY = 100;
 
-function createHistory(initialText) {
+function createHistory(initial) {
+    var firstState = (typeof initial === "object" && initial !== null) ? initial : {
+        md: (typeof initial === "string") ? initial : "",
+        activeBid: -1,
+        cursorPos: 0,
+        contentY: 0
+    };
     return {
-        stack: [initialText || ""],
+        stack: [firstState],
         index: 0
     };
 }
 
-function pushState(hist, text) {
-    if (!hist || typeof text !== "string") return;
-    if (hist.stack[hist.index] === text) return;
+function pushState(hist, state) {
+    if (!hist || state === undefined || state === null) return;
+    var st = (typeof state === "string") ? { md: state, activeBid: -1, cursorPos: 0, contentY: 0 } : state;
+    var current = hist.stack[hist.index];
+    var currentMd = (current && typeof current === "object") ? current.md : current;
+    if (currentMd === st.md) return;
     hist.stack = hist.stack.slice(0, hist.index + 1);
-    hist.stack.push(text);
+    hist.stack.push(st);
     if (hist.stack.length > MAX_HISTORY) {
         hist.stack.shift();
     }
