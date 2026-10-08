@@ -479,6 +479,47 @@ Flickable {
                 blocksModel.setProperty(idx, "type", "quote");
                 root.onBlockRawChanged(root.activeBlockBid, _getPlainText(textEdit));
             }
+        } else if (actionId === "code_block") {
+            var curItem = (idx !== -1) ? blocksModel.get(idx) : null;
+            if (curItem && curItem.type === "code") {
+                // Desenvolver bloque de código a párrafo
+                var codeLines = (curItem.raw || "").split("\n");
+                if (codeLines.length >= 2 && /^[ \t]*(`{3,}|~{3,})/.test(codeLines[0])) {
+                    codeLines.shift();
+                    if (codeLines.length > 0 && /^[ \t]*(`{3,}|~{3,})[ \t]*$/.test(codeLines[codeLines.length - 1])) {
+                        codeLines.pop();
+                    }
+                }
+                var unwrapped = codeLines.join("\n");
+                blocksModel.setProperty(idx, "type", "paragraph");
+                blocksModel.setProperty(idx, "raw", unwrapped);
+                root.onBlockRawChanged(curItem.bid, unwrapped);
+                _saveSnapshot();
+                Qt.callLater(() => {
+                    _focusDelegateForBid(curItem.bid, 0);
+                });
+            } else if (curItem) {
+                // Envolver bloque activo en bloque de código
+                var plain = _getPlainText(textEdit);
+                var codeRaw = plain.trim() === "" ? "```\n\n```" : "```\n" + plain + "\n```";
+                blocksModel.setProperty(idx, "type", "code");
+                blocksModel.setProperty(idx, "raw", codeRaw);
+                root.onBlockRawChanged(curItem.bid, codeRaw);
+                _saveSnapshot();
+                Qt.callLater(() => {
+                    _focusDelegateForBid(curItem.bid, 4);
+                });
+            } else {
+                // Insertar nuevo bloque de código
+                var codeBid = BlockModel.getNextBid();
+                var newCodeBlock = { bid: codeBid, type: "code", raw: "```\n\n```", sep: "\n\n" };
+                blocksModel.append(newCodeBlock);
+                root.activeBlockBid = codeBid;
+                _saveSnapshot();
+                Qt.callLater(() => {
+                    _focusDelegateForBid(codeBid, 4);
+                });
+            }
         } else if (actionId === "hr") {
             root.confirmActiveBlock();
             var hrBid = BlockModel.getNextBid();
