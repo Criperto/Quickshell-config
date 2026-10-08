@@ -98,7 +98,7 @@ Item {
             text: Inline.inlineToHtml(root.cleanQuoteText, { linkColor: "" + Theme.accent })
             color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.88)
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeBody
+            font.pixelSize: EditorMetrics.body
             font.italic: true
             wrapMode: Text.Wrap
             lineHeight: 1.25
@@ -165,7 +165,7 @@ Item {
         text: ""
         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.92)
         font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSizeBody
+        font.pixelSize: EditorMetrics.body
         font.italic: true
         wrapMode: TextEdit.Wrap
         selectByMouse: true

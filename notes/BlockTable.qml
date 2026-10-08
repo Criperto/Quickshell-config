@@ -557,7 +557,7 @@ Item {
                                 text: Inline.inlineToHtml(modelData, { linkColor: "" + Theme.accent })
                                 textFormat: Text.RichText
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeCaption + 1
+                                font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
                                 font.bold: true
                                 color: Theme.text
                                 elide: Text.ElideRight
@@ -604,7 +604,7 @@ Item {
                                     text: modelData
                                     color: Theme.text
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeCaption + 1
+                                    font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
                                     font.bold: true
                                     selectByMouse: true
                                     selectedTextColor: Theme.text
@@ -735,7 +735,7 @@ Item {
                                     text: Inline.inlineToHtml(modelData, { linkColor: "" + Theme.accent })
                                     textFormat: Text.RichText
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeCaption
+                                    font.pixelSize: EditorMetrics.caption
                                     color: Theme.text
                                     elide: Text.ElideRight
                                     horizontalAlignment: root._getAlignment(colIndex)
@@ -776,7 +776,7 @@ Item {
                                     text: modelData
                                     color: Theme.text
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeCaption
+                                    font.pixelSize: EditorMetrics.caption
                                     selectByMouse: true
                                     selectedTextColor: Theme.text
                                     selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
@@ -935,7 +935,7 @@ Item {
         text: root.blockData ? root.blockData.raw : ""
         color: Theme.text
         font.family: Theme.fontFamilyMonospace || "monospace"
-        font.pixelSize: Theme.fontSizeCaption + 1
+        font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
         wrapMode: TextEdit.NoWrap
         selectByMouse: true
         selectedTextColor: Theme.text

@@ -114,7 +114,7 @@ Rectangle {
             text: root.lang ? root.lang.toLowerCase() : "code"
             color: Theme.muted
             font.family: "monospace"
-            font.pixelSize: Theme.fontSizeCaption
+            font.pixelSize: EditorMetrics.caption
             Layout.fillWidth: true
         }
 
@@ -145,7 +145,7 @@ Rectangle {
                     text: root.copiedRecently ? I18n.t("notes.editor.copied", "Copiado") : I18n.t("notes.editor.copy", "Copiar")
                     color: root.copiedRecently ? Theme.success : Theme.muted
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeCaption - 1
+                    font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption - 1)
                 }
             }
 
@@ -182,7 +182,7 @@ Rectangle {
             text: root.pureCodeText
             color: Theme.text
             font.family: Theme.fontFamilyMonospace || "monospace"
-            font.pixelSize: Theme.fontSizeCaption + 1
+            font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
             lineHeight: 1.3
 
             MouseArea {
@@ -207,7 +207,7 @@ Rectangle {
         text: ""
         color: Theme.text
         font.family: Theme.fontFamilyMonospace || "monospace"
-        font.pixelSize: Theme.fontSizeCaption + 1
+        font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
         wrapMode: TextEdit.NoWrap
         selectByMouse: true
         selectedTextColor: Theme.text

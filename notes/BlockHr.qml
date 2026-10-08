@@ -58,7 +58,7 @@ Item {
         text: root.blockData ? root.blockData.raw : "---"
         color: Theme.muted
         font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSizeCaption
+        font.pixelSize: EditorMetrics.caption
         wrapMode: TextEdit.NoWrap
         selectByMouse: true
         selectedTextColor: Theme.text
