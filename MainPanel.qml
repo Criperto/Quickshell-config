@@ -341,9 +341,8 @@ PanelWindow {
     SystemClock { id: clock; precision: SystemClock.Seconds }
 
     readonly property var _btAdapter: Bluetooth.defaultAdapter
-    readonly property bool _btAvailable: Bluetooth.defaultAdapter != null
-
-    readonly property bool _btEnabled: _btAdapter?.enabled ?? false
+    readonly property bool _btAvailable: BluetoothState.available || (Bluetooth.defaultAdapter != null)
+    readonly property bool _btEnabled: BluetoothState.enabled || (_btAdapter ? _btAdapter.enabled : false)
 
     function networkIconSource() {
         if (WifiState.ethernetConnected)    return Theme.iconsPath + "ethernet.svg"
@@ -356,7 +355,9 @@ PanelWindow {
     function bluetoothIconSource() {
         if (!_btAvailable || !_btEnabled)
             return Theme.iconsPath + "bluetooth-off.svg"
-        var devs = _btAdapter?.devices
+        if (BluetoothState.hasConnectedDevice)
+            return Theme.iconsPath + "bluetooth-connected.svg"
+        var devs = _btAdapter ? _btAdapter.devices : null
         if (devs && devs.values) {
             var arr = devs.values
             for (var i = 0; i < arr.length; i++) {

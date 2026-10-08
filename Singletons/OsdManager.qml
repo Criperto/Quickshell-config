@@ -43,7 +43,7 @@ Singleton {
 
     function triggerBluetoothOsd(dev, isConnected) {
         if (!dev) return
-        if (!btAdapter || !btAdapter.enabled) return
+        if (!BluetoothState.enabled && (!btAdapter || !btAdapter.enabled)) return
         btDeviceName = dev.name || dev.alias || dev.address || "Bluetooth"
         btDeviceIcon = Theme.getBtDeviceIcon(dev)
         btConnected = isConnected

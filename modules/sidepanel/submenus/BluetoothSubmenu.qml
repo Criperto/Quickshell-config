@@ -17,32 +17,34 @@ Item {
     property Item morphingCard: null
 
     readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
-    readonly property bool btAvailable: Bluetooth.defaultAdapter != null
-    readonly property bool btEnabled: adapter?.enabled ?? false
+    readonly property bool btAvailable: BluetoothState.available || (Bluetooth.defaultAdapter != null)
+    readonly property bool btEnabled: BluetoothState.enabled || (adapter ? adapter.enabled : false)
 
     readonly property color contentTextColor: morphingCard ? morphingCard.contentTextColor : Theme.text
     readonly property color activeBtColor: panelRoot ? panelRoot.activeBtColor : Theme.surface
 
     readonly property var sortedDevices: {
-        if (!root.adapter || !root.adapter.devices) return []
-        var list = root.adapter.devices.values ? root.adapter.devices.values : root.adapter.devices
-        var arr = []
-        for (var i = 0; i < list.length; i++) {
-            var d = list[i]
-            if (d && d.paired) {
-                arr.push(d)
+        var nativeList = (root.adapter && root.adapter.devices) ? (root.adapter.devices.values || root.adapter.devices) : []
+        if (nativeList && nativeList.length > 0) {
+            var arr = []
+            for (var i = 0; i < nativeList.length; i++) {
+                var d = nativeList[i]
+                if (d && d.paired) {
+                    arr.push(d)
+                }
             }
+            arr.sort(function(a, b) {
+                var aConn = a.connected ? 1 : 0
+                var bConn = b.connected ? 1 : 0
+                if (aConn !== bConn) return bConn - aConn
+                var aConnecting = (a.state === BluetoothDeviceState.Connecting) ? 1 : 0
+                var bConnecting = (b.state === BluetoothDeviceState.Connecting) ? 1 : 0
+                if (aConnecting !== bConnecting) return bConnecting - aConnecting
+                return (a.name || "").localeCompare(b.name || "")
+            })
+            if (arr.length > 0) return arr
         }
-        arr.sort(function(a, b) {
-            var aConn = a.connected ? 1 : 0
-            var bConn = b.connected ? 1 : 0
-            if (aConn !== bConn) return bConn - aConn
-            var aConnecting = (a.state === BluetoothDeviceState.Connecting) ? 1 : 0
-            var bConnecting = (b.state === BluetoothDeviceState.Connecting) ? 1 : 0
-            if (aConnecting !== bConnecting) return bConnecting - aConnecting
-            return (a.name || "").localeCompare(b.name || "")
-        })
-        return arr
+        return BluetoothState.pairedDevices || []
     }
 
     ColumnLayout {
@@ -137,7 +139,7 @@ Item {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (root.adapter) root.adapter.enabled = !root.adapter.enabled
+                        BluetoothState.togglePower()
                     }
                 }
             }
@@ -188,9 +190,9 @@ Item {
                         model: root.sortedDevices
 
                         delegate: Loader {
-                            required property BluetoothDevice modelData
-                            readonly property BluetoothDevice device: modelData
-                            active: modelData.paired
+                            required property var modelData
+                            readonly property var device: modelData
+                            active: Boolean(modelData && modelData.paired)
                             visible: active
                             Layout.fillWidth: true
                             Layout.preferredHeight: active ? 44 : 0
@@ -309,8 +311,12 @@ Item {
                                                             text: {
                                                                 if (device.state === BluetoothDeviceState.Connecting)
                                                                     return I18n.t("common.actions.connecting", "Conectando…")
-                                                                if (device.batteryAvailable)
-                                                                    return I18n.t("common.states.connected", "Conectado") + " · " + Math.round(device.battery * 100) + "%"
+                                                                var batt = device.battery
+                                                                var hasBatt = (device.batteryAvailable && batt > 0) || (batt !== undefined && batt > 0)
+                                                                if (hasBatt) {
+                                                                    var pct = (batt <= 1.0 && batt > 0) ? Math.round(batt * 100) : Math.round(batt)
+                                                                    return I18n.t("common.states.connected", "Conectado") + " · " + pct + "%"
+                                                                }
                                                                 return I18n.t("common.states.connected", "Conectado")
                                                             }
                                                             color: device.connected
@@ -336,7 +342,11 @@ Item {
                                                 cursorShape: !device.connected && device.state !== BluetoothDeviceState.Connecting ? Qt.PointingHandCursor : Qt.ArrowCursor
                                                 onClicked: {
                                                     if (!device.connected && device.state !== BluetoothDeviceState.Connecting) {
-                                                        device.connect()
+                                                        if (typeof device.connect === "function") {
+                                                            device.connect()
+                                                        } else {
+                                                            BluetoothState.connectDevice(device.address)
+                                                        }
                                                     }
                                                 }
                                             }
@@ -376,7 +386,11 @@ Item {
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
                                                     console.log("[BT] Disconnecting device:", device.name)
-                                                    device.disconnect()
+                                                    if (typeof device.disconnect === "function") {
+                                                        device.disconnect()
+                                                    } else {
+                                                        BluetoothState.disconnectDevice(device.address)
+                                                    }
                                                 }
                                             }
                                         }

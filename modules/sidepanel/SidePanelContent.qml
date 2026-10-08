@@ -118,7 +118,7 @@ Rectangle {
 
     // Bluetooth
     readonly property BluetoothAdapter btAdapter: Bluetooth.defaultAdapter
-    readonly property bool btEnabled: btAdapter?.enabled ?? false
+    readonly property bool btEnabled: BluetoothState.enabled || (btAdapter ? btAdapter.enabled : false)
 
     // ── FONDO GENERAL DEL PANEL ──────────────────────────────────────────────
     // Utiliza el color y opacidad de los applets definidos en BarStyleConfig

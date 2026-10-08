@@ -14,7 +14,7 @@ Item {
 
     // ── Estado (bindings reactivos + backend) ────
     property bool wifiEnabled:        Networking.wifiEnabled
-    property bool btEnabled:          Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
+    property bool btEnabled:          BluetoothState.enabled || (Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false)
     property bool blueLightEnabled:   false
     property string overlaySide:      "left"
     // Ruta del side.conf — inyectada por GameOverlay via Binding
@@ -101,7 +101,7 @@ Item {
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space) {
             switch (keyIndex) {
                 case 0: Networking.wifiEnabled = !Networking.wifiEnabled; break
-                case 1: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; break
+                case 1: BluetoothState.togglePower(); break
                 case 2: _toggleBlueLight(); break
                 case 3: _toggleSide(); break
                 case 4:
@@ -307,11 +307,10 @@ Item {
             isOn:       settingsMenu.btEnabled
             iconSource: Theme.iconsPath + (btEnabled ? "bluetooth-connected.svg" : "bluetooth-off.svg")
             labelText:  I18n.t("gameoverlay.settings.bluetooth_label", "Bluetooth")
-            opacity:    Bluetooth.defaultAdapter ? 1.0 : 0.4
-            enabled:    Bluetooth.defaultAdapter !== null
+            opacity:    (BluetoothState.available || Bluetooth.defaultAdapter) ? 1.0 : 0.4
+            enabled:    (BluetoothState.available || Bluetooth.defaultAdapter !== null)
             onToggled:  {
-                if (Bluetooth.defaultAdapter)
-                    Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled
+                BluetoothState.togglePower()
             }
         }
 
