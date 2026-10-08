@@ -275,9 +275,11 @@ Flickable {
     function convertBlockType(bid, newType, newRaw) {
         var idx = _findBlockIndex(bid);
         if (idx === -1) return;
+        root.activeBlockBid = bid;
         blocksModel.setProperty(idx, "type", newType);
         blocksModel.setProperty(idx, "raw", newRaw);
         root.onBlockRawChanged(bid, newRaw);
+        _saveSnapshot();
         root.safeFocusDelegate(bid, 0);
     }
 
@@ -314,11 +316,23 @@ Flickable {
         if (item.type !== "paragraph" && raw.trim() === "") {
             blocksModel.setProperty(idx, "type", "paragraph");
             blocksModel.setProperty(idx, "raw", "");
+            root.activeBlockBid = item.bid;
             _saveSnapshot();
+            root.safeFocusDelegate(item.bid, 0);
             return;
         }
 
         var trimmedLine = raw.trim();
+
+        // Si el párrafo sólo contiene una viñeta vacía (- , * , 1. , - [ ] ), vaciarlo en vez de crear nuevos bloques
+        if (item.type === "paragraph" && /^\s*([-*+](\s*\[[ xX]\])?|\d+[.)])\s*$/.test(trimmedLine)) {
+            blocksModel.setProperty(idx, "raw", "");
+            root.onBlockRawChanged(bid, "");
+            root.activeBlockBid = item.bid;
+            _saveSnapshot();
+            root.safeFocusDelegate(item.bid, 0);
+            return;
+        }
 
         // Detección de creación de bloque de código: ``` o ```lang + Enter
         var codeAuto = BlockModel.detectAutoformat(trimmedLine);
@@ -787,15 +801,9 @@ Flickable {
         }
     }
 
-    function scrollToAnchor(id) {
-        if (!id) return;
-        var rawList = [];
-        for (var i = 0; i < blocksModel.count; i++) rawList.push(blocksModel.get(i));
-        var idx = Anchors.buildAnchorIndex(rawList);
-        var target = idx[id.toLowerCase()];
-        if (!target) return;
-
-        var del = _getDelegateItemForBid(target.bid);
+    function scrollToBid(bid) {
+        if (bid === -1 || bid === undefined) return;
+        var del = _getDelegateItemForBid(bid);
         if (!del) return;
 
         var targetY = del.y;
@@ -809,6 +817,16 @@ Flickable {
         } else {
             contentY = clampedY;
         }
+    }
+
+    function scrollToAnchor(id) {
+        if (!id) return;
+        var rawList = [];
+        for (var i = 0; i < blocksModel.count; i++) rawList.push(blocksModel.get(i));
+        var idx = Anchors.buildAnchorIndex(rawList);
+        var target = idx[id.toLowerCase()];
+        if (!target) return;
+        scrollToBid(target.bid);
     }
 
     NumberAnimation {

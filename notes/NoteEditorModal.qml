@@ -32,6 +32,7 @@ Item {
     property int findMatchIndex: 0
     property int findTotalMatches: 0
     property var _findMatchesList: []
+    property bool _matchEverNavigated: false
 
     signal closeRequested()
     signal saveRequested(var data, var callback)
@@ -385,6 +386,7 @@ Item {
     // ── Buscar en la nota (F3) ───────────────────────────────────────────────
     function openFind() {
         root.isFindActive = true;
+        root._matchEverNavigated = false;
         Qt.callLater(() => {
             findInput.forceActiveFocus();
             findInput.selectAll();
@@ -394,6 +396,7 @@ Item {
 
     function closeFind() {
         root.isFindActive = false;
+        root._matchEverNavigated = false;
         root.findQuery = "";
         root._findMatchesList = [];
         root.findTotalMatches = 0;
@@ -401,7 +404,11 @@ Item {
         if (root.isSourceMode) {
             sourceCodeEditor.forceActiveFocus();
         } else {
-            blockEditor.forceActiveFocus();
+            if (root.activeBlockBid !== -1) {
+                blockEditor.safeFocusDelegate(root.activeBlockBid);
+            } else {
+                blockEditor.forceActiveFocus();
+            }
         }
     }
 
@@ -440,20 +447,27 @@ Item {
         if (root.findMatchIndex >= matches.length) {
             root.findMatchIndex = 0;
         }
-        if (matches.length > 0) {
-            root._highlightCurrentMatch();
-        }
+        // NOTA: NO invocar _highlightCurrentMatch() aquí para no mover el cursor, no robar foco ni disparar guardado mientras se escribe la búsqueda.
     }
 
     function _findNext() {
         if (root._findMatchesList.length === 0) return;
-        root.findMatchIndex = (root.findMatchIndex + 1) % root._findMatchesList.length;
+        if (!root._matchEverNavigated) {
+            root._matchEverNavigated = true;
+        } else {
+            root.findMatchIndex = (root.findMatchIndex + 1) % root._findMatchesList.length;
+        }
         root._highlightCurrentMatch();
     }
 
     function _findPrev() {
         if (root._findMatchesList.length === 0) return;
-        root.findMatchIndex = (root.findMatchIndex - 1 + root._findMatchesList.length) % root._findMatchesList.length;
+        if (!root._matchEverNavigated) {
+            root._matchEverNavigated = true;
+            root.findMatchIndex = root._findMatchesList.length - 1;
+        } else {
+            root.findMatchIndex = (root.findMatchIndex - 1 + root._findMatchesList.length) % root._findMatchesList.length;
+        }
         root._highlightCurrentMatch();
     }
 
@@ -463,13 +477,22 @@ Item {
         if (root.isSourceMode) {
             sourceCodeEditor.select(m.pos, m.pos + m.len);
             sourceCodeEditor.cursorPosition = m.pos + m.len;
+            if (root.isFindActive) {
+                findInput.forceActiveFocus();
+            }
         } else {
+            if (typeof blockEditor.scrollToBid === "function") {
+                blockEditor.scrollToBid(m.bid);
+            }
             blockEditor.requestEditBlock(m.bid);
             Qt.callLater(() => {
                 var te = blockEditor._getTextEditForBid(m.bid);
                 if (te) {
                     te.select(m.pos, m.pos + m.len);
                     te.cursorPosition = m.pos + m.len;
+                }
+                if (root.isFindActive) {
+                    findInput.forceActiveFocus();
                 }
             });
         }
@@ -1408,9 +1431,19 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeBody - 1
                         color: Theme.text
-                        selectionColor: Theme.accent
-                        selectedTextColor: Theme.surface
+                        selectByMouse: true
+                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                        selectedTextColor: Theme.text
                         clip: true
+
+                        cursorDelegate: Component {
+                            Rectangle {
+                                visible: parent.cursorVisible && parent.activeFocus
+                                width: 2.5
+                                radius: 1.25
+                                color: Theme.accent
+                            }
+                        }
 
                         Text {
                             anchors.fill: parent
@@ -1423,6 +1456,7 @@ Item {
 
                         onTextChanged: {
                             root.findQuery = text;
+                            root._matchEverNavigated = false;
                             root._updateFindMatches();
                         }
 
@@ -1438,6 +1472,17 @@ Item {
                         Keys.onEscapePressed: (event) => {
                             root.closeFind();
                             event.accepted = true;
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    findInput.forceActiveFocus();
+                                    editorContextMenu.open(findInput);
+                                }
+                            }
                         }
                     }
 
