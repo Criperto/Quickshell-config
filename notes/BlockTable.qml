@@ -785,6 +785,10 @@ Item {
             }
         }
 
+        Keys.onEnterPressed: (event) => {
+            Keys.onReturnPressed(event);
+        }
+
         Keys.onEscapePressed: (event) => {
             if (root.editor) {
                 root.editor.confirmActiveBlock();

@@ -97,6 +97,10 @@ Item {
             }
         }
 
+        Keys.onEnterPressed: (event) => {
+            Keys.onReturnPressed(event);
+        }
+
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_Backspace) {
                 if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
