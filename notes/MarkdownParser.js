@@ -191,8 +191,8 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
 
     body = sanitizeQtHtml(body);
 
-    if (!hadFm) {
-        // Fallback: extraer títulos de encabezados Markdown (# Título, ## Subtítulo)
+    if (!meta.title) {
+        // Extraer título de encabezado Markdown (# Título, ## Subtítulo)
         var bodyLines = body.split(/\r?\n/).filter(function(l) { return l.trim().length > 0; });
         for (var j = 0; j < bodyLines.length; j++) {
             var l = bodyLines[j].trim();
@@ -209,7 +209,7 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
     var baseName = rawName.indexOf("/") !== -1 ? rawName.substring(rawName.lastIndexOf("/") + 1) : rawName;
     var slug = rawName.toLowerCase();
     if (!meta.title || meta.title === "") {
-        meta.title = baseName.replace(/[_-]/g, " ").replace(/\b\w/g, function(c) { return c.toUpperCase(); });
+        meta.title = baseName;
     }
 
     // 2. Extraer assets e imágenes referenciadas en el Markdown
@@ -428,7 +428,7 @@ function slugify(text) {
     }
     s = s.toLowerCase();
     // Reemplazar caracteres prohibidos del sistema de archivos por espacio
-    s = s.replace(/[\/\\:*?"<>|\x00-\x1f\x7f]/g, " ");
+    s = s.replace(/[\/\\:*?"<>|\x00-\x1f\x7f¿¡]/g, " ");
     s = s.replace(/[\s\-_]+/g, "_");
     s = s.replace(/^_+|_+$/g, "");
     s = s.substring(0, 80);
