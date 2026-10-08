@@ -43,6 +43,14 @@ Flickable {
     clip: true
     boundsBehavior: Flickable.StopAtBounds
 
+    WheelHandler {
+        acceptedModifiers: Qt.ControlModifier
+        onWheel: (event) => {
+            if (event.angleDelta.y > 0) EditorMetrics.zoomIn();
+            else if (event.angleDelta.y < 0) EditorMetrics.zoomOut();
+        }
+    }
+
     ListModel {
         id: blocksModel
     }
@@ -1175,7 +1183,7 @@ Flickable {
     // ── Renderizado en columna no virtualizada ──────────────────────────────
     Column {
         id: blocksColumn
-        readonly property real pageMaxWidth: 794
+        readonly property real pageMaxWidth: EditorMetrics.pageWidth
         readonly property real pageW: Math.min(root.width - 24, pageMaxWidth)
         width: pageW
         x: Math.round((root.width - pageW) / 2)

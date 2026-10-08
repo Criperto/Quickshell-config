@@ -18,13 +18,13 @@ Item {
 
     readonly property real headingFontSize: {
         switch (root.level) {
-            case 1: return Theme.fontSizeTitle + 8;
-            case 2: return Theme.fontSizeTitle + 4;
-            case 3: return Theme.fontSizeTitle;
-            case 4: return Theme.fontSizeBody + 2;
-            case 5: return Theme.fontSizeBody;
-            case 6: return Theme.fontSizeCaption + 1;
-            default: return Theme.fontSizeTitle;
+            case 1: return EditorMetrics.fs(Theme.fontSizeTitle + 8);
+            case 2: return EditorMetrics.fs(Theme.fontSizeTitle + 4);
+            case 3: return EditorMetrics.title;
+            case 4: return EditorMetrics.fs(Theme.fontSizeBody + 2);
+            case 5: return EditorMetrics.body;
+            case 6: return EditorMetrics.fs(Theme.fontSizeCaption + 1);
+            default: return EditorMetrics.title;
         }
     }
 

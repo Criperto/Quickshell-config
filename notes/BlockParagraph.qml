@@ -74,7 +74,7 @@ Item {
         text: root.blockData ? Inline.inlineToHtml(root.blockData.raw, { linkColor: "" + Theme.accent }) : ""
         color: Theme.text
         font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSizeBody
+        font.pixelSize: EditorMetrics.body
         wrapMode: Text.Wrap
         lineHeight: 1.25
 
@@ -137,7 +137,7 @@ Item {
         text: ""
         color: Theme.text
         font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSizeBody
+        font.pixelSize: EditorMetrics.body
         wrapMode: TextEdit.Wrap
         selectByMouse: true
         selectedTextColor: Theme.text
