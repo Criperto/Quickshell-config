@@ -586,7 +586,9 @@ Flickable {
         } else if (actionId === "table") {
             root.confirmActiveBlock();
             var tblBid = BlockModel.getNextBid();
-            var tblTpl = "| Columna 1 | Columna 2 |\n| :--- | :--- |\n|  |  |\n|  |  |";
+            var col1 = I18n.t("notes.table_col1", "Columna 1");
+            var col2 = I18n.t("notes.table_col2", "Columna 2");
+            var tblTpl = "| " + col1 + " | " + col2 + " |\n| :--- | :--- |\n|  |  |\n|  |  |";
             var insertPos = (idx !== -1) ? idx + 1 : blocksModel.count;
             blocksModel.insert(insertPos, { bid: tblBid, type: "table", raw: tblTpl, sep: "\n\n" });
             root.activeBlockBid = tblBid;
