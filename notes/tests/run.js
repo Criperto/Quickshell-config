@@ -1,0 +1,153 @@
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+function loadModule(relPath) {
+    const fullPath = path.resolve(__dirname, '..', relPath);
+    let code = fs.readFileSync(fullPath, 'utf8');
+    code = code.replace(/^\.pragma\s+library\s*;?/m, '');
+    const context = {
+        console,
+        parseInt,
+        parseFloat,
+        Math,
+        Array,
+        Object,
+        String,
+        Number,
+        Boolean,
+        RegExp,
+        Date
+    };
+    vm.createContext(context);
+    vm.runInContext(code, context);
+    return context;
+}
+
+const BlockModel = loadModule('BlockModel.js');
+const ListParser = loadModule('ListParser.js');
+const Selection = loadModule('Selection.js');
+const TableParser = loadModule('TableParser.js');
+const Inline = loadModule('Inline.js');
+
+let passed = 0;
+let failed = 0;
+
+function runTest(name, fn) {
+    try {
+        fn();
+        passed++;
+        console.log(`✓ ${name}`);
+    } catch (e) {
+        failed++;
+        console.log(`✗ ${name}: ${e.message}`);
+    }
+}
+
+// ── Invariante round-trip ───────────────────────────────────────────────────
+runTest('Invariante: joinBlocks(splitBlocks(md)) === md (texto plano)', () => {
+    const md = "Hola mundo\n\nSegundo párrafo\n";
+    assert.strictEqual(BlockModel.joinBlocks(BlockModel.splitBlocks(md)), md);
+});
+
+runTest('Invariante: round-trip con lista, citas y tabla', () => {
+    const md = "# Título\n\n> Cita\n\n- Ítem 1\n- Ítem 2\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n";
+    assert.strictEqual(BlockModel.joinBlocks(BlockModel.splitBlocks(md)), md);
+});
+
+// ── Selection.js ────────────────────────────────────────────────────────────
+runTest('Selection: toMap y count', () => {
+    const map = Selection.toMap([1, 2, 5]);
+    assert.strictEqual(Selection.count(map), 3);
+    assert.strictEqual(map[1], true);
+    assert.strictEqual(map[2], true);
+    assert.strictEqual(map[5], true);
+    assert.strictEqual(map[3], undefined);
+});
+
+runTest('Selection: rangeBids continuo', () => {
+    const blocks = [{ bid: 10 }, { bid: 20 }, { bid: 30 }, { bid: 40 }];
+    const range = Selection.rangeBids(blocks, 20, 40);
+    assert.deepStrictEqual(Array.from(range), [20, 30, 40]);
+});
+
+runTest('Selection: rangeBids inverso', () => {
+    const blocks = [{ bid: 10 }, { bid: 20 }, { bid: 30 }, { bid: 40 }];
+    const range = Selection.rangeBids(blocks, 40, 20);
+    assert.deepStrictEqual(Array.from(range), [20, 30, 40]);
+});
+
+runTest('Selection: selectedMarkdown', () => {
+    const blocks = [
+        { bid: 1, raw: "# Titulo", sep: "\n\n" },
+        { bid: 2, raw: "Texto 1", sep: "\n\n" },
+        { bid: 3, raw: "Texto 2", sep: "\n" }
+    ];
+    const map = Selection.toMap([1, 3]);
+    const md = Selection.selectedMarkdown(blocks, map);
+    assert.strictEqual(md, "# Titulo\n\nTexto 2");
+});
+
+runTest('Selection: removeSelected con fallback si queda vacio', () => {
+    const blocks = [{ bid: 1, raw: "Solo" }];
+    const map = Selection.toMap([1]);
+    const res = Selection.removeSelected(blocks, map, () => ({ bid: 99, type: "paragraph", raw: "" }));
+    assert.strictEqual(res.blocks.length, 1);
+    assert.strictEqual(res.blocks[0].bid, 99);
+    assert.strictEqual(res.focusIndex, 0);
+});
+
+runTest('Selection: removeSelected parcial', () => {
+    const blocks = [{ bid: 1, raw: "A" }, { bid: 2, raw: "B" }, { bid: 3, raw: "C" }];
+    const map = Selection.toMap([2]);
+    const res = Selection.removeSelected(blocks, map);
+    assert.strictEqual(res.blocks.length, 2);
+    assert.strictEqual(res.blocks[0].bid, 1);
+    assert.strictEqual(res.blocks[1].bid, 3);
+    assert.strictEqual(res.focusIndex, 1);
+});
+
+// ── Tests de T1 (estos pueden fallar antes de aplicar T1) ────────────────────
+runTest('T1: "- " detecta viñeta como list bullet', () => {
+    const auto = BlockModel.detectAutoformat("- Hola");
+    assert.ok(auto.matched, "Debe detectar '- ' como viñeta");
+    assert.strictEqual(auto.type, "list");
+    assert.strictEqual(auto.subType, "bullet");
+});
+
+runTest('T1: "- - -" sigue siendo hr, no viñeta', () => {
+    const auto = BlockModel.detectAutoformat("- - -");
+    assert.strictEqual(auto.matched, false, "'- - -' no debe confundirse con viñeta");
+});
+
+runTest('T1: cursorAfterAutoformat calcula cursor tras prefijo', () => {
+    assert.ok(typeof BlockModel.cursorAfterAutoformat === "function", "cursorAfterAutoformat debe existir");
+    const auto = { matched: true, prefix: "- " };
+    const pos = BlockModel.cursorAfterAutoformat(auto, 10);
+    assert.strictEqual(pos, 8);
+});
+
+runTest('T1: detectTaskShorthand convierte [] y [ ] dentro de item', () => {
+    assert.ok(typeof ListParser.detectTaskShorthand === "function", "detectTaskShorthand debe existir");
+    const sh1 = ListParser.detectTaskShorthand("[] tarea");
+    assert.ok(sh1 !== null);
+    assert.strictEqual(sh1.checked, false);
+    assert.strictEqual(sh1.rest, "tarea");
+
+    const sh2 = ListParser.detectTaskShorthand("[x] lista");
+    assert.ok(sh2 !== null);
+    assert.strictEqual(sh2.checked, true);
+    assert.strictEqual(sh2.rest, "lista");
+
+    const shLink = ListParser.detectTaskShorthand("[x](http://test)");
+    assert.strictEqual(shLink, null, "No debe capturar enlaces markdown");
+});
+
+console.log(`\n========================================`);
+console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
+console.log(`========================================`);
+
+if (failed > 0) {
+    process.exit(1);
+}
