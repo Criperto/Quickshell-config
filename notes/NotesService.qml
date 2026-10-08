@@ -15,7 +15,15 @@ Singleton {
     property string searchQuery: ""
     property var  activeNote: null
     property bool isEditing: false
+    property bool _rebuildPending: false
     property bool debug: false
+
+    onIsEditingChanged: {
+        if (!isEditing && _rebuildPending) {
+            _rebuildPending = false;
+            _rebuildNotes();
+        }
+    }
 
     function log() {
         if (root.debug) {
@@ -464,7 +472,13 @@ Singleton {
         id: rebuildDebounce
         interval: 35
         repeat: false
-        onTriggered: root._rebuildNotes()
+        onTriggered: {
+            if (root.isEditing) {
+                root._rebuildPending = true;
+            } else {
+                root._rebuildNotes();
+            }
+        }
     }
 
     function _rebuildNotes() {
@@ -667,7 +681,11 @@ Singleton {
             Object.assign(root.activeNote, parsed);
         }
 
-        root._rebuildNotes();
+        if (root.isEditing) {
+            root._rebuildPending = true;
+        } else {
+            root._rebuildNotes();
+        }
 
         root.log("[NotesService - saveNote] Encolando guardado en disco:", targetPath);
         _enqueueWrite({
