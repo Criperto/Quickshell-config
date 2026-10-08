@@ -33,6 +33,8 @@ Singleton {
     property var _saveQueue: []
     property bool _isWriting: false
     property var _currentWriteItem: null
+    property int _writeSequenceToken: 0
+    property int _currentWriteToken: 0
 
     // Hash de contenido en disco para detectar cambios externos (P0-5)
     property var _lastContentHash: ({})
@@ -222,22 +224,23 @@ Singleton {
         printErrors: true
 
         onSaved: {
-            root._onWriterSaved();
+            root._onWriterSaved(root._currentWriteToken);
         }
 
         onSaveFailed: error => {
-            root._onWriterSaveFailed(error);
+            root._onWriterSaveFailed(error, root._currentWriteToken);
         }
     }
 
     Timer {
         id: writeWatchdogTimer
-        interval: 1500
+        interval: 10000
         repeat: false
         onTriggered: {
-            if (root._isWriting) {
-                console.warn("[NotesService] Watchdog de escritura activado tras 1500ms para:", root._currentWriteItem ? root._currentWriteItem.targetPath : "");
-                root._onWriterSaved();
+            if (root._isWriting && root._currentWriteItem) {
+                var failedPath = root._currentWriteItem.targetPath;
+                console.warn("[NotesService] Watchdog de escritura activado tras 10000ms para:", failedPath);
+                root._onWriterSaveFailed("Tiempo de espera agotado al escribir en disco (timeout)", root._currentWriteToken);
             }
         }
     }
@@ -357,12 +360,18 @@ Singleton {
 
     function _contentHash(str) {
         if (!str) return "0";
-        var h = 0;
-        for (var i = 0; i < str.length; i++) {
-            h = ((h << 5) - h) + str.charCodeAt(i);
-            h |= 0;
+        if (typeof Qt !== "undefined" && typeof Qt.md5 === "function") {
+            return Qt.md5(str);
         }
-        return h.toString();
+        var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+        for (var i = 0; i < str.length; i++) {
+            var ch = str.charCodeAt(i);
+            h1 = Math.imul(h1 ^ ch, 2654435761);
+            h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
     }
 
     // ── Manejo interno de eventos de archivo (P0-5) ────────────────────────
@@ -511,6 +520,7 @@ Singleton {
         if (root._saveQueue.length === 0) {
             root._isWriting = false;
             root._currentWriteItem = null;
+            root._currentWriteToken = 0;
             writeWatchdogTimer.stop();
             if (root.saveState === "saving") {
                 root.saveState = "saved";
@@ -521,18 +531,21 @@ Singleton {
         root._isWriting = true;
         root.saveState = "saving";
         root._currentWriteItem = root._saveQueue.shift();
+        root._writeSequenceToken++;
+        var writeToken = root._writeSequenceToken;
+        root._currentWriteToken = writeToken;
+        root._currentWriteItem.token = writeToken;
 
         var targetSlug = root._currentWriteItem.slug;
         var serialized = root._currentWriteItem.serialized;
         var targetPath = root._currentWriteItem.targetPath;
-        root._lastContentHash[targetSlug] = _contentHash(serialized);
 
         // Si noteWriter ya tiene exactamente este archivo y contenido idéntico,
         // FileView no emitirá onSaved. Completamos inmediatamente para no bloquear la cola.
         if (noteWriter.path === targetPath && typeof noteWriter.text === "function" && noteWriter.text() === serialized) {
             root.log("[NotesService] Contenido idéntico ya presente en FileView para:", targetPath, "- completando");
             Qt.callLater(() => {
-                root._onWriterSaved();
+                root._onWriterSaved(writeToken);
             });
             return;
         }
@@ -542,11 +555,16 @@ Singleton {
         noteWriter.setText(serialized);
     }
 
-    function _onWriterSaved() {
+    function _onWriterSaved(token) {
+        if (token !== undefined && token !== 0 && token !== root._currentWriteToken) {
+            root.log("[NotesService] Ignorando onSaved con token obsoleto:", token, "actual:", root._currentWriteToken);
+            return;
+        }
         writeWatchdogTimer.stop();
         var item = root._currentWriteItem;
         root.log("[NotesService] Escritura completada exitosamente:", item ? item.targetPath : "");
         if (item) {
+            root._lastContentHash[item.slug] = _contentHash(item.serialized);
             try {
                 if (typeof item.callback === "function") {
                     item.callback(item.parsed);
@@ -559,7 +577,11 @@ Singleton {
         _processNextWrite();
     }
 
-    function _onWriterSaveFailed(error) {
+    function _onWriterSaveFailed(error, token) {
+        if (token !== undefined && token !== 0 && token !== root._currentWriteToken) {
+            root.log("[NotesService] Ignorando onSaveFailed con token obsoleto:", token, "actual:", root._currentWriteToken);
+            return;
+        }
         writeWatchdogTimer.stop();
         var item = root._currentWriteItem;
         console.error("[NotesService] Error al guardar archivo en disco:", item ? item.targetPath : "", "error:", error);
