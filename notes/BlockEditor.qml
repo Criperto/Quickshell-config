@@ -299,6 +299,28 @@ Flickable {
         });
     }
 
+    function insertParagraphAfter(bid) {
+        var idx = _findBlockIndex(bid);
+        if (idx === -1) return;
+
+        root.confirmActiveBlock();
+        var nextBid = BlockModel.getNextBid();
+        var origSep = blocksModel.get(idx).sep || "\n\n";
+        blocksModel.setProperty(idx, "sep", "\n\n");
+        blocksModel.insert(idx + 1, {
+            bid: nextBid,
+            type: "paragraph",
+            raw: "",
+            sep: origSep
+        });
+
+        root.activeBlockBid = nextBid;
+        _saveSnapshot();
+        Qt.callLater(() => {
+            _focusDelegateForBid(nextBid, 0);
+        });
+    }
+
     function handleBlockBackspaceAtStart(bid) {
         var idx = _findBlockIndex(bid);
         if (idx === -1) return;
