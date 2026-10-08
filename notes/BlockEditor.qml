@@ -325,8 +325,17 @@ Flickable {
             }
             _saveSnapshot();
         } else if (idx > 0) {
-            // Unir con el bloque anterior
             var prevBlock = blocksModel.get(idx - 1);
+            if (!BlockModel.canMergeBlocks(item.type, prevBlock.type)) {
+                // No fusionar tipos incompatibles (hr, code, table, image, html)
+                root.activeBlockBid = prevBlock.bid;
+                Qt.callLater(() => {
+                    _focusDelegateForBid(prevBlock.bid, -1);
+                });
+                return;
+            }
+
+            // Unir con el bloque anterior
             var prevClean = (prevBlock.raw || "");
             if (prevBlock.type === "heading") {
                 prevClean = prevClean.replace(/^[ \t]*#{1,6}[ \t]*/, "");
@@ -353,6 +362,15 @@ Flickable {
 
         var currentItem = blocksModel.get(idx);
         var nextItem = blocksModel.get(idx + 1);
+
+        if (!BlockModel.canMergeBlocks(currentItem.type, nextItem.type)) {
+            // No fusionar tipos incompatibles
+            root.activeBlockBid = nextItem.bid;
+            Qt.callLater(() => {
+                _focusDelegateForBid(nextItem.bid, 0);
+            });
+            return;
+        }
 
         var curLen = (currentItem.raw || "").length;
         var merged = (currentItem.raw || "") + (nextItem.raw || "");
