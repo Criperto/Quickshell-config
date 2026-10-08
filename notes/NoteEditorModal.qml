@@ -30,6 +30,9 @@ Item {
     signal saveRequested(var data, var callback)
     signal deleteRequested(string slug)
     signal pasteImageRequested(string slug, var callback)
+    onPasteImageRequested: (slug, callback) => {
+        NotesService.pasteImage(slug, callback);
+    }
 
     // ── Guardado desacoplado en segundo plano (NotesService) ──────────────
     Timer {
@@ -1104,6 +1107,23 @@ Item {
                     root._currentBody = newMd;
                     root.markDirty();
                 }
+
+                DropArea {
+                    anchors.fill: parent
+                    onDropped: (drop) => {
+                        if (drop.hasUrls && drop.urls.length > 0) {
+                            for (var u = 0; u < drop.urls.length; u++) {
+                                var cleanUrl = drop.urls[u].toString().replace(/^file:\/\//, "");
+                                var lower = cleanUrl.toLowerCase();
+                                if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
+                                    lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".svg") || lower.endsWith(".bmp")) {
+                                    root._copyAndInsertImage(cleanUrl);
+                                }
+                            }
+                            drop.acceptProposedAction();
+                        }
+                    }
+                }
             }
         }
 
@@ -1271,6 +1291,12 @@ Item {
                 if (src !== "") {
                     root._copyAndInsertImage(src);
                 }
+            }
+        }
+
+        onExited: exitCode => {
+            if (exitCode !== 0) {
+                console.warn("[NoteEditorModal] Selector de imagen cancelado o falló (código: " + exitCode + ")");
             }
         }
     }
