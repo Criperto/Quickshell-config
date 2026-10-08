@@ -170,7 +170,30 @@ Item {
             }
         }
 
+        Keys.onEnterPressed: (event) => {
+            Keys.onReturnPressed(event);
+        }
+
         Keys.onPressed: (event) => {
+            if (event.modifiers & Qt.ControlModifier) {
+                if (event.key === Qt.Key_Z) {
+                    if (root.editor) {
+                        if (event.modifiers & Qt.ShiftModifier) {
+                            root.editor.redo();
+                        } else {
+                            root.editor.undo();
+                        }
+                    }
+                    event.accepted = true;
+                    return;
+                }
+                if (event.key === Qt.Key_Y) {
+                    if (root.editor) root.editor.redo();
+                    event.accepted = true;
+                    return;
+                }
+            }
+
             if (event.key === Qt.Key_Backspace) {
                 if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
                     if (root.editor) {
@@ -191,6 +214,7 @@ Item {
         }
 
         Keys.onUpPressed: (event) => {
+            if (event.modifiers & Qt.ShiftModifier) return;
             var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
             var topY = editInput.positionToRectangle(0).y;
             if (curY <= topY + 4) {
@@ -200,6 +224,7 @@ Item {
         }
 
         Keys.onDownPressed: (event) => {
+            if (event.modifiers & Qt.ShiftModifier) return;
             var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
             var botY = editInput.positionToRectangle(editInput.length).y;
             if (curY >= botY - 4) {
