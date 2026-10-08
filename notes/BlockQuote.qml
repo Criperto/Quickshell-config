@@ -62,6 +62,7 @@ Item {
         if (editInput) {
             _syncTextFromModel();
             editInput.forceActiveFocus();
+            if (viewMa.dragging) return;
             if (typeof cursorPos === "object" && cursorPos !== null && typeof cursorPos.x === "number") {
                 editInput.cursorPosition = editInput.positionAt(cursorPos.x, cursorPos.y);
             } else if (cursorPos === -1 || cursorPos === undefined || cursorPos > editInput.length) {
@@ -132,22 +133,59 @@ Item {
                 enabled: parent.hoveredLink !== ""
                 cursorShape: Qt.PointingHandCursor
             }
+        }
+    }
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: viewText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
-                onClicked: (mouse) => {
-                    var link = viewText.linkAt(mouse.x, mouse.y);
-                    if (link && link !== "") {
-                        viewText.isLinkActive = true;
-                        linkTimer.restart();
-                        if (root.editor && typeof root.editor.handleLink === "function") {
-                            root.editor.handleLink(link);
-                        }
-                        return;
-                    }
-                    if (root.editor) {
-                        root.editor.requestEditBlock(root.blockData.bid, { x: mouse.x, y: mouse.y });
+    // MouseArea para activación y selección por arrastre desde modo lectura (T6 Fase A)
+    MouseArea {
+        id: viewMa
+        anchors.left: quoteBar.right
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 12
+        z: 5
+        enabled: !root.isEditing || viewMa.dragging
+        cursorShape: viewText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
+        preventStealing: dragging
+
+        property bool dragging: false
+        property bool pressedOnLink: false
+        property int anchorPos: -1
+        property real startX: 0
+        property real startY: 0
+
+        onPressed: (mouse) => {
+            var ptView = mapToItem(viewText, mouse.x, mouse.y);
+            var link = viewText.linkAt(ptView.x, ptView.y);
+            pressedOnLink = (link && link !== "");
+            if (pressedOnLink) return;
+            dragging = true;
+            startX = mouse.x;
+            startY = mouse.y;
+            var ptEdit = mapToItem(editInput, mouse.x, mouse.y);
+            if (root.editor && root.blockData) {
+                root.editor.requestEditBlock(root.blockData.bid, { x: ptEdit.x, y: ptEdit.y });
+            }
+            anchorPos = editInput.positionAt(ptEdit.x, ptEdit.y);
+        }
+        onPositionChanged: (mouse) => {
+            if (!dragging || anchorPos < 0) return;
+            if (Math.abs(mouse.x - startX) < 3 && Math.abs(mouse.y - startY) < 3) return;
+            var ptEdit = mapToItem(editInput, mouse.x, mouse.y);
+            editInput.select(anchorPos, editInput.positionAt(ptEdit.x, ptEdit.y));
+        }
+        onReleased: { dragging = false; anchorPos = -1; }
+        onCanceled: { dragging = false; anchorPos = -1; }
+        onClicked: (mouse) => {
+            if (pressedOnLink) {
+                var ptView = mapToItem(viewText, mouse.x, mouse.y);
+                var link = viewText.linkAt(ptView.x, ptView.y);
+                if (link && link !== "") {
+                    viewText.isLinkActive = true;
+                    linkTimer.restart();
+                    if (root.editor && typeof root.editor.handleLink === "function") {
+                        root.editor.handleLink(link);
                     }
                 }
             }
