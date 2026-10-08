@@ -51,9 +51,13 @@ Item {
             return src;
         }
         if (src.startsWith("/")) {
-            return "file://" + src;
+            return "file://" + encodeURI(src);
         }
-        return "file://" + NotesService.notesDir + "/" + src;
+        var baseDir = NotesService.notesDir;
+        if (NotesService.activeNote && NotesService.activeNote.baseFolder) {
+            baseDir = NotesService.activeNote.baseFolder;
+        }
+        return "file://" + encodeURI(baseDir + "/" + src);
     }
 
     // Vista renderizada de imágenes

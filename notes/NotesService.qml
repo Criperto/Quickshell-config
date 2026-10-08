@@ -99,14 +99,22 @@ Singleton {
                 root.loading = true;
             } else if (status === FolderListModel.Ready) {
                 root.loading = false;
-                if (!fileScannerProc.running) {
-                    fileScannerProc.running = true;
-                }
+                scanDebounceTimer.restart();
             }
         }
 
         onCountChanged: {
-            if (!fileScannerProc.running) {
+            scanDebounceTimer.restart();
+        }
+    }
+
+    Timer {
+        id: scanDebounceTimer
+        interval: 150
+        repeat: false
+        onTriggered: {
+            if (!fileScannerProc.running && root.notesDir) {
+                fileScannerProc.command = ["find", root.notesDir, "-type", "f", "-name", "*.md", "!", "-path", "*/.*/*", "-printf", "%P\t%p\t%T@\n"];
                 fileScannerProc.running = true;
             }
         }
@@ -121,7 +129,7 @@ Singleton {
 
     Process {
         id: fileScannerProc
-        command: ["bash", "-c", "mkdir -p \"" + root.notesDir + "\" && find \"" + root.notesDir + "\" -type f -name \"*.md\" ! -path \"*/.*/*\" -printf \"%P\\t%p\\t%T@\\n\""]
+        command: ["find", root.notesDir, "-type", "f", "-name", "*.md", "!", "-path", "*/.*/*", "-printf", "%P\t%p\t%T@\n"]
         running: false
 
         stdout: SplitParser {
@@ -245,6 +253,8 @@ Singleton {
         }
     }
 
+    property var _renameQueue: []
+
     // Proceso seguro de renombrado atómico con Process (P0-3)
     Process {
         id: renameProc
@@ -273,8 +283,9 @@ Singleton {
                     existing.slug = newS;
                     var slash = existing.filePath ? existing.filePath.lastIndexOf("/") : -1;
                     var dir = slash !== -1 ? existing.filePath.substring(0, slash) : root.notesDir;
-                    existing.fileName = newS.indexOf("/") !== -1 ? newS : (newS + ".md");
-                    existing.filePath = dir + "/" + (newS.indexOf("/") !== -1 ? newS.substring(newS.lastIndexOf("/") + 1) : newS) + ".md";
+                    var baseFname = (newS.indexOf("/") !== -1 ? newS.substring(newS.lastIndexOf("/") + 1) : newS) + ".md";
+                    existing.fileName = baseFname;
+                    existing.filePath = dir + "/" + baseFname;
                     if (newT) existing.title = newT;
                     root._notesDict[newS] = existing;
                 }
@@ -289,6 +300,11 @@ Singleton {
             } else {
                 console.warn("[NotesService - renameNote] Error al renombrar con mv código:", exitCode);
                 if (typeof cb === "function") cb(oldS);
+            }
+
+            if (root._renameQueue && root._renameQueue.length > 0) {
+                var nextRename = root._renameQueue.shift();
+                root.renameNote(nextRename.oldSlug, nextRename.newTitle, nextRename.callback);
             }
         }
     }
@@ -312,9 +328,10 @@ Singleton {
                 root.log("[NotesService - deleteNote] gio trash falló, usando fallback local a .trash/");
                 var ts = Date.now();
                 var safeSlug = slug.replace(/\//g, "_");
-                var fallbackDest = root.notesDir + "/.trash/" + safeSlug + "_" + ts + ".md";
+                var trashDir = root.notesDir + "/.trash";
+                var fallbackDest = trashDir + "/" + safeSlug + "_" + ts + ".md";
                 fallbackTrashProc.pendingSlug = slug;
-                fallbackTrashProc.command = ["mv", path, fallbackDest];
+                fallbackTrashProc.command = ["bash", "-c", "mkdir -p \"" + trashDir + "\" && mv -n -- \"" + path + "\" \"" + fallbackDest + "\""];
                 fallbackTrashProc.running = true;
             }
         }
@@ -326,7 +343,13 @@ Singleton {
         onExited: exitCode => {
             var slug = root._canonSlug(fallbackTrashProc.pendingSlug);
             fallbackTrashProc.pendingSlug = "";
-            root._finalizeDeletion(slug);
+            if (exitCode === 0) {
+                root._finalizeDeletion(slug);
+            } else {
+                console.error("[NotesService] Falló el borrado de respaldo de la nota:", slug);
+                delete root._deletingSlugs[slug];
+                root._rebuildNotes();
+            }
         }
     }
 
@@ -386,6 +409,13 @@ Singleton {
         var parsed = MD.parseNote(fileName, filePath, fileIsDir, content);
         parsed.slug = slug;
         parsed.id = slug;
+        if (fileModified) {
+            var mIso = (fileModified instanceof Date) ? fileModified.toISOString().replace("T", " ").substring(0, 19) : (typeof fileModified === "string" ? fileModified : new Date(fileModified).toISOString().replace("T", " ").substring(0, 19));
+            parsed.fileModified = mIso;
+            if (!parsed.modified) {
+                parsed.modified = mIso;
+            }
+        }
         root._notesDict[slug] = parsed;
 
         if (root.activeNote && (root._canonSlug(root.activeNote.slug) === slug || root._canonSlug(root.activeNote.id) === slug)) {
@@ -451,8 +481,8 @@ Singleton {
         // Ordenar: fijadas primero, luego por fecha descendente
         arr.sort(function(a, b) {
             if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-            var dateA = a.modified || a.created || "";
-            var dateB = b.modified || b.created || "";
+            var dateA = a.modified || a.fileModified || a.created || "";
+            var dateB = b.modified || b.fileModified || b.created || "";
             return dateB.localeCompare(dateA);
         });
 
@@ -669,6 +699,7 @@ Singleton {
     function queueSave(slug, data, callback) {
         var canon = root._canonSlug(slug);
         if (!canon || !data || root._deletingSlugs[canon]) return;
+        if (renameProc.running && (renameProc.pendingOldSlug === canon || renameProc.pendingNewSlug === canon)) return;
         var existing = root._notesDict[canon] || root.activeNote || {};
         var updated = Object.assign({}, existing, data);
         updated.slug = canon;
@@ -718,15 +749,23 @@ Singleton {
 
     function renameNote(oldSlug, newTitle, callback) {
         var oldCanon = root._canonSlug(oldSlug);
-        if (!oldCanon || renameProc.running) {
+        if (!oldCanon) {
             if (typeof callback === "function") callback(oldSlug);
             return;
         }
 
         root.flushPendingSave();
 
-        var titleSlug = MD.slugify(newTitle);
-        var targetSlug = _uniqueSlug(titleSlug, oldCanon);
+        if (renameProc.running) {
+            root._renameQueue.push({ oldSlug: oldSlug, newTitle: newTitle, callback: callback });
+            return;
+        }
+
+        var subfolder = oldCanon.indexOf("/") !== -1 ? oldCanon.substring(0, oldCanon.lastIndexOf("/") + 1) : "";
+        var baseTitle = newTitle.indexOf("/") !== -1 ? newTitle.substring(newTitle.lastIndexOf("/") + 1) : newTitle;
+        var titleSlug = MD.slugify(baseTitle);
+        var baseTargetSlug = _uniqueSlug(titleSlug, oldCanon.substring(subfolder.length));
+        var targetSlug = subfolder + baseTargetSlug;
 
         if (targetSlug === oldCanon) {
             var existingNote = root._notesDict[oldCanon];
@@ -748,13 +787,14 @@ Singleton {
             }
         }
         var oldPath = (existingNote && existingNote.filePath) ? existingNote.filePath : (root.notesDir + "/" + oldCanon + ".md");
-        var newPath = parentDir + "/" + targetSlug + ".md";
+        var newFileName = (targetSlug.indexOf("/") !== -1 ? targetSlug.substring(targetSlug.lastIndexOf("/") + 1) : targetSlug) + ".md";
+        var newPath = parentDir + "/" + newFileName;
 
         renameProc.pendingOldSlug = oldCanon;
         renameProc.pendingNewSlug = targetSlug;
         renameProc.pendingNewTitle = newTitle;
         renameProc.pendingCallback = callback;
-        renameProc.command = ["mv", oldPath, newPath];
+        renameProc.command = ["mv", "-n", "--", oldPath, newPath];
         renameProc.running = true;
     }
 
@@ -781,6 +821,7 @@ Singleton {
         var targetFile = root.notesDir + "/" + slug + ".md";
         root.log("[NotesService - createNote] Creando nueva nota tipo:", t, "slug:", slug, "ruta:", targetFile);
 
+        var nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
         var noteObj = {
             "id": slug,
             "slug": slug,
@@ -792,6 +833,8 @@ Singleton {
             "subtitle": subtitle,
             "type": t,
             "pinned": false,
+            "created": nowStr,
+            "modified": nowStr,
             "content": content,
             "body": content
         };
@@ -942,15 +985,18 @@ Singleton {
     function pasteImage(slug, callback) {
         if (pasteImgProc.running || !slug) return;
 
-        var assetsDir = root.notesDir + "/assets";
-        var timestamp = new Date().toISOString().replace(/[-:T.]/g, "").substring(0, 14);
-        var imgName = slug + "_clip_" + timestamp + ".png";
+        var canon = root._canonSlug(slug);
+        var note = root._notesDict[canon];
+        var baseDir = (note && note.baseFolder) ? note.baseFolder : root.notesDir;
+        var safeSlug = canon.replace(/\//g, "_");
+        var assetsDir = baseDir + "/assets/" + safeSlug;
+        var imgName = "img_clip_" + Date.now() + ".png";
         var imgPath = assetsDir + "/" + imgName;
-        var relTag = "assets/" + imgName;
+        var relTag = "assets/" + safeSlug + "/" + imgName;
 
         pasteImgProc.pendingCallback = callback || null;
         pasteImgProc.pendingTag = relTag;
-        pasteImgProc.command = ["sh", "-c", 'mkdir -p "$1" && wl-paste --type image/png > "$2"', "_", assetsDir, imgPath];
+        pasteImgProc.command = ["bash", "-c", 'if wl-paste -l 2>/dev/null | grep -q "^image/"; then mkdir -p "$1" && wl-paste > "$2.tmp" && [ -s "$2.tmp" ] && mv "$2.tmp" "$2"; else exit 1; fi', "_", assetsDir, imgPath];
         pasteImgProc.running = true;
     }
 
