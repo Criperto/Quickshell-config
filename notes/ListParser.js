@@ -90,3 +90,14 @@ function toggleTask(raw, itemIndex) {
 
     return raw;
 }
+
+// Atajo de tarea al escribir dentro de un ítem de lista: "[]", "[ ]", "[x]" al inicio del texto del ítem.
+// Convierte apenas se cierra el corchete (no exige espacio después), igual que el viejo "- []" en un párrafo.
+// Devuelve { checked, rest } o null. 'rest' es el texto que siguió al atajo (sin el espacio opcional).
+function detectTaskShorthand(text) {
+    if (typeof text !== "string") return null;
+    var m = text.match(/^\[( |x|X)?\] ?([\s\S]*)$/);
+    if (!m) return null;
+    if (m[2].charAt(0) === "(") return null;          // [x](url) pegado: es un enlace, no una tarea
+    return { checked: (m[1] || "").toLowerCase() === "x", rest: m[2] };
+}

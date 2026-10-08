@@ -289,7 +289,7 @@ Flickable {
         root._internalChange = false;
     }
 
-    function convertBlockType(bid, newType, newRaw) {
+    function convertBlockType(bid, newType, newRaw, cursorPos) {
         var idx = _findBlockIndex(bid);
         if (idx === -1) return;
         var newBid = BlockModel.getNextBid();
@@ -300,7 +300,7 @@ Flickable {
         blocksModel.setProperty(idx, "type", newType);
         root.onBlockRawChanged(newBid, newRaw);
         _saveSnapshot();
-        root.safeFocusDelegate(newBid, 0);
+        root.safeFocusDelegate(newBid, (cursorPos === undefined) ? 0 : cursorPos);
     }
 
     function onBlockRawChanged(bid, newRaw) {
@@ -314,7 +314,9 @@ Flickable {
             if (item && item.type === "paragraph") {
                 var auto = BlockModel.detectAutoformat(newRaw);
                 if (auto.matched && auto.type !== "heading" && auto.type !== "code") {
-                    root.convertBlockType(bid, auto.type, newRaw);
+                    var te = root._getTextEditForBid(bid);
+                    var cur = te ? te.cursorPosition : newRaw.length;
+                    root.convertBlockType(bid, auto.type, newRaw, BlockModel.cursorAfterAutoformat(auto, cur));
                     return;
                 }
             }
