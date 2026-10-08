@@ -594,3 +594,11 @@ function _isImageLine(str) {
 function _isHtmlBlockStart(str) {
     return /^[ \t]*<(?:div|p|table|tbody|tr|td|th|ul|ol|li|blockquote|pre|details|summary|section|article|header|footer|nav|aside|h[1-6]|hr|iframe|script|style|figure|figcaption|!--)[ \t>/\n]/i.test(str);
 }
+
+function isMergeableBlockType(type) {
+    return type === "paragraph" || type === "heading" || type === "quote" || type === "list";
+}
+
+function canMergeBlocks(typeA, typeB) {
+    return isMergeableBlockType(typeA) && isMergeableBlockType(typeB);
+}
