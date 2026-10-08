@@ -128,6 +128,18 @@ var ACTIONS = {
         fallbackLabel: "Insertar enlace",
         shortcut: "Ctrl+K"
     },
+    "find": {
+        id: "find",
+        labelKey: "notes.editor.action.find",
+        fallbackLabel: "Buscar en la nota",
+        shortcut: "Ctrl+F"
+    },
+    "source_mode": {
+        id: "source_mode",
+        labelKey: "notes.editor.action.source_mode",
+        fallbackLabel: "Modo código fuente",
+        shortcut: "Ctrl+/"
+    },
     "preview": {
         id: "preview",
         labelKey: "notes.editor.action.preview",
