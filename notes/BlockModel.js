@@ -229,6 +229,18 @@ function detectAutoformat(raw) {
         };
     }
 
+    // Bloque de código con fence (``` o ~~~ con o sin lenguaje)
+    var codeMatch = raw.match(/^[ \t]*(`{3,}|~{3,})([a-zA-Z0-9_-]*)[ \t]*$/);
+    if (codeMatch) {
+        return {
+            matched: true,
+            type: "code",
+            fence: codeMatch[1],
+            lang: codeMatch[2] || "",
+            content: ""
+        };
+    }
+
     return { matched: false };
 }
 
@@ -298,6 +310,15 @@ function _consumeFenceBlock(lines, startIdx, openFence) {
     var lastEol = lines[i].eol;
     i++;
 
+    var hasClosingFence = false;
+    for (var checkIdx = startIdx + 1; checkIdx < lines.length; checkIdx++) {
+        var m = lines[checkIdx].content.match(/^[ \t]*(`{3,}|~{3,})[ \t]*$/);
+        if (m && m[1][0] === fenceChar && m[1].length >= fenceLen) {
+            hasClosingFence = true;
+            break;
+        }
+    }
+
     var closed = false;
     while (i < lines.length) {
         var cur = lines[i];
@@ -307,6 +328,11 @@ function _consumeFenceBlock(lines, startIdx, openFence) {
             lastEol = cur.eol;
             closed = true;
             i++;
+            break;
+        }
+        // Si el fence no está cerrado y encontramos una línea en blanco,
+        // limitar el consumo al bloque contiguo para no tragar todo el documento
+        if (!hasClosingFence && cur.content.trim() === "") {
             break;
         }
         rawParts.push(cur.content);

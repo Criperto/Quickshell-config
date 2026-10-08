@@ -212,7 +212,7 @@ Flickable {
 
             // Autoformato al vuelo si escribe espacio al inicio
             var auto = BlockModel.detectAutoformat(newRaw);
-            if (auto.matched && auto.type !== "heading") {
+            if (auto.matched && auto.type !== "heading" && auto.type !== "code") {
                 var currentType = blocksModel.get(idx).type;
                 if (currentType === "paragraph") {
                     blocksModel.setProperty(idx, "type", auto.type);
@@ -241,8 +241,26 @@ Flickable {
             return;
         }
 
-        // Detección de creación de tabla al estilo Typora: | col1 | col2 | col3 | + Enter
         var trimmedLine = raw.trim();
+
+        // Detección de creación de bloque de código: ``` o ```lang + Enter
+        var codeAuto = BlockModel.detectAutoformat(trimmedLine);
+        if (item.type === "paragraph" && codeAuto.matched && codeAuto.type === "code") {
+            var fence = codeAuto.fence || "```";
+            var lang = codeAuto.lang || "";
+            var codeRaw = fence + lang + "\n\n" + fence;
+            blocksModel.setProperty(idx, "type", "code");
+            blocksModel.setProperty(idx, "raw", codeRaw);
+            root.activeBlockBid = item.bid;
+            _saveSnapshot();
+            Qt.callLater(() => {
+                var innerPos = (fence + lang + "\n").length;
+                _focusDelegateForBid(item.bid, innerPos);
+            });
+            return;
+        }
+
+        // Detección de creación de tabla al estilo Typora: | col1 | col2 | col3 | + Enter
         if (item.type === "paragraph" && trimmedLine.startsWith("|") && trimmedLine.endsWith("|") && trimmedLine.length > 2) {
             var pipeCells = trimmedLine.substring(1, trimmedLine.length - 1).split("|").map(function(s) { return s.trim(); });
             if (pipeCells.length >= 2) {
