@@ -36,7 +36,7 @@ Rectangle {
 
     radius: 10
     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
-    border.color: Qt.rgba(1, 1, 1, 0.08)
+    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
     border.width: 1
 
     property bool _syncingModel: false
@@ -179,7 +179,7 @@ Rectangle {
             id: viewText
             text: root.pureCodeText
             color: Theme.text
-            font.family: "monospace"
+            font.family: Theme.fontFamilyMonospace || "monospace"
             font.pixelSize: Theme.fontSizeCaption + 1
             lineHeight: 1.3
 
@@ -204,7 +204,7 @@ Rectangle {
         textFormat: TextEdit.PlainText
         text: ""
         color: Theme.text
-        font.family: "monospace"
+        font.family: Theme.fontFamilyMonospace || "monospace"
         font.pixelSize: Theme.fontSizeCaption + 1
         wrapMode: TextEdit.NoWrap
         selectByMouse: true
