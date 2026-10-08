@@ -34,12 +34,6 @@ Item {
         }
     }
 
-    onBlockDataChanged: {
-        if (root.isEditing) {
-            _syncTextFromModel();
-        }
-    }
-
     Component.onCompleted: {
         if (root.isEditing) {
             _syncTextFromModel();
@@ -61,7 +55,9 @@ Item {
         if (editInput) {
             _syncTextFromModel();
             editInput.forceActiveFocus();
-            if (cursorPos === -1 || cursorPos === undefined || cursorPos > editInput.length) {
+            if (typeof cursorPos === "object" && cursorPos !== null && typeof cursorPos.x === "number") {
+                editInput.cursorPosition = editInput.positionAt(cursorPos.x, cursorPos.y);
+            } else if (cursorPos === -1 || cursorPos === undefined || cursorPos > editInput.length) {
                 editInput.cursorPosition = editInput.length;
             } else {
                 editInput.cursorPosition = Math.max(0, Math.min(editInput.length, cursorPos));
@@ -126,7 +122,7 @@ Item {
                     return;
                 }
                 if (root.editor) {
-                    root.editor.requestEditBlock(root.blockData.bid);
+                    root.editor.requestEditBlock(root.blockData.bid, { x: mouse.x, y: mouse.y });
                 }
             }
         }
