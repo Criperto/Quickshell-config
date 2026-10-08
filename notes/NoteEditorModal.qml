@@ -22,6 +22,7 @@ Item {
     property string _originalTitle: ""
     property string _originalBody: ""
     property string _currentBody: ""
+    property bool _originalPinned: false
     property bool hasConflict: false
     property string conflictContent: ""
 
@@ -135,6 +136,7 @@ Item {
         root._originalBody = cleanBody;
         root._currentBody = cleanBody;
         root.isPinned = !!root.noteData.pinned;
+        root._originalPinned = root.isPinned;
         root.dirty = false;
         root.isLoading = false;
 
@@ -168,7 +170,7 @@ Item {
         var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
         var bodyText = root._currentBody;
 
-        if (!force && !root.dirty && newTitle === root._originalTitle && bodyText === root._originalBody) {
+        if (!force && !root.dirty && root.isPinned === root._originalPinned && newTitle === root._originalTitle && bodyText === root._originalBody) {
             if (typeof callback === "function") callback();
             return;
         }
@@ -188,6 +190,7 @@ Item {
 
         root._originalTitle = newTitle;
         root._originalBody = bodyText;
+        root._originalPinned = root.isPinned;
         root.dirty = false;
         root.isSaving = false;
         if (typeof callback === "function") callback();
@@ -558,7 +561,7 @@ Item {
                         onClicked: {
                             tooltipLayer.hideTooltip();
                             root.isPinned = !root.isPinned;
-                            root.performSave();
+                            root.performSave(null, true);
                         }
                     }
                 }
