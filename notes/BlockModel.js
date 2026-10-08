@@ -194,8 +194,9 @@ function detectAutoformat(raw) {
         };
     }
 
-    // Lista viñeta (* , + ) - Se excluye '-' para permitir tipear '- []' sin formatear prematuramente a viñeta
-    var bulletMatch = raw.match(/^([ \t]*[*+]) (.*)$/);
+    // Lista viñeta (- , * , + ). '-' se incluye; el atajo '- [ ]' se resuelve dentro del ítem (ListParser.detectTaskShorthand).
+    // Se excluyen líneas que son una regla horizontal ('- - -', '* * *').
+    var bulletMatch = _isHrLine(raw) ? null : raw.match(/^([ \t]*[-*+]) (.*)$/);
     if (bulletMatch) {
         return {
             matched: true,
@@ -628,4 +629,12 @@ function isMergeableBlockType(type) {
 
 function canMergeBlocks(typeA, typeB) {
     return isMergeableBlockType(typeA) && isMergeableBlockType(typeB);
+}
+
+// Posición del cursor dentro del contenido editable tras convertir un párrafo a otro tipo.
+// 'auto' es el resultado de detectAutoformat; 'cursor' es la posición en el raw antes de convertir.
+function cursorAfterAutoformat(auto, cursor) {
+    if (!auto || !auto.matched) return Math.max(0, cursor || 0);
+    var plen = (auto.prefix || "").length;
+    return Math.max(0, (cursor || 0) - plen);
 }

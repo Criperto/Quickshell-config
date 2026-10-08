@@ -179,8 +179,7 @@ Item {
             return;
         }
 
-        // Si el cursor está al inicio del texto (cursorPos === 0 o solo espacios antes),
-        // borrar la viñeta y convertir este ítem a texto normal/párrafo
+        // Si el cursor está al inicio del texto (cursorPos === 0 o solo espacios antes)
         if (cursorPos === 0 || fullTxt.substring(0, cursorPos).trim() === "") {
             if (curItem.indent && curItem.indent.length >= 2) {
                 curItem.indent = curItem.indent.substring(2);
@@ -191,13 +190,17 @@ Item {
                 });
                 return;
             }
-            root._itemsRawArray[itemIdx].text = fullTxt;
-            root._notifyRawChanged();
-            if (editorRef && bidRef !== -1 && typeof editorRef.unbulletListItem === "function") {
-                editorRef.unbulletListItem(bidRef, itemIdx);
-            } else if (editorRef && bidRef !== -1) {
-                editorRef.convertBlockType(bidRef, "paragraph", fullTxt.trim());
-            }
+            // Enter con el cursor al inicio de un ítem con texto: insertar un ítem vacío ARRIBA y dejar el cursor en el ítem original
+            var emptyAbove = {
+                indent: curItem.indent,
+                marker: curItem.marker,
+                spacing: curItem.spacing || " ",
+                isTask: curItem.isTask,
+                checked: false,
+                text: ""
+            };
+            root._insertItem(itemIdx, emptyAbove);
+            root._focusItem(itemIdx + 1, 0);
             return;
         }
 
@@ -519,6 +522,20 @@ Item {
                         if (_syncingLocal || root._loadingModel) return;
                         if (itemRow.index >= 0 && itemRow.index < root._itemsRawArray.length) {
                             var cleanText = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
+
+                            var idxNow = itemRow.index;
+                            var sh = LP.detectTaskShorthand(cleanText);
+                            if (sh && idxNow >= 0 && idxNow < root._itemsRawArray.length && !root._itemsRawArray[idxNow].isTask) {
+                                var it = root._itemsRawArray[idxNow];
+                                it.isTask = true;
+                                it.checked = sh.checked;
+                                it.text = sh.rest;
+                                root._notifyRawChanged();
+                                root._reloadFromRaw();
+                                Qt.callLater(function() { root._focusItem(idxNow, 0); });
+                                return;
+                            }
+
                             if (root._itemsRawArray[itemRow.index].text !== cleanText) {
                                 root._itemsRawArray[itemRow.index].text = cleanText;
                                 root._notifyRawChanged();
