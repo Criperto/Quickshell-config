@@ -56,9 +56,8 @@ Item {
         width: tipCol.implicitWidth + 22
         height: tipCol.implicitHeight + 14
         radius: 8
-        color: Qt.rgba(Theme.color0.r, Theme.color0.g, Theme.color0.b, 0.96)
-        border.color: Theme.color1
-        border.width: 1.5
+        color: Theme.color0
+        border.width: 0
 
         Column {
             id: tipCol
