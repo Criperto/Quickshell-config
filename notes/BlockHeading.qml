@@ -110,10 +110,28 @@ Item {
         wrapMode: Text.Wrap
         opacity: root.level === 6 ? 0.85 : 1.0
 
+        onLinkActivated: (link) => {
+            if (root.editor && typeof root.editor.handleLink === "function") {
+                root.editor.handleLink(link);
+            }
+        }
+
+        HoverHandler {
+            enabled: parent.hoveredLink !== ""
+            cursorShape: Qt.PointingHandCursor
+        }
+
         MouseArea {
             anchors.fill: parent
-            cursorShape: Qt.IBeamCursor
+            cursorShape: viewText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
             onClicked: (mouse) => {
+                var link = viewText.linkAt(mouse.x, mouse.y);
+                if (link && link !== "") {
+                    if (root.editor && typeof root.editor.handleLink === "function") {
+                        root.editor.handleLink(link);
+                    }
+                    return;
+                }
                 if (root.editor) {
                     root.editor.requestEditBlock(root.blockData.bid);
                 }

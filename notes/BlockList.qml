@@ -62,6 +62,12 @@ Item {
         }
     }
 
+    onIsEditingChanged: {
+        if (!isEditing) {
+            _reloadFromRaw();
+        }
+    }
+
     Component.onCompleted: {
         _reloadFromRaw();
     }
@@ -176,12 +182,17 @@ Item {
                 required property string text
 
                 function focusInput(pos) {
-                    lineEdit.forceActiveFocus();
-                    if (pos === -1 || pos === undefined) {
-                        lineEdit.cursorPosition = lineEdit.length;
-                    } else {
-                        lineEdit.cursorPosition = Math.min(lineEdit.length, pos);
+                    if (!root.isEditing && root.editor && root.blockData) {
+                        root.editor.requestEditBlock(root.blockData.bid);
                     }
+                    Qt.callLater(() => {
+                        lineEdit.forceActiveFocus();
+                        if (pos === -1 || pos === undefined) {
+                            lineEdit.cursorPosition = lineEdit.length;
+                        } else {
+                            lineEdit.cursorPosition = Math.min(lineEdit.length, pos);
+                        }
+                    });
                 }
 
                 function getCurrentText() {
@@ -242,9 +253,51 @@ Item {
                     horizontalAlignment: Text.AlignRight
                 }
 
+                // Vista renderizada cuando no se edita el bloque (con soporte completo de enlaces y RichText)
+                Text {
+                    id: listViewText
+                    visible: !root.isEditing
+                    Layout.fillWidth: true
+                    textFormat: Text.RichText
+                    text: Inline.inlineToHtml(itemRow.text, { linkColor: "" + Theme.accent })
+                    color: Theme.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeBody
+                    wrapMode: Text.Wrap
+                    opacity: (itemRow.isTask && itemRow.checked) ? 0.55 : 1.0
+                    font.strikeout: (itemRow.isTask && itemRow.checked)
+
+                    onLinkActivated: (link) => {
+                        if (root.editor && typeof root.editor.handleLink === "function") {
+                            root.editor.handleLink(link);
+                        }
+                    }
+
+                    HoverHandler {
+                        enabled: parent.hoveredLink !== ""
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: listViewText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
+                        onClicked: (mouse) => {
+                            var link = listViewText.linkAt(mouse.x, mouse.y);
+                            if (link && link !== "") {
+                                if (root.editor && typeof root.editor.handleLink === "function") {
+                                    root.editor.handleLink(link);
+                                }
+                                return;
+                            }
+                            itemRow.focusInput(-1);
+                        }
+                    }
+                }
+
                 // Editor de texto enriquecido in-situ para esta línea
                 TextEdit {
                     id: lineEdit
+                    visible: root.isEditing
                     Layout.fillWidth: true
                     textFormat: TextEdit.RichText
                     text: Inline.formatForLiveEditing(itemRow.text)
