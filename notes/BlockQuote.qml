@@ -197,12 +197,48 @@ Item {
             if (event.modifiers & Qt.ShiftModifier) {
                 editInput.insert(editInput.cursorPosition, "\n");
                 event.accepted = true;
-            } else {
-                if (root.editor) {
-                    root.editor.handleBlockEnter(root.blockData.bid, editInput.cursorPosition);
-                    event.accepted = true;
-                }
+                return;
             }
+
+            var clean = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+            var pos = editInput.cursorPosition;
+
+            // Caso 1: Cita completamente vacía -> salir de la cita y convertir a párrafo vacío
+            if (clean.trim() === "") {
+                if (root.editor && root.blockData) {
+                    root.editor.convertBlockType(root.blockData.bid, "paragraph", "");
+                }
+                event.accepted = true;
+                return;
+            }
+
+            // Calcular inicio y fin de la línea actual
+            var lineStart = pos;
+            while (lineStart > 0 && clean[lineStart - 1] !== "\n") lineStart--;
+            var lineEnd = pos;
+            while (lineEnd < clean.length && clean[lineEnd] !== "\n") lineEnd++;
+            var curLineText = clean.substring(lineStart, lineEnd);
+
+            // Caso 2: Enter en una línea vacía dentro de una cita multilínea -> salir de la cita (crear párrafo a continuación)
+            if (curLineText.trim() === "") {
+                var before = clean.substring(0, lineStart > 0 ? lineStart - 1 : 0);
+                var after = clean.substring(lineEnd < clean.length ? lineEnd + 1 : lineEnd);
+                var newClean = before;
+                if (after.length > 0) {
+                    newClean = newClean.length > 0 ? (newClean + "\n" + after) : after;
+                }
+                var newRaw = newClean.split("\n").map(function(l) { return "> " + l; }).join("\n");
+                if (root.editor && root.blockData) {
+                    root.editor.onBlockRawChanged(root.blockData.bid, newRaw);
+                    root.editor.insertParagraphAfter(root.blockData.bid);
+                }
+                event.accepted = true;
+                return;
+            }
+
+            // Caso 3: Enter en una línea con texto -> continuar la cita en la siguiente línea sin recortar caracteres
+            editInput.insert(pos, "\n");
+            event.accepted = true;
         }
 
         Keys.onEnterPressed: (event) => {
@@ -231,9 +267,21 @@ Item {
 
             if (event.key === Qt.Key_Backspace) {
                 if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
-                    if (root.editor) {
+                    if (root.editor && root.blockData) {
+                        var curClean = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+                        if (curClean.trim() === "") {
+                            root.editor.convertBlockType(root.blockData.bid, "paragraph", "");
+                            event.accepted = true;
+                            return;
+                        } else if (curClean.indexOf("\n") === -1) {
+                            // Si es una sola línea con texto, quitar el formato de cita y volver a párrafo
+                            root.editor.convertBlockType(root.blockData.bid, "paragraph", curClean);
+                            event.accepted = true;
+                            return;
+                        }
                         root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
                         event.accepted = true;
+                        return;
                     }
                 }
             }

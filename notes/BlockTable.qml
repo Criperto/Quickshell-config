@@ -20,9 +20,12 @@ Item {
     property int focusedRow: -1 // -1 = header, 0..N-1 = data rows
     property int focusedCol: 0
 
+    readonly property string blockRawText: root.blockData ? (root.blockData.raw || "") : ""
+    onBlockRawTextChanged: _syncFromRaw()
+
     implicitWidth: parent ? parent.width : 400
     implicitHeight: (root.parsedTable !== null)
-        ? (tableCol.implicitHeight + 44)
+        ? (tableContainer.implicitHeight + 8)
         : (rawEditor.paintedHeight + 16)
 
     function _syncFromRaw() {
@@ -63,6 +66,9 @@ Item {
 
     function focusInput(cursorPos) {
         if (!_activeTable) {
+            _syncFromRaw();
+        }
+        if (!_activeTable) {
             if (rawEditor) {
                 rawEditor.forceActiveFocus();
                 if (cursorPos !== undefined && cursorPos >= 0) {
@@ -77,7 +83,13 @@ Item {
         var numRows = _activeTable.rows ? _activeTable.rows.length : 0;
         if (numCols === 0) return;
 
-        if (cursorPos === -1) {
+        if (cursorPos === "data" || cursorPos === "cell_0_0") {
+            if (numRows > 0) {
+                focusCell(0, 0, 0);
+            } else {
+                focusCell(-1, 0, 0);
+            }
+        } else if (cursorPos === -1) {
             // Navegación desde abajo: enfocar última celda
             if (numRows > 0) {
                 focusCell(numRows - 1, numCols - 1, -1);
@@ -443,12 +455,71 @@ Item {
         id: tableContainer
         visible: root.parsedTable !== null
         width: parent.width
-        implicitHeight: tableCol.implicitHeight + 36
+        implicitHeight: tableCol.implicitHeight + 28 + 36
+
+        // Botón para borrar la tabla (por fuera arriba a la derecha)
+        Rectangle {
+            id: deleteTableBtn
+            anchors.right: tableCol.right
+            anchors.bottom: tableCol.top
+            anchors.bottomMargin: 4
+            width: 22
+            height: 22
+            radius: 11
+            color: delTableMa.containsMouse ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.18) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+            opacity: (delTableMa.containsMouse || root.isEditing) ? 1.0 : 0.65
+
+            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on opacity { NumberAnimation { duration: 120 } }
+
+            Image {
+                anchors.centerIn: parent
+                width: 14; height: 14
+                source: Theme.iconsPath + "delete.svg"
+                sourceSize: Qt.size(14, 14)
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: delTableMa.containsMouse ? Theme.danger : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.6)
+                }
+            }
+
+            MouseArea {
+                id: delTableMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onEntered: {
+                    if (root.editor && root.editor.tooltipLayer) {
+                        root.editor.tooltipLayer.showTooltip(deleteTableBtn, I18n.t("notes.delete_table", "Eliminar tabla"), "");
+                    }
+                }
+                onExited: {
+                    if (root.editor && root.editor.tooltipLayer) {
+                        root.editor.tooltipLayer.hideTooltip();
+                    }
+                }
+                onClicked: {
+                    if (root.editor && root.editor.tooltipLayer) {
+                        root.editor.tooltipLayer.hideTooltip();
+                    }
+                    if (root.editor && root.blockData && typeof root.editor.deleteBlock === "function") {
+                        root.editor.deleteBlock(root.blockData.bid);
+                    }
+                }
+            }
+
+            EditorToolTip {
+                label: I18n.t("notes.delete_table", "Eliminar tabla")
+                show: delTableMa.containsMouse && (!root.editor || !root.editor.tooltipLayer)
+            }
+        }
 
         Column {
             id: tableCol
             width: parent.width - 24
             x: 12
+            y: 26
             spacing: 0
 
             // Encabezados

@@ -296,8 +296,8 @@ Flickable {
         root._bidCacheDirty = true;
         root.activeBlockBid = newBid;
         blocksModel.setProperty(idx, "bid", newBid);
-        blocksModel.setProperty(idx, "type", newType);
         blocksModel.setProperty(idx, "raw", newRaw);
+        blocksModel.setProperty(idx, "type", newType);
         root.onBlockRawChanged(newBid, newRaw);
         _saveSnapshot();
         root.safeFocusDelegate(newBid, 0);
@@ -334,7 +334,7 @@ Flickable {
         var raw = item.raw || "";
 
         // Si el bloque de lista o cita está vacío, salir de la lista/cita
-        if (item.type !== "paragraph" && raw.trim() === "") {
+        if (item.type !== "paragraph" && (raw.trim() === "" || (item.type === "quote" && raw.replace(/^[ \t]*>[ \t]?/gm, "").trim() === ""))) {
             blocksModel.setProperty(idx, "type", "paragraph");
             blocksModel.setProperty(idx, "raw", "");
             root.activeBlockBid = item.bid;
@@ -407,9 +407,11 @@ Flickable {
                 var dataRow = "| " + Array(colCount).fill(" ").join(" | ") + " |";
                 var tableRaw = headerRow + "\n" + delimRow + "\n" + dataRow;
 
-                blocksModel.setProperty(idx, "type", "table");
+                // Actualizar raw antes de type para que al instanciar BlockTable ya tenga el markdown completo
                 blocksModel.setProperty(idx, "raw", tableRaw);
+                blocksModel.setProperty(idx, "type", "table");
                 root.activeBlockBid = item.bid;
+                root.onBlockRawChanged(item.bid, tableRaw);
                 _saveSnapshot();
                 root.safeFocusDelegate(item.bid, 0);
                 return;
@@ -468,6 +470,44 @@ Flickable {
         root.activeBlockBid = nextBid;
         _saveSnapshot();
         root.safeFocusDelegate(nextBid, 0);
+    }
+
+    function deleteBlock(bid) {
+        var idx = _findBlockIndex(bid);
+        if (idx === -1) return;
+
+        if (blocksModel.count <= 1) {
+            var newBid = BlockModel.getNextBid();
+            root._bidCacheDirty = true;
+            root.activeBlockBid = newBid;
+            blocksModel.setProperty(0, "bid", newBid);
+            blocksModel.setProperty(0, "type", "paragraph");
+            blocksModel.setProperty(0, "raw", "");
+            blocksModel.setProperty(0, "sep", "\n\n");
+            _saveSnapshot();
+            root.contentModified();
+            debouncedMarkdownTimer.restart();
+            root.safeFocusDelegate(newBid, 0);
+            return;
+        }
+
+        blocksModel.remove(idx);
+        root._bidCacheDirty = true;
+        _saveSnapshot();
+        root.contentModified();
+        debouncedMarkdownTimer.restart();
+
+        if (idx < blocksModel.count) {
+            var next = blocksModel.get(idx);
+            root.activeBlockBid = next.bid;
+            root.safeFocusDelegate(next.bid, 0);
+        } else if (idx > 0) {
+            var prev = blocksModel.get(idx - 1);
+            root.activeBlockBid = prev.bid;
+            root.safeFocusDelegate(prev.bid, -1);
+        } else {
+            root.activeBlockBid = -1;
+        }
     }
 
     function unbulletListItem(bid, itemIdx) {
