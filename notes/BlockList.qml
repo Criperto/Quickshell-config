@@ -455,57 +455,46 @@ Item {
                     horizontalAlignment: Text.AlignRight
                 }
 
-                // Vista renderizada cuando no se edita el bloque (con soporte completo de enlaces y RichText)
-                Text {
-                    id: listViewText
-                    visible: !root.isEditing
+                Item {
                     Layout.fillWidth: true
-                    textFormat: Text.RichText
-                    text: Inline.inlineToHtml(itemRow.text, {
-                        linkColor: "" + Theme.accent,
-                        searchQuery: root.editor ? root.editor.searchQuery : "",
-                        searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
-                    })
-                    color: Theme.text
-                    font.family: Theme.fontFamily
-                    font.pixelSize: EditorMetrics.body
-                    wrapMode: Text.Wrap
-                    opacity: (itemRow.isTask && itemRow.checked) ? 0.55 : 1.0
-                    font.strikeout: (itemRow.isTask && itemRow.checked)
+                    implicitHeight: root.isEditing ? lineEdit.paintedHeight : listViewText.paintedHeight
 
-                    onLinkActivated: (link) => {
-                        if (root.editor && typeof root.editor.handleLink === "function") {
-                            root.editor.handleLink(link);
-                        }
-                    }
+                    // Vista renderizada cuando no se edita el bloque (con soporte completo de enlaces y RichText)
+                    Text {
+                        id: listViewText
+                        visible: !root.isEditing
+                        width: parent.width
+                        textFormat: Text.RichText
+                        text: Inline.inlineToHtml(itemRow.text, {
+                            linkColor: "" + Theme.accent,
+                            searchQuery: root.editor ? root.editor.searchQuery : "",
+                            searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
+                        })
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: EditorMetrics.body
+                        wrapMode: Text.Wrap
+                        opacity: (itemRow.isTask && itemRow.checked) ? 0.55 : 1.0
+                        font.strikeout: (itemRow.isTask && itemRow.checked)
 
-                    HoverHandler {
-                        enabled: parent.hoveredLink !== ""
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: listViewText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
-                        onClicked: (mouse) => {
-                            var link = listViewText.linkAt(mouse.x, mouse.y);
-                            if (link && link !== "") {
-                                if (root.editor && typeof root.editor.handleLink === "function") {
-                                    root.editor.handleLink(link);
-                                }
-                                return;
+                        onLinkActivated: (link) => {
+                            if (root.editor && typeof root.editor.handleLink === "function") {
+                                root.editor.handleLink(link);
                             }
-                            itemRow.focusInput({ x: mouse.x, y: mouse.y });
+                        }
+
+                        HoverHandler {
+                            enabled: parent.hoveredLink !== ""
+                            cursorShape: Qt.PointingHandCursor
                         }
                     }
-                }
 
-                // Editor de texto enriquecido in-situ para esta línea
-                TextEdit {
-                    id: lineEdit
-                    visible: root.isEditing
-                    Layout.fillWidth: true
-                    textFormat: TextEdit.RichText
+                    // Editor de texto enriquecido in-situ para esta línea
+                    TextEdit {
+                        id: lineEdit
+                        visible: root.isEditing
+                        width: parent.width
+                        textFormat: TextEdit.RichText
                     text: Inline.formatForLiveEditing(itemRow.text)
                     color: Theme.text
                     font.family: Theme.fontFamily
@@ -729,6 +718,102 @@ Item {
                         }
                     }
                 }
+
+                MouseArea {
+                    id: listMa
+                    anchors.fill: parent
+                    z: 5
+                    enabled: true
+                    cursorShape: (!root.isEditing && listViewText.hoveredLink !== "") ? Qt.PointingHandCursor : Qt.IBeamCursor
+                    preventStealing: dragging
+
+                    property bool dragging: false
+                    property bool pressedOnLink: false
+                    property int anchorPos: -1
+                    property real startX: 0
+                    property real startY: 0
+                    property bool isCrossDragging: false
+
+                    onPressed: (mouse) => {
+                        if (!root.isEditing) {
+                            var link = listViewText.linkAt(mouse.x, mouse.y);
+                            pressedOnLink = (link && link !== "");
+                            if (pressedOnLink) return;
+                        }
+                        dragging = true;
+                        isCrossDragging = false;
+                        startX = mouse.x;
+                        startY = mouse.y;
+                        itemRow.focusInput({ x: mouse.x, y: mouse.y });
+                        if (root.editor && root.blockData && typeof root.editor.startCrossBlockDrag === "function") {
+                            root.editor.startCrossBlockDrag(root.blockData.bid);
+                        }
+                        anchorPos = lineEdit.positionAt(mouse.x, mouse.y);
+                    }
+
+                    onPositionChanged: (mouse) => {
+                        if (!dragging || anchorPos < 0) return;
+                        if (!isCrossDragging && Math.abs(mouse.x - startX) < 3 && Math.abs(mouse.y - startY) < 3) return;
+
+                        if (mouse.y < -4 || mouse.y > height + 4) {
+                            isCrossDragging = true;
+                            if (root.editor && typeof root.editor.handleCrossBlockDrag === "function") {
+                                var ptInContent = mapToItem(root.editor.contentItem, mouse.x, mouse.y);
+                                root.editor.handleCrossBlockDrag(root.blockData ? root.blockData.bid : -1, ptInContent.y);
+                                return;
+                            }
+                        }
+
+                        if (isCrossDragging) {
+                            isCrossDragging = false;
+                            if (root.editor && root.editor.hasBlockSelection) {
+                                root.editor.clearBlockSelection();
+                            }
+                        }
+                        lineEdit.select(anchorPos, lineEdit.positionAt(mouse.x, mouse.y));
+                    }
+
+                    onReleased: {
+                        dragging = false;
+                        anchorPos = -1;
+                        if (isCrossDragging) {
+                            isCrossDragging = false;
+                            if (root.editor && typeof root.editor.endCrossBlockDrag === "function") {
+                                root.editor.endCrossBlockDrag();
+                            }
+                        }
+                    }
+
+                    onCanceled: {
+                        dragging = false;
+                        anchorPos = -1;
+                        isCrossDragging = false;
+                    }
+
+                    onDoubleClicked: (mouse) => {
+                        var pos = lineEdit.positionAt(mouse.x, mouse.y);
+                        var txt = lineEdit.text;
+                        var start = pos;
+                        while (start > 0 && /\w/.test(txt[start - 1])) start--;
+                        var end = pos;
+                        while (end < txt.length && /\w/.test(txt[end])) end++;
+                        if (start < end) {
+                            lineEdit.select(start, end);
+                        }
+                    }
+
+                    onClicked: (mouse) => {
+                        if (!root.isEditing && pressedOnLink) {
+                            var link = listViewText.linkAt(mouse.x, mouse.y);
+                            if (link && link !== "") {
+                                if (root.editor && typeof root.editor.handleLink === "function") {
+                                    root.editor.handleLink(link);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             }
         }
     }
