@@ -150,9 +150,7 @@ ColumnLayout {
                         if (mouse.button === Qt.RightButton) {
                             panelRoot.openMorphMenu("bt")
                         } else {
-                            if (panelRoot.btAdapter) {
-                                panelRoot.btAdapter.enabled = !panelRoot.btAdapter.enabled
-                            }
+                            BluetoothState.togglePower()
                         }
                     }
 

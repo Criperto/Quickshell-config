@@ -17,11 +17,11 @@ Item {
     id: root
 
     readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
-    readonly property bool btAvailable: Bluetooth.defaultAdapter != null
-    readonly property bool btPowered: adapter ? adapter.enabled : false
+    readonly property bool btAvailable: BluetoothState.available || (Bluetooth.defaultAdapter != null)
+    readonly property bool btPowered: BluetoothState.enabled || (adapter ? adapter.enabled : false)
     readonly property bool btPairable: adapter ? adapter.pairable : false
     readonly property bool btDiscoverable: adapter ? adapter.discoverable : false
-    readonly property string btAlias: adapter ? adapter.name : ""
+    readonly property string btAlias: (adapter && adapter.name) ? adapter.name : BluetoothState.adapterName
     property bool isLoading: false
     property bool isScanning: false
     property bool isConnecting: false
@@ -429,8 +429,7 @@ Item {
                         checked: root.btPowered
                         enabled: root.btAvailable
                         onToggled: {
-                            if (root.adapter)
-                                root.adapter.enabled = !root.adapter.enabled;
+                            BluetoothState.togglePower();
                         }
                     }
                 }
