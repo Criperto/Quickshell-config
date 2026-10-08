@@ -52,9 +52,13 @@ Rectangle {
             return src;
         }
         if (src.startsWith("/")) {
-            return "file://" + src;
+            return "file://" + encodeURI(src);
         }
-        return "file://" + NotesService.notesDir + "/" + src;
+        var baseDir = NotesService.notesDir;
+        if (root.noteData && root.noteData.baseFolder) {
+            baseDir = root.noteData.baseFolder;
+        }
+        return "file://" + encodeURI(baseDir + "/" + src);
     }
 
     Image {
