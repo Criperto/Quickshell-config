@@ -24,10 +24,10 @@ function inlineToHtml(src, opts) {
 
     var text = src;
 
-    // 1. Escapar caracteres con barra invertida (\*, \_, \[, \], \~, \=, \\)
+    // 1. Escapar caracteres con barra invertida
     var escapes = [];
-    text = text.replace(/\\([*_\[\]~=\\])/g, function(match, char) {
-        var token = "%%ESC_" + escapes.length + "%%";
+    text = text.replace(/\\([*_[\]~=\\`#\-!().|{}+>])/g, function(match, char) {
+        var token = "\uE000ESC_" + escapes.length + "\uE000";
         escapes.push(char);
         return token;
     });
@@ -35,30 +35,55 @@ function inlineToHtml(src, opts) {
     // 2. Extraer código inline (`code`) antes de procesar cualquier formato
     var codeSpans = [];
     text = text.replace(/`([^`\r\n]+)`/g, function(match, codeContent) {
-        var token = "%%CODE_" + codeSpans.length + "%%";
+        var token = "\uE000CODE_" + codeSpans.length + "\uE000";
         var safeCode = escapeHtml(codeContent);
         var html = '<span style="font-family: monospace; background-color: ' + codeBg + '; color: ' + codeColor + '; padding: 1px 4px; border-radius: 4px;">' + safeCode + '</span>';
         codeSpans.push(html);
         return token;
     });
 
-    // 3. Extraer enlaces markdown: [texto](url) o [texto](url "titulo")
-    // Soporta URLs con paréntesis balanceados, ej: https://es.wikipedia.org/wiki/Algo_(desambiguacion)
-    var links = [];
-    var linkRegex = /\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
-    text = text.replace(linkRegex, function(match, linkText, url, title) {
-        var token = "%%LINK_" + links.length + "%%";
-        var innerHtml = inlineToHtml(linkText, options);
+    // 3. Extraer imágenes markdown antes que enlaces: ![alt](url)
+    var images = [];
+    var imgRegex = /!\[([^\]]*)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
+    text = text.replace(imgRegex, function(match, alt, url, title) {
+        var token = "\uE000IMG_" + images.length + "\uE000";
+        var safeUrl = escapeHtml(url);
+        var safeAlt = escapeHtml(alt);
         var titleAttr = title ? ' title="' + escapeHtml(title) + '"' : '';
-        var html = '<a href="' + escapeHtml(url) + '"' + titleAttr + ' style="color: ' + linkColor + '; text-decoration: none;">' + innerHtml + '</a>';
+        var html = '<img src="' + safeUrl + '" alt="' + safeAlt + '"' + titleAttr + ' />';
+        images.push(html);
+        return token;
+    });
+
+    // 4. Autolinks: <https://...> o <http://...> o <mailto:...>
+    var links = [];
+    text = text.replace(/<(https?:\/\/[^\s>]+|mailto:[^\s>]+)>/g, function(match, url) {
+        var token = "\uE000LINK_" + links.length + "\uE000";
+        var safeUrl = escapeHtml(url);
+        var html = '<a href="' + safeUrl + '" style="color: ' + linkColor + '; text-decoration: none;">' + safeUrl + '</a>';
         links.push(html);
         return token;
     });
 
-    // 4. Proteger etiquetas HTML permitidas (<u>, </u>, <br>, <br/>, <br />) y escapar las demás
+    // 5. Extraer enlaces markdown: [texto](url) o [texto](url "titulo")
+    var linkRegex = /\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
+    text = text.replace(linkRegex, function(match, linkText, url, title) {
+        var token = "\uE000LINK_" + links.length + "\uE000";
+        var innerHtml = inlineToHtml(linkText, options);
+        var safeUrl = url.trim();
+        if (/^(?:javascript|data:text\/html)/i.test(safeUrl)) {
+            safeUrl = "#";
+        }
+        var titleAttr = title ? ' title="' + escapeHtml(title) + '"' : '';
+        var html = '<a href="' + escapeHtml(safeUrl) + '"' + titleAttr + ' style="color: ' + linkColor + '; text-decoration: none;">' + innerHtml + '</a>';
+        links.push(html);
+        return token;
+    });
+
+    // 6. Proteger etiquetas HTML permitidas (<u>, </u>, <br>, <br/>, <br />) y escapar las demás
     var allowedTags = [];
     text = text.replace(/<\/?u>|<br\s*\/?>/gi, function(tag) {
-        var token = "%%ALLOWED_" + allowedTags.length + "%%";
+        var token = "\uE000ALLOWED_" + allowedTags.length + "\uE000";
         allowedTags.push(tag.toLowerCase());
         return token;
     });
@@ -68,10 +93,11 @@ function inlineToHtml(src, opts) {
 
     // Restaurar etiquetas HTML permitidas
     for (var a = 0; a < allowedTags.length; a++) {
-        text = text.replace("%%ALLOWED_" + a + "%%", allowedTags[a]);
+        var tagHtml = allowedTags[a];
+        text = text.replace("\uE000ALLOWED_" + a + "\uE000", function() { return tagHtml; });
     }
 
-    // 5. Formato inline
+    // 7. Formato inline
 
     // Negrita + Cursiva (***texto*** o ___texto___)
     text = text.replace(/\*\*\*([^\s*](?:[\s\S]*?[^\s*])?)\*\*\*/g, "<b><i>$1</i></b>");
@@ -98,24 +124,33 @@ function inlineToHtml(src, opts) {
     // Tachado (~~texto~~)
     text = text.replace(/~~([^\s~](?:[\s\S]*?[^\s~])?)~~/g, "<s>$1</s>");
 
-    // Resaltado (==texto==)
-    text = text.replace(/==([^\s=](?:[\s\S]*?[^\s=])?)==/g, function(match, p1) {
-        return '<span style="background-color: ' + highlightBg + '; padding: 0 3px; border-radius: 3px;">' + p1 + '</span>';
+    // Resaltado (==texto==) con límite de palabra/espacio
+    text = text.replace(/(^|[\s(])==([^\s=](?:[\s\S]*?[^\s=])?)==(?=[\s),.?!:;]|$)/g, function(match, prefix, inner) {
+        return prefix + '<span style="background-color: ' + highlightBg + '; padding: 0 3px; border-radius: 3px;">' + inner + '</span>';
     });
 
-    // 6. Restaurar enlaces
+    // 8. Restaurar imágenes
+    for (var m = 0; m < images.length; m++) {
+        var imgHtml = images[m];
+        text = text.replace("\uE000IMG_" + m + "\uE000", function() { return imgHtml; });
+    }
+
+    // 9. Restaurar enlaces
     for (var l = 0; l < links.length; l++) {
-        text = text.replace("%%LINK_" + l + "%%", links[l]);
+        var linkHtml = links[l];
+        text = text.replace("\uE000LINK_" + l + "\uE000", function() { return linkHtml; });
     }
 
-    // 7. Restaurar código inline
+    // 10. Restaurar código inline
     for (var c = 0; c < codeSpans.length; c++) {
-        text = text.replace("%%CODE_" + c + "%%", codeSpans[c]);
+        var codeHtml = codeSpans[c];
+        text = text.replace("\uE000CODE_" + c + "\uE000", function() { return codeHtml; });
     }
 
-    // 8. Restaurar caracteres escapados a texto plano seguro
+    // 11. Restaurar caracteres escapados a texto plano seguro
     for (var e = 0; e < escapes.length; e++) {
-        text = text.replace("%%ESC_" + e + "%%", escapeHtml(escapes[e]));
+        var escText = escapeHtml(escapes[e]);
+        text = text.replace("\uE000ESC_" + e + "\uE000", function() { return escText; });
     }
 
     return text;
