@@ -395,9 +395,10 @@ function _toggleAsteriskOrUnderscore(text, s, e, marker) {
 // Formatea texto markdown para edición en vivo estilo Typora:
 // Mantiene activos los formatos visuales (tachado, negrita, cursiva, subrayado)
 // mientras muestra los caracteres de sintaxis (~~, **, *, <u>) en color atenuado.
-function formatForLiveEditing(src) {
+function formatForLiveEditing(src, opts) {
     if (!src || typeof src !== "string") return "";
 
+    var dimColor = (opts && opts.dimColor) ? opts.dimColor : "#888888";
     var text = escapeHtml(src);
 
     // Convert newlines to <br/> so RichText preserves line breaks
@@ -405,42 +406,42 @@ function formatForLiveEditing(src) {
 
     // Re-habilitar etiquetas <u>
     text = text.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, function(m, inner) {
-        return '<u><font color="#888888">&lt;u&gt;</font>' + inner + '<font color="#888888">&lt;/u&gt;</font></u>';
+        return '<u><font color="' + dimColor + '">&lt;u&gt;</font>' + inner + '<font color="' + dimColor + '">&lt;/u&gt;</font></u>';
     });
 
     // Encabezados (# a ######)
     text = text.replace(/^(#{1,6}) (.*)$/, function(m, hashes, title) {
-        return '<font color="#888888">' + hashes + ' </font><b>' + title + '</b>';
+        return '<font color="' + dimColor + '">' + hashes + ' </font><b>' + title + '</b>';
     });
 
     // Strikethrough: ~~texto~~
     text = text.replace(/~~(.*?)~~/g, function(m, inner) {
-        return '<s><font color="#888888">~~</font>' + inner + '<font color="#888888">~~</font></s>';
+        return '<s><font color="' + dimColor + '">~~</font>' + inner + '<font color="' + dimColor + '">~~</font></s>';
     });
 
     // Negrita + Cursiva: ***texto***
     text = text.replace(/\*\*\*(.*?)\*\*\*/g, function(m, inner) {
-        return '<b><i><font color="#888888">***</font>' + inner + '<font color="#888888">***</font></i></b>';
+        return '<b><i><font color="' + dimColor + '">***</font>' + inner + '<font color="' + dimColor + '">***</font></i></b>';
     });
 
     // Negrita: **texto**
     text = text.replace(/\*\*(.*?)\*\*/g, function(m, inner) {
-        return '<b><font color="#888888">**</font>' + inner + '<font color="#888888">**</font></b>';
+        return '<b><font color="' + dimColor + '">**</font>' + inner + '<font color="' + dimColor + '">**</font></b>';
     });
 
     // Cursiva: *texto*
     text = text.replace(/(^|[^\*])\*([^\*\s][^\*]*?)\*([^\*]|$)/g, function(m, pfx, inner, sfx) {
-        return pfx + '<i><font color="#888888">*</font>' + inner + '<font color="#888888">*</font></i>' + sfx;
+        return pfx + '<i><font color="' + dimColor + '">*</font>' + inner + '<font color="' + dimColor + '">*</font></i>' + sfx;
     });
 
     // Código inline: `código`
     text = text.replace(/`([^`]+)`/g, function(m, inner) {
-        return '<code><font color="#888888">&#96;</font>' + inner + '<font color="#888888">&#96;</font></code>';
+        return '<code><font color="' + dimColor + '">&#96;</font>' + inner + '<font color="' + dimColor + '">&#96;</font></code>';
     });
 
     // Resaltado: ==texto==
     text = text.replace(/==(.*?)==/g, function(m, inner) {
-        return '<span style="background-color: rgba(240, 198, 116, 0.35); padding: 0 3px; border-radius: 3px;"><font color="#888888">==</font>' + inner + '<font color="#888888">==</font></span>';
+        return '<span style="background-color: rgba(240, 198, 116, 0.35); padding: 0 3px; border-radius: 3px;"><font color="' + dimColor + '">==</font>' + inner + '<font color="' + dimColor + '">==</font></span>';
     });
 
     return '<span style="white-space: pre-wrap;">' + text + '</span>';

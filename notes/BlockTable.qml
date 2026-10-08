@@ -750,7 +750,7 @@ Item {
         textFormat: TextEdit.PlainText
         text: root.blockData ? root.blockData.raw : ""
         color: Theme.text
-        font.family: "monospace"
+        font.family: Theme.fontFamilyMonospace || "monospace"
         font.pixelSize: Theme.fontSizeCaption + 1
         wrapMode: TextEdit.NoWrap
         selectByMouse: true

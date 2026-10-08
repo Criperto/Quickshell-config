@@ -323,7 +323,7 @@ Rectangle {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: delMa.containsMouse ? "#ff5555" : Theme.muted
+                        colorizationColor: delMa.containsMouse ? Theme.danger : Theme.muted
                         Behavior on colorizationColor {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             ColorAnimation { duration: 140 }

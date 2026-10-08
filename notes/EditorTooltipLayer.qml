@@ -104,7 +104,7 @@ Item {
 
             Text {
                 text: root.label
-                color: "white"
+                color: Theme.text
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeCaption
                 font.bold: true
