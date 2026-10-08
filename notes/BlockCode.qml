@@ -84,7 +84,9 @@ Rectangle {
         if (editInput) {
             _syncTextFromModel();
             editInput.forceActiveFocus();
-            if (cursorPos !== undefined && cursorPos >= 0) {
+            if (typeof cursorPos === "object" && cursorPos !== null && typeof cursorPos.x === "number") {
+                editInput.cursorPosition = editInput.positionAt(cursorPos.x, cursorPos.y);
+            } else if (cursorPos !== undefined && cursorPos >= 0) {
                 editInput.cursorPosition = Math.min(editInput.text.length, cursorPos);
             } else {
                 editInput.cursorPosition = editInput.text.length;
@@ -186,9 +188,9 @@ Rectangle {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.IBeamCursor
-                onClicked: {
+                onClicked: (mouse) => {
                     if (root.editor) {
-                        root.editor.requestEditBlock(root.blockData.bid);
+                        root.editor.requestEditBlock(root.blockData.bid, { x: mouse.x, y: mouse.y });
                     }
                 }
             }

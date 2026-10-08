@@ -22,6 +22,19 @@ Flickable {
     property bool _internalChange: false
     property var _bidIndexCache: ({})
     property bool _bidCacheDirty: true
+    property bool _activeBlockDirty: false
+
+    function safeFocusDelegate(bid, cursorPos) {
+        Qt.callLater(() => {
+            try {
+                if (root && typeof root._focusDelegateForBid === "function") {
+                    root._focusDelegateForBid(bid, cursorPos);
+                }
+            } catch (e) {
+                // Ignore if component is unmounted during evaluation
+            }
+        });
+    }
 
     contentWidth: width
     contentHeight: blocksColumn.implicitHeight + 120
@@ -91,11 +104,14 @@ Flickable {
         }
         root.docHistory = History.createHistory(md);
         root.activeBlockBid = -1;
+        root._activeBlockDirty = false;
     }
 
     function getMarkdown() {
+        var activeRaw = null;
+        var activeIdx = -1;
         if (root.activeBlockBid !== -1) {
-            var activeIdx = _findBlockIndex(root.activeBlockBid);
+            activeIdx = _findBlockIndex(root.activeBlockBid);
             if (activeIdx !== -1) {
                 var loader = _getDelegateItemForBid(root.activeBlockBid);
                 var curRaw = "";
@@ -108,30 +124,36 @@ Flickable {
                     }
                 }
                 if (typeof curRaw === "string") {
-                    curRaw = _stripQtHtml(curRaw);
-                    blocksModel.setProperty(activeIdx, "raw", curRaw);
+                    activeRaw = _stripQtHtml(curRaw);
                 }
             }
         }
         var blist = [];
         for (var i = 0; i < blocksModel.count; i++) {
-            blist.push(blocksModel.get(i));
+            var b = blocksModel.get(i);
+            if (i === activeIdx && activeRaw !== null) {
+                blist.push({
+                    bid: b.bid,
+                    type: b.type,
+                    raw: activeRaw,
+                    sep: b.sep
+                });
+            } else {
+                blist.push(b);
+            }
         }
         return BlockModel.joinBlocks(blist, root.documentLead);
     }
 
     function requestEditBlock(bid, cursorPos) {
         if (root.activeBlockBid === bid) {
-            Qt.callLater(() => {
-                _focusDelegateForBid(bid, cursorPos);
-            });
+            root.safeFocusDelegate(bid, cursorPos);
             return;
         }
         root.confirmActiveBlock();
         root.activeBlockBid = bid;
-        Qt.callLater(() => {
-            _focusDelegateForBid(bid, cursorPos);
-        });
+        root._activeBlockDirty = false;
+        root.safeFocusDelegate(bid, cursorPos);
     }
 
     function _getTextEditForBid(bid) {
@@ -192,6 +214,16 @@ Flickable {
         }
 
         curRaw = _stripQtHtml(curRaw);
+        var oldRaw = (item ? item.raw : "") || "";
+        var hasTextChanged = (curRaw !== oldRaw);
+
+        // Si no hubo cambios en este bloque, desactivar sin tocar modelo, sin guardar snapshot y sin emitir markdownEdited
+        if (!root._activeBlockDirty && !hasTextChanged) {
+            root.activeBlockBid = -1;
+            return;
+        }
+
+        root._activeBlockDirty = false;
         blocksModel.setProperty(idx, "raw", curRaw);
 
         var reparsed = BlockModel.reparseBlock(curRaw, item.bid);
@@ -243,14 +275,13 @@ Flickable {
         blocksModel.setProperty(idx, "type", newType);
         blocksModel.setProperty(idx, "raw", newRaw);
         root.onBlockRawChanged(bid, newRaw);
-        Qt.callLater(() => {
-            _focusDelegateForBid(bid, 0);
-        });
+        root.safeFocusDelegate(bid, 0);
     }
 
     function onBlockRawChanged(bid, newRaw) {
         var idx = _findBlockIndex(bid);
         if (idx !== -1) {
+            root._activeBlockDirty = true;
             blocksModel.setProperty(idx, "raw", newRaw);
 
             // Autoformato al vuelo si escribe espacio al inicio
@@ -296,10 +327,8 @@ Flickable {
             blocksModel.setProperty(idx, "raw", codeRaw);
             root.activeBlockBid = item.bid;
             _saveSnapshot();
-            Qt.callLater(() => {
-                var innerPos = (fence + lang + "\n").length;
-                _focusDelegateForBid(item.bid, innerPos);
-            });
+            var innerPos = (fence + lang + "\n").length;
+            root.safeFocusDelegate(item.bid, innerPos);
             return;
         }
 
@@ -317,9 +346,7 @@ Flickable {
                 blocksModel.setProperty(idx, "raw", tableRaw);
                 root.activeBlockBid = item.bid;
                 _saveSnapshot();
-                Qt.callLater(() => {
-                    _focusDelegateForBid(item.bid, 0);
-                });
+                root.safeFocusDelegate(item.bid, 0);
                 return;
             }
         }
@@ -355,9 +382,7 @@ Flickable {
 
         root.activeBlockBid = nextBid;
         _saveSnapshot();
-        Qt.callLater(() => {
-            _focusDelegateForBid(nextBid, 0);
-        });
+        root.safeFocusDelegate(nextBid, 0);
     }
 
     function insertParagraphAfter(bid) {
@@ -377,9 +402,7 @@ Flickable {
 
         root.activeBlockBid = nextBid;
         _saveSnapshot();
-        Qt.callLater(() => {
-            _focusDelegateForBid(nextBid, 0);
-        });
+        root.safeFocusDelegate(nextBid, 0);
     }
 
     function handleBlockBackspaceAtStart(bid) {
@@ -394,15 +417,11 @@ Flickable {
             if (idx > 0) {
                 var prev = blocksModel.get(idx - 1);
                 root.activeBlockBid = prev.bid;
-                Qt.callLater(() => {
-                    _focusDelegateForBid(prev.bid, -1);
-                });
+                root.safeFocusDelegate(prev.bid, -1);
             } else if (blocksModel.count > 0) {
                 var first = blocksModel.get(0);
                 root.activeBlockBid = first.bid;
-                Qt.callLater(() => {
-                    _focusDelegateForBid(first.bid, 0);
-                });
+                root.safeFocusDelegate(first.bid, 0);
             } else {
                 root.activeBlockBid = -1;
             }
@@ -412,9 +431,7 @@ Flickable {
             if (!BlockModel.canMergeBlocks(item.type, prevBlock.type)) {
                 // No fusionar tipos incompatibles (hr, code, table, image, html)
                 root.activeBlockBid = prevBlock.bid;
-                Qt.callLater(() => {
-                    _focusDelegateForBid(prevBlock.bid, -1);
-                });
+                root.safeFocusDelegate(prevBlock.bid, -1);
                 return;
             }
 
@@ -433,9 +450,7 @@ Flickable {
             blocksModel.remove(idx);
             root.activeBlockBid = prevBlock.bid;
             _saveSnapshot();
-            Qt.callLater(() => {
-                _focusDelegateForBid(prevBlock.bid, prevCursorPos);
-            });
+            root.safeFocusDelegate(prevBlock.bid, prevCursorPos);
         }
     }
 
@@ -449,9 +464,7 @@ Flickable {
         if (!BlockModel.canMergeBlocks(currentItem.type, nextItem.type)) {
             // No fusionar tipos incompatibles
             root.activeBlockBid = nextItem.bid;
-            Qt.callLater(() => {
-                _focusDelegateForBid(nextItem.bid, 0);
-            });
+            root.safeFocusDelegate(nextItem.bid, 0);
             return;
         }
 
@@ -467,9 +480,7 @@ Flickable {
 
         root.activeBlockBid = currentItem.bid;
         _saveSnapshot();
-        Qt.callLater(() => {
-            _focusDelegateForBid(currentItem.bid, curLen);
-        });
+        root.safeFocusDelegate(currentItem.bid, curLen);
     }
 
     function focusPreviousBlock(bid) {
@@ -478,9 +489,7 @@ Flickable {
             root.confirmActiveBlock();
             var prev = blocksModel.get(idx - 1);
             root.activeBlockBid = prev.bid;
-            Qt.callLater(() => {
-                _focusDelegateForBid(prev.bid, -1);
-            });
+            root.safeFocusDelegate(prev.bid, -1);
         }
     }
 
@@ -490,9 +499,7 @@ Flickable {
             root.confirmActiveBlock();
             var next = blocksModel.get(idx + 1);
             root.activeBlockBid = next.bid;
-            Qt.callLater(() => {
-                _focusDelegateForBid(next.bid, 0);
-            });
+            root.safeFocusDelegate(next.bid, 0);
         }
     }
 
@@ -632,9 +639,7 @@ Flickable {
                 blocksModel.setProperty(idx, "raw", unwrapped);
                 root.onBlockRawChanged(curItem.bid, unwrapped);
                 _saveSnapshot();
-                Qt.callLater(() => {
-                    _focusDelegateForBid(curItem.bid, 0);
-                });
+                root.safeFocusDelegate(curItem.bid, 0);
             } else if (curItem) {
                 // Envolver bloque activo en bloque de código
                 var plain = _getPlainText(textEdit);
@@ -643,9 +648,7 @@ Flickable {
                 blocksModel.setProperty(idx, "raw", codeRaw);
                 root.onBlockRawChanged(curItem.bid, codeRaw);
                 _saveSnapshot();
-                Qt.callLater(() => {
-                    _focusDelegateForBid(curItem.bid, 4);
-                });
+                root.safeFocusDelegate(curItem.bid, 4);
             } else {
                 // Insertar nuevo bloque de código
                 var codeBid = BlockModel.getNextBid();
@@ -653,9 +656,7 @@ Flickable {
                 blocksModel.append(newCodeBlock);
                 root.activeBlockBid = codeBid;
                 _saveSnapshot();
-                Qt.callLater(() => {
-                    _focusDelegateForBid(codeBid, 4);
-                });
+                root.safeFocusDelegate(codeBid, 4);
             }
         } else if (actionId === "hr") {
             root.confirmActiveBlock();
@@ -667,7 +668,7 @@ Flickable {
                 var nextP = { bid: BlockModel.getNextBid(), type: "paragraph", raw: "", sep: "\n\n" };
                 blocksModel.append(nextP);
                 root.activeBlockBid = nextP.bid;
-                _focusDelegateForBid(nextP.bid, 0);
+                root.safeFocusDelegate(nextP.bid, 0);
             }
             _saveSnapshot();
         } else if (actionId === "table") {
@@ -679,7 +680,7 @@ Flickable {
             var insertPos = (idx !== -1) ? idx + 1 : blocksModel.count;
             blocksModel.insert(insertPos, { bid: tblBid, type: "table", raw: tblTpl, sep: "\n\n" });
             root.activeBlockBid = tblBid;
-            _focusDelegateForBid(tblBid);
+            root.safeFocusDelegate(tblBid, 0);
             _saveSnapshot();
         } else if (actionId === "link") {
             if (textEdit) {
@@ -819,9 +820,7 @@ Flickable {
             var newB = { bid: BlockModel.getNextBid(), type: "paragraph", raw: "", sep: "\n\n" };
             blocksModel.append(newB);
             root.activeBlockBid = newB.bid;
-            Qt.callLater(() => {
-                _focusDelegateForBid(newB.bid, 0);
-            });
+            root.safeFocusDelegate(newB.bid, 0);
         } else {
             var last = blocksModel.get(blocksModel.count - 1);
             root.requestEditBlock(last.bid);
@@ -917,9 +916,7 @@ Flickable {
                 var activeIdx = _findBlockIndex(snapshot.activeBid);
                 if (activeIdx !== -1) {
                     root.activeBlockBid = snapshot.activeBid;
-                    Qt.callLater(() => {
-                        _focusDelegateForBid(snapshot.activeBid, snapshot.cursorPos);
-                    });
+                    root.safeFocusDelegate(snapshot.activeBid, snapshot.cursorPos);
                 } else {
                     root.activeBlockBid = -1;
                 }
@@ -949,7 +946,8 @@ Flickable {
             item.item.focusInput(cursorPos);
         } else {
             Qt.callLater(() => {
-                var it2 = _getDelegateItemForBid(bid);
+                if (!root || typeof root._getDelegateItemForBid !== "function") return;
+                var it2 = root._getDelegateItemForBid(bid);
                 if (it2 && it2.item && typeof it2.item.focusInput === "function") {
                     it2.item.focusInput(cursorPos);
                 }
