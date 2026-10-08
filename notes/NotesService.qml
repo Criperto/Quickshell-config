@@ -50,6 +50,9 @@ Singleton {
     // Mapa de slugs actualmente en proceso de escritura en disco o eco reciente: { [slug]: timestampExpiry }
     property var _writingSlugs: ({})
 
+    // Mapa de última apertura de notas para ordenamiento dinámico: { [slug]: timestampISO }
+    property var lastOpenedMap: ({})
+
     function _isWritingSlug(slug) {
         var s = root._canonSlug(slug);
         if (!s || !root._writingSlugs) return false;
@@ -538,11 +541,15 @@ Singleton {
             arr.push(root._notesDict[k]);
         }
 
-        // Ordenar: fijadas primero, luego por fecha descendente
+        // Ordenar: fijadas primero, luego por última apertura o fecha de modificación descendente
         arr.sort(function(a, b) {
             if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-            var dateA = a.modified || a.fileModified || a.created || "";
-            var dateB = b.modified || b.fileModified || b.created || "";
+            var slugA = root._canonSlug(a.slug || a.id);
+            var slugB = root._canonSlug(b.slug || b.id);
+            var openA = (root.lastOpenedMap && root.lastOpenedMap[slugA]) || a.lastOpened || "";
+            var openB = (root.lastOpenedMap && root.lastOpenedMap[slugB]) || b.lastOpened || "";
+            var dateA = openA || a.modified || a.fileModified || a.created || "";
+            var dateB = openB || b.modified || b.fileModified || b.created || "";
             return dateB.localeCompare(dateA);
         });
 
@@ -1094,8 +1101,20 @@ Singleton {
     function openNote(note) {
         root.flushPendingSave();
         root.log("[NotesService - openNote] Abriendo nota en editor:", note ? (note.slug || note.title) : "null");
+        if (note) {
+            var cs = root._canonSlug(note.slug || note.id);
+            var nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
+            note.lastOpened = nowStr;
+            if (root._notesDict && root._notesDict[cs]) {
+                root._notesDict[cs].lastOpened = nowStr;
+            }
+            var lom = Object.assign({}, root.lastOpenedMap);
+            lom[cs] = nowStr;
+            root.lastOpenedMap = lom;
+        }
         root.activeNote = note;
         root.isEditing = true;
+        root._rebuildNotes();
     }
 
     function closeNote() {

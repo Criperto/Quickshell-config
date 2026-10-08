@@ -74,6 +74,7 @@ Item {
 
     function _notifyRawChanged() {
         var raw = LP.serializeList(root._itemsRawArray);
+        if (root.blockData && root.blockData.raw === raw) return;
         root._internalSync = true;
         if (root.blockData) {
             root.blockData.raw = raw;
@@ -138,7 +139,7 @@ Item {
         if (itemDelegate && typeof itemDelegate.focusInput === "function") {
             itemDelegate.focusInput(pos);
             root.activeItemIndex = idx;
-            if (root.editor && root.blockData) {
+            if (root.editor && root.blockData && root.editor.activeBlockBid !== root.blockData.bid) {
                 root.editor.requestEditBlock(root.blockData.bid);
             }
         }
@@ -207,15 +208,19 @@ Item {
                 required property string text
 
                 function focusInput(pos) {
-                    if (!root.isEditing && root.editor && root.blockData) {
+                    if (!root.isEditing && root.editor && root.blockData && root.editor.activeBlockBid !== root.blockData.bid) {
                         root.editor.requestEditBlock(root.blockData.bid);
                     }
                     Qt.callLater(() => {
                         lineEdit.forceActiveFocus();
-                        if (pos === -1 || pos === undefined) {
+                        if (pos === -1) {
                             lineEdit.cursorPosition = lineEdit.length;
-                        } else {
+                        } else if (typeof pos === "object" && pos !== null && typeof pos.x === "number") {
+                            lineEdit.cursorPosition = lineEdit.positionAt(pos.x, pos.y);
+                        } else if (typeof pos === "number" && pos >= 0) {
                             lineEdit.cursorPosition = Math.min(lineEdit.length, pos);
+                        } else if (!lineEdit.activeFocus) {
+                            lineEdit.cursorPosition = lineEdit.length;
                         }
                     });
                 }
@@ -314,7 +319,7 @@ Item {
                                 }
                                 return;
                             }
-                            itemRow.focusInput(-1);
+                            itemRow.focusInput({ x: mouse.x, y: mouse.y });
                         }
                     }
                 }
@@ -351,7 +356,7 @@ Item {
                     onActiveFocusChanged: {
                         if (activeFocus) {
                             root.activeItemIndex = itemRow.index;
-                            if (root.editor && root.blockData) {
+                            if (root.editor && root.blockData && root.editor.activeBlockBid !== root.blockData.bid) {
                                 root.editor.requestEditBlock(root.blockData.bid);
                             }
                         }
@@ -361,8 +366,10 @@ Item {
                         if (_syncingLocal || root._loadingModel) return;
                         if (itemRow.index >= 0 && itemRow.index < root._itemsRawArray.length) {
                             var cleanText = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
-                            root._itemsRawArray[itemRow.index].text = cleanText;
-                            root._notifyRawChanged();
+                            if (root._itemsRawArray[itemRow.index].text !== cleanText) {
+                                root._itemsRawArray[itemRow.index].text = cleanText;
+                                root._notifyRawChanged();
+                            }
                         }
                     }
 
