@@ -110,6 +110,40 @@ Item {
             }
         }
 
+        Keys.onLeftPressed: (event) => {
+            if (event.modifiers & Qt.ShiftModifier) {
+                event.accepted = false;
+                return;
+            }
+            if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
+                if (root.editor && root.blockData) {
+                    root.editor.focusPreviousBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
+            }
+        }
+
+        Keys.onRightPressed: (event) => {
+            if (event.modifiers & Qt.ShiftModifier) {
+                event.accepted = false;
+                return;
+            }
+            if (editInput.cursorPosition === editInput.text.length && editInput.selectionStart === editInput.selectionEnd) {
+                if (root.editor && root.blockData) {
+                    root.editor.focusNextBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
+            }
+        }
+
         Keys.onEscapePressed: (event) => {
             if (root.editor) {
                 root.editor.confirmActiveBlock();

@@ -540,6 +540,46 @@ Item {
                         root.handleItemReturn(itemRow.index, pos, fullTxt);
                     }
 
+                    Keys.onLeftPressed: (event) => {
+                        if (event.modifiers & Qt.ShiftModifier) {
+                            event.accepted = false;
+                            return;
+                        }
+                        if (lineEdit.cursorPosition === 0 && lineEdit.selectionStart === lineEdit.selectionEnd) {
+                            if (itemRow.index > 0) {
+                                root._focusItem(itemRow.index - 1, -1);
+                                event.accepted = true;
+                            } else if (itemRow.index === 0) {
+                                if (root.editor && root.blockData) root.editor.focusPreviousBlock(root.blockData.bid);
+                                event.accepted = true;
+                            } else {
+                                event.accepted = false;
+                            }
+                        } else {
+                            event.accepted = false;
+                        }
+                    }
+
+                    Keys.onRightPressed: (event) => {
+                        if (event.modifiers & Qt.ShiftModifier) {
+                            event.accepted = false;
+                            return;
+                        }
+                        if (lineEdit.cursorPosition === lineEdit.length && lineEdit.selectionStart === lineEdit.selectionEnd) {
+                            if (itemRow.index < root._itemsRawArray.length - 1) {
+                                root._focusItem(itemRow.index + 1, 0);
+                                event.accepted = true;
+                            } else if (itemRow.index === root._itemsRawArray.length - 1) {
+                                if (root.editor && root.blockData) root.editor.focusNextBlock(root.blockData.bid);
+                                event.accepted = true;
+                            } else {
+                                event.accepted = false;
+                            }
+                        } else {
+                            event.accepted = false;
+                        }
+                    }
+
                     Keys.onPressed: (event) => {
                         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                             var pos = lineEdit.cursorPosition;

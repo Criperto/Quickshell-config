@@ -280,22 +280,74 @@ Rectangle {
         }
 
         Keys.onUpPressed: (event) => {
-            if (event.modifiers & Qt.ShiftModifier) return;
+            if (event.modifiers & Qt.ShiftModifier) {
+                event.accepted = false;
+                return;
+            }
             var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
             var topY = editInput.positionToRectangle(0).y;
             if (curY <= topY + 4) {
-                if (root.editor) root.editor.focusPreviousBlock(root.blockData.bid);
-                event.accepted = true;
+                if (root.editor && root.blockData) {
+                    root.editor.focusPreviousBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
             }
         }
 
         Keys.onDownPressed: (event) => {
-            if (event.modifiers & Qt.ShiftModifier) return;
+            if (event.modifiers & Qt.ShiftModifier) {
+                event.accepted = false;
+                return;
+            }
             var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
             var botY = editInput.positionToRectangle(editInput.length).y;
             if (curY >= botY - 4) {
-                if (root.editor) root.editor.focusNextBlock(root.blockData.bid);
-                event.accepted = true;
+                if (root.editor && root.blockData) {
+                    root.editor.focusNextBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
+            }
+        }
+
+        Keys.onLeftPressed: (event) => {
+            if (event.modifiers & Qt.ShiftModifier) {
+                event.accepted = false;
+                return;
+            }
+            if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
+                if (root.editor && root.blockData) {
+                    root.editor.focusPreviousBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
+            }
+        }
+
+        Keys.onRightPressed: (event) => {
+            if (event.modifiers & Qt.ShiftModifier) {
+                event.accepted = false;
+                return;
+            }
+            if (editInput.cursorPosition === editInput.length && editInput.selectionStart === editInput.selectionEnd) {
+                if (root.editor && root.blockData) {
+                    root.editor.focusNextBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
             }
         }
 
