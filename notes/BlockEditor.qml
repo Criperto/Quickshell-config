@@ -39,7 +39,7 @@ Flickable {
     }
 
     contentWidth: width
-    contentHeight: blocksColumn.implicitHeight + 120
+    contentHeight: Math.max(blocksColumn.implicitHeight + 120, root.height)
     clip: true
     boundsBehavior: Flickable.StopAtBounds
 
@@ -1259,21 +1259,47 @@ Flickable {
         return bestBid !== -1 ? bestBid : blocksModel.get(blocksModel.count - 1).bid;
     }
 
+    function _focusFromEmptyArea(cx, cy) {
+        if (blocksModel.count === 0) { root.focusEnd(); return; }
+
+        var lastIdx = blocksModel.count - 1;
+        var last = blocksModel.get(lastIdx);
+        var lastLoader = blocksRepeater.itemAt(lastIdx);
+        var belowLast = lastLoader && cy > (blocksColumn.y + lastLoader.y + lastLoader.height);
+
+        if (belowLast) {
+            // Click debajo de todo el contenido
+            var needsNewParagraph = (last.type === "table" || last.type === "code" || last.type === "image"
+                                  || last.type === "hr"    || last.type === "html" || last.type === "raw");
+            if (needsNewParagraph) root.insertParagraphAfter(last.bid);
+            else root.requestEditBlock(last.bid);
+            return;
+        }
+
+        // Click en un margen lateral o entre bloques: cursor en la línea más cercana del bloque más cercano
+        var bid = root._findBlockNearY(cy);
+        var idx = root._findBlockIndex(bid);
+        var loader = (idx !== -1) ? blocksRepeater.itemAt(idx) : null;
+        if (loader) {
+            var bType = blocksModel.get(idx).type;
+            if (bType === "list" || bType === "table" || bType === "image" || bType === "hr") {
+                root.requestEditBlock(bid);
+            } else {
+                var lx = Math.max(0, Math.min(loader.width - 1, cx - blocksColumn.x));
+                var ly = Math.max(0, Math.min(loader.height - 1, cy - blocksColumn.y - loader.y));
+                root.requestEditBlock(bid, { x: lx, y: ly });
+            }
+        } else {
+            root.requestEditBlock(bid);
+        }
+    }
+
     // Activación y selección desde cualquier área vacía o márgenes del lienzo
     MouseArea {
+        id: emptyAreaMa
         anchors.fill: parent
         z: -1
         cursorShape: Qt.IBeamCursor
-        onClicked: (mouse) => {
-            if (blocksModel.count === 0) {
-                root.focusEnd();
-            } else {
-                var targetBid = _findBlockNearY(mouse.y);
-                if (targetBid === -1) {
-                    targetBid = blocksModel.get(blocksModel.count - 1).bid;
-                }
-                root.requestEditBlock(targetBid);
-            }
-        }
+        onClicked: (mouse) => root._focusFromEmptyArea(mouse.x, mouse.y)
     }
 }
