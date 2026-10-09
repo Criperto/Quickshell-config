@@ -24,8 +24,6 @@ Flickable {
     property string documentLead: ""
     property var docHistory: null
     property bool _internalChange: false
-    property var _bidIndexCache: ({})
-    property bool _bidCacheDirty: true
     property bool _activeBlockDirty: false
     property var tooltipLayer: null
     property var editorModal: null
@@ -490,7 +488,6 @@ Flickable {
                 sep: (res.blocks[k].sep !== undefined) ? res.blocks[k].sep : "\n\n"
             });
         }
-        root._bidCacheDirty = true;
         clearBlockSelection();
         _saveSnapshot();
         contentModified();
@@ -852,7 +849,6 @@ Flickable {
         var idx = _findBlockIndex(bid);
         if (idx === -1) return;
         var newBid = BlockModel.getNextBid();
-        root._bidCacheDirty = true;
         root.activeBlockBid = newBid;
         blocksModel.setProperty(idx, "bid", newBid);
         blocksModel.setProperty(idx, "raw", newRaw);
@@ -928,7 +924,6 @@ Flickable {
                         prevListItems[lastPIdx].text = raw;
                         var mergedRaw = LP.serializeList(prevListItems);
                         var newBid = BlockModel.getNextBid();
-                        root._bidCacheDirty = true;
                         root.activeBlockBid = newBid;
                         blocksModel.setProperty(idx - 1, "bid", newBid);
                         blocksModel.setProperty(idx - 1, "raw", mergedRaw);
@@ -1039,7 +1034,6 @@ Flickable {
 
         if (blocksModel.count <= 1) {
             var newBid = BlockModel.getNextBid();
-            root._bidCacheDirty = true;
             root.activeBlockBid = newBid;
             blocksModel.setProperty(0, "bid", newBid);
             blocksModel.setProperty(0, "type", "paragraph");
@@ -1053,7 +1047,6 @@ Flickable {
         }
 
         blocksModel.remove(idx);
-        root._bidCacheDirty = true;
         _saveSnapshot();
         root.contentModified();
         debouncedMarkdownTimer.restart();
@@ -1138,7 +1131,6 @@ Flickable {
             });
         }
 
-        root._bidCacheDirty = true;
         root.activeBlockBid = pBid;
         _saveSnapshot();
         root.contentModified();
@@ -1188,7 +1180,6 @@ Flickable {
                     var newMergedRaw = LP.serializeList(prevItems);
 
                     var newBid = BlockModel.getNextBid();
-                    root._bidCacheDirty = true;
                     root.activeBlockBid = newBid;
                     blocksModel.setProperty(idx - 1, "bid", newBid);
                     blocksModel.setProperty(idx - 1, "raw", newMergedRaw);
@@ -1210,7 +1201,6 @@ Flickable {
             var prevCursorPos = prevClean.length;
             var merged = (prevBlock.raw || "") + item.raw;
             var newMergeBid = BlockModel.getNextBid();
-            root._bidCacheDirty = true;
             root.activeBlockBid = newMergeBid;
             blocksModel.setProperty(idx - 1, "bid", newMergeBid);
             blocksModel.setProperty(idx - 1, "raw", merged);
@@ -1980,28 +1970,13 @@ Flickable {
         }
     }
 
-    function _rebuildBidCache() {
-        var map = {};
-        for (var i = 0; i < blocksModel.count; i++) {
-            map[blocksModel.get(i).bid] = i;
-        }
-        root._bidIndexCache = map;
-        root._bidCacheDirty = false;
-    }
-
     function _findBlockIndex(bid) {
         if (bid === undefined || bid === -1) return -1;
-        if (!root._bidCacheDirty) {
-            var cached = root._bidIndexCache[bid];
-            if (cached !== undefined && cached >= 0 && cached < blocksModel.count) {
-                if (blocksModel.get(cached).bid === bid) {
-                    return cached;
-                }
-            }
+        for (var i = 0; i < blocksModel.count; i++) {
+            var b = blocksModel.get(i);
+            if (b && b.bid === bid) return i;
         }
-        root._rebuildBidCache();
-        var idx = root._bidIndexCache[bid];
-        return (idx !== undefined) ? idx : -1;
+        return -1;
     }
 
     function _saveSnapshot() {

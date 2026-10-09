@@ -6,7 +6,7 @@ import "."
 import "EditorActions.js" as EA
 
 Rectangle {
-    id: root
+    id: tbRoot
 
     property string actionId: ""
     property string iconSource: ""
@@ -20,13 +20,13 @@ Rectangle {
     signal clicked()
 
     readonly property string resolvedLabel: {
-        if (root.actionId) return EA.getLabel(root.actionId, I18n);
-        return root.tooltipLabel;
+        if (tbRoot.actionId) return EA.getLabel(tbRoot.actionId, I18n);
+        return tbRoot.tooltipLabel;
     }
 
     readonly property string resolvedShortcut: {
-        if (root.actionId) return EA.getShortcut(root.actionId);
-        return root.tooltipShortcut;
+        if (tbRoot.actionId) return EA.getShortcut(tbRoot.actionId);
+        return tbRoot.tooltipShortcut;
     }
 
     width: 30
@@ -44,29 +44,29 @@ Rectangle {
 
     Image {
         id: iconImg
-        visible: root.iconSource !== ""
+        visible: tbRoot.iconSource !== ""
         anchors.centerIn: parent
         width: 16
         height: 16
-        source: root.iconSource
+        source: tbRoot.iconSource
         sourceSize: Qt.size(16, 16)
         layer.enabled: true
         layer.effect: MultiEffect {
             colorization: 1.0
-            colorizationColor: root.active ? Theme.accent : (mouseArea.containsMouse ? Theme.accent : Theme.text)
+            colorizationColor: tbRoot.active ? Theme.accent : (mouseArea.containsMouse ? Theme.accent : Theme.text)
         }
     }
 
     Text {
         id: lblText
-        visible: root.iconSource === "" && root.textLabel !== ""
+        visible: tbRoot.iconSource === "" && tbRoot.textLabel !== ""
         anchors.centerIn: parent
-        text: root.textLabel
+        text: tbRoot.textLabel
         font.bold: true
-        font.underline: root.underlineText
+        font.underline: tbRoot.underlineText
         font.pixelSize: Theme.fontSizeCaption + 1
         font.family: Theme.fontFamily
-        color: root.active ? Theme.accent : (mouseArea.containsMouse ? Theme.accent : Theme.text)
+        color: tbRoot.active ? Theme.accent : (mouseArea.containsMouse ? Theme.accent : Theme.text)
     }
 
     MouseArea {
@@ -75,20 +75,20 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onEntered: {
-            if (root.tooltipLayer) {
-                root.tooltipLayer.showTooltip(root, root.resolvedLabel, root.resolvedShortcut);
+            if (tbRoot.tooltipLayer) {
+                tbRoot.tooltipLayer.showTooltip(tbRoot, tbRoot.resolvedLabel, tbRoot.resolvedShortcut);
             }
         }
         onExited: {
-            if (root.tooltipLayer) {
-                root.tooltipLayer.hideTooltip();
+            if (tbRoot.tooltipLayer) {
+                tbRoot.tooltipLayer.hideTooltip();
             }
         }
         onClicked: {
-            if (root.tooltipLayer) {
-                root.tooltipLayer.hideTooltip();
+            if (tbRoot.tooltipLayer) {
+                tbRoot.tooltipLayer.hideTooltip();
             }
-            root.clicked();
+            tbRoot.clicked();
         }
     }
 }
