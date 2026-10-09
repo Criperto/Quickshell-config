@@ -1,5 +1,6 @@
 import QtQuick
 import quickshell 1.0
+import "Inline.js" as Inline
 import "."
 
 Item {
@@ -47,7 +48,7 @@ Item {
 
     function getTextContent() {
         if (!editInput) return "";
-        return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+        return Inline.plainText(editInput);
     }
 
     function deleteSelectedText() {
@@ -61,7 +62,7 @@ Item {
 
     function getRaw() {
         if (root.isEditing && editInput) {
-            return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+            return Inline.plainText(editInput);
         }
         return root.blockData ? (root.blockData.raw || "") : "";
     }

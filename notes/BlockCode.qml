@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import quickshell 1.0
+import "Inline.js" as Inline
 import "."
 
 Rectangle {
@@ -92,7 +93,7 @@ Rectangle {
 
     function getTextContent() {
         if (!editInput) return "";
-        return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+        return Inline.plainText(editInput);
     }
 
     function deleteSelectedText() {
@@ -124,7 +125,7 @@ Rectangle {
 
     function getRaw() {
         if (root.isEditing && editInput) {
-            return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+            return Inline.plainText(editInput);
         }
         return root.blockData ? (root.blockData.raw || "") : "";
     }
@@ -208,7 +209,14 @@ Rectangle {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    Quickshell.execDetached(["wl-copy", "--", root.pureCodeText]);
+                    if (root.editor && typeof root.editor.copyText === "function") {
+                        root.editor.copyText(root.pureCodeText);
+                    } else {
+                        if (typeof Quickshell.clipboardText !== "undefined") {
+                            Quickshell.clipboardText = root.pureCodeText;
+                        }
+                        Quickshell.execDetached(["wl-copy", "--", root.pureCodeText]);
+                    }
                     root.copiedRecently = true;
                     copiedTimer.restart();
                 }
@@ -284,7 +292,7 @@ Rectangle {
         onTextChanged: {
             if (root._syncingModel) return;
             if (root.isEditing && root.editor && root.blockData) {
-                var cleanText = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+                var cleanText = Inline.plainText(editInput);
                 if (cleanText !== root.blockData.raw) {
                     root.editor.onBlockRawChanged(root.blockData.bid, cleanText);
                 }

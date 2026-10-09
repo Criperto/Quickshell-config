@@ -24,7 +24,7 @@ Item {
     function _syncTextFromModel() {
         if (!root.blockData) return;
         var formatted = Inline.formatForLiveEditing(root.cleanQuoteText);
-        var curRaw = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+        var curRaw = Inline.plainText(editInput);
         if (curRaw !== root.cleanQuoteText || editInput.text === "") {
             var oldPos = editInput.cursorPosition;
             root._syncingModel = true;
@@ -92,7 +92,7 @@ Item {
 
     function getTextContent() {
         if (!editInput) return "";
-        return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+        return Inline.plainText(editInput);
     }
 
     function deleteSelectedText() {
@@ -106,7 +106,7 @@ Item {
 
     function getRaw() {
         if (root.isEditing && editInput) {
-            var clean = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+            var clean = Inline.plainText(editInput);
             var lines = clean.split("\n");
             return lines.map(function(l) { return "> " + l; }).join("\n");
         }
@@ -284,13 +284,9 @@ Item {
         onDoubleClicked: (mouse) => {
             var ptEdit = mapToItem(editInput, mouse.x, mouse.y);
             var pos = editInput.positionAt(ptEdit.x, ptEdit.y);
-            var txt = editInput.text;
-            var start = pos;
-            while (start > 0 && /\w/.test(txt[start - 1])) start--;
-            var end = pos;
-            while (end < txt.length && /\w/.test(txt[end])) end++;
-            if (start < end) {
-                editInput.select(start, end);
+            if (pos >= 0 && pos <= editInput.length) {
+                editInput.cursorPosition = pos;
+                editInput.selectWord();
             }
         }
 
@@ -346,7 +342,7 @@ Item {
         onTextChanged: {
             if (root._syncingModel) return;
             if (root.isEditing && root.editor && root.blockData) {
-                var clean = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+                var clean = Inline.plainText(editInput);
                 var raw = clean.split("\n").map(function(l) { return "> " + l; }).join("\n");
                 if (raw !== root.blockData.raw) {
                     root.editor.onBlockRawChanged(root.blockData.bid, raw);
@@ -361,7 +357,7 @@ Item {
                 return;
             }
 
-            var clean = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+            var clean = Inline.plainText(editInput);
             var pos = editInput.cursorPosition;
 
             // Caso 1: Cita completamente vacía -> salir de la cita y convertir a párrafo vacío
@@ -407,6 +403,16 @@ Item {
         }
 
         Keys.onPressed: (event) => {
+            if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+                ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+                if (root.editor && typeof root.editor.handlePaste === "function") {
+                    if (root.editor.handlePaste(editInput)) {
+                        event.accepted = true;
+                        return;
+                    }
+                }
+            }
+
             if (event.modifiers & Qt.ControlModifier) {
                 if (event.key === Qt.Key_Z) {
                     if (root.editor) {
@@ -429,7 +435,7 @@ Item {
             if (event.key === Qt.Key_Backspace) {
                 if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
                     if (root.editor && root.blockData) {
-                        var curClean = (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+                        var curClean = Inline.plainText(editInput);
                         if (curClean.trim() === "") {
                             root.editor.convertBlockType(root.blockData.bid, "paragraph", "");
                             event.accepted = true;

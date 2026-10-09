@@ -285,13 +285,45 @@ Flickable {
         root.forceActiveFocus();
     }
 
+    function copyText(str) {
+        if (str === undefined || str === null || str === "") return;
+        if (typeof Quickshell.clipboardText !== "undefined") {
+            Quickshell.clipboardText = str;
+        }
+        copyTextProc.copy(str);
+    }
+
+    Process {
+        id: copyTextProc
+        property string pendingText: ""
+        command: ["wl-copy"]
+        stdinEnabled: true
+        onStarted: {
+            write(pendingText);
+            pendingText = "";
+            stdinEnabled = false;
+        }
+        onExited: (exitCode, exitStatus) => {
+            stdinEnabled = true;
+            if (exitCode !== 0) {
+                console.warn("[BlockEditor] wl-copy falló, código:", exitCode);
+            }
+        }
+
+        function copy(txt) {
+            pendingText = txt;
+            stdinEnabled = true;
+            running = true;
+        }
+    }
+
     function copySelectedText() {
         if (!hasBlockSelection) return "";
         var list = _getBlockListSnapshot();
         if (root.selAnchorBid !== -1 && root.selCurrentBid !== -1 && root.selAnchorPos !== -1 && root.selCurrentPos !== -1) {
             var extracted = Sel.extractSelectedText(list, root.selAnchorBid, root.selAnchorPos, root.selCurrentBid, root.selCurrentPos);
             if (extracted !== "") {
-                Quickshell.execDetached(["wl-copy", "--", extracted]);
+                copyText(extracted);
                 return extracted;
             }
         }
@@ -313,9 +345,36 @@ Flickable {
         }
         var out = parts.join("\n\n");
         if (out !== "") {
-            Quickshell.execDetached(["wl-copy", "--", out]);
+            copyText(out);
         }
         return out;
+    }
+
+    function handlePaste(targetEdit) {
+        if (!targetEdit) return false;
+        var clipText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
+        if (!clipText) return false;
+
+        clipText = clipText.replace(/[\u2028\u2029]/g, "\n");
+
+        var s = targetEdit.selectionStart;
+        var e = targetEdit.selectionEnd;
+        var isUrl = /^https?:\/\/[^\s]+$/.test(clipText.trim());
+
+        if (s !== e && isUrl) {
+            var sel = targetEdit.selectedText;
+            var mdLink = "[" + sel + "](" + clipText.trim() + ")";
+            targetEdit.remove(s, e);
+            targetEdit.insert(s, mdLink);
+            targetEdit.select(s + mdLink.length, s + mdLink.length);
+            return true;
+        }
+
+        if (s !== e) {
+            targetEdit.remove(s, e);
+        }
+        targetEdit.insert(targetEdit.cursorPosition, clipText);
+        return true;
     }
 
     function deleteSelectedBlocks() {
@@ -549,7 +608,7 @@ Flickable {
                         } else {
                             var textEdit = _getTextEditForBid(root.activeBlockBid);
                             if (textEdit) {
-                                curRaw = (typeof textEdit.getText === "function") ? textEdit.getText(0, textEdit.length) : textEdit.text;
+                                curRaw = Inline.plainText(textEdit);
                             }
                         }
                     }
@@ -643,11 +702,7 @@ Flickable {
                 } else {
                     var textEdit = _getTextEditForBid(root.activeBlockBid);
                     if (textEdit) {
-                        if (typeof textEdit.getText === "function") {
-                            curRaw = textEdit.getText(0, textEdit.length);
-                        } else if (typeof textEdit.text === "string") {
-                            curRaw = textEdit.text;
-                        }
+                        curRaw = Inline.plainText(textEdit);
                     }
                 }
             }
@@ -1161,18 +1216,79 @@ Flickable {
 
                     for (var sIdx = 0; sIdx < selBidsList.length; sIdx++) {
                         var selB = selBidsList[sIdx];
+                        var bType = selB.item.type;
+                        if (bType !== "paragraph" && bType !== "heading" && bType !== "quote" && bType !== "list") {
+                            continue;
+                        }
+                        var bRaw = selB.item.raw || "";
                         var te = _getTextEditForBid(selB.item.bid);
-                        var pTxt = te ? ((typeof te.getText === "function") ? te.getText(0, te.length) : te.text) : (selB.item.raw || "");
-                        var sPos = te ? te.selectionStart : 0;
-                        var ePos = te ? te.selectionEnd : pTxt.length;
-                        if (sPos === ePos) { sPos = 0; ePos = pTxt.length; }
-                        var wrapRes = Inline.toggleWrap(pTxt, sPos, ePos, marker);
-                        blocksModel.setProperty(selB.idx, "raw", wrapRes.text);
-                        root.onBlockRawChanged(selB.item.bid, wrapRes.text);
-                        if (te) {
-                            if (te.textFormat === TextEdit.RichText) te.text = Inline.formatForLiveEditing(wrapRes.text);
-                            else te.text = wrapRes.text;
-                            te.select(wrapRes.newSelStart, wrapRes.newSelEnd);
+                        var newRaw = bRaw;
+
+                        if (bType === "paragraph") {
+                            var pTxt = te ? Inline.plainText(te) : bRaw;
+                            var sPos = te ? te.selectionStart : 0;
+                            var ePos = te ? te.selectionEnd : pTxt.length;
+                            if (sPos === ePos) { sPos = 0; ePos = pTxt.length; }
+                            var wrapRes = Inline.toggleWrap(pTxt, sPos, ePos, marker);
+                            newRaw = wrapRes.text;
+                            if (te) {
+                                if (te.textFormat === TextEdit.RichText) te.text = Inline.formatForLiveEditing(wrapRes.text);
+                                else te.text = wrapRes.text;
+                                te.select(wrapRes.newSelStart, wrapRes.newSelEnd);
+                            }
+                        } else if (bType === "heading") {
+                            var hMatch = bRaw.match(/^([ \t]*#{1,6}[ \t]+)([\s\S]*)$/);
+                            var hPrefix = hMatch ? hMatch[1] : "# ";
+                            var hBody = hMatch ? hMatch[2] : bRaw;
+                            var sPos = 0;
+                            var ePos = hBody.length;
+                            if (te) {
+                                sPos = te.selectionStart;
+                                ePos = te.selectionEnd;
+                                if (sPos === ePos) { sPos = 0; ePos = hBody.length; }
+                            }
+                            var wrapRes = Inline.toggleWrap(hBody, sPos, ePos, marker);
+                            newRaw = hPrefix + wrapRes.text;
+                            if (te) {
+                                if (te.textFormat === TextEdit.RichText) te.text = Inline.formatForLiveEditing(wrapRes.text);
+                                else te.text = wrapRes.text;
+                                te.select(wrapRes.newSelStart, wrapRes.newSelEnd);
+                            }
+                        } else if (bType === "quote") {
+                            var qLines = bRaw.split("\n");
+                            var wrappedLines = qLines.map(function(qLine) {
+                                var qm = qLine.match(/^([ \t]*>[ \t]?)(.*)$/);
+                                if (qm) {
+                                    var w = Inline.toggleWrap(qm[2], 0, qm[2].length, marker);
+                                    return qm[1] + w.text;
+                                } else {
+                                    var w = Inline.toggleWrap(qLine, 0, qLine.length, marker);
+                                    return w.text;
+                                }
+                            });
+                            newRaw = wrappedLines.join("\n");
+                            if (te) {
+                                var cleanQ = newRaw.replace(/^[ \t]*>[ \t]?/gm, "");
+                                if (te.textFormat === TextEdit.RichText) te.text = Inline.formatForLiveEditing(cleanQ);
+                                else te.text = cleanQ;
+                            }
+                        } else if (bType === "list") {
+                            var parsedItems = LP.parseList(bRaw);
+                            for (var pi = 0; pi < parsedItems.length; pi++) {
+                                var it = parsedItems[pi];
+                                var w = Inline.toggleWrap(it.text, 0, it.text.length, marker);
+                                it.text = w.text;
+                            }
+                            newRaw = LP.serializeList(parsedItems);
+                        }
+
+                        blocksModel.setProperty(selB.idx, "raw", newRaw);
+                        root.onBlockRawChanged(selB.item.bid, newRaw);
+                        var loader = _getDelegateItemForBid(selB.item.bid);
+                        if (loader && loader.item && typeof loader.item._syncTextFromModel === "function") {
+                            loader.item._syncTextFromModel();
+                        } else if (loader && loader.item && typeof loader.item._reloadFromRaw === "function") {
+                            loader.item._reloadFromRaw();
                         }
                     }
                     _saveSnapshot();
@@ -1303,9 +1419,7 @@ Flickable {
         var idx = _findBlockIndex(root.activeBlockBid);
 
         function _getPlainText(te) {
-            if (!te) return "";
-            if (typeof te.getText === "function") return te.getText(0, te.length);
-            return te.text || "";
+            return Inline.plainText(te);
         }
 
         if (actionId === "bold" || actionId === "italic" || actionId === "underline" || actionId === "strike" || actionId === "inline_code" || actionId === "highlight") {
@@ -1464,7 +1578,23 @@ Flickable {
                 root.safeFocusDelegate(curItem.bid, 0);
             } else if (curItem) {
                 // Envolver bloque activo en bloque de código
-                var plain = _getPlainText(textEdit);
+                var plain = "";
+                if (curItem.type === "paragraph") {
+                    plain = textEdit ? _getPlainText(textEdit) : (curItem.raw || "");
+                } else if (curItem.type === "heading") {
+                    plain = (curItem.raw || "").replace(/^[ \t]*#{1,6}[ \t]*/, "");
+                } else if (curItem.type === "quote") {
+                    plain = (curItem.raw || "").replace(/^[ \t]*>[ \t]?/gm, "");
+                } else if (curItem.type === "list") {
+                    var listItems = LP.parseList(curItem.raw || "");
+                    if (listItems && listItems.length > 0) {
+                        plain = listItems.map(function(it) { return it.text; }).join("\n");
+                    } else {
+                        plain = curItem.raw || "";
+                    }
+                } else {
+                    plain = curItem.raw || "";
+                }
                 var codeRaw = plain.trim() === "" ? "```\n\n```" : "```\n" + plain + "\n```";
                 blocksModel.setProperty(idx, "type", "code");
                 blocksModel.setProperty(idx, "raw", codeRaw);
@@ -1612,7 +1742,7 @@ Flickable {
 
             var te = _getTextEditForBid(root.activeBlockBid);
             if (te) {
-                var rawText = (typeof te.getText === "function") ? te.getText(0, te.length) : (te.text || "");
+                var rawText = Inline.plainText(te);
                 var s = te.selectionStart;
                 var e = te.selectionEnd;
                 var cur = te.cursorPosition;

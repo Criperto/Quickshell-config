@@ -626,3 +626,10 @@ function detectFormats(src, selStart, selEnd, cursorPos) {
 
     return res;
 }
+
+// Normaliza texto plano de un elemento TextEdit o string, convirtiendo saltos U+2028/U+2029 a \n
+function plainText(te) {
+    if (!te) return "";
+    var txt = (typeof te === "string") ? te : ((typeof te.getText === "function") ? te.getText(0, te.length) : (te.text || ""));
+    return txt.replace(/[\u2028\u2029]/g, "\n");
+}
