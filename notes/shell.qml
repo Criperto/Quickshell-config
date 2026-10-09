@@ -104,17 +104,24 @@ ShellRoot {
                 if (visible) {
                     _wasShown = true
                 } else if (_wasShown) {
+                    NotesService.prepareToQuit();
                     lockRemove.running = true
                 }
             }
 
             Component.onDestruction: {
-                if (_wasShown) lockRemove.running = true
+                if (_wasShown) {
+                    NotesService.prepareToQuit();
+                    lockRemove.running = true
+                }
             }
 
             NotesContent {
                 anchors.fill: parent
-                onCloseRequested: lockRemove.running = true
+                onCloseRequested: {
+                    NotesService.prepareToQuit();
+                    lockRemove.running = true
+                }
             }
         }
     }
