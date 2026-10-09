@@ -390,7 +390,7 @@ Singleton {
                 var trashDir = root.notesDir + "/.trash";
                 var fallbackDest = trashDir + "/" + safeSlug + "_" + ts + ".md";
                 fallbackTrashProc.pendingSlug = slug;
-                fallbackTrashProc.command = ["bash", "-c", "mkdir -p \"" + trashDir + "\" && mv -n -- \"" + path + "\" \"" + fallbackDest + "\""];
+                fallbackTrashProc.command = ["bash", "-c", 'mkdir -p "$1" && mv -n -- "$2" "$3"', "_", trashDir, path, fallbackDest];
                 fallbackTrashProc.running = true;
             }
         }

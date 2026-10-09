@@ -248,6 +248,13 @@ Item {
         NotesService.queueSave(root.loadedSlug, currentData);
         NotesService.flushPendingSave();
 
+        if (newTitle !== root._originalTitle && root.loadedSlug && !root.isLoading) {
+            NotesService.renameNote(root.loadedSlug, newTitle, function(newSlug) {
+                root.loadedSlug = newSlug;
+                root._originalTitle = newTitle;
+            });
+        }
+
         root._originalTitle = newTitle;
         root._originalBody = bodyText;
         root._originalPinned = root.isPinned;
@@ -300,85 +307,266 @@ Item {
         mkdirImageProc.running = true;
     }
 
+    function _insertImageTagInSource(src, alt) {
+        if (!sourceCodeEditor) return;
+        var tag = "![" + (alt || "imagen") + "](" + src + ")";
+        var pos = sourceCodeEditor.cursorPosition;
+        var txt = sourceCodeEditor.text;
+        var needLeadingNl = (pos > 0 && txt[pos - 1] !== "\n");
+        var needTrailingNl = (pos < txt.length && txt[pos] !== "\n");
+        var inserted = (needLeadingNl ? "\n\n" : "") + tag + (needTrailingNl ? "\n\n" : "\n");
+        sourceCodeEditor.insert(pos, inserted);
+        sourceCodeEditor.cursorPosition = pos + inserted.length;
+        sourceCodeEditor.forceActiveFocus();
+        root.markDirty();
+    }
+
+    function pasteClipboardImage() {
+        var slug = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
+        if (!slug) return;
+        NotesService.pasteImage(slug, function(relTag) {
+            if (relTag) {
+                if (root.isSourceMode) {
+                    root._insertImageTagInSource(relTag, "imagen");
+                } else {
+                    blockEditor.insertImageBlock(relTag, "imagen");
+                }
+            }
+        });
+    }
+
     function _confirmWebImageUrl() {
         var url = webUrlInput.text.trim();
         if (url.startsWith("http://") || url.startsWith("https://")) {
-            blockEditor.insertImageBlock(url, "imagen");
+            if (root.isSourceMode) {
+                root._insertImageTagInSource(url, "imagen");
+            } else {
+                blockEditor.insertImageBlock(url, "imagen");
+            }
             webUrlBar.visible = false;
             webUrlInput.text = "";
         }
     }
 
-    // ── Modo Código Fuente (F5) ──────────────────────────────────────────────
+    // ── Modo Código Fuente (F5) con preservación de cursor y scroll ───────────
     function toggleSourceMode() {
         if (!root.isSourceMode) {
-            if (blockEditor.activeBlockBid !== -1) {
+            var activeBid = blockEditor ? blockEditor.activeBlockBid : -1;
+            var activeCursorPos = 0;
+            if (activeBid !== -1) {
+                var te = blockEditor._getTextEditForBid(activeBid);
+                if (te) activeCursorPos = te.cursorPosition;
                 blockEditor.confirmActiveBlock();
             }
             var fullMd = blockEditor.getMarkdown();
+
+            var targetCursor = 0;
+            if (activeBid !== -1) {
+                targetCursor = (blockEditor.documentLead || "").length;
+                for (var i = 0; i < blockEditor.blocksCount; i++) {
+                    var b = blockEditor.getBlockAt(i);
+                    if (b && b.bid === activeBid) {
+                        targetCursor += activeCursorPos;
+                        break;
+                    }
+                    if (b) {
+                        targetCursor += (b.raw ? b.raw.length : 0) + (b.sep ? b.sep.length : 2);
+                    }
+                }
+            }
+
+            var scrollRatio = blockEditor.contentHeight > 0 ? (blockEditor.contentY / blockEditor.contentHeight) : 0;
             sourceCodeEditor.text = fullMd;
             root._currentBody = fullMd;
             root.isSourceMode = true;
             Qt.callLater(() => {
+                sourceCodeEditor.cursorPosition = Math.min(sourceCodeEditor.text.length, targetCursor);
+                if (sourceFlickable && sourceFlickable.contentHeight > 0) {
+                    sourceFlickable.contentY = scrollRatio * sourceFlickable.contentHeight;
+                }
                 sourceCodeEditor.forceActiveFocus();
             });
         } else {
             var currentText = sourceCodeEditor.text;
+            var sourceCursor = sourceCodeEditor.cursorPosition;
+            var sourceRatio = sourceFlickable.contentHeight > 0 ? (sourceFlickable.contentY / sourceFlickable.contentHeight) : 0;
+
             blockEditor.loadMarkdown(currentText);
             root._currentBody = currentText;
             root.markDirty();
             root.isSourceMode = false;
+
             Qt.callLater(() => {
-                blockEditor.forceActiveFocus();
+                var running = (blockEditor.documentLead || "").length;
+                var foundBid = -1;
+                var foundInnerPos = 0;
+                for (var j = 0; j < blockEditor.blocksCount; j++) {
+                    var blk = blockEditor.getBlockAt(j);
+                    if (blk) {
+                        var blkLen = blk.raw ? blk.raw.length : 0;
+                        var sepLen = blk.sep ? blk.sep.length : 2;
+                        if (sourceCursor <= running + blkLen + sepLen) {
+                            foundBid = blk.bid;
+                            foundInnerPos = Math.max(0, Math.min(blkLen, sourceCursor - running));
+                            break;
+                        }
+                        running += blkLen + sepLen;
+                    }
+                }
+                if (foundBid !== -1) {
+                    blockEditor.activeBlockBid = foundBid;
+                    blockEditor.safeFocusDelegate(foundBid, foundInnerPos);
+                    blockEditor.scrollToBid(foundBid);
+                } else {
+                    if (blockEditor.contentHeight > 0) {
+                        blockEditor.contentY = sourceRatio * blockEditor.contentHeight;
+                    }
+                    blockEditor.forceActiveFocus();
+                }
             });
         }
     }
 
-    function _wrapSourceSelection(before, after) {
+    function _applySourceInlineFormat(marker) {
         if (!sourceCodeEditor) return;
         var s = sourceCodeEditor.selectionStart;
         var e = sourceCodeEditor.selectionEnd;
-        if (s !== e) {
-            var sel = sourceCodeEditor.selectedText;
-            sourceCodeEditor.remove(s, e);
-            sourceCodeEditor.insert(s, before + sel + after);
-        } else {
-            var pos = sourceCodeEditor.cursorPosition;
-            sourceCodeEditor.insert(pos, before + after);
-            sourceCodeEditor.cursorPosition = pos + before.length;
+        var txt = sourceCodeEditor.text;
+        var res = Inline.toggleWrap(txt, s, e, marker);
+        if (res && res.text !== txt) {
+            sourceCodeEditor.text = res.text;
+            sourceCodeEditor.select(res.newSelStart, res.newSelEnd);
+            sourceCodeEditor.cursorPosition = res.newSelEnd;
+            sourceCodeEditor.forceActiveFocus();
+            root.markDirty();
         }
-        sourceCodeEditor.forceActiveFocus();
     }
 
-    function _prefixSourceLine(prefix) {
+    function _toggleSourceLinePrefix(action) {
         if (!sourceCodeEditor) return;
-        var pos = sourceCodeEditor.cursorPosition;
+        var s = sourceCodeEditor.selectionStart;
+        var e = sourceCodeEditor.selectionEnd;
         var txt = sourceCodeEditor.text;
-        var lineStart = pos;
+
+        var lineStart = Math.min(s, e);
         while (lineStart > 0 && txt[lineStart - 1] !== "\n") lineStart--;
-        sourceCodeEditor.insert(lineStart, prefix);
+        var lineEnd = Math.max(s, e);
+        while (lineEnd < txt.length && txt[lineEnd] !== "\n") lineEnd++;
+
+        var selectedBlock = txt.substring(lineStart, lineEnd);
+        var lines = selectedBlock.split("\n");
+
+        var targetPrefix = "";
+        var isHeading = false;
+        if (action === "h1") { targetPrefix = "# "; isHeading = true; }
+        else if (action === "h2") { targetPrefix = "## "; isHeading = true; }
+        else if (action === "h3") { targetPrefix = "### "; isHeading = true; }
+        else if (action === "bullet_list") targetPrefix = "- ";
+        else if (action === "ordered_list") targetPrefix = "1. ";
+        else if (action === "task_list") targetPrefix = "- [ ] ";
+        else if (action === "quote") targetPrefix = "> ";
+
+        var allHavePrefix = true;
+        for (var i = 0; i < lines.length; i++) {
+            var l = lines[i];
+            if (isHeading) {
+                var reH = new RegExp("^" + targetPrefix.trim() + " ");
+                if (!reH.test(l)) { allHavePrefix = false; break; }
+            } else if (action === "bullet_list") {
+                if (!/^\s*[-*+] (?!\[[ xX]\])/.test(l)) { allHavePrefix = false; break; }
+            } else if (action === "ordered_list") {
+                if (!/^\s*\d+[\.\)] /.test(l)) { allHavePrefix = false; break; }
+            } else if (action === "task_list") {
+                if (!/^\s*[-*+]\s*\[[ xX]\] /.test(l)) { allHavePrefix = false; break; }
+            } else if (action === "quote") {
+                if (!/^\s*> /.test(l)) { allHavePrefix = false; break; }
+            }
+        }
+
+        var newLines = [];
+        for (var j = 0; j < lines.length; j++) {
+            var line = lines[j];
+            if (allHavePrefix) {
+                if (isHeading) newLines.push(line.replace(/^#{1,6}\s*/, ""));
+                else if (action === "bullet_list") newLines.push(line.replace(/^\s*[-*+]\s+/, ""));
+                else if (action === "ordered_list") newLines.push(line.replace(/^\s*\d+[\.\)]\s+/, ""));
+                else if (action === "task_list") newLines.push(line.replace(/^\s*[-*+]\s*\[[ xX]\]\s+/, ""));
+                else if (action === "quote") newLines.push(line.replace(/^\s*>\s?/, ""));
+            } else {
+                var cleanLine = line;
+                if (isHeading) {
+                    cleanLine = cleanLine.replace(/^#{1,6}\s*/, "");
+                    newLines.push(targetPrefix + cleanLine);
+                } else if (action === "ordered_list") {
+                    cleanLine = cleanLine.replace(/^\s*([-*+](\s*\[[ xX]\])?|\d+[\.\)])\s+/, "");
+                    newLines.push((j + 1) + ". " + cleanLine);
+                } else if (action === "bullet_list") {
+                    cleanLine = cleanLine.replace(/^\s*([-*+](\s*\[[ xX]\])?|\d+[\.\)])\s+/, "");
+                    newLines.push("- " + cleanLine);
+                } else if (action === "task_list") {
+                    cleanLine = cleanLine.replace(/^\s*([-*+](\s*\[[ xX]\])?|\d+[\.\)])\s+/, "");
+                    newLines.push("- [ ] " + cleanLine);
+                } else if (action === "quote") {
+                    cleanLine = cleanLine.replace(/^\s*>\s?/, "");
+                    newLines.push("> " + cleanLine);
+                }
+            }
+        }
+
+        var replacement = newLines.join("\n");
+        sourceCodeEditor.remove(lineStart, lineEnd);
+        sourceCodeEditor.insert(lineStart, replacement);
+        sourceCodeEditor.select(lineStart, lineStart + replacement.length);
         sourceCodeEditor.forceActiveFocus();
+        root.markDirty();
     }
 
     function applyFormatOrAction(action) {
         if (root.isSourceMode) {
-            if (action === "bold") _wrapSourceSelection("**", "**");
-            else if (action === "italic") _wrapSourceSelection("*", "*");
-            else if (action === "underline") _wrapSourceSelection("<u>", "</u>");
-            else if (action === "strike") _wrapSourceSelection("~~", "~~");
-            else if (action === "highlight") _wrapSourceSelection("==", "==");
-            else if (action === "inline_code") _wrapSourceSelection("`", "`");
-            else if (action === "h1") _prefixSourceLine("# ");
-            else if (action === "h2") _prefixSourceLine("## ");
-            else if (action === "h3") _prefixSourceLine("### ");
-            else if (action === "bullet_list") _prefixSourceLine("- ");
-            else if (action === "ordered_list") _prefixSourceLine("1. ");
-            else if (action === "task_list") _prefixSourceLine("- [ ] ");
-            else if (action === "quote") _prefixSourceLine("> ");
-            else if (action === "code_block") _wrapSourceSelection("```\n", "\n```");
-            else if (action === "hr") { sourceCodeEditor.insert(sourceCodeEditor.cursorPosition, "\n\n---\n\n"); }
-            else if (action === "table") { sourceCodeEditor.insert(sourceCodeEditor.cursorPosition, "\n| Columna 1 | Columna 2 |\n| --- | --- |\n|  |  |\n"); }
-            else if (action === "link") _wrapSourceSelection("[", "](url)");
+            if (action === "bold") _applySourceInlineFormat("**");
+            else if (action === "italic") _applySourceInlineFormat("*");
+            else if (action === "underline") _applySourceInlineFormat("<u>");
+            else if (action === "strike") _applySourceInlineFormat("~~");
+            else if (action === "highlight") _applySourceInlineFormat("==");
+            else if (action === "inline_code") _applySourceInlineFormat("`");
+            else if (action === "h1" || action === "h2" || action === "h3" ||
+                     action === "bullet_list" || action === "ordered_list" ||
+                     action === "task_list" || action === "quote") {
+                _toggleSourceLinePrefix(action);
+            }
+            else if (action === "code_block") {
+                _applySourceInlineFormat("```\n");
+            }
+            else if (action === "hr") {
+                var hrPos = sourceCodeEditor.cursorPosition;
+                sourceCodeEditor.insert(hrPos, "\n\n---\n\n");
+                sourceCodeEditor.cursorPosition = hrPos + 7;
+                sourceCodeEditor.forceActiveFocus();
+                root.markDirty();
+            }
+            else if (action === "table") {
+                var tPos = sourceCodeEditor.cursorPosition;
+                sourceCodeEditor.insert(tPos, "\n| Columna 1 | Columna 2 |\n| --- | --- |\n|  |  |\n");
+                sourceCodeEditor.cursorPosition = tPos + 48;
+                sourceCodeEditor.forceActiveFocus();
+                root.markDirty();
+            }
+            else if (action === "link") {
+                var sel = sourceCodeEditor.selectedText;
+                if (sel) {
+                    var s = sourceCodeEditor.selectionStart;
+                    var e = sourceCodeEditor.selectionEnd;
+                    sourceCodeEditor.remove(s, e);
+                    sourceCodeEditor.insert(s, "[" + sel + "](url)");
+                    sourceCodeEditor.cursorPosition = s + sel.length + 3;
+                } else {
+                    var p = sourceCodeEditor.cursorPosition;
+                    sourceCodeEditor.insert(p, "[texto](url)");
+                    sourceCodeEditor.select(p + 1, p + 6);
+                }
+                sourceCodeEditor.forceActiveFocus();
+                root.markDirty();
+            }
         } else {
             blockEditor.applyAction(action);
         }
@@ -623,6 +811,11 @@ Item {
                 event.accepted = true;
                 return;
             }
+            if (event.key === Qt.Key_V) {
+                root.pasteClipboardImage();
+                event.accepted = true;
+                return;
+            }
         }
 
         // Atajos con Ctrl + Alt
@@ -737,6 +930,19 @@ Item {
                 root.applyFormatOrAction("inline_code");
                 event.accepted = true;
                 return;
+            }
+            if (event.key === Qt.Key_V) {
+                var activeInput = null;
+                if (root.isSourceMode && sourceCodeEditor && sourceCodeEditor.activeFocus) {
+                    activeInput = sourceCodeEditor;
+                } else if (blockEditor && blockEditor.activeBlockBid !== -1) {
+                    activeInput = blockEditor._getTextEditForBid(blockEditor.activeBlockBid);
+                }
+                if (!activeInput || !activeInput.canPaste) {
+                    root.pasteClipboardImage();
+                    event.accepted = true;
+                    return;
+                }
             }
         }
     }
@@ -1441,7 +1647,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: "✓"
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fontSizeBody
                             font.bold: true
                             color: confirmWebMa.containsMouse ? Theme.surface : Theme.text
                         }
@@ -1490,6 +1696,7 @@ Item {
                 opacity: root.isFindActive ? 1.0 : 0.0
 
                 Behavior on Layout.preferredHeight {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         spring: 5.5
                         damping: 0.78
@@ -1655,7 +1862,7 @@ Item {
                             anchors.centerIn: parent
                             text: "✕"
                             color: closeFindMa.containsMouse ? Theme.danger : Theme.muted
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fontSizeCaption - 1
                         }
                         MouseArea {
                             id: closeFindMa
@@ -1721,6 +1928,23 @@ Item {
                             if (text !== root._originalBody) {
                                 root.markDirty();
                             }
+                        }
+                    }
+                }
+
+                DropArea {
+                    anchors.fill: parent
+                    onDropped: (drop) => {
+                        if (drop.hasUrls && drop.urls.length > 0) {
+                            for (var u = 0; u < drop.urls.length; u++) {
+                                var cleanUrl = drop.urls[u].toString().replace(/^file:\/\//, "");
+                                var lower = cleanUrl.toLowerCase();
+                                if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
+                                    lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".svg") || lower.endsWith(".bmp")) {
+                                    root._copyAndInsertImage(cleanUrl);
+                                }
+                            }
+                            drop.acceptProposedAction();
                         }
                     }
                 }
@@ -1791,6 +2015,7 @@ Item {
             opacity: isOpen ? 1.0 : 0.0
 
             Behavior on scale {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 SpringAnimation {
                     spring: 5.5
                     damping: 0.42
@@ -1954,7 +2179,11 @@ Item {
         property string pendingAlt: ""
         onExited: exitCode => {
             if (exitCode === 0) {
-                blockEditor.insertImageBlock(copyImageProc.pendingRelTag, copyImageProc.pendingAlt);
+                if (root.isSourceMode) {
+                    root._insertImageTagInSource(copyImageProc.pendingRelTag, copyImageProc.pendingAlt);
+                } else {
+                    blockEditor.insertImageBlock(copyImageProc.pendingRelTag, copyImageProc.pendingAlt);
+                }
             } else {
                 console.error("[NoteEditorModal] Error al copiar imagen a assets/ (código " + exitCode + ")");
             }
