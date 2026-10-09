@@ -61,7 +61,7 @@ Item {
             return TP.serializeTable(root._activeTable);
         }
         if (rawEditor) {
-            return (typeof rawEditor.getText === "function") ? rawEditor.getText(0, rawEditor.length) : rawEditor.text;
+            return Inline.plainText(rawEditor);
         }
         return root.blockData ? (root.blockData.raw || "") : "";
     }

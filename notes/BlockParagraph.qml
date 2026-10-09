@@ -19,7 +19,7 @@ Item {
     function _syncTextFromModel() {
         if (!root.blockData) return;
         var formatted = Inline.formatForLiveEditing(root.blockData.raw);
-        var curRaw = editInput.getText(0, editInput.length);
+        var curRaw = Inline.plainText(editInput);
         if (curRaw !== root.blockData.raw || editInput.text === "") {
             var oldPos = editInput.cursorPosition;
             root._syncingModel = true;
@@ -55,7 +55,7 @@ Item {
 
     function getRaw() {
         if (root.isEditing && editInput) {
-            return editInput.getText(0, editInput.length);
+            return Inline.plainText(editInput);
         }
         return root.blockData ? (root.blockData.raw || "") : "";
     }
@@ -98,7 +98,7 @@ Item {
 
     function getTextContent() {
         if (!editInput) return "";
-        return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+        return Inline.plainText(editInput);
     }
 
     function deleteSelectedText() {
@@ -205,13 +205,9 @@ Item {
         onDoubleClicked: (mouse) => {
             var ptEdit = mapToItem(editInput, mouse.x, mouse.y);
             var pos = editInput.positionAt(ptEdit.x, ptEdit.y);
-            var txt = editInput.text;
-            var start = pos;
-            while (start > 0 && /\w/.test(txt[start - 1])) start--;
-            var end = pos;
-            while (end < txt.length && /\w/.test(txt[end])) end++;
-            if (start < end) {
-                editInput.select(start, end);
+            if (pos >= 0 && pos <= editInput.length) {
+                editInput.cursorPosition = pos;
+                editInput.selectWord();
             }
         }
 
@@ -313,7 +309,7 @@ Item {
         onTextChanged: {
             if (root._syncingModel) return;
             if (root.isEditing && root.editor && root.blockData) {
-                var rawClean = editInput.getText(0, editInput.length);
+                var rawClean = Inline.plainText(editInput);
                 if (rawClean !== root.blockData.raw) {
                     root.editor.onBlockRawChanged(root.blockData.bid, rawClean);
                 }
@@ -337,6 +333,16 @@ Item {
         }
 
         Keys.onPressed: (event) => {
+            if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+                ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+                if (root.editor && typeof root.editor.handlePaste === "function") {
+                    if (root.editor.handlePaste(editInput)) {
+                        event.accepted = true;
+                        return;
+                    }
+                }
+            }
+
             if (event.modifiers & Qt.ControlModifier) {
                 if (event.key === Qt.Key_Z) {
                     if (root.editor) {
