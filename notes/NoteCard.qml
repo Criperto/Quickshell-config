@@ -229,11 +229,11 @@ Rectangle {
                 Text {
                     id: previewTextItem
                     width: parent.width
-                    readonly property string rawPreview: root.noteData ? PreviewLogic.makePreview(root.noteData.body || root.noteData.preview || "", 220) : ""
+                    readonly property string rawPreview: root.noteData ? (root.noteData.preview || root.noteData.body || "") : ""
                     text: (NotesService.searchQuery && NotesService.searchQuery.trim() !== "")
-                        ? Inline.highlightInHtml(Inline.escapeHtml(rawPreview), NotesService.searchQuery, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
+                        ? Inline.highlightInHtml(rawPreview, NotesService.searchQuery, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
                         : rawPreview
-                    textFormat: (NotesService.searchQuery && NotesService.searchQuery.trim() !== "") ? Text.RichText : Text.PlainText
+                    textFormat: Text.MarkdownText
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSmall

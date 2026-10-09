@@ -262,11 +262,12 @@ function estimateCardHeight(noteData) {
     if (noteData.subtitle) baseH += 18;
     if (Array.isArray(noteData.tags) && noteData.tags.length > 0) baseH += 22;
 
-    var preview = (noteData.preview || noteData.body) ? makePreview(noteData.body || noteData.preview, 180) : "";
+    var preview = (noteData.preview || noteData.body) ? (noteData.preview || noteData.body) : "";
     var textH = 0;
     if (preview.length > 0) {
-        var lines = Math.ceil(preview.length / 38);
-        lines = Math.max(1, Math.min(lines, 6));
+        var nlCount = (preview.match(/\n/g) || []).length;
+        var lines = Math.max(nlCount + 1, Math.ceil(preview.length / 38));
+        lines = Math.max(1, Math.min(lines, 7));
         textH = lines * 18 + 8;
     }
 
