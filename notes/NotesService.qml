@@ -520,23 +520,34 @@ Singleton {
     Process {
         id: pasteImgProc
         property var pendingCallback: null
-        property string pendingTag: ""
+        property string savedRelTag: ""
         running: false
 
+        stdout: SplitParser {
+            onRead: (line) => {
+                var l = line.trim();
+                if (l !== "") {
+                    pasteImgProc.savedRelTag = l;
+                }
+            }
+        }
+
         onExited: exitCode => {
-            if (exitCode === 0) {
-                root.imagePasted(pasteImgProc.pendingTag);
+            var tag = pasteImgProc.savedRelTag;
+            if (exitCode === 0 && tag !== "") {
+                root.imagePasted(tag);
                 if (typeof pasteImgProc.pendingCallback === "function") {
-                    pasteImgProc.pendingCallback(pasteImgProc.pendingTag);
+                    pasteImgProc.pendingCallback(tag, null);
                     pasteImgProc.pendingCallback = null;
                 }
             } else {
                 root.log("[NotesService] No se encontró imagen en portapapeles o error (wl-paste código " + exitCode + ")");
                 if (typeof pasteImgProc.pendingCallback === "function") {
-                    pasteImgProc.pendingCallback(null);
+                    pasteImgProc.pendingCallback(null, "no_image");
                     pasteImgProc.pendingCallback = null;
                 }
             }
+            pasteImgProc.savedRelTag = "";
         }
 
         Component.onDestruction: {
@@ -1279,20 +1290,45 @@ Singleton {
     }
 
     function pasteImage(slug, callback) {
-        if (pasteImgProc.running || !slug) return;
+        if (pasteImgProc.running) {
+            if (typeof callback === "function") callback(null, "busy");
+            return;
+        }
+        if (!slug) {
+            if (typeof callback === "function") callback(null, "invalid_slug");
+            return;
+        }
 
         var canon = root._canonSlug(slug);
         var note = root._notesDict[canon];
         var baseDir = (note && note.baseFolder) ? note.baseFolder : root.notesDir;
         var safeSlug = canon.replace(/\//g, "_");
         var assetsDir = baseDir + "/assets/" + safeSlug;
-        var imgName = "img_clip_" + Date.now() + ".png";
-        var imgPath = assetsDir + "/" + imgName;
-        var relTag = "assets/" + safeSlug + "/" + imgName;
+        var baseName = "img_clip_" + Date.now();
+        var relPrefix = "assets/" + safeSlug + "/";
 
         pasteImgProc.pendingCallback = callback || null;
-        pasteImgProc.pendingTag = relTag;
-        pasteImgProc.command = ["bash", "-c", 'if wl-paste -l 2>/dev/null | grep -q "^image/"; then mkdir -p "$1" && wl-paste > "$2.tmp" && [ -s "$2.tmp" ] && mv "$2.tmp" "$2"; else exit 1; fi', "_", assetsDir, imgPath];
+        pasteImgProc.savedRelTag = "";
+        pasteImgProc.command = [
+            "bash", "-c",
+            'MIME=$(wl-paste -l 2>/dev/null | grep -m1 "^image/" || true); ' +
+            'if [ -n "$MIME" ]; then ' +
+            '  EXT="png"; ' +
+            '  case "$MIME" in ' +
+            '    image/jpeg|image/jpg) EXT="jpg" ;; ' +
+            '    image/webp) EXT="webp" ;; ' +
+            '    image/gif) EXT="gif" ;; ' +
+            '    image/svg+xml) EXT="svg" ;; ' +
+            '    image/bmp) EXT="bmp" ;; ' +
+            '  esac; ' +
+            '  mkdir -p "$1"; ' +
+            '  IMG="$1/$2.$EXT"; ' +
+            '  (wl-paste -t "$MIME" > "$IMG.tmp" 2>/dev/null || wl-paste > "$IMG.tmp") && [ -s "$IMG.tmp" ] && mv "$IMG.tmp" "$IMG" && echo "$3$2.$EXT" || { rm -f "$IMG.tmp"; exit 1; }; ' +
+            'else ' +
+            '  exit 1; ' +
+            'fi',
+            "_", assetsDir, baseName, relPrefix
+        ];
         pasteImgProc.running = true;
     }
 

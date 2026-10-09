@@ -322,6 +322,20 @@ Item {
             }
         }
 
+        Keys.onTabPressed: (event) => {
+            var pos = editInput.cursorPosition;
+            var isLineStart = (pos === 0 || editInput.text.charAt(pos - 1) === "\n");
+            if (isLineStart) {
+                event.accepted = true;
+                return;
+            }
+            if (editInput.selectionStart !== editInput.selectionEnd) {
+                editInput.remove(editInput.selectionStart, editInput.selectionEnd);
+            }
+            editInput.insert(editInput.cursorPosition, "  ");
+            event.accepted = true;
+        }
+
         Keys.onReturnPressed: (event) => {
             if (root.editor) {
                 var prefix = "#".repeat(root.level) + " ";
@@ -338,6 +352,12 @@ Item {
         }
 
         Keys.onPressed: (event) => {
+            if (root.editor && typeof root.editor.handleAutoPair === "function") {
+                if (root.editor.handleAutoPair(editInput, event)) {
+                    return;
+                }
+            }
+
             if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
                 ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
                 if (root.editor && typeof root.editor.handlePaste === "function") {
@@ -372,7 +392,8 @@ Item {
                     if (root.editor) {
                         var curClean = Inline.plainText(editInput);
                         if (curClean.trim() === "") {
-                            root.editor.convertBlockType(root.blockData.bid, "paragraph", "");
+                            var prefix = "#".repeat(root.level) + " ";
+                            root.editor.convertBlockType(root.blockData.bid, "paragraph", prefix);
                         } else if (root.level > 1) {
                             var newPrefix = "#".repeat(root.level - 1) + " ";
                             root.editor.onBlockRawChanged(root.blockData.bid, newPrefix + curClean);

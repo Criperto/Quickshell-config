@@ -26,6 +26,7 @@ Flickable {
     property bool _bidCacheDirty: true
     property bool _activeBlockDirty: false
     property var tooltipLayer: null
+    property var editorModal: null
 
     // ── Selección múltiple de bloques (T6 Fase B) ───────────────────────────
     property var selectedBids: ({})
@@ -375,6 +376,69 @@ Flickable {
         }
         targetEdit.insert(targetEdit.cursorPosition, clipText);
         return true;
+    }
+
+    function handleAutoPair(targetEdit, event) {
+        if (!targetEdit || !event || !event.text) return false;
+        var ch = event.text;
+        if (ch.length !== 1) return false;
+
+        var s = targetEdit.selectionStart;
+        var e = targetEdit.selectionEnd;
+
+        // 1. Envolver selección si hay texto seleccionado
+        if (s !== e) {
+            var open = "";
+            var close = "";
+            if (ch === "(" || ch === ")") { open = "("; close = ")"; }
+            else if (ch === "[" || ch === "]") { open = "["; close = "]"; }
+            else if (ch === "{" || ch === "}") { open = "{"; close = "}"; }
+            else if (ch === '"') { open = '"'; close = '"'; }
+            else if (ch === "`") { open = "`"; close = "`"; }
+            else if (ch === "*") { open = "*"; close = "*"; }
+            else if (ch === "_") { open = "_"; close = "_"; }
+            else if (ch === "~") { open = "~"; close = "~"; }
+            else if (ch === "=") { open = "="; close = "="; }
+
+            if (open !== "") {
+                var sel = targetEdit.selectedText;
+                targetEdit.remove(s, e);
+                targetEdit.insert(s, open + sel + close);
+                targetEdit.select(s + open.length, s + open.length + sel.length);
+                event.accepted = true;
+                return true;
+            }
+            return false;
+        }
+
+        // 2. Autocierre o salto sobre cierre cuando no hay selección
+        var nextChar = targetEdit.getText(s, s + 1);
+
+        // Salto sobre cierre existente
+        if ((ch === ")" || ch === "]" || ch === "}" || ch === '"' || ch === "`") && nextChar === ch) {
+            targetEdit.cursorPosition = s + 1;
+            event.accepted = true;
+            return true;
+        }
+
+        // Autocierre de pares solo si el siguiente carácter es espacio o fin de texto
+        if (nextChar === "" || /\s/.test(nextChar)) {
+            var pairClose = "";
+            if (ch === "(") pairClose = ")";
+            else if (ch === "[") pairClose = "]";
+            else if (ch === "{") pairClose = "}";
+            else if (ch === '"') pairClose = '"';
+            else if (ch === "`") pairClose = "`";
+
+            if (pairClose !== "") {
+                targetEdit.insert(s, ch + pairClose);
+                targetEdit.cursorPosition = s + 1;
+                event.accepted = true;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     function deleteSelectedBlocks() {
@@ -791,7 +855,7 @@ Flickable {
             var item = blocksModel.get(idx);
             if (item && item.type === "paragraph") {
                 var auto = BlockModel.detectAutoformat(newRaw);
-                if (auto.matched && auto.type !== "heading" && auto.type !== "code") {
+                if (auto.matched && auto.type !== "code") {
                     var te = root._getTextEditForBid(bid);
                     var cur = te ? te.cursorPosition : newRaw.length;
                     root.convertBlockType(bid, auto.type, newRaw, BlockModel.cursorAfterAutoformat(auto, cur));
@@ -1647,13 +1711,17 @@ Flickable {
                     var ePos = textEdit.selectionEnd;
                     textEdit.remove(sPos, ePos);
                     textEdit.insert(sPos, "[" + linkPlaceholder + "](" + selText + ")");
+                    textEdit.select(sPos + 1, sPos + 1 + linkPlaceholder.length);
                 } else if (selText) {
                     var sPos2 = textEdit.selectionStart;
                     var ePos2 = textEdit.selectionEnd;
                     textEdit.remove(sPos2, ePos2);
                     textEdit.insert(sPos2, "[" + selText + "](url)");
+                    textEdit.select(sPos2 + selText.length + 3, sPos2 + selText.length + 6);
                 } else {
-                    textEdit.insert(textEdit.cursorPosition, "[" + linkPlaceholder + "](url)");
+                    var cPos = textEdit.cursorPosition;
+                    textEdit.insert(cPos, "[" + linkPlaceholder + "](url)");
+                    textEdit.select(cPos + 1, cPos + 1 + linkPlaceholder.length);
                 }
                 var updatedRaw = _getPlainText(textEdit);
                 root.onBlockRawChanged(root.activeBlockBid, updatedRaw);
@@ -1797,8 +1865,15 @@ Flickable {
 
     function handleLink(link) {
         if (!link) return;
-        if (link.startsWith("http://") || link.startsWith("https://") || link.startsWith("mailto:")) {
+        if (link.startsWith("http://") || link.startsWith("https://") || link.startsWith("mailto:") || link.startsWith("file://")) {
             Quickshell.execDetached(["xdg-open", link]);
+            return;
+        }
+
+        if (link.startsWith("./") || link.startsWith("../") || /\.(pdf|png|jpe?g|webp|gif|svg|txt|md)$/i.test(link)) {
+            var baseDir = (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir;
+            var resolvedFile = link.startsWith("/") ? link : (baseDir + "/" + link);
+            Quickshell.execDetached(["xdg-open", resolvedFile]);
             return;
         }
 
@@ -1822,6 +1897,16 @@ Flickable {
                 }
             } else {
                 console.warn("[BlockEditor] Nota no encontrada para enlace:", link, "slug:", parsed.slug);
+                if (root.editorModal && typeof root.editorModal.showToast === "function") {
+                    var targetSlug = parsed.slug;
+                    root.editorModal.showToast(
+                        I18n.t("notes.link.not_found", "Nota no encontrada: ") + targetSlug,
+                        I18n.t("notes.create", "Crear"),
+                        function() {
+                            NotesService.createNote("text", targetSlug);
+                        }
+                    );
+                }
             }
         }
     }

@@ -300,6 +300,45 @@ runTest('T23: makePreview limpia markdown y calcula tareas', () => {
     assert.ok(!p.includes("# Título"));
 });
 
+// ── T27 ──────────────────────────────────────────────────────────────────
+runTest('T27: detectAutoformat con [] crea lista de tareas', () => {
+    const auto = BlockModel.detectAutoformat("[] comprar pan");
+    assert.strictEqual(auto.matched, true);
+    assert.strictEqual(auto.type, "list");
+    assert.strictEqual(auto.subType, "task");
+    assert.strictEqual(auto.prefix, "- [ ] ");
+    assert.strictEqual(auto.content, "comprar pan");
+});
+
+runTest('T27: detectAutoformat limita listas numeradas a <= 99', () => {
+    const year = BlockModel.detectAutoformat("2024. fue un buen año");
+    assert.strictEqual(year.matched, false);
+    const valid = BlockModel.detectAutoformat("12. paso doce");
+    assert.strictEqual(valid.matched, true);
+    assert.strictEqual(valid.subType, "ordered");
+    assert.strictEqual(valid.number, 12);
+});
+
+// ── T29 & T30 ────────────────────────────────────────────────────────────
+runTest('T29: linkifica URLs peladas y remueve puntuación final', () => {
+    const html = Inline.inlineToHtml("visita https://github.com/quickshell y prueba.");
+    assert.ok(html.includes('<a href="https://github.com/quickshell"'));
+    assert.ok(html.endsWith(' y prueba.'));
+});
+
+runTest('T29: resuelve src relativo de imagenes con baseFolder', () => {
+    const html = Inline.inlineToHtml("![diagrama](assets/img.png)", { baseFolder: "/home/user/notes" });
+    assert.ok(html.includes('src="/home/user/notes/assets/img.png"'));
+});
+
+runTest('T30: wikilinks se renderizan como enlaces', () => {
+    const html = Inline.inlineToHtml("[[reunion-lunes|Ver Reunión]]");
+    assert.ok(html.includes('<a href="reunion-lunes"'));
+    assert.ok(html.includes('>Ver Reunión</a>'));
+    const detected = Inline.detectFormats("[[mi-nota]]", 0, 9);
+    assert.strictEqual(detected.link, true);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

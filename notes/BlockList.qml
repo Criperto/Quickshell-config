@@ -157,7 +157,17 @@ Item {
         var bidRef = root.blockData ? root.blockData.bid : -1;
 
         if (fullTxt.trim() === "") {
-            // Ítem vacío: salir de la lista / eliminar ítem
+            // Ítem anidado vacío: reducir un nivel de sangría antes de salir
+            if (curItem.indent && curItem.indent.length >= 2) {
+                curItem.indent = curItem.indent.substring(2);
+                root._notifyRawChanged();
+                root._reloadFromRaw();
+                Qt.callLater(() => {
+                    root._focusItem(itemIdx, 0);
+                });
+                return;
+            }
+            // Ítem vacío nivel 0: salir de la lista / eliminar ítem
             if (root._itemsRawArray.length <= 1) {
                 if (editorRef && bidRef !== -1) {
                     editorRef.convertBlockType(bidRef, "paragraph", "");
@@ -182,15 +192,6 @@ Item {
 
         // Si el cursor está al inicio del texto (cursorPos === 0 o solo espacios antes)
         if (cursorPos === 0 || fullTxt.substring(0, cursorPos).trim() === "") {
-            if (curItem.indent && curItem.indent.length >= 2) {
-                curItem.indent = curItem.indent.substring(2);
-                root._notifyRawChanged();
-                root._reloadFromRaw();
-                Qt.callLater(() => {
-                    root._focusItem(itemIdx, 0);
-                });
-                return;
-            }
             // Enter con el cursor al inicio de un ítem con texto: insertar un ítem vacío ARRIBA y dejar el cursor en el ítem original
             var emptyAbove = {
                 indent: curItem.indent,
@@ -776,9 +777,15 @@ Item {
                     }
 
                     Keys.onPressed: (event) => {
+                        var rEditor = itemRow.rootBlock ? itemRow.rootBlock.editor : (root.editor || null);
+                        if (rEditor && typeof rEditor.handleAutoPair === "function") {
+                            if (rEditor.handleAutoPair(lineEdit, event)) {
+                                return;
+                            }
+                        }
+
                         if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
                             ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
-                            var rEditor = itemRow.rootBlock ? itemRow.rootBlock.editor : (root.editor || null);
                             if (rEditor && typeof rEditor.handlePaste === "function") {
                                 if (rEditor.handlePaste(lineEdit)) {
                                     event.accepted = true;

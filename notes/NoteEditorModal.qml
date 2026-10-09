@@ -374,13 +374,17 @@ Item {
     function pasteClipboardImage() {
         var slug = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
         if (!slug) return;
-        NotesService.pasteImage(slug, function(relTag) {
+        NotesService.pasteImage(slug, function(relTag, errReason) {
             if (relTag) {
                 if (root.isSourceMode) {
                     root._insertImageTagInSource(relTag, "imagen");
                 } else {
                     blockEditor.insertImageBlock(relTag, "imagen");
                 }
+            } else if (errReason === "busy") {
+                root.showToast(I18n.t("notes.paste_img.busy", "Pegando imagen anterior..."));
+            } else {
+                root.showToast(I18n.t("notes.paste_img.none", "No hay imagen en el portapapeles"));
             }
         });
     }
@@ -2013,6 +2017,7 @@ Item {
                     ? root._findMatchesList[root.findMatchIndex].bid : -1
                 contextMenu: editorContextMenu
                 tooltipLayer: tooltipLayer
+                editorModal: root
                 onContentYChanged: tooltipLayer.hideTooltip()
 
                 onContentModified: root.markDirty()
@@ -2329,6 +2334,94 @@ Item {
             tooltipLayer.hideTooltip();
             zoomPillTimer.restart();
         }
+    }
+
+    // Toast flotante para notificaciones del editor (T31)
+    Rectangle {
+        id: editorToast
+        visible: opacity > 0
+        opacity: toastTimer.running ? 1.0 : 0.0
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottomMargin: 24
+        z: 900
+        height: 40
+        width: Math.min(parent.width - 48, toastRow.implicitWidth + 28)
+        radius: 12
+        color: Qt.rgba(0.12, 0.12, 0.16, 0.95)
+        border.color: Qt.rgba(1, 1, 1, 0.12)
+        border.width: 1
+
+        RowLayout {
+            id: toastRow
+            anchors.centerIn: parent
+            spacing: 12
+
+            Text {
+                id: toastText
+                text: ""
+                color: Theme.text
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeBody - 1
+                elide: Text.ElideRight
+            }
+
+            Rectangle {
+                id: toastActionBtn
+                visible: false
+                property var actionCallback: null
+                implicitWidth: toastActionLabel.implicitWidth + 14
+                implicitHeight: 24
+                radius: 6
+                color: toastActionMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
+                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4)
+                border.width: 1
+
+                Text {
+                    id: toastActionLabel
+                    anchors.centerIn: parent
+                    text: ""
+                    color: Theme.accent
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeBody - 2
+                    font.bold: true
+                }
+
+                MouseArea {
+                    id: toastActionMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (typeof toastActionBtn.actionCallback === "function") {
+                            toastActionBtn.actionCallback();
+                        }
+                        toastTimer.stop();
+                    }
+                }
+            }
+        }
+    }
+
+    Timer {
+        id: toastTimer
+        interval: 3200
+        repeat: false
+    }
+
+    function showToast(message, actionLabel, actionCallback) {
+        toastText.text = message || "";
+        var hasAction = Boolean(actionLabel && actionCallback);
+        toastActionBtn.visible = hasAction;
+        if (hasAction) {
+            toastActionLabel.text = actionLabel;
+            toastActionBtn.actionCallback = actionCallback;
+        } else {
+            toastActionLabel.text = "";
+            toastActionBtn.actionCallback = null;
+        }
+        toastTimer.restart();
     }
 
     // Capa única no recortada de tooltips para botones de barra y encabezado (Fase 1)
