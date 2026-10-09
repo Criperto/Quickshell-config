@@ -100,6 +100,12 @@ ShellRoot {
 
             property bool _wasShown: false
 
+            onActiveChanged: {
+                if (active) {
+                    NotesService.refresh();
+                }
+            }
+
             onVisibleChanged: {
                 if (visible) {
                     _wasShown = true

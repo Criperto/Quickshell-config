@@ -25,6 +25,144 @@ Item {
                                                   Math.min(1, Theme.surface.hsvValue + 0.03),
                                                   0.55)
 
+    readonly property var activeNotesList: undoToast.pendingSlug !== ""
+        ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
+        : NotesService.filteredNotes
+    readonly property var pinnedNotesList: activeNotesList.filter(n => !!n.pinned)
+    readonly property var otherNotesList: activeNotesList.filter(n => !n.pinned)
+
+    readonly property var pinnedColumnsData: PreviewLogic.distributeToColumns(root.pinnedNotesList, notesScroll ? notesScroll.cols : 3)
+    readonly property var otherColumnsData: PreviewLogic.distributeToColumns(root.otherNotesList, notesScroll ? notesScroll.cols : 3)
+
+    function _ensureCardVisible(card) {
+        if (!card || !notesScroll) return;
+        var mapped = card.mapToItem(notesScroll.contentItem, 0, 0);
+        var cardY = mapped.y;
+        var cardH = card.height;
+        var viewY = notesScroll.contentY;
+        var viewH = notesScroll.height;
+        var margin = 20;
+
+        if (cardY - margin < viewY) {
+            notesScroll.contentY = Math.max(0, cardY - margin);
+        } else if (cardY + cardH + margin > viewY + viewH) {
+            notesScroll.contentY = Math.max(0, cardY + cardH + margin - viewH);
+        }
+    }
+
+    function _syncColModel(lm, items) {
+        if (!lm) return;
+        var list = items || [];
+        var newSlugs = {};
+        for (var i = 0; i < list.length; i++) {
+            var s = list[i] ? (list[i].slug || list[i].id) : "";
+            if (s) newSlugs[s] = true;
+        }
+
+        // 1. Quitar elementos obsoletos
+        for (var j = lm.count - 1; j >= 0; j--) {
+            var cur = lm.get(j);
+            var cs = (cur && cur.noteData) ? (cur.noteData.slug || cur.noteData.id) : "";
+            if (!cs || !newSlugs[cs]) {
+                lm.remove(j);
+            }
+        }
+
+        // 2. Insertar o actualizar
+        for (var k = 0; k < list.length; k++) {
+            var it = list[k];
+            var islug = it ? (it.slug || it.id) : "";
+            if (!islug) continue;
+
+            var found = -1;
+            for (var m = 0; m < lm.count; m++) {
+                var ex = lm.get(m);
+                if (ex && ex.noteData && (ex.noteData.slug || ex.noteData.id) === islug) {
+                    found = m;
+                    break;
+                }
+            }
+
+            if (found === -1) {
+                lm.insert(k, { noteData: it });
+            } else {
+                if (found !== k && k < lm.count) {
+                    lm.move(found, k, 1);
+                }
+                lm.setProperty(k, "noteData", it);
+            }
+        }
+    }
+
+    function _moveSpatialSelection(dir) {
+        var list = root.activeNotesList;
+        if (list.length === 0) return;
+
+        root.keyboardNavActive = true;
+        var curSlug = root.keyboardSelectedSlug;
+        var curCard = curSlug ? root._cardRegistry[curSlug] : null;
+
+        if (!curCard || !curSlug) {
+            root.keyboardSelectedSlug = list[0].slug || list[0].id;
+            var firstCard = root._cardRegistry[root.keyboardSelectedSlug];
+            if (firstCard) _ensureCardVisible(firstCard);
+            return;
+        }
+
+        var curPos = curCard.mapToItem(notesScroll.contentItem, curCard.width / 2, curCard.height / 2);
+        var curX = curPos.x;
+        var curY = curPos.y;
+
+        var bestSlug = "";
+        var bestDist = Infinity;
+
+        for (var i = 0; i < list.length; i++) {
+            var s = list[i].slug || list[i].id;
+            if (s === curSlug) continue;
+            var card = root._cardRegistry[s];
+            if (!card) continue;
+            var p = card.mapToItem(notesScroll.contentItem, card.width / 2, card.height / 2);
+
+            var dx = p.x - curX;
+            var dy = p.y - curY;
+            var dist = Infinity;
+
+            if (dir === "right") {
+                if (dx > 15) dist = dx * 1.5 + Math.abs(dy);
+            } else if (dir === "left") {
+                if (dx < -15) dist = (-dx) * 1.5 + Math.abs(dy);
+            } else if (dir === "down") {
+                if (dy > 15) dist = dy * 2.0 + Math.abs(dx);
+            } else if (dir === "up") {
+                if (dy < -15) dist = (-dy) * 2.0 + Math.abs(dx);
+            }
+
+            if (dist < bestDist) {
+                bestDist = dist;
+                bestSlug = s;
+            }
+        }
+
+        if (bestSlug) {
+            root.keyboardSelectedSlug = bestSlug;
+            var targetCard = root._cardRegistry[bestSlug];
+            if (targetCard) _ensureCardVisible(targetCard);
+        }
+    }
+
+    function requestNewNoteWithTitle(title) {
+        if (root._morphTransitioning || morphContainer.isVisible || NotesService.isEditing) return;
+        var origin = fab.mapToItem(clippingRoot, 0, 0, fab.width, fab.height);
+        NotesService.createNote("text", function(newNote) {
+            if (!newNote) return;
+            newNote.title = title;
+            newNote.body = "# " + title + "\n\n";
+            NotesService.saveNote(newNote, function(saved) {
+                root.openNoteWithMorph(saved || newNote, origin);
+            });
+        });
+    }
+
     focus: true
     Keys.onPressed: (event) => {
         if (morphContainer.isExpanded || NotesService.isEditing || editorModal.visible || root.activeMorphSlug !== "") {
@@ -59,11 +197,25 @@ Item {
             return;
         }
 
-        // Navegación con teclado en las tarjetas (flechas, Enter y Supr)
-        var activeList = undoToast.pendingSlug !== ""
-            ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
-            : NotesService.filteredNotes;
+        if (event.key === Qt.Key_Slash && !searchInput.activeFocus) {
+            searchInput.forceActiveFocus();
+            searchInput.selectAll();
+            event.accepted = true;
+            return;
+        }
 
+        var activeList = root.activeNotesList;
+
+        if (event.key === Qt.Key_P && !searchInput.activeFocus && root.keyboardSelectedSlug !== "") {
+            var curNote = activeList.find(n => (n.slug || n.id) === root.keyboardSelectedSlug);
+            if (curNote) {
+                NotesService.togglePin(curNote);
+                event.accepted = true;
+                return;
+            }
+        }
+
+        // Navegación espacial con teclado en las tarjetas (flechas, Enter y Supr)
         if (activeList.length > 0 && !searchInput.activeFocus) {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                 if (root.keyboardSelectedSlug !== "") {
@@ -84,23 +236,20 @@ Item {
                         return;
                     }
                 }
-            } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Left || event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
-                root.keyboardNavActive = true;
-                var curIdx = activeList.findIndex(n => (n.slug || n.id) === root.keyboardSelectedSlug);
-                if (curIdx === -1) {
-                    curIdx = 0;
-                } else if (event.key === Qt.Key_Right) {
-                    curIdx = Math.min(activeList.length - 1, curIdx + 1);
-                } else if (event.key === Qt.Key_Left) {
-                    curIdx = Math.max(0, curIdx - 1);
-                } else if (event.key === Qt.Key_Down) {
-                    curIdx = Math.min(activeList.length - 1, curIdx + (notesScroll ? notesScroll.cols : 2));
-                } else if (event.key === Qt.Key_Up) {
-                    curIdx = Math.max(0, curIdx - (notesScroll ? notesScroll.cols : 2));
-                }
-                if (curIdx >= 0 && curIdx < activeList.length) {
-                    root.keyboardSelectedSlug = activeList[curIdx].slug || activeList[curIdx].id;
-                }
+            } else if (event.key === Qt.Key_Right) {
+                _moveSpatialSelection("right");
+                event.accepted = true;
+                return;
+            } else if (event.key === Qt.Key_Left) {
+                _moveSpatialSelection("left");
+                event.accepted = true;
+                return;
+            } else if (event.key === Qt.Key_Down) {
+                _moveSpatialSelection("down");
+                event.accepted = true;
+                return;
+            } else if (event.key === Qt.Key_Up) {
+                _moveSpatialSelection("up");
                 event.accepted = true;
                 return;
             }
@@ -161,16 +310,100 @@ Item {
                     spacing: 14
 
 
-                    // Título de la aplicación
-                    Text {
-                        text: I18n.t("notes.header.title", "Notas")
-                        color: Theme.text
-                        font.family: Theme.fontFamilyDisplay
-                        font.pixelSize: Theme.fontSizeTitle + 4
-                        font.bold: true
+                    // Título de la aplicación y contador (T25)
+                    ColumnLayout {
+                        spacing: 0
+                        Text {
+                            text: I18n.t("notes.header.title", "Notas")
+                            color: Theme.text
+                            font.family: Theme.fontFamilyDisplay
+                            font.pixelSize: Theme.fontSizeTitle + 3
+                            font.bold: true
+                        }
+                        Text {
+                            readonly property int total: NotesService.notes.length
+                            readonly property int filtered: NotesService.filteredNotes.length
+                            text: (NotesService.searchQuery.trim() !== "" || NotesService.activeTagFilter !== "")
+                                ? (filtered + " de " + total)
+                                : (total === 1 ? "1 nota" : (total + " notas"))
+                            color: Theme.muted
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeCaption
+                        }
                     }
 
                     Item { Layout.fillWidth: true }
+
+                    // Selector de ordenación (T24)
+                    Rectangle {
+                        id: sortBtn
+                        Layout.preferredHeight: 38
+                        Layout.preferredWidth: sortRow.implicitWidth + 20
+                        radius: 10
+                        color: sortMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
+                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                        border.width: 1
+
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 120 }
+                        }
+
+                        RowLayout {
+                            id: sortRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            Image {
+                                Layout.preferredWidth: 14
+                                Layout.preferredHeight: 14
+                                source: Theme.iconsPath + "recent.svg"
+                                sourceSize: Qt.size(14, 14)
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Theme.muted
+                                }
+                            }
+
+                            Text {
+                                text: {
+                                    if (NotesService.sortBy === "title") return I18n.t("notes.sort.title", "Título");
+                                    if (NotesService.sortBy === "created") return I18n.t("notes.sort.created", "Creación");
+                                    if (NotesService.sortBy === "lastOpened") return I18n.t("notes.sort.lastOpened", "Apertura");
+                                    return I18n.t("notes.sort.modified", "Modificación");
+                                }
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSmall
+                            }
+
+                            Image {
+                                Layout.preferredWidth: 12
+                                Layout.preferredHeight: 12
+                                source: Theme.iconsPath + "chevron-down.svg"
+                                sourceSize: Qt.size(12, 12)
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Theme.muted
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: sortMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (NotesService.sortBy === "modified") NotesService.sortBy = "created";
+                                else if (NotesService.sortBy === "created") NotesService.sortBy = "title";
+                                else if (NotesService.sortBy === "title") NotesService.sortBy = "lastOpened";
+                                else NotesService.sortBy = "modified";
+                            }
+                        }
+                    }
 
                     // ── Barra de búsqueda rápida (Regla 9 de .instrucciones.md) ──
                     Rectangle {
@@ -331,6 +564,102 @@ Item {
                 }
             }
 
+            // ── Chips de filtro por tag (T25) ─────────────────────────────────
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: NotesService.allTags.length > 0 ? 36 : 0
+                visible: NotesService.allTags.length > 0
+                clip: true
+
+                Flickable {
+                    anchors.fill: parent
+                    anchors.leftMargin: 20
+                    anchors.rightMargin: 20
+                    contentWidth: tagsRow.implicitWidth
+                    flickableDirection: Flickable.HorizontalFlick
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    RowLayout {
+                        id: tagsRow
+                        height: parent.height
+                        spacing: 6
+
+                        // Chip "Todos"
+                        Rectangle {
+                            Layout.preferredHeight: 24
+                            Layout.preferredWidth: allText.implicitWidth + 16
+                            radius: 12
+                            color: NotesService.activeTagFilter === ""
+                                ? Theme.accent
+                                : (allMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05))
+
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 120 }
+                            }
+
+                            Text {
+                                id: allText
+                                anchors.centerIn: parent
+                                text: I18n.t("notes.tags.all", "Todos")
+                                color: NotesService.activeTagFilter === "" ? Theme.textOn(Theme.accent) : Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeCaption
+                                font.bold: NotesService.activeTagFilter === ""
+                            }
+
+                            MouseArea {
+                                id: allMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: NotesService.activeTagFilter = ""
+                            }
+                        }
+
+                        // Chips para cada tag
+                        Repeater {
+                            model: NotesService.allTags
+                            Rectangle {
+                                readonly property bool isSelected: NotesService.activeTagFilter.toLowerCase() === String(modelData).toLowerCase()
+                                Layout.preferredHeight: 24
+                                Layout.preferredWidth: tagChipText.implicitWidth + 16
+                                radius: 12
+                                color: isSelected
+                                    ? Theme.accent
+                                    : (chipMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05))
+
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 120 }
+                                }
+
+                            Text {
+                                    id: tagChipText
+                                    anchors.centerIn: parent
+                                    text: "#" + modelData
+                                    color: isSelected ? Theme.textOn(Theme.accent) : Theme.text
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeCaption
+                                    font.bold: isSelected
+                                }
+
+                                MouseArea {
+                                    id: chipMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (isSelected) NotesService.activeTagFilter = "";
+                                        else NotesService.activeTagFilter = String(modelData);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // ── Contenedor central (Grid de notas o Editor) ───────────────
             Item {
                 Layout.fillWidth: true
@@ -341,18 +670,44 @@ Item {
                     id: gridContainer
                     anchors.fill: parent
 
-                    // Estado vacío
+                    // Estado de carga (T25)
                     ColumnLayout {
                         anchors.centerIn: parent
                         spacing: 12
-                        visible: NotesService.filteredNotes.length === 0 && !NotesService.loading
+                        visible: NotesService.loading
+
+                        Image {
+                            Layout.alignment: Qt.AlignHCenter
+                            width: 32; height: 32
+                            source: Theme.iconsPath + "refresh.svg"
+                            sourceSize: Qt.size(32, 32)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: I18n.t("notes.loading", "Cargando notas...")
+                            color: Theme.muted
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeBody
+                        }
+                    }
+
+                    // Estado vacío (T25)
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: 14
+                        visible: !NotesService.loading && NotesService.filteredNotes.length === 0
 
                         Image {
                             Layout.alignment: Qt.AlignHCenter
                             width: 48; height: 48
                             source: Theme.iconsPath + "sticky-note-2.svg"
                             sourceSize: Qt.size(48, 48)
-                            smooth: true
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization: 1.0
@@ -362,88 +717,239 @@ Item {
 
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: NotesService.searchQuery === ""
+                            text: (NotesService.searchQuery === "" && NotesService.activeTagFilter === "")
                                 ? I18n.t("notes.empty.title", "No tenés notas todavía")
-                                : I18n.t("notes.empty.search", "No se encontraron notas con esa búsqueda")
+                                : I18n.t("notes.empty.search", "No se encontraron notas")
                             color: Theme.muted
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeBody + 1
+                            font.bold: true
                         }
 
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: I18n.t("notes.empty.subtitle", "Tocá el botón '+' para crear tu primera nota")
-                            color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.6)
+                            text: (NotesService.searchQuery === "" && NotesService.activeTagFilter === "")
+                                ? I18n.t("notes.empty.subtitle", "Tocá el botón '+' para crear tu primera nota")
+                                : (NotesService.activeTagFilter !== ""
+                                    ? ("No hay notas con la etiqueta #" + NotesService.activeTagFilter)
+                                    : ("Sin resultados para «" + NotesService.searchQuery + "»"))
+                            color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.7)
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeSmall
-                            visible: NotesService.searchQuery === ""
+                        }
+
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredHeight: 36
+                            Layout.preferredWidth: emptyBtnText.implicitWidth + 24
+                            radius: 10
+                            color: emptyBtnMa.containsMouse ? Qt.darker(Theme.primary, 1.1) : Theme.primary
+
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 120 }
+                            }
+
+                            Text {
+                                id: emptyBtnText
+                                anchors.centerIn: parent
+                                text: (NotesService.searchQuery.trim() !== "")
+                                    ? ("Crear nota «" + NotesService.searchQuery.trim() + "»")
+                                    : I18n.t("notes.empty.create", "Crear nota")
+                                color: Theme.textOn(Theme.primary)
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeBody - 1
+                                font.bold: true
+                            }
+
+                            MouseArea {
+                                id: emptyBtnMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (NotesService.searchQuery.trim() !== "") {
+                                        var title = NotesService.searchQuery.trim();
+                                        NotesService.searchQuery = "";
+                                        root.requestNewNoteWithTitle(title);
+                                    } else {
+                                        root.requestNewNote();
+                                    }
+                                }
+                            }
                         }
                     }
 
-                    // Cuadrícula dinámica de notas (Masonry por columnas, Fase 9)
+                    // Cuadrícula dinámica de notas (Masonry por columnas, Fijadas y Otras)
                     Flickable {
                         id: notesScroll
                         anchors.fill: parent
                         anchors.margins: 18
                         clip: true
                         contentWidth: width
-                        contentHeight: masonryRow.implicitHeight + 40
+                        contentHeight: scrollMainCol.implicitHeight + 96
                         boundsBehavior: Flickable.StopAtBounds
                         enabled: !morphContainer.isVisible && !morphContainer.isExpanded
 
                         readonly property int cols: Math.max(2, Math.min(NotesConfig.cardsPerRow || 3, Math.floor(width / 260)))
                         readonly property real colWidth: Math.floor((width - (cols - 1) * 14) / cols)
 
-                        Row {
-                            id: masonryRow
+                        Column {
+                            id: scrollMainCol
                             width: parent.width
-                            spacing: 14
+                            spacing: 16
 
-                            Repeater {
-                                id: colRepeater
-                                model: notesScroll.cols
+                            // ── Sección Fijadas (T24) ─────────────────────────
+                            RowLayout {
+                                width: parent.width
+                                spacing: 6
+                                visible: root.pinnedNotesList.length > 0
 
-                                Column {
-                                    id: colContainer
-                                    width: notesScroll.colWidth
-                                    spacing: 14
-
-                                    readonly property int colIndex: index
-                                    readonly property var colNotes: {
-                                        var allNotes = undoToast.pendingSlug !== ""
-                                            ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
-                                            : NotesService.filteredNotes;
-                                        var distributed = PreviewLogic.distributeToColumns(allNotes, notesScroll.cols);
-                                        return distributed[colIndex] || [];
+                                Image {
+                                    Layout.preferredWidth: 14
+                                    Layout.preferredHeight: 14
+                                    source: Theme.iconsPath + "push-pin.svg"
+                                    sourceSize: Qt.size(14, 14)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: Theme.accent
                                     }
+                                }
 
-                                    Repeater {
-                                        id: cardRepeater
-                                        model: colContainer.colNotes
+                                Text {
+                                    text: I18n.t("notes.section.pinned", "FIJADAS") + " (" + root.pinnedNotesList.length + ")"
+                                    color: Theme.accent
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeCaption
+                                    font.bold: true
+                                }
+                            }
 
-                                        NoteCard {
-                                            id: cardDelegate
-                                            width: colContainer.width
-                                            noteData: modelData
-                                            isCurrent: root.keyboardNavActive && root.keyboardSelectedSlug !== "" && modelData && ((modelData.slug || modelData.id) === root.keyboardSelectedSlug)
-                                            isMorphing: (root.activeMorphSlug !== "" && modelData && (root.activeMorphSlug === (modelData.slug || modelData.id)))
-                                            onClicked: (cardItem) => {
-                                                root.keyboardNavActive = false;
-                                                root.keyboardSelectedSlug = "";
-                                                var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
-                                                root.openNoteWithMorph(modelData, origin);
+                            Row {
+                                id: pinnedMasonryRow
+                                width: parent.width
+                                spacing: 14
+                                visible: root.pinnedNotesList.length > 0
+
+                                Repeater {
+                                    model: notesScroll.cols
+
+                                    Column {
+                                        id: pinnedColContainer
+                                        width: notesScroll.colWidth
+                                        spacing: 14
+
+                                        readonly property int colIndex: index
+                                        readonly property var targetData: root.pinnedColumnsData[colIndex] || []
+
+                                        ListModel {
+                                            id: pinnedColModel
+                                        }
+
+                                        onTargetDataChanged: root._syncColModel(pinnedColModel, targetData)
+                                        Component.onCompleted: root._syncColModel(pinnedColModel, targetData)
+
+                                        Repeater {
+                                            model: pinnedColModel
+
+                                            NoteCard {
+                                                id: pinnedCardDelegate
+                                                width: pinnedColContainer.width
+                                                noteData: model.noteData
+                                                isCurrent: root.keyboardNavActive && root.keyboardSelectedSlug !== "" && model.noteData && ((model.noteData.slug || model.noteData.id) === root.keyboardSelectedSlug)
+                                                isMorphing: (root.activeMorphSlug !== "" && model.noteData && (root.activeMorphSlug === (model.noteData.slug || model.noteData.id)))
+                                                onClicked: (cardItem) => {
+                                                    root.keyboardNavActive = false;
+                                                    root.keyboardSelectedSlug = "";
+                                                    var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
+                                                    root.openNoteWithMorph(model.noteData, origin);
+                                                }
+                                                onDeleteRequested: undoToast.showUndo(model.noteData.slug, model.noteData)
+                                                onPinToggled: NotesService.togglePin(model.noteData)
+
+                                                Component.onCompleted: {
+                                                    var s = model.noteData ? (model.noteData.slug || model.noteData.id) : "";
+                                                    if (s) root._cardRegistry[s] = pinnedCardDelegate;
+                                                }
+                                                Component.onDestruction: {
+                                                    var s = model.noteData ? (model.noteData.slug || model.noteData.id) : "";
+                                                    if (s && root._cardRegistry[s] === pinnedCardDelegate) {
+                                                        delete root._cardRegistry[s];
+                                                    }
+                                                }
                                             }
-                                            onDeleteRequested: undoToast.showUndo(modelData.slug, modelData)
-                                            onPinToggled: NotesService.togglePin(modelData)
+                                        }
+                                    }
+                                }
+                            }
 
-                                            Component.onCompleted: {
-                                                var s = modelData ? (modelData.slug || modelData.id) : "";
-                                                if (s) root._cardRegistry[s] = cardDelegate;
-                                            }
-                                            Component.onDestruction: {
-                                                var s = modelData ? (modelData.slug || modelData.id) : "";
-                                                if (s && root._cardRegistry[s] === cardDelegate) {
-                                                    delete root._cardRegistry[s];
+                            // ── Sección Otras / General (T24) ─────────────────
+                            RowLayout {
+                                width: parent.width
+                                spacing: 6
+                                visible: root.pinnedNotesList.length > 0 && root.otherNotesList.length > 0
+
+                                Text {
+                                    text: I18n.t("notes.section.others", "OTRAS") + " (" + root.otherNotesList.length + ")"
+                                    color: Theme.muted
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeCaption
+                                    font.bold: true
+                                }
+                            }
+
+                            Row {
+                                id: otherMasonryRow
+                                width: parent.width
+                                spacing: 14
+                                visible: root.otherNotesList.length > 0
+
+                                Repeater {
+                                    model: notesScroll.cols
+
+                                    Column {
+                                        id: otherColContainer
+                                        width: notesScroll.colWidth
+                                        spacing: 14
+
+                                        readonly property int colIndex: index
+                                        readonly property var targetData: root.otherColumnsData[colIndex] || []
+
+                                        ListModel {
+                                            id: otherColModel
+                                        }
+
+                                        onTargetDataChanged: root._syncColModel(otherColModel, targetData)
+                                        Component.onCompleted: root._syncColModel(otherColModel, targetData)
+
+                                        Repeater {
+                                            model: otherColModel
+
+                                            NoteCard {
+                                                id: otherCardDelegate
+                                                width: otherColContainer.width
+                                                noteData: model.noteData
+                                                isCurrent: root.keyboardNavActive && root.keyboardSelectedSlug !== "" && model.noteData && ((model.noteData.slug || model.noteData.id) === root.keyboardSelectedSlug)
+                                                isMorphing: (root.activeMorphSlug !== "" && model.noteData && (root.activeMorphSlug === (model.noteData.slug || model.noteData.id)))
+                                                onClicked: (cardItem) => {
+                                                    root.keyboardNavActive = false;
+                                                    root.keyboardSelectedSlug = "";
+                                                    var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
+                                                    root.openNoteWithMorph(model.noteData, origin);
+                                                }
+                                                onDeleteRequested: undoToast.showUndo(model.noteData.slug, model.noteData)
+                                                onPinToggled: NotesService.togglePin(model.noteData)
+
+                                                Component.onCompleted: {
+                                                    var s = model.noteData ? (model.noteData.slug || model.noteData.id) : "";
+                                                    if (s) root._cardRegistry[s] = otherCardDelegate;
+                                                }
+                                                Component.onDestruction: {
+                                                    var s = model.noteData ? (model.noteData.slug || model.noteData.id) : "";
+                                                    if (s && root._cardRegistry[s] === otherCardDelegate) {
+                                                        delete root._cardRegistry[s];
+                                                    }
                                                 }
                                             }
                                         }
