@@ -45,12 +45,34 @@ Flickable {
 
     // ── Estado de formatos activos para la toolbar ──────────────────────────
     property int formatStateSeq: 0
-    function updateFormatState() { formatStateSeq++; }
+    property bool _syncingSelection: false
+
+    Timer {
+        id: formatStateCoalesceTimer
+        interval: 16
+        repeat: false
+        onTriggered: {
+            root.formatStateSeq++;
+        }
+    }
+
+    function updateFormatState() {
+        if (!formatStateCoalesceTimer.running) {
+            formatStateCoalesceTimer.restart();
+        }
+    }
+
+    function updateFormatStateImmediate() {
+        formatStateCoalesceTimer.stop();
+        root.formatStateSeq++;
+    }
+
     onActiveBlockBidChanged: updateFormatState()
     onSelectedBidsChanged: updateFormatState()
 
     function clearBlockSelection() {
         if (hasBlockSelection) {
+            root._syncingSelection = true;
             for (var bid in selectedBids) {
                 var l = _getDelegateItemForBid(parseInt(bid, 10));
                 if (l && l.item && typeof l.item.clearTextSelection === "function") {
@@ -58,6 +80,7 @@ Flickable {
                 }
             }
             selectedBids = ({});
+            root._syncingSelection = false;
         }
         selAnchorBid = -1;
         selAnchorPos = -1;
@@ -121,12 +144,14 @@ Flickable {
         var startIdx = Math.min(anchorIdx, curIdx);
         var endIdx = Math.max(anchorIdx, curIdx);
 
+        root._syncingSelection = true;
         if (startIdx === endIdx) {
             var sLoader = blocksRepeater.itemAt(startIdx);
             if (sLoader && sLoader.item && typeof sLoader.item.selectRange === "function") {
                 sLoader.item.selectRange(root.selAnchorPos, curPos);
             }
             if (root.hasBlockSelection) root.selectedBids = ({});
+            root._syncingSelection = false;
             root.updateFormatState();
             return;
         }
@@ -178,6 +203,7 @@ Flickable {
                 botLoader.item.selectRange(0, root.selAnchorPos);
             }
         }
+        root._syncingSelection = false;
         root.updateFormatState();
     }
 
@@ -187,7 +213,7 @@ Flickable {
             root.confirmActiveBlock();
             root.forceActiveFocus();
         }
-        root.updateFormatState();
+        root.updateFormatStateImmediate();
     }
 
     function extendKeyboardSelectionDown(fromBid, fromPos) {
@@ -216,12 +242,14 @@ Flickable {
         }
         root.selectedBids = newSelectedBids;
 
+        root._syncingSelection = true;
         for (var m = startIdx; m <= endIdx; m++) {
             var ldr = blocksRepeater.itemAt(m);
             if (ldr && ldr.item && typeof ldr.item.selectAllText === "function") {
                 ldr.item.selectAllText();
             }
         }
+        root._syncingSelection = false;
         root.updateFormatState();
         root.scrollToBid(nextBlock.bid);
     }
@@ -250,12 +278,14 @@ Flickable {
         }
         root.selectedBids = newSelectedBids;
 
+        root._syncingSelection = true;
         for (var m = startIdx; m <= endIdx; m++) {
             var ldr = blocksRepeater.itemAt(m);
             if (ldr && ldr.item && typeof ldr.item.selectAllText === "function") {
                 ldr.item.selectAllText();
             }
         }
+        root._syncingSelection = false;
         root.updateFormatState();
         root.scrollToBid(prevBlock.bid);
     }
@@ -320,13 +350,12 @@ Flickable {
         }
     }
 
-    function copySelectedText() {
+    function getSelectedText() {
         if (!hasBlockSelection) return "";
         var list = _getBlockListSnapshot();
         if (root.selAnchorBid !== -1 && root.selCurrentBid !== -1 && root.selAnchorPos !== -1 && root.selCurrentPos !== -1) {
             var extracted = Sel.extractSelectedText(list, root.selAnchorBid, root.selAnchorPos, root.selCurrentBid, root.selCurrentPos);
             if (extracted !== "") {
-                copyText(extracted);
                 return extracted;
             }
         }
@@ -346,7 +375,11 @@ Flickable {
                 parts.push(txt);
             }
         }
-        var out = parts.join("\n\n");
+        return parts.join("\n\n");
+    }
+
+    function copySelectedText() {
+        var out = getSelectedText();
         if (out !== "") {
             copyText(out);
         }
@@ -1562,6 +1595,10 @@ Flickable {
                     var newSerialized = LP.serializeList(curParsed);
                     blocksModel.setProperty(idx, "raw", newSerialized);
                     root.onBlockRawChanged(curItem.bid, newSerialized);
+                    var ldr = _getDelegateItemForBid(curItem.bid);
+                    if (ldr && ldr.item && typeof ldr.item._reloadFromRaw === "function") {
+                        ldr.item._reloadFromRaw();
+                    }
                     root.safeFocusDelegate(curItem.bid, 0);
                 }
             } else {
@@ -1723,7 +1760,7 @@ Flickable {
             if (bids.length > 0) {
                 if (actionId === "h1" || actionId === "h2" || actionId === "h3" ||
                     actionId === "bullet_list" || actionId === "ordered_list" || actionId === "task_list" ||
-                    actionId === "quote" || actionId === "code_block") {
+                    actionId === "quote" || actionId === "code_block" || actionId === "table") {
                     var allMatch = true;
                     for (var i = 0; i < bids.length; i++) {
                         var bidNum = parseInt(bids[i], 10);
@@ -1736,6 +1773,7 @@ Flickable {
                         if (actionId === "h3" && !(bItem.type === "heading" && (bItem.raw || "").startsWith("### "))) { allMatch = false; break; }
                         if (actionId === "quote" && bItem.type !== "quote") { allMatch = false; break; }
                         if (actionId === "code_block" && bItem.type !== "code") { allMatch = false; break; }
+                        if (actionId === "table" && bItem.type !== "table") { allMatch = false; break; }
                         if (actionId === "task_list") {
                             if (bItem.type !== "list") { allMatch = false; break; }
                             var items1 = LP.parseList(bItem.raw || "");
@@ -1756,7 +1794,7 @@ Flickable {
                 }
 
                 // Inline format sobre bloques seleccionados
-                var selTxt = copySelectedText();
+                var selTxt = getSelectedText();
                 if (selTxt) {
                     var detSel = Inline.detectFormats(selTxt);
                     return !!detSel[actionId];
