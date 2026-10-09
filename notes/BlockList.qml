@@ -60,7 +60,9 @@ Item {
     }
 
     onIsEditingChanged: {
-        _reloadFromRaw();
+        if (!isEditing) {
+            _reloadFromRaw();
+        }
     }
 
     Component.onCompleted: {
@@ -138,11 +140,11 @@ Item {
                 if (attempts < 10) Qt.callLater(attemptFocus);
                 return;
             }
-            itemDelegate.focusInput(pos);
-            root.activeItemIndex = idx;
             if (root.editor && root.blockData && root.editor.activeBlockBid !== root.blockData.bid) {
                 root.editor.requestEditBlock(root.blockData.bid);
             }
+            root.activeItemIndex = idx;
+            itemDelegate.focusInput(pos);
         };
         attemptFocus();
     }
@@ -367,6 +369,8 @@ Item {
                 width: listCol.width
                 spacing: 8
 
+                readonly property var rootBlock: root
+
                 required property int index
                 required property string indent
                 required property string marker
@@ -376,10 +380,13 @@ Item {
                 required property string text
 
                 function focusInput(pos) {
-                    if (!root.isEditing && root.editor && root.blockData && root.editor.activeBlockBid !== root.blockData.bid) {
-                        root.editor.requestEditBlock(root.blockData.bid);
+                    var r = itemRow.rootBlock || (typeof root !== "undefined" ? root : null);
+                    if (!r) return;
+                    if (!r.isEditing && r.editor && r.blockData && r.editor.activeBlockBid !== r.blockData.bid) {
+                        r.editor.requestEditBlock(r.blockData.bid);
                     }
                     var applyFocus = () => {
+                        if (!lineEdit) return;
                         lineEdit.forceActiveFocus();
                         if (pos === -1) {
                             lineEdit.cursorPosition = lineEdit.length;
@@ -391,7 +398,7 @@ Item {
                             lineEdit.cursorPosition = lineEdit.length;
                         }
                     };
-                    if (root.isEditing && lineEdit.visible) {
+                    if (r && r.isEditing && lineEdit && lineEdit.visible) {
                         applyFocus();
                     }
                     Qt.callLater(applyFocus);
@@ -735,7 +742,9 @@ Item {
                     property bool isCrossDragging: false
 
                     onPressed: (mouse) => {
-                        if (!root.isEditing) {
+                        var r = itemRow.rootBlock || (typeof root !== "undefined" ? root : null);
+                        if (!r) return;
+                        if (!r.isEditing) {
                             var link = listViewText.linkAt(mouse.x, mouse.y);
                             pressedOnLink = (link && link !== "");
                             if (pressedOnLink) return;
@@ -744,42 +753,47 @@ Item {
                         isCrossDragging = false;
                         startX = mouse.x;
                         startY = mouse.y;
-                        itemRow.focusInput({ x: mouse.x, y: mouse.y });
-                        if (root.editor && root.blockData && typeof root.editor.startCrossBlockDrag === "function") {
-                            root.editor.startCrossBlockDrag(root.blockData.bid);
+                        if (r.editor && r.blockData && r.editor.activeBlockBid !== r.blockData.bid) {
+                            r.editor.requestEditBlock(r.blockData.bid);
                         }
-                        anchorPos = lineEdit.positionAt(mouse.x, mouse.y);
+                        itemRow.focusInput({ x: mouse.x, y: mouse.y });
+                        if (r.editor && r.blockData && typeof r.editor.startCrossBlockDrag === "function") {
+                            r.editor.startCrossBlockDrag(r.blockData.bid);
+                        }
+                        if (lineEdit) anchorPos = lineEdit.positionAt(mouse.x, mouse.y);
                     }
 
                     onPositionChanged: (mouse) => {
-                        if (!dragging || anchorPos < 0) return;
+                        var r = itemRow.rootBlock || (typeof root !== "undefined" ? root : null);
+                        if (!r || !dragging || anchorPos < 0) return;
                         if (!isCrossDragging && Math.abs(mouse.x - startX) < 3 && Math.abs(mouse.y - startY) < 3) return;
 
                         if (mouse.y < -4 || mouse.y > height + 4) {
                             isCrossDragging = true;
-                            if (root.editor && typeof root.editor.handleCrossBlockDrag === "function") {
-                                var ptInContent = mapToItem(root.editor.contentItem, mouse.x, mouse.y);
-                                root.editor.handleCrossBlockDrag(root.blockData ? root.blockData.bid : -1, ptInContent.y);
+                            if (r.editor && typeof r.editor.handleCrossBlockDrag === "function") {
+                                var ptInContent = mapToItem(r.editor.contentItem, mouse.x, mouse.y);
+                                r.editor.handleCrossBlockDrag(r.blockData ? r.blockData.bid : -1, ptInContent.y);
                                 return;
                             }
                         }
 
                         if (isCrossDragging) {
                             isCrossDragging = false;
-                            if (root.editor && root.editor.hasBlockSelection) {
-                                root.editor.clearBlockSelection();
+                            if (r.editor && r.editor.hasBlockSelection) {
+                                r.editor.clearBlockSelection();
                             }
                         }
-                        lineEdit.select(anchorPos, lineEdit.positionAt(mouse.x, mouse.y));
+                        if (lineEdit) lineEdit.select(anchorPos, lineEdit.positionAt(mouse.x, mouse.y));
                     }
 
                     onReleased: {
+                        var r = itemRow.rootBlock || (typeof root !== "undefined" ? root : null);
                         dragging = false;
                         anchorPos = -1;
                         if (isCrossDragging) {
                             isCrossDragging = false;
-                            if (root.editor && typeof root.editor.endCrossBlockDrag === "function") {
-                                root.editor.endCrossBlockDrag();
+                            if (r && r.editor && typeof r.editor.endCrossBlockDrag === "function") {
+                                r.editor.endCrossBlockDrag();
                             }
                         }
                     }
@@ -791,6 +805,7 @@ Item {
                     }
 
                     onDoubleClicked: (mouse) => {
+                        if (!lineEdit) return;
                         var pos = lineEdit.positionAt(mouse.x, mouse.y);
                         var txt = lineEdit.text;
                         var start = pos;
@@ -803,11 +818,13 @@ Item {
                     }
 
                     onClicked: (mouse) => {
-                        if (!root.isEditing && pressedOnLink) {
+                        var r = itemRow.rootBlock || (typeof root !== "undefined" ? root : null);
+                        if (!r) return;
+                        if (!r.isEditing && pressedOnLink) {
                             var link = listViewText.linkAt(mouse.x, mouse.y);
                             if (link && link !== "") {
-                                if (root.editor && typeof root.editor.handleLink === "function") {
-                                    root.editor.handleLink(link);
+                                if (r.editor && typeof r.editor.handleLink === "function") {
+                                    r.editor.handleLink(link);
                                 }
                             }
                         }
