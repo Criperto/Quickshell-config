@@ -62,13 +62,13 @@ Item {
         // 1. Quitar elementos obsoletos
         for (var j = lm.count - 1; j >= 0; j--) {
             var cur = lm.get(j);
-            var cs = (cur && cur.noteData) ? (cur.noteData.slug || cur.noteData.id) : "";
+            var cs = cur ? (cur.slug || "") : "";
             if (!cs || !newSlugs[cs]) {
                 lm.remove(j);
             }
         }
 
-        // 2. Insertar o actualizar
+        // 2. Insertar o mover
         for (var k = 0; k < list.length; k++) {
             var it = list[k];
             var islug = it ? (it.slug || it.id) : "";
@@ -77,19 +77,16 @@ Item {
             var found = -1;
             for (var m = 0; m < lm.count; m++) {
                 var ex = lm.get(m);
-                if (ex && ex.noteData && (ex.noteData.slug || ex.noteData.id) === islug) {
+                if (ex && ex.slug === islug) {
                     found = m;
                     break;
                 }
             }
 
             if (found === -1) {
-                lm.insert(k, { noteData: it });
-            } else {
-                if (found !== k && k < lm.count) {
-                    lm.move(found, k, 1);
-                }
-                lm.setProperty(k, "noteData", it);
+                lm.insert(k, { slug: islug });
+            } else if (found !== k && k < lm.count) {
+                lm.move(found, k, 1);
             }
         }
     }
@@ -856,26 +853,25 @@ Item {
                                             NoteCard {
                                                 id: pinnedCardDelegate
                                                 width: pinnedColContainer.width
-                                                noteData: model.noteData
-                                                isCurrent: root.keyboardNavActive && root.keyboardSelectedSlug !== "" && model.noteData && ((model.noteData.slug || model.noteData.id) === root.keyboardSelectedSlug)
-                                                isMorphing: (root.activeMorphSlug !== "" && model.noteData && (root.activeMorphSlug === (model.noteData.slug || model.noteData.id)))
+                                                readonly property var currentNoteData: NotesService.getNote(model.slug)
+                                                noteData: currentNoteData
+                                                isCurrent: root.keyboardNavActive && root.keyboardSelectedSlug !== "" && model.slug === root.keyboardSelectedSlug
+                                                isMorphing: root.activeMorphSlug !== "" && model.slug === root.activeMorphSlug
                                                 onClicked: (cardItem) => {
                                                     root.keyboardNavActive = false;
                                                     root.keyboardSelectedSlug = "";
                                                     var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
-                                                    root.openNoteWithMorph(model.noteData, origin);
+                                                    root.openNoteWithMorph(currentNoteData, origin);
                                                 }
-                                                onDeleteRequested: undoToast.showUndo(model.noteData.slug, model.noteData)
-                                                onPinToggled: NotesService.togglePin(model.noteData)
+                                                onDeleteRequested: undoToast.showUndo(model.slug, currentNoteData)
+                                                onPinToggled: NotesService.togglePin(currentNoteData)
 
                                                 Component.onCompleted: {
-                                                    var s = model.noteData ? (model.noteData.slug || model.noteData.id) : "";
-                                                    if (s) root._cardRegistry[s] = pinnedCardDelegate;
+                                                    if (model.slug) root._cardRegistry[model.slug] = pinnedCardDelegate;
                                                 }
                                                 Component.onDestruction: {
-                                                    var s = model.noteData ? (model.noteData.slug || model.noteData.id) : "";
-                                                    if (s && root._cardRegistry[s] === pinnedCardDelegate) {
-                                                        delete root._cardRegistry[s];
+                                                    if (model.slug && root._cardRegistry[model.slug] === pinnedCardDelegate) {
+                                                        delete root._cardRegistry[model.slug];
                                                     }
                                                 }
                                             }
@@ -929,26 +925,25 @@ Item {
                                             NoteCard {
                                                 id: otherCardDelegate
                                                 width: otherColContainer.width
-                                                noteData: model.noteData
-                                                isCurrent: root.keyboardNavActive && root.keyboardSelectedSlug !== "" && model.noteData && ((model.noteData.slug || model.noteData.id) === root.keyboardSelectedSlug)
-                                                isMorphing: (root.activeMorphSlug !== "" && model.noteData && (root.activeMorphSlug === (model.noteData.slug || model.noteData.id)))
+                                                readonly property var currentNoteData: NotesService.getNote(model.slug)
+                                                noteData: currentNoteData
+                                                isCurrent: root.keyboardNavActive && root.keyboardSelectedSlug !== "" && model.slug === root.keyboardSelectedSlug
+                                                isMorphing: root.activeMorphSlug !== "" && model.slug === root.activeMorphSlug
                                                 onClicked: (cardItem) => {
                                                     root.keyboardNavActive = false;
                                                     root.keyboardSelectedSlug = "";
                                                     var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
-                                                    root.openNoteWithMorph(model.noteData, origin);
+                                                    root.openNoteWithMorph(currentNoteData, origin);
                                                 }
-                                                onDeleteRequested: undoToast.showUndo(model.noteData.slug, model.noteData)
-                                                onPinToggled: NotesService.togglePin(model.noteData)
+                                                onDeleteRequested: undoToast.showUndo(model.slug, currentNoteData)
+                                                onPinToggled: NotesService.togglePin(currentNoteData)
 
                                                 Component.onCompleted: {
-                                                    var s = model.noteData ? (model.noteData.slug || model.noteData.id) : "";
-                                                    if (s) root._cardRegistry[s] = otherCardDelegate;
+                                                    if (model.slug) root._cardRegistry[model.slug] = otherCardDelegate;
                                                 }
                                                 Component.onDestruction: {
-                                                    var s = model.noteData ? (model.noteData.slug || model.noteData.id) : "";
-                                                    if (s && root._cardRegistry[s] === otherCardDelegate) {
-                                                        delete root._cardRegistry[s];
+                                                    if (model.slug && root._cardRegistry[model.slug] === otherCardDelegate) {
+                                                        delete root._cardRegistry[model.slug];
                                                     }
                                                 }
                                             }
