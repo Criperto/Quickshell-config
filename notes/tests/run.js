@@ -257,6 +257,23 @@ runTest('T25: searchBlob incluye tags', () => {
     assert.ok(p.searchBlob.includes('uni'));
 });
 
+// ── T09, T10, T12 ────────────────────────────────────────────────────────
+runTest('T09: formatos de 1 carácter no se fusionan', () => {
+    assert.strictEqual(Inline.inlineToHtml('**a** y **b**'), '<b>a</b> y <b>b</b>');
+    assert.strictEqual(Inline.inlineToHtml('*a* y *b*'), '<i>a</i> y <i>b</i>');
+    assert.strictEqual(Inline.inlineToHtml('**negrita** normal **otra** fin'), '<b>negrita</b> normal <b>otra</b> fin');
+});
+
+runTest('T10: resaltado no parte entidades y ignora acentos', () => {
+    const h = Inline.inlineToHtml('Tom & Jerry', { searchQuery: 'amp' });
+    assert.ok(h.includes('&amp;') && !h.includes('&<span'));
+    assert.ok(Inline.inlineToHtml('un café', { searchQuery: 'cafe' }).includes('<span'));
+});
+
+runTest('T12: toggleWrap deja los espacios del borde afuera', () => {
+    assert.strictEqual(Inline.toggleWrap('hola mundo cruel', 0, 11, '**').text, '**hola mundo** cruel');
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
