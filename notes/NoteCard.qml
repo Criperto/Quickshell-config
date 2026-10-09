@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import "PreviewLogic.js" as PreviewLogic
+import "Inline.js" as Inline
 
 Rectangle {
     id: root
@@ -12,6 +13,10 @@ Rectangle {
     property var noteData: null
     property bool isMorphing: false
     property bool isCurrent: false
+
+    onPreviewImgUrlChanged: {
+        previewImgValid = false;
+    }
 
     opacity: isMorphing ? 0.0 : 1.0
     enabled: !isMorphing
@@ -46,6 +51,26 @@ Rectangle {
     readonly property string previewImgUrl: PreviewLogic.getPreviewImage(root.noteData)
     property bool previewImgValid: false
 
+    readonly property var visibleTags: {
+        if (!root.noteData || !root.noteData.tags || !Array.isArray(root.noteData.tags)) return [];
+        var t = root.noteData.tags;
+        if (t.length <= 3) return t;
+        return [t[0], t[1], t[2], "+" + (t.length - 3)];
+    }
+
+    readonly property string baseFileName: {
+        if (!root.noteData || !root.noteData.fileName) return "";
+        var fn = root.noteData.fileName;
+        if (fn.endsWith(".md")) fn = fn.substring(0, fn.length - 3);
+        return fn;
+    }
+
+    readonly property bool showFileName: {
+        if (!root.noteData) return false;
+        var rawTitle = root.noteData.title || "";
+        return root.baseFileName !== "" && root.baseFileName !== rawTitle;
+    }
+
     function resolveImgSource(src) {
         if (!src) return "";
         if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("file://")) {
@@ -78,7 +103,7 @@ Rectangle {
                 } else {
                     root.previewImgValid = false;
                 }
-            } else if (status === Image.Error) {
+            } else if (status === Image.Error || status === Image.Null) {
                 root.previewImgValid = false;
             }
         }
@@ -112,7 +137,11 @@ Rectangle {
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.noteData ? (root.noteData.title || I18n.t("notes.card.untitled", "Sin título")) : I18n.t("notes.card.untitled", "Sin título")
+                    readonly property string rawTitle: root.noteData ? (root.noteData.title || I18n.t("notes.card.untitled", "Sin título")) : I18n.t("notes.card.untitled", "Sin título")
+                    text: (NotesService.searchQuery && NotesService.searchQuery.trim() !== "")
+                        ? Inline.highlightInHtml(Inline.escapeHtml(rawTitle), NotesService.searchQuery, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
+                        : rawTitle
+                    textFormat: (NotesService.searchQuery && NotesService.searchQuery.trim() !== "") ? Text.RichText : Text.PlainText
                     color: Theme.text
                     font.family: Theme.fontFamilyDisplay
                     font.pixelSize: Theme.fontSizeTitle - 1
@@ -137,7 +166,7 @@ Rectangle {
             Rectangle {
                 width: 28; height: 28; radius: 8
                 color: pinMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : "transparent"
-                opacity: (root.noteData && root.noteData.pinned) ? 1.0 : (root.isHovered || pinMa.containsMouse ? 1.0 : 0.0)
+                opacity: (root.noteData && root.noteData.pinned) ? 1.0 : (root.isHovered || root.isCurrent || pinMa.containsMouse ? 1.0 : 0.0)
 
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -200,8 +229,11 @@ Rectangle {
                 Text {
                     id: previewTextItem
                     width: parent.width
-                    text: root.noteData ? (root.noteData.preview || "") : ""
-                    textFormat: Text.MarkdownText
+                    readonly property string rawPreview: root.noteData ? PreviewLogic.makePreview(root.noteData.body || root.noteData.preview || "", 220) : ""
+                    text: (NotesService.searchQuery && NotesService.searchQuery.trim() !== "")
+                        ? Inline.highlightInHtml(Inline.escapeHtml(rawPreview), NotesService.searchQuery, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
+                        : rawPreview
+                    textFormat: (NotesService.searchQuery && NotesService.searchQuery.trim() !== "") ? Text.RichText : Text.PlainText
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSmall
@@ -272,10 +304,10 @@ Rectangle {
         Flow {
             Layout.fillWidth: true
             spacing: 4
-            visible: root.noteData && root.noteData.tags && root.noteData.tags.length > 0
+            visible: root.visibleTags.length > 0
 
             Repeater {
-                model: (root.noteData && root.noteData.tags) ? root.noteData.tags : []
+                model: root.visibleTags
                 Rectangle {
                     height: 18
                     radius: 4
@@ -285,7 +317,7 @@ Rectangle {
                     Text {
                         id: tagLabel
                         anchors.centerIn: parent
-                        text: "#" + modelData
+                        text: String(modelData).startsWith("+") ? String(modelData) : ("#" + modelData)
                         color: Theme.accent
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeCaption - 1
@@ -295,7 +327,7 @@ Rectangle {
         }
 
         Item {
-            Layout.preferredHeight: (root.noteData && root.noteData.tags && root.noteData.tags.length > 0) ? 6 : 0
+            Layout.preferredHeight: root.visibleTags.length > 0 ? 6 : 0
             visible: Layout.preferredHeight > 0
         }
 
@@ -310,17 +342,18 @@ Rectangle {
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.noteData ? (root.noteData.fileName || "") : ""
-                    color: Theme.text
+                    text: root.baseFileName
+                    color: Theme.muted
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeBody - 1
-                    font.bold: true
+                    font.pixelSize: Theme.fontSizeSmall - 1
+                    font.bold: false
                     elide: Text.ElideRight
+                    visible: root.showFileName
                 }
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.noteData ? (root.noteData.modified || root.noteData.fileModified || root.noteData.created || "") : ""
+                    text: root.noteData ? PreviewLogic.formatRelative(root.noteData.fileModified || root.noteData.modified || root.noteData.created || "") : ""
                     color: Theme.muted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSmall - 1
@@ -332,7 +365,7 @@ Rectangle {
             Rectangle {
                 width: 28; height: 28; radius: 8
                 color: delMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.22) : "transparent"
-                opacity: (root.isHovered || delMa.containsMouse) ? 1.0 : 0.0
+                opacity: (root.isHovered || root.isCurrent || delMa.containsMouse) ? 1.0 : 0.0
 
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive

@@ -53,6 +53,49 @@ Singleton {
     // Mapa de última apertura de notas para ordenamiento dinámico: { [slug]: timestampISO }
     property var lastOpenedMap: ({})
 
+    // ── Preferencias y persistencia de estado (T24) ────────────────────────
+    readonly property string statePath: Quickshell.env("HOME") + "/.local/state/qs-notes/state.json"
+    property string sortBy: "modified" // "modified", "created", "title", "lastOpened"
+    property string activeTagFilter: ""
+
+    onSortByChanged: {
+        root._persistState();
+        rebuildDebounce.restart();
+    }
+
+    FileView {
+        id: stateFile
+        path: root.statePath
+        preload: true
+        watchChanges: false
+        onLoaded: {
+            try {
+                var s = JSON.parse(text());
+                if (typeof s.sortBy === "string") root.sortBy = s.sortBy;
+                if (s.lastOpenedMap && typeof s.lastOpenedMap === "object") {
+                    root.lastOpenedMap = s.lastOpenedMap;
+                }
+            } catch (e) { /* ignorar parse error */ }
+        }
+    }
+
+    Process {
+        id: statePersistProc
+        running: false
+    }
+
+    function _persistState() {
+        var payload = JSON.stringify({
+            sortBy: root.sortBy,
+            lastOpenedMap: root.lastOpenedMap || {}
+        });
+        var escaped = payload.replace(/'/g, "'\\''");
+        statePersistProc.command = ["sh", "-c",
+            "mkdir -p \"$(dirname '" + root.statePath + "')\" && " +
+            "printf '%s' '" + escaped + "' > '" + root.statePath + "'"];
+        statePersistProc.running = true;
+    }
+
     // Mapa de borradores recién creados sin tocar: { [slug]: { title, content } }
     property var _drafts: ({})
 
@@ -107,16 +150,51 @@ Singleton {
         return String(s).trim().toLowerCase();
     }
 
-    // ── Notas filtradas por búsqueda reactiva normalizada ─────────────────
+    // ── Colección de todos los tags únicos normalizados (T25) ─────────────
+    readonly property var allTags: {
+        var set = {};
+        for (var i = 0; i < root.notes.length; i++) {
+            var n = root.notes[i];
+            if (n && Array.isArray(n.tags)) {
+                for (var j = 0; j < n.tags.length; j++) {
+                    var t = String(n.tags[j]).trim();
+                    if (t) set[t] = (set[t] || 0) + 1;
+                }
+            }
+        }
+        var tags = Object.keys(set);
+        tags.sort();
+        return tags;
+    }
+
+    // ── Notas filtradas por búsqueda reactiva normalizada y tags (T25) ────
     readonly property var filteredNotes: {
         var q = (root.searchQuery || "").trim();
-        if (q === "") return root.notes;
+        var tagFilter = (root.activeTagFilter || "").trim().toLowerCase();
 
-        var normalizedQuery = MD.normalizeSearchText(q);
-        var tokens = normalizedQuery.split(/\s+/).filter(t => t.length > 0);
-        return root.notes.filter(note => {
+        var list = root.notes;
+        if (tagFilter !== "") {
+            list = list.filter(note => {
+                if (!note || !Array.isArray(note.tags)) return false;
+                return note.tags.some(t => String(t).trim().toLowerCase() === tagFilter);
+            });
+        }
+
+        if (q === "") return list;
+
+        var tokens = q.split(/\s+/).filter(t => t.length > 0);
+        return list.filter(note => {
             var blob = note.searchBlob || MD.normalizeSearchText((note.title || "") + " " + (note.subtitle || "") + " " + (note.body || ""));
-            return tokens.every(tok => blob.indexOf(tok) !== -1);
+            var noteTags = Array.isArray(note.tags) ? note.tags.map(t => String(t).toLowerCase()) : [];
+
+            return tokens.every(tok => {
+                if (tok.startsWith("#") && tok.length > 1) {
+                    var targetTag = tok.substring(1).toLowerCase();
+                    return noteTags.indexOf(targetTag) !== -1;
+                }
+                var normalizedTok = MD.normalizeSearchText(tok);
+                return blob.indexOf(normalizedTok) !== -1;
+            });
         });
     }
 
@@ -567,16 +645,28 @@ Singleton {
             arr.push(root._notesDict[k]);
         }
 
-        // Ordenar: fijadas primero, luego por última apertura o fecha de modificación descendente
+        // Ordenar: fijadas primero, luego según root.sortBy (T24)
         arr.sort(function(a, b) {
             if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-            var slugA = root._canonSlug(a.slug || a.id);
-            var slugB = root._canonSlug(b.slug || b.id);
-            var openA = (root.lastOpenedMap && root.lastOpenedMap[slugA]) || a.lastOpened || "";
-            var openB = (root.lastOpenedMap && root.lastOpenedMap[slugB]) || b.lastOpened || "";
-            var dateA = openA || a.modified || a.fileModified || a.created || "";
-            var dateB = openB || b.modified || b.fileModified || b.created || "";
-            return dateB.localeCompare(dateA);
+            if (root.sortBy === "title") {
+                var tA = (a.title || "").toLowerCase();
+                var tB = (b.title || "").toLowerCase();
+                return tA.localeCompare(tB);
+            } else if (root.sortBy === "created") {
+                var cA = a.created || a.fileModified || "";
+                var cB = b.created || b.fileModified || "";
+                return String(cB).localeCompare(String(cA));
+            } else if (root.sortBy === "lastOpened") {
+                var slugA = root._canonSlug(a.slug || a.id);
+                var slugB = root._canonSlug(b.slug || b.id);
+                var openA = (root.lastOpenedMap && root.lastOpenedMap[slugA]) || a.lastOpened || "";
+                var openB = (root.lastOpenedMap && root.lastOpenedMap[slugB]) || b.lastOpened || "";
+                return String(openB).localeCompare(String(openA));
+            } else { // "modified" por defecto
+                var mA = a.fileModified || a.modified || a.created || "";
+                var mB = b.fileModified || b.modified || b.created || "";
+                return String(mB).localeCompare(String(mA));
+            }
         });
 
         root.notes = arr;
@@ -800,6 +890,9 @@ Singleton {
         var parsed = MD.parseNote(fileName, targetPath, isFolder, serialized);
         parsed.slug = slug;
         parsed.id = slug;
+        var nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
+        parsed.fileModified = nowStr;
+        if (!parsed.modified) parsed.modified = nowStr;
 
         // Pre-registrar hash y marcar escritura activa para evitar ecos en FileView
         root._markWritingSlug(slug, 2000);
@@ -1216,10 +1309,10 @@ Singleton {
             var lom = Object.assign({}, root.lastOpenedMap);
             lom[cs] = nowStr;
             root.lastOpenedMap = lom;
+            root._persistState();
         }
         root.activeNote = note;
         root.isEditing = true;
-        root._rebuildNotes();
     }
 
     function closeNote() {
