@@ -9,6 +9,11 @@ Item {
     property var blockData: null
     property bool isEditing: false
     property var editor: null
+    property bool isSelected: false
+
+    onIsSelectedChanged: {
+        if (root.isSelected) _syncTextFromModel();
+    }
 
     readonly property int level: {
         if (!blockData || !blockData.raw) return 1;
@@ -29,7 +34,7 @@ Item {
     }
 
     implicitWidth: parent ? parent.width : 400
-    implicitHeight: isEditing ? (editInput.paintedHeight + 14) : (viewText.paintedHeight + 10)
+    implicitHeight: (isEditing || isSelected) ? (editInput.paintedHeight + 14) : (viewText.paintedHeight + 10)
 
     readonly property string cleanHeadingText: {
         if (!blockData || !blockData.raw) return "";
@@ -53,6 +58,12 @@ Item {
         }
     }
 
+    onBlockDataChanged: {
+        if (!root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
     onIsEditingChanged: {
         if (root.isEditing) {
             _syncTextFromModel();
@@ -62,6 +73,54 @@ Item {
     Component.onCompleted: {
         if (root.isEditing) {
             _syncTextFromModel();
+        }
+    }
+
+    function selectRange(start, end) {
+        if (!editInput) return;
+        _syncTextFromModel();
+        var s = Math.max(0, Math.min(editInput.length, Math.min(start, end)));
+        var e = Math.max(0, Math.min(editInput.length, Math.max(start, end)));
+        editInput.select(s, e);
+    }
+
+    function selectAllText() {
+        if (!editInput) return;
+        _syncTextFromModel();
+        editInput.selectAll();
+    }
+
+    function clearTextSelection() {
+        if (!editInput) return;
+        editInput.deselect();
+    }
+
+    function getCharPosAt(lx, ly) {
+        if (!editInput) return 0;
+        return editInput.positionAt(lx, ly);
+    }
+
+    function getTextLength() {
+        if (!editInput) return 0;
+        return editInput.length;
+    }
+
+    function getSelectedText() {
+        if (!editInput) return "";
+        return editInput.selectedText;
+    }
+
+    function getTextContent() {
+        if (!editInput) return "";
+        return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+    }
+
+    function deleteSelectedText() {
+        if (!editInput) return;
+        var s = editInput.selectionStart;
+        var e = editInput.selectionEnd;
+        if (s !== e) {
+            editInput.remove(s, e);
         }
     }
 
@@ -119,13 +178,13 @@ Item {
             startX = mouse.x;
             startY = mouse.y;
             var ptEdit = mapToItem(editInput, mouse.x, mouse.y);
+            anchorPos = editInput.positionAt(ptEdit.x, ptEdit.y);
             if (root.editor && root.blockData) {
                 root.editor.requestEditBlock(root.blockData.bid, { x: ptEdit.x, y: ptEdit.y });
                 if (typeof root.editor.startCrossBlockDrag === "function") {
-                    root.editor.startCrossBlockDrag(root.blockData.bid);
+                    root.editor.startCrossBlockDrag(root.blockData.bid, anchorPos);
                 }
             }
-            anchorPos = editInput.positionAt(ptEdit.x, ptEdit.y);
         }
 
         onPositionChanged: (mouse) => {
@@ -137,7 +196,7 @@ Item {
                 isCrossDragging = true;
                 if (root.editor && typeof root.editor.handleCrossBlockDrag === "function") {
                     var ptInContent = mapToItem(root.editor.contentItem, mouse.x, mouse.y);
-                    root.editor.handleCrossBlockDrag(root.blockData.bid, ptInContent.y);
+                    root.editor.handleCrossBlockDrag(root.blockData.bid, ptInContent.y, ptInContent.x);
                     return;
                 }
             }
@@ -199,7 +258,7 @@ Item {
     // Vista renderizada (sin prefijo '#' en modo lectura)
     Text {
         id: viewText
-        visible: !root.isEditing
+        visible: !root.isEditing && !root.isSelected
         width: parent.width
         textFormat: Text.RichText
         text: root.blockData ? Inline.inlineToHtml(root.cleanHeadingText, {
@@ -229,7 +288,9 @@ Item {
     // Vista de edición limpia estilo Typora: sin prefijo '#' visible en el editor
     TextEdit {
         id: editInput
-        visible: root.isEditing
+        visible: root.isEditing || root.isSelected
+        readOnly: !root.isEditing
+        cursorVisible: activeFocus && root.isEditing
         width: parent.width
         textFormat: TextEdit.RichText
         text: ""

@@ -108,6 +108,25 @@ runTest('Selection: removeSelected parcial', () => {
     assert.strictEqual(res.focusIndex, 1);
 });
 
+runTest('Selection: extractSelectedText continuo entre bloques', () => {
+    const sampleBlocks = [
+        { bid: 10, raw: "# Titulo" },
+        { bid: 20, raw: "Primer parrafo completo" },
+        { bid: 30, raw: "Segundo parrafo" }
+    ];
+    // De pos 2 de bloque 10 a pos 6 de bloque 20
+    const txt = Selection.extractSelectedText(sampleBlocks, 10, 2, 20, 6);
+    assert.strictEqual(txt, "Titulo\n\nPrimer");
+
+    // Inverso (hacia arriba)
+    const txtRev = Selection.extractSelectedText(sampleBlocks, 20, 6, 10, 2);
+    assert.strictEqual(txtRev, "Titulo\n\nPrimer");
+
+    // Mismo bloque
+    const txtSame = Selection.extractSelectedText(sampleBlocks, 20, 0, 20, 6);
+    assert.strictEqual(txtSame, "Primer");
+});
+
 // ── Tests de T1 (estos pueden fallar antes de aplicar T1) ────────────────────
 runTest('T1: "- " detecta viñeta como list bullet', () => {
     const auto = BlockModel.detectAutoformat("- Hola");

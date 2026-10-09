@@ -8,9 +8,56 @@ Item {
     property var blockData: null
     property bool isEditing: false
     property var editor: null
+    property bool isSelected: false
 
     implicitWidth: parent ? parent.width : 400
-    implicitHeight: isEditing ? (editInput.paintedHeight + 12) : (viewText.paintedHeight + 8)
+    implicitHeight: (isEditing || isSelected) ? (editInput.paintedHeight + 12) : (viewText.paintedHeight + 8)
+
+    function selectRange(start, end) {
+        if (!editInput) return;
+        var s = Math.max(0, Math.min(editInput.length, Math.min(start, end)));
+        var e = Math.max(0, Math.min(editInput.length, Math.max(start, end)));
+        editInput.select(s, e);
+    }
+
+    function selectAllText() {
+        if (!editInput) return;
+        editInput.selectAll();
+    }
+
+    function clearTextSelection() {
+        if (!editInput) return;
+        editInput.deselect();
+    }
+
+    function getCharPosAt(lx, ly) {
+        if (!editInput) return 0;
+        return editInput.positionAt(lx, ly);
+    }
+
+    function getTextLength() {
+        if (!editInput) return 0;
+        return editInput.length;
+    }
+
+    function getSelectedText() {
+        if (!editInput) return "";
+        return editInput.selectedText;
+    }
+
+    function getTextContent() {
+        if (!editInput) return "";
+        return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+    }
+
+    function deleteSelectedText() {
+        if (!editInput) return;
+        var s = editInput.selectionStart;
+        var e = editInput.selectionEnd;
+        if (s !== e) {
+            editInput.remove(s, e);
+        }
+    }
 
     function getRaw() {
         if (root.isEditing && editInput) {
@@ -36,7 +83,7 @@ Item {
 
     Text {
         id: viewText
-        visible: !root.isEditing
+        visible: !root.isEditing && !root.isSelected
         width: parent.width
         text: root.blockData ? root.blockData.raw : ""
         color: Theme.text
@@ -57,7 +104,9 @@ Item {
 
     TextEdit {
         id: editInput
-        visible: root.isEditing
+        visible: root.isEditing || root.isSelected
+        readOnly: !root.isEditing
+        cursorVisible: activeFocus && root.isEditing
         width: parent.width
         textFormat: TextEdit.PlainText
         text: root.blockData ? root.blockData.raw : ""

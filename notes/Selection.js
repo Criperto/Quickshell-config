@@ -90,3 +90,40 @@ function removeSelected(blocks, selectedBids, createFallbackBlock) {
     var focusIdx = (firstRemovedIdx !== -1) ? Math.min(firstRemovedIdx, remaining.length - 1) : 0;
     return { blocks: remaining, focusIndex: focusIdx };
 }
+
+function extractSelectedText(blocks, startBid, startPos, endBid, endPos) {
+    if (!Array.isArray(blocks) || blocks.length === 0) return "";
+    var idx1 = -1;
+    var idx2 = -1;
+    for (var i = 0; i < blocks.length; i++) {
+        var b = blocks[i];
+        if (b.bid === startBid) idx1 = i;
+        if (b.bid === endBid) idx2 = i;
+    }
+    if (idx1 === -1 || idx2 === -1) return "";
+
+    var sIdx = Math.min(idx1, idx2);
+    var eIdx = Math.max(idx1, idx2);
+    var sPos = (idx1 <= idx2) ? startPos : endPos;
+    var ePos = (idx1 <= idx2) ? endPos : startPos;
+
+    if (sIdx === eIdx) {
+        var raw = blocks[sIdx].raw || "";
+        var from = Math.min(sPos, ePos);
+        var to = Math.max(sPos, ePos);
+        return raw.substring(from, to);
+    }
+
+    var parts = [];
+    for (var k = sIdx; k <= eIdx; k++) {
+        var bRaw = blocks[k].raw || "";
+        if (k === sIdx) {
+            parts.push(bRaw.substring(sPos));
+        } else if (k === eIdx) {
+            parts.push(bRaw.substring(0, ePos));
+        } else {
+            parts.push(bRaw);
+        }
+    }
+    return parts.join("\n\n");
+}
