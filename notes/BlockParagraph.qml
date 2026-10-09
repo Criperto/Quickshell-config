@@ -15,6 +15,35 @@ Item {
     implicitHeight: (isEditing || isSelected) ? (editInput.paintedHeight + 12) : (viewText.paintedHeight + 8)
 
     property bool _syncingModel: false
+    property bool liveFormattingEnabled: true
+
+    Timer {
+        id: liveFormatTimer
+        interval: 250
+        repeat: false
+        onTriggered: {
+            if (!root.liveFormattingEnabled || !root.isEditing || root._syncingModel || !editInput) return;
+            if (editInput.inputMethodComposing) return;
+            var raw = Inline.plainText(editInput);
+            if (!raw || !/[*_~=`]/.test(raw)) return;
+
+            var oldFormatted = editInput.text;
+            var newFormatted = Inline.formatForLiveEditing(raw);
+            if (oldFormatted !== newFormatted) {
+                var s = editInput.selectionStart;
+                var e = editInput.selectionEnd;
+                var curPos = editInput.cursorPosition;
+                root._syncingModel = true;
+                editInput.text = newFormatted;
+                root._syncingModel = false;
+                if (s !== e) {
+                    editInput.select(Math.min(editInput.length, s), Math.min(editInput.length, e));
+                } else {
+                    editInput.cursorPosition = Math.min(editInput.length, curPos);
+                }
+            }
+        }
+    }
 
     function _syncTextFromModel() {
         if (!root.blockData) return;
@@ -234,6 +263,7 @@ Item {
         textFormat: Text.RichText
         text: root.blockData ? Inline.inlineToHtml(root.blockData.raw, {
             linkColor: "" + Theme.accent,
+            baseFolder: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir,
             searchQuery: root.editor ? root.editor.searchQuery : "",
             searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
         }) : ""
@@ -313,7 +343,24 @@ Item {
                 if (rawClean !== root.blockData.raw) {
                     root.editor.onBlockRawChanged(root.blockData.bid, rawClean);
                 }
+                if (root.liveFormattingEnabled && !editInput.inputMethodComposing && /[*_~=`]/.test(rawClean)) {
+                    liveFormatTimer.restart();
+                }
             }
+        }
+
+        Keys.onTabPressed: (event) => {
+            var pos = editInput.cursorPosition;
+            var isLineStart = (pos === 0 || editInput.text.charAt(pos - 1) === "\n");
+            if (isLineStart) {
+                event.accepted = true;
+                return;
+            }
+            if (editInput.selectionStart !== editInput.selectionEnd) {
+                editInput.remove(editInput.selectionStart, editInput.selectionEnd);
+            }
+            editInput.insert(editInput.cursorPosition, "  ");
+            event.accepted = true;
         }
 
         Keys.onReturnPressed: (event) => {
@@ -333,6 +380,12 @@ Item {
         }
 
         Keys.onPressed: (event) => {
+            if (root.editor && typeof root.editor.handleAutoPair === "function") {
+                if (root.editor.handleAutoPair(editInput, event)) {
+                    return;
+                }
+            }
+
             if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
                 ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
                 if (root.editor && typeof root.editor.handlePaste === "function") {
