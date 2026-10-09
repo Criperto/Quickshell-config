@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import "MarkdownParser.js" as MD
+import "Inline.js" as Inline
 
 Item {
     id: root
@@ -381,6 +382,52 @@ Item {
         } else {
             blockEditor.applyAction(action);
         }
+    }
+
+    property int sourceFormatSeq: 0
+
+    function isFormatActive(actionId) {
+        if (root.isSourceMode) {
+            var _ = root.sourceFormatSeq;
+            if (!sourceCodeEditor) return false;
+            var txt = sourceCodeEditor.text || "";
+            var s = sourceCodeEditor.selectionStart;
+            var e = sourceCodeEditor.selectionEnd;
+            var cur = sourceCodeEditor.cursorPosition;
+
+            // Formatos inline
+            if (actionId === "bold" || actionId === "italic" || actionId === "underline" || actionId === "strike" || actionId === "highlight" || actionId === "inline_code" || actionId === "link") {
+                var det = Inline.detectFormats(txt, s, e, cur);
+                return !!det[actionId];
+            }
+
+            // Formatos de bloque / línea
+            var pos = cur;
+            var lineStart = pos;
+            while (lineStart > 0 && txt[lineStart - 1] !== "\n") lineStart--;
+            var lineEnd = pos;
+            while (lineEnd < txt.length && txt[lineEnd] !== "\n") lineEnd++;
+            var line = txt.substring(lineStart, lineEnd);
+
+            if (actionId === "h1") return /^# [^\n]*/.test(line);
+            if (actionId === "h2") return /^## [^\n]*/.test(line);
+            if (actionId === "h3") return /^### [^\n]*/.test(line);
+            if (actionId === "bullet_list") return /^\s*[-*+] (?!\[[ xX]\])/.test(line);
+            if (actionId === "ordered_list") return /^\s*\d+[\.\)] /.test(line);
+            if (actionId === "task_list") return /^\s*[-*+]\s*\[[ xX]\] /.test(line);
+            if (actionId === "quote") return /^\s*> /.test(line);
+            if (actionId === "code_block") {
+                var beforeCursor = txt.substring(0, pos);
+                var fenceCount = (beforeCursor.match(/^```/gm) || []).length;
+                return (fenceCount % 2) === 1;
+            }
+            return false;
+        }
+
+        if (blockEditor && typeof blockEditor.isFormatActive === "function") {
+            return blockEditor.isFormatActive(actionId);
+        }
+        return false;
     }
 
     // ── Buscar en la nota (F3) ───────────────────────────────────────────────
@@ -1131,7 +1178,8 @@ Item {
                             actionId: "bold"
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-bold.svg"
-                            onClicked: blockEditor.applyAction("bold")
+                            active: root.isFormatActive("bold")
+                            onClicked: root.applyFormatOrAction("bold")
                         }
 
                         // 2. Cursiva
@@ -1139,7 +1187,8 @@ Item {
                             actionId: "italic"
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-italic.svg"
-                            onClicked: blockEditor.applyAction("italic")
+                            active: root.isFormatActive("italic")
+                            onClicked: root.applyFormatOrAction("italic")
                         }
 
                         // 3. Subrayado
@@ -1148,7 +1197,8 @@ Item {
                             tooltipLayer: tooltipLayer
                             textLabel: "U"
                             underlineText: true
-                            onClicked: blockEditor.applyAction("underline")
+                            active: root.isFormatActive("underline")
+                            onClicked: root.applyFormatOrAction("underline")
                         }
 
                         // 4. Tachado
@@ -1156,7 +1206,8 @@ Item {
                             actionId: "strike"
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-strikethrough.svg"
-                            onClicked: blockEditor.applyAction("strike")
+                            active: root.isFormatActive("strike")
+                            onClicked: root.applyFormatOrAction("strike")
                         }
 
                         // 5. Resaltado
@@ -1164,7 +1215,8 @@ Item {
                             actionId: "highlight"
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-highlight.svg"
-                            onClicked: blockEditor.applyAction("highlight")
+                            active: root.isFormatActive("highlight")
+                            onClicked: root.applyFormatOrAction("highlight")
                         }
 
                         // 6. Código inline
@@ -1172,7 +1224,8 @@ Item {
                             actionId: "inline_code"
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "code.svg"
-                            onClicked: blockEditor.applyAction("inline_code")
+                            active: root.isFormatActive("inline_code")
+                            onClicked: root.applyFormatOrAction("inline_code")
                         }
 
                         Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
@@ -1182,7 +1235,8 @@ Item {
                             actionId: "h1"
                             tooltipLayer: tooltipLayer
                             textLabel: "H1"
-                            onClicked: blockEditor.applyAction("h1")
+                            active: root.isFormatActive("h1")
+                            onClicked: root.applyFormatOrAction("h1")
                         }
 
                         // 7. H2
@@ -1190,7 +1244,8 @@ Item {
                             actionId: "h2"
                             tooltipLayer: tooltipLayer
                             textLabel: "H2"
-                            onClicked: blockEditor.applyAction("h2")
+                            active: root.isFormatActive("h2")
+                            onClicked: root.applyFormatOrAction("h2")
                         }
 
                         // 8. H3
@@ -1198,7 +1253,8 @@ Item {
                             actionId: "h3"
                             tooltipLayer: tooltipLayer
                             textLabel: "H3"
-                            onClicked: blockEditor.applyAction("h3")
+                            active: root.isFormatActive("h3")
+                            onClicked: root.applyFormatOrAction("h3")
                         }
 
                         Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
@@ -1208,7 +1264,8 @@ Item {
                             actionId: "bullet_list"
                             tooltipLayer: tooltipLayer
                             textLabel: "•"
-                            onClicked: blockEditor.applyAction("bullet_list")
+                            active: root.isFormatActive("bullet_list")
+                            onClicked: root.applyFormatOrAction("bullet_list")
                         }
 
                         // 10. Numbered list
@@ -1216,7 +1273,8 @@ Item {
                             actionId: "ordered_list"
                             tooltipLayer: tooltipLayer
                             textLabel: "1."
-                            onClicked: blockEditor.applyAction("ordered_list")
+                            active: root.isFormatActive("ordered_list")
+                            onClicked: root.applyFormatOrAction("ordered_list")
                         }
 
                         // 11. Checklist
@@ -1224,7 +1282,8 @@ Item {
                             actionId: "task_list"
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "checklist.svg"
-                            onClicked: blockEditor.applyAction("task_list")
+                            active: root.isFormatActive("task_list")
+                            onClicked: root.applyFormatOrAction("task_list")
                         }
 
                         Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
@@ -1234,7 +1293,8 @@ Item {
                             actionId: "quote"
                             tooltipLayer: tooltipLayer
                             textLabel: ">"
-                            onClicked: blockEditor.applyAction("quote")
+                            active: root.isFormatActive("quote")
+                            onClicked: root.applyFormatOrAction("quote")
                         }
 
                         // 13. Code block
@@ -1242,7 +1302,8 @@ Item {
                             actionId: "code_block"
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "code-blocks.svg"
-                            onClicked: blockEditor.applyAction("code_block")
+                            active: root.isFormatActive("code_block")
+                            onClicked: root.applyFormatOrAction("code_block")
                         }
 
                         // 14. Table
@@ -1250,7 +1311,8 @@ Item {
                             actionId: "table"
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "table.svg"
-                            onClicked: blockEditor.applyAction("table")
+                            active: root.isFormatActive("table")
+                            onClicked: root.applyFormatOrAction("table")
                         }
 
                         // 15. HR
@@ -1258,7 +1320,7 @@ Item {
                             actionId: "hr"
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "horizontal-rule.svg"
-                            onClicked: blockEditor.applyAction("hr")
+                            onClicked: root.applyFormatOrAction("hr")
                         }
 
                         Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
@@ -1277,6 +1339,7 @@ Item {
                             actionId: "link"
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "link.svg"
+                            active: root.isFormatActive("link")
                             onClicked: root.applyFormatOrAction("link")
                         }
 
@@ -1647,6 +1710,10 @@ Item {
                     selectionColor: Theme.accent
                     selectedTextColor: Theme.surface
                     cursorVisible: root.isSourceMode && activeFocus
+
+                    onSelectionStartChanged: root.sourceFormatSeq++
+                    onSelectionEndChanged: root.sourceFormatSeq++
+                    onCursorPositionChanged: root.sourceFormatSeq++
 
                     onTextChanged: {
                         if (root.isSourceMode && !root.isLoading) {

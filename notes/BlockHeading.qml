@@ -11,10 +11,6 @@ Item {
     property var editor: null
     property bool isSelected: false
 
-    onIsSelectedChanged: {
-        if (root.isSelected) _syncTextFromModel();
-    }
-
     readonly property int level: {
         if (!blockData || !blockData.raw) return 1;
         var m = blockData.raw.match(/^[ \t]*(#{1,6})/);
@@ -70,6 +66,12 @@ Item {
         }
     }
 
+    onIsSelectedChanged: {
+        if (root.isSelected && !root.isEditing) {
+            _syncTextFromModel();
+        }
+    }
+
     Component.onCompleted: {
         if (root.isEditing) {
             _syncTextFromModel();
@@ -78,7 +80,6 @@ Item {
 
     function selectRange(start, end) {
         if (!editInput) return;
-        _syncTextFromModel();
         var s = Math.max(0, Math.min(editInput.length, Math.min(start, end)));
         var e = Math.max(0, Math.min(editInput.length, Math.max(start, end)));
         editInput.select(s, e);
@@ -86,7 +87,6 @@ Item {
 
     function selectAllText() {
         if (!editInput) return;
-        _syncTextFromModel();
         editInput.selectAll();
     }
 
@@ -303,6 +303,10 @@ Item {
         selectedTextColor: Theme.text
         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
         activeFocusOnTab: false
+
+        onSelectionStartChanged: if (root.editor && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+        onSelectionEndChanged: if (root.editor && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+        onCursorPositionChanged: if (root.editor && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
 
         cursorDelegate: Component {
             Rectangle {
