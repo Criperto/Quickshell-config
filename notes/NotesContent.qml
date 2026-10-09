@@ -48,8 +48,7 @@ Item {
         }
 
         if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_N) {
-            var origin = fab.mapToItem(clippingRoot, 0, 0, fab.width, fab.height);
-            root.createNoteWithMorph("text", origin);
+            root.requestNewNote();
             event.accepted = true;
             return;
         }
@@ -454,29 +453,14 @@ Item {
                         }
                     }
 
-                    // Catcher para cerrar el FAB al tocar fuera cuando está expandido
-                    MouseArea {
-                        anchors.fill: parent
-                        visible: fab.expanded
-                        z: 9
-                        onClicked: fab.expanded = false
-                    }
-
-                    // FAB con morfismo interactivo
+                    // FAB con acción directa
                     MorphingFab {
                         id: fab
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         anchors.margins: 24
                         z: 10
-                        onTextNoteRequested: {
-                            var origin = fab.mapToItem(clippingRoot, 0, 0, fab.width, fab.height);
-                            root.createNoteWithMorph("text", origin);
-                        }
-                        onListNoteRequested: {
-                            var origin = fab.mapToItem(clippingRoot, 0, 0, fab.width, fab.height);
-                            root.createNoteWithMorph("list", origin);
-                        }
+                        onNewNoteRequested: root.requestNewNote()
                     }
                 }
 
@@ -852,18 +836,29 @@ Item {
         });
     }
 
+    function requestNewNote() {
+        if (root._morphTransitioning || morphContainer.isVisible || NotesService.isEditing) return; // evita doble clic
+        var origin = fab.mapToItem(clippingRoot, 0, 0, fab.width, fab.height);
+        root.createNoteWithMorph("text", origin);
+    }
+
     function closeNoteWithMorph() {
         if (NotesService.debug) console.log("[NotesContent - morph] Cerrando nota con contracción de morfismo");
         root.keyboardNavActive = false;
         root.keyboardSelectedSlug = "";
         var curSlug = root.activeMorphSlug || (editorModal.loadedSlug || "");
         var canonSlug = NotesService._canonSlug(curSlug);
-        if (editorModal.blockEditor && editorModal.blockEditor.activeBlockBid !== -1) {
-            editorModal.blockEditor.confirmActiveBlock();
-        }
-        if (!NotesService.isPendingDelete(canonSlug)) {
-            editorModal.performSave();
-            NotesService.flushPendingSave();
+        if (NotesService.isUntouchedDraft && NotesService.isUntouchedDraft(canonSlug)) {
+            NotesService.deleteNote(canonSlug);
+            NotesService.clearDraft(canonSlug);
+        } else {
+            if (editorModal.blockEditor && editorModal.blockEditor.activeBlockBid !== -1) {
+                editorModal.blockEditor.confirmActiveBlock();
+            }
+            if (!NotesService.isPendingDelete(canonSlug)) {
+                editorModal.performSave();
+                NotesService.flushPendingSave();
+            }
         }
 
         // Actualizar la posición destino del cierre con la posición ACTUAL de la card
