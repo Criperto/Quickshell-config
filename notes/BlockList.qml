@@ -12,6 +12,7 @@ Item {
     property var blockData: null
     property bool isEditing: false
     property var editor: null
+    property bool isSelected: false
 
     property int activeItemIndex: -1
     property bool _internalSync: false
@@ -354,6 +355,110 @@ Item {
         _focusItem(targetIdx, cursorPos);
     }
 
+    function selectRange(start, end) {
+        var s = Math.min(start, end);
+        var e = Math.max(start, end);
+        var offset = 0;
+        for (var i = 0; i < itemsRepeater.count; i++) {
+            var del = itemsRepeater.itemAt(i);
+            if (!del) continue;
+            var len = (typeof del.getTextLength === "function") ? del.getTextLength() : 0;
+            var itemStart = offset;
+            var itemEnd = offset + len;
+            offset += len + 1;
+
+            if (e <= itemStart || s >= itemEnd) {
+                if (typeof del.clearTextSelection === "function") del.clearTextSelection();
+            } else if (s <= itemStart && e >= itemEnd) {
+                if (typeof del.selectAllText === "function") del.selectAllText();
+            } else {
+                var localS = Math.max(0, s - itemStart);
+                var localE = Math.min(len, e - itemStart);
+                if (typeof del.selectRange === "function") del.selectRange(localS, localE);
+            }
+        }
+    }
+
+    function selectAllText() {
+        for (var i = 0; i < itemsRepeater.count; i++) {
+            var del = itemsRepeater.itemAt(i);
+            if (del && typeof del.selectAllText === "function") {
+                del.selectAllText();
+            }
+        }
+    }
+
+    function clearTextSelection() {
+        for (var i = 0; i < itemsRepeater.count; i++) {
+            var del = itemsRepeater.itemAt(i);
+            if (del && typeof del.clearTextSelection === "function") {
+                del.clearTextSelection();
+            }
+        }
+    }
+
+    function getCharPosAt(lx, ly) {
+        var offset = 0;
+        for (var i = 0; i < itemsRepeater.count; i++) {
+            var del = itemsRepeater.itemAt(i);
+            if (!del) continue;
+            var len = (typeof del.getTextLength === "function") ? del.getTextLength() : 0;
+            if (ly >= del.y && ly <= del.y + del.height) {
+                var localPos = (typeof del.getCharPosAt === "function") ? del.getCharPosAt(lx, ly - del.y) : 0;
+                return offset + localPos;
+            }
+            if (i === itemsRepeater.count - 1 && ly > del.y + del.height) {
+                return offset + len;
+            }
+            offset += len + 1;
+        }
+        return 0;
+    }
+
+    function getTextLength() {
+        var total = 0;
+        for (var i = 0; i < itemsRepeater.count; i++) {
+            var del = itemsRepeater.itemAt(i);
+            if (!del) continue;
+            var len = (typeof del.getTextLength === "function") ? del.getTextLength() : 0;
+            total += len + (i < itemsRepeater.count - 1 ? 1 : 0);
+        }
+        return total;
+    }
+
+    function getSelectedText() {
+        var parts = [];
+        for (var i = 0; i < itemsRepeater.count; i++) {
+            var del = itemsRepeater.itemAt(i);
+            if (del && typeof del.getSelectedText === "function") {
+                var st = del.getSelectedText();
+                if (st !== "") parts.push(st);
+            }
+        }
+        return parts.join("\n");
+    }
+
+    function getTextContent() {
+        var parts = [];
+        for (var i = 0; i < itemsRepeater.count; i++) {
+            var del = itemsRepeater.itemAt(i);
+            if (del && typeof del.getCurrentText === "function") {
+                parts.push(del.getCurrentText());
+            }
+        }
+        return parts.join("\n");
+    }
+
+    function deleteSelectedText() {
+        for (var i = 0; i < itemsRepeater.count; i++) {
+            var del = itemsRepeater.itemAt(i);
+            if (del && typeof del.deleteSelectedText === "function") {
+                del.deleteSelectedText();
+            }
+        }
+        _notifyRawChanged();
+    }
+
     // Columna de ítems: renderizado y edición in-situ
     Column {
         id: listCol
@@ -412,6 +517,46 @@ Item {
                     return lineEdit;
                 }
 
+                property bool isSelected: root.isSelected
+
+                function selectRange(start, end) {
+                    if (!lineEdit) return;
+                    var s = Math.max(0, Math.min(lineEdit.length, Math.min(start, end)));
+                    var e = Math.max(0, Math.min(lineEdit.length, Math.max(start, end)));
+                    lineEdit.select(s, e);
+                }
+
+                function selectAllText() {
+                    if (lineEdit) lineEdit.selectAll();
+                }
+
+                function clearTextSelection() {
+                    if (lineEdit) lineEdit.deselect();
+                }
+
+                function getCharPosAt(lx, ly) {
+                    if (!lineEdit) return 0;
+                    var pt = mapToItem(lineEdit, lx, ly);
+                    return lineEdit.positionAt(pt.x, pt.y);
+                }
+
+                function getTextLength() {
+                    return lineEdit ? lineEdit.length : 0;
+                }
+
+                function getSelectedText() {
+                    return lineEdit ? lineEdit.selectedText : "";
+                }
+
+                function deleteSelectedText() {
+                    if (lineEdit && lineEdit.selectionStart !== lineEdit.selectionEnd) {
+                        lineEdit.remove(lineEdit.selectionStart, lineEdit.selectionEnd);
+                        if (index >= 0 && index < root._itemsRawArray.length) {
+                            root._itemsRawArray[index].text = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
+                        }
+                    }
+                }
+
                 // Sangría visual según espacios iniciales
                 Item {
                     Layout.preferredWidth: Math.max(0, (itemRow.indent.length * 8))
@@ -464,12 +609,12 @@ Item {
 
                 Item {
                     Layout.fillWidth: true
-                    implicitHeight: root.isEditing ? lineEdit.paintedHeight : listViewText.paintedHeight
+                    implicitHeight: (root.isEditing || itemRow.isSelected) ? lineEdit.paintedHeight : listViewText.paintedHeight
 
                     // Vista renderizada cuando no se edita el bloque (con soporte completo de enlaces y RichText)
                     Text {
                         id: listViewText
-                        visible: !root.isEditing
+                        visible: !root.isEditing && !itemRow.isSelected
                         width: parent.width
                         textFormat: Text.RichText
                         text: Inline.inlineToHtml(itemRow.text, {
@@ -499,7 +644,9 @@ Item {
                     // Editor de texto enriquecido in-situ para esta línea
                     TextEdit {
                         id: lineEdit
-                        visible: root.isEditing
+                        visible: root.isEditing || itemRow.isSelected
+                        readOnly: !root.isEditing
+                        cursorVisible: activeFocus && root.isEditing
                         width: parent.width
                         textFormat: TextEdit.RichText
                     text: Inline.formatForLiveEditing(itemRow.text)
@@ -756,11 +903,11 @@ Item {
                         if (r.editor && r.blockData && r.editor.activeBlockBid !== r.blockData.bid) {
                             r.editor.requestEditBlock(r.blockData.bid);
                         }
-                        itemRow.focusInput({ x: mouse.x, y: mouse.y });
-                        if (r.editor && r.blockData && typeof r.editor.startCrossBlockDrag === "function") {
-                            r.editor.startCrossBlockDrag(r.blockData.bid);
-                        }
                         if (lineEdit) anchorPos = lineEdit.positionAt(mouse.x, mouse.y);
+                        var globalAnchor = root.getCharPosAt(mouse.x, mapToItem(root, mouse.x, mouse.y).y);
+                        if (r.editor && r.blockData && typeof r.editor.startCrossBlockDrag === "function") {
+                            r.editor.startCrossBlockDrag(r.blockData.bid, globalAnchor);
+                        }
                     }
 
                     onPositionChanged: (mouse) => {
@@ -772,7 +919,7 @@ Item {
                             isCrossDragging = true;
                             if (r.editor && typeof r.editor.handleCrossBlockDrag === "function") {
                                 var ptInContent = mapToItem(r.editor.contentItem, mouse.x, mouse.y);
-                                r.editor.handleCrossBlockDrag(r.blockData ? r.blockData.bid : -1, ptInContent.y);
+                                r.editor.handleCrossBlockDrag(r.blockData ? r.blockData.bid : -1, ptInContent.y, ptInContent.x);
                                 return;
                             }
                         }

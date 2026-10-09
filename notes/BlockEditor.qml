@@ -30,6 +30,9 @@ Flickable {
     // ── Selección múltiple de bloques (T6 Fase B) ───────────────────────────
     property var selectedBids: ({})
     property int selAnchorBid: -1
+    property int selAnchorPos: -1
+    property int selCurrentBid: -1
+    property int selCurrentPos: -1
     readonly property bool hasBlockSelection: Sel.count(selectedBids) > 0
 
     // ── Resaltado de búsqueda en tiempo real ────────────────────────────────
@@ -38,8 +41,19 @@ Flickable {
     readonly property color searchHighlightColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
 
     function clearBlockSelection() {
-        if (hasBlockSelection) selectedBids = ({});
+        if (hasBlockSelection) {
+            for (var bid in selectedBids) {
+                var l = _getDelegateItemForBid(parseInt(bid, 10));
+                if (l && l.item && typeof l.item.clearTextSelection === "function") {
+                    l.item.clearTextSelection();
+                }
+            }
+            selectedBids = ({});
+        }
         selAnchorBid = -1;
+        selAnchorPos = -1;
+        selCurrentBid = -1;
+        selCurrentPos = -1;
     }
 
     function _setBlockSelection(bids) {
@@ -48,30 +62,113 @@ Flickable {
 
     property bool isDraggingSelection: false
 
-    function startCrossBlockDrag(anchorBid) {
+    function startCrossBlockDrag(anchorBid, anchorPos) {
         root.clearBlockSelection();
         root.selAnchorBid = anchorBid;
+        root.selAnchorPos = (typeof anchorPos === "number") ? anchorPos : 0;
+        root.selCurrentBid = anchorBid;
+        root.selCurrentPos = root.selAnchorPos;
         root.isDraggingSelection = true;
     }
 
-    function handleCrossBlockDrag(anchorBid, targetY) {
+    function _findBlockAndCharNear(x, y) {
+        var bid = _findBlockNearY(y);
+        var charPos = 0;
+        if (bid !== -1) {
+            var loader = _getDelegateItemForBid(bid);
+            if (loader && loader.item) {
+                var lx = Math.max(0, Math.min(loader.width, x - blocksColumn.x));
+                var ly = y - blocksColumn.y - loader.y;
+                if (ly < 0) {
+                    charPos = 0;
+                } else if (ly > loader.height) {
+                    charPos = (typeof loader.item.getTextLength === "function") ? loader.item.getTextLength() : 0;
+                } else if (typeof loader.item.getCharPosAt === "function") {
+                    charPos = loader.item.getCharPosAt(lx, ly);
+                }
+            }
+        }
+        return { bid: bid, pos: charPos };
+    }
+
+    function handleCrossBlockDrag(anchorBid, targetY, targetX) {
         if (root.selAnchorBid === -1) root.selAnchorBid = anchorBid;
         root.isDraggingSelection = true;
-        var curBid = root._findBlockNearY(targetY);
+
+        var targetInfo = root._findBlockAndCharNear(targetX !== undefined ? targetX : (blocksColumn.x + blocksColumn.width / 2), targetY);
+        var curBid = targetInfo.bid;
+        var curPos = targetInfo.pos;
         if (curBid === -1) return;
 
-        if (curBid === root.selAnchorBid) {
-            if (root.hasBlockSelection) root.clearBlockSelection();
-            if (root.activeBlockBid !== root.selAnchorBid) {
-                root.requestEditBlock(root.selAnchorBid);
+        root.selCurrentBid = curBid;
+        root.selCurrentPos = curPos;
+
+        var anchorIdx = root._findBlockIndex(root.selAnchorBid);
+        var curIdx = root._findBlockIndex(curBid);
+        if (anchorIdx === -1 || curIdx === -1) return;
+
+        var startIdx = Math.min(anchorIdx, curIdx);
+        var endIdx = Math.max(anchorIdx, curIdx);
+
+        if (startIdx === endIdx) {
+            var sLoader = blocksRepeater.itemAt(startIdx);
+            if (sLoader && sLoader.item && typeof sLoader.item.selectRange === "function") {
+                sLoader.item.selectRange(root.selAnchorPos, curPos);
             }
+            if (root.hasBlockSelection) root.selectedBids = ({});
             return;
         }
 
         root.confirmActiveBlock();
         root.forceActiveFocus();
-        var list = root._getBlockListSnapshot();
-        root._setBlockSelection(Sel.rangeBids(list, root.selAnchorBid, curBid));
+
+        var newSelectedBids = {};
+        for (var i = startIdx; i <= endIdx; i++) {
+            var b = blocksModel.get(i);
+            if (b) newSelectedBids[b.bid] = true;
+        }
+        root.selectedBids = newSelectedBids;
+
+        for (var k = 0; k < blocksRepeater.count; k++) {
+            if (k < startIdx || k > endIdx) {
+                var outLoader = blocksRepeater.itemAt(k);
+                if (outLoader && outLoader.item && typeof outLoader.item.clearTextSelection === "function") {
+                    outLoader.item.clearTextSelection();
+                }
+            }
+        }
+
+        if (anchorIdx < curIdx) {
+            var startLoader = blocksRepeater.itemAt(anchorIdx);
+            if (startLoader && startLoader.item && typeof startLoader.item.selectRange === "function") {
+                startLoader.item.selectRange(root.selAnchorPos, startLoader.item.getTextLength());
+            }
+            for (var m = anchorIdx + 1; m < curIdx; m++) {
+                var midLoader = blocksRepeater.itemAt(m);
+                if (midLoader && midLoader.item && typeof midLoader.item.selectAllText === "function") {
+                    midLoader.item.selectAllText();
+                }
+            }
+            var endLoader = blocksRepeater.itemAt(curIdx);
+            if (endLoader && endLoader.item && typeof endLoader.item.selectRange === "function") {
+                endLoader.item.selectRange(0, curPos);
+            }
+        } else {
+            var topLoader = blocksRepeater.itemAt(curIdx);
+            if (topLoader && topLoader.item && typeof topLoader.item.selectRange === "function") {
+                topLoader.item.selectRange(curPos, topLoader.item.getTextLength());
+            }
+            for (var n = curIdx + 1; n < anchorIdx; n++) {
+                var midLoader2 = blocksRepeater.itemAt(n);
+                if (midLoader2 && midLoader2.item && typeof midLoader2.item.selectAllText === "function") {
+                    midLoader2.item.selectAllText();
+                }
+            }
+            var botLoader = blocksRepeater.itemAt(anchorIdx);
+            if (botLoader && botLoader.item && typeof botLoader.item.selectRange === "function") {
+                botLoader.item.selectRange(0, root.selAnchorPos);
+            }
+        }
     }
 
     function endCrossBlockDrag() {
@@ -100,7 +197,46 @@ Flickable {
         if (blocksModel.count === 0) return;
         var list = _getBlockListSnapshot();
         _setBlockSelection(Sel.rangeBids(list, list[0].bid, list[list.length - 1].bid));
+        for (var i = 0; i < blocksRepeater.count; i++) {
+            var loader = blocksRepeater.itemAt(i);
+            if (loader && loader.item && typeof loader.item.selectAllText === "function") {
+                loader.item.selectAllText();
+            }
+        }
         root.forceActiveFocus();
+    }
+
+    function copySelectedText() {
+        if (!hasBlockSelection) return "";
+        var list = _getBlockListSnapshot();
+        if (root.selAnchorBid !== -1 && root.selCurrentBid !== -1 && root.selAnchorPos !== -1 && root.selCurrentPos !== -1) {
+            var extracted = Sel.extractSelectedText(list, root.selAnchorBid, root.selAnchorPos, root.selCurrentBid, root.selCurrentPos);
+            if (extracted !== "") {
+                Quickshell.execDetached(["wl-copy", "--", extracted]);
+                return extracted;
+            }
+        }
+        var parts = [];
+        for (var i = 0; i < blocksModel.count; i++) {
+            var b = blocksModel.get(i);
+            if (root.selectedBids && root.selectedBids[b.bid] === true) {
+                var loader = _getDelegateItemForBid(b.bid);
+                var txt = "";
+                if (loader && loader.item && typeof loader.item.getSelectedText === "function") {
+                    txt = loader.item.getSelectedText();
+                }
+                if (txt === "" && loader && loader.item && typeof loader.item.getTextContent === "function") {
+                    txt = loader.item.getTextContent();
+                }
+                if (txt === "") txt = b.raw || "";
+                parts.push(txt);
+            }
+        }
+        var out = parts.join("\n\n");
+        if (out !== "") {
+            Quickshell.execDetached(["wl-copy", "--", out]);
+        }
+        return out;
     }
 
     function deleteSelectedBlocks() {
@@ -217,21 +353,13 @@ Flickable {
         var isAlt = (event.modifiers & Qt.AltModifier);
 
         if (isCtrl && !isShift && !isAlt && event.key === Qt.Key_C) {
-            var list = root._getBlockListSnapshot();
-            var md = Sel.selectedMarkdown(list, root.selectedBids);
-            if (md !== "") {
-                Quickshell.execDetached(["wl-copy", "--", md]);
-            }
+            root.copySelectedText();
             event.accepted = true;
             return;
         }
 
         if (isCtrl && !isShift && !isAlt && event.key === Qt.Key_X) {
-            var listX = root._getBlockListSnapshot();
-            var mdX = Sel.selectedMarkdown(listX, root.selectedBids);
-            if (mdX !== "") {
-                Quickshell.execDetached(["wl-copy", "--", mdX]);
-            }
+            root.copySelectedText();
             root.deleteSelectedBlocks();
             event.accepted = true;
             return;
@@ -1444,20 +1572,10 @@ Flickable {
                     value: root
                 }
 
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    anchors.topMargin: isPrevSelected ? -4 : -2
-                    anchors.bottomMargin: isNextSelected ? -4 : -2
-                    anchors.leftMargin: -4
-                    anchors.rightMargin: -4
-                    z: 50
-                    enabled: false
-                    radius: (isPrevSelected && isNextSelected) ? 0 : 4
-                    visible: isSelected
-                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                Binding {
+                    target: blockLoader.item
+                    property: "isSelected"
+                    value: blockLoader.isSelected
                 }
             }
         }
@@ -1547,29 +1665,31 @@ Flickable {
             root.clearBlockSelection();
             startY = mouse.y;
             lastMouseY = mouse.y;
-            root.selAnchorBid = root._findBlockNearY(mouse.y);
+            var anchor = root._findBlockAndCharNear(mouse.x, mouse.y);
+            root.selAnchorBid = anchor.bid;
+            root.selAnchorPos = anchor.pos;
             selecting = false;
         }
 
         onPositionChanged: (mouse) => {
             lastMouseY = mouse.y;
             if (!(mouse.buttons & Qt.LeftButton)) return;
-            var cur = root._findBlockNearY(mouse.y);
-            if (!selecting && (Math.abs(mouse.y - startY) < 4 || cur === root.selAnchorBid)) return;
+            if (!selecting && Math.abs(mouse.y - startY) < 4) return;
             if (!selecting) {
                 selecting = true;
                 root.confirmActiveBlock();
                 root.forceActiveFocus();
                 root.interactive = false;
             }
-            var list = root._getBlockListSnapshot();
-            root._setBlockSelection(Sel.rangeBids(list, root.selAnchorBid, cur));
+            root.handleCrossBlockDrag(root.selAnchorBid, mouse.y, mouse.x);
         }
 
         onReleased: (mouse) => {
             root.interactive = true;
             if (!selecting) {
                 root._focusFromEmptyArea(mouse.x, mouse.y);
+            } else {
+                root.endCrossBlockDrag();
             }
             selecting = false;
         }
@@ -1589,14 +1709,10 @@ Flickable {
                 var viewBottom = root.contentY + root.height;
                 if (emptyAreaMa.lastMouseY < viewTop + 30) {
                     root.contentY = Math.max(0, root.contentY - 14);
-                    var curT = root._findBlockNearY(emptyAreaMa.lastMouseY);
-                    var listT = root._getBlockListSnapshot();
-                    root._setBlockSelection(Sel.rangeBids(listT, root.selAnchorBid, curT));
+                    root.handleCrossBlockDrag(root.selAnchorBid, emptyAreaMa.lastMouseY, blocksColumn.x + blocksColumn.width / 2);
                 } else if (emptyAreaMa.lastMouseY > viewBottom - 30) {
                     root.contentY = Math.min(Math.max(0, root.contentHeight - root.height), root.contentY + 14);
-                    var curB = root._findBlockNearY(emptyAreaMa.lastMouseY);
-                    var listB = root._getBlockListSnapshot();
-                    root._setBlockSelection(Sel.rangeBids(listB, root.selAnchorBid, curB));
+                    root.handleCrossBlockDrag(root.selAnchorBid, emptyAreaMa.lastMouseY, blocksColumn.x + blocksColumn.width / 2);
                 }
             }
         }

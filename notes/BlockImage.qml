@@ -12,6 +12,16 @@ Item {
     property bool isEditing: false
     property var editor: null
     property bool showRawSource: false
+    property bool isSelected: false
+
+    function selectRange(start, end) {}
+    function selectAllText() {}
+    function clearTextSelection() {}
+    function getCharPosAt(lx, ly) { return 0; }
+    function getTextLength() { return root.blockData ? (root.blockData.raw || "").length : 0; }
+    function getSelectedText() { return root.blockData ? (root.blockData.raw || "") : ""; }
+    function getTextContent() { return root.blockData ? (root.blockData.raw || "") : ""; }
+    function deleteSelectedText() {}
 
     readonly property bool isRawActive: root.showRawSource || root.imagesList.length === 0
 

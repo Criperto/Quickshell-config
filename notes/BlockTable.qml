@@ -12,6 +12,16 @@ Item {
     property var blockData: null
     property bool isEditing: false
     property var editor: null
+    property bool isSelected: false
+
+    function selectRange(start, end) {}
+    function selectAllText() {}
+    function clearTextSelection() {}
+    function getCharPosAt(lx, ly) { return 0; }
+    function getTextLength() { return root.blockData ? (root.blockData.raw || "").length : 0; }
+    function getSelectedText() { return root.blockData ? (root.blockData.raw || "") : ""; }
+    function getTextContent() { return root.blockData ? (root.blockData.raw || "") : ""; }
+    function deleteSelectedText() {}
 
     property var parsedTable: _activeTable
 
