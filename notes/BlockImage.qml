@@ -121,6 +121,17 @@ Item {
             event.accepted = true;
         }
 
+        Keys.onRightPressed: (event) => {
+            root.showRawSource = true;
+            Qt.callLater(() => {
+                if (rawEditor) {
+                    rawEditor.forceActiveFocus();
+                    rawEditor.cursorPosition = 0;
+                }
+            });
+            event.accepted = true;
+        }
+
         Keys.onReturnPressed: (event) => {
             root.showRawSource = true;
             Qt.callLater(() => {

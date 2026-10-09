@@ -187,6 +187,76 @@ Flickable {
         root.updateFormatState();
     }
 
+    function extendKeyboardSelectionDown(fromBid, fromPos) {
+        var fromIdx = _findBlockIndex(fromBid);
+        if (fromIdx === -1 || fromIdx >= blocksModel.count - 1) return;
+        var nextBlock = blocksModel.get(fromIdx + 1);
+        if (!nextBlock) return;
+
+        if (!root.hasBlockSelection) {
+            root.selAnchorBid = fromBid;
+            root.selAnchorPos = (typeof fromPos === "number") ? fromPos : 0;
+        }
+        root.selCurrentBid = nextBlock.bid;
+        var nextLoader = _getDelegateItemForBid(nextBlock.bid);
+        var nextLen = (nextLoader && nextLoader.item && typeof nextLoader.item.getTextLength === "function") ? nextLoader.item.getTextLength() : (nextBlock.raw || "").length;
+        root.selCurrentPos = nextLen;
+
+        var anchorIdx = _findBlockIndex(root.selAnchorBid);
+        var curIdx = fromIdx + 1;
+        var newSelectedBids = {};
+        var startIdx = Math.min(anchorIdx, curIdx);
+        var endIdx = Math.max(anchorIdx, curIdx);
+        for (var i = startIdx; i <= endIdx; i++) {
+            var b = blocksModel.get(i);
+            if (b) newSelectedBids[b.bid] = true;
+        }
+        root.selectedBids = newSelectedBids;
+
+        for (var m = startIdx; m <= endIdx; m++) {
+            var ldr = blocksRepeater.itemAt(m);
+            if (ldr && ldr.item && typeof ldr.item.selectAllText === "function") {
+                ldr.item.selectAllText();
+            }
+        }
+        root.updateFormatState();
+        root.scrollToBid(nextBlock.bid);
+    }
+
+    function extendKeyboardSelectionUp(fromBid, fromPos) {
+        var fromIdx = _findBlockIndex(fromBid);
+        if (fromIdx <= 0) return;
+        var prevBlock = blocksModel.get(fromIdx - 1);
+        if (!prevBlock) return;
+
+        if (!root.hasBlockSelection) {
+            root.selAnchorBid = fromBid;
+            root.selAnchorPos = (typeof fromPos === "number") ? fromPos : 0;
+        }
+        root.selCurrentBid = prevBlock.bid;
+        root.selCurrentPos = 0;
+
+        var anchorIdx = _findBlockIndex(root.selAnchorBid);
+        var curIdx = fromIdx - 1;
+        var newSelectedBids = {};
+        var startIdx = Math.min(anchorIdx, curIdx);
+        var endIdx = Math.max(anchorIdx, curIdx);
+        for (var i = startIdx; i <= endIdx; i++) {
+            var b = blocksModel.get(i);
+            if (b) newSelectedBids[b.bid] = true;
+        }
+        root.selectedBids = newSelectedBids;
+
+        for (var m = startIdx; m <= endIdx; m++) {
+            var ldr = blocksRepeater.itemAt(m);
+            if (ldr && ldr.item && typeof ldr.item.selectAllText === "function") {
+                ldr.item.selectAllText();
+            }
+        }
+        root.updateFormatState();
+        root.scrollToBid(prevBlock.bid);
+    }
+
     function _getBlockListSnapshot() {
         var list = [];
         for (var i = 0; i < blocksModel.count; i++) {

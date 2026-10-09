@@ -170,6 +170,7 @@ Item {
             property bool isLinkActive: false
             scale: isLinkActive ? 0.96 : 1.0
             Behavior on scale {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 SpringAnimation {
                     spring: 4.0
                     damping: 0.28
@@ -458,6 +459,15 @@ Item {
 
         Keys.onUpPressed: (event) => {
             if (event.modifiers & Qt.ShiftModifier) {
+                var curYShift = editInput.positionToRectangle(editInput.cursorPosition).y;
+                var topYShift = editInput.positionToRectangle(0).y;
+                if (curYShift <= topYShift + 4 && editInput.cursorPosition === 0) {
+                    if (root.editor && root.blockData && typeof root.editor.extendKeyboardSelectionUp === "function") {
+                        root.editor.extendKeyboardSelectionUp(root.blockData.bid, editInput.cursorPosition);
+                        event.accepted = true;
+                        return;
+                    }
+                }
                 event.accepted = false;
                 return;
             }
@@ -477,6 +487,15 @@ Item {
 
         Keys.onDownPressed: (event) => {
             if (event.modifiers & Qt.ShiftModifier) {
+                var curYShiftDown = editInput.positionToRectangle(editInput.cursorPosition).y;
+                var botYShiftDown = editInput.positionToRectangle(editInput.length).y;
+                if (curYShiftDown >= botYShiftDown - 4 && editInput.cursorPosition === editInput.length) {
+                    if (root.editor && root.blockData && typeof root.editor.extendKeyboardSelectionDown === "function") {
+                        root.editor.extendKeyboardSelectionDown(root.blockData.bid, editInput.cursorPosition);
+                        event.accepted = true;
+                        return;
+                    }
+                }
                 event.accepted = false;
                 return;
             }

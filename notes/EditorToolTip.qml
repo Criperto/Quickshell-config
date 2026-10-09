@@ -27,7 +27,9 @@ Item {
             if (topItem && typeof p.mapToItem === "function") {
                 return p.mapToItem(topItem, 0, 0).x;
             }
-        } catch(e) {}
+        } catch(e) {
+            console.debug("[EditorToolTip] Excepción al mapear coordenadas:", e);
+        }
         return 0;
     }
 

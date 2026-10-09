@@ -64,7 +64,7 @@ Rectangle {
         text: root.textLabel
         font.bold: true
         font.underline: root.underlineText
-        font.pixelSize: 13
+        font.pixelSize: Theme.fontSizeCaption + 1
         font.family: Theme.fontFamily
         color: root.active ? Theme.accent : (mouseArea.containsMouse ? Theme.accent : Theme.text)
     }
