@@ -56,6 +56,19 @@ Singleton {
     // Mapa de borradores recién creados sin tocar: { [slug]: { title, content } }
     property var _drafts: ({})
 
+    // Mapa de escrituras fallidas pendientes de reintento: { [slug]: writeItem }
+    property var _failedItems: ({})
+
+    // Mapa de escrituras diferidas por renombrado concurrente: { [slug]: { slug, data, callback } }
+    property var _deferredSaves: ({})
+
+    Timer {
+        id: writeRetryTimer
+        interval: 600
+        repeat: false
+        onTriggered: root.retryFailedWrites()
+    }
+
     function _isWritingSlug(slug) {
         var s = root._canonSlug(slug);
         if (!s || !root._writingSlugs) return false;
@@ -358,10 +371,20 @@ Singleton {
                     fileScannerProc.running = true;
                 }
                 root._rebuildNotes();
-                if (typeof cb === "function") cb(newS);
+                if (typeof cb === "function") cb(newS, true);
             } else {
                 console.warn("[NotesService - renameNote] Error al renombrar con mv código:", exitCode);
-                if (typeof cb === "function") cb(oldS);
+                if (typeof cb === "function") cb(oldS, false);
+            }
+
+            var defItem = (root._deferredSaves && (root._deferredSaves[oldS] || root._deferredSaves[newS]));
+            if (defItem) {
+                var defSavesCopy = Object.assign({}, root._deferredSaves);
+                delete defSavesCopy[oldS];
+                delete defSavesCopy[newS];
+                root._deferredSaves = defSavesCopy;
+                var destSlug = (exitCode === 0) ? newS : oldS;
+                root.queueSave(destSlug, defItem.data, defItem.callback);
             }
 
             if (root._renameQueue && root._renameQueue.length > 0) {
@@ -672,6 +695,11 @@ Singleton {
         if (item) {
             root._markWritingSlug(item.slug, 1200);
             root._lastContentHash[item.slug] = _contentHash(item.serialized);
+            if (root._failedItems && root._failedItems[item.slug]) {
+                var failedCopy = Object.assign({}, root._failedItems);
+                delete failedCopy[item.slug];
+                root._failedItems = failedCopy;
+            }
             try {
                 if (typeof item.callback === "function") {
                     item.callback(item.parsed);
@@ -681,9 +709,15 @@ Singleton {
                 console.error("[NotesService] Error en callback tras guardar:", err);
             }
         }
+        var hasFailed = root._failedItems && Object.keys(root._failedItems).length > 0;
         if (root._saveQueue.length === 0) {
-            root.saveState = "saved";
-            if (root.debug) console.log("[StateDebug:Save] saveState -> saved para slug:", item ? item.slug : "");
+            if (!hasFailed) {
+                root.saveState = "saved";
+                root.saveErrorMessage = "";
+                if (root.debug) console.log("[StateDebug:Save] saveState -> saved para slug:", item ? item.slug : "");
+            } else {
+                root.saveState = "error";
+            }
         }
         _processNextWrite();
     }
@@ -700,6 +734,16 @@ Singleton {
         root.saveErrorMessage = "Error al guardar: " + error;
         if (item) {
             root._markWritingSlug(item.slug, 100);
+            item.retryCount = (item.retryCount || 0) + 1;
+            var failedMap = Object.assign({}, root._failedItems);
+            failedMap[item.slug] = item;
+            root._failedItems = failedMap;
+
+            if (item.retryCount <= 3) {
+                writeRetryTimer.interval = Math.min(2500, 500 * item.retryCount);
+                writeRetryTimer.restart();
+            }
+
             if (typeof item.callback === "function") {
                 try {
                     item.callback(null, error);
@@ -708,6 +752,23 @@ Singleton {
                 }
             }
         }
+        _processNextWrite();
+    }
+
+    function retryFailedWrites() {
+        if (!root._failedItems) return;
+        var keys = Object.keys(root._failedItems);
+        if (keys.length === 0) return;
+        var failedCopy = Object.assign({}, root._failedItems);
+        for (var i = 0; i < keys.length; i++) {
+            var slug = keys[i];
+            var it = failedCopy[slug];
+            delete failedCopy[slug];
+            if (it) {
+                root._saveQueue.push(it);
+            }
+        }
+        root._failedItems = failedCopy;
         _processNextWrite();
     }
 
@@ -791,7 +852,12 @@ Singleton {
     function queueSave(slug, data, callback) {
         var canon = root._canonSlug(slug);
         if (!canon || !data || root._deletingSlugs[canon]) return;
-        if (renameProc.running && (renameProc.pendingOldSlug === canon || renameProc.pendingNewSlug === canon)) return;
+        if (renameProc.running && (renameProc.pendingOldSlug === canon || renameProc.pendingNewSlug === canon)) {
+            var defCopy = Object.assign({}, root._deferredSaves);
+            defCopy[canon] = { slug: slug, data: data, callback: callback };
+            root._deferredSaves = defCopy;
+            return;
+        }
         var existing = root._notesDict[canon] || root.activeNote || {};
         var updated = Object.assign({}, existing, data);
         updated.slug = canon;
@@ -898,7 +964,7 @@ Singleton {
         renameProc.pendingNewSlug = targetSlug;
         renameProc.pendingNewTitle = newTitle;
         renameProc.pendingCallback = callback;
-        renameProc.command = ["mv", "-n", "--", oldPath, newPath];
+        renameProc.command = ["sh", "-c", '[ ! -e "$2" ] && mv -- "$1" "$2"', "_", oldPath, newPath];
         renameProc.running = true;
     }
 
@@ -1101,6 +1167,9 @@ Singleton {
 
     function prepareToQuit() {
         flushPendingSave();
+        if (trashProc.running && trashProc.pendingPath) {
+            Quickshell.execDetached(["gio", "trash", trashProc.pendingPath]);
+        }
         if (noteWriter.waitForJob) {
             noteWriter.waitForJob();
         }
