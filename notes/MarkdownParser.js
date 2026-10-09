@@ -303,7 +303,15 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
             cleanBodyForPreview = cleanBodyForPreview.substring(firstH1Match[0].length).trim();
         }
     }
-    var cleanPreview = cleanBodyForPreview.substring(0, 350).trim();
+    var cleanPreview = cleanBodyForPreview;
+    if (cleanPreview.length > 500) {
+        var cut = cleanPreview.substring(0, 500);
+        var lastNl = cut.lastIndexOf("\n");
+        cleanPreview = (lastNl > 180) ? cut.substring(0, lastNl).trim() : cut.trim();
+    }
+    if ((cleanPreview.match(/```/g) || []).length % 2 === 1) {
+        cleanPreview += "\n```";
+    }
     var tagsStr = (meta.tags && Array.isArray(meta.tags)) ? meta.tags.join(" ") : "";
     var searchBlob = normalizeSearchText((meta.title || "") + " " + (meta.subtitle || "") + " " + tagsStr + " " + body);
 
