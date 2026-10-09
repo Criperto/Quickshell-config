@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import quickshell 1.0
 import Quickshell
+import Quickshell.Io
 import "."
 import "MarkdownParser.js" as MD
 import "BlockModel.js" as BlockModel

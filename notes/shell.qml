@@ -100,18 +100,13 @@ ShellRoot {
 
             property bool _wasShown: false
 
-            onActiveChanged: {
-                if (active) {
-                    NotesService.refresh();
-                }
-            }
-
             onVisibleChanged: {
                 if (visible) {
-                    _wasShown = true
+                    _wasShown = true;
+                    NotesService.refresh();
                 } else if (_wasShown) {
                     NotesService.prepareToQuit();
-                    lockRemove.running = true
+                    lockRemove.running = true;
                 }
             }
 
