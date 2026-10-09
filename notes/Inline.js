@@ -481,3 +481,113 @@ function formatForLiveEditing(src, opts) {
 
     return '<span style="white-space: pre-wrap;">' + text + '</span>';
 }
+
+// Detección de formatos inline activos para un rango de texto o posición de cursor
+function detectFormats(src, selStart, selEnd, cursorPos) {
+    var res = {
+        bold: false,
+        italic: false,
+        underline: false,
+        strike: false,
+        highlight: false,
+        inline_code: false,
+        link: false
+    };
+    if (!src || typeof src !== "string") return res;
+
+    var s = (typeof selStart === "number") ? selStart : -1;
+    var e = (typeof selEnd === "number") ? selEnd : -1;
+    var cur = (typeof cursorPos === "number") ? cursorPos : (s >= 0 ? s : 0);
+
+    var hasSel = (s >= 0 && e >= 0 && s !== e);
+    var rangeMin = hasSel ? Math.min(s, e) : cur;
+    var rangeMax = hasSel ? Math.max(s, e) : cur;
+
+    function isSpanActive(spanStart, spanEnd) {
+        if (hasSel) {
+            return rangeMin < spanEnd && rangeMax > spanStart;
+        } else {
+            return cur >= spanStart && cur <= spanEnd;
+        }
+    }
+
+    // 1. Bold: **...** o __...__ o ***...***
+    var boldRegex = /(\*\*|__)([\s\S]*?)\1|\*\*\*([\s\S]*?)\*\*\*/g;
+    var m;
+    while ((m = boldRegex.exec(src)) !== null) {
+        if (isSpanActive(m.index, m.index + m[0].length)) {
+            res.bold = true;
+            if (m[0].startsWith("***")) res.italic = true;
+            break;
+        }
+    }
+
+    // 2. Italic: *...* o _..._ o ***...***
+    var italicRegex = /(?:^|[^\*])(\*([^\*\s][\s\S]*?)\*)(?=[^\*]|$)|(?:^|[^_])(_([^_\s][\s\S]*?)_)(?=[^_]|$)/g;
+    while ((m = italicRegex.exec(src)) !== null) {
+        var matchIdx = m.index + (m[0].length - (m[1] ? m[1].length : (m[3] ? m[3].length : 0)));
+        var matchLen = (m[1] ? m[1].length : (m[3] ? m[3].length : 0));
+        if (isSpanActive(matchIdx, matchIdx + matchLen)) {
+            res.italic = true;
+            break;
+        }
+    }
+
+    // 3. Underline: <u>...</u>
+    var uRegex = /<u>([\s\S]*?)<\/u>/gi;
+    while ((m = uRegex.exec(src)) !== null) {
+        if (isSpanActive(m.index, m.index + m[0].length)) {
+            res.underline = true;
+            break;
+        }
+    }
+
+    // 4. Strikethrough: ~~...~~
+    var strikeRegex = /~~([\s\S]*?)~~/g;
+    while ((m = strikeRegex.exec(src)) !== null) {
+        if (isSpanActive(m.index, m.index + m[0].length)) {
+            res.strike = true;
+            break;
+        }
+    }
+
+    // 5. Highlight: ==...==
+    var hlRegex = /==([\s\S]*?)==/g;
+    while ((m = hlRegex.exec(src)) !== null) {
+        if (isSpanActive(m.index, m.index + m[0].length)) {
+            res.highlight = true;
+            break;
+        }
+    }
+
+    // 6. Inline code: `...`
+    var codeRegex = /`([^`\r\n]+)`/g;
+    while ((m = codeRegex.exec(src)) !== null) {
+        if (isSpanActive(m.index, m.index + m[0].length)) {
+            res.inline_code = true;
+            break;
+        }
+    }
+
+    // 7. Link: [...](...)
+    var linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
+    while ((m = linkRegex.exec(src)) !== null) {
+        if (isSpanActive(m.index, m.index + m[0].length)) {
+            res.link = true;
+            break;
+        }
+    }
+
+    // Si solo se pasó un string seleccionado directamente (sin offsets s y e)
+    if (s < 0 && e < 0 && src.length > 0) {
+        if (/\*\*[\s\S]*?\*\*|__[\s\S]*?__/.test(src)) res.bold = true;
+        if (/(?:^|[^\*])\*[\s\S]*?\*(?=[^\*]|$)|(?:^|[^_])_[\s\S]*?_(?=[^_]|$)/.test(src)) res.italic = true;
+        if (/<u>[\s\S]*?<\/u>/i.test(src)) res.underline = true;
+        if (/~~[\s\S]*?~~/.test(src)) res.strike = true;
+        if (/==[\s\S]*?==/.test(src)) res.highlight = true;
+        if (/`[^`\r\n]+`/.test(src)) res.inline_code = true;
+        if (/\[[^\]]+\]\([^)]+\)/.test(src)) res.link = true;
+    }
+
+    return res;
+}

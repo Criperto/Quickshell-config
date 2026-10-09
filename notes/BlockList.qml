@@ -661,6 +661,10 @@ Item {
                     font.strikeout: (itemRow.isTask && itemRow.checked)
                     activeFocusOnTab: false
 
+                    onSelectionStartChanged: if (root.editor && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+                    onSelectionEndChanged: if (root.editor && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+                    onCursorPositionChanged: if (root.editor && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+
                     cursorDelegate: Component {
                         Rectangle {
                             visible: parent.cursorVisible && parent.activeFocus
@@ -903,7 +907,9 @@ Item {
                         if (r.editor && r.blockData && r.editor.activeBlockBid !== r.blockData.bid) {
                             r.editor.requestEditBlock(r.blockData.bid);
                         }
-                        if (lineEdit) anchorPos = lineEdit.positionAt(mouse.x, mouse.y);
+                        var ptEdit = mapToItem(lineEdit, mouse.x, mouse.y);
+                        if (lineEdit) anchorPos = lineEdit.positionAt(ptEdit.x, ptEdit.y);
+                        itemRow.focusInput({ x: ptEdit.x, y: ptEdit.y });
                         var globalAnchor = root.getCharPosAt(mouse.x, mapToItem(root, mouse.x, mouse.y).y);
                         if (r.editor && r.blockData && typeof r.editor.startCrossBlockDrag === "function") {
                             r.editor.startCrossBlockDrag(r.blockData.bid, globalAnchor);
@@ -930,7 +936,8 @@ Item {
                                 r.editor.clearBlockSelection();
                             }
                         }
-                        if (lineEdit) lineEdit.select(anchorPos, lineEdit.positionAt(mouse.x, mouse.y));
+                        var ptEdit = mapToItem(lineEdit, mouse.x, mouse.y);
+                        if (lineEdit) lineEdit.select(anchorPos, lineEdit.positionAt(ptEdit.x, ptEdit.y));
                     }
 
                     onReleased: {

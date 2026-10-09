@@ -40,6 +40,12 @@ Flickable {
     property int activeMatchBid: -1
     readonly property color searchHighlightColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
 
+    // ── Estado de formatos activos para la toolbar ──────────────────────────
+    property int formatStateSeq: 0
+    function updateFormatState() { formatStateSeq++; }
+    onActiveBlockBidChanged: updateFormatState()
+    onSelectedBidsChanged: updateFormatState()
+
     function clearBlockSelection() {
         if (hasBlockSelection) {
             for (var bid in selectedBids) {
@@ -54,10 +60,12 @@ Flickable {
         selAnchorPos = -1;
         selCurrentBid = -1;
         selCurrentPos = -1;
+        root.updateFormatState();
     }
 
     function _setBlockSelection(bids) {
         selectedBids = Sel.toMap(bids);
+        root.updateFormatState();
     }
 
     property bool isDraggingSelection: false
@@ -116,11 +124,9 @@ Flickable {
                 sLoader.item.selectRange(root.selAnchorPos, curPos);
             }
             if (root.hasBlockSelection) root.selectedBids = ({});
+            root.updateFormatState();
             return;
         }
-
-        root.confirmActiveBlock();
-        root.forceActiveFocus();
 
         var newSelectedBids = {};
         for (var i = startIdx; i <= endIdx; i++) {
@@ -169,13 +175,16 @@ Flickable {
                 botLoader.item.selectRange(0, root.selAnchorPos);
             }
         }
+        root.updateFormatState();
     }
 
     function endCrossBlockDrag() {
         root.isDraggingSelection = false;
         if (root.hasBlockSelection) {
+            root.confirmActiveBlock();
             root.forceActiveFocus();
         }
+        root.updateFormatState();
     }
 
     function _getBlockListSnapshot() {
@@ -1061,7 +1070,155 @@ Flickable {
     }
 
     function applyAction(actionId) {
-        // Si no hay bloque activo, activar el último o crear uno
+        // ── Caso A: Múltiples bloques seleccionados ─────────────────────────
+        if (root.hasBlockSelection) {
+            var selBidsList = [];
+            for (var k = 0; k < blocksModel.count; k++) {
+                var bItem = blocksModel.get(k);
+                if (bItem && root.selectedBids && root.selectedBids[bItem.bid] === true) {
+                    selBidsList.push({ idx: k, item: bItem });
+                }
+            }
+            if (selBidsList.length > 0) {
+                // Formatos inline sobre todos los bloques seleccionados
+                if (actionId === "bold" || actionId === "italic" || actionId === "underline" || actionId === "strike" || actionId === "inline_code" || actionId === "highlight") {
+                    var marker = "**";
+                    if (actionId === "italic") marker = "*";
+                    else if (actionId === "underline") marker = "<u>";
+                    else if (actionId === "strike") marker = "~~";
+                    else if (actionId === "inline_code") marker = "`";
+                    else if (actionId === "highlight") marker = "==";
+
+                    for (var sIdx = 0; sIdx < selBidsList.length; sIdx++) {
+                        var selB = selBidsList[sIdx];
+                        var te = _getTextEditForBid(selB.item.bid);
+                        var pTxt = te ? ((typeof te.getText === "function") ? te.getText(0, te.length) : te.text) : (selB.item.raw || "");
+                        var sPos = te ? te.selectionStart : 0;
+                        var ePos = te ? te.selectionEnd : pTxt.length;
+                        if (sPos === ePos) { sPos = 0; ePos = pTxt.length; }
+                        var wrapRes = Inline.toggleWrap(pTxt, sPos, ePos, marker);
+                        blocksModel.setProperty(selB.idx, "raw", wrapRes.text);
+                        root.onBlockRawChanged(selB.item.bid, wrapRes.text);
+                        if (te) {
+                            if (te.textFormat === TextEdit.RichText) te.text = Inline.formatForLiveEditing(wrapRes.text);
+                            else te.text = wrapRes.text;
+                            te.select(wrapRes.newSelStart, wrapRes.newSelEnd);
+                        }
+                    }
+                    _saveSnapshot();
+                    root.updateFormatState();
+                    return;
+                }
+
+                // Acciones de listas / tareas sobre múltiples bloques
+                if (actionId === "task_list" || actionId === "bullet_list" || actionId === "ordered_list") {
+                    var allAlreadyTarget = true;
+                    for (var t = 0; t < selBidsList.length; t++) {
+                        var bi = selBidsList[t].item;
+                        if (bi.type !== "list") { allAlreadyTarget = false; break; }
+                        var pList = LP.parseList(bi.raw || "");
+                        if (!pList || pList.length === 0) { allAlreadyTarget = false; break; }
+                        if (actionId === "task_list" && !pList.every(function(it) { return it.isTask; })) { allAlreadyTarget = false; break; }
+                        if (actionId === "bullet_list" && !pList.every(function(it) { return !it.isTask && (it.marker === "-" || it.marker === "*" || it.marker === "+"); })) { allAlreadyTarget = false; break; }
+                        if (actionId === "ordered_list" && !pList.every(function(it) { return !it.isTask && (it.marker.indexOf(".") !== -1 || it.marker.indexOf(")") !== -1); })) { allAlreadyTarget = false; break; }
+                    }
+
+                    if (allAlreadyTarget) {
+                        // TOGGLE OFF: Quitar lista y convertir todos a párrafos
+                        for (var u = 0; u < selBidsList.length; u++) {
+                            var uItem = selBidsList[u].item;
+                            var uIdx = selBidsList[u].idx;
+                            var uParsed = LP.parseList(uItem.raw || "");
+                            var uText = (uParsed && uParsed.length > 0) ? uParsed.map(function(it) { return it.text; }).join("\n") : (uItem.raw || "");
+                            uText = uText.replace(/^(\s*[-*+]\s*(\[[ xX]\])?\s*|\s*\d+[\.\)]\s*)/gm, "");
+                            blocksModel.setProperty(uIdx, "type", "paragraph");
+                            blocksModel.setProperty(uIdx, "raw", uText);
+                            root.onBlockRawChanged(uItem.bid, uText);
+                        }
+                    } else {
+                        // APLICAR A TODOS: Convertir a la lista seleccionada limpiando prefijos previos
+                        var ordNum = 1;
+                        for (var a = 0; a < selBidsList.length; a++) {
+                            var aItem = selBidsList[a].item;
+                            var aIdx = selBidsList[a].idx;
+                            var aParsed = (aItem.type === "list") ? LP.parseList(aItem.raw || "") : null;
+                            var aLines = [];
+                            if (aParsed && aParsed.length > 0) {
+                                aLines = aParsed.map(function(it) { return it.text; });
+                            } else {
+                                aLines = (aItem.raw || "").split("\n").map(function(l) {
+                                    return l.replace(/^(\s*[-*+]\s*(\[[ xX]\])?\s*|\s*\d+[\.\)]\s*|\s*>[ \t]?|\s*#{1,6}[ \t]+)/, "");
+                                });
+                            }
+                            var formattedLines = aLines.map(function(l) {
+                                if (actionId === "task_list") return "- [ ] " + l;
+                                if (actionId === "bullet_list") return "- " + l;
+                                if (actionId === "ordered_list") return (ordNum++) + ". " + l;
+                                return l;
+                            });
+                            var aRaw = formattedLines.join("\n");
+                            blocksModel.setProperty(aIdx, "type", "list");
+                            blocksModel.setProperty(aIdx, "raw", aRaw);
+                            root.onBlockRawChanged(aItem.bid, aRaw);
+                        }
+                    }
+                    _saveSnapshot();
+                    root.updateFormatState();
+                    return;
+                }
+
+                // Cita (quote) sobre múltiples bloques
+                if (actionId === "quote") {
+                    var allQuotes = selBidsList.every(function(s) { return s.item.type === "quote"; });
+                    for (var q = 0; q < selBidsList.length; q++) {
+                        var qItem = selBidsList[q].item;
+                        var qIdx = selBidsList[q].idx;
+                        if (allQuotes) {
+                            var unq = (qItem.raw || "").replace(/^[ \t]*>[ \t]?/gm, "");
+                            blocksModel.setProperty(qIdx, "type", "paragraph");
+                            blocksModel.setProperty(qIdx, "raw", unq);
+                            root.onBlockRawChanged(qItem.bid, unq);
+                        } else {
+                            var cleanQ = (qItem.raw || "").replace(/^[ \t]*>[ \t]?/gm, "");
+                            var newQ = "> " + cleanQ;
+                            blocksModel.setProperty(qIdx, "type", "quote");
+                            blocksModel.setProperty(qIdx, "raw", newQ);
+                            root.onBlockRawChanged(qItem.bid, newQ);
+                        }
+                    }
+                    _saveSnapshot();
+                    root.updateFormatState();
+                    return;
+                }
+
+                // Encabezados (h1..h6) sobre múltiples bloques
+                if (actionId.startsWith("h") && actionId.length === 2) {
+                    var lvl = parseInt(actionId[1], 10);
+                    var hpfx = "#".repeat(lvl) + " ";
+                    var allH = selBidsList.every(function(s) { return s.item.type === "heading" && (s.item.raw || "").startsWith(hpfx); });
+                    for (var h = 0; h < selBidsList.length; h++) {
+                        var hItem = selBidsList[h].item;
+                        var hIdx = selBidsList[h].idx;
+                        var cleanH = (hItem.raw || "").replace(/^[ \t]*#{1,6}[ \t]*/gm, "");
+                        if (allH) {
+                            blocksModel.setProperty(hIdx, "type", "paragraph");
+                            blocksModel.setProperty(hIdx, "raw", cleanH);
+                            root.onBlockRawChanged(hItem.bid, cleanH);
+                        } else {
+                            var newH = hpfx + cleanH;
+                            blocksModel.setProperty(hIdx, "type", "heading");
+                            blocksModel.setProperty(hIdx, "raw", newH);
+                            root.onBlockRawChanged(hItem.bid, newH);
+                        }
+                    }
+                    _saveSnapshot();
+                    root.updateFormatState();
+                    return;
+                }
+            }
+        }
+
+        // ── Caso B: Bloque activo individual ────────────────────────────────
         if (root.activeBlockBid === -1) {
             if (blocksModel.count === 0) {
                 var newB = { bid: BlockModel.getNextBid(), type: "paragraph", raw: "", sep: "\n\n" };
@@ -1102,6 +1259,7 @@ Flickable {
                 textEdit.select(res.newSelStart, res.newSelEnd);
                 root.onBlockRawChanged(root.activeBlockBid, res.text);
             }
+            root.updateFormatState();
         } else if (actionId === "h1" || actionId === "h2" || actionId === "h3" || actionId === "h4" || actionId === "h5" || actionId === "h6") {
             var targetLevel = 1;
             if (actionId === "h2") targetLevel = 2;
@@ -1111,7 +1269,7 @@ Flickable {
             else if (actionId === "h6") targetLevel = 6;
 
             var curItem = (idx !== -1) ? blocksModel.get(idx) : null;
-            var clean = _getPlainText(textEdit).replace(/^[ \t]*#{1,6}[ \t]*/, "");
+            var clean = (curItem ? (curItem.raw || "") : _getPlainText(textEdit)).replace(/^[ \t]*#{1,6}[ \t]*/, "");
             var isSameHeading = (curItem && curItem.type === "heading" && curItem.raw && curItem.raw.startsWith("#".repeat(targetLevel) + " "));
 
             if (isSameHeading) {
@@ -1121,7 +1279,7 @@ Flickable {
                     blocksModel.setProperty(idx, "raw", clean);
                 }
                 root.onBlockRawChanged(root.activeBlockBid, clean);
-                if (textEdit) textEdit.text = Inline.formatForLiveEditing(clean);
+                root.safeFocusDelegate(root.activeBlockBid, 0);
             } else {
                 var prefix = "#".repeat(targetLevel) + " ";
                 var newRaw = prefix + clean;
@@ -1130,56 +1288,93 @@ Flickable {
                     blocksModel.setProperty(idx, "raw", newRaw);
                 }
                 root.onBlockRawChanged(root.activeBlockBid, newRaw);
-                if (textEdit) textEdit.text = Inline.formatForLiveEditing(clean);
+                root.safeFocusDelegate(root.activeBlockBid, 0);
             }
             _saveSnapshot();
+            root.updateFormatState();
         } else if (actionId === "bullet_list" || actionId === "ordered_list" || actionId === "task_list") {
-            var listPfx = (actionId === "bullet_list" ? "- " : (actionId === "ordered_list" ? "1. " : "- [ ] "));
             var curItem = (idx !== -1) ? blocksModel.get(idx) : null;
-            var text = _getPlainText(textEdit);
-            var startsWithPfx = text.startsWith(listPfx);
+            if (!curItem) return;
 
-            if (startsWithPfx) {
-                // Alternar: remover prefijo y convertir a párrafo
-                var unlisted = text.substring(listPfx.length);
-                if (idx !== -1) {
+            if (curItem.type === "list") {
+                var curParsed = LP.parseList(curItem.raw || "");
+                var isTaskNow = curParsed.length > 0 && curParsed.every(function(it) { return it.isTask; });
+                var isBulletNow = curParsed.length > 0 && curParsed.every(function(it) { return !it.isTask && (it.marker === "-" || it.marker === "*" || it.marker === "+"); });
+                var isOrderedNow = curParsed.length > 0 && curParsed.every(function(it) { return !it.isTask && (it.marker.indexOf(".") !== -1 || it.marker.indexOf(")") !== -1); });
+
+                var isSame = (actionId === "task_list" && isTaskNow) ||
+                             (actionId === "bullet_list" && isBulletNow) ||
+                             (actionId === "ordered_list" && isOrderedNow);
+
+                if (isSame) {
+                    // TOGGLE OFF: Quitar lista y convertir a párrafo
+                    var unlisted = curParsed.map(function(it) { return it.text; }).join("\n");
                     blocksModel.setProperty(idx, "type", "paragraph");
                     blocksModel.setProperty(idx, "raw", unlisted);
+                    root.onBlockRawChanged(curItem.bid, unlisted);
+                    root.safeFocusDelegate(curItem.bid, 0);
+                } else {
+                    // Cambiar tipo de lista (ej: de viñeta a checklist, o viceversa)
+                    for (var li = 0; li < curParsed.length; li++) {
+                        if (actionId === "task_list") {
+                            curParsed[li].isTask = true;
+                            curParsed[li].marker = "-";
+                        } else if (actionId === "bullet_list") {
+                            curParsed[li].isTask = false;
+                            curParsed[li].marker = "-";
+                        } else if (actionId === "ordered_list") {
+                            curParsed[li].isTask = false;
+                            curParsed[li].marker = (li + 1) + ".";
+                        }
+                    }
+                    var newSerialized = LP.serializeList(curParsed);
+                    blocksModel.setProperty(idx, "raw", newSerialized);
+                    root.onBlockRawChanged(curItem.bid, newSerialized);
+                    root.safeFocusDelegate(curItem.bid, 0);
                 }
-                root.onBlockRawChanged(root.activeBlockBid, unlisted);
-                if (textEdit) textEdit.text = Inline.formatForLiveEditing(unlisted);
             } else {
-                var stripped = text.replace(/^(\s*[-*+]\s*\[[ xX]\]\s*|\s*[-*+]\s*|\s*\d+[\.\)]\s*)/, "");
-                var newRaw = listPfx + stripped;
-                if (idx !== -1) {
-                    blocksModel.setProperty(idx, "type", "list");
-                    blocksModel.setProperty(idx, "raw", newRaw);
-                }
-                root.onBlockRawChanged(root.activeBlockBid, newRaw);
-                if (textEdit) textEdit.text = Inline.formatForLiveEditing(newRaw);
+                // Convertir párrafo / otro bloque a lista
+                var baseText = _getPlainText(textEdit);
+                if (!baseText && curItem.raw) baseText = curItem.raw;
+                var rawLines = baseText.split("\n").map(function(l) {
+                    return l.replace(/^(\s*[-*+]\s*(\[[ xX]\])?\s*|\s*\d+[\.\)]\s*|\s*>[ \t]?|\s*#{1,6}[ \t]+)/, "");
+                });
+                var listLines = rawLines.map(function(l, i) {
+                    if (actionId === "task_list") return "- [ ] " + l;
+                    if (actionId === "bullet_list") return "- " + l;
+                    if (actionId === "ordered_list") return (i + 1) + ". " + l;
+                    return l;
+                });
+                var newRawList = listLines.join("\n");
+                blocksModel.setProperty(idx, "type", "list");
+                blocksModel.setProperty(idx, "raw", newRawList);
+                root.onBlockRawChanged(curItem.bid, newRawList);
+                root.safeFocusDelegate(curItem.bid, 0);
             }
             _saveSnapshot();
+            root.updateFormatState();
         } else if (actionId === "quote") {
             var curItem = (idx !== -1) ? blocksModel.get(idx) : null;
-            var text = _getPlainText(textEdit);
-            if (text.startsWith("> ") || (curItem && curItem.type === "quote")) {
-                var unquoted = text.replace(/^[ \t]*>[ \t]?/, "");
-                if (idx !== -1) {
-                    blocksModel.setProperty(idx, "type", "paragraph");
-                    blocksModel.setProperty(idx, "raw", unquoted);
-                }
-                root.onBlockRawChanged(root.activeBlockBid, unquoted);
-                if (textEdit) textEdit.text = Inline.formatForLiveEditing(unquoted);
+            if (curItem && curItem.type === "quote") {
+                // TOGGLE OFF
+                var unquoted = (curItem.raw || "").replace(/^[ \t]*>[ \t]?/gm, "");
+                blocksModel.setProperty(idx, "type", "paragraph");
+                blocksModel.setProperty(idx, "raw", unquoted);
+                root.onBlockRawChanged(curItem.bid, unquoted);
+                root.safeFocusDelegate(curItem.bid, 0);
             } else {
-                var newRaw = "> " + text;
+                var text = (curItem && curItem.raw) ? curItem.raw : _getPlainText(textEdit);
+                var clean = text.replace(/^[ \t]*>[ \t]?/gm, "");
+                var newRaw = "> " + clean;
                 if (idx !== -1) {
                     blocksModel.setProperty(idx, "type", "quote");
                     blocksModel.setProperty(idx, "raw", newRaw);
                 }
                 root.onBlockRawChanged(root.activeBlockBid, newRaw);
-                if (textEdit) textEdit.text = Inline.formatForLiveEditing(newRaw);
+                root.safeFocusDelegate(root.activeBlockBid, 0);
             }
             _saveSnapshot();
+            root.updateFormatState();
         } else if (actionId === "code_block") {
             var curItem = (idx !== -1) ? blocksModel.get(idx) : null;
             if (curItem && curItem.type === "code") {
@@ -1215,6 +1410,7 @@ Flickable {
                 _saveSnapshot();
                 root.safeFocusDelegate(codeBid, 4);
             }
+            root.updateFormatState();
         } else if (actionId === "hr") {
             root.confirmActiveBlock();
             var curIdx = _findBlockIndex(root.activeBlockBid);
@@ -1228,6 +1424,7 @@ Flickable {
                 root.safeFocusDelegate(nextP.bid, 0);
             }
             _saveSnapshot();
+            root.updateFormatState();
         } else if (actionId === "table") {
             root.confirmActiveBlock();
             var tblBid = BlockModel.getNextBid();
@@ -1239,6 +1436,7 @@ Flickable {
             root.activeBlockBid = tblBid;
             root.safeFocusDelegate(tblBid, 0);
             _saveSnapshot();
+            root.updateFormatState();
         } else if (actionId === "link") {
             if (textEdit) {
                 var selText = textEdit.selectedText;
@@ -1248,28 +1446,112 @@ Flickable {
                     var sPos = textEdit.selectionStart;
                     var ePos = textEdit.selectionEnd;
                     textEdit.remove(sPos, ePos);
-                    var linkTpl = "[" + linkPlaceholder + "](" + selText + ")";
-                    textEdit.insert(sPos, linkTpl);
-                    textEdit.select(sPos + 1, sPos + 1 + linkPlaceholder.length);
+                    textEdit.insert(sPos, "[" + linkPlaceholder + "](" + selText + ")");
                 } else if (selText) {
-                    var sPos = textEdit.selectionStart;
-                    var ePos = textEdit.selectionEnd;
-                    textEdit.remove(sPos, ePos);
-                    var linkTpl = "[" + selText + "](url)";
-                    textEdit.insert(sPos, linkTpl);
-                    var urlStart = sPos + selText.length + 3;
-                    textEdit.select(urlStart, urlStart + 3);
+                    var sPos2 = textEdit.selectionStart;
+                    var ePos2 = textEdit.selectionEnd;
+                    textEdit.remove(sPos2, ePos2);
+                    textEdit.insert(sPos2, "[" + selText + "](url)");
                 } else {
-                    var pos = textEdit.cursorPosition;
-                    var linkTpl = "[" + linkPlaceholder + "](url)";
-                    textEdit.insert(pos, linkTpl);
-                    var urlStart = pos + linkPlaceholder.length + 3;
-                    textEdit.select(urlStart, urlStart + 3);
+                    textEdit.insert(textEdit.cursorPosition, "[" + linkPlaceholder + "](url)");
                 }
-                root.onBlockRawChanged(root.activeBlockBid, _getPlainText(textEdit));
-                _saveSnapshot();
+                var updatedRaw = _getPlainText(textEdit);
+                root.onBlockRawChanged(root.activeBlockBid, updatedRaw);
+            }
+            root.updateFormatState();
+        }
+    }
+
+    function isFormatActive(actionId) {
+        var _ = root.formatStateSeq;
+
+        // Caso A: Múltiples bloques seleccionados
+        if (root.hasBlockSelection) {
+            var bids = Object.keys(root.selectedBids || {});
+            if (bids.length > 0) {
+                if (actionId === "h1" || actionId === "h2" || actionId === "h3" ||
+                    actionId === "bullet_list" || actionId === "ordered_list" || actionId === "task_list" ||
+                    actionId === "quote" || actionId === "code_block") {
+                    var allMatch = true;
+                    for (var i = 0; i < bids.length; i++) {
+                        var bidNum = parseInt(bids[i], 10);
+                        var bIdx = _findBlockIndex(bidNum);
+                        if (bIdx === -1) { allMatch = false; break; }
+                        var bItem = blocksModel.get(bIdx);
+                        if (!bItem) { allMatch = false; break; }
+                        if (actionId === "h1" && !(bItem.type === "heading" && (bItem.raw || "").startsWith("# "))) { allMatch = false; break; }
+                        if (actionId === "h2" && !(bItem.type === "heading" && (bItem.raw || "").startsWith("## "))) { allMatch = false; break; }
+                        if (actionId === "h3" && !(bItem.type === "heading" && (bItem.raw || "").startsWith("### "))) { allMatch = false; break; }
+                        if (actionId === "quote" && bItem.type !== "quote") { allMatch = false; break; }
+                        if (actionId === "code_block" && bItem.type !== "code") { allMatch = false; break; }
+                        if (actionId === "task_list") {
+                            if (bItem.type !== "list") { allMatch = false; break; }
+                            var items1 = LP.parseList(bItem.raw || "");
+                            if (!items1 || items1.length === 0 || !items1.every(function(it) { return it.isTask; })) { allMatch = false; break; }
+                        }
+                        if (actionId === "bullet_list") {
+                            if (bItem.type !== "list") { allMatch = false; break; }
+                            var items2 = LP.parseList(bItem.raw || "");
+                            if (!items2 || items2.length === 0 || !items2.every(function(it) { return !it.isTask && (it.marker === "-" || it.marker === "*" || it.marker === "+"); })) { allMatch = false; break; }
+                        }
+                        if (actionId === "ordered_list") {
+                            if (bItem.type !== "list") { allMatch = false; break; }
+                            var items3 = LP.parseList(bItem.raw || "");
+                            if (!items3 || items3.length === 0 || !items3.every(function(it) { return !it.isTask && (it.marker.indexOf(".") !== -1 || it.marker.indexOf(")") !== -1); })) { allMatch = false; break; }
+                        }
+                    }
+                    return allMatch;
+                }
+
+                // Inline format sobre bloques seleccionados
+                var selTxt = copySelectedText();
+                if (selTxt) {
+                    var detSel = Inline.detectFormats(selTxt);
+                    return !!detSel[actionId];
+                }
+            }
+            return false;
+        }
+
+        // Caso B: Bloque activo individual
+        if (root.activeBlockBid !== -1) {
+            var idx = _findBlockIndex(root.activeBlockBid);
+            if (idx === -1) return false;
+            var b = blocksModel.get(idx);
+            if (!b) return false;
+
+            if (actionId === "h1") return b.type === "heading" && (b.raw || "").startsWith("# ");
+            if (actionId === "h2") return b.type === "heading" && (b.raw || "").startsWith("## ");
+            if (actionId === "h3") return b.type === "heading" && (b.raw || "").startsWith("### ");
+            if (actionId === "quote") return b.type === "quote";
+            if (actionId === "code_block") return b.type === "code";
+            if (actionId === "table") return b.type === "table";
+
+            if (actionId === "task_list" || actionId === "bullet_list" || actionId === "ordered_list") {
+                if (b.type !== "list") return false;
+                var listItems = LP.parseList(b.raw || "");
+                if (!listItems || listItems.length === 0) return false;
+                var loader = _getDelegateItemForBid(root.activeBlockBid);
+                var itemIdx = (loader && loader.item && typeof loader.item.activeItemIndex === "number") ? loader.item.activeItemIndex : 0;
+                var curListItem = (itemIdx >= 0 && itemIdx < listItems.length) ? listItems[itemIdx] : listItems[0];
+                if (actionId === "task_list") return !!curListItem.isTask;
+                if (actionId === "bullet_list") return !curListItem.isTask && (curListItem.marker === "-" || curListItem.marker === "*" || curListItem.marker === "+");
+                if (actionId === "ordered_list") return !curListItem.isTask && (curListItem.marker.indexOf(".") !== -1 || curListItem.marker.indexOf(")") !== -1);
+                return false;
+            }
+
+            var te = _getTextEditForBid(root.activeBlockBid);
+            if (te) {
+                var rawText = (typeof te.getText === "function") ? te.getText(0, te.length) : (te.text || "");
+                var s = te.selectionStart;
+                var e = te.selectionEnd;
+                var cur = te.cursorPosition;
+                var det = Inline.detectFormats(rawText, s, e, cur);
+                return !!det[actionId];
             }
         }
+
+        return false;
     }
 
     function insertImageBlock(src, alt) {

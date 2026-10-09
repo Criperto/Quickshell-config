@@ -205,6 +205,18 @@ runTest('Search Highlight: inlineToHtml integra searchQuery', () => {
     assert.ok(res.includes('background-color: rgba(1,2,3,0.5)'));
 });
 
+// ── Inline detectFormats ───────────────────────────────────────────────────
+runTest('Inline: detectFormats detecta negrita y cursiva combinadas', () => {
+    const det = Inline.detectFormats("Texto con ***ambos*** y ~~tachado~~", 12, 17);
+    assert.strictEqual(det.bold, true);
+    assert.strictEqual(det.italic, true);
+    assert.strictEqual(det.strike, false);
+
+    const detStrike = Inline.detectFormats("Texto con ***ambos*** y ~~tachado~~", 26, 33);
+    assert.strictEqual(detStrike.strike, true);
+    assert.strictEqual(detStrike.bold, false);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
