@@ -80,6 +80,10 @@ Item {
                 }
                 root._currentBody = blockEditor.getMarkdown();
             }
+            if (root.hasConflict) {
+                root.resolveConflictKeepBoth();
+                return;
+            }
             var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
             if (root.dirty || root._currentBody !== root._originalBody || newTitle !== root._originalTitle) {
                 root.performSave();
@@ -98,6 +102,10 @@ Item {
                     blockEditor.confirmActiveBlock();
                 }
                 root._currentBody = blockEditor.getMarkdown();
+            }
+            if (root.hasConflict) {
+                root.resolveConflictKeepBoth();
+                return;
             }
             var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
             if (root.dirty || root._currentBody !== root._originalBody || newTitle !== root._originalTitle) {
@@ -202,9 +210,14 @@ Item {
         var newTitle = titleInput.text.trim();
         if (newTitle === "" || newTitle === root._originalTitle) return;
 
-        NotesService.renameNote(root.loadedSlug, newTitle, function(newSlug) {
-            root.loadedSlug = newSlug;
-            root._originalTitle = newTitle;
+        NotesService.renameNote(root.loadedSlug, newTitle, function(newSlug, success) {
+            if (success) {
+                root.loadedSlug = newSlug;
+                root._originalTitle = newTitle;
+            } else {
+                titleInput.text = root._originalTitle;
+                console.warn("[NoteEditorModal] Falló renombrado; restaurando título:", root._originalTitle);
+            }
         });
     }
 
@@ -243,16 +256,29 @@ Item {
             pinned: root.isPinned
         };
 
+        if (newTitle !== root._originalTitle && root.loadedSlug && !root.isLoading) {
+            NotesService.renameNote(root.loadedSlug, newTitle, function(newSlug, success) {
+                if (success) {
+                    root.loadedSlug = newSlug;
+                    root._originalTitle = newTitle;
+                    NotesService.queueSave(newSlug, currentData);
+                    NotesService.flushPendingSave();
+                } else {
+                    titleInput.text = root._originalTitle;
+                    console.warn("[NoteEditorModal] Falló renombrado; restaurando título:", root._originalTitle);
+                }
+                root._originalBody = bodyText;
+                root._originalPinned = root.isPinned;
+                root.dirty = false;
+                root.isSaving = false;
+                if (typeof callback === "function") callback();
+            });
+            return;
+        }
+
         if (NotesService.debug) console.log("[StateDebug:Editor] performSave enviando a NotesService:", root.loadedSlug, "caracteres:", bodyText.length);
         NotesService.queueSave(root.loadedSlug, currentData);
         NotesService.flushPendingSave();
-
-        if (newTitle !== root._originalTitle && root.loadedSlug && !root.isLoading) {
-            NotesService.renameNote(root.loadedSlug, newTitle, function(newSlug) {
-                root.loadedSlug = newSlug;
-                root._originalTitle = newTitle;
-            });
-        }
 
         root._originalTitle = newTitle;
         root._originalBody = bodyText;
@@ -260,6 +286,24 @@ Item {
         root.dirty = false;
         root.isSaving = false;
         if (typeof callback === "function") callback();
+    }
+
+    function resolveConflictKeepBoth(callback) {
+        var now = new Date();
+        var pad = n => n < 10 ? "0" + n : "" + n;
+        var dateStr = now.getFullYear() + "" + pad(now.getMonth() + 1) + pad(now.getDate()) + "_" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+        var conflictSlug = root.loadedSlug + ".conflict-" + dateStr;
+        var conflictTitle = (root.noteData ? root.noteData.title : "Nota") + " (Conflicto " + dateStr + ")";
+        NotesService.saveNote({
+            slug: conflictSlug,
+            title: conflictTitle,
+            content: root.conflictContent,
+            body: root.conflictContent
+        }, function() {
+            root.hasConflict = false;
+            root.dirty = true;
+            root.performSave(callback, true);
+        });
     }
 
     function requestClose() {
@@ -272,9 +316,16 @@ Item {
             }
             root._currentBody = blockEditor.getMarkdown();
         }
-        root.performSave();
-        NotesService.flushPendingSave();
-        root.closeRequested();
+        if (root.hasConflict) {
+            root.resolveConflictKeepBoth(function() {
+                root.closeRequested();
+            });
+            return;
+        }
+        root.performSave(function() {
+            NotesService.flushPendingSave();
+            root.closeRequested();
+        });
     }
 
     // ── Manejo de imágenes (Portal y Copia) ──────────────────────────────────
@@ -1226,12 +1277,19 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: tooltipLayer.showTooltip(parent, I18n.t("notes.editor.action.save", "Guardar nota"), "Ctrl+S")
+                        onEntered: {
+                            if (NotesService.saveState === "error") {
+                                tooltipLayer.showTooltip(parent, NotesService.saveErrorMessage || I18n.t("notes.editor.retry", "Reintentar guardado"), "");
+                            } else {
+                                tooltipLayer.showTooltip(parent, I18n.t("notes.editor.action.save", "Guardar nota"), "Ctrl+S");
+                            }
+                        }
                         onExited: tooltipLayer.hideTooltip()
                         onClicked: {
                             tooltipLayer.hideTooltip();
                             if (NotesService.saveState === "error") {
-                                NotesService.flushPendingSave();
+                                NotesService.retryFailedWrites();
+                                root.performSave(null, true);
                             } else {
                                 root.performSave(null, true);
                             }
@@ -1304,23 +1362,7 @@ Item {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                var now = new Date();
-                                var pad = n => n < 10 ? "0" + n : "" + n;
-                                var dateStr = now.getFullYear() + "" + pad(now.getMonth() + 1) + pad(now.getDate()) + "_" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
-                                var conflictSlug = root.loadedSlug + ".conflict-" + dateStr;
-                                var conflictTitle = (root.noteData ? root.noteData.title : "Nota") + " (Conflicto " + dateStr + ")";
-                                NotesService.saveNote({
-                                    slug: conflictSlug,
-                                    title: conflictTitle,
-                                    content: root.conflictContent,
-                                    body: root.conflictContent
-                                }, function() {
-                                    root.hasConflict = false;
-                                    root.dirty = true;
-                                    root.performSave(null, true);
-                                });
-                            }
+                            onClicked: root.resolveConflictKeepBoth()
                         }
                     }
 
