@@ -274,6 +274,12 @@ runTest('T12: toggleWrap deja los espacios del borde afuera', () => {
     assert.strictEqual(Inline.toggleWrap('hola mundo cruel', 0, 11, '**').text, '**hola mundo** cruel');
 });
 
+// ── T17 ──────────────────────────────────────────────────────────────────
+runTest('T17: plainText normaliza U+2028 y U+2029 a saltos \\n', () => {
+    assert.strictEqual(Inline.plainText("linea 1\u2028linea 2\u2029linea 3"), "linea 1\nlinea 2\nlinea 3");
+    assert.strictEqual(Inline.plainText({ getText: () => "hola\u2028mundo", length: 10 }), "hola\nmundo");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

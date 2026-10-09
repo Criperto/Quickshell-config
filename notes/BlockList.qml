@@ -510,7 +510,7 @@ Item {
                 }
 
                 function getCurrentText() {
-                    return (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
+                    return Inline.plainText(lineEdit);
                 }
 
                 function getTextEdit() {
@@ -552,7 +552,7 @@ Item {
                     if (lineEdit && lineEdit.selectionStart !== lineEdit.selectionEnd) {
                         lineEdit.remove(lineEdit.selectionStart, lineEdit.selectionEnd);
                         if (index >= 0 && index < root._itemsRawArray.length) {
-                            root._itemsRawArray[index].text = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
+                            root._itemsRawArray[index].text = Inline.plainText(lineEdit);
                         }
                     }
                 }
@@ -688,7 +688,7 @@ Item {
                     onTextChanged: {
                         if (_syncingLocal || root._loadingModel) return;
                         if (itemRow.index >= 0 && itemRow.index < root._itemsRawArray.length) {
-                            var cleanText = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
+                            var cleanText = Inline.plainText(lineEdit);
 
                             var idxNow = itemRow.index;
                             var sh = LP.detectTaskShorthand(cleanText);
@@ -723,14 +723,14 @@ Item {
 
                     Keys.onReturnPressed: (event) => {
                         var pos = lineEdit.cursorPosition;
-                        var fullTxt = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
+                        var fullTxt = Inline.plainText(lineEdit);
                         event.accepted = true;
                         root.handleItemReturn(itemRow.index, pos, fullTxt);
                     }
 
                     Keys.onEnterPressed: (event) => {
                         var pos = lineEdit.cursorPosition;
-                        var fullTxt = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
+                        var fullTxt = Inline.plainText(lineEdit);
                         event.accepted = true;
                         root.handleItemReturn(itemRow.index, pos, fullTxt);
                     }
@@ -776,9 +776,20 @@ Item {
                     }
 
                     Keys.onPressed: (event) => {
+                        if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+                            ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+                            var rEditor = itemRow.rootBlock ? itemRow.rootBlock.editor : (root.editor || null);
+                            if (rEditor && typeof rEditor.handlePaste === "function") {
+                                if (rEditor.handlePaste(lineEdit)) {
+                                    event.accepted = true;
+                                    return;
+                                }
+                            }
+                        }
+
                         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                             var pos = lineEdit.cursorPosition;
-                            var fullTxt = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
+                            var fullTxt = Inline.plainText(lineEdit);
                             event.accepted = true;
                             root.handleItemReturn(itemRow.index, pos, fullTxt);
                             return;
@@ -805,7 +816,7 @@ Item {
 
                         if (event.key === Qt.Key_Backspace) {
                             if (lineEdit.cursorPosition === 0 && lineEdit.selectionStart === lineEdit.selectionEnd) {
-                                var fullTxt = (typeof lineEdit.getText === "function") ? lineEdit.getText(0, lineEdit.length) : lineEdit.text;
+                                var fullTxt = Inline.plainText(lineEdit);
                                 if (root.handleItemBackspace(itemRow.index, lineEdit.cursorPosition, fullTxt)) {
                                     event.accepted = true;
                                     return;
@@ -961,13 +972,9 @@ Item {
                     onDoubleClicked: (mouse) => {
                         if (!lineEdit) return;
                         var pos = lineEdit.positionAt(mouse.x, mouse.y);
-                        var txt = lineEdit.text;
-                        var start = pos;
-                        while (start > 0 && /\w/.test(txt[start - 1])) start--;
-                        var end = pos;
-                        while (end < txt.length && /\w/.test(txt[end])) end++;
-                        if (start < end) {
-                            lineEdit.select(start, end);
+                        if (pos >= 0 && pos <= lineEdit.length) {
+                            lineEdit.cursorPosition = pos;
+                            lineEdit.selectWord();
                         }
                     }
 
