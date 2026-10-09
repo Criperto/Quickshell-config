@@ -11,6 +11,11 @@ Rectangle {
     property bool isEditing: false
     property var editor: null
     property bool copiedRecently: false
+    property bool isSelected: false
+
+    onIsSelectedChanged: {
+        if (root.isSelected) _syncTextFromModel();
+    }
 
     readonly property string lang: {
         if (!blockData || !blockData.raw) return "";
@@ -32,11 +37,11 @@ Rectangle {
     }
 
     implicitWidth: parent ? parent.width : 400
-    implicitHeight: isEditing ? (editInput.paintedHeight + 40) : (headerRow.height + codeFlickable.contentHeight + 28)
+    implicitHeight: (isEditing || isSelected) ? (editInput.paintedHeight + 40) : (headerRow.height + codeFlickable.contentHeight + 28)
 
     radius: 10
     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
-    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+    border.color: isSelected ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
     border.width: 1
 
     property bool _syncingModel: false
@@ -49,6 +54,54 @@ Rectangle {
             editInput.text = targetText;
         }
         _syncingModel = false;
+    }
+
+    function selectRange(start, end) {
+        if (!editInput) return;
+        _syncTextFromModel();
+        var s = Math.max(0, Math.min(editInput.length, Math.min(start, end)));
+        var e = Math.max(0, Math.min(editInput.length, Math.max(start, end)));
+        editInput.select(s, e);
+    }
+
+    function selectAllText() {
+        if (!editInput) return;
+        _syncTextFromModel();
+        editInput.selectAll();
+    }
+
+    function clearTextSelection() {
+        if (!editInput) return;
+        editInput.deselect();
+    }
+
+    function getCharPosAt(lx, ly) {
+        if (!editInput) return 0;
+        return editInput.positionAt(lx, ly);
+    }
+
+    function getTextLength() {
+        if (!editInput) return 0;
+        return editInput.length;
+    }
+
+    function getSelectedText() {
+        if (!editInput) return "";
+        return editInput.selectedText;
+    }
+
+    function getTextContent() {
+        if (!editInput) return "";
+        return (typeof editInput.getText === "function") ? editInput.getText(0, editInput.length) : editInput.text;
+    }
+
+    function deleteSelectedText() {
+        if (!editInput) return;
+        var s = editInput.selectionStart;
+        var e = editInput.selectionEnd;
+        if (s !== e) {
+            editInput.remove(s, e);
+        }
     }
 
     onBlockDataChanged: {
@@ -108,7 +161,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.margins: 10
         height: 24
-        visible: !root.isEditing
+        visible: !root.isEditing && !root.isSelected
 
         Text {
             text: root.lang ? root.lang.toLowerCase() : "code"
@@ -166,7 +219,7 @@ Rectangle {
     // Vista de código renderizada con scroll horizontal sin quiebre de línea
     Flickable {
         id: codeFlickable
-        visible: !root.isEditing
+        visible: !root.isEditing && !root.isSelected
         anchors.top: headerRow.bottom
         anchors.left: parent.left
         anchors.right: parent.right
@@ -203,7 +256,9 @@ Rectangle {
     // Vista de edición cruda
     TextEdit {
         id: editInput
-        visible: root.isEditing
+        visible: root.isEditing || root.isSelected
+        readOnly: !root.isEditing
+        cursorVisible: activeFocus && root.isEditing
         anchors.fill: parent
         anchors.margins: 12
         textFormat: TextEdit.PlainText
