@@ -693,9 +693,9 @@ Item {
         if (root.isSourceMode) {
             sourceCodeEditor.forceActiveFocus();
         } else {
-            if (root.activeBlockBid !== -1) {
-                blockEditor.safeFocusDelegate(root.activeBlockBid);
-            } else {
+            if (blockEditor && blockEditor.activeBlockBid !== -1) {
+                blockEditor.safeFocusDelegate(blockEditor.activeBlockBid);
+            } else if (blockEditor) {
                 blockEditor.forceActiveFocus();
             }
         }
