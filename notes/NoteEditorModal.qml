@@ -238,7 +238,6 @@ Item {
         root.isSaving = true;
         var currentData = {
             title: newTitle,
-            subtitle: "",
             content: bodyText,
             body: bodyText,
             pinned: root.isPinned

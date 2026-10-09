@@ -1643,6 +1643,9 @@ Flickable {
     }
 
     function undo() {
+        if (typingSnapshotTimer.running || debouncedMarkdownTimer.running) {
+            root._saveSnapshot();
+        }
         typingSnapshotTimer.stop();
         if (History.canUndo(root.docHistory)) {
             var prevSnapshot = History.undo(root.docHistory);
@@ -1772,9 +1775,11 @@ Flickable {
         if (textEdit) {
             cursorPos = textEdit.cursorPosition;
         }
+        var activeIdx = _findBlockIndex(root.activeBlockBid);
         var state = {
             md: cur,
             activeBid: root.activeBlockBid,
+            activeIndex: activeIdx,
             cursorPos: cursorPos,
             contentY: root.contentY
         };
@@ -1825,14 +1830,18 @@ Flickable {
             if (snapshot.contentY !== undefined) {
                 root.contentY = snapshot.contentY;
             }
-            if (snapshot.activeBid !== undefined && snapshot.activeBid !== -1) {
-                var activeIdx = _findBlockIndex(snapshot.activeBid);
-                if (activeIdx !== -1) {
-                    root.activeBlockBid = snapshot.activeBid;
-                    root.safeFocusDelegate(snapshot.activeBid, snapshot.cursorPos);
-                } else {
-                    root.activeBlockBid = -1;
+            var targetBid = -1;
+            if (snapshot.activeIndex !== undefined && snapshot.activeIndex >= 0 && snapshot.activeIndex < blocksModel.count) {
+                targetBid = blocksModel.get(snapshot.activeIndex).bid;
+            } else if (snapshot.activeBid !== undefined && snapshot.activeBid !== -1) {
+                var foundIdx = _findBlockIndex(snapshot.activeBid);
+                if (foundIdx !== -1) {
+                    targetBid = snapshot.activeBid;
                 }
+            }
+            if (targetBid !== -1) {
+                root.activeBlockBid = targetBid;
+                root.safeFocusDelegate(targetBid, snapshot.cursorPos);
             } else {
                 root.activeBlockBid = -1;
             }
