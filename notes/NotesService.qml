@@ -901,9 +901,7 @@ Singleton {
         var defaultListTitle = (typeof I18n !== "undefined" && typeof I18n.t === "function") ? I18n.t("notes.new_checklist", "Nueva lista de tareas") : "Nueva lista de tareas";
         var defaultTextTitle = (typeof I18n !== "undefined" && typeof I18n.t === "function") ? I18n.t("notes.new_note", "Nueva nota") : "Nueva nota";
         var title = initialTitle || (t === "list" ? defaultListTitle : defaultTextTitle);
-        var defaultListSub = (typeof I18n !== "undefined" && typeof I18n.t === "function") ? I18n.t("notes.interactive_list", "Lista interactiva") : "Lista interactiva";
-        var defaultTextSub = (typeof I18n !== "undefined" && typeof I18n.t === "function") ? I18n.t("notes.quick_note", "Nota rápida") : "Nota rápida";
-        var subtitle = t === "list" ? defaultListSub : defaultTextSub;
+        var subtitle = "";
         var content = t === "list"
             ? "- [ ] " + ((typeof I18n !== "undefined" && typeof I18n.t === "function") ? I18n.t("notes.task1", "Primera tarea") : "Primera tarea")
               + "\n- [ ] " + ((typeof I18n !== "undefined" && typeof I18n.t === "function") ? I18n.t("notes.task2", "Segunda tarea") : "Segunda tarea")
