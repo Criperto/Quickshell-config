@@ -139,6 +139,118 @@ function getPreviewImage(noteData) {
 }
 
 /**
+ * Formatea una fecha a tiempo relativo en español (ej. "hace 2 h", "ayer", "12 sep").
+ * Interpreta fechas UTC ISO sin 'Z' añadiendo 'Z' para respetar hora local.
+ * @param {string|Date} dateVal
+ * @param {number} [nowMs] Para testing determinista
+ * @returns {string}
+ */
+function formatRelative(dateVal, nowMs) {
+    if (!dateVal) return "";
+    var d = null;
+    if (dateVal instanceof Date) {
+        d = dateVal;
+    } else if (typeof dateVal === "string") {
+        var str = dateVal.trim();
+        if (!str) return "";
+        if (str.indexOf("T") === -1 && str.indexOf(" ") !== -1) {
+            str = str.replace(" ", "T");
+        }
+        if (str.indexOf("Z") === -1 && !/[+-]\d{2}:?\d{2}$/.test(str)) {
+            str += "Z";
+        }
+        d = new Date(str);
+    }
+    if (!d || isNaN(d.getTime())) {
+        return typeof dateVal === "string" ? dateVal : "";
+    }
+
+    var now = typeof nowMs === "number" ? nowMs : Date.now();
+    var diffMs = now - d.getTime();
+    if (diffMs < 0) diffMs = 0;
+    var diffSecs = Math.floor(diffMs / 1000);
+    var diffMins = Math.floor(diffSecs / 60);
+    var diffHours = Math.floor(diffMins / 60);
+    var diffDays = Math.floor(diffHours / 24);
+
+    if (diffSecs < 45) return "recién";
+    if (diffMins < 60) return "hace " + diffMins + " min";
+    if (diffHours < 24) return "hace " + diffHours + " h";
+    if (diffDays === 1) return "ayer";
+    if (diffDays < 7) return "hace " + diffDays + " d";
+
+    var months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    var day = d.getDate();
+    var month = months[d.getMonth()];
+    var nowYear = new Date(now).getFullYear();
+    var noteYear = d.getFullYear();
+
+    if (nowYear === noteYear) {
+        return day + " " + month;
+    }
+    return day + " " + month + " " + noteYear;
+}
+
+/**
+ * Genera un resumen en texto plano a partir del cuerpo Markdown para tarjetas de vista previa.
+ * Elimina fences, encabezados, citas, formatos inline y corta respetando límites de palabras.
+ * @param {string} body
+ * @param {number} [maxLen]
+ * @returns {string}
+ */
+function makePreview(body, maxLen) {
+    if (!body || typeof body !== "string") return "";
+    var limit = maxLen || 300;
+
+    var totalTasks = 0;
+    var checkedTasks = 0;
+    var taskRegex = /^[ \t]*[-*+][ \t]+\[([ xX])\]/gm;
+    var tm;
+    while ((tm = taskRegex.exec(body)) !== null) {
+        totalTasks++;
+        if (tm[1].toLowerCase() === "x") checkedTasks++;
+    }
+    var taskProgressPrefix = "";
+    if (totalTasks > 0) {
+        taskProgressPrefix = "[" + checkedTasks + "/" + totalTasks + "] ";
+    }
+
+    var clean = body
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/~~~[\s\S]*?~~~/g, " ")
+        .replace(/^[ \t]*#{1,6}[ \t]*/gm, "")
+        .replace(/^[ \t]*>[ \t]?/gm, "")
+        .replace(/^[ \t]*[-*+][ \t]+\[[ xX]?\][ \t]*/gm, "")
+        .replace(/^[ \t]*[-*+][ \t]+/gm, "")
+        .replace(/^[ \t]*\d+[.)][ \t]+/gm, "")
+        .replace(/!\[([^\]]*)\]\([^)]+\)/g, "")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/\*([^*]+)\*/g, "$1")
+        .replace(/__([^_]+)__/g, "$1")
+        .replace(/_([^_]+)_/g, "$1")
+        .replace(/~~([^~]+)~~/g, "$1")
+        .replace(/==([^=]+)==/g, "$1")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\r\n|\r|\n/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    if (!clean) return taskProgressPrefix.trim();
+
+    var full = taskProgressPrefix + clean;
+    if (full.length <= limit) return full;
+
+    var sliced = full.substring(0, limit);
+    var lastSpace = sliced.lastIndexOf(" ");
+    if (lastSpace > limit * 0.7) {
+        sliced = sliced.substring(0, lastSpace);
+    }
+    return sliced + "…";
+}
+
+/**
  * Estima la altura de una tarjeta para distribuir en columnas de masonry sin ciclos.
  * @param {Object} noteData
  * @returns {number} altura estimada entre CARD_MIN_H y CARD_MAX_H (316)
@@ -148,8 +260,9 @@ function estimateCardHeight(noteData) {
 
     var baseH = 80;
     if (noteData.subtitle) baseH += 18;
+    if (Array.isArray(noteData.tags) && noteData.tags.length > 0) baseH += 22;
 
-    var preview = noteData.preview || "";
+    var preview = (noteData.preview || noteData.body) ? makePreview(noteData.body || noteData.preview, 180) : "";
     var textH = 0;
     if (preview.length > 0) {
         var lines = Math.ceil(preview.length / 38);

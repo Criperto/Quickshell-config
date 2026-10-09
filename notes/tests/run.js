@@ -280,6 +280,26 @@ runTest('T17: plainText normaliza U+2028 y U+2029 a saltos \\n', () => {
     assert.strictEqual(Inline.plainText({ getText: () => "hola\u2028mundo", length: 10 }), "hola\nmundo");
 });
 
+// ── T23 ──────────────────────────────────────────────────────────────────
+runTest('T23: formatRelative formatea fechas relativas en español', () => {
+    const fixedNow = 1791560000000;
+    assert.strictEqual(PV.formatRelative(new Date(fixedNow - 10000), fixedNow), "recién");
+    assert.strictEqual(PV.formatRelative(new Date(fixedNow - 5 * 60 * 1000), fixedNow), "hace 5 min");
+    assert.strictEqual(PV.formatRelative(new Date(fixedNow - 2 * 3600 * 1000), fixedNow), "hace 2 h");
+    assert.strictEqual(PV.formatRelative(new Date(fixedNow - 25 * 3600 * 1000), fixedNow), "ayer");
+    assert.strictEqual(PV.formatRelative(new Date(fixedNow - 4 * 86400 * 1000), fixedNow), "hace 4 d");
+});
+
+runTest('T23: makePreview limpia markdown y calcula tareas', () => {
+    const md = "# Título\n\n- [x] Tarea 1\n- [ ] Tarea 2\n\nTexto **en negrita** con [enlace](https://example.com) y ```código```.";
+    const p = PV.makePreview(md);
+    assert.ok(p.startsWith("[1/2] "));
+    assert.ok(p.includes("en negrita"));
+    assert.ok(p.includes("enlace"));
+    assert.ok(!p.includes("```"));
+    assert.ok(!p.includes("# Título"));
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
