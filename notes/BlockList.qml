@@ -662,9 +662,47 @@ Item {
                     font.strikeout: (itemRow.isTask && itemRow.checked)
                     activeFocusOnTab: false
 
-                    onSelectionStartChanged: if (root.editor && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
-                    onSelectionEndChanged: if (root.editor && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
-                    onCursorPositionChanged: if (root.editor && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+                    onSelectionStartChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+                    onSelectionEndChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+                    onCursorPositionChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+
+                    PointHandler {
+                        id: editPointHandler
+                        acceptedButtons: Qt.LeftButton
+                        property bool isCrossDragging: false
+                        onActiveChanged: {
+                            if (!active) {
+                                if (isCrossDragging) {
+                                    isCrossDragging = false;
+                                    if (root.editor && typeof root.editor.endCrossBlockDrag === "function") {
+                                        root.editor.endCrossBlockDrag();
+                                    }
+                                }
+                            }
+                        }
+                        onPointChanged: {
+                            if (!active) return;
+                            var py = point.position.y;
+                            if (py < -4 || py > lineEdit.height + 4) {
+                                if (!isCrossDragging) {
+                                    isCrossDragging = true;
+                                    if (root.editor && typeof root.editor.startCrossBlockDrag === "function") {
+                                        var globalAnchor = root.getCharPosAt(point.position.x, lineEdit.mapToItem(root, point.position.x, point.position.y).y);
+                                        root.editor.startCrossBlockDrag(root.blockData.bid, globalAnchor);
+                                    }
+                                }
+                                if (root.editor && typeof root.editor.handleCrossBlockDrag === "function") {
+                                    var ptInContent = lineEdit.mapToItem(root.editor.contentItem, point.position.x, point.position.y);
+                                    root.editor.handleCrossBlockDrag(root.blockData.bid, ptInContent.y, ptInContent.x);
+                                }
+                            } else if (isCrossDragging) {
+                                isCrossDragging = false;
+                                if (root.editor && root.editor.hasBlockSelection) {
+                                    root.editor.clearBlockSelection();
+                                }
+                            }
+                        }
+                    }
 
                     cursorDelegate: Component {
                         Rectangle {
@@ -854,7 +892,25 @@ Item {
                             root._focusItem(itemRow.index, lineEdit.cursorPosition);
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Up) {
-                            if (event.modifiers & Qt.ShiftModifier) return;
+                            if (event.modifiers & Qt.ShiftModifier) {
+                                var curUpYShift = lineEdit.positionToRectangle(lineEdit.cursorPosition).y;
+                                var topYShift = lineEdit.positionToRectangle(0).y;
+                                if (curUpYShift <= topYShift + 4 && itemRow.index === 0) {
+                                    if (lineEdit.cursorPosition === 0) {
+                                        if (root.editor && root.blockData && typeof root.editor.extendKeyboardSelectionUp === "function") {
+                                            root.editor.extendKeyboardSelectionUp(root.blockData.bid, 0);
+                                            event.accepted = true;
+                                            return;
+                                        }
+                                    } else {
+                                        var aUp = (lineEdit.selectionStart === lineEdit.cursorPosition) ? lineEdit.selectionEnd : lineEdit.selectionStart;
+                                        lineEdit.select(aUp, 0);
+                                        event.accepted = true;
+                                        return;
+                                    }
+                                }
+                                return;
+                            }
                             var curUpY = lineEdit.positionToRectangle(lineEdit.cursorPosition).y;
                             var topY = lineEdit.positionToRectangle(0).y;
                             if (curUpY <= topY + 4) {
@@ -867,7 +923,25 @@ Item {
                                 }
                             }
                         } else if (event.key === Qt.Key_Down) {
-                            if (event.modifiers & Qt.ShiftModifier) return;
+                            if (event.modifiers & Qt.ShiftModifier) {
+                                var curDownYShift = lineEdit.positionToRectangle(lineEdit.cursorPosition).y;
+                                var botYShift = lineEdit.positionToRectangle(lineEdit.length).y;
+                                if (curDownYShift >= botYShift - 4 && itemRow.index === root._itemsRawArray.length - 1) {
+                                    if (lineEdit.cursorPosition === lineEdit.length) {
+                                        if (root.editor && root.blockData && typeof root.editor.extendKeyboardSelectionDown === "function") {
+                                            root.editor.extendKeyboardSelectionDown(root.blockData.bid, root.getTextLength());
+                                            event.accepted = true;
+                                            return;
+                                        }
+                                    } else {
+                                        var aDown = (lineEdit.selectionStart === lineEdit.cursorPosition) ? lineEdit.selectionEnd : lineEdit.selectionStart;
+                                        lineEdit.select(aDown, lineEdit.length);
+                                        event.accepted = true;
+                                        return;
+                                    }
+                                }
+                                return;
+                            }
                             var curDownY = lineEdit.positionToRectangle(lineEdit.cursorPosition).y;
                             var botY = lineEdit.positionToRectangle(lineEdit.length).y;
                             if (curDownY >= botY - 4) {

@@ -323,9 +323,47 @@ Item {
         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
         activeFocusOnTab: false
 
-        onSelectionStartChanged: if (root.editor && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
-        onSelectionEndChanged: if (root.editor && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
-        onCursorPositionChanged: if (root.editor && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+        onSelectionStartChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+        onSelectionEndChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+        onCursorPositionChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+
+        PointHandler {
+            id: editPointHandler
+            acceptedButtons: Qt.LeftButton
+            property bool isCrossDragging: false
+            onActiveChanged: {
+                if (!active) {
+                    if (isCrossDragging) {
+                        isCrossDragging = false;
+                        if (root.editor && typeof root.editor.endCrossBlockDrag === "function") {
+                            root.editor.endCrossBlockDrag();
+                        }
+                    }
+                }
+            }
+            onPointChanged: {
+                if (!active) return;
+                var py = point.position.y;
+                if (py < -4 || py > editInput.height + 4) {
+                    if (!isCrossDragging) {
+                        isCrossDragging = true;
+                        if (root.editor && typeof root.editor.startCrossBlockDrag === "function") {
+                            var anchor = editInput.selectionStart !== editInput.cursorPosition ? editInput.selectionStart : editInput.selectionEnd;
+                            root.editor.startCrossBlockDrag(root.blockData.bid, anchor);
+                        }
+                    }
+                    if (root.editor && typeof root.editor.handleCrossBlockDrag === "function") {
+                        var ptInContent = editInput.mapToItem(root.editor.contentItem, point.position.x, point.position.y);
+                        root.editor.handleCrossBlockDrag(root.blockData.bid, ptInContent.y, ptInContent.x);
+                    }
+                } else if (isCrossDragging) {
+                    isCrossDragging = false;
+                    if (root.editor && root.editor.hasBlockSelection) {
+                        root.editor.clearBlockSelection();
+                    }
+                }
+            }
+        }
 
         cursorDelegate: Component {
             Rectangle {
@@ -438,9 +476,16 @@ Item {
             if (event.modifiers & Qt.ShiftModifier) {
                 var curYShift = editInput.positionToRectangle(editInput.cursorPosition).y;
                 var topYShift = editInput.positionToRectangle(0).y;
-                if (curYShift <= topYShift + 4 && editInput.cursorPosition === 0) {
-                    if (root.editor && root.blockData && typeof root.editor.extendKeyboardSelectionUp === "function") {
-                        root.editor.extendKeyboardSelectionUp(root.blockData.bid, editInput.cursorPosition);
+                if (curYShift <= topYShift + 4) {
+                    if (editInput.cursorPosition === 0) {
+                        if (root.editor && root.blockData && typeof root.editor.extendKeyboardSelectionUp === "function") {
+                            root.editor.extendKeyboardSelectionUp(root.blockData.bid, editInput.cursorPosition);
+                            event.accepted = true;
+                            return;
+                        }
+                    } else {
+                        var anchorUp = (editInput.selectionStart === editInput.cursorPosition) ? editInput.selectionEnd : editInput.selectionStart;
+                        editInput.select(anchorUp, 0);
                         event.accepted = true;
                         return;
                     }
@@ -466,9 +511,16 @@ Item {
             if (event.modifiers & Qt.ShiftModifier) {
                 var curYShiftDown = editInput.positionToRectangle(editInput.cursorPosition).y;
                 var botYShiftDown = editInput.positionToRectangle(editInput.length).y;
-                if (curYShiftDown >= botYShiftDown - 4 && editInput.cursorPosition === editInput.length) {
-                    if (root.editor && root.blockData && typeof root.editor.extendKeyboardSelectionDown === "function") {
-                        root.editor.extendKeyboardSelectionDown(root.blockData.bid, editInput.cursorPosition);
+                if (curYShiftDown >= botYShiftDown - 4) {
+                    if (editInput.cursorPosition === editInput.length) {
+                        if (root.editor && root.blockData && typeof root.editor.extendKeyboardSelectionDown === "function") {
+                            root.editor.extendKeyboardSelectionDown(root.blockData.bid, editInput.cursorPosition);
+                            event.accepted = true;
+                            return;
+                        }
+                    } else {
+                        var anchorDown = (editInput.selectionStart === editInput.cursorPosition) ? editInput.selectionEnd : editInput.selectionStart;
+                        editInput.select(anchorDown, editInput.length);
                         event.accepted = true;
                         return;
                     }
