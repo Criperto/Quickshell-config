@@ -53,6 +53,9 @@ Singleton {
     // Mapa de última apertura de notas para ordenamiento dinámico: { [slug]: timestampISO }
     property var lastOpenedMap: ({})
 
+    // Mapa de borradores recién creados sin tocar: { [slug]: { title, content } }
+    property var _drafts: ({})
+
     function _isWritingSlug(slug) {
         var s = root._canonSlug(slug);
         if (!s || !root._writingSlugs) return false;
@@ -804,6 +807,15 @@ Singleton {
         if (data.pinned !== undefined) updated.pinned = data.pinned;
         updated.modified = new Date().toISOString().replace("T", " ").substring(0, 19);
 
+        if (root._drafts && root._drafts[canon]) {
+            var draftInfo = root._drafts[canon];
+            var curT = (data.title !== undefined ? data.title : updated.title || "").trim();
+            var curB = (data.content !== undefined ? data.content : updated.content || "").trim();
+            if (curT !== (draftInfo.title || "").trim() || curB !== (draftInfo.content || "").trim()) {
+                root.clearDraft(canon);
+            }
+        }
+
         for (var k in root._notesDict) {
             if (root._canonSlug(k) === canon && k !== canon) {
                 delete root._notesDict[k];
@@ -935,10 +947,36 @@ Singleton {
             "body": content
         };
 
+        var draftsCopy = Object.assign({}, root._drafts);
+        draftsCopy[cs] = { title: title, content: content };
+        root._drafts = draftsCopy;
+
         saveNote(noteObj, function(saved) {
             root.log("[NotesService - createNote] Nota persistida, abriendo editor para:", slug);
             openNote(saved || noteObj);
         });
+    }
+
+    function isUntouchedDraft(slug) {
+        var cs = root._canonSlug(slug);
+        if (!cs || !root._drafts || !root._drafts[cs]) return false;
+        var draft = root._drafts[cs];
+        var current = root.getNote(cs);
+        if (!current) return false;
+        var curTitle = (current.title || "").trim();
+        var curBody = (current.content || current.body || "").trim();
+        var draftTitle = (draft.title || "").trim();
+        var draftBody = (draft.content || "").trim();
+        return (curTitle === draftTitle && curBody === draftBody);
+    }
+
+    function clearDraft(slug) {
+        var cs = root._canonSlug(slug);
+        if (cs && root._drafts && root._drafts[cs]) {
+            var draftsCopy = Object.assign({}, root._drafts);
+            delete draftsCopy[cs];
+            root._drafts = draftsCopy;
+        }
     }
 
     function deleteNote(slug) {
