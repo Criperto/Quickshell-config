@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Qt.labs.folderlistmodel 2.16
 import quickshell 1.0
+import "."
 import "MarkdownParser.js" as MD
 
 Singleton {
@@ -16,7 +17,7 @@ Singleton {
     property var  activeNote: null
     property bool isEditing: false
     property bool _rebuildPending: false
-    property bool debug: true
+    property bool debug: false
 
     onIsEditingChanged: {
         if (!isEditing && _rebuildPending) {
@@ -75,7 +76,24 @@ Singleton {
                 if (s.lastOpenedMap && typeof s.lastOpenedMap === "object") {
                     root.lastOpenedMap = s.lastOpenedMap;
                 }
+                if (typeof s.zoom === "number" && s.zoom >= 0.5 && s.zoom <= 3.0) {
+                    EditorMetrics.setZoom(s.zoom);
+                }
             } catch (e) { /* ignorar parse error */ }
+        }
+    }
+
+    Timer {
+        id: stateDebounceTimer
+        interval: 400
+        repeat: false
+        onTriggered: root._persistState()
+    }
+
+    Connections {
+        target: EditorMetrics
+        function onZoomChanged() {
+            stateDebounceTimer.restart();
         }
     }
 
@@ -87,7 +105,8 @@ Singleton {
     function _persistState() {
         var payload = JSON.stringify({
             sortBy: root.sortBy,
-            lastOpenedMap: root.lastOpenedMap || {}
+            lastOpenedMap: root.lastOpenedMap || {},
+            zoom: EditorMetrics.zoom
         });
         var escaped = payload.replace(/'/g, "'\\''");
         statePersistProc.command = ["sh", "-c",
