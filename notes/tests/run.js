@@ -30,6 +30,9 @@ const ListParser = loadModule('ListParser.js');
 const Selection = loadModule('Selection.js');
 const TableParser = loadModule('TableParser.js');
 const Inline = loadModule('Inline.js');
+const MD = loadModule('MarkdownParser.js');
+const PV = loadModule('PreviewLogic.js');
+const Hist = loadModule('History.js');
 
 let passed = 0;
 let failed = 0;
@@ -215,6 +218,43 @@ runTest('Inline: detectFormats detecta negrita y cursiva combinadas', () => {
     const detStrike = Inline.detectFormats("Texto con ***ambos*** y ~~tachado~~", 26, 33);
     assert.strictEqual(detStrike.strike, true);
     assert.strictEqual(detStrike.bold, false);
+});
+
+// ── T01, T02, T03, T11, T25 ──────────────────────────────────────────────
+runTest('T01: título humano sobrevive a serialize→parse', () => {
+    const ser = MD.serializeNote({ title: 'Reunión del lunes', created: '2026-10-09 10:00:00' }, 'texto');
+    const p = MD.parseNote('reunion_del_lunes.md', '/n/reunion_del_lunes.md', false, ser);
+    assert.strictEqual(p.title, 'Reunión del lunes');
+});
+
+runTest('T01: nota con H1 igual al título no añade title: al frontmatter', () => {
+    const ser = MD.serializeNote({ title: 'Reunión del lunes' }, '# Reunión del lunes\ntexto');
+    assert.ok(!ser.includes('title: "Reunión del lunes"'));
+});
+
+runTest('T02: subtitle del frontmatter se conserva', () => {
+    const src = '---\ntitle: "A"\nsubtitle: "S"\ncustom: 1\n---\ncuerpo\n';
+    const p = MD.parseNote('a.md', '/n/a.md', false, src);
+    const out = MD.serializeNote(p, p.body);
+    assert.ok(out.includes('subtitle: "S"') && out.includes('custom: 1'));
+});
+
+runTest('T03: history con snapshot previo al undo permite redo', () => {
+    const h = Hist.createHistory('A');
+    Hist.pushState(h, 'B');
+    Hist.pushState(h, 'C');
+    assert.strictEqual(Hist.undo(h).md, 'B');
+    assert.strictEqual(Hist.redo(h).md, 'C');
+});
+
+runTest('T11: título no sale de un fence ni de un H1 tardío', () => {
+    assert.strictEqual(MD.parseNote('x.md', '/n/x.md', false, '```bash\n# instalar\n```\n').title, 'x');
+    assert.strictEqual(MD.parseNote('y.md', '/n/y.md', false, 'Hola\n# Sección\n').title, 'y');
+});
+
+runTest('T25: searchBlob incluye tags', () => {
+    const p = MD.parseNote('a.md', '/n/a.md', false, '---\ntags: [uni]\n---\ntexto\n');
+    assert.ok(p.searchBlob.includes('uni'));
 });
 
 console.log(`\n========================================`);

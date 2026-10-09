@@ -158,9 +158,80 @@ function sanitizeQtHtml(str) {
 }
 
 /**
+ * Deriva título y subtítulo a partir del cuerpo Markdown y un nombre base de archivo.
+ * Salta fences (``` o ~~~). El título solo se toma si la primera línea no vacía
+ * fuera de un fence es un encabezado '# '.
+ */
+function _deriveTitle(body, baseName) {
+    baseName = baseName || "";
+    var lines = (body || "").split(/\r?\n/);
+    var firstNonEmpty = null;
+    var secondNonEmpty = null;
+    var inFence = false;
+    var fenceChar = "";
+    var fenceLen = 0;
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        var trimmed = line.trim();
+        if (trimmed === "") continue;
+
+        var fenceMatch = trimmed.match(/^(`{3,}|~{3,})/);
+        if (fenceMatch) {
+            var marker = fenceMatch[1];
+            if (!inFence) {
+                inFence = true;
+                fenceChar = marker[0];
+                fenceLen = marker.length;
+                if (firstNonEmpty === null) {
+                    firstNonEmpty = { isFence: true, text: trimmed };
+                }
+                continue;
+            } else {
+                if (marker[0] === fenceChar && marker.length >= fenceLen) {
+                    inFence = false;
+                    continue;
+                }
+            }
+        }
+
+        if (inFence) continue;
+
+        if (firstNonEmpty === null) {
+            firstNonEmpty = { isFence: false, text: trimmed };
+        } else if (secondNonEmpty === null) {
+            secondNonEmpty = { isFence: false, text: trimmed };
+            break;
+        }
+    }
+
+    var title = baseName;
+    var subtitle = "";
+
+    if (firstNonEmpty && !firstNonEmpty.isFence) {
+        var t = firstNonEmpty.text;
+        if (t.startsWith("# ")) {
+            title = t.substring(2).trim();
+            if (secondNonEmpty && !secondNonEmpty.isFence) {
+                var s = secondNonEmpty.text;
+                if (!s.startsWith("#")) {
+                    subtitle = s.trim();
+                } else if (s.startsWith("## ")) {
+                    subtitle = s.substring(3).trim();
+                }
+            }
+        }
+    }
+
+    return { title: title, subtitle: subtitle };
+}
+
+/**
  * Parsea el contenido crudo de una nota Markdown y extrae metadatos y cuerpo.
  */
 function parseNote(fileName, filePath, fileIsDir, rawContent) {
+    fileName = fileName || "";
+    filePath = filePath || "";
     var meta = {
         title: "",
         subtitle: "",
@@ -191,23 +262,17 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
 
     body = sanitizeQtHtml(body);
 
-    if (!meta.title) {
-        // Extraer título de encabezado Markdown (# Título, ## Subtítulo)
-        var bodyLines = body.split(/\r?\n/).filter(function(l) { return l.trim().length > 0; });
-        for (var j = 0; j < bodyLines.length; j++) {
-            var l = bodyLines[j].trim();
-            if (l.startsWith("# ") && !meta.title) {
-                meta.title = l.substring(2).trim();
-            } else if ((l.startsWith("## ") || !l.startsWith("#")) && meta.title && !meta.subtitle) {
-                meta.subtitle = l.replace(/^#+\s*/, "").trim();
-                break;
-            }
-        }
-    }
-
     var rawName = fileName.replace(/\.md$/i, "");
     var baseName = rawName.indexOf("/") !== -1 ? rawName.substring(rawName.lastIndexOf("/") + 1) : rawName;
     var slug = rawName.toLowerCase();
+
+    if (!meta.title || meta.title === "") {
+        var derived = _deriveTitle(body, baseName);
+        meta.title = derived.title;
+        if (!meta.subtitle && derived.subtitle) {
+            meta.subtitle = derived.subtitle;
+        }
+    }
     if (!meta.title || meta.title === "") {
         meta.title = baseName;
     }
@@ -239,7 +304,8 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
         }
     }
     var cleanPreview = cleanBodyForPreview.substring(0, 350).trim();
-    var searchBlob = normalizeSearchText((meta.title || "") + " " + (meta.subtitle || "") + " " + body);
+    var tagsStr = (meta.tags && Array.isArray(meta.tags)) ? meta.tags.join(" ") : "";
+    var searchBlob = normalizeSearchText((meta.title || "") + " " + (meta.subtitle || "") + " " + tagsStr + " " + body);
 
     return {
         id: slug,
@@ -284,6 +350,11 @@ function serializeNote(meta, body) {
 
     var entries = meta._frontmatterEntries || existingEntries;
     var fmLines = [];
+
+    var fn = meta.fileName || meta.filePath || meta.slug || meta.id || "";
+    var rawFn = fn.replace(/\.md$/i, "");
+    var baseFn = rawFn.indexOf("/") !== -1 ? rawFn.substring(rawFn.lastIndexOf("/") + 1) : rawFn;
+    var derived = _deriveTitle(cleanBody, baseFn);
 
     if (entries && entries.length > 0) {
         var handledKeys = {};
@@ -377,6 +448,9 @@ function serializeNote(meta, body) {
             }
         }
 
+        if (meta.title && typeof meta.title === "string" && meta.title.trim().length > 0 && !handledKeys["title"] && meta.title !== derived.title) {
+            fmLines.push('title: "' + meta.title.trim().replace(/"/g, '\\"') + '"');
+        }
         if (meta.pinned === true && !handledKeys["pinned"]) {
             fmLines.push("pinned: true");
         }
@@ -384,6 +458,9 @@ function serializeNote(meta, body) {
             fmLines.push("tags: [" + meta.tags.map(function(t) { return '"' + t + '"'; }).join(", ") + "]");
         }
     } else {
+        if (meta.title && typeof meta.title === "string" && meta.title.trim().length > 0 && meta.title !== derived.title) {
+            fmLines.push('title: "' + meta.title.trim().replace(/"/g, '\\"') + '"');
+        }
         if (meta.pinned === true) {
             fmLines.push("pinned: true");
         }
