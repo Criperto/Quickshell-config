@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import quickshell 1.0
 import Quickshell
 import "."
+import "MarkdownParser.js" as MD
 import "BlockModel.js" as BlockModel
 import "Inline.js" as Inline
 import "History.js" as History
@@ -724,25 +725,7 @@ Flickable {
     }
 
     function _stripQtHtml(str) {
-        if (!str || typeof str !== "string") return "";
-        if (str.indexOf("<!DOCTYPE HTML") !== -1 || str.indexOf("<meta name=\"qrichtext\"") !== -1) {
-            if (str.indexOf("-qt-paragraph-type:empty") !== -1 && str.replace(/<[^>]+>/g, "").trim() === "") {
-                return "";
-            }
-            return str.replace(/<style[\s\S]*?<\/style>/gi, "")
-                      .replace(/<head[\s\S]*?<\/head>/gi, "")
-                      .replace(/<p[^>]*>/gi, "")
-                      .replace(/<\/p>/gi, "\n")
-                      .replace(/<br\s*\/?>/gi, "\n")
-                      .replace(/<[^>]+>/g, "")
-                      .replace(/&amp;/g, "&")
-                      .replace(/&lt;/g, "<")
-                      .replace(/&gt;/g, ">")
-                      .replace(/&quot;/g, '"')
-                      .replace(/&#39;/g, "'")
-                      .trim();
-        }
-        return str;
+        return MD.sanitizeQtHtml(str);
     }
 
     function confirmActiveBlock() {
