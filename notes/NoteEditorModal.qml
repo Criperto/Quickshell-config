@@ -697,8 +697,19 @@ Item {
         }
     }
 
+    function _stripAccentsSameLen(str) {
+        if (!str || typeof str !== "string") return "";
+        var out = "";
+        for (var i = 0; i < str.length; i++) {
+            var c = str[i];
+            var n = (typeof c.normalize === "function") ? c.normalize("NFD") : c;
+            out += (n.length > 0 ? n[0] : c);
+        }
+        return out;
+    }
+
     function _updateFindMatches() {
-        var q = (root.findQuery || "").trim().toLowerCase();
+        var q = _stripAccentsSameLen(root.findQuery || "").trim().toLowerCase();
         if (!q) {
             root._findMatchesList = [];
             root.findTotalMatches = 0;
@@ -707,7 +718,7 @@ Item {
         }
         var matches = [];
         if (root.isSourceMode) {
-            var text = (sourceCodeEditor ? sourceCodeEditor.text : "").toLowerCase();
+            var text = _stripAccentsSameLen(sourceCodeEditor ? sourceCodeEditor.text : "").toLowerCase();
             var pos = 0;
             while ((pos = text.indexOf(q, pos)) !== -1) {
                 matches.push({ pos: pos, len: q.length });
@@ -718,7 +729,7 @@ Item {
             for (var i = 0; i < count; i++) {
                 var b = blockEditor.getBlockAt(i);
                 if (b && b.raw) {
-                    var bRaw = b.raw.toLowerCase();
+                    var bRaw = _stripAccentsSameLen(b.raw).toLowerCase();
                     var bPos = 0;
                     while ((bPos = bRaw.indexOf(q, bPos)) !== -1) {
                         matches.push({ blockIndex: i, bid: b.bid, pos: bPos, len: q.length });

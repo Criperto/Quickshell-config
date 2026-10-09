@@ -100,32 +100,32 @@ function inlineToHtml(src, opts) {
     // 7. Formato inline
 
     // Negrita + Cursiva (***texto*** o ___texto___)
-    text = text.replace(/\*\*\*([^\s*](?:[\s\S]*?[^\s*])?)\*\*\*/g, "<b><i>$1</i></b>");
-    text = text.replace(/(?:^|[^\w])___([^\s_](?:[\s\S]*?[^\s_])?)___(?=[^\w]|$)/g, function(match, p1) {
+    text = text.replace(/\*\*\*([^\s*]|[^\s*][\s\S]*?[^\s*])\*\*\*/g, "<b><i>$1</i></b>");
+    text = text.replace(/(?:^|[^\w])___([^\s_]|[^\s_][\s\S]*?[^\s_])___(?=[^\w]|$)/g, function(match, p1) {
         var prefix = match.substring(0, match.indexOf("___"));
         return prefix + "<b><i>" + p1 + "</i></b>";
     });
 
     // Negrita (**texto** o __texto__)
-    text = text.replace(/\*\*([^\s*](?:[\s\S]*?[^\s*])?)\*\*/g, "<b>$1</b>");
-    text = text.replace(/(?:^|[^\w])__([^\s_](?:[\s\S]*?[^\s_])?)__(?=[^\w]|$)/g, function(match, p1) {
+    text = text.replace(/\*\*([^\s*]|[^\s*][\s\S]*?[^\s*])\*\*/g, "<b>$1</b>");
+    text = text.replace(/(?:^|[^\w])__([^\s_]|[^\s_][\s\S]*?[^\s_])__(?=[^\w]|$)/g, function(match, p1) {
         var prefix = match.substring(0, match.indexOf("__"));
         return prefix + "<b>" + p1 + "</b>";
     });
 
     // Cursiva (*texto*)
-    text = text.replace(/\*([^\s*](?:[\s\S]*?[^\s*])?)\*/g, "<i>$1</i>");
+    text = text.replace(/\*([^\s*]|[^\s*][\s\S]*?[^\s*])\*/g, "<i>$1</i>");
 
     // Cursiva con guion bajo (_texto_): SOLO si no es snake_case_name
-    text = text.replace(/(^|[^\w])_([^\s_](?:[\s\S]*?[^\s_])?)_([^\w]|$)/g, function(match, before, inner, after) {
+    text = text.replace(/(^|[^\w])_([^\s_]|[^\s_][\s\S]*?[^\s_])_([^\w]|$)/g, function(match, before, inner, after) {
         return before + "<i>" + inner + "</i>" + after;
     });
 
     // Tachado (~~texto~~)
-    text = text.replace(/~~([^\s~](?:[\s\S]*?[^\s~])?)~~/g, "<s>$1</s>");
+    text = text.replace(/~~([^\s~]|[^\s~][\s\S]*?[^\s~])~~/g, "<s>$1</s>");
 
     // Resaltado (==texto==) con límite de palabra/espacio
-    text = text.replace(/(^|[\s(])==([^\s=](?:[\s\S]*?[^\s=])?)==(?=[\s),.?!:;]|$)/g, function(match, prefix, inner) {
+    text = text.replace(/(^|[\s(])==([^\s=]|[^\s=][\s\S]*?[^\s=])==(?=[\s),.?!:;]|$)/g, function(match, prefix, inner) {
         return prefix + '<span style="background-color: ' + highlightBg + '; padding: 0 3px; border-radius: 3px;">' + inner + '</span>';
     });
 
@@ -161,23 +161,47 @@ function inlineToHtml(src, opts) {
     return text;
 }
 
-// Resalta apariciones de búsqueda en un string HTML sin alterar etiquetas ni atributos
+// Helper para normalizar caracteres a su forma base sin variar la longitud de string
+function _stripAccentsSameLen(str) {
+    if (!str || typeof str !== "string") return "";
+    var out = "";
+    for (var i = 0; i < str.length; i++) {
+        var c = str[i];
+        var n = (typeof c.normalize === "function") ? c.normalize("NFD") : c;
+        out += (n.length > 0 ? n[0] : c);
+    }
+    return out;
+}
+
+// Resalta apariciones de búsqueda en un string HTML sin alterar etiquetas ni entidades HTML
 function highlightInHtml(html, query, highlightBg) {
     if (!html || !query || typeof html !== "string" || typeof query !== "string") return html || "";
     var trimmed = query.trim();
     if (!trimmed) return html;
 
     var bg = highlightBg || "rgba(100, 149, 237, 0.38)";
-    var escapedQuery = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    var re = new RegExp("(" + escapedQuery + ")", "gi");
+    var normQuery = _stripAccentsSameLen(trimmed).toLowerCase();
+    var qLen = normQuery.length;
+    if (qLen === 0) return html;
 
-    var parts = html.split(/(<[^>]+>)/g);
+    var parts = html.split(/(<[^>]+>|&[#A-Za-z0-9]+;)/g);
     for (var i = 0; i < parts.length; i++) {
-        // Los índices pares son texto visible fuera de tags HTML, los impares son tags HTML (<...>)
+        // Los índices pares son texto visible fuera de tags HTML y entidades (&...;)
         if (i % 2 === 0 && parts[i]) {
-            parts[i] = parts[i].replace(re, function(match, p1) {
-                return '<span style="background-color: ' + bg + '; border-radius: 3px; padding: 0 2px;">' + p1 + '</span>';
-            });
+            var chunk = parts[i];
+            var normChunk = _stripAccentsSameLen(chunk).toLowerCase();
+            var res = "";
+            var lastIdx = 0;
+            var idx = normChunk.indexOf(normQuery, 0);
+            while (idx !== -1) {
+                res += chunk.substring(lastIdx, idx);
+                var origMatch = chunk.substring(idx, idx + qLen);
+                res += '<span style="background-color: ' + bg + '; border-radius: 3px; padding: 0 2px;">' + origMatch + '</span>';
+                lastIdx = idx + qLen;
+                idx = normChunk.indexOf(normQuery, lastIdx);
+            }
+            res += chunk.substring(lastIdx);
+            parts[i] = res;
         }
     }
     return parts.join("");
@@ -207,6 +231,17 @@ function toggleWrap(text, selStart, selEnd, marker) {
     var e = Math.max(selStart, selEnd);
     if (s < 0) s = 0;
     if (e > text.length) e = text.length;
+
+    // T12: Si hay selección, recortar espacios en los bordes antes de envolver
+    if (s !== e) {
+        var origS = s;
+        var origE = e;
+        while (s < e && /\s/.test(text[s])) s++;
+        while (e > s && /\s/.test(text[e - 1])) e--;
+        if (s === e) {
+            return { text: text, newSelStart: origS, newSelEnd: origE };
+        }
+    }
 
     // Manejo especial para HTML <u> ... </u>
     if (marker === "<u>" || marker === "</u>" || marker === "<u></u>") {
