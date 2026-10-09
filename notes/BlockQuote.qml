@@ -350,6 +350,20 @@ Item {
             }
         }
 
+        Keys.onTabPressed: (event) => {
+            var pos = editInput.cursorPosition;
+            var isLineStart = (pos === 0 || editInput.text.charAt(pos - 1) === "\n");
+            if (isLineStart) {
+                event.accepted = true;
+                return;
+            }
+            if (editInput.selectionStart !== editInput.selectionEnd) {
+                editInput.remove(editInput.selectionStart, editInput.selectionEnd);
+            }
+            editInput.insert(editInput.cursorPosition, "  ");
+            event.accepted = true;
+        }
+
         Keys.onReturnPressed: (event) => {
             if (event.modifiers & Qt.ShiftModifier) {
                 editInput.insert(editInput.cursorPosition, "\n");
@@ -403,6 +417,12 @@ Item {
         }
 
         Keys.onPressed: (event) => {
+            if (root.editor && typeof root.editor.handleAutoPair === "function") {
+                if (root.editor.handleAutoPair(editInput, event)) {
+                    return;
+                }
+            }
+
             if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
                 ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
                 if (root.editor && typeof root.editor.handlePaste === "function") {
@@ -437,7 +457,7 @@ Item {
                     if (root.editor && root.blockData) {
                         var curClean = Inline.plainText(editInput);
                         if (curClean.trim() === "") {
-                            root.editor.convertBlockType(root.blockData.bid, "paragraph", "");
+                            root.editor.convertBlockType(root.blockData.bid, "paragraph", "> ");
                             event.accepted = true;
                             return;
                         } else if (curClean.indexOf("\n") === -1) {

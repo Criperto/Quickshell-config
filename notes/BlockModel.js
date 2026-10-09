@@ -180,16 +180,18 @@ function detectAutoformat(raw) {
         };
     }
 
-    // Lista de tareas (- [ ], - [x], - [], * [ ], * [], etc.)
-    var taskMatch = raw.match(/^([ \t]*[-*+])[ \t]*\[( |x|X)?\][ \t]*(.*)$/);
+    // Lista de tareas (- [ ], - [x], - [], * [ ], o atajo [] / [ ] sin guión)
+    var taskMatch = raw.match(/^([ \t]*(?:[-*+][ \t]+)?)\[( |x|X)?\][ \t]*(.*)$/);
     if (taskMatch) {
+        var rawPfx = (taskMatch[1] || "").trim();
+        var bulletPfx = (rawPfx === "-" || rawPfx === "*" || rawPfx === "+") ? rawPfx : "-";
         var isChecked = (taskMatch[2] !== undefined && taskMatch[2].toLowerCase() === "x");
         return {
             matched: true,
             type: "list",
             subType: "task",
             checked: isChecked,
-            prefix: taskMatch[1] + " [" + (isChecked ? "x" : " ") + "] ",
+            prefix: bulletPfx + " [" + (isChecked ? "x" : " ") + "] ",
             content: taskMatch[3]
         };
     }
@@ -207,17 +209,20 @@ function detectAutoformat(raw) {
         };
     }
 
-    // Lista numerada (1. o 1) )
+    // Lista numerada (1. o 1) ), limitada a números <= 99 (evita años como "2024. fue...")
     var orderedMatch = raw.match(/^([ \t]*)(\d+)([.)]) (.*)$/);
     if (orderedMatch) {
-        return {
-            matched: true,
-            type: "list",
-            subType: "ordered",
-            number: parseInt(orderedMatch[2], 10),
-            prefix: orderedMatch[1] + orderedMatch[2] + orderedMatch[3] + " ",
-            content: orderedMatch[4]
-        };
+        var num = parseInt(orderedMatch[2], 10);
+        if (num <= 99) {
+            return {
+                matched: true,
+                type: "list",
+                subType: "ordered",
+                number: num,
+                prefix: orderedMatch[1] + orderedMatch[2] + orderedMatch[3] + " ",
+                content: orderedMatch[4]
+            };
+        }
     }
 
     // Cita (> )

@@ -47,7 +47,11 @@ function inlineToHtml(src, opts) {
     var imgRegex = /!\[([^\]]*)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
     text = text.replace(imgRegex, function(match, alt, url, title) {
         var token = "\uE000IMG_" + images.length + "\uE000";
-        var safeUrl = escapeHtml(url);
+        var resolvedUrl = url;
+        if (options.baseFolder && !/^(?:https?:\/\/|file:\/\/|\/)/i.test(resolvedUrl)) {
+            resolvedUrl = options.baseFolder + "/" + resolvedUrl;
+        }
+        var safeUrl = escapeHtml(resolvedUrl);
         var safeAlt = escapeHtml(alt);
         var titleAttr = title ? ' title="' + escapeHtml(title) + '"' : '';
         var html = '<img src="' + safeUrl + '" alt="' + safeAlt + '"' + titleAttr + ' />';
@@ -78,6 +82,34 @@ function inlineToHtml(src, opts) {
         var html = '<a href="' + escapeHtml(safeUrl) + '"' + titleAttr + ' style="color: ' + linkColor + '; text-decoration: none;">' + innerHtml + '</a>';
         links.push(html);
         return token;
+    });
+
+    // 5b. Wikilinks: [[destino]] o [[destino|alias]]
+    var wikiRegex = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+    text = text.replace(wikiRegex, function(match, target, alias) {
+        var token = "\uE000LINK_" + links.length + "\uE000";
+        var label = (alias !== undefined && alias !== null) ? alias : target;
+        var innerHtml = escapeHtml(label.trim());
+        var href = target.trim();
+        var html = '<a href="' + escapeHtml(href) + '" style="color: ' + linkColor + '; text-decoration: underline;">' + innerHtml + '</a>';
+        links.push(html);
+        return token;
+    });
+
+    // 5c. Linkificar URLs peladas (bare URLs): https?://[^\s<>)"]+
+    var bareRegex = /\b(https?:\/\/[^\s<>)"]+)/g;
+    text = text.replace(bareRegex, function(match, url) {
+        var trailing = "";
+        var m = url.match(/[.,:;!?]+$/);
+        if (m) {
+            trailing = m[0];
+            url = url.slice(0, -trailing.length);
+        }
+        var token = "\uE000LINK_" + links.length + "\uE000";
+        var safeUrl = escapeHtml(url);
+        var html = '<a href="' + safeUrl + '" style="color: ' + linkColor + '; text-decoration: none;">' + safeUrl + '</a>';
+        links.push(html);
+        return token + trailing;
     });
 
     // 6. Proteger etiquetas HTML permitidas (<u>, </u>, <br>, <br/>, <br />) y escapar las demás
@@ -605,7 +637,7 @@ function detectFormats(src, selStart, selEnd, cursorPos) {
     }
 
     // 7. Link: [...](...)
-    var linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
+    var linkRegex = /\[([^\]]+)\]\(([^)]+)\)|\[\[([^\]]+)\]\]/g;
     while ((m = linkRegex.exec(src)) !== null) {
         if (isSpanActive(m.index, m.index + m[0].length)) {
             res.link = true;
@@ -621,7 +653,7 @@ function detectFormats(src, selStart, selEnd, cursorPos) {
         if (/~~[\s\S]*?~~/.test(src)) res.strike = true;
         if (/==[\s\S]*?==/.test(src)) res.highlight = true;
         if (/`[^`\r\n]+`/.test(src)) res.inline_code = true;
-        if (/\[[^\]]+\]\([^)]+\)/.test(src)) res.link = true;
+        if (/\[[^\]]+\]\([^)]+\)|\[\[[^\]]+\]\]/.test(src)) res.link = true;
     }
 
     return res;
