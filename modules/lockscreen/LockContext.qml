@@ -127,24 +127,42 @@ Scope {
 		}
 	}
 
+	property bool _readyEmitted: false
+	function _emitReadyOnce(reason) {
+		if (_readyEmitted) return
+		_readyEmitted = true
+		readyWatchdog.stop()
+		LockBenchmark.log("LockContext", "ready() emitido: " + reason)
+		console.log("[Lockscreen] [LockContext] ready() emitido: " + reason)
+		root.ready()
+	}
+
+	Timer {
+		id: readyWatchdog
+		interval: 1200
+		repeat: false
+		onTriggered: root._emitReadyOnce("watchdog: grim no terminó a tiempo")
+	}
+
 	// Captura de pantalla pre-lock ultra-rápida en RAM (grim -l 0) por monitor en paralelo
 	Process {
 		id: screenshotProc
 		running: false
 		onExited: (exitCode, exitStatus) => {
 			root.screenshotPath = "file://" + root._xdgDir + "/qs_lock_snap.png"
-			root._shotDone = true
+			root._shotDone = (exitCode === 0)
 			LockBenchmark.log("LockContext", "Pre-lock screenshot completed by grim in RAM (exitCode: " + exitCode + ")")
-			root.ready()
+			root._emitReadyOnce("grim exit " + exitCode)
 		}
 	}
 
 	function startScreenshot() {
 		if (isSuspendLock) {
 			root._shotDone = true
-			root.ready()
+			root._emitReadyOnce("suspend")
 			return
 		}
+		readyWatchdog.start()
 		var script = "RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/dev/shm}\"; "
 		var screens = Quickshell.screens || []
 		if (screens.length > 0) {
