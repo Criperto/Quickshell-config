@@ -691,7 +691,16 @@ Item {
     // 5. MOTOR DE COMANDOS DE TERMINAL ASÍNCRONO EN TEXTOS ({cmd})
     // ─────────────────────────────────────────────────────────────────────────
 
-    property bool active: true
+    property int activeSurfaces: 0
+    readonly property bool active: activeSurfaces > 0
+
+    function registerSurface() {
+        activeSurfaces++
+    }
+
+    function unregisterSurface() {
+        if (activeSurfaces > 0) activeSurfaces--
+    }
     property bool allowCommands: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.allowCommands !== undefined) ? LockscreenConfig.allowCommands : false
     property var allowedCommandBinaries: ["date", "uptime", "cat", "uname", "whoami", "hostname", "echo", "printf", "awk", "sed", "cut", "head", "tail", "wc", "free", "df", "sensors", "playerctl"]
     property var cmdCache: ({})
