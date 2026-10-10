@@ -678,18 +678,29 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
 
     property bool active: true
+    property bool allowCommands: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.allowCommands !== undefined) ? LockscreenConfig.allowCommands : false
+    property var allowedCommandBinaries: ["date", "uptime", "cat", "uname", "whoami", "hostname", "echo", "printf", "awk", "sed", "cut", "head", "tail", "wc", "free", "df", "sensors", "playerctl"]
     property var cmdCache: ({})
+    property var _usedCommands: ({})
     property var pendingCmds: []
     signal commandsUpdated()
 
     /**
-     * Comprueba si el comando intenta invocar sudo, doas, pkexec o su.
-     * Si es así, se rechaza de inmediato sin ejecutar ningún proceso.
+     * Comprueba si el comando está en la lista blanca y no intenta invocar escalada de privilegios.
      */
-    function isForbiddenCommand(cmd) {
-        if (!cmd || typeof cmd !== "string") return true
+    function isCommandAllowed(cmd) {
+        if (!cmd || typeof cmd !== "string") return false
         var s = cmd.trim()
-        return /\b(sudo|doas|pkexec|su)\b/i.test(s)
+        if (s === "") return false
+        var firstToken = s.split(/\s+/)[0]
+        var binary = firstToken.split("/").pop()
+        if (engine.allowedCommandBinaries.indexOf(binary) === -1) return false
+        if (/\b(sudo|doas|pkexec|su)\b/i.test(s)) return false
+        return true
+    }
+
+    function isForbiddenCommand(cmd) {
+        return !isCommandAllowed(cmd)
     }
 
     Process {
@@ -700,7 +711,12 @@ Item {
 
         stdout: SplitParser {
             onRead: line => {
-                cmdRunner.outBuffer += (cmdRunner.outBuffer === "" ? "" : " ") + line.trim()
+                if (cmdRunner.outBuffer.length < 512) {
+                    cmdRunner.outBuffer += (cmdRunner.outBuffer === "" ? "" : " ") + line.trim()
+                    if (cmdRunner.outBuffer.length > 512) {
+                        cmdRunner.outBuffer = cmdRunner.outBuffer.substring(0, 512)
+                    }
+                }
             }
         }
 
@@ -720,21 +736,23 @@ Item {
     }
 
     function processNextCmd() {
-        if (!engine.active || GamemodeService.gamemodeActive) return
+        var gmActive = (typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
+        if (!engine.active || gmActive) return
         if (cmdRunner.running) return
         if (pendingCmds.length === 0) return
 
         var nextCmd = pendingCmds.shift()
         cmdRunner.activeCmd = nextCmd
         cmdRunner.outBuffer = ""
-        // timeout de seguridad de 3 segundos para evitar bloqueos por comandos interactivos
-        cmdRunner.command = ["bash", "-c", "timeout 3s bash -c \"$1\"", "_", nextCmd]
+        // timeout de seguridad con -k 1s 3s para evitar bloqueos por comandos interactivos y matar procesos hijos
+        cmdRunner.command = ["bash", "-c", "timeout -k 1s 3s bash -c \"$1\"", "_", nextCmd]
         cmdRunner.running = true
     }
 
     function requestCommand(cmd) {
-        if (!engine.active || GamemodeService.gamemodeActive) return
-        if (isForbiddenCommand(cmd)) return
+        var gmActive = (typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
+        if (!engine.active || gmActive || !engine.allowCommands) return
+        if (!isCommandAllowed(cmd)) return
         if (cmdCache[cmd] !== undefined) return
         if (cmdRunner.activeCmd === cmd) return
         if (pendingCmds.indexOf(cmd) !== -1) return
@@ -746,14 +764,20 @@ Item {
     /**
      * Refresco automático periódico de comandos terminales cada 6 segundos
      * para que widgets tipo {uptime -p} o {cat /sys/...} se mantengan vivos.
+     * Solo refresca comandos que siguen en uso y poda los obsoletos del caché.
      */
     Timer {
         id: cmdRefreshTimer
         interval: 6000
         repeat: true
-        running: engine.active && Object.keys(engine.cmdCache).length > 0 && !GamemodeService.gamemodeActive
+        running: engine.active && engine.allowCommands && Object.keys(engine.cmdCache).length > 0 && !(typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
         onTriggered: {
-            for (var cmd in engine.cmdCache) {
+            for (var cached in engine.cmdCache) {
+                if (!engine._usedCommands[cached]) {
+                    delete engine.cmdCache[cached]
+                }
+            }
+            for (var cmd in engine._usedCommands) {
                 if (engine.pendingCmds.indexOf(cmd) === -1 && cmdRunner.activeCmd !== cmd) {
                     engine.pendingCmds.push(cmd)
                 }
@@ -764,21 +788,26 @@ Item {
 
     /**
      * Interpola todos los bloques {comando} en una cadena de texto.
-     * Si el comando usa sudo, devuelve un mensaje de bloqueo seguro.
+     * Si los comandos están desactivados o no están en la lista blanca, devuelve aviso seguro.
      */
     function interpolateCommands(str) {
         if (!str || typeof str !== "string") return ""
         if (str.indexOf("{") === -1 || str.indexOf("}") === -1) return str
 
+        if (!engine.allowCommands) {
+            return str.replace(/\{([^}]+)\}/g, "[comandos desactivados]")
+        }
+
         return str.replace(/\{([^}]+)\}/g, function(match, cmd) {
             var c = cmd.trim()
-            if (isForbiddenCommand(c)) {
-                return "[No permitido: sudo no soportado]"
+            if (!isCommandAllowed(c)) {
+                return "[No permitido: comando no autorizado]"
             }
+            engine._usedCommands[c] = true
             if (engine.cmdCache[c] !== undefined) {
                 return engine.cmdCache[c]
             }
-            engine.requestCommand(c)
+            Qt.callLater(function() { engine.requestCommand(c) })
             return "[cargando...]"
         })
     }
