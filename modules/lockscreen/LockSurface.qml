@@ -45,7 +45,7 @@ Item {
 
     Timer {
         id: elementsFadeTimer
-        interval: 50
+        interval: 250
         running: !root._elementsReady
         repeat: true
         onTriggered: root._tryTriggerElements()
