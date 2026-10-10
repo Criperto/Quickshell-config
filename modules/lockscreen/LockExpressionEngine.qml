@@ -571,7 +571,7 @@ Item {
             return min + vol * (max - min)
         }
         if (fn === "isaudioplaying") {
-            var isPlaying = (typeof MediaPlayerState !== "undefined" && !!MediaPlayerState.isPlaying)
+            var isPlaying = engine.isAudioPlaying
             var targetArg = isPlaying ? (args[0] || "1") : (args.length > 1 ? args[1] : "0")
             return getDefaultFallback(targetArg, currentVal)
         }
@@ -635,11 +635,11 @@ Item {
             out = out.split("$BATTERY").join(b)
         }
         if (out.indexOf("$TRACK") !== -1) {
-            var tr = (typeof MediaPlayerState !== "undefined" && MediaPlayerState.title) ? MediaPlayerState.title : "No Media"
+            var tr = (engine.activePlayer && engine.activePlayer.trackTitle) ? engine.activePlayer.trackTitle : "No Media"
             out = out.split("$TRACK").join(tr)
         }
         if (out.indexOf("$ARTIST") !== -1) {
-            var ar = (typeof MediaPlayerState !== "undefined" && MediaPlayerState.artist) ? MediaPlayerState.artist : ""
+            var ar = (engine.activePlayer && engine.activePlayer.trackArtist) ? engine.activePlayer.trackArtist : ""
             out = out.split("$ARTIST").join(ar)
         }
         if (out.indexOf("$WEATHER_TEMP") !== -1) {
