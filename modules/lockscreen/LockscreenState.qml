@@ -99,6 +99,8 @@ Item {
     property string saveFeedbackType: "info"
     property string saveMsg: ""
 
+    property bool visible: true
+
     function undo() {}
     function redo() {}
     function resetHistory() {}
@@ -109,6 +111,7 @@ Item {
     function pushHistorySnapshot(actionName) {}
     function pushHistorySnapshotDebounced(actionName) {}
     function notify(message, type) {}
+    function saveCurrentPreset(name) {}
 
     // ── Consultas de Objetos y Máscaras ─────────────────────────────────────
     readonly property var _objectsByIdMap: {
