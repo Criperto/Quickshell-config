@@ -64,12 +64,40 @@ Item {
         }
     }
 
+    function sanitizeObjects(list) {
+        if (!Array.isArray(list)) return []
+        var out = []
+        for (var i = 0; i < list.length; i++) {
+            var o = list[i]
+            if (o && typeof o === "object" && typeof o.id === "string" && o.id !== "") out.push(o)
+            else console.warn("[sanitize] objeto inválido descartado en índice", i)
+        }
+        var byId = {}
+        for (var a = 0; a < out.length; a++) byId[out[a].id] = out[a]
+        for (var j = 0; j < out.length; j++) {
+            var seen = {}
+            var cur = out[j]
+            seen[cur.id] = true
+            var hops = 0
+            while (cur.groupId && byId[cur.groupId] && hops++ < 256) {
+                if (seen[cur.groupId]) {          // ciclo: cortar el vínculo del objeto original
+                    console.warn("[sanitize] ciclo de grupos en", out[j].id, "-> groupId vaciado")
+                    out[j].groupId = ""
+                    break
+                }
+                seen[cur.groupId] = true
+                cur = byId[cur.groupId]
+            }
+        }
+        return out
+    }
+
     // ── Aplicar objeto JSON al EditorState ────────────────────────────────────
     function applyJsonObject(obj) {
         if (!obj || !root.editorState) return
         var es = root.editorState
         if (obj.objects && Array.isArray(obj.objects) && obj.objects.length > 0) {
-            es.objects = obj.objects
+            es.objects = sanitizeObjects(obj.objects)
         } else {
             var single = es.createObjectByType("clock", "clock_1", "Reloj Principal", 1)
             var fields = ["posX_ratio","posY_ratio","baseWidth","baseHeight","scaleX","scaleY",
