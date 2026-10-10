@@ -8,9 +8,14 @@ Singleton {
     property var currentDate: new Date()
 
     Timer {
-        interval: 1000
+        id: tick
+        repeat: false
         running: true
-        repeat: true
-        onTriggered: root.currentDate = new Date()
+        interval: Math.max(10, 1000 - (Date.now() % 1000) + 5)
+        onTriggered: {
+            root.currentDate = new Date()
+            tick.interval = Math.max(10, 1000 - (Date.now() % 1000) + 5)
+            tick.restart()
+        }
     }
 }
