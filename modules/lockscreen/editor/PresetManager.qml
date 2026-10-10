@@ -18,12 +18,15 @@ Item {
     // ── Alias de conveniencia ─────────────────────────────────────────────────
     readonly property string presetsDir: editorState ? editorState.presetsDir : ""
     readonly property string lockscreenConfPath: editorState ? editorState.lockscreenConfPath : ""
+    readonly property var reservedNames: ["default", "active"]
 
     // ── Listar Presets disponibles ────────────────────────────────────────────
     Process {
         id: listPresetsProc
         property var tempPresets: []
-        command: ["bash", "-c", "mkdir -p \"" + root.presetsDir + "\" && find \"" + root.presetsDir + "\" -name \"*.json\" -printf \"%f\\n\" | sed 's/\\.json$//' | grep -v '^default$' | sort"]
+        command: ["bash", "-c",
+            'mkdir -p "$1" && find "$1" -maxdepth 1 -name "*.json" ! -name "active.json" ! -name "default.json" -printf "%f\\n" | sed "s/\\.json$//" | sort',
+            "_", root.presetsDir]
         running: false
         onRunningChanged: {
             if (!running && root.editorState) {
@@ -43,7 +46,7 @@ Item {
         stdout: SplitParser {
             onRead: line => {
                 var p = line.trim()
-                if (p !== "" && p !== "default") listPresetsProc.tempPresets.push(p)
+                if (p !== "" && root.reservedNames.indexOf(p) === -1) listPresetsProc.tempPresets.push(p)
             }
         }
     }
@@ -175,12 +178,17 @@ Item {
         if (!root.editorState) return
         var es = root.editorState
         var pName = name || es.activePresetName
-        if (!pName || pName === "default") return
+        if (!pName || root.reservedNames.indexOf(pName) !== -1) {
+            es.notify("'" + (pName || "") + "' no es un preset válido para activar", "warn")
+            return
+        }
         applyPresetProc.presetToApply = pName
         applyPresetProc.running = false
         applyPresetProc.running = true
         es.activePresetName = pName
-        LockscreenConfig.activePreset = pName
+        if (typeof LockscreenConfig !== "undefined") {
+            LockscreenConfig.activePreset = pName
+        }
         root.loadPreset(pName)
         es.saveFeedback = true
         es.saveMsg = "¡Preset '" + pName + "' aplicado como activo!"
@@ -233,7 +241,10 @@ Item {
         if (!root.editorState) return
         var es = root.editorState
         var pName = name || es.activePresetName
-        if (!pName || pName === "default") return
+        if (!pName || root.reservedNames.indexOf(pName) !== -1) {
+            es.notify("No se puede guardar con el nombre reservado '" + (pName || "") + "'", "warn")
+            return
+        }
 
         // ── Validación de Elementos Duplicados ──
         if (es.hasDuplicateObjects) {
@@ -254,7 +265,9 @@ Item {
     Process {
         id: createPresetProc
         property string newPresetName: ""
-        command: ["bash", "-c", "cp \"" + root.presetsDir + "/default.json\" \"" + root.presetsDir + "/$1.json\" && (grep -q '^activePreset\\s*=' \"$2\" && sed -i 's/^activePreset\\s*=.*/activePreset = '\"$1\"'/' \"$2\" || echo 'activePreset = '\"$1\" >> \"$2\")", "_", newPresetName, root.lockscreenConfPath]
+        command: ["bash", "-c",
+            'cp -n "$3/default.json" "$3/$1.json" && (grep -q \'^activePreset\\s*=\' "$2" && sed -i \'s/^activePreset\\s*=.*/activePreset = \'"$1"\'/\' "$2" || echo \'activePreset = \'"$1" >> "$2")',
+            "_", newPresetName, root.lockscreenConfPath, root.presetsDir]
         running: false
         onRunningChanged: {
             if (!running && root.editorState) {
@@ -262,7 +275,9 @@ Item {
                 var p = createPresetProc.newPresetName
                 root.refreshPresetsList()
                 es.activePresetName = p
-                LockscreenConfig.activePreset = p
+                if (typeof LockscreenConfig !== "undefined") {
+                    LockscreenConfig.activePreset = p
+                }
                 root.loadPreset(p)
                 es.saveFeedback = true
                 es.saveMsg = "¡Preset '" + p + "' creado!"
@@ -272,8 +287,21 @@ Item {
     }
 
     function createNewPresetFromDefault(newName) {
-        var cleanName = newName.trim().replace(/[^a-zA-Z0-9_-]/g, "_")
-        if (cleanName === "" || cleanName === "default") return
+        if (!root.editorState) return
+        var es = root.editorState
+        var cleanName = (newName || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_")
+        if (cleanName === "") {
+            es.notify("El nombre del preset no puede estar vacío", "warn")
+            return
+        }
+        if (root.reservedNames.indexOf(cleanName) !== -1) {
+            es.notify("El nombre '" + cleanName + "' está reservado", "warn")
+            return
+        }
+        if (es.availablePresets && es.availablePresets.indexOf(cleanName) !== -1) {
+            es.notify("Ya existe un preset llamado '" + cleanName + "'", "warn")
+            return
+        }
         createPresetProc.newPresetName = cleanName
         createPresetProc.running = false
         createPresetProc.running = true
@@ -289,18 +317,23 @@ Item {
     }
 
     function deletePreset(name) {
-        if (!name || name === "default") return
+        if (!name || root.reservedNames.indexOf(name) !== -1) {
+            if (root.editorState) root.editorState.notify("No se puede eliminar el preset reservado '" + (name || "") + "'", "warn")
+            return
+        }
         deletePresetProc.targetFile = root.presetsDir + "/" + name + ".json"
         deletePresetProc.running = false
         deletePresetProc.running = true
         if (root.editorState && root.editorState.activePresetName === name) {
-            var rem = root.editorState.availablePresets.filter(function(p) { return p !== name && p !== "default" })
+            var rem = root.editorState.availablePresets.filter(function(p) { return p !== name && root.reservedNames.indexOf(p) === -1 })
             var next = (rem.length > 0) ? rem[0] : "default"
             if (next !== "default") {
                 root.applyPresetAsActive(next)
             } else {
                 root.editorState.activePresetName = ""
-                LockscreenConfig.activePreset = ""
+                if (typeof LockscreenConfig !== "undefined") {
+                    LockscreenConfig.activePreset = ""
+                }
                 root.loadPreset("default")
             }
         }
