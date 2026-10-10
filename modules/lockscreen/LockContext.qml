@@ -163,26 +163,20 @@ Scope {
 			return
 		}
 		readyWatchdog.start()
-		var script = "RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/dev/shm}\"; "
+		var names = []
 		var screens = Quickshell.screens || []
-		if (screens.length > 0) {
-			for (var i = 0; i < screens.length; i++) {
-				var name = screens[i].name
-				script += "grim -l 0 -o \"" + name + "\" \"$RUNTIME_DIR/qs_lock_snap_" + name + ".png\" & "
-			}
-			script += "wait"
-		} else {
-			script += "grim -l 0 \"$RUNTIME_DIR/qs_lock_snap.png\""
-		}
-		screenshotProc.command = ["/bin/sh", "-c", script]
+		for (var i = 0; i < screens.length; i++) names.push(screens[i].name)
+
+		var script =
+			'umask 077; d="${XDG_RUNTIME_DIR:-/dev/shm}"; rm -f "$d"/qs_lock_snap*.png; ' +
+			'if [ "$#" -eq 0 ]; then grim -l 0 "$d/qs_lock_snap.png"; exit; fi; ' +
+			'for o in "$@"; do grim -l 0 -o "$o" "$d/qs_lock_snap_$o.png" & done; wait'
+		screenshotProc.command = ["/bin/sh", "-c", script, "qs-lock-snap"].concat(names)
 		screenshotProc.running = true
 	}
 
-	// Proceso de limpieza al salir del lockscreen
-	Process {
-		id: cleanupProc
-		command: ["/bin/sh", "-c", "rm -f \"${XDG_RUNTIME_DIR:-/dev/shm}/qs_lock_snap\"*.png"]
-		running: false
+	function cleanupSnapshots() {
+		Quickshell.execDetached(["/bin/sh", "-c", 'rm -f "${XDG_RUNTIME_DIR:-/dev/shm}"/qs_lock_snap*.png'])
 	}
 
 	Component.onCompleted: {
@@ -195,7 +189,7 @@ Scope {
 	Component.onDestruction: {
 		root.currentText = ""
 		screenshotProc.running = false
-		cleanupProc.running = true
+		cleanupSnapshots()
 	}
 
 	// Clear failure/success states once the user starts typing.
