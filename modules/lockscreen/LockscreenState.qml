@@ -99,8 +99,6 @@ Item {
     property string saveFeedbackType: "info"
     property string saveMsg: ""
 
-    property bool visible: true
-
     function undo() {}
     function redo() {}
     function resetHistory() {}
