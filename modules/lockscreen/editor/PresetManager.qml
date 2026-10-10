@@ -126,6 +126,8 @@ Item {
         }
     }
 
+    property double _lastSelfWriteMs: 0
+
     // ── Cargar Preset desde archivo JSON con FileView ────────────────────────
     FileView {
         id: presetFileView
@@ -135,7 +137,10 @@ Item {
         preload: true
         watchChanges: true
         printErrors: false
-        onFileChanged: reload()
+        onFileChanged: {
+            if (Date.now() - root._lastSelfWriteMs < 1500) return
+            reload()
+        }
         onLoaded: {
             var txt = text()
             if (txt && txt.trim() !== "") {
@@ -219,6 +224,7 @@ Item {
         if (!root.editorState) return
         var es = root.editorState
         var pName = root._pendingSavePresetName
+        root._lastSelfWriteMs = Date.now()
         if (success) {
             savePostProc.presetName = pName
             savePostProc.targetFile = root.presetsDir + "/" + pName + ".json"
@@ -256,6 +262,7 @@ Item {
 
         var data = serializeState(pName)
         var jsonStr = JSON.stringify(data, null, 2)
+        root._lastSelfWriteMs = Date.now()
         root._pendingSavePresetName = pName
         presetWriter.path = root.presetsDir + "/" + pName + ".json"
         presetWriter.setText(jsonStr)
