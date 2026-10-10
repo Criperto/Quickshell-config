@@ -10,19 +10,8 @@ ShellRoot {
 	settings.watchFiles: false
 
 	readonly property bool isEdit: Quickshell.env("QS_LOCK_EDIT") === "1"
-		|| Quickshell.env("LOCK_EDIT") === "1"
-		|| Quickshell.env("EDIT") === "1"
-		|| Quickshell.env("QS_EDIT") === "1"
-
-	readonly property bool isTest: isEdit
-		|| Quickshell.env("QS_LOCK_TEST") === "1"
-		|| Quickshell.env("LOCK_TEST") === "1"
-		|| Quickshell.env("TEST") === "1"
-
-
-	readonly property string editPreset: isEdit
-		? (Quickshell.env("QS_LOCK_PRESET") || Quickshell.env("LOCK_PRESET") || "")
-		: ""
+	readonly property bool isTest: isEdit || Quickshell.env("QS_LOCK_TEST") === "1"
+	readonly property string editPreset: isEdit ? (Quickshell.env("QS_LOCK_PRESET") || "") : ""
 
 	Component.onCompleted: {
 		LockBenchmark.log("ShellRoot", "Launched - Mode: " + (root.isEdit ? ("Editor (" + (root.editPreset || "active") + ")") : (root.isTest ? "Test" : "Normal (WlSessionLock)")) + " - Screens available: " + (Quickshell.screens ? Quickshell.screens.length : 0))
