@@ -19,19 +19,29 @@ Item {
     readonly property bool hasBattery: (typeof BatteryState !== "undefined" && !!BatteryState.hasBattery)
     readonly property bool isCharging: (typeof BatteryState !== "undefined" && !!BatteryState.isCharging)
     readonly property real batteryLevel: (typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? BatteryState.percentage : 85.0
-    readonly property bool isCapsLock: (typeof LockscreenState !== "undefined" && !!LockscreenState.capsLockOn)
-    readonly property bool isWrongPassword: (typeof LockscreenState !== "undefined" && !!LockscreenState.showAuthFailure)
+    property var lockContext: null
+    readonly property bool isCapsLock: lockContext ? !!lockContext.capsLockActive : false
+    readonly property bool isWrongPassword: lockContext ? !!lockContext.showFailure : false
 
 
     // ─────────────────────────────────────────────────────────────────────────
     // 1. RESOLUCIÓN DE IDENTIDAD DE SISTEMA ($USER, $HOST)
     // ─────────────────────────────────────────────────────────────────────────
 
+    property string fileHostname: ""
+
     FileView {
         id: hostnameFile
         path: "/etc/hostname"
         preload: true
         printErrors: false
+        onLoaded: {
+            try {
+                engine.fileHostname = (text() || "").trim()
+            } catch(e) {
+                console.warn("[LockExpressionEngine] Error reading /etc/hostname:", e)
+            }
+        }
     }
 
     readonly property string resolvedUsername: {
@@ -44,8 +54,13 @@ Item {
     readonly property string resolvedHostname: {
         var fromEnv = Quickshell.env("HOSTNAME") || Quickshell.env("HOST")
         if (fromEnv && fromEnv.trim() !== "") return fromEnv.trim()
-        var fromFile = hostnameFile.text()
-        if (fromFile && fromFile.trim() !== "") return fromFile.trim()
+        if (engine.fileHostname !== "") return engine.fileHostname
+        try {
+            var fromFile = hostnameFile.text()
+            if (fromFile && fromFile.trim() !== "") return fromFile.trim()
+        } catch(e) {
+            console.warn("[LockExpressionEngine] Error reading hostnameFile.text():", e)
+        }
         return "localhost"
     }
 
@@ -53,13 +68,29 @@ Item {
     // 2. PARSER Y CLASIFICACIÓN DE EXPRESIONES (COMPUESTAS & SIMPLES)
     // ─────────────────────────────────────────────────────────────────────────
 
+    property var _splitCache: ({})
+    property int _splitCacheCount: 0
+
     /**
      * Divide expresiones encadenadas por coma (',') o sumadas ('+', '-')
-     * respetando paréntesis anidados.
+     * respetando paréntesis anidados (con memoización O(1)).
      * Ejemplo: "hover(1, 1.15), press(0.88)" -> [{ expr: "hover(1, 1.15)", op: "+" }, { expr: "press(0.88)", op: "," }]
      */
     function splitChained(exprStr) {
         if (!exprStr || typeof exprStr !== "string") return []
+        var hit = engine._splitCache[exprStr]
+        if (hit !== undefined) return hit
+        var res = _splitChainedUncached(exprStr)
+        if (engine._splitCacheCount > 300) {
+            engine._splitCache = ({})
+            engine._splitCacheCount = 0
+        }
+        engine._splitCache[exprStr] = res
+        engine._splitCacheCount++
+        return res
+    }
+
+    function _splitChainedUncached(exprStr) {
         var tokens = []
         var depth = 0
         var cur = ""
@@ -89,6 +120,14 @@ Item {
         return tokens
     }
 
+    readonly property var _knownFunctions: ({
+        "when": 1, "if": 1, "clamp": 1, "lerp": 1, "map": 1, "min": 1, "max": 1,
+        "abs": 1, "round": 1, "sin": 1, "cos": 1, "random": 1, "once": 1, "intro": 1,
+        "hover": 1, "press": 1, "spin": 1, "add": 1, "pulse": 1, "osc": 1, "wave": 1,
+        "battery": 1, "audiovol": 1, "isaudioplaying": 1, "toggle": 1, "cycle": 1,
+        "steptoggle": 1, "wiggle": 1
+    })
+
     /**
      * Comprueba si una cadena es una invocación de función sintácticamente válida,
      * compuesta, macro o comando de terminal.
@@ -102,7 +141,8 @@ Item {
         var tokens = splitChained(s)
         if (tokens.length === 0) return false
         for (var i = 0; i < tokens.length; i++) {
-            if (/^[a-zA-Z_$][a-zA-Z0-9_$]*\s*\(.*\)$/.test(tokens[i].expr)) {
+            var m = tokens[i].expr.match(/^([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(.*\)$/)
+            if (m && engine._knownFunctions[m[1].toLowerCase()]) {
                 return true
             }
         }
@@ -183,14 +223,31 @@ Item {
         return isNaN(raw) ? currentVal : raw
     }
 
+    readonly property var _reParse: /^([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\((.*)\)$/
+    property var _parseCache: ({})
+    property int _parseCacheCount: 0
+
     /**
      * Parsea una expresión individual en estructura { fn: string, rawArgs: string, args: Array<string> }
-     * respetando llamadas anidadas como isAudioPlaying(spin(45), 0).
+     * respetando llamadas anidadas (con memoización O(1)).
      */
     function parse(str) {
         if (!str || typeof str !== "string") return null
+        var hit = engine._parseCache[str]
+        if (hit !== undefined) return hit
+        var res = _parseUncached(str)
+        if (engine._parseCacheCount > 300) {
+            engine._parseCache = ({})
+            engine._parseCacheCount = 0
+        }
+        engine._parseCache[str] = res
+        engine._parseCacheCount++
+        return res
+    }
+
+    function _parseUncached(str) {
         var s = str.trim()
-        var match = s.match(/^([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\((.*)\)$/)
+        var match = s.match(engine._reParse)
         if (!match) return null
 
         var fnName = match[1].toLowerCase()
@@ -247,6 +304,10 @@ Item {
         return minVal + Math.random() * (maxVal - minVal)
     }
 
+    function _num(x) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(4) : "0" }
+    property var _condFnCache: ({})
+    property int _condFnCount: 0
+
     /**
      * Evalúa una condición booleana arbitraria de forma reactiva y segura.
      * Soporta identificadores de sistema (hasMedia, isPlaying, hasCover, isCharging,
@@ -285,16 +346,16 @@ Item {
 
         // Reemplazo seguro de variables por valores primitivos
         var replaced = s
-            .replace(/\bisPlaying\b/g, isPlayingVal ? "true" : "false")
-            .replace(/\bhasMedia\b/g, hasMediaVal ? "true" : "false")
-            .replace(/\bhasCover\b/g, hasCoverVal ? "true" : "false")
-            .replace(/\bisCharging\b/g, engine.isCharging ? "true" : "false")
-            .replace(/\bhasBattery\b/g, engine.hasBattery ? "true" : "false")
-            .replace(/\bbattery\b/g, String(engine.batteryLevel))
-            .replace(/\bisCapsLock\b/g, engine.isCapsLock ? "true" : "false")
-            .replace(/\bisWrongPassword\b/g, engine.isWrongPassword ? "true" : "false")
-            .replace(/\bisHovered\b/g, isHoveredVal ? "true" : "false")
-            .replace(/\bisPressed\b/g, isPressedVal ? "true" : "false")
+        if (s.indexOf("isPlaying") !== -1) replaced = replaced.replace(/\bisPlaying\b/g, isPlayingVal ? "true" : "false")
+        if (s.indexOf("hasMedia") !== -1) replaced = replaced.replace(/\bhasMedia\b/g, hasMediaVal ? "true" : "false")
+        if (s.indexOf("hasCover") !== -1) replaced = replaced.replace(/\bhasCover\b/g, hasCoverVal ? "true" : "false")
+        if (s.indexOf("isCharging") !== -1) replaced = replaced.replace(/\bisCharging\b/g, engine.isCharging ? "true" : "false")
+        if (s.indexOf("hasBattery") !== -1) replaced = replaced.replace(/\bhasBattery\b/g, engine.hasBattery ? "true" : "false")
+        if (s.indexOf("battery") !== -1) replaced = replaced.replace(/\bbattery\b/g, _num(engine.batteryLevel))
+        if (s.indexOf("isCapsLock") !== -1) replaced = replaced.replace(/\bisCapsLock\b/g, engine.isCapsLock ? "true" : "false")
+        if (s.indexOf("isWrongPassword") !== -1) replaced = replaced.replace(/\bisWrongPassword\b/g, engine.isWrongPassword ? "true" : "false")
+        if (s.indexOf("isHovered") !== -1) replaced = replaced.replace(/\bisHovered\b/g, isHoveredVal ? "true" : "false")
+        if (s.indexOf("isPressed") !== -1) replaced = replaced.replace(/\bisPressed\b/g, isPressedVal ? "true" : "false")
 
         // Validación estricta con whitelist de caracteres permitidos
         var testStr = replaced.replace(/\btrue\b/g, "1").replace(/\bfalse\b/g, "0")
@@ -304,7 +365,13 @@ Item {
         }
 
         try {
-            var fn = Function("return Boolean(" + replaced + ")")
+            var fn = engine._condFnCache[replaced]
+            if (!fn) {
+                fn = Function("return Boolean(" + replaced + ")")
+                if (engine._condFnCount > 200) { engine._condFnCache = ({}); engine._condFnCount = 0 }
+                engine._condFnCache[replaced] = fn
+                engine._condFnCount++
+            }
             return Boolean(fn())
         } catch(e) {
             console.warn("LockExpressionEngine: Error al evaluar condición:", condStr, e)
@@ -560,7 +627,7 @@ Item {
             return min + vol * (max - min)
         }
         if (fn === "isaudioplaying") {
-            var isPlaying = (typeof MediaPlayerState !== "undefined" && !!MediaPlayerState.isPlaying)
+            var isPlaying = engine.isAudioPlaying
             var targetArg = isPlaying ? (args[0] || "1") : (args.length > 1 ? args[1] : "0")
             return getDefaultFallback(targetArg, currentVal)
         }
@@ -613,32 +680,41 @@ Item {
         if (str.indexOf("$") === -1) return str
         var out = str
 
+        if (out.indexOf("$USERNAME") !== -1) {
+            out = out.split("$USERNAME").join(engine.resolvedUsername)
+        }
         if (out.indexOf("$USER") !== -1) {
             out = out.split("$USER").join(engine.resolvedUsername)
+        }
+        if (out.indexOf("$HOSTNAME") !== -1) {
+            out = out.split("$HOSTNAME").join(engine.resolvedHostname)
         }
         if (out.indexOf("$HOST") !== -1) {
             out = out.split("$HOST").join(engine.resolvedHostname)
         }
         if (out.indexOf("$BATTERY") !== -1) {
-            var b = (typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? (Math.round(BatteryState.percentage) + "%") : "100%"
+            var b = (typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? (Math.round(BatteryState.percentage) + "%") : (Math.round(engine.batteryLevel) + "%")
             out = out.split("$BATTERY").join(b)
         }
         if (out.indexOf("$TRACK") !== -1) {
-            var tr = (typeof MediaPlayerState !== "undefined" && MediaPlayerState.title) ? MediaPlayerState.title : "No Media"
+            var tr = (engine.activePlayer && engine.activePlayer.trackTitle) ? engine.activePlayer.trackTitle : "No Media"
             out = out.split("$TRACK").join(tr)
         }
         if (out.indexOf("$ARTIST") !== -1) {
-            var ar = (typeof MediaPlayerState !== "undefined" && MediaPlayerState.artist) ? MediaPlayerState.artist : ""
+            var ar = (engine.activePlayer && engine.activePlayer.trackArtist) ? engine.activePlayer.trackArtist : ""
             out = out.split("$ARTIST").join(ar)
         }
         if (out.indexOf("$WEATHER_TEMP") !== -1) {
             var wt = (typeof WeatherService !== "undefined" && WeatherService.currentTemperature) ? (WeatherService.currentTemperature + "°") : "--°"
             out = out.split("$WEATHER_TEMP").join(wt)
         }
+        if (out.indexOf("$DATETIME") !== -1) {
+            var dt = (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate : new Date()
+            out = out.split("$DATETIME").join(dt.toLocaleString())
+        }
         if (out.indexOf("$DATE") !== -1) {
-            var d = new Date()
-            var dStr = d.toLocaleDateString()
-            out = out.split("$DATE").join(dStr)
+            var d = (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate : new Date()
+            out = out.split("$DATE").join(d.toLocaleDateString())
         }
 
         return out
@@ -648,19 +724,39 @@ Item {
     // 5. MOTOR DE COMANDOS DE TERMINAL ASÍNCRONO EN TEXTOS ({cmd})
     // ─────────────────────────────────────────────────────────────────────────
 
-    property bool active: true
+    property int activeSurfaces: 0
+    readonly property bool active: activeSurfaces > 0
+
+    function registerSurface() {
+        activeSurfaces++
+    }
+
+    function unregisterSurface() {
+        if (activeSurfaces > 0) activeSurfaces--
+    }
+    property bool allowCommands: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.allowCommands !== undefined) ? LockscreenConfig.allowCommands : false
+    property var allowedCommandBinaries: ["date", "uptime", "cat", "uname", "whoami", "hostname", "echo", "printf", "awk", "sed", "cut", "head", "tail", "wc", "free", "df", "sensors", "playerctl"]
     property var cmdCache: ({})
+    property var _usedCommands: ({})
     property var pendingCmds: []
     signal commandsUpdated()
 
     /**
-     * Comprueba si el comando intenta invocar sudo, doas, pkexec o su.
-     * Si es así, se rechaza de inmediato sin ejecutar ningún proceso.
+     * Comprueba si el comando está en la lista blanca y no intenta invocar escalada de privilegios.
      */
-    function isForbiddenCommand(cmd) {
-        if (!cmd || typeof cmd !== "string") return true
+    function isCommandAllowed(cmd) {
+        if (!cmd || typeof cmd !== "string") return false
         var s = cmd.trim()
-        return /\b(sudo|doas|pkexec|su)\b/i.test(s)
+        if (s === "") return false
+        var firstToken = s.split(/\s+/)[0]
+        var binary = firstToken.split("/").pop()
+        if (engine.allowedCommandBinaries.indexOf(binary) === -1) return false
+        if (/\b(sudo|doas|pkexec|su)\b/i.test(s)) return false
+        return true
+    }
+
+    function isForbiddenCommand(cmd) {
+        return !isCommandAllowed(cmd)
     }
 
     Process {
@@ -671,7 +767,12 @@ Item {
 
         stdout: SplitParser {
             onRead: line => {
-                cmdRunner.outBuffer += (cmdRunner.outBuffer === "" ? "" : " ") + line.trim()
+                if (cmdRunner.outBuffer.length < 512) {
+                    cmdRunner.outBuffer += (cmdRunner.outBuffer === "" ? "" : " ") + line.trim()
+                    if (cmdRunner.outBuffer.length > 512) {
+                        cmdRunner.outBuffer = cmdRunner.outBuffer.substring(0, 512)
+                    }
+                }
             }
         }
 
@@ -691,21 +792,23 @@ Item {
     }
 
     function processNextCmd() {
-        if (!engine.active || GamemodeService.gamemodeActive) return
+        var gmActive = (typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
+        if (!engine.active || gmActive) return
         if (cmdRunner.running) return
         if (pendingCmds.length === 0) return
 
         var nextCmd = pendingCmds.shift()
         cmdRunner.activeCmd = nextCmd
         cmdRunner.outBuffer = ""
-        // timeout de seguridad de 3 segundos para evitar bloqueos por comandos interactivos
-        cmdRunner.command = ["bash", "-c", "timeout 3s bash -c \"$1\"", "_", nextCmd]
+        // timeout de seguridad con -k 1s 3s para evitar bloqueos por comandos interactivos y matar procesos hijos
+        cmdRunner.command = ["bash", "-c", "timeout -k 1s 3s bash -c \"$1\"", "_", nextCmd]
         cmdRunner.running = true
     }
 
     function requestCommand(cmd) {
-        if (!engine.active || GamemodeService.gamemodeActive) return
-        if (isForbiddenCommand(cmd)) return
+        var gmActive = (typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
+        if (!engine.active || gmActive || !engine.allowCommands) return
+        if (!isCommandAllowed(cmd)) return
         if (cmdCache[cmd] !== undefined) return
         if (cmdRunner.activeCmd === cmd) return
         if (pendingCmds.indexOf(cmd) !== -1) return
@@ -717,14 +820,20 @@ Item {
     /**
      * Refresco automático periódico de comandos terminales cada 6 segundos
      * para que widgets tipo {uptime -p} o {cat /sys/...} se mantengan vivos.
+     * Solo refresca comandos que siguen en uso y poda los obsoletos del caché.
      */
     Timer {
         id: cmdRefreshTimer
         interval: 6000
         repeat: true
-        running: engine.active && Object.keys(engine.cmdCache).length > 0 && !GamemodeService.gamemodeActive
+        running: engine.active && engine.allowCommands && Object.keys(engine.cmdCache).length > 0 && !(typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
         onTriggered: {
-            for (var cmd in engine.cmdCache) {
+            for (var cached in engine.cmdCache) {
+                if (!engine._usedCommands[cached]) {
+                    delete engine.cmdCache[cached]
+                }
+            }
+            for (var cmd in engine._usedCommands) {
                 if (engine.pendingCmds.indexOf(cmd) === -1 && cmdRunner.activeCmd !== cmd) {
                     engine.pendingCmds.push(cmd)
                 }
@@ -735,21 +844,26 @@ Item {
 
     /**
      * Interpola todos los bloques {comando} en una cadena de texto.
-     * Si el comando usa sudo, devuelve un mensaje de bloqueo seguro.
+     * Si los comandos están desactivados o no están en la lista blanca, devuelve aviso seguro.
      */
     function interpolateCommands(str) {
         if (!str || typeof str !== "string") return ""
         if (str.indexOf("{") === -1 || str.indexOf("}") === -1) return str
 
+        if (!engine.allowCommands) {
+            return str.replace(/\{([^}]+)\}/g, "[comandos desactivados]")
+        }
+
         return str.replace(/\{([^}]+)\}/g, function(match, cmd) {
             var c = cmd.trim()
-            if (isForbiddenCommand(c)) {
-                return "[No permitido: sudo no soportado]"
+            if (!isCommandAllowed(c)) {
+                return "[No permitido: comando no autorizado]"
             }
+            engine._usedCommands[c] = true
             if (engine.cmdCache[c] !== undefined) {
                 return engine.cmdCache[c]
             }
-            engine.requestCommand(c)
+            Qt.callLater(function() { engine.requestCommand(c) })
             return "[cargando...]"
         })
     }

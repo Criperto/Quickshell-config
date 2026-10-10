@@ -383,7 +383,7 @@ WidgetWrapper {
                 antialiasing: true
                 smooth: true
 
-                layer.enabled: root.objShadowBlur > 0.0
+                layer.enabled: root.objShadowBlur > 0.0 && visible
                 layer.effect: MultiEffect {
                     blurEnabled: root.objShadowBlur > 0.0
                     blur: root.objShadowBlur
@@ -396,7 +396,7 @@ WidgetWrapper {
                 id: shadowRectIndepShape
                 anchors.fill: parent
                 visible: root.shapeType === "rectangle" && root.radiusIndependent
-                layer.enabled: root.objShadowBlur > 0.0
+                layer.enabled: root.objShadowBlur > 0.0 && visible
                 layer.smooth: true
                 smooth: true
                 layer.effect: MultiEffect {
@@ -437,7 +437,7 @@ WidgetWrapper {
                 id: shadowCircleShape
                 anchors.fill: parent
                 visible: root.shapeType === "circle"
-                layer.enabled: root.objShadowBlur > 0.0
+                layer.enabled: root.objShadowBlur > 0.0 && visible
                 layer.smooth: true
                 smooth: true
                 layer.effect: MultiEffect {
@@ -460,7 +460,7 @@ WidgetWrapper {
                 id: shadowTriShape
                 anchors.fill: parent
                 visible: root.shapeType === "triangle" || root.shapeType === "polygon"
-                layer.enabled: root.objShadowBlur > 0.0
+                layer.enabled: root.objShadowBlur > 0.0 && visible
                 layer.smooth: true
                 smooth: true
                 layer.effect: MultiEffect {
@@ -483,7 +483,7 @@ WidgetWrapper {
                 id: shadowStarShape
                 anchors.fill: parent
                 visible: root.shapeType === "star"
-                layer.enabled: root.objShadowBlur > 0.0
+                layer.enabled: root.objShadowBlur > 0.0 && visible
                 layer.smooth: true
                 smooth: true
                 layer.effect: MultiEffect {

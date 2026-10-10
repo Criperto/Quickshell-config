@@ -50,14 +50,14 @@ WidgetWrapper {
     property var playerOverride: undefined
     readonly property var player: playerOverride !== undefined ? playerOverride : (typeof MediaPrefs !== "undefined" ? MediaPrefs.pick(Mpris.players.values) : null)
     readonly property bool hasPlayer: player !== null
-    readonly property bool isPlaying: hasPlayer && (player.playbackState === 1 || player.playbackState === MprisPlaybackState.Playing)
+    readonly property bool isPlaying: hasPlayer && (player.playbackState === 1 || (typeof MprisPlaybackState !== "undefined" && player.playbackState === MprisPlaybackState.Playing))
     readonly property bool isMediaText: objType === "media_title" || objType === "media_artist" || objType === "media_position" || objType === "media_duration"
 
     property int _posTick: 0
     Timer {
         id: positionTimer
         interval: 1000
-        running: root.visible && root.objType === "media_position" && root.isPlaying
+        running: Boolean(root.visible && root.objType === "media_position" && root.isPlaying)
         repeat: true
         onTriggered: root._posTick++
     }
@@ -475,10 +475,10 @@ WidgetWrapper {
                     }
                 ]
 
-                layer.enabled: root.objShadowBlur > 0.0 || root.hasPerspective
+                layer.enabled: root.objShadowBlur > 0.0
                 layer.smooth: true
                 layer.effect: MultiEffect {
-                    blurEnabled: true
+                    blurEnabled: root.objShadowBlur > 0.0
                     blur: root.objShadowBlur
                     blurMax: 48
                 }
