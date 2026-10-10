@@ -50,8 +50,15 @@ Item {
     signal requestRenameObject(string objId)
 
     // ── Rutas del Sistema de Presets ─────────────────────────────────────────
-    readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/presets/lockscreens"
-    readonly property string lockscreenConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/config/lockscreen.conf"
+    readonly property string _configDir: {
+        var xdg = Quickshell.env("XDG_CONFIG_HOME")
+        if (xdg && xdg.trim() !== "") return xdg.trim()
+        var home = Quickshell.env("HOME")
+        if (home && home.trim() !== "") return home.trim() + "/.config"
+        return "/etc/xdg"
+    }
+    readonly property string presetsDir: root._configDir + "/quickshell/presets/lockscreens"
+    readonly property string lockscreenConfPath: root._configDir + "/quickshell/config/lockscreen.conf"
     property var availablePresets: []
     property string activePresetName: LockscreenConfig.activePreset || ""
     property string initialPresetOverride: (Quickshell.env("QS_LOCK_EDIT") === "1" || Quickshell.env("LOCK_EDIT") === "1") ? (Quickshell.env("QS_LOCK_PRESET") || Quickshell.env("LOCK_PRESET") || "") : ""
@@ -4523,7 +4530,11 @@ Item {
             loadPreset(root.initialPresetOverride)
         } else {
             var txt = ""
-            try { txt = lockscreenConfFile.text() } catch(e) {}
+            try {
+                txt = lockscreenConfFile.text()
+            } catch(e) {
+                console.warn("[EditorState] Error leyendo lockscreenConfFile:", e)
+            }
             var confAct = ""
             if (txt && txt.trim() !== "") {
                 var m = txt.match(/^activePreset\s*=\s*([^\r\n#]+)/m)

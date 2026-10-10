@@ -36,8 +36,15 @@ Item {
     signal requestEditorFocus()
 
     // ── Presets y Configuración ─────────────────────────────────────────────
-    readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/presets/lockscreens"
-    readonly property string lockscreenConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/config/lockscreen.conf"
+    readonly property string _configDir: {
+        var xdg = Quickshell.env("XDG_CONFIG_HOME")
+        if (xdg && xdg.trim() !== "") return xdg.trim()
+        var home = Quickshell.env("HOME")
+        if (home && home.trim() !== "") return home.trim() + "/.config"
+        return "/etc/xdg"
+    }
+    readonly property string presetsDir: root._configDir + "/quickshell/presets/lockscreens"
+    readonly property string lockscreenConfPath: root._configDir + "/quickshell/config/lockscreen.conf"
     readonly property string activePresetSymlink: root.presetsDir + "/active.json"
     property var availablePresets: []
     property string activePresetName: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset) ? LockscreenConfig.activePreset : "default"
@@ -215,7 +222,7 @@ Item {
         return candidateFallback
     }
 
-    function getWallpaperForScreen(screenOrName) {
+    function _screenName(screenOrName) {
         var sName = ""
         if (typeof screenOrName === "string") {
             if (screenOrName === "primary") {
@@ -230,7 +237,11 @@ Item {
         if (sName === "" && root.activeScreen && root.activeScreen.name) {
             sName = root.activeScreen.name
         }
+        return sName
+    }
 
+    function getWallpaperForScreen(screenOrName) {
+        var sName = _screenName(screenOrName)
         if (sName !== "") {
             if (typeof WallpaperConfig !== "undefined") {
                 var wp = WallpaperConfig.getWallpaperForMonitor(sName)
@@ -248,21 +259,7 @@ Item {
     }
 
     function getMaskForScreen(screenOrName) {
-        var sName = ""
-        if (typeof screenOrName === "string") {
-            if (screenOrName === "primary") {
-                sName = (Quickshell.screens && Quickshell.screens.length > 0) ? (Quickshell.screens[0].name || "") : ""
-            } else if (screenOrName !== "all") {
-                sName = screenOrName
-            }
-        } else if (screenOrName && screenOrName.name) {
-            sName = screenOrName.name
-        }
-
-        if (sName === "" && root.activeScreen && root.activeScreen.name) {
-            sName = root.activeScreen.name
-        }
-
+        var sName = _screenName(screenOrName)
         if (sName !== "") {
             if (typeof WallpaperConfig !== "undefined") {
                 var m = WallpaperConfig.getMaskForMonitor(sName)
