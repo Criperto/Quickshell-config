@@ -16,6 +16,7 @@ Scope {
 	property bool unlockInProgress: false
 	property bool showFailure: false
 	readonly property alias unlockFailed: root.showFailure
+	property bool pamError: false
 	property bool unlockSuccess: false
 	property bool _completedUnlock: false
 	property bool testMode: false
@@ -253,6 +254,7 @@ Scope {
 	function tryUnlock() {
 		if (currentText === "" || unlockInProgress) return
 		root.showFailure = false
+		root.pamError = false
 		root.unlockSuccess = false
 		root.unlockInProgress = true
 		pam.start()
@@ -297,6 +299,11 @@ Scope {
 			} else {
 				root.currentText = "";
 				root.showFailure = true;
+				root.pamError = (result === PamResult.Error);
+				if (root.pamError) {
+					console.warn("[LockContext] Error crítico en PAM (PamResult.Error). Verifique la configuración en pam/password.conf.");
+				}
+				root.failed();
 			}
 			root.unlockInProgress = false;
 		}

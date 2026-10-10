@@ -1388,6 +1388,7 @@ Item {
         height: 1
         anchors.centerIn: parent
         echoMode: TextInput.Password
+        inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
         focus: visible && enabled && root.isActiveScreen
         enabled: root.context ? (!root.context.unlockInProgress && (!root.isEditMode || (editorState && editorState.passwordTestingActive))) : false
 
