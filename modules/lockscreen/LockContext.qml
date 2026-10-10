@@ -38,7 +38,7 @@ Scope {
 	readonly property string _homeDir: Quickshell.env("HOME") || ""
 
 	function resolveInitialScreen() {
-		if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
+		if (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
 			var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name)
 			if (found) return found
 		}
@@ -47,6 +47,15 @@ Scope {
 
 	// Pantalla actualmente con foco interactivo (por defecto el monitor enfocado o el primario)
 	property var activeScreen: resolveInitialScreen()
+
+	Connections {
+		target: Quickshell
+		function onScreensChanged() {
+			if (!root.activeScreen || !Quickshell.screens || !Quickshell.screens.includes(root.activeScreen)) {
+				root.activeScreen = root.resolveInitialScreen()
+			}
+		}
+	}
 
 	function setActiveScreen(s) {
 		if (s) {

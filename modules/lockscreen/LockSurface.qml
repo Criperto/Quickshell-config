@@ -145,7 +145,7 @@ Item {
 
     Component.onDestruction: {
         if (typeof LockExpressionEngine !== "undefined") {
-            LockExpressionEngine.active = false
+            LockExpressionEngine.unregisterSurface()
         }
     }
 
@@ -843,7 +843,7 @@ Item {
 
     Component.onCompleted: {
         if (typeof LockExpressionEngine !== "undefined") {
-            LockExpressionEngine.active = true
+            LockExpressionEngine.registerSurface()
             if (root.context) {
                 LockExpressionEngine.lockContext = root.context
             }
