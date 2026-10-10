@@ -1099,7 +1099,7 @@ Item {
                                 height: 20
                                 source: Theme.iconsPath + "wallpaper.svg"
                                 sourceSize: Qt.size(20, 20)
-                                layer.enabled: true
+                                layer.enabled: parent.visible
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
                                     colorizationColor: Theme.warning
