@@ -438,7 +438,9 @@ Item {
                     if (parsed.name) {
                         root.activePresetName = parsed.name
                     }
-                    LockBenchmark.log("LockscreenState", "Preset '" + root.activePresetName + "' loaded (" + root.objects.length + " objects):\n    • " + LockBenchmark.formatObjectsSummary(root.objects))
+                    if (LockBenchmark.loggingEnabled) {
+                        LockBenchmark.log("LockscreenState", "Preset '" + root.activePresetName + "' loaded (" + root.objects.length + " objects):\n    • " + LockBenchmark.formatObjectsSummary(root.objects))
+                    }
                 } else {
                     root._tryNextPreset("formato inválido de preset: 'objects' no es un array en " + path)
                 }
