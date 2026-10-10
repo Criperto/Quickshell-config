@@ -248,6 +248,10 @@ Item {
         return minVal + Math.random() * (maxVal - minVal)
     }
 
+    function _num(x) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(4) : "0" }
+    property var _condFnCache: ({})
+    property int _condFnCount: 0
+
     /**
      * Evalúa una condición booleana arbitraria de forma reactiva y segura.
      * Soporta identificadores de sistema (hasMedia, isPlaying, hasCover, isCharging,
@@ -286,16 +290,16 @@ Item {
 
         // Reemplazo seguro de variables por valores primitivos
         var replaced = s
-            .replace(/\bisPlaying\b/g, isPlayingVal ? "true" : "false")
-            .replace(/\bhasMedia\b/g, hasMediaVal ? "true" : "false")
-            .replace(/\bhasCover\b/g, hasCoverVal ? "true" : "false")
-            .replace(/\bisCharging\b/g, engine.isCharging ? "true" : "false")
-            .replace(/\bhasBattery\b/g, engine.hasBattery ? "true" : "false")
-            .replace(/\bbattery\b/g, String(engine.batteryLevel))
-            .replace(/\bisCapsLock\b/g, engine.isCapsLock ? "true" : "false")
-            .replace(/\bisWrongPassword\b/g, engine.isWrongPassword ? "true" : "false")
-            .replace(/\bisHovered\b/g, isHoveredVal ? "true" : "false")
-            .replace(/\bisPressed\b/g, isPressedVal ? "true" : "false")
+        if (s.indexOf("isPlaying") !== -1) replaced = replaced.replace(/\bisPlaying\b/g, isPlayingVal ? "true" : "false")
+        if (s.indexOf("hasMedia") !== -1) replaced = replaced.replace(/\bhasMedia\b/g, hasMediaVal ? "true" : "false")
+        if (s.indexOf("hasCover") !== -1) replaced = replaced.replace(/\bhasCover\b/g, hasCoverVal ? "true" : "false")
+        if (s.indexOf("isCharging") !== -1) replaced = replaced.replace(/\bisCharging\b/g, engine.isCharging ? "true" : "false")
+        if (s.indexOf("hasBattery") !== -1) replaced = replaced.replace(/\bhasBattery\b/g, engine.hasBattery ? "true" : "false")
+        if (s.indexOf("battery") !== -1) replaced = replaced.replace(/\bbattery\b/g, _num(engine.batteryLevel))
+        if (s.indexOf("isCapsLock") !== -1) replaced = replaced.replace(/\bisCapsLock\b/g, engine.isCapsLock ? "true" : "false")
+        if (s.indexOf("isWrongPassword") !== -1) replaced = replaced.replace(/\bisWrongPassword\b/g, engine.isWrongPassword ? "true" : "false")
+        if (s.indexOf("isHovered") !== -1) replaced = replaced.replace(/\bisHovered\b/g, isHoveredVal ? "true" : "false")
+        if (s.indexOf("isPressed") !== -1) replaced = replaced.replace(/\bisPressed\b/g, isPressedVal ? "true" : "false")
 
         // Validación estricta con whitelist de caracteres permitidos
         var testStr = replaced.replace(/\btrue\b/g, "1").replace(/\bfalse\b/g, "0")
@@ -305,7 +309,13 @@ Item {
         }
 
         try {
-            var fn = Function("return Boolean(" + replaced + ")")
+            var fn = engine._condFnCache[replaced]
+            if (!fn) {
+                fn = Function("return Boolean(" + replaced + ")")
+                if (engine._condFnCount > 200) { engine._condFnCache = ({}); engine._condFnCount = 0 }
+                engine._condFnCache[replaced] = fn
+                engine._condFnCount++
+            }
             return Boolean(fn())
         } catch(e) {
             console.warn("LockExpressionEngine: Error al evaluar condición:", condStr, e)
