@@ -19,8 +19,9 @@ Item {
     readonly property bool hasBattery: (typeof BatteryState !== "undefined" && !!BatteryState.hasBattery)
     readonly property bool isCharging: (typeof BatteryState !== "undefined" && !!BatteryState.isCharging)
     readonly property real batteryLevel: (typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? BatteryState.percentage : 85.0
-    readonly property bool isCapsLock: (typeof LockscreenState !== "undefined" && !!LockscreenState.capsLockOn)
-    readonly property bool isWrongPassword: (typeof LockscreenState !== "undefined" && !!LockscreenState.showAuthFailure)
+    property var lockContext: null
+    readonly property bool isCapsLock: lockContext ? !!lockContext.capsLockActive : false
+    readonly property bool isWrongPassword: lockContext ? !!lockContext.showFailure : false
 
 
     // ─────────────────────────────────────────────────────────────────────────

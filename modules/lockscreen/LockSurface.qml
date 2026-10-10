@@ -17,6 +17,11 @@ Item {
 
     required property var screen
     required property var context
+    onContextChanged: {
+        if (root.context && typeof LockExpressionEngine !== "undefined") {
+            LockExpressionEngine.lockContext = root.context
+        }
+    }
     property string targetScreenName: ""
     property var windowRef: null
     property var editorState: null
@@ -839,6 +844,9 @@ Item {
     Component.onCompleted: {
         if (typeof LockExpressionEngine !== "undefined") {
             LockExpressionEngine.active = true
+            if (root.context) {
+                LockExpressionEngine.lockContext = root.context
+            }
         }
         root.updateFocus()
         LockBenchmark.log("LockSurface:" + (root.screenName || "default"), "Created - Screen: " + (root.screen ? root.screen.name : "null") + " (" + Math.round(root.sWidth) + "x" + Math.round(root.sHeight) + ") - Parallax: " + root.effectiveParallaxEnabled + " - Wallpaper: " + root.monitorWallpaperPath)
