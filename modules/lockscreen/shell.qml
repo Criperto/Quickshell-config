@@ -19,6 +19,7 @@ ShellRoot {
 
 	LockContext {
 		id: lockContext
+		testMode: root.isTest
 
 		// Respaldo de seguridad en caso de que locked requiera re-aserción
 		onReady: {
