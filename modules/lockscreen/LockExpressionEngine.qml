@@ -68,13 +68,29 @@ Item {
     // 2. PARSER Y CLASIFICACIÓN DE EXPRESIONES (COMPUESTAS & SIMPLES)
     // ─────────────────────────────────────────────────────────────────────────
 
+    property var _splitCache: ({})
+    property int _splitCacheCount: 0
+
     /**
      * Divide expresiones encadenadas por coma (',') o sumadas ('+', '-')
-     * respetando paréntesis anidados.
+     * respetando paréntesis anidados (con memoización O(1)).
      * Ejemplo: "hover(1, 1.15), press(0.88)" -> [{ expr: "hover(1, 1.15)", op: "+" }, { expr: "press(0.88)", op: "," }]
      */
     function splitChained(exprStr) {
         if (!exprStr || typeof exprStr !== "string") return []
+        var hit = engine._splitCache[exprStr]
+        if (hit !== undefined) return hit
+        var res = _splitChainedUncached(exprStr)
+        if (engine._splitCacheCount > 300) {
+            engine._splitCache = ({})
+            engine._splitCacheCount = 0
+        }
+        engine._splitCache[exprStr] = res
+        engine._splitCacheCount++
+        return res
+    }
+
+    function _splitChainedUncached(exprStr) {
         var tokens = []
         var depth = 0
         var cur = ""
@@ -207,14 +223,31 @@ Item {
         return isNaN(raw) ? currentVal : raw
     }
 
+    readonly property var _reParse: /^([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\((.*)\)$/
+    property var _parseCache: ({})
+    property int _parseCacheCount: 0
+
     /**
      * Parsea una expresión individual en estructura { fn: string, rawArgs: string, args: Array<string> }
-     * respetando llamadas anidadas como isAudioPlaying(spin(45), 0).
+     * respetando llamadas anidadas (con memoización O(1)).
      */
     function parse(str) {
         if (!str || typeof str !== "string") return null
+        var hit = engine._parseCache[str]
+        if (hit !== undefined) return hit
+        var res = _parseUncached(str)
+        if (engine._parseCacheCount > 300) {
+            engine._parseCache = ({})
+            engine._parseCacheCount = 0
+        }
+        engine._parseCache[str] = res
+        engine._parseCacheCount++
+        return res
+    }
+
+    function _parseUncached(str) {
         var s = str.trim()
-        var match = s.match(/^([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\((.*)\)$/)
+        var match = s.match(engine._reParse)
         if (!match) return null
 
         var fnName = match[1].toLowerCase()
