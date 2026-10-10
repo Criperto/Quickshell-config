@@ -855,7 +855,9 @@ Item {
                             var cachedM = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + layerRoot.screenName)
                             if (cachedM && cachedM.trim() !== "") p = cachedM.trim()
                         }
-                    } catch(e) {}
+                    } catch(e) {
+                        console.warn("[LockscreenObjectsLayer] Error leyendo current_mask en cache:", e)
+                    }
                 }
                 if (!p || p === "") return 0.0
 

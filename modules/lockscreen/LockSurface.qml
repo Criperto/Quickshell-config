@@ -472,7 +472,11 @@ Item {
 
     readonly property string monitorWallpaperPath: {
         var p = ""
-        try { p = monitorCacheFile.text().trim() } catch(e) {}
+        try {
+            p = monitorCacheFile.text().trim()
+        } catch(e) {
+            console.warn("[LockSurface] Error leyendo monitorCacheFile:", e)
+        }
         if (!p || p === "") {
             if (screenName !== "" && typeof WallpaperConfig !== "undefined") {
                 p = WallpaperConfig.getWallpaperForMonitor(screenName) || ""
@@ -481,7 +485,11 @@ Item {
         if (!p || p === "") {
             // Solo recurrir al wallpaper global si no hay screenName o si el monitorCache ya finalizó y vino vacío
             if (root.screenName === "" || root._monitorCacheReady) {
-                try { p = defaultCacheFile.text().trim() } catch(e) {}
+                try {
+                    p = defaultCacheFile.text().trim()
+                } catch(e) {
+                    console.warn("[LockSurface] Error leyendo defaultCacheFile:", e)
+                }
             }
         }
         if (!p || p === "") {
@@ -708,7 +716,11 @@ Item {
 
         // 2. Fallback al cache de disco de este monitor (FileView)
         var directMask = ""
-        try { directMask = monitorMaskCacheFile.text().trim() } catch(e) {}
+        try {
+            directMask = monitorMaskCacheFile.text().trim()
+        } catch(e) {
+            console.warn("[LockSurface] Error leyendo monitorMaskCacheFile:", e)
+        }
         if (directMask && directMask !== "") return directMask
 
         // 3. Fallback a WallpaperConfig
