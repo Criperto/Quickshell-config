@@ -21,15 +21,6 @@ Scope {
 	property bool testMode: false
 	property bool capsLockActive: (typeof OsdManager !== "undefined") ? OsdManager.capsOn : false
 
-	Connections {
-		target: (typeof OsdManager !== "undefined") ? OsdManager : null
-		function onCapsOnChanged() {
-			if (typeof OsdManager !== "undefined") {
-				root.capsLockActive = OsdManager.capsOn
-			}
-		}
-	}
-
 	property string wallpaperPath: ""
 	property string screenshotPath: ""
 	readonly property bool isSuspendLock: Quickshell.env("QS_SUSPEND_LOCK") === "1"
