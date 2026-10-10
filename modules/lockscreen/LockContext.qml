@@ -18,6 +18,7 @@ Scope {
 	readonly property alias unlockFailed: root.showFailure
 	property bool unlockSuccess: false
 	property bool _completedUnlock: false
+	property bool testMode: false
 	property bool capsLockActive: (typeof OsdManager !== "undefined") ? OsdManager.capsOn : false
 
 	Connections {
@@ -207,7 +208,7 @@ Scope {
 	}
 
 	function executePowerAction(action) {
-		if (Quickshell.env("QS_LOCK_TEST") === "1") {
+		if (root.testMode) {
 			console.log("[Lockscreen Test] Executing simulated power action: " + action)
 			return
 		}
@@ -219,7 +220,7 @@ Scope {
 		} else if (action === "suspend") {
 			cmd = ["systemctl", "suspend"]
 		} else if (action === "logout") {
-			cmd = ["sh", "-c", "uwsm stop; loginctl terminate-session $XDG_SESSION_ID"]
+			cmd = ["sh", "-c", "uwsm stop || loginctl terminate-session \"$XDG_SESSION_ID\""]
 		}
 
 		if (cmd.length > 0) {
