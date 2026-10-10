@@ -775,7 +775,8 @@ Item {
             if (obj.isPasswordShapesGroup) return false
             if (obj.groupId && root.editorState) {
                 var cur = root.editorState.getObjectById(obj.groupId)
-                while (cur) {
+                var guardCur = 0
+                while (cur && guardCur++ < 64) {
                     if (cur.isPasswordShapesGroup) return false
                     cur = cur.groupId ? root.editorState.getObjectById(cur.groupId) : null
                 }
@@ -793,7 +794,8 @@ Item {
         var hasGroupFm = false
         var targetScreenChecked = false
 
-        while (curGid && root.editorState) {
+        var guardGid = 0
+        while (curGid && root.editorState && guardGid++ < 64) {
             var curGrp = root.editorState.getObjectById(curGid)
             if (!curGrp) break
 
