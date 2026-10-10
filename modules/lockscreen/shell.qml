@@ -34,6 +34,7 @@ ShellRoot {
 			if (!root.isTest) {
 				lock.locked = false
 			}
+			lockContext.cleanupSnapshots()
 			Qt.quit()
 		}
 	}
