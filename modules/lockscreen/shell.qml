@@ -10,19 +10,8 @@ ShellRoot {
 	settings.watchFiles: false
 
 	readonly property bool isEdit: Quickshell.env("QS_LOCK_EDIT") === "1"
-		|| Quickshell.env("LOCK_EDIT") === "1"
-		|| Quickshell.env("EDIT") === "1"
-		|| Quickshell.env("QS_EDIT") === "1"
-
-	readonly property bool isTest: isEdit
-		|| Quickshell.env("QS_LOCK_TEST") === "1"
-		|| Quickshell.env("LOCK_TEST") === "1"
-		|| Quickshell.env("TEST") === "1"
-
-
-	readonly property string editPreset: isEdit
-		? (Quickshell.env("QS_LOCK_PRESET") || Quickshell.env("LOCK_PRESET") || "")
-		: ""
+	readonly property bool isTest: isEdit || Quickshell.env("QS_LOCK_TEST") === "1"
+	readonly property string editPreset: isEdit ? (Quickshell.env("QS_LOCK_PRESET") || "") : ""
 
 	Component.onCompleted: {
 		LockBenchmark.log("ShellRoot", "Launched - Mode: " + (root.isEdit ? ("Editor (" + (root.editPreset || "active") + ")") : (root.isTest ? "Test" : "Normal (WlSessionLock)")) + " - Screens available: " + (Quickshell.screens ? Quickshell.screens.length : 0))
@@ -30,6 +19,7 @@ ShellRoot {
 
 	LockContext {
 		id: lockContext
+		testMode: root.isTest
 
 		// Respaldo de seguridad en caso de que locked requiera re-aserción
 		onReady: {
@@ -44,6 +34,7 @@ ShellRoot {
 			if (!root.isTest) {
 				lock.locked = false
 			}
+			lockContext.cleanupSnapshots()
 			Qt.quit()
 		}
 	}
@@ -127,16 +118,6 @@ ShellRoot {
 			contentItem {
 				focus: true
 				Keys.forwardTo: [surface]
-				Keys.onPressed: event => {
-					if (surface && typeof surface.handleKeyEvent === "function") {
-						surface.handleKeyEvent(event)
-					}
-				}
-				Keys.onReleased: event => {
-					if (surface && typeof surface.handleKeyReleaseEvent === "function") {
-						surface.handleKeyReleaseEvent(event)
-					}
-				}
 				Component.onCompleted: {
 					surface.forceActiveFocus()
 				}

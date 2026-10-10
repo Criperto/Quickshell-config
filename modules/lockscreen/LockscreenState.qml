@@ -36,8 +36,15 @@ Item {
     signal requestEditorFocus()
 
     // ── Presets y Configuración ─────────────────────────────────────────────
-    readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/presets/lockscreens"
-    readonly property string lockscreenConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/config/lockscreen.conf"
+    readonly property string _configDir: {
+        var xdg = Quickshell.env("XDG_CONFIG_HOME")
+        if (xdg && xdg.trim() !== "") return xdg.trim()
+        var home = Quickshell.env("HOME")
+        if (home && home.trim() !== "") return home.trim() + "/.config"
+        return "/etc/xdg"
+    }
+    readonly property string presetsDir: root._configDir + "/quickshell/presets/lockscreens"
+    readonly property string lockscreenConfPath: root._configDir + "/quickshell/config/lockscreen.conf"
     readonly property string activePresetSymlink: root.presetsDir + "/active.json"
     property var availablePresets: []
     property string activePresetName: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset) ? LockscreenConfig.activePreset : "default"
@@ -109,6 +116,7 @@ Item {
     function pushHistorySnapshot(actionName) {}
     function pushHistorySnapshotDebounced(actionName) {}
     function notify(message, type) {}
+    function saveCurrentPreset(name) {}
 
     // ── Consultas de Objetos y Máscaras ─────────────────────────────────────
     readonly property var _objectsByIdMap: {
@@ -138,6 +146,34 @@ Item {
         return map
     }
 
+    function sanitizeObjects(list) {
+        if (!Array.isArray(list)) return []
+        var out = []
+        for (var i = 0; i < list.length; i++) {
+            var o = list[i]
+            if (o && typeof o === "object" && typeof o.id === "string" && o.id !== "") out.push(o)
+            else console.warn("[sanitize] objeto inválido descartado en índice", i)
+        }
+        var byId = {}
+        for (var a = 0; a < out.length; a++) byId[out[a].id] = out[a]
+        for (var j = 0; j < out.length; j++) {
+            var seen = {}
+            var cur = out[j]
+            seen[cur.id] = true
+            var hops = 0
+            while (cur.groupId && byId[cur.groupId] && hops++ < 256) {
+                if (seen[cur.groupId]) {          // ciclo: cortar el vínculo del objeto original
+                    console.warn("[sanitize] ciclo de grupos en", out[j].id, "-> groupId vaciado")
+                    out[j].groupId = ""
+                    break
+                }
+                seen[cur.groupId] = true
+                cur = byId[cur.groupId]
+            }
+        }
+        return out
+    }
+
     function getObjectById(id) {
         if (!id) return null
         return _objectsByIdMap[id] ?? null
@@ -150,7 +186,8 @@ Item {
 
         var ancestorIds = {}
         var curGid = cur.groupId
-        while (curGid) {
+        var guard = 0
+        while (curGid && guard++ < 64) {
             ancestorIds[curGid] = true
             var g = getObjectById(curGid)
             curGid = g ? g.groupId : null
@@ -185,7 +222,7 @@ Item {
         return candidateFallback
     }
 
-    function getWallpaperForScreen(screenOrName) {
+    function _screenName(screenOrName) {
         var sName = ""
         if (typeof screenOrName === "string") {
             if (screenOrName === "primary") {
@@ -200,7 +237,11 @@ Item {
         if (sName === "" && root.activeScreen && root.activeScreen.name) {
             sName = root.activeScreen.name
         }
+        return sName
+    }
 
+    function getWallpaperForScreen(screenOrName) {
+        var sName = _screenName(screenOrName)
         if (sName !== "") {
             if (typeof WallpaperConfig !== "undefined") {
                 var wp = WallpaperConfig.getWallpaperForMonitor(sName)
@@ -218,21 +259,7 @@ Item {
     }
 
     function getMaskForScreen(screenOrName) {
-        var sName = ""
-        if (typeof screenOrName === "string") {
-            if (screenOrName === "primary") {
-                sName = (Quickshell.screens && Quickshell.screens.length > 0) ? (Quickshell.screens[0].name || "") : ""
-            } else if (screenOrName !== "all") {
-                sName = screenOrName
-            }
-        } else if (screenOrName && screenOrName.name) {
-            sName = screenOrName.name
-        }
-
-        if (sName === "" && root.activeScreen && root.activeScreen.name) {
-            sName = root.activeScreen.name
-        }
-
+        var sName = _screenName(screenOrName)
         if (sName !== "") {
             if (typeof WallpaperConfig !== "undefined") {
                 var m = WallpaperConfig.getMaskForMonitor(sName)
@@ -338,6 +365,7 @@ Item {
         if (root.activePresetName !== pName) {
             root.activePresetName = pName
         }
+        root._loadStage = 0
         var newPath = root.presetsDir + "/" + pName + ".json"
         LockBenchmark.log("LockscreenState", "Loading preset '" + pName + "' from " + newPath)
         if (presetFileView.path === newPath) {
@@ -370,6 +398,24 @@ Item {
         }
     }
 
+    property int _loadStage: 0
+    function _tryNextPreset(reason) {
+        var name = root.activePresetName || "default"
+        var list = [root.activePresetSymlink,
+                    root.presetsDir + "/" + name + ".json",
+                    root.presetsDir + "/default.json"]
+        // quitar duplicados consecutivos
+        list = list.filter(function(p, i) { return i === 0 || p !== list[i - 1] })
+        root._loadStage++
+        if (root._loadStage >= list.length) {
+            console.warn("[LockscreenState] Ningún preset válido (" + reason + "); UI mínima de respaldo")
+            root.objects = []
+            return
+        }
+        console.warn("[LockscreenState] Intento de preset falló (" + reason + "), probando: " + list[root._loadStage])
+        presetFileView.path = list[root._loadStage]
+    }
+
     FileView {
         id: presetFileView
         path: root.activePresetSymlink
@@ -378,27 +424,31 @@ Item {
         printErrors: false
         onLoaded: {
             var txt = text()
-            if (txt && txt.trim() !== "") {
-                try {
-                    var parsed = JSON.parse(txt)
-                    if (parsed && Array.isArray(parsed.objects)) {
-                        root.objects = parsed.objects
-                        if (parsed.name) {
-                            root.activePresetName = parsed.name
-                        }
+            if (!txt || txt.trim() === "") {
+                root._tryNextPreset("archivo vacío o no encontrado: " + path)
+                return
+            }
+            try {
+                var parsed = JSON.parse(txt)
+                if (parsed && Array.isArray(parsed.objects)) {
+                    root._loadStage = 0
+                    root.objects = root.sanitizeObjects(parsed.objects)
+                    if (parsed.name) {
+                        root.activePresetName = parsed.name
+                    }
+                    if (LockBenchmark.loggingEnabled) {
                         LockBenchmark.log("LockscreenState", "Preset '" + root.activePresetName + "' loaded (" + root.objects.length + " objects):\n    • " + LockBenchmark.formatObjectsSummary(root.objects))
                     }
-                } catch (e) {
-                    console.warn("[LockscreenState] Error parseando preset " + path + ":", e)
+                } else {
+                    root._tryNextPreset("formato inválido de preset: 'objects' no es un array en " + path)
                 }
+            } catch (e) {
+                console.warn("[LockscreenState] Error parseando preset " + path + ":", e)
+                root._tryNextPreset("error parseando JSON en " + path)
             }
         }
         onLoadFailed: {
-            // Si active.json aún no existe, fallback directo al archivo nominal
-            var fallback = root.presetsDir + "/" + (root.activePresetName || "default") + ".json"
-            if (presetFileView.path !== fallback) {
-                presetFileView.path = fallback
-            }
+            root._tryNextPreset("fallo de carga de " + presetFileView.path)
         }
     }
 

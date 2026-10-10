@@ -50,8 +50,15 @@ Item {
     signal requestRenameObject(string objId)
 
     // ── Rutas del Sistema de Presets ─────────────────────────────────────────
-    readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/presets/lockscreens"
-    readonly property string lockscreenConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/config/lockscreen.conf"
+    readonly property string _configDir: {
+        var xdg = Quickshell.env("XDG_CONFIG_HOME")
+        if (xdg && xdg.trim() !== "") return xdg.trim()
+        var home = Quickshell.env("HOME")
+        if (home && home.trim() !== "") return home.trim() + "/.config"
+        return "/etc/xdg"
+    }
+    readonly property string presetsDir: root._configDir + "/quickshell/presets/lockscreens"
+    readonly property string lockscreenConfPath: root._configDir + "/quickshell/config/lockscreen.conf"
     property var availablePresets: []
     property string activePresetName: LockscreenConfig.activePreset || ""
     property string initialPresetOverride: (Quickshell.env("QS_LOCK_EDIT") === "1" || Quickshell.env("LOCK_EDIT") === "1") ? (Quickshell.env("QS_LOCK_PRESET") || Quickshell.env("LOCK_PRESET") || "") : ""
@@ -1294,7 +1301,8 @@ Item {
     function isAncestorGroup(ancestorId, objId) {
         if (!ancestorId || !objId) return false
         var cur = getObjectById(objId)
-        while (cur && cur.groupId) {
+        var guard = 0
+        while (cur && cur.groupId && guard++ < 64) {
             if (cur.groupId === ancestorId) return true
             cur = getObjectById(cur.groupId)
         }
@@ -1906,7 +1914,8 @@ Item {
 
         var ancestorIds = {}
         var curGid = cur.groupId
-        while (curGid) {
+        var guardGid1 = 0
+        while (curGid && guardGid1++ < 64) {
             ancestorIds[curGid] = true
             var g = getObjectById(curGid)
             curGid = g ? g.groupId : null
@@ -1931,7 +1940,8 @@ Item {
 
         var ancestorIds = {}
         var curGid = cur.groupId
-        while (curGid) {
+        var guardGid2 = 0
+        while (curGid && guardGid2++ < 64) {
             ancestorIds[curGid] = true
             var g = getObjectById(curGid)
             curGid = g ? g.groupId : null
@@ -2123,7 +2133,8 @@ Item {
 
         // Cycle check: verify groupId is not childId and not a descendant of childId
         var checkG = grp
-        while (checkG) {
+        var guardCheck = 0
+        while (checkG && guardCheck++ < 64) {
             if (checkG.id === childId) return
             checkG = checkG.groupId ? getObjectById(checkG.groupId) : null
         }
@@ -2131,7 +2142,8 @@ Item {
         var isPwdGroup = grp.isPasswordShapesGroup
         if (!isPwdGroup && grp.groupId) {
             var p = getObjectById(grp.groupId)
-            while (p) {
+            var guardP = 0
+            while (p && guardP++ < 64) {
                 if (p.isPasswordShapesGroup) {
                     isPwdGroup = true
                     break
@@ -4518,7 +4530,11 @@ Item {
             loadPreset(root.initialPresetOverride)
         } else {
             var txt = ""
-            try { txt = lockscreenConfFile.text() } catch(e) {}
+            try {
+                txt = lockscreenConfFile.text()
+            } catch(e) {
+                console.warn("[EditorState] Error leyendo lockscreenConfFile:", e)
+            }
             var confAct = ""
             if (txt && txt.trim() !== "") {
                 var m = txt.match(/^activePreset\s*=\s*([^\r\n#]+)/m)

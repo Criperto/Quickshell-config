@@ -147,7 +147,8 @@ Item {
             if (obj.isPasswordShapesGroup) return false
             if (obj.groupId && layerRoot.editorState) {
                 var cur = layerRoot.editorState.getObjectById(obj.groupId)
-                while (cur) {
+                var guardCur = 0
+                while (cur && guardCur++ < 64) {
                     if (cur.isPasswordShapesGroup) return false
                     cur = cur.groupId ? layerRoot.editorState.getObjectById(cur.groupId) : null
                 }
@@ -160,7 +161,8 @@ Item {
         var hasGroupFm = false
         var targetScreenChecked = false
 
-        while (curGid && layerRoot.editorState) {
+        var guardGid = 0
+        while (curGid && layerRoot.editorState && guardGid++ < 64) {
             var curGrp = layerRoot.editorState.getObjectById(curGid)
             if (!curGrp) break
 
@@ -395,7 +397,8 @@ Item {
                 var dist = 800.0
                 var hasDist = false
                 var curGid = modelData ? modelData.groupId : null
-                while (curGid && editorState) {
+                var guardGid = 0
+                while (curGid && editorState && guardGid++ < 64) {
                     var g = editorState.getObjectById(curGid)
                     if (!g) break
                     var isSel = editorState.selectedObjectId === g.id
@@ -619,7 +622,7 @@ Item {
             height: layerRoot.sHeight
 
             Component.onCompleted: {
-                if (!layerRoot.isSecondaryArtboard) {
+                if (!layerRoot.isSecondaryArtboard && LockBenchmark.loggingEnabled) {
                     LockBenchmark.log("Widget:" + (layerRoot.screenName || "default"), "Loaded #" + (index + 1) + " [" + modelData.type + "] id: '" + modelData.id + "'" + (modelData.name ? (" ('" + modelData.name + "')") : "") + " (z: " + (modelData.zIndex ?? (index + 1)) + ")")
                 }
             }
@@ -679,7 +682,8 @@ Item {
             function getEffectiveGroupOpacity(startGroupId) {
                 var mult = 1.0
                 var curGid = startGroupId
-                while (curGid && layerRoot.editorState) {
+                var guardGid = 0
+                while (curGid && layerRoot.editorState && guardGid++ < 64) {
                     var grp = layerRoot.editorState.getObjectById(curGid)
                     if (!grp) break
                     var isSel = layerRoot.editorState.selectedObjectId === grp.id
@@ -711,7 +715,8 @@ Item {
                 var myId = itemContainer.modelData.id
                 var ancestorIds = {}
                 var curGid = itemContainer.modelData.groupId
-                while (curGid && layerRoot.editorState) {
+                var guardGid = 0
+                while (curGid && layerRoot.editorState && guardGid++ < 64) {
                     ancestorIds[curGid] = true
                     var g = layerRoot.editorState.getObjectById(curGid)
                     curGid = g ? g.groupId : null
@@ -757,7 +762,8 @@ Item {
                     return itemContainer.modelData.depthCutoutMode
                 }
                 var curGid = itemContainer.modelData.groupId
-                while (curGid && layerRoot.editorState) {
+                var guardGid = 0
+                while (curGid && layerRoot.editorState && guardGid++ < 64) {
                     var isSel = layerRoot.editorState.selectedObjectId === curGid
                     var g = layerRoot.editorState.getObjectById(curGid)
                     var gMode = isSel ? layerRoot.editorState.depthCutoutMode : (g ? g.depthCutoutMode : "normal")
@@ -775,7 +781,8 @@ Item {
                     return itemContainer.modelData.depthCutoutThreshold / 100.0
                 }
                 var curGid = itemContainer.modelData.groupId
-                while (curGid && layerRoot.editorState) {
+                var guardGid = 0
+                while (curGid && layerRoot.editorState && guardGid++ < 64) {
                     var isSel = layerRoot.editorState.selectedObjectId === curGid
                     var g = layerRoot.editorState.getObjectById(curGid)
                     var gThresh = isSel ? layerRoot.editorState.depthCutoutThreshold : (g ? g.depthCutoutThreshold : undefined)
@@ -848,7 +855,9 @@ Item {
                             var cachedM = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + layerRoot.screenName)
                             if (cachedM && cachedM.trim() !== "") p = cachedM.trim()
                         }
-                    } catch(e) {}
+                    } catch(e) {
+                        console.warn("[LockscreenObjectsLayer] Error leyendo current_mask en cache:", e)
+                    }
                 }
                 if (!p || p === "") return 0.0
 
@@ -1092,7 +1101,7 @@ Item {
                                 height: 20
                                 source: Theme.iconsPath + "wallpaper.svg"
                                 sourceSize: Qt.size(20, 20)
-                                layer.enabled: true
+                                layer.enabled: parent.visible
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
                                     colorizationColor: Theme.warning
