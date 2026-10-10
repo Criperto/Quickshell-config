@@ -188,14 +188,45 @@ Item {
     }
 
     // ── Guardar cambios en el preset actual ───────────────────────────────────
+    property string _pendingSavePresetName: ""
+
+    FileView {
+        id: presetWriter
+        atomicWrites: true
+        printErrors: true
+        onSaved: root._onPresetWritten(true)
+        onSaveFailed: (error) => root._onPresetWritten(false, error)
+    }
+
     Process {
-        id: savePresetProc
-        property string pendingJson: ""
-        property string targetFile: ""
+        id: savePostProc
         property string presetName: ""
-        command: ["bash", "-c", "printf '%s' \"$1\" > \"$2.tmp\" && mv -f \"$2.tmp\" \"$2\" && (grep -q '^activePreset\\s*=' \"$4\" && sed -i 's/^activePreset\\s*=.*/activePreset = '\"$3\"'/' \"$4\" || echo 'activePreset = '\"$3\" >> \"$4\"); ln -sf \"$2\" \"$5/active.json\"", "_", pendingJson, targetFile, presetName, root.lockscreenConfPath, root.presetsDir]
+        property string targetFile: ""
+        command: ["bash", "-c", "(grep -q '^activePreset\\s*=' \"$2\" && sed -i 's/^activePreset\\s*=.*/activePreset = '\"$1\"'/' \"$2\" || echo 'activePreset = '\"$1\" >> \"$2\"); ln -sf \"$3\" \"$4/active.json\"", "_", presetName, root.lockscreenConfPath, targetFile, root.presetsDir]
         running: false
         onRunningChanged: { if (!running) root.refreshPresetsList() }
+    }
+
+    function _onPresetWritten(success, error) {
+        if (!root.editorState) return
+        var es = root.editorState
+        var pName = root._pendingSavePresetName
+        if (success) {
+            savePostProc.presetName = pName
+            savePostProc.targetFile = root.presetsDir + "/" + pName + ".json"
+            savePostProc.running = false
+            savePostProc.running = true
+            es.activePresetName = pName
+            if (typeof LockscreenConfig !== "undefined") {
+                LockscreenConfig.activePreset = pName
+            }
+            es.saveFeedback = true
+            es.saveMsg = "¡Preset '" + pName + "' guardado!"
+            feedbackTimer.restart()
+        } else {
+            console.warn("[PresetManager] Error guardando preset " + pName + ":", error)
+            es.notify("No se pudo guardar", "warn")
+        }
     }
 
     function saveCurrentPreset(name) {
@@ -214,16 +245,9 @@ Item {
 
         var data = serializeState(pName)
         var jsonStr = JSON.stringify(data, null, 2)
-        savePresetProc.targetFile = root.presetsDir + "/" + pName + ".json"
-        savePresetProc.pendingJson = jsonStr
-        savePresetProc.presetName = pName
-        savePresetProc.running = false
-        savePresetProc.running = true
-        es.activePresetName = pName
-        LockscreenConfig.activePreset = pName
-        es.saveFeedback = true
-        es.saveMsg = "¡Preset '" + pName + "' guardado!"
-        feedbackTimer.restart()
+        root._pendingSavePresetName = pName
+        presetWriter.path = root.presetsDir + "/" + pName + ".json"
+        presetWriter.setText(jsonStr)
     }
 
     // ── Crear nuevo preset desde default.json ─────────────────────────────────
