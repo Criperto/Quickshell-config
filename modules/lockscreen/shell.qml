@@ -118,16 +118,6 @@ ShellRoot {
 			contentItem {
 				focus: true
 				Keys.forwardTo: [surface]
-				Keys.onPressed: event => {
-					if (surface && typeof surface.handleKeyEvent === "function") {
-						surface.handleKeyEvent(event)
-					}
-				}
-				Keys.onReleased: event => {
-					if (surface && typeof surface.handleKeyReleaseEvent === "function") {
-						surface.handleKeyReleaseEvent(event)
-					}
-				}
 				Component.onCompleted: {
 					surface.forceActiveFocus()
 				}
