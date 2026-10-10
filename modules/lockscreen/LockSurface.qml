@@ -1494,6 +1494,10 @@ Item {
     Image {
         id: screenshotOverlay
         anchors.fill: parent
+        asynchronous: true
+        cache: false
+        sourceSize.width: root.sWidth
+        sourceSize.height: root.sHeight
         source: (root.context && root.context._shotDone) ? root.context.getScreenshotPath(root.screenName) : ""
         fillMode: Image.PreserveAspectCrop
         smooth: true
@@ -1520,6 +1524,7 @@ Item {
             duration: 200
             easing.type: Easing.OutCubic
             onStopped: {
+                screenshotOverlay.source = ""
                 LockBenchmark.log("Screenshot:" + (root.screenName || "default"), "Pre-lock snapshot fade-out completed")
             }
         }
