@@ -158,7 +158,7 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
-        layer.enabled: (root.hasPerspective || root.objShadowEnabled) && root.visible
+        layer.enabled: root.objShadowEnabled && root.visible
         layer.effect: MultiEffect {
             shadowEnabled: root.objShadowEnabled
             shadowColor: ColorUtils.resolveColorWithAlpha(root.objShadowColor, root.objShadowAlpha)
