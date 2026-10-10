@@ -211,7 +211,7 @@ WidgetWrapper {
         ]
 
         // Aislar CurveRendering de proyección no afín
-        layer.enabled: (root.hasPerspective || root.objShadowEnabled) && root.visible
+        layer.enabled: root.objShadowEnabled && root.visible
         layer.smooth: true
         layer.effect: MultiEffect {
             shadowEnabled: root.objShadowEnabled
