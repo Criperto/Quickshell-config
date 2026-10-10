@@ -367,6 +367,7 @@ Item {
         if (root.activePresetName !== pName) {
             root.activePresetName = pName
         }
+        root._loadStage = 0
         var newPath = root.presetsDir + "/" + pName + ".json"
         LockBenchmark.log("LockscreenState", "Loading preset '" + pName + "' from " + newPath)
         if (presetFileView.path === newPath) {
@@ -399,6 +400,24 @@ Item {
         }
     }
 
+    property int _loadStage: 0
+    function _tryNextPreset(reason) {
+        var name = root.activePresetName || "default"
+        var list = [root.activePresetSymlink,
+                    root.presetsDir + "/" + name + ".json",
+                    root.presetsDir + "/default.json"]
+        // quitar duplicados consecutivos
+        list = list.filter(function(p, i) { return i === 0 || p !== list[i - 1] })
+        root._loadStage++
+        if (root._loadStage >= list.length) {
+            console.warn("[LockscreenState] Ningún preset válido (" + reason + "); UI mínima de respaldo")
+            root.objects = []
+            return
+        }
+        console.warn("[LockscreenState] Intento de preset falló (" + reason + "), probando: " + list[root._loadStage])
+        presetFileView.path = list[root._loadStage]
+    }
+
     FileView {
         id: presetFileView
         path: root.activePresetSymlink
@@ -407,27 +426,29 @@ Item {
         printErrors: false
         onLoaded: {
             var txt = text()
-            if (txt && txt.trim() !== "") {
-                try {
-                    var parsed = JSON.parse(txt)
-                    if (parsed && Array.isArray(parsed.objects)) {
-                        root.objects = root.sanitizeObjects(parsed.objects)
-                        if (parsed.name) {
-                            root.activePresetName = parsed.name
-                        }
-                        LockBenchmark.log("LockscreenState", "Preset '" + root.activePresetName + "' loaded (" + root.objects.length + " objects):\n    • " + LockBenchmark.formatObjectsSummary(root.objects))
+            if (!txt || txt.trim() === "") {
+                root._tryNextPreset("archivo vacío o no encontrado: " + path)
+                return
+            }
+            try {
+                var parsed = JSON.parse(txt)
+                if (parsed && Array.isArray(parsed.objects)) {
+                    root._loadStage = 0
+                    root.objects = root.sanitizeObjects(parsed.objects)
+                    if (parsed.name) {
+                        root.activePresetName = parsed.name
                     }
-                } catch (e) {
-                    console.warn("[LockscreenState] Error parseando preset " + path + ":", e)
+                    LockBenchmark.log("LockscreenState", "Preset '" + root.activePresetName + "' loaded (" + root.objects.length + " objects):\n    • " + LockBenchmark.formatObjectsSummary(root.objects))
+                } else {
+                    root._tryNextPreset("formato inválido de preset: 'objects' no es un array en " + path)
                 }
+            } catch (e) {
+                console.warn("[LockscreenState] Error parseando preset " + path + ":", e)
+                root._tryNextPreset("error parseando JSON en " + path)
             }
         }
         onLoadFailed: {
-            // Si active.json aún no existe, fallback directo al archivo nominal
-            var fallback = root.presetsDir + "/" + (root.activePresetName || "default") + ".json"
-            if (presetFileView.path !== fallback) {
-                presetFileView.path = fallback
-            }
+            root._tryNextPreset("fallo de carga de " + presetFileView.path)
         }
     }
 
