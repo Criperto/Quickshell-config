@@ -622,7 +622,7 @@ Item {
             height: layerRoot.sHeight
 
             Component.onCompleted: {
-                if (!layerRoot.isSecondaryArtboard) {
+                if (!layerRoot.isSecondaryArtboard && LockBenchmark.loggingEnabled) {
                     LockBenchmark.log("Widget:" + (layerRoot.screenName || "default"), "Loaded #" + (index + 1) + " [" + modelData.type + "] id: '" + modelData.id + "'" + (modelData.name ? (" ('" + modelData.name + "')") : "") + " (z: " + (modelData.zIndex ?? (index + 1)) + ")")
                 }
             }

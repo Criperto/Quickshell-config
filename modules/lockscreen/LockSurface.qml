@@ -570,7 +570,9 @@ Item {
         || HyprlandEvents.hasCachedState
 
     onHyprlandReadyChanged: {
-        LockBenchmark.log("Hyprland", "Ready: " + root.hyprlandReady + " - Monitors count: " + ((Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values.length : 0) + " - FocusedWs: " + (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : "null") + " - CachedState: " + HyprlandEvents.hasCachedState)
+        if (LockBenchmark.loggingEnabled) {
+            LockBenchmark.log("Hyprland", "Ready: " + root.hyprlandReady + " - Monitors count: " + ((Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values.length : 0) + " - FocusedWs: " + (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : "null") + " - CachedState: " + HyprlandEvents.hasCachedState)
+        }
     }
 
     onWorkspaceFracChanged: {
@@ -852,7 +854,9 @@ Item {
             }
         }
         root.updateFocus()
-        LockBenchmark.log("LockSurface:" + (root.screenName || "default"), "Created - Screen: " + (root.screen ? root.screen.name : "null") + " (" + Math.round(root.sWidth) + "x" + Math.round(root.sHeight) + ") - Parallax: " + root.effectiveParallaxEnabled + " - Wallpaper: " + root.monitorWallpaperPath)
+        if (LockBenchmark.loggingEnabled) {
+            LockBenchmark.log("LockSurface:" + (root.screenName || "default"), "Created - Screen: " + (root.screen ? root.screen.name : "null") + " (" + Math.round(root.sWidth) + "x" + Math.round(root.sHeight) + ") - Parallax: " + root.effectiveParallaxEnabled + " - Wallpaper: " + root.monitorWallpaperPath)
+        }
     }
 
     onIsActiveScreenChanged: {
