@@ -847,6 +847,9 @@ Item {
             if (root.context) {
                 LockExpressionEngine.lockContext = root.context
             }
+            if (root.isEditMode) {
+                LockExpressionEngine.allowCommands = true
+            }
         }
         root.updateFocus()
         LockBenchmark.log("LockSurface:" + (root.screenName || "default"), "Created - Screen: " + (root.screen ? root.screen.name : "null") + " (" + Math.round(root.sWidth) + "x" + Math.round(root.sHeight) + ") - Parallax: " + root.effectiveParallaxEnabled + " - Wallpaper: " + root.monitorWallpaperPath)
