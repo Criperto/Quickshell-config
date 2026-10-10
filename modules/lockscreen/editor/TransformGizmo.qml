@@ -131,7 +131,8 @@ Item {
         if (!root.stateRef || !root.stateRef.selectedObject) return false
         if (root.stateRef.selectedObject.locked) return true
         var cur = parentGroup
-        while (cur) {
+        var guardCur1 = 0
+        while (cur && guardCur1++ < 64) {
             if (cur.locked) return true
             cur = (cur.groupId && root.stateRef) ? root.stateRef.getObjectById(cur.groupId) : null
         }
@@ -154,7 +155,8 @@ Item {
         var dist = 800.0
         var hasDist = false
         var cur = parentGroup
-        while (cur) {
+        var guardCur2 = 0
+        while (cur && guardCur2++ < 64) {
             var isSel = root.stateRef && root.stateRef.selectedObjectId === cur.id
             px += isSel ? (root.stateRef.perspectiveX ?? 0.0) : (cur.perspectiveX ?? 0.0)
             py += isSel ? (root.stateRef.perspectiveY ?? 0.0) : (cur.perspectiveY ?? 0.0)

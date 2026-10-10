@@ -138,6 +138,34 @@ Item {
         return map
     }
 
+    function sanitizeObjects(list) {
+        if (!Array.isArray(list)) return []
+        var out = []
+        for (var i = 0; i < list.length; i++) {
+            var o = list[i]
+            if (o && typeof o === "object" && typeof o.id === "string" && o.id !== "") out.push(o)
+            else console.warn("[sanitize] objeto inválido descartado en índice", i)
+        }
+        var byId = {}
+        for (var a = 0; a < out.length; a++) byId[out[a].id] = out[a]
+        for (var j = 0; j < out.length; j++) {
+            var seen = {}
+            var cur = out[j]
+            seen[cur.id] = true
+            var hops = 0
+            while (cur.groupId && byId[cur.groupId] && hops++ < 256) {
+                if (seen[cur.groupId]) {          // ciclo: cortar el vínculo del objeto original
+                    console.warn("[sanitize] ciclo de grupos en", out[j].id, "-> groupId vaciado")
+                    out[j].groupId = ""
+                    break
+                }
+                seen[cur.groupId] = true
+                cur = byId[cur.groupId]
+            }
+        }
+        return out
+    }
+
     function getObjectById(id) {
         if (!id) return null
         return _objectsByIdMap[id] ?? null
@@ -150,7 +178,8 @@ Item {
 
         var ancestorIds = {}
         var curGid = cur.groupId
-        while (curGid) {
+        var guard = 0
+        while (curGid && guard++ < 64) {
             ancestorIds[curGid] = true
             var g = getObjectById(curGid)
             curGid = g ? g.groupId : null
@@ -382,7 +411,7 @@ Item {
                 try {
                     var parsed = JSON.parse(txt)
                     if (parsed && Array.isArray(parsed.objects)) {
-                        root.objects = parsed.objects
+                        root.objects = root.sanitizeObjects(parsed.objects)
                         if (parsed.name) {
                             root.activePresetName = parsed.name
                         }

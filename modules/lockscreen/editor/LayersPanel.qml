@@ -150,7 +150,8 @@ Item {
                                 canDropIntoGroup = false
                             } else {
                                 var checkG = item.itemObj
-                                while (checkG) {
+                                var guardG = 0
+                                while (checkG && guardG++ < 64) {
                                     if (checkG.id === draggedObj.id) {
                                         canDropIntoGroup = false
                                         break

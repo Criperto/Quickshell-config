@@ -1294,7 +1294,8 @@ Item {
     function isAncestorGroup(ancestorId, objId) {
         if (!ancestorId || !objId) return false
         var cur = getObjectById(objId)
-        while (cur && cur.groupId) {
+        var guard = 0
+        while (cur && cur.groupId && guard++ < 64) {
             if (cur.groupId === ancestorId) return true
             cur = getObjectById(cur.groupId)
         }
@@ -1906,7 +1907,8 @@ Item {
 
         var ancestorIds = {}
         var curGid = cur.groupId
-        while (curGid) {
+        var guardGid1 = 0
+        while (curGid && guardGid1++ < 64) {
             ancestorIds[curGid] = true
             var g = getObjectById(curGid)
             curGid = g ? g.groupId : null
@@ -1931,7 +1933,8 @@ Item {
 
         var ancestorIds = {}
         var curGid = cur.groupId
-        while (curGid) {
+        var guardGid2 = 0
+        while (curGid && guardGid2++ < 64) {
             ancestorIds[curGid] = true
             var g = getObjectById(curGid)
             curGid = g ? g.groupId : null
@@ -2123,7 +2126,8 @@ Item {
 
         // Cycle check: verify groupId is not childId and not a descendant of childId
         var checkG = grp
-        while (checkG) {
+        var guardCheck = 0
+        while (checkG && guardCheck++ < 64) {
             if (checkG.id === childId) return
             checkG = checkG.groupId ? getObjectById(checkG.groupId) : null
         }
@@ -2131,7 +2135,8 @@ Item {
         var isPwdGroup = grp.isPasswordShapesGroup
         if (!isPwdGroup && grp.groupId) {
             var p = getObjectById(grp.groupId)
-            while (p) {
+            var guardP = 0
+            while (p && guardP++ < 64) {
                 if (p.isPasswordShapesGroup) {
                     isPwdGroup = true
                     break
