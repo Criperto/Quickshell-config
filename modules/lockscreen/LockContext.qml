@@ -16,18 +16,11 @@ Scope {
 	property bool unlockInProgress: false
 	property bool showFailure: false
 	readonly property alias unlockFailed: root.showFailure
+	property bool pamError: false
 	property bool unlockSuccess: false
 	property bool _completedUnlock: false
+	property bool testMode: false
 	property bool capsLockActive: (typeof OsdManager !== "undefined") ? OsdManager.capsOn : false
-
-	Connections {
-		target: (typeof OsdManager !== "undefined") ? OsdManager : null
-		function onCapsOnChanged() {
-			if (typeof OsdManager !== "undefined") {
-				root.capsLockActive = OsdManager.capsOn
-			}
-		}
-	}
 
 	property string wallpaperPath: ""
 	property string screenshotPath: ""
@@ -37,7 +30,7 @@ Scope {
 	readonly property string _homeDir: Quickshell.env("HOME") || ""
 
 	function resolveInitialScreen() {
-		if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
+		if (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
 			var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name)
 			if (found) return found
 		}
@@ -46,6 +39,15 @@ Scope {
 
 	// Pantalla actualmente con foco interactivo (por defecto el monitor enfocado o el primario)
 	property var activeScreen: resolveInitialScreen()
+
+	Connections {
+		target: Quickshell
+		function onScreensChanged() {
+			if (!root.activeScreen || !Quickshell.screens || !Quickshell.screens.includes(root.activeScreen)) {
+				root.activeScreen = root.resolveInitialScreen()
+			}
+		}
+	}
 
 	function setActiveScreen(s) {
 		if (s) {
@@ -70,25 +72,24 @@ Scope {
 		root.unlocked()
 	}
 
+	property string wallpaperType: ""
+	property string cachedWallpaper: ""
+
 	function _resolveWallpaper() {
-		var t = ""
-		try { t = typeFile.text().trim() } catch(e) {}
+		var t = root.wallpaperType
 		if (t === "video") {
 			var f = root._xdgDir + "/qs_video_frame.png"
-			var cur = ""
-			try { cur = cacheFile.text().trim() } catch(e) {}
+			var cur = root.cachedWallpaper
 			return "file://" + (cur !== "" ? cur : f)
 		}
-		var p = ""
-		try { p = cacheFile.text().trim() } catch(e) {}
+		var p = root.cachedWallpaper
 		return p !== "" ? "file://" + p : ""
 	}
 
 	// Retorna la ruta al wallpaper independiente para cada monitor
 	function getWallpaperPath(screenName) {
 		var sName = screenName || (root.activeScreen ? root.activeScreen.name : "")
-		var t = ""
-		try { t = typeFile.text().trim() } catch(e) {}
+		var t = root.wallpaperType
 		if (t === "video") {
 			var monFrame = root._xdgDir + "/qs_video_frame_" + sName + ".png"
 			var f = root._xdgDir + "/qs_video_frame.png"
@@ -111,6 +112,11 @@ Scope {
 		watchChanges: false
 		printErrors: false
 		onLoaded: {
+			try {
+				root.cachedWallpaper = (text() || "").trim()
+			} catch(e) {
+				console.warn("[LockContext] Error reading cached wallpaper:", e)
+			}
 			root.wallpaperPath = root._resolveWallpaper()
 		}
 	}
@@ -122,8 +128,30 @@ Scope {
 		watchChanges: false
 		printErrors: false
 		onLoaded: {
+			try {
+				root.wallpaperType = (text() || "").trim()
+			} catch(e) {
+				console.warn("[LockContext] Error reading wallpaper type:", e)
+			}
 			root.wallpaperPath = root._resolveWallpaper()
 		}
+	}
+
+	property bool _readyEmitted: false
+	function _emitReadyOnce(reason) {
+		if (_readyEmitted) return
+		_readyEmitted = true
+		readyWatchdog.stop()
+		LockBenchmark.log("LockContext", "ready() emitido: " + reason)
+		console.log("[Lockscreen] [LockContext] ready() emitido: " + reason)
+		root.ready()
+	}
+
+	Timer {
+		id: readyWatchdog
+		interval: 1200
+		repeat: false
+		onTriggered: root._emitReadyOnce("watchdog: grim no terminó a tiempo")
 	}
 
 	// Captura de pantalla pre-lock ultra-rápida en RAM (grim -l 0) por monitor en paralelo
@@ -132,38 +160,33 @@ Scope {
 		running: false
 		onExited: (exitCode, exitStatus) => {
 			root.screenshotPath = "file://" + root._xdgDir + "/qs_lock_snap.png"
-			root._shotDone = true
+			root._shotDone = (exitCode === 0)
 			LockBenchmark.log("LockContext", "Pre-lock screenshot completed by grim in RAM (exitCode: " + exitCode + ")")
-			root.ready()
+			root._emitReadyOnce("grim exit " + exitCode)
 		}
 	}
 
 	function startScreenshot() {
 		if (isSuspendLock) {
 			root._shotDone = true
-			root.ready()
+			root._emitReadyOnce("suspend")
 			return
 		}
-		var script = "RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/dev/shm}\"; "
+		readyWatchdog.start()
+		var names = []
 		var screens = Quickshell.screens || []
-		if (screens.length > 0) {
-			for (var i = 0; i < screens.length; i++) {
-				var name = screens[i].name
-				script += "grim -l 0 -o \"" + name + "\" \"$RUNTIME_DIR/qs_lock_snap_" + name + ".png\" & "
-			}
-			script += "wait"
-		} else {
-			script += "grim -l 0 \"$RUNTIME_DIR/qs_lock_snap.png\""
-		}
-		screenshotProc.command = ["/bin/sh", "-c", script]
+		for (var i = 0; i < screens.length; i++) names.push(screens[i].name)
+
+		var script =
+			'umask 077; d="${XDG_RUNTIME_DIR:-/dev/shm}"; rm -f "$d"/qs_lock_snap*.png; ' +
+			'if [ "$#" -eq 0 ]; then grim -l 0 "$d/qs_lock_snap.png"; exit; fi; ' +
+			'for o in "$@"; do grim -l 0 -o "$o" "$d/qs_lock_snap_$o.png" & done; wait'
+		screenshotProc.command = ["/bin/sh", "-c", script, "qs-lock-snap"].concat(names)
 		screenshotProc.running = true
 	}
 
-	// Proceso de limpieza al salir del lockscreen
-	Process {
-		id: cleanupProc
-		command: ["/bin/sh", "-c", "rm -f \"${XDG_RUNTIME_DIR:-/dev/shm}/qs_lock_snap\"*.png"]
-		running: false
+	function cleanupSnapshots() {
+		Quickshell.execDetached(["/bin/sh", "-c", 'rm -f "${XDG_RUNTIME_DIR:-/dev/shm}"/qs_lock_snap*.png'])
 	}
 
 	Component.onCompleted: {
@@ -176,7 +199,7 @@ Scope {
 	Component.onDestruction: {
 		root.currentText = ""
 		screenshotProc.running = false
-		cleanupProc.running = true
+		cleanupSnapshots()
 	}
 
 	// Clear failure/success states once the user starts typing.
@@ -207,7 +230,7 @@ Scope {
 	}
 
 	function executePowerAction(action) {
-		if (Quickshell.env("QS_LOCK_TEST") === "1") {
+		if (root.testMode) {
 			console.log("[Lockscreen Test] Executing simulated power action: " + action)
 			return
 		}
@@ -219,7 +242,7 @@ Scope {
 		} else if (action === "suspend") {
 			cmd = ["systemctl", "suspend"]
 		} else if (action === "logout") {
-			cmd = ["sh", "-c", "uwsm stop; loginctl terminate-session $XDG_SESSION_ID"]
+			cmd = ["sh", "-c", "uwsm stop || loginctl terminate-session \"$XDG_SESSION_ID\""]
 		}
 
 		if (cmd.length > 0) {
@@ -231,6 +254,7 @@ Scope {
 	function tryUnlock() {
 		if (currentText === "" || unlockInProgress) return
 		root.showFailure = false
+		root.pamError = false
 		root.unlockSuccess = false
 		root.unlockInProgress = true
 		pam.start()
@@ -275,6 +299,11 @@ Scope {
 			} else {
 				root.currentText = "";
 				root.showFailure = true;
+				root.pamError = (result === PamResult.Error);
+				if (root.pamError) {
+					console.warn("[LockContext] Error crítico en PAM (PamResult.Error). Verifique la configuración en pam/password.conf.");
+				}
+				root.failed();
 			}
 			root.unlockInProgress = false;
 		}

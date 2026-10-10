@@ -17,6 +17,11 @@ Item {
 
     required property var screen
     required property var context
+    onContextChanged: {
+        if (root.context && typeof LockExpressionEngine !== "undefined") {
+            LockExpressionEngine.lockContext = root.context
+        }
+    }
     property string targetScreenName: ""
     property var windowRef: null
     property var editorState: null
@@ -40,7 +45,7 @@ Item {
 
     Timer {
         id: elementsFadeTimer
-        interval: 50
+        interval: 250
         running: !root._elementsReady
         repeat: true
         onTriggered: root._tryTriggerElements()
@@ -140,7 +145,7 @@ Item {
 
     Component.onDestruction: {
         if (typeof LockExpressionEngine !== "undefined") {
-            LockExpressionEngine.active = false
+            LockExpressionEngine.unregisterSurface()
         }
     }
 
@@ -467,7 +472,11 @@ Item {
 
     readonly property string monitorWallpaperPath: {
         var p = ""
-        try { p = monitorCacheFile.text().trim() } catch(e) {}
+        try {
+            p = monitorCacheFile.text().trim()
+        } catch(e) {
+            console.warn("[LockSurface] Error leyendo monitorCacheFile:", e)
+        }
         if (!p || p === "") {
             if (screenName !== "" && typeof WallpaperConfig !== "undefined") {
                 p = WallpaperConfig.getWallpaperForMonitor(screenName) || ""
@@ -476,7 +485,11 @@ Item {
         if (!p || p === "") {
             // Solo recurrir al wallpaper global si no hay screenName o si el monitorCache ya finalizó y vino vacío
             if (root.screenName === "" || root._monitorCacheReady) {
-                try { p = defaultCacheFile.text().trim() } catch(e) {}
+                try {
+                    p = defaultCacheFile.text().trim()
+                } catch(e) {
+                    console.warn("[LockSurface] Error leyendo defaultCacheFile:", e)
+                }
             }
         }
         if (!p || p === "") {
@@ -565,7 +578,9 @@ Item {
         || HyprlandEvents.hasCachedState
 
     onHyprlandReadyChanged: {
-        LockBenchmark.log("Hyprland", "Ready: " + root.hyprlandReady + " - Monitors count: " + ((Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values.length : 0) + " - FocusedWs: " + (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : "null") + " - CachedState: " + HyprlandEvents.hasCachedState)
+        if (LockBenchmark.loggingEnabled) {
+            LockBenchmark.log("Hyprland", "Ready: " + root.hyprlandReady + " - Monitors count: " + ((Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values.length : 0) + " - FocusedWs: " + (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : "null") + " - CachedState: " + HyprlandEvents.hasCachedState)
+        }
     }
 
     onWorkspaceFracChanged: {
@@ -701,7 +716,11 @@ Item {
 
         // 2. Fallback al cache de disco de este monitor (FileView)
         var directMask = ""
-        try { directMask = monitorMaskCacheFile.text().trim() } catch(e) {}
+        try {
+            directMask = monitorMaskCacheFile.text().trim()
+        } catch(e) {
+            console.warn("[LockSurface] Error leyendo monitorMaskCacheFile:", e)
+        }
         if (directMask && directMask !== "") return directMask
 
         // 3. Fallback a WallpaperConfig
@@ -775,7 +794,8 @@ Item {
             if (obj.isPasswordShapesGroup) return false
             if (obj.groupId && root.editorState) {
                 var cur = root.editorState.getObjectById(obj.groupId)
-                while (cur) {
+                var guardCur = 0
+                while (cur && guardCur++ < 64) {
                     if (cur.isPasswordShapesGroup) return false
                     cur = cur.groupId ? root.editorState.getObjectById(cur.groupId) : null
                 }
@@ -793,7 +813,8 @@ Item {
         var hasGroupFm = false
         var targetScreenChecked = false
 
-        while (curGid && root.editorState) {
+        var guardGid = 0
+        while (curGid && root.editorState && guardGid++ < 64) {
             var curGrp = root.editorState.getObjectById(curGid)
             if (!curGrp) break
 
@@ -836,10 +857,18 @@ Item {
 
     Component.onCompleted: {
         if (typeof LockExpressionEngine !== "undefined") {
-            LockExpressionEngine.active = true
+            LockExpressionEngine.registerSurface()
+            if (root.context) {
+                LockExpressionEngine.lockContext = root.context
+            }
+            if (root.isEditMode) {
+                LockExpressionEngine.allowCommands = true
+            }
         }
         root.updateFocus()
-        LockBenchmark.log("LockSurface:" + (root.screenName || "default"), "Created - Screen: " + (root.screen ? root.screen.name : "null") + " (" + Math.round(root.sWidth) + "x" + Math.round(root.sHeight) + ") - Parallax: " + root.effectiveParallaxEnabled + " - Wallpaper: " + root.monitorWallpaperPath)
+        if (LockBenchmark.loggingEnabled) {
+            LockBenchmark.log("LockSurface:" + (root.screenName || "default"), "Created - Screen: " + (root.screen ? root.screen.name : "null") + " (" + Math.round(root.sWidth) + "x" + Math.round(root.sHeight) + ") - Parallax: " + root.effectiveParallaxEnabled + " - Wallpaper: " + root.monitorWallpaperPath)
+        }
     }
 
     onIsActiveScreenChanged: {
@@ -1375,6 +1404,7 @@ Item {
         height: 1
         anchors.centerIn: parent
         echoMode: TextInput.Password
+        inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
         focus: visible && enabled && root.isActiveScreen
         enabled: root.context ? (!root.context.unlockInProgress && (!root.isEditMode || (editorState && editorState.passwordTestingActive))) : false
 
@@ -1410,19 +1440,21 @@ Item {
         }
 
         Keys.onPressed: (event) => {
-            if (event.key === Qt.Key_CapsLock) {
-                if (root.context) {
-                    root.context.capsLockActive = !root.context.capsLockActive
-                }
-            } else if (event.text && event.text.length === 1) {
-                var ch = event.text
-                var isLetter = (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z")
-                if (isLetter) {
-                    var isUpper = (ch === ch.toUpperCase())
-                    var shifted = !!(event.modifiers & Qt.ShiftModifier)
-                    var detectedCaps = shifted ? !isUpper : isUpper
-                    if (root.context && root.context.capsLockActive !== detectedCaps) {
-                        root.context.capsLockActive = detectedCaps
+            if (typeof OsdManager === "undefined") {
+                if (event.key === Qt.Key_CapsLock) {
+                    if (root.context) {
+                        root.context.capsLockActive = !root.context.capsLockActive
+                    }
+                } else if (event.text && event.text.length === 1) {
+                    var ch = event.text
+                    var isLetter = (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z")
+                    if (isLetter) {
+                        var isUpper = (ch === ch.toUpperCase())
+                        var shifted = !!(event.modifiers & Qt.ShiftModifier)
+                        var detectedCaps = shifted ? !isUpper : isUpper
+                        if (root.context && root.context.capsLockActive !== detectedCaps) {
+                            root.context.capsLockActive = detectedCaps
+                        }
                     }
                 }
             }
@@ -1478,6 +1510,10 @@ Item {
     Image {
         id: screenshotOverlay
         anchors.fill: parent
+        asynchronous: true
+        cache: false
+        sourceSize.width: root.sWidth
+        sourceSize.height: root.sHeight
         source: (root.context && root.context._shotDone) ? root.context.getScreenshotPath(root.screenName) : ""
         fillMode: Image.PreserveAspectCrop
         smooth: true
@@ -1504,6 +1540,7 @@ Item {
             duration: 200
             easing.type: Easing.OutCubic
             onStopped: {
+                screenshotOverlay.source = ""
                 LockBenchmark.log("Screenshot:" + (root.screenName || "default"), "Pre-lock snapshot fade-out completed")
             }
         }

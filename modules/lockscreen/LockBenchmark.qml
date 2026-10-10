@@ -19,6 +19,13 @@ Singleton {
         console.log("[Lockscreen +" + t + "ms] [" + category + "] " + msg)
     }
 
+    function logLazy(category, msgFn) {
+        if (!loggingEnabled) return
+        var t = elapsed()
+        var msg = typeof msgFn === "function" ? msgFn() : (msgFn !== undefined ? String(msgFn) : "")
+        console.log("[Lockscreen +" + t + "ms] [" + category + "] " + msg)
+    }
+
     function complete(reason) {
         if (!loggingEnabled) return
         var t = elapsed()
