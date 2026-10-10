@@ -90,6 +90,14 @@ Item {
         return tokens
     }
 
+    readonly property var _knownFunctions: ({
+        "when": 1, "if": 1, "clamp": 1, "lerp": 1, "map": 1, "min": 1, "max": 1,
+        "abs": 1, "round": 1, "sin": 1, "cos": 1, "random": 1, "once": 1, "intro": 1,
+        "hover": 1, "press": 1, "spin": 1, "add": 1, "pulse": 1, "osc": 1, "wave": 1,
+        "battery": 1, "audiovol": 1, "isaudioplaying": 1, "toggle": 1, "cycle": 1,
+        "steptoggle": 1, "wiggle": 1
+    })
+
     /**
      * Comprueba si una cadena es una invocación de función sintácticamente válida,
      * compuesta, macro o comando de terminal.
@@ -103,7 +111,8 @@ Item {
         var tokens = splitChained(s)
         if (tokens.length === 0) return false
         for (var i = 0; i < tokens.length; i++) {
-            if (/^[a-zA-Z_$][a-zA-Z0-9_$]*\s*\(.*\)$/.test(tokens[i].expr)) {
+            var m = tokens[i].expr.match(/^([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(.*\)$/)
+            if (m && engine._knownFunctions[m[1].toLowerCase()]) {
                 return true
             }
         }
@@ -624,14 +633,20 @@ Item {
         if (str.indexOf("$") === -1) return str
         var out = str
 
+        if (out.indexOf("$USERNAME") !== -1) {
+            out = out.split("$USERNAME").join(engine.resolvedUsername)
+        }
         if (out.indexOf("$USER") !== -1) {
             out = out.split("$USER").join(engine.resolvedUsername)
+        }
+        if (out.indexOf("$HOSTNAME") !== -1) {
+            out = out.split("$HOSTNAME").join(engine.resolvedHostname)
         }
         if (out.indexOf("$HOST") !== -1) {
             out = out.split("$HOST").join(engine.resolvedHostname)
         }
         if (out.indexOf("$BATTERY") !== -1) {
-            var b = (typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? (Math.round(BatteryState.percentage) + "%") : "100%"
+            var b = (typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? (Math.round(BatteryState.percentage) + "%") : (Math.round(engine.batteryLevel) + "%")
             out = out.split("$BATTERY").join(b)
         }
         if (out.indexOf("$TRACK") !== -1) {
@@ -646,10 +661,13 @@ Item {
             var wt = (typeof WeatherService !== "undefined" && WeatherService.currentTemperature) ? (WeatherService.currentTemperature + "°") : "--°"
             out = out.split("$WEATHER_TEMP").join(wt)
         }
+        if (out.indexOf("$DATETIME") !== -1) {
+            var dt = (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate : new Date()
+            out = out.split("$DATETIME").join(dt.toLocaleString())
+        }
         if (out.indexOf("$DATE") !== -1) {
-            var d = new Date()
-            var dStr = d.toLocaleDateString()
-            out = out.split("$DATE").join(dStr)
+            var d = (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate : new Date()
+            out = out.split("$DATE").join(d.toLocaleDateString())
         }
 
         return out
