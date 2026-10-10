@@ -71,25 +71,24 @@ Scope {
 		root.unlocked()
 	}
 
+	property string wallpaperType: ""
+	property string cachedWallpaper: ""
+
 	function _resolveWallpaper() {
-		var t = ""
-		try { t = typeFile.text().trim() } catch(e) {}
+		var t = root.wallpaperType
 		if (t === "video") {
 			var f = root._xdgDir + "/qs_video_frame.png"
-			var cur = ""
-			try { cur = cacheFile.text().trim() } catch(e) {}
+			var cur = root.cachedWallpaper
 			return "file://" + (cur !== "" ? cur : f)
 		}
-		var p = ""
-		try { p = cacheFile.text().trim() } catch(e) {}
+		var p = root.cachedWallpaper
 		return p !== "" ? "file://" + p : ""
 	}
 
 	// Retorna la ruta al wallpaper independiente para cada monitor
 	function getWallpaperPath(screenName) {
 		var sName = screenName || (root.activeScreen ? root.activeScreen.name : "")
-		var t = ""
-		try { t = typeFile.text().trim() } catch(e) {}
+		var t = root.wallpaperType
 		if (t === "video") {
 			var monFrame = root._xdgDir + "/qs_video_frame_" + sName + ".png"
 			var f = root._xdgDir + "/qs_video_frame.png"
@@ -112,6 +111,11 @@ Scope {
 		watchChanges: false
 		printErrors: false
 		onLoaded: {
+			try {
+				root.cachedWallpaper = (text() || "").trim()
+			} catch(e) {
+				console.warn("[LockContext] Error reading cached wallpaper:", e)
+			}
 			root.wallpaperPath = root._resolveWallpaper()
 		}
 	}
@@ -123,6 +127,11 @@ Scope {
 		watchChanges: false
 		printErrors: false
 		onLoaded: {
+			try {
+				root.wallpaperType = (text() || "").trim()
+			} catch(e) {
+				console.warn("[LockContext] Error reading wallpaper type:", e)
+			}
 			root.wallpaperPath = root._resolveWallpaper()
 		}
 	}

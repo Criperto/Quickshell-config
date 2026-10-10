@@ -28,11 +28,20 @@ Item {
     // 1. RESOLUCIÓN DE IDENTIDAD DE SISTEMA ($USER, $HOST)
     // ─────────────────────────────────────────────────────────────────────────
 
+    property string fileHostname: ""
+
     FileView {
         id: hostnameFile
         path: "/etc/hostname"
         preload: true
         printErrors: false
+        onLoaded: {
+            try {
+                engine.fileHostname = (text() || "").trim()
+            } catch(e) {
+                console.warn("[LockExpressionEngine] Error reading /etc/hostname:", e)
+            }
+        }
     }
 
     readonly property string resolvedUsername: {
@@ -45,8 +54,13 @@ Item {
     readonly property string resolvedHostname: {
         var fromEnv = Quickshell.env("HOSTNAME") || Quickshell.env("HOST")
         if (fromEnv && fromEnv.trim() !== "") return fromEnv.trim()
-        var fromFile = hostnameFile.text()
-        if (fromFile && fromFile.trim() !== "") return fromFile.trim()
+        if (engine.fileHostname !== "") return engine.fileHostname
+        try {
+            var fromFile = hostnameFile.text()
+            if (fromFile && fromFile.trim() !== "") return fromFile.trim()
+        } catch(e) {
+            console.warn("[LockExpressionEngine] Error reading hostnameFile.text():", e)
+        }
         return "localhost"
     }
 
