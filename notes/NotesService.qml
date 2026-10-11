@@ -315,7 +315,7 @@ Singleton {
         repeat: false
         onTriggered: {
             if (!fileScannerProc.running && root.notesDir) {
-                fileScannerProc.command = ["find", root.notesDir, "-type", "f", "\\(", "-name", "*.md", "-o", "-name", "*.txt", "\\)", "!", "-path", "*/.*/*", "-printf", "%P\t%p\t%T@\n"];
+                fileScannerProc.command = ["find", root.notesDir, "-type", "f", "(", "-name", "*.md", "-o", "-name", "*.txt", ")", "!", "-path", "*/.*/*", "-printf", "%P\t%p\t%T@\n"];
                 fileScannerProc.running = true;
             }
         }
@@ -330,7 +330,7 @@ Singleton {
 
     Process {
         id: fileScannerProc
-        command: ["find", root.notesDir, "-type", "f", "\\(", "-name", "*.md", "-o", "-name", "*.txt", "\\)", "!", "-path", "*/.*/*", "-printf", "%P\t%p\t%T@\n"]
+        command: ["find", root.notesDir, "-type", "f", "(", "-name", "*.md", "-o", "-name", "*.txt", ")", "!", "-path", "*/.*/*", "-printf", "%P\t%p\t%T@\n"]
         running: false
 
         stdout: SplitParser {
