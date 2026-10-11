@@ -96,11 +96,10 @@ function dictKey(slugCanon, ext) {
 }
 
 // Clave para un fileName tal como lo reporta el descubrimiento (%P de find:
-// ruta relativa con subcarpetas, p. ej. "sub/nota.md"). Preserva la ruta:
-// dos homónimos en distintas carpetas son notas distintas.
+// ruta relativa con subcarpetas). Usa slugForPath: nota-carpeta conserva slug.
 function keyForFileName(fileName) {
     var fn = (fileName || "").toString();
-    return dictKey(canonSlug(fn.replace(/\.(md|txt)$/i, "")), canonExt(fn));
+    return dictKey(slugForPath(fn), canonExt(fn));
 }
 
 function isKey(s) {

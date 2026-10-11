@@ -217,6 +217,18 @@ Singleton {
         return true;
     }
 
+    // Clave con resolución de colisiones (F19): el primero en el dict conserva
+    // la clave plana; el recién llegado con mismo slug usa ruta completa + log.
+    // (La app nunca genera colisiones: creación/importación usan nombres únicos.)
+    function _noteKeyForFile(fileName, filePath) {
+        var key = root._keyForFileName(fileName);
+        var existing = root._notesDict[key];
+        if (!existing || existing.filePath === filePath) return key;
+        root.log("[NotesService] Colisión de slug para:", fileName, "- usando ruta completa");
+        var fn = (fileName || "").toString();
+        return root._dictKey(root._canonSlug(fn.replace(/\.(md|txt)$/i, "")), root._canonExt(fn));
+    }
+
     // Resuelve clave de guardado: si ya es clave compuesta se usa tal cual; si es
     // slug plano se prefiere la variante existente (.md primero, luego .txt).
     function _resolveSaveKey(slug) {
@@ -475,7 +487,7 @@ Singleton {
             }
 
             Component.onDestruction: {
-                root._onNoteRemoved(fileName);
+                root._onNoteRemoved(fileName, filePath);
             }
         }
     }
@@ -688,7 +700,7 @@ Singleton {
     // ── Manejo interno de eventos de archivo ────────────────────────
     function _onNoteContentLoaded(fileName, filePath, fileIsDir, fileModified, content) {
         if (!fileName) return;
-        var key = root._keyForFileName(fileName);
+        var key = root._noteKeyForFile(fileName, filePath);
         var slug = root._slugOfKey(key);
         if (root._deletingKeys[key]) return;
 
@@ -707,6 +719,7 @@ Singleton {
         parsed.slug = slug;
         parsed.id = slug;
         parsed.key = key;
+        parsed.isFolderNote = FolderNotes.isFolderNotePath(fileName);
         if (fileModified) {
             var mIso = (fileModified instanceof Date) ? fileModified.toISOString().replace("T", " ").substring(0, 19) : (typeof fileModified === "string" ? fileModified : new Date(fileModified).toISOString().replace("T", " ").substring(0, 19));
             parsed.fileModified = mIso;
@@ -735,11 +748,20 @@ Singleton {
         rebuildDebounce.restart();
     }
 
-    function _onNoteRemoved(fileName) {
-        if (!fileName) return;
-        var key = (fileName.indexOf(root._keySep()) !== -1) ? fileName : root._keyForFileName(fileName);
-        root.log("[NotesService] Archivo removido detectado:", key);
-        delete root._notesDict[key];
+    function _onNoteRemoved(fileName, filePath) {
+        if (filePath) {
+            // Por ruta exacta: si la clave ya apunta a otra ruta (nota recién
+            // promovida/renombrada), no borrar nada (F19).
+            for (var k in root._notesDict) {
+                var e = root._notesDict[k];
+                if (e && e.filePath === filePath) {
+                    delete root._notesDict[k];
+                }
+            }
+        } else if (fileName) {
+            var key = (fileName.indexOf(root._keySep()) !== -1) ? fileName : root._keyForFileName(fileName);
+            delete root._notesDict[key];
+        }
         rebuildDebounce.restart();
     }
 
