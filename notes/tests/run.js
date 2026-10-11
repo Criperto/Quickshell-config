@@ -208,6 +208,14 @@ runTest('Search Highlight: inlineToHtml integra searchQuery', () => {
     assert.ok(res.includes('background-color: rgba(1,2,3,0.5)'));
 });
 
+runTest('F1: texto de link se resalta una sola vez, sin spans anidados', () => {
+    const html = Inline.inlineToHtml('[link Hola](https://hola.example.com/x)', { searchQuery: 'hola', searchHighlightBg: 'BG' });
+    const count = (html.match(/background-color: BG/g) || []).length;
+    assert.strictEqual(count, 1);
+    assert.ok(!html.includes('<span style="background-color: BG') || html.indexOf('<span style="background-color: BG') === html.lastIndexOf('<span style="background-color: BG'));
+    assert.ok(html.includes('href="https://hola.example.com/x"'));
+});
+
 // ── Inline detectFormats ───────────────────────────────────────────────────
 runTest('Inline: detectFormats detecta negrita y cursiva combinadas', () => {
     const det = Inline.detectFormats("Texto con ***ambos*** y ~~tachado~~", 12, 17);
