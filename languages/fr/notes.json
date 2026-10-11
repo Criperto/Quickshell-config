@@ -64,7 +64,8 @@
       "unpin": "Désépingler la note",
       "delete": "Supprimer la note",
       "preview": "Aperçu",
-      "highlight": "Surligner"
+      "highlight": "Surligner",
+      "convert_to_md": "Convert to .md"
     },
     "copy": "Copier",
     "copied": "Copié",
@@ -72,7 +73,8 @@
     "image_load_error": "Impossible de charger l'image",
     "image_from_local": "Depuis un fichier local",
     "image_from_web": "Depuis un lien web",
-    "image_url_placeholder": "Coller l'URL de l'image (https://...)"
+    "image_url_placeholder": "Coller l'URL de l'image (https://...)",
+    "txt_no_format": "Not available in .txt — convert to .md to use formatting"
   },
   "import": {
     "drop_hint": "Drop to import",

@@ -64,7 +64,8 @@
       "unpin": "Unpin note",
       "delete": "Delete note",
       "preview": "Preview",
-      "highlight": "Highlight"
+      "highlight": "Highlight",
+      "convert_to_md": "Convert to .md"
     },
     "copy": "Copy",
     "copied": "Copied",
@@ -72,7 +73,8 @@
     "image_load_error": "Could not load image",
     "image_from_local": "From local file",
     "image_from_web": "From web link",
-    "image_url_placeholder": "Paste image URL (https://...)"
+    "image_url_placeholder": "Paste image URL (https://...)",
+    "txt_no_format": "Not available in .txt — convert to .md to use formatting"
   },
   "import": {
     "drop_hint": "Drop to import",
