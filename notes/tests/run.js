@@ -31,6 +31,7 @@ const Selection = loadModule('Selection.js');
 const TableParser = loadModule('TableParser.js');
 const Inline = loadModule('Inline.js');
 const SearchLogic = loadModule('SearchLogic.js');
+const ImportLogic = loadModule('ImportLogic.js');
 const MD = loadModule('MarkdownParser.js');
 const PV = loadModule('PreviewLogic.js');
 const Hist = loadModule('History.js');
@@ -309,6 +310,58 @@ runTest('F2: inlineToHtml propaga ordinal activo y es retrocompatible', () => {
     assert.strictEqual((res.match(/background-color: SOFT/g) || []).length, 1);
     const old = Inline.inlineToHtml('Hola y hola', { searchQuery: 'hola', searchHighlightBg: 'SOFT' });
     assert.strictEqual((old.match(/background-color: SOFT/g) || []).length, 2);
+});
+
+// ── F5: ImportLogic ─────────────────────────────────────────────────────────
+runTest('F5: decodeDropUrl decodifica espacios, tildes y ñ', () => {
+    assert.strictEqual(ImportLogic.decodeDropUrl('file:///home/u/Mi%20nota%20%C3%B1and%C3%BA.md'), '/home/u/Mi nota ñandú.md');
+    assert.strictEqual(ImportLogic.decodeDropUrl('file://localhost/home/u/a.md'), '/home/u/a.md');
+    assert.strictEqual(ImportLogic.decodeDropUrl('https://example.com/a.md'), '');
+    assert.strictEqual(ImportLogic.decodeDropUrl(''), '');
+    assert.strictEqual(ImportLogic.decodeDropUrl(null), '');
+});
+
+runTest('F5: classifyImport por extensión case-insensitive', () => {
+    assert.strictEqual(ImportLogic.classifyImport('/x/NOTA.MD'), 'md');
+    assert.strictEqual(ImportLogic.classifyImport('/x/a.markdown'), 'md');
+    assert.strictEqual(ImportLogic.classifyImport('/x/b.Txt'), 'txt');
+    assert.strictEqual(ImportLogic.classifyImport('/x/c.png'), '');
+    assert.strictEqual(ImportLogic.classifyImport('/x/sin-ext'), '');
+    assert.strictEqual(ImportLogic.normalizeImportMode('move'), 'move');
+    assert.strictEqual(ImportLogic.normalizeImportMode('copy'), 'copy');
+    assert.strictEqual(ImportLogic.normalizeImportMode('otra-cosa'), 'copy');
+    assert.strictEqual(ImportLogic.normalizeImportMode(''), 'copy');
+});
+
+runTest('F5: isInsideDir detecta archivos dentro de notasDir', () => {
+    assert.strictEqual(ImportLogic.isInsideDir('/n/sub/a.md', '/n'), true);
+    assert.strictEqual(ImportLogic.isInsideDir('/n/a.md', '/n/'), true);
+    assert.strictEqual(ImportLogic.isInsideDir('/n', '/n'), true);
+    assert.strictEqual(ImportLogic.isInsideDir('/notas2/a.md', '/notas'), false);
+    assert.strictEqual(ImportLogic.isInsideDir('/x/a.md', '/n'), false);
+});
+
+runTest('F5: uniqueFileName nunca pisa (nombre (2).md)', () => {
+    assert.strictEqual(ImportLogic.uniqueFileName('a.md', ['b.md']), 'a.md');
+    assert.strictEqual(ImportLogic.uniqueFileName('a.md', ['A.MD']), 'a (2).md');
+    assert.strictEqual(ImportLogic.uniqueFileName('a.md', ['a.md', 'a (2).md']), 'a (3).md');
+    assert.strictEqual(ImportLogic.uniqueFileName('Mi nota.md', ['mi nota.md']), 'Mi nota (2).md');
+});
+
+runTest('F5: validateImport rechaza no-regulares y enormes', () => {
+    assert.strictEqual(ImportLogic.validateImport('regular', 100).ok, true);
+    assert.strictEqual(ImportLogic.validateImport('directory', 100).ok, false);
+    assert.strictEqual(ImportLogic.validateImport('directory', 100).reason, 'type');
+    assert.strictEqual(ImportLogic.validateImport('regular', 6 * 1024 * 1024).reason, 'size');
+    assert.strictEqual(ImportLogic.validateImport('regular', 5 * 1024 * 1024).ok, true);
+});
+
+runTest('F5: summarizeImport cuenta un solo resumen por lote', () => {
+    const s = ImportLogic.summarizeImport([{ status: 'copied' }, { status: 'copied' }, { status: 'already' }, { status: 'error' }, {}]);
+    assert.strictEqual(s.copied, 2);
+    assert.strictEqual(s.already, 1);
+    assert.strictEqual(s.errors, 2);
+    assert.strictEqual(s.total, 5);
 });
 
 // ── Inline detectFormats ───────────────────────────────────────────────────
