@@ -5,6 +5,7 @@ import quickshell 1.0
 import "."
 import "ListParser.js" as LP
 import "Inline.js" as Inline
+import "ImageProbe.js" as ImageProbe
 
 Item {
     id: root
@@ -593,9 +594,11 @@ Item {
                 }
 
                 // Checkbox interactivo siempre visible si es tarea
+                // (F8.2 anclado arriba, F8.9 mismo ancho de columna que viñetas)
                 Item {
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
+                    Layout.preferredWidth: 24
+                    Layout.preferredHeight: 24
+                    Layout.alignment: Qt.AlignTop
                     visible: itemRow.isTask
 
                     Image {
@@ -623,9 +626,10 @@ Item {
                     }
                 }
 
-                // Viñeta o número si no es tarea
+                // Viñeta o número si no es tarea (F8.2 arriba, F8.9 mismo ancho)
                 Text {
-                    Layout.preferredWidth: itemRow.marker.length > 2 ? 24 : 16
+                    Layout.preferredWidth: 24
+                    Layout.alignment: Qt.AlignTop
                     visible: !itemRow.isTask
                     text: itemRow.marker.indexOf(".") !== -1 || itemRow.marker.indexOf(")") !== -1 ? itemRow.marker : "•"
                     color: Theme.accent
@@ -635,9 +639,19 @@ Item {
                     horizontalAlignment: Text.AlignRight
                 }
 
+                // Imágenes del ítem (F8.1): el <img> en RichText no escala y
+                // desborda; se pintan como Image reales acotadas al ancho.
+                readonly property var itemImages: Inline.extractImages(itemRow.text)
+                readonly property string itemImgBase: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir
+
                 Item {
                     Layout.fillWidth: true
-                    implicitHeight: (root.isEditing || itemRow.isSelected) ? lineEdit.paintedHeight : listViewText.paintedHeight
+                    implicitHeight: textCol.implicitHeight
+
+                    Column {
+                        id: textCol
+                        width: parent.width
+                        spacing: 6
 
                     // Vista renderizada cuando no se edita el bloque (con soporte completo de enlaces y RichText)
                     Text {
@@ -650,6 +664,7 @@ Item {
                             linkColor: "" + Theme.accent,
                             baseFolder: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir,
                             imageSkipMissing: true,
+                            imagesToText: true,
                             imageExists: root.imageExistsFn,
                             probeTick: NotesService.imageProbeSeq,
                             searchQuery: root.editor ? root.editor.searchQuery : "",
@@ -1129,6 +1144,42 @@ Item {
                                 if (r.editor && typeof r.editor.handleLink === "function") {
                                     r.editor.handleLink(link);
                                 }
+                            }
+                        }
+                    }
+                }
+
+                    // Imágenes del ítem como Image reales acotadas (F8.1: el <img>
+                    // en RichText no escala y desborda la página). Solo lectura.
+                    Repeater {
+                        model: itemRow.itemImages
+                        delegate: Image {
+                            readonly property var imgRef: modelData
+                            readonly property string imgSrc: {
+                                var s = imgRef.src || "";
+                                if (s.startsWith("http://") || s.startsWith("https://")) return s;
+                                if (s.startsWith("file://")) return s;
+                                var abs = ImageProbe.resolveLocal(itemRow.itemImgBase, s);
+                                return abs ? ("file://" + encodeURI(abs)) : "";
+                            }
+                            readonly property bool loadable: {
+                                var t = (imgRef.src || "").trim();
+                                if (t === "") return false;
+                                var st = NotesService.imageStateFor(t, itemRow.itemImgBase);
+                                return st === "yes" || st === "remote";
+                            }
+                            width: textCol.width
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true
+                            sourceSize.width: 600
+                            visible: !root.isEditing && !itemRow.isSelected && loadable
+                            source: loadable ? imgSrc : ""
+                            height: {
+                                if (!visible) return 0;
+                                if (implicitWidth > 0 && implicitHeight > 0) {
+                                    return Math.min(240, Math.round(width * implicitHeight / implicitWidth));
+                                }
+                                return 160;
                             }
                         }
                     }

@@ -448,6 +448,27 @@ runTest('F8: imagesToText deja [alt] sin <img>', () => {
     assert.ok(search.includes('background-color: BG'));
 });
 
+// ── F8: limpieza de preview/subtítulo ───────────────────────────────────────
+runTest('F8: cleanCardText convierte sintaxis propia sin tocar markdown', () => {
+    assert.strictEqual(PV.cleanCardText('ver ==resaltado== fin'), 'ver resaltado fin');
+    assert.strictEqual(PV.cleanCardText('[[otra nota]]'), 'otra nota');
+    assert.strictEqual(PV.cleanCardText('[[otra nota|Alias]]'), 'Alias');
+    assert.strictEqual(PV.cleanCardText('a ![x](i.png) b').includes('<img'), false);
+    assert.ok(PV.cleanCardText('**b** y [t](http://u)').includes('**b**'));
+});
+
+runTest('F8: cleanSubtitle deja texto plano de una línea', () => {
+    assert.strictEqual(PV.cleanSubtitle('> Este documento usa **git**.'), 'Este documento usa git.');
+    assert.strictEqual(PV.cleanSubtitle('## Título con [link](http://u)'), 'Título con link');
+    assert.strictEqual(PV.cleanSubtitle('- [ ] ## Tarea **x**'), 'Tarea x');
+});
+
+runTest('F8: stripDuplicateLead recorta solo si duplica', () => {
+    assert.strictEqual(PV.stripDuplicateLead('> Cita **b**.\n\nMás texto', '> Cita **b**.'), 'Más texto');
+    assert.strictEqual(PV.stripDuplicateLead('Otro cuerpo', 'Sub de frontmatter'), 'Otro cuerpo');
+    assert.strictEqual(PV.stripDuplicateLead('', 'x'), '');
+});
+
 // ── Inline detectFormats ───────────────────────────────────────────────────
 runTest('Inline: detectFormats detecta negrita y cursiva combinadas', () => {
     const det = Inline.detectFormats("Texto con ***ambos*** y ~~tachado~~", 12, 17);

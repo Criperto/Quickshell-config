@@ -163,7 +163,8 @@ Rectangle {
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.noteData ? (root.noteData.subtitle || "") : ""
+                    // F8.5: subtítulo limpio (sin >, #, **, viñetas ni links crudos)
+                    text: PreviewLogic.cleanSubtitle(root.noteData ? (root.noteData.subtitle || "") : "")
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.8)
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeBody - 1
@@ -261,9 +262,11 @@ Rectangle {
                     id: previewTextItem
                     width: parent.width
                     readonly property string rawPreview: root.noteData ? (root.noteData.preview || root.noteData.body || "") : ""
-                    // F6: las .txt se muestran literales (escapeadas, sin Markdown);
-                    // el resaltado de búsqueda de la grilla también aplica
-                    readonly property string paintPreview: root.isTxt ? Inline.escapeHtml(rawPreview) : rawPreview
+                    // F8.4/8.5: sin el bloque ya usado como subtítulo y sin
+                    // sintaxis propia (==, [[ ]], imágenes); el markdown común
+                    // lo renderiza MarkdownText. En .txt va literal escapado.
+                    readonly property string dedupPreview: root.isTxt ? rawPreview : PreviewLogic.stripDuplicateLead(rawPreview, root.noteData ? (root.noteData.subtitle || "") : "")
+                    readonly property string paintPreview: root.isTxt ? Inline.escapeHtml(dedupPreview) : PreviewLogic.cleanCardText(dedupPreview)
                     readonly property bool hasGridQuery: NotesService.searchQuery && NotesService.searchQuery.trim() !== ""
                     text: root.hasGridQuery
                         ? Inline.highlightInHtml(paintPreview, NotesService.searchQuery, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
