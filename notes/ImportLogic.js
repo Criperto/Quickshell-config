@@ -88,6 +88,14 @@ function validateImport(fileKind, fileSize) {
     return { ok: true };
 }
 
+// Cambia la extensión conservando el resto ("notas.txt" → "notas.md")
+function replaceExtension(fileName, newExt) {
+    if (!fileName || typeof fileName !== "string") return "";
+    var dot = fileName.lastIndexOf(".");
+    var stem = (dot > 0) ? fileName.substring(0, dot) : fileName;
+    return stem + "." + newExt;
+}
+
 // Resume un lote: [{status}] donde status ∈ copied|moved|already|skipped|error
 function summarizeImport(outcomes) {
     var s = { copied: 0, moved: 0, already: 0, skipped: 0, errors: 0, total: 0 };

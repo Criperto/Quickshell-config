@@ -228,10 +228,13 @@ function _deriveTitle(body, baseName) {
 
 /**
  * Parsea el contenido crudo de una nota Markdown y extrae metadatos y cuerpo.
+ * En .txt (format "txt") NO hay frontmatter ni metadatos: el contenido es literal.
  */
 function parseNote(fileName, filePath, fileIsDir, rawContent) {
     fileName = fileName || "";
     filePath = filePath || "";
+    var isTxt = /\.txt$/i.test(fileName);
+    var format = isTxt ? "txt" : "md";
     var meta = {
         title: "",
         subtitle: "",
@@ -245,9 +248,10 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
     var content = rawContent || "";
     var body = content;
 
-    // 1. Extraer YAML Frontmatter delimitado por '---' (máximo un bloque, al inicio)
+    // 1. Extraer YAML Frontmatter delimitado por '---' (máximo un bloque, al inicio).
+    // En .txt NO se interpreta: un "---" inicial es texto literal.
     var hadFm = false;
-    var fm = _extractFrontmatter(content);
+    var fm = isTxt ? null : _extractFrontmatter(content);
     if (fm) {
         hadFm = true;
         body = content.substring(fm.matchedLength);
@@ -262,7 +266,7 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
 
     body = sanitizeQtHtml(body);
 
-    var rawName = fileName.replace(/\.md$/i, "");
+    var rawName = fileName.replace(/\.(md|txt)$/i, "");
     var baseName = rawName.indexOf("/") !== -1 ? rawName.substring(rawName.lastIndexOf("/") + 1) : rawName;
     var slug = rawName.toLowerCase();
 
@@ -318,6 +322,7 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
     return {
         id: slug,
         slug: slug,
+        format: format, // "md" | "txt" (F6: el editor no interpreta Markdown en txt)
         fileName: fileName,
         filePath: filePath,
         baseFolder: baseFolder,
@@ -341,12 +346,19 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
 
 /**
  * Serializa metadatos y cuerpo en un documento Markdown con frontmatter estructurado.
+ * En .txt (meta.format === "txt" o fileName .txt) devuelve el cuerpo tal cual,
+ * sin inyectar frontmatter ni reescribir nada (F6).
  */
 function serializeNote(meta, body) {
     meta = meta || {};
     var cleanBody = (body !== undefined && body !== null ? body : "");
     cleanBody = sanitizeQtHtml(cleanBody);
     cleanBody = cleanBody.replace(/[\u200B\uFEFF]/g, "");
+
+    var fn0 = meta.fileName || meta.filePath || "";
+    if (meta.format === "txt" || (/\.txt$/i.test(fn0))) {
+        return cleanBody;
+    }
 
     var fmCheck = _extractFrontmatter(cleanBody);
     var existingEntries = null;
@@ -360,7 +372,7 @@ function serializeNote(meta, body) {
     var fmLines = [];
 
     var fn = meta.fileName || meta.filePath || meta.slug || meta.id || "";
-    var rawFn = fn.replace(/\.md$/i, "");
+    var rawFn = fn.replace(/\.(md|txt)$/i, "");
     var baseFn = rawFn.indexOf("/") !== -1 ? rawFn.substring(rawFn.lastIndexOf("/") + 1) : rawFn;
     var derived = _deriveTitle(cleanBody, baseFn);
 
