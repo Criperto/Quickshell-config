@@ -95,5 +95,8 @@
     "drop_title": "Soltá para agregar",
     "drop_copy": "Se copiará a tu carpeta de notas",
     "drop_move": "Se moverá a tu carpeta de notas"
+  },
+  "toast": {
+    "kept_folder": "Carpeta conservada: tiene otros archivos"
   }
 }

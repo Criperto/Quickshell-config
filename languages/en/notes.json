@@ -95,5 +95,8 @@
     "drop_title": "Drop to add",
     "drop_copy": "It will be copied to your notes folder",
     "drop_move": "It will be moved to your notes folder"
+  },
+  "toast": {
+    "kept_folder": "Folder kept: it contains other files"
   }
 }
