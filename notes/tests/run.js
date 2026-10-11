@@ -339,6 +339,20 @@ runTest('T30: wikilinks se renderizan como enlaces', () => {
     assert.strictEqual(detected.link, true);
 });
 
+runTest('T31: "## título" en ítem de lista se renderiza con tamaño de encabezado', () => {
+    const hs = { 1: 30, 2: 26, 3: 22, 4: 18, 5: 16, 6: 12 };
+    const items = ListParser.parseList("* ## titulo grande\n* normal");
+    assert.strictEqual(items[0].text, "## titulo grande");
+    const html = Inline.inlineToHtml(items[0].text, { headingSizes: hs });
+    assert.ok(html.includes('font-size: 26px'));
+    assert.ok(!html.includes('##'));
+    // sin headingSizes no cambia el comportamiento (párrafos)
+    assert.strictEqual(Inline.inlineToHtml("## x"), "## x");
+    const live = Inline.formatForLiveEditing("### x", { headingSizes: hs });
+    assert.ok(live.includes('font-size: 22px'));
+    assert.ok(live.includes('###'));
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
