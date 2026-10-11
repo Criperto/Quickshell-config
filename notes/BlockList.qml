@@ -24,6 +24,12 @@ Item {
         6: EditorMetrics.fs(Theme.fontSizeCaption + 1)
     })
 
+    // F7/F8.3: existencia de imágenes para no pintar <img> inexistentes.
+    // baseFolder = carpeta de la nota (antes se resolvía contra el shell).
+    function imageExistsFn(absPath) {
+        return NotesService.imageExistsCached(absPath);
+    }
+
     property int activeItemIndex: -1
     property bool _internalSync: false
     property bool _loadingModel: false
@@ -642,6 +648,10 @@ Item {
                         text: Inline.inlineToHtml(itemRow.text, {
                             headingSizes: root.headingSizes,
                             linkColor: "" + Theme.accent,
+                            baseFolder: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir,
+                            imageSkipMissing: true,
+                            imageExists: root.imageExistsFn,
+                            probeTick: NotesService.imageProbeSeq,
                             searchQuery: root.editor ? root.editor.searchQuery : "",
                             searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
                             searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, itemRow.index) : "",

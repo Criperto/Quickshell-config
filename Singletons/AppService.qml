@@ -846,7 +846,9 @@ done
         }
 
         if (!isRunning) {
-            Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "-p", notesPath])
+            // F7-notas: silencia solo la categoría propia del warning inofensivo
+            // de textinput en Wayland (no toca "scene": los warnings reales siguen).
+            Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "--log-rules", "qt.qpa.wayland.textinput.warning=false", "-p", notesPath])
         }
     }
 
@@ -952,8 +954,8 @@ done
             generic: notesGeneric,
             comment: notesComment,
             icon: "document-edit",
-            command: ["qs", "--no-duplicate", "-p", notesPath],
-            exec: "qs --no-duplicate -p " + notesPath,
+            command: ["qs", "--no-duplicate", "--log-rules", "qt.qpa.wayland.textinput.warning=false", "-p", notesPath],
+            exec: "qs --no-duplicate --log-rules \"qt.qpa.wayland.textinput.warning=false\" -p " + notesPath,
             startupClass: "qs-notes",
             noDisplay: false,
             runInTerminal: false,

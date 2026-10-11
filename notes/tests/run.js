@@ -32,6 +32,7 @@ const TableParser = loadModule('TableParser.js');
 const Inline = loadModule('Inline.js');
 const SearchLogic = loadModule('SearchLogic.js');
 const ImportLogic = loadModule('ImportLogic.js');
+const ImageProbe = loadModule('ImageProbe.js');
 const MD = loadModule('MarkdownParser.js');
 const PV = loadModule('PreviewLogic.js');
 const Hist = loadModule('History.js');
@@ -391,6 +392,39 @@ runTest('F6: replaceExtension cambia solo la extensión', () => {
     assert.strictEqual(ImportLogic.replaceExtension('notas.txt', 'md'), 'notas.md');
     assert.strictEqual(ImportLogic.replaceExtension('Mi nota.TXT', 'md'), 'Mi nota.md');
     assert.strictEqual(ImportLogic.uniqueFileName('a.md', ['a.txt']), 'a.md');
+});
+
+// ── F7: ImageProbe + skipMissing ────────────────────────────────────────────
+runTest('F7: ImageProbe clasifica y resuelve rutas', () => {
+    assert.strictEqual(ImageProbe.isRemote('https://example.com/a.png'), true);
+    assert.strictEqual(ImageProbe.isRemote('HTTP://x/y.jpg'), true);
+    assert.strictEqual(ImageProbe.isRemote('assets/a.png'), false);
+    assert.strictEqual(ImageProbe.isRemote('/abs/a.png'), false);
+    assert.strictEqual(ImageProbe.isRemote('file:///x/a.png'), false);
+    assert.strictEqual(ImageProbe.resolveLocal('/n', 'assets/a.png'), '/n/assets/a.png');
+    assert.strictEqual(ImageProbe.resolveLocal('/n/', 'assets/a.png'), '/n/assets/a.png');
+    assert.strictEqual(ImageProbe.resolveLocal('/n', '/abs/a.png'), '/abs/a.png');
+    assert.strictEqual(ImageProbe.resolveLocal('/n', 'https://e.com/a.png'), '');
+    assert.strictEqual(ImageProbe.resolveLocal('/n', 'file:///home/u/Mi%20foto.png'), '/home/u/Mi foto.png');
+    assert.strictEqual(ImageProbe.resolveLocal('', 'assets/a.png'), '');
+    assert.strictEqual(ImageProbe.resolveLocal('/n', ''), '');
+});
+
+runTest('F7: inlineToHtml con skipMissing evita <img> inexistente', () => {
+    const exists = (p) => p === '/n/assets/ok.png';
+    const opts = { baseFolder: '/n', imageSkipMissing: true, imageExists: exists };
+    const miss = Inline.inlineToHtml('ver ![alt foto](assets/miss.png) ya', opts);
+    assert.ok(!miss.includes('<img'), 'no debe generar <img>');
+    assert.ok(miss.includes('[alt foto]'), 'conserva el texto: ' + miss);
+    const hit = Inline.inlineToHtml('ver ![alt foto](assets/ok.png) ya', opts);
+    assert.ok(hit.includes('<img'), 'existente sí genera <img>');
+    const remote = Inline.inlineToHtml('ver ![r](https://e.com/404.png) ya', opts);
+    assert.ok(remote.includes('<img'), 'remota se carga igual');
+    const abs = Inline.inlineToHtml('ver ![a](/x/miss.png) ya', opts);
+    assert.ok(!abs.includes('<img'), 'absoluta inexistente tampoco genera <img>');
+    // Sin opts nuevos: comportamiento viejo intacto
+    const old = Inline.inlineToHtml('ver ![alt foto](assets/miss.png) ya', { baseFolder: '/n' });
+    assert.ok(old.includes('<img'));
 });
 
 // ── Inline detectFormats ───────────────────────────────────────────────────
