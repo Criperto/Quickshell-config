@@ -64,7 +64,8 @@
       "unpin": "Открепить заметку",
       "delete": "Удалить заметку",
       "preview": "Предпросмотр",
-      "highlight": "Выделение"
+      "highlight": "Выделение",
+      "convert_to_md": "Convert to .md"
     },
     "copy": "Копировать",
     "copied": "Скопировано",
@@ -72,7 +73,8 @@
     "image_load_error": "Не удалось загрузить изображение",
     "image_from_local": "Из локального файла",
     "image_from_web": "По ссылке из интернета",
-    "image_url_placeholder": "Вставьте URL изображения (https://...)"
+    "image_url_placeholder": "Вставьте URL изображения (https://...)",
+    "txt_no_format": "Not available in .txt — convert to .md to use formatting"
   },
   "import": {
     "drop_hint": "Drop to import",

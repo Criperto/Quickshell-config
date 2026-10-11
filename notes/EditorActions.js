@@ -140,6 +140,12 @@ var ACTIONS = {
         fallbackLabel: "Modo código fuente",
         shortcut: "Ctrl+/"
     },
+    "convert_to_md": {
+        id: "convert_to_md",
+        labelKey: "notes.editor.action.convert_to_md",
+        fallbackLabel: "Convertir a .md",
+        shortcut: ""
+    },
     "preview": {
         id: "preview",
         labelKey: "notes.editor.action.preview",

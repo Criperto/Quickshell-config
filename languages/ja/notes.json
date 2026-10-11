@@ -64,7 +64,8 @@
       "unpin": "ノートの固定を解除",
       "delete": "ノートを削除",
       "preview": "プレビュー",
-      "highlight": "ハイライト"
+      "highlight": "ハイライト",
+      "convert_to_md": "Convert to .md"
     },
     "copy": "コピー",
     "copied": "コピーしました",
@@ -72,7 +73,8 @@
     "image_load_error": "画像を読み込めませんでした",
     "image_from_local": "ローカルファイルから",
     "image_from_web": "Webリンクから",
-    "image_url_placeholder": "画像URLを貼り付け (https://...)"
+    "image_url_placeholder": "画像URLを貼り付け (https://...)",
+    "txt_no_format": "Not available in .txt — convert to .md to use formatting"
   },
   "import": {
     "drop_hint": "Drop to import",
