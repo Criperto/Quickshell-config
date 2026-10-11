@@ -34,6 +34,7 @@ const SearchLogic = loadModule('SearchLogic.js');
 const ImportLogic = loadModule('ImportLogic.js');
 const ImageProbe = loadModule('ImageProbe.js');
 const TagsLogic = loadModule('TagsLogic.js');
+const FolderNotes = loadModule('FolderNotes.js');
 const MD = loadModule('MarkdownParser.js');
 const PV = loadModule('PreviewLogic.js');
 const Hist = loadModule('History.js');
@@ -451,7 +452,39 @@ runTest('F8: stripImages quita el alt del texto', () => {
     assert.ok(html.includes('Ítem'));
 });
 
-// ── F8: limpieza de preview/subtítulo ───────────────────────────────────────
+// ── F15: identidad de notas ─────────────────────────────────────────────────
+runTest('F15: clave slug+ext distingue md/txt y preserva subcarpeta', () => {
+    const kMd = FolderNotes.dictKey('foo', 'md');
+    const kTxt = FolderNotes.dictKey('foo', 'txt');
+    assert.ok(kMd !== kTxt);
+    assert.strictEqual(FolderNotes.slugOfKey(kMd), 'foo');
+    assert.strictEqual(FolderNotes.extOfKey(kTxt), 'txt');
+    assert.strictEqual(FolderNotes.extOfKey(kMd), 'md');
+    assert.strictEqual(FolderNotes.isKey(kMd), true);
+    assert.strictEqual(FolderNotes.isKey('foo'), false);
+    assert.strictEqual(FolderNotes.slugOfKey('plano'), 'plano');
+    const kSub = FolderNotes.keyForFileName('Sub/Nota.md');
+    assert.strictEqual(FolderNotes.slugOfKey(kSub), 'sub/nota');
+    assert.strictEqual(FolderNotes.keyForFileName('a.md') !== FolderNotes.keyForFileName('sub/a.md'), true);
+    assert.strictEqual(FolderNotes.canonSlug('  Mi Nota '), 'mi nota');
+    assert.strictEqual(FolderNotes.canonExt('x.TXT'), 'txt');
+    assert.strictEqual(FolderNotes.canonExt('x.md'), 'md');
+});
+
+runTest('F15: NUL nunca llega a rutas (bug loadedSlug como slug)', () => {
+    const key = FolderNotes.dictKey('nota', 'md');
+    // Lo que hacía el código viejo: concatenar la clave donde iba un slug
+    const oldConflict = key + '.conflict-20240101';
+    const oldAssets = '/n/assets/' + key + '/img.png';
+    assert.ok(FolderNotes.firstNulPath([oldConflict]) !== '');
+    assert.ok(FolderNotes.firstNulPath([oldAssets]) !== '');
+    // Lo nuevo: slug extraído, rutas limpias
+    const slug = FolderNotes.slugOfKey(key);
+    assert.strictEqual(slug, 'nota');
+    assert.strictEqual(FolderNotes.firstNulPath([slug + '.conflict-20240101']), '');
+    assert.strictEqual(FolderNotes.firstNulPath(['/n/assets/' + slug + '/img.png']), '');
+    assert.strictEqual(FolderNotes.firstNulPath(['a', 'b']), '');
+});
 runTest('F8: cleanCardText convierte sintaxis propia sin tocar markdown', () => {
     assert.strictEqual(PV.cleanCardText('ver ==resaltado== fin'), 'ver resaltado fin');
     assert.strictEqual(PV.cleanCardText('[[otra nota]]'), 'otra nota');
