@@ -93,7 +93,15 @@ Rectangle {
         id: candidateImage
         visible: false
         asynchronous: true
-        source: root.resolveImgSource(root.previewImgUrl)
+        // F7: solo se intenta cargar si existe (o es remota); si no, ni se pide
+        // y no hay warning "Cannot open". imageStateFor re-evalúa al completar
+        // el probe (imageProbeReady/_imageExists).
+        source: {
+            if (!root.previewImgUrl) return "";
+            var base = (root.noteData && root.noteData.baseFolder) ? root.noteData.baseFolder : NotesService.notesDir;
+            var st = NotesService.imageStateFor(root.previewImgUrl, base);
+            return (st === "yes" || st === "remote") ? root.resolveImgSource(root.previewImgUrl) : "";
+        }
         onStatusChanged: {
             if (status === Image.Ready) {
                 var w = implicitWidth;

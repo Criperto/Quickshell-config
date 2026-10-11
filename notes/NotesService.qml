@@ -7,6 +7,7 @@ import quickshell 1.0
 import "."
 import "MarkdownParser.js" as MD
 import "ImportLogic.js" as ImportLogic
+import "ImageProbe.js" as ImageProbe
 
 Singleton {
     id: root
@@ -400,6 +401,13 @@ Singleton {
             }
         }
 
+        // Si cambió la cantidad de archivos, re-probar imágenes (llegaron o se
+        // fueron archivos que pueden referenciar assets nuevos)
+        if (filesModel.count !== root._lastProbeCount) {
+            root._lastProbeCount = filesModel.count;
+            imageProbeDebounce.restart();
+        }
+
         rebuildDebounce.restart();
     }
 
@@ -603,6 +611,7 @@ Singleton {
     Process {
         id: pasteImgProc
         property var pendingCallback: null
+        property string pendingBase: ""
         property string savedRelTag: ""
         running: false
 
@@ -618,6 +627,10 @@ Singleton {
         onExited: exitCode => {
             var tag = pasteImgProc.savedRelTag;
             if (exitCode === 0 && tag !== "") {
+                if (pasteImgProc.pendingBase !== "") {
+                    root.registerImagePath(pasteImgProc.pendingBase + "/" + tag);
+                }
+                pasteImgProc.pendingBase = "";
                 root.imagePasted(tag);
                 if (typeof pasteImgProc.pendingCallback === "function") {
                     pasteImgProc.pendingCallback(tag, null);
@@ -784,6 +797,7 @@ Singleton {
         if (!fileScannerProc.running) {
             fileScannerProc.running = true;
         }
+        imageProbeDebounce.restart();
     }
 
     // ── Generación de slug único garantizado sin colisiones (P0-2) ───────
@@ -1392,6 +1406,7 @@ Singleton {
         var relPrefix = "assets/" + safeSlug + "/";
 
         pasteImgProc.pendingCallback = callback || null;
+        pasteImgProc.pendingBase = baseDir;
         pasteImgProc.savedRelTag = "";
         pasteImgProc.command = [
             "bash", "-c",
@@ -1654,6 +1669,122 @@ Singleton {
         root.importFinished(summary);
     }
 
+    // ── Existencia de imágenes locales (F7) ───────────────────────────────
+    // Un solo find sobre el árbol + un stat en lote para absolutas externas.
+    // Los delegates no setean source hasta saber que existe ("yes") o que es
+    // remota: así no hay warnings "Cannot open". La caché se invalida con
+    // refresh/rescan-con-cambios y se registra al agregar imágenes desde la app.
+    property var _imageExists: ({})
+    property bool imageProbeReady: false
+    property int imageProbeSeq: 0
+    property int _lastProbeCount: -1
+
+    // "yes" | "no" | "remote" | "unknown" (sin probe aún: no setear source)
+    function imageStateFor(src, baseFolder) {
+        var abs = ImageProbe.resolveLocal(baseFolder || "", src || "");
+        if (!abs) {
+            if ((src || "").trim() === "") return "no";
+            return "remote";
+        }
+        if (!root.imageProbeReady) return "unknown";
+        return root._imageExists[abs] ? "yes" : "no";
+    }
+
+    function imageExistsCached(absPath) {
+        return !!(absPath && root._imageExists && root._imageExists[absPath]);
+    }
+
+    function registerImagePath(absPath) {
+        if (!absPath) return;
+        var m = Object.assign({}, root._imageExists);
+        m[absPath] = true;
+        root._imageExists = m;
+        root.imageProbeSeq++;
+    }
+
+    Process {
+        id: imageProbeProc
+        property string stage: "assets" // "assets" | "absolutes"
+        property string outText: ""
+        running: false
+        stdout: SplitParser {
+            onRead: (line) => { imageProbeProc.outText += line + "\n"; }
+        }
+        onExited: exitCode => root._onImageProbeDone(exitCode)
+        Component.onDestruction: { running = false; }
+    }
+
+    Timer {
+        id: imageProbeDebounce
+        interval: 1200
+        repeat: false
+        onTriggered: root.runImageProbe()
+    }
+
+    function runImageProbe() {
+        if (imageProbeProc.running || !root.notesDir) return;
+        root.imageProbeReady = false;
+        imageProbeProc.stage = "assets";
+        imageProbeProc.outText = "";
+        imageProbeProc.command = ["find", root.notesDir, "-type", "f", "(", "-iname", "*.png", "-o", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.webp", "-o", "-iname", "*.gif", "-o", "-iname", "*.bmp", "-o", "-iname", "*.svg", ")"];
+        imageProbeProc.running = true;
+    }
+
+    function _onImageProbeDone(exitCode) {
+        if (imageProbeProc.stage === "absolutes") {
+            if (exitCode !== 0) {
+                console.warn("[NotesService] stat de imágenes falló, código:", exitCode);
+            } else {
+                var doneLines = (imageProbeProc.outText || "").split("\n");
+                var doneMap = Object.assign({}, root._imageExists);
+                for (var i = 0; i < doneLines.length; i++) {
+                    var dp = doneLines[i].trim();
+                    if (dp) doneMap[dp] = true;
+                }
+                root._imageExists = doneMap;
+            }
+            root.imageProbeReady = true;
+            root.imageProbeSeq++;
+            return;
+        }
+        var found = {};
+        if (exitCode !== 0) {
+            console.warn("[NotesService] find de imágenes falló, código:", exitCode);
+        } else {
+            var lines = (imageProbeProc.outText || "").split("\n");
+            for (var j = 0; j < lines.length; j++) {
+                var lp = lines[j].trim();
+                if (lp) found[lp] = true;
+            }
+        }
+        // Referencias absolutas o file:// fuera del árbol: un stat en lote
+        var abs = [];
+        var seen = {};
+        for (var k in root._notesDict) {
+            var note = root._notesDict[k];
+            if (!note) continue;
+            var base = note.baseFolder || root.notesDir;
+            var assets = note.assets || [];
+            for (var a = 0; a < assets.length && abs.length < 200; a++) {
+                var ap = ImageProbe.resolveLocal(base, assets[a] || "");
+                if (ap && !found[ap] && !seen[ap]) {
+                    seen[ap] = true;
+                    abs.push(ap);
+                }
+            }
+        }
+        root._imageExists = found;
+        if (abs.length === 0) {
+            root.imageProbeReady = true;
+            root.imageProbeSeq++;
+            return;
+        }
+        imageProbeProc.stage = "absolutes";
+        imageProbeProc.outText = "";
+        imageProbeProc.command = ["env", "LC_ALL=C", "stat", "-c", "%n", "--"].concat(abs);
+        imageProbeProc.running = true;
+    }
+
     function openNote(note) {
         root.flushPendingSave();
         root.log("[NotesService - openNote] Abriendo nota en editor:", note ? (note.slug || note.title) : "null");
@@ -1848,6 +1979,7 @@ Singleton {
 
     Component.onCompleted: {
         ensureDirProc.running = true;
+        imageProbeDebounce.restart();
     }
 
     Component.onDestruction: {
