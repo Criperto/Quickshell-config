@@ -58,10 +58,13 @@ Rectangle {
         return [t[0], t[1], t[2], "+" + (t.length - 3)];
     }
 
+    readonly property bool isTxt: !!(root.noteData && root.noteData.format === "txt")
+
     readonly property string baseFileName: {
         if (!root.noteData || !root.noteData.fileName) return "";
         var fn = root.noteData.fileName;
-        if (fn.endsWith(".md")) fn = fn.substring(0, fn.length - 3);
+        if (/\.md$/i.test(fn)) fn = fn.substring(0, fn.length - 3);
+        else if (/\.txt$/i.test(fn)) fn = fn.substring(0, fn.length - 4);
         return fn;
     }
 
@@ -162,6 +165,26 @@ Rectangle {
                 }
             }
 
+            // Badge discreto TXT (F6: texto plano, sin formato)
+            Rectangle {
+                visible: root.isTxt
+                Layout.preferredWidth: 34
+                Layout.preferredHeight: 18
+                radius: 4
+                color: Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.16)
+                border.color: Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.35)
+                border.width: 1
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "TXT"
+                    color: Theme.muted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeCaption - 2
+                    font.bold: true
+                }
+            }
+
             // Botón Fijar / Pin — siempre en el layout, fade de opacidad
             Rectangle {
                 width: 28; height: 28; radius: 8
@@ -230,10 +253,14 @@ Rectangle {
                     id: previewTextItem
                     width: parent.width
                     readonly property string rawPreview: root.noteData ? (root.noteData.preview || root.noteData.body || "") : ""
-                    text: (NotesService.searchQuery && NotesService.searchQuery.trim() !== "")
-                        ? Inline.highlightInHtml(rawPreview, NotesService.searchQuery, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
-                        : rawPreview
-                    textFormat: Text.MarkdownText
+                    // F6: las .txt se muestran literales (escapeadas, sin Markdown);
+                    // el resaltado de búsqueda de la grilla también aplica
+                    readonly property string paintPreview: root.isTxt ? Inline.escapeHtml(rawPreview) : rawPreview
+                    readonly property bool hasGridQuery: NotesService.searchQuery && NotesService.searchQuery.trim() !== ""
+                    text: root.hasGridQuery
+                        ? Inline.highlightInHtml(paintPreview, NotesService.searchQuery, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
+                        : paintPreview
+                    textFormat: root.isTxt ? Text.RichText : Text.MarkdownText
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSmall
