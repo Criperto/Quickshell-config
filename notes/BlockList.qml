@@ -1082,14 +1082,18 @@ Item {
                             }
                             readonly property bool failed: !attempt || imgItem.status === Image.Error
                             readonly property real availW: width
-                            readonly property real dispW: (imgItem.implicitWidth > 0 && !failed)
-                                ? Math.min(imgItem.implicitWidth * EditorMetrics.zoom, availW)
+                            // Tamaño natural capturado una sola vez al cargar (no reactivo a
+                            // imgItem.implicit*, que dependía de nuestro propio alto -> binding loop)
+                            property real natW: 0
+                            property real natH: 0
+                            readonly property real dispW: (natW > 0 && !failed)
+                                ? Math.min(natW * EditorMetrics.zoom, availW)
                                 : availW
 
                             height: {
                                 if (failed) return errCol.implicitHeight + 8;
-                                if (imgItem.implicitWidth > 0 && imgItem.implicitHeight > 0) {
-                                    return Math.round(dispW * imgItem.implicitHeight / Math.max(1, imgItem.implicitWidth));
+                                if (natW > 0 && natH > 0) {
+                                    return Math.round(dispW * natH / Math.max(1, natW));
                                 }
                                 return 200;
                             }
@@ -1103,6 +1107,13 @@ Item {
                                 cache: true
                                 sourceSize.width: Math.max(1, Math.ceil(parent.availW * (Screen.devicePixelRatio || 1)))
                                 source: parent.attempt ? parent.fileUrl : ""
+
+                                onStatusChanged: {
+                                    if (status === Image.Ready && implicitWidth > 0 && implicitHeight > 0) {
+                                        if (imgWrap.natW !== implicitWidth) imgWrap.natW = implicitWidth;
+                                        if (imgWrap.natH !== implicitHeight) imgWrap.natH = implicitHeight;
+                                    }
+                                }
                             }
 
                             ColumnLayout {
