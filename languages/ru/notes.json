@@ -73,5 +73,15 @@
     "image_from_local": "Из локального файла",
     "image_from_web": "По ссылке из интернета",
     "image_url_placeholder": "Вставьте URL изображения (https://...)"
+  },
+  "import": {
+    "drop_hint": "Drop to import",
+    "imported": "Note imported",
+    "already": "Already in your notes folder",
+    "failed": "Could not import",
+    "copied": "Copied",
+    "moved": "Moved",
+    "skipped": "Skipped",
+    "errored": "With errors"
   }
 }
