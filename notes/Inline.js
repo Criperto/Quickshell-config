@@ -60,6 +60,12 @@ function inlineToHtml(src, opts) {
     var imgRegex = /!\[([^\]]*)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
     text = text.replace(imgRegex, function(match, alt, url, title) {
         var token = "\uE000IMG_" + images.length + "\uE000";
+        // F8.1: para ítems de lista las imágenes se renderizan como Image reales
+        // aparte; acá quedan como texto "[alt]" (sin <img> que desborde)
+        if (options.imagesToText) {
+            images.push(escapeHtml("[" + alt + "]"));
+            return token;
+        }
         var resolvedUrl = url;
         if (options.baseFolder && !/^(?:https?:\/\/|file:\/\/|\/)/i.test(resolvedUrl)) {
             resolvedUrl = options.baseFolder + "/" + resolvedUrl;
@@ -287,6 +293,22 @@ function highlightInHtml(html, query, highlightBg, activeBg, activeOrdinal, acti
         }
     }
     return parts.join("");
+}
+
+// Extrae todas las imágenes markdown (misma regex que BlockImage.imagesList)
+function extractImages(src) {
+    if (!src || typeof src !== "string") return [];
+    var out = [];
+    var re = /(?:\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)|!\[([^\]]*)\]\(([^)]+)\))/g;
+    var m;
+    while ((m = re.exec(src)) !== null) {
+        out.push({
+            alt: m[1] || m[4] || "",
+            src: m[2] || m[5] || "",
+            link: m[3] || ""
+        });
+    }
+    return out;
 }
 
 // Extrae todos los enlaces [texto](url) del string dado

@@ -411,6 +411,7 @@ runTest('F7: ImageProbe clasifica y resuelve rutas', () => {
 });
 
 runTest('F7: inlineToHtml con skipMissing evita <img> inexistente', () => {
+
     const exists = (p) => p === '/n/assets/ok.png';
     const opts = { baseFolder: '/n', imageSkipMissing: true, imageExists: exists };
     const miss = Inline.inlineToHtml('ver ![alt foto](assets/miss.png) ya', opts);
@@ -425,6 +426,26 @@ runTest('F7: inlineToHtml con skipMissing evita <img> inexistente', () => {
     // Sin opts nuevos: comportamiento viejo intacto
     const old = Inline.inlineToHtml('ver ![alt foto](assets/miss.png) ya', { baseFolder: '/n' });
     assert.ok(old.includes('<img'));
+});
+
+// ── F8: extractImages + imagesToText ───────────────────────────────────────
+runTest('F8: extractImages extrae simple y enlazada', () => {
+    const items = Inline.extractImages('ver ![alt foto](assets/a.png) y [![b](assets/b.png)](https://x)');
+    assert.strictEqual(items.length, 2);
+    assert.strictEqual(items[0].alt, 'alt foto');
+    assert.strictEqual(items[0].src, 'assets/a.png');
+    assert.strictEqual(items[1].src, 'assets/b.png');
+    assert.strictEqual(items[1].link, 'https://x');
+    assert.strictEqual(Inline.extractImages('sin imagen').length, 0);
+});
+
+runTest('F8: imagesToText deja [alt] sin <img>', () => {
+    const html = Inline.inlineToHtml('texto ![en lista](assets/x.png) fin', { imagesToText: true });
+    assert.ok(!html.includes('<img'));
+    assert.ok(html.includes('[en lista]'));
+    assert.ok(html.includes('texto') && html.includes('fin'));
+    const search = Inline.inlineToHtml('Hola ![en lista](assets/x.png)', { imagesToText: true, searchQuery: 'hola', searchHighlightBg: 'BG' });
+    assert.ok(search.includes('background-color: BG'));
 });
 
 // ── Inline detectFormats ───────────────────────────────────────────────────
