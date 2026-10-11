@@ -717,6 +717,44 @@ runTest('F18: deleteMorphTarget escala y centra sin geometría', () => {
     assert.ok(small.scale > 0.46 && small.scale < 0.48);
 });
 
+// ── F19: notas-carpeta ──────────────────────────────────────────────────────
+runTest('F19: isFolderNotePath y slugForPath', () => {
+    assert.strictEqual(FolderNotes.isFolderNotePath('Foo/Foo.md'), true);
+    assert.strictEqual(FolderNotes.isFolderNotePath('FOO/foo.MD'), true);
+    assert.strictEqual(FolderNotes.isFolderNotePath('a/b/b.txt'), true);
+    assert.strictEqual(FolderNotes.isFolderNotePath('Foo/Bar.md'), false);
+    assert.strictEqual(FolderNotes.isFolderNotePath('Foo.md'), false);
+    assert.strictEqual(FolderNotes.isFolderNotePath('Foo/'), false);
+    assert.strictEqual(FolderNotes.isFolderNotePath(''), false);
+    assert.strictEqual(FolderNotes.slugForPath('Foo/Foo.md'), 'foo');
+    assert.strictEqual(FolderNotes.slugForPath('a/b/b.txt'), 'a/b');
+    assert.strictEqual(FolderNotes.slugForPath('Sub/Nota.md'), 'sub/nota');
+    assert.strictEqual(FolderNotes.slugForPath('Café/Café.md'), 'café');
+});
+
+runTest('F19: carpeta propia y nombre único', () => {
+    assert.strictEqual(FolderNotes.folderPathFor('Foo.md'), 'Foo');
+    assert.strictEqual(FolderNotes.folderPathFor('sub/n.md'), 'sub/n');
+    assert.strictEqual(FolderNotes.parentDir('a/b/c.md'), 'a/b');
+    assert.strictEqual(FolderNotes.parentDir('x.md'), '');
+    assert.strictEqual(FolderNotes.uniqueFolderName('Foo', ['foo.md']), 'Foo');
+    assert.strictEqual(FolderNotes.uniqueFolderName('Foo', ['foo', 'x']), 'Foo_2');
+    assert.strictEqual(FolderNotes.uniqueFolderName('Foo', ['foo', 'foo_2']), 'Foo_3');
+});
+
+runTest('F19: rewriteAssetLinks mueve solo lo referenciado', () => {
+    const body = 'ver ![a](assets/vieja/a.png) y [t](assets/vieja/a.png "t") fin ![b](assets/otra.png)';
+    const r = FolderNotes.rewriteAssetLinks(body, [{ from: 'assets/vieja/a.png', to: 'assets/a.png' }]);
+    assert.strictEqual(r.moved, 1);
+    assert.ok(r.body.includes('](assets/a.png)'));
+    assert.ok(r.body.includes('](assets/a.png "t")'));
+    assert.ok(r.body.includes('assets/otra.png'));
+    assert.ok(!r.body.includes('assets/vieja/'));
+    const r2 = FolderNotes.rewriteAssetLinks(body, [{ from: 'assets/no.png', to: 'assets/x.png' }]);
+    assert.strictEqual(r2.moved, 0);
+    assert.strictEqual(r2.body, body);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
