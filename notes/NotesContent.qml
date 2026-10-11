@@ -153,8 +153,8 @@ Item {
         if (root._morphTransitioning || morphContainer.isVisible || NotesService.isEditing) return;
         // createNote(tipo, títuloInicial): el morph lo abre solo vía isEditing.
         // (Antes se pasaba un callback como título: el título quedaba con el
-        //  source de la función. No se sembraba "# title" en el cuerpo: el título
-        //  vive en el campo de título, igual que en las notas normales.)
+        // source de la función. No se sembraba "# title" en el cuerpo: el título
+        // vive en el campo de título, igual que en las notas normales.)
         NotesService.createNote("text", title);
     }
 
@@ -305,7 +305,7 @@ Item {
                     spacing: 14
 
 
-                    // Título de la aplicación y contador (T25)
+                    // Título de la aplicación y contador
                     ColumnLayout {
                         spacing: 0
                         Text {
@@ -329,7 +329,7 @@ Item {
 
                     Item { Layout.fillWidth: true }
 
-                    // Selector de ordenación (T24)
+                    // Selector de ordenación
                     Rectangle {
                         id: sortBtn
                         Layout.preferredHeight: 38
@@ -559,7 +559,7 @@ Item {
                 }
             }
 
-            // ── Chips de filtro por tag (T25) ─────────────────────────────────
+            // ── Chips de filtro por tag ─────────────────────────────────
             Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: NotesService.allTags.length > 0 ? 36 : 0
@@ -665,7 +665,7 @@ Item {
                     id: gridContainer
                     anchors.fill: parent
 
-                    // F11: blur temporal de la lista mientras se arrastra para
+                    // Blur temporal de la lista mientras se arrastra para
                     // importar (layer solo durante el arrastre: cuesta un FBO)
                     layer.enabled: root.importHintActive
                     layer.effect: MultiEffect {
@@ -675,7 +675,7 @@ Item {
                         saturation: 0.4
                     }
 
-                    // Estado de carga (T25)
+                    // Estado de carga
                     ColumnLayout {
                         anchors.centerIn: parent
                         spacing: 12
@@ -702,7 +702,7 @@ Item {
                         }
                     }
 
-                    // Estado vacío (T25)
+                    // Estado vacío
                     ColumnLayout {
                         anchors.centerIn: parent
                         spacing: 14
@@ -796,7 +796,7 @@ Item {
                         boundsBehavior: Flickable.StopAtBounds
                         enabled: !morphContainer.isVisible && !morphContainer.isExpanded
 
-                        // Barra de scroll vertical con el estilo global (F3)
+                        // Barra de scroll vertical con el estilo global
                         ScrollBar.vertical: NotesScrollBar {}
 
                         readonly property int cols: Math.max(2, Math.min(NotesConfig.cardsPerRow || 3, Math.floor(width / 260)))
@@ -807,7 +807,7 @@ Item {
                             width: parent.width
                             spacing: 16
 
-                            // ── Sección Fijadas (T24) ─────────────────────────
+                            // ── Sección Fijadas ─────────────────────────
                             RowLayout {
                                 width: parent.width
                                 spacing: 6
@@ -891,7 +891,7 @@ Item {
                                 }
                             }
 
-                            // ── Sección Otras / General (T24) ─────────────────
+                            // ── Sección Otras / General ─────────────────
                             RowLayout {
                                 width: parent.width
                                 spacing: 6
@@ -1260,7 +1260,7 @@ Item {
         }
     }
 
-    // ── Drop de archivos .md a nivel ventana (F5) ─────────────────────────
+    // ── Drop de archivos .md a nivel ventana ─────────────────────────
     // Todas las DropArea superpuestas reciben el evento; esta solo actúa sobre
     // .md (imágenes las maneja el editor) y solo acepta si importó algo.
     DropArea {
@@ -1288,7 +1288,7 @@ Item {
         }
     }
 
-    // ── Aviso "soltá para importar" (F11): solo en lista, con blur ────────
+    // ── Aviso "soltá para importar": solo en lista, con blur ────────
     // Atenuación (siempre, también sin blur o en gamemode) + tarjeta centrada.
     // No intercepta clics (sin MouseArea). Debajo de toasts (z 1000).
     Rectangle {
@@ -1383,7 +1383,7 @@ Item {
         }
     }
 
-    // ── Toast de resumen de importación (F5) ────────────────────────────────
+    // ── Toast de resumen de importación ────────────────────────────────
     Rectangle {
         id: importToast
         property string toastText: ""
@@ -1477,7 +1477,7 @@ Item {
         morphContainer.startBorderWidth = (noteData && noteData.pinned) ? 1.5 : 1;
         morphContainer.isVisible = true;
 
-        // F14: carga diferida de bloques (solo apertura fresca, no re-entradas
+        // Carga diferida de bloques (solo apertura fresca, no re-entradas
         // con el editor ya expandido). Debe ir antes de openNote: el modal lee
         // morphReady al recibir la nota.
         var freshOpen = !morphContainer.isExpanded;
@@ -1593,7 +1593,7 @@ Item {
         for (var u = 0; u < drag.urls.length; u++) {
             var raw = (drag.urls[u] && drag.urls[u].toString) ? drag.urls[u].toString() : String(drag.urls[u]);
             var local = ImportLogic.decodeDropUrl(raw);
-            // F6: .md y .txt (imágenes las maneja el editor)
+            // .md y .txt (imágenes las maneja el editor)
             if (!local) continue;
             var e = ImportLogic.getExtension(local);
             if (e === "md" || e === "txt") return true;
@@ -1622,7 +1622,7 @@ Item {
         importToast.showText(msg);
     }
 
-    // F11: aviso de importación solo sin nota abierta (con blur+atenuación)
+    // Aviso de importación solo sin nota abierta (con blur+atenuación)
     readonly property bool importHintActive: importDropArea.hasImportable && NotesService.activeNote === null
 
     // Busca la posición actual de la card con el slug dado en las columnas de masonry
@@ -1655,7 +1655,7 @@ Item {
         }
     }
 
-    // F14: fin del morph de apertura → el editor construye los bloques
+    // Fin del morph de apertura → el editor construye los bloques
     Timer {
         id: morphOpenTimer
         interval: 420

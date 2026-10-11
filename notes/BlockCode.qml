@@ -239,7 +239,7 @@ Rectangle {
         contentWidth: Math.max(width, viewText.implicitWidth)
         contentHeight: viewText.implicitHeight
 
-        // Scroll horizontal visible para líneas largas (F8.7, estilo F3).
+        // Scroll horizontal visible para líneas largas.
         // Copiar usa pureCodeText completo igual (no depende de la vista).
         ScrollBar.horizontal: NotesScrollBar {}
 

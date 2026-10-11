@@ -1,12 +1,10 @@
 .pragma library
 
-// FolderNotes.js — Identidad de notas por clave (slug + extensión) (F15/F19).
-//
+// FolderNotes.js — Identidad de notas por clave (slug + extensión).
 // La clave interna es `slug + NUL + ext` (el NUL no puede aparecer en nombres
 // de archivo). NUNCA se concatena una clave donde se espera un slug o una
 // ruta: para eso está slugOfKey(). Funciones puras y testeadas; NotesService
 // delega en ellas con wrappers del mismo nombre (cero cambios en llamadas).
-//
 // F19 extiende este archivo (isFolderNotePath, slugForPath, ...).
 
 function keySep() {
@@ -50,7 +48,7 @@ function extOfKey(key) {
     return (i !== -1 && k.substring(i + 1) === "txt") ? "txt" : "md";
 }
 
-// Aserción defensiva (F15.1): ninguna ruta pasada a un Process puede contener
+// Aserción defensiva: ninguna ruta pasada a un Process puede contener
 // NUL (execv la truncaría en silencio). Devuelve la primera ruta mala o "".
 function firstNulPath(paths) {
     var list = paths || [];

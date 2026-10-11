@@ -53,9 +53,9 @@ function inlineToHtml(src, opts) {
     });
 
     // 3. Extraer imágenes markdown antes que enlaces: ![alt](url)
-    // Con imageSkipMissing (F7) las locales inexistentes se reemplazan por su
+    // Con imageSkipMissing las locales inexistentes se reemplazan por su
     // texto (sin <img>) para no disparar warnings de carga. Necesita baseFolder
-    // (F8.3) e imageExists(absPath)->bool; sin ellos se mantiene lo de siempre.
+    // e imageExists(absPath)->bool; sin ellos se mantiene lo de siempre.
     var images = [];
     var imgRegex = /!\[([^\]]*)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
     text = text.replace(imgRegex, function(match, alt, url, title) {
@@ -77,7 +77,7 @@ function inlineToHtml(src, opts) {
                 probePath = resolvedUrl;
             }
             if (probePath !== "" && !options.imageExists(probePath)) {
-                // Local inexistente: texto plano escapado en vez de <img> (F7)
+                // Local inexistente: texto plano escapado en vez de <img>
                 images.push(escapeHtml("[" + alt + "]"));
                 return token;
             }
@@ -245,7 +245,7 @@ function _stripAccentsSameLen(str) {
 }
 
 // Resalta apariciones de búsqueda en un string HTML sin alterar etiquetas ni entidades HTML.
-// Parámetros activos opcionales (F2, retrocompatibles): si activeBg y activeOrdinal
+// Parámetros activos opcionales: si activeBg y activeOrdinal
 // (>= 0) se dan, la ocurrencia número activeOrdinal (en orden de pintado) usa el
 // fondo activo + color de texto activo en vez del fondo suave.
 function highlightInHtml(html, query, highlightBg, activeBg, activeOrdinal, activeFg) {
@@ -289,7 +289,7 @@ function highlightInHtml(html, query, highlightBg, activeBg, activeOrdinal, acti
     return parts.join("");
 }
 
-// Elimina imágenes markdown dejando el texto (re-spec lista: el alt NO va al
+// Elimina imágenes markdown dejando el texto
 // texto; solo aparece en el placeholder de error. Ver extractImages.)
 function stripImages(md) {
     if (!md || typeof md !== "string") return "";

@@ -48,7 +48,7 @@ Singleton {
     property int _writeSequenceToken: 0
     property int _currentWriteToken: 0
 
-    // Hash de contenido en disco para detectar cambios externos (P0-5)
+    // Hash de contenido en disco para detectar cambios externos
     property var _lastContentHash: ({})
 
     // Mapa de claves en proceso de escritura en disco o eco reciente: { [key]: timestampExpiry }
@@ -57,7 +57,7 @@ Singleton {
     // Mapa de última apertura de notas para ordenamiento dinámico: { [slug]: timestampISO }
     property var lastOpenedMap: ({})
 
-    // ── Preferencias y persistencia de estado (T24) ────────────────────────
+    // ── Preferencias y persistencia de estado ────────────────────────
     readonly property string statePath: Quickshell.env("HOME") + "/.local/state/qs-notes/state.json"
     property string sortBy: "modified" // "modified", "created", "title", "lastOpened"
     property string activeTagFilter: ""
@@ -100,7 +100,7 @@ Singleton {
         }
     }
 
-    // Escritor nativo del estado (F15.4): sin sh -c ni escapado manual.
+    // Escritor nativo del estado: sin sh -c ni escapado manual.
     // El directorio se crea una vez al iniciar (stateDirProc).
     FileView {
         id: stateWriter
@@ -161,7 +161,7 @@ Singleton {
         if (root.debug) console.log("[StateDebug:Echo] Marcado slug en escritura activa:", s, "expira en +" + dur + "ms");
     }
 
-    // Claves en proceso de eliminación para evitar guardar notas que se están borrando (P0-6)
+    // Claves en proceso de eliminación para evitar guardar notas que se están borrando
     property var _deletingKeys: ({})
 
     signal notesRefreshed()
@@ -174,7 +174,7 @@ Singleton {
     // Diccionario interno de notas indexadas por slug canónico para O(1) lookups
     property var _notesDict: ({})
 
-    // ── Identidad de archivo con extensión (F6/F15) ──────────────────────────
+    // ── Identidad de archivo con extensión ──────────────────────────
     // foo.md y foo.txt comparten slug pero son notas distintas: la clave interna
     // del dict y de los mapas (hashes, escrituras, borrados) es slug + ext.
     // Lógica pura en FolderNotes.js (testeada); acá wrappers del mismo nombre
@@ -204,7 +204,7 @@ Singleton {
         return FolderNotes.extOfKey(key);
     }
 
-    // Aserción defensiva (F15.1): ninguna ruta a un Process con NUL.
+    // Aserción defensiva: ninguna ruta a un Process con NUL.
     // Devuelve true si es seguro spawnear; si no, loguea y NO spawnea.
     // Pública para que el modal la use en sus mkdir/cp.
     function pathsOk(label, argv) {
@@ -237,7 +237,7 @@ Singleton {
         return root._canonSlug(root.activeNote.slug) === slug || root._canonSlug(root.activeNote.id) === slug;
     }
 
-    // ── Colección de todos los tags únicos normalizados (T25) ─────────────
+    // ── Colección de todos los tags únicos normalizados ─────────────
     readonly property var allTags: {
         var set = {};
         for (var i = 0; i < root.notes.length; i++) {
@@ -254,7 +254,7 @@ Singleton {
         return tags;
     }
 
-    // ── Notas filtradas por búsqueda reactiva normalizada y tags (T25) ────
+    // ── Notas filtradas por búsqueda reactiva normalizada y tags ────
     readonly property var filteredNotes: {
         var q = (root.searchQuery || "").trim();
         var tagFilter = (root.activeTagFilter || "").trim().toLowerCase();
@@ -368,7 +368,7 @@ Singleton {
 
         onExited: exitCode => {
             if (exitCode !== 0) {
-                // No reconciliar con un scan fallido: conservar lo conocido (F6-fix).
+                // No reconciliar con un scan fallido: conservar lo conocido.
                 // Un wipe acá vaciaba la grilla en silencio.
                 console.warn("[NotesService] find de notas falló con código:", exitCode, "dir:", root.notesDir);
                 root._discoveredFilesList = [];
@@ -479,7 +479,7 @@ Singleton {
         }
     }
 
-    // ── Lector / Escritor atómico serial de archivos (P0-7) ───────────────
+    // ── Lector / Escritor atómico serial de archivos ───────────────
     FileView {
         id: noteWriter
         atomicWrites: true
@@ -509,7 +509,7 @@ Singleton {
 
     property var _renameQueue: []
 
-    // Proceso seguro de renombrado atómico con Process (P0-3)
+    // Proceso seguro de renombrado atómico con Process
     Process {
         id: renameProc
         property string pendingOldSlug: ""
@@ -577,7 +577,7 @@ Singleton {
         }
     }
 
-    // Proceso seguro de eliminación a papelera (P0-6)
+    // Proceso seguro de eliminación a papelera
     Process {
         id: trashProc
         property string pendingSlug: ""
@@ -684,7 +684,7 @@ Singleton {
         return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
     }
 
-    // ── Manejo interno de eventos de archivo (P0-5) ────────────────────────
+    // ── Manejo interno de eventos de archivo ────────────────────────
     function _onNoteContentLoaded(fileName, filePath, fileIsDir, fileModified, content) {
         if (!fileName) return;
         var key = root._keyForFileName(fileName);
@@ -765,7 +765,7 @@ Singleton {
             arr.push(root._notesDict[k]);
         }
 
-        // Ordenar: fijadas primero, luego según root.sortBy (T24)
+        // Ordenar: fijadas primero, luego según root.sortBy
         arr.sort(function(a, b) {
             if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
             if (root.sortBy === "title") {
@@ -793,7 +793,7 @@ Singleton {
         root.loading = false;
         root.log("[NotesService] Notas en memoria:", arr.length, "dir:", root.notesDir);
         if (root.debug) console.log("[StateDebug:Grid] Lista de notas reconstruida en memoria (total:", arr.length, ")");
-        // Abrir importación pendiente de un solo archivo (F5): solo en grilla,
+        // Abrir importación pendiente de un solo archivo: solo en grilla,
         // nunca sacando al usuario del editor
         if (root._pendingImportOpen !== "" && !root.isEditing) {
             var ps = root._pendingImportOpen;
@@ -817,7 +817,7 @@ Singleton {
         imageProbeDebounce.restart();
     }
 
-    // ── Generación de slug único garantizado sin colisiones (P0-2) ───────
+    // ── Generación de slug único garantizado sin colisiones ───────
     // La unicidad se chequea por clave (slug+ext): foo.md y foo.txt coexisten.
     function _uniqueSlug(base, excludeId, ext) {
         var slug = root._canonSlug(base) || "nota";
@@ -833,7 +833,7 @@ Singleton {
         return slug;
     }
 
-    // ── Cola serial de escritura a disco (P0-7) ───────────────────────────
+    // ── Cola serial de escritura a disco ───────────────────────────
     function _enqueueWrite(item) {
         if (!item) return;
 
@@ -1224,7 +1224,7 @@ Singleton {
         return root._notesDict[root._dictKey(cs, "md")] || root._notesDict[root._dictKey(cs, "txt")] || null;
     }
 
-    // Helper local de traducción (F15.7): I18n y NotesConfig son singletons
+    // Helper local de traducción: I18n y NotesConfig son singletons
     // importados; si falta uno es un error de instalación que debe verse.
     function _t(key, fallback) {
         return I18n.t(key, fallback);
@@ -1463,7 +1463,7 @@ Singleton {
         }
     }
 
-    // ── Importación de .md arrastrados (F5) ────────────────────────────────
+    // ── Importación de .md arrastrados ────────────────────────────────
     // Un archivo por vez, con argv (sin shell): stat → cp/mv -n → stat verify.
     property var _importQueue: []
     property bool _importRunning: false
@@ -1507,7 +1507,7 @@ Singleton {
             var raw = (u && typeof u.toString === "function") ? u.toString() : String(u);
             var local = ImportLogic.decodeDropUrl(raw);
             if (!local) continue;
-            // F6: .md y .txt (el watcher descubre ambas)
+            // .md y .txt (el watcher descubre ambas)
             var iext = ImportLogic.getExtension(local);
             if (iext !== "md" && iext !== "txt") continue;
             root._importQueue.push({ src: local, mode: mode });
@@ -1718,7 +1718,7 @@ Singleton {
         root.importFinished(summary);
     }
 
-    // ── Existencia de imágenes locales (F7) ───────────────────────────────
+    // ── Existencia de imágenes locales ───────────────────────────────
     // Un solo find sobre el árbol + un stat en lote para absolutas externas.
     // Los delegates no setean source hasta saber que existe ("yes") o que es
     // remota: así no hay warnings "Cannot open". La caché se invalida con
@@ -1784,7 +1784,7 @@ Singleton {
     function runImageProbe() {
         if (imageProbeProc.running || !root.notesDir) return;
         // No invalidar lo conocido al re-sondear: solo la primera vez se
-        // muestra placeholder (F15.3). Al terminar se actualiza si cambió.
+        // muestra placeholder. Al terminar se actualiza si cambió.
         if (Object.keys(root._imageExists).length === 0) {
             root.imageProbeReady = false;
         }
@@ -1795,7 +1795,7 @@ Singleton {
     }
 
     function _publishImageSet(found) {
-        // Publicar una sola vez y solo si cambió: sin parpadeo (F15.3)
+        // Publicar una sola vez y solo si cambió: sin parpadeo
         if (!_sameImageSet(root._imageExists, found)) {
             root._imageExists = found;
             root.imageProbeSeq++;
@@ -1908,7 +1908,7 @@ Singleton {
         }
     }
 
-    // ── Conversión .txt → .md (F6) ──────────────────────────────────────────
+    // ── Conversión .txt → .md ──────────────────────────────────────────
     // Mueve el archivo conservando el contenido tal cual, por el pipeline propio
     // (no un mv suelto): actualiza dict, hashes, watchers y la nota activa EN EL
     // LUGAR (mismo objeto) para que el editor no recargue y conserve cursor.

@@ -22,11 +22,11 @@ Item {
     property var noteData: null
     property string loadedSlug: ""
     property bool isPinned: false
-    // F6: las .txt se editan como texto plano (sin Markdown) en modo fuente forzado.
+    // Las .txt se editan como texto plano (sin Markdown) en modo fuente forzado.
     // Propiedad plana (no binding a noteData): el servicio muta la nota activa en
     // el lugar en varios flujos y los bindings a objetos JS mutados no avisan.
     property bool isTxt: false
-    // F14: el modelo de bloques se carga al terminar el morph de apertura
+    // El modelo de bloques se carga al terminar el morph de apertura
     // (los ~65 delegates no pagan instanciación durante la animación).
     property bool morphReady: true
     property string _pendingBody: ""
@@ -43,7 +43,7 @@ Item {
     onMorphReadyChanged: {
         if (root.morphReady) root._flushPendingBody();
     }
-    // F9: etiquetas del front matter (edición local hasta guardar)
+    // Etiquetas del front matter (edición local hasta guardar)
     property var editTags: []
     property var _originalTags: []
     property var tagSuggestions: []
@@ -162,7 +162,7 @@ Item {
 
         // Si es la misma nota ya cargada en este editor
         if (root.loadedSlug && root.loadedSlug === incomingSlug) {
-            // F14: con carga diferida pendiente, cargarla ya para comparar bien
+            // Con carga diferida pendiente, cargarla ya para comparar bien
             // (si no, el modelo vacío parece cambio local y dispara conflicto)
             root._flushPendingBody();
             var incomingClean = MD.getCleanBody(root.noteData);
@@ -216,7 +216,7 @@ Item {
                     if (titleInput.text !== newT) titleInput.text = newT;
                 }
                 root.isPinned = !!root.noteData.pinned;
-                // Adoptar etiquetas externas solo sin ediciones locales (F9)
+                // Adoptar etiquetas externas solo sin ediciones locales
                 if (!root.dirty) {
                     var extTags = root.noteData.tags || [];
                     root.editTags = extTags.slice();
@@ -251,7 +251,7 @@ Item {
         root.tagSuggIndex = -1;
         root.dirty = false;
         root.isLoading = false;
-        // F6: las .txt abren directo en modo fuente (texto plano, sin Markdown)
+        // Las .txt abren directo en modo fuente (texto plano, sin Markdown)
         root.isTxt = root.noteData.format === "txt";
         root.isSourceMode = root.isTxt;
         root.closeFind();
@@ -259,7 +259,7 @@ Item {
             root._pendingBody = "";
             if (sourceCodeEditor) sourceCodeEditor.text = cleanBody;
         } else if (!root.morphReady) {
-            // F14: morph en curso, los bloques esperan (título/meta ya visibles).
+            // Morph en curso, los bloques esperan (título/meta ya visibles).
             // Se limpia el modelo anterior para no mostrar la nota previa.
             blockEditor.loadMarkdown("");
             root._pendingBody = cleanBody;
@@ -291,7 +291,7 @@ Item {
             return;
         }
 
-        // F14: nunca guardar el modelo vacío pendiente de carga diferida
+        // Nunca guardar el modelo vacío pendiente de carga diferida
         root._flushPendingBody();
 
         if (!force && root.hasConflict) {
@@ -401,7 +401,7 @@ Item {
         });
     }
 
-    // ── Etiquetas del front matter (F9) ────────────────────────────────────
+    // ── Etiquetas del front matter ────────────────────────────────────
     // editTags vive en el editor hasta guardar (performSave → queueSave →
     // serializeNote actualiza el front matter). Backspace en vacío NO borra.
     function addTagText(raw) {
@@ -470,7 +470,7 @@ Item {
         root.tagSuggIndex = (cur + delta + n) % n;
     }
 
-    // ── Convertir .txt → .md (F6, un solo sentido) ──────────────────────────
+    // ── Convertir .txt → .md ──────────────────────────
     // Guarda lo pendiente, convierte por el pipeline del servicio (la nota activa
     // se muta en el lugar) y entra a modo bloques conservando cursor y scroll
     // con la lógica existente de toggleSourceMode.
@@ -495,15 +495,15 @@ Item {
     }
 
     // ── Manejo de imágenes (Portal y Copia) ──────────────────────────────────
-    // En .txt están bloqueadas (F6): ni picker, ni pegado, ni drop, ni URL
+    // En .txt están bloqueadas: ni picker, ni pegado, ni drop, ni URL
     function _openImagePicker() {
         if (root.isTxt) return;
         imagePickerProc.running = true;
     }
 
-    // Maneja un drop de URLs quedándose solo con imágenes (F5). Devuelve true
+    // Maneja un drop de URLs quedándose solo con imágenes. Devuelve true
     // si manejó al menos una (decodifica %20/acentos, antes se rompía).
-    // En .txt no maneja nada (F6).
+    // En .txt no maneja nada.
     function _handleImageDrop(urls) {
         if (root.isTxt) return false;
         var handled = false;
@@ -600,7 +600,7 @@ Item {
         }
     }
 
-    // ── Modo Código Fuente (F5) con preservación de cursor y scroll ───────────
+    // ── Modo Código Fuente con preservación de cursor y scroll ───────────
     // En .txt el modo fuente está forzado (no aplica alternar)
     function toggleSourceMode() {
         if (root.isTxt) return;
@@ -881,8 +881,8 @@ Item {
     // Orden canónico: bloques en orden; dentro del bloque, unidades en orden de
     // pintado (ítems de lista; celdas: encabezados y luego filas); matches por pos.
     // Cada entrada: {bid, type, unit, local, cursor, item, row, col}
-    //   cursor = posición en el texto editable del delegate, justo al final del
-    //   match. item/row/col solo aplican a list/table.
+    // cursor = posición en el texto editable del delegate, justo al final del
+    // match. item/row/col solo aplican a list/table.
     property var _findSrcMatchesList: []
 
     Timer {
@@ -1102,7 +1102,7 @@ Item {
         }
         var m = root._findMatchesList[root.findMatchIndex];
         if (!m || !blockEditor) return;
-        // F14: si el modelo aún no cargó (morph en curso), cargarlo ya
+        // Si el modelo aún no cargó (morph en curso), cargarlo ya
         root._flushPendingBody();
         blockEditor.requestEditBlock(m.bid);
         Qt.callLater(() => {
@@ -1638,7 +1638,7 @@ Item {
                 }
             }
 
-            // ── Fila de etiquetas del front matter (F9) ────────────────────
+            // ── Fila de etiquetas del front matter ────────────────────
             // Oculta en .txt (sin front matter). Chips con × + campo con
             // autocompletado desde NotesService.allTags.
             RowLayout {
@@ -2120,7 +2120,7 @@ Item {
 
                         Rectangle { width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) }
 
-                        // 18. Buscar en la nota (F3)
+                        // 18. Buscar en la nota
                         ToolbarButton {
                             actionId: "find"
                             tooltipLayer: tooltipLayer
@@ -2132,7 +2132,7 @@ Item {
                             }
                         }
 
-                        // 19. Modo código fuente (F5) — último de la fila scrollable
+                        // 19. Modo código fuente — último de la fila scrollable
                         ToolbarButton {
                             actionId: "source_mode"
                             disabled: root.isTxt
@@ -2144,7 +2144,7 @@ Item {
                     }
                 }
 
-                // 20. Convertir a .md (F13): píldora fija a la derecha, FUERA del
+                // 20. Convertir a .md: píldora fija a la derecha, FUERA del
                 // Flickable para no taparse nunca. Solo en .txt (sin espacio si no).
                 Rectangle {
                     id: convertPill
@@ -2319,7 +2319,7 @@ Item {
                 }
             }
 
-            // ── Barra de búsqueda dentro de la nota (F3) ──────────────────
+            // ── Barra de búsqueda dentro de la nota ──────────────────
             Rectangle {
                 id: findBar
                 Layout.fillWidth: true
@@ -2538,7 +2538,7 @@ Item {
                 visible: opacity > 0.0
             }
 
-            // ── Modo Código Fuente plano (F5) ──────────────────────────────
+            // ── Modo Código Fuente plano ──────────────────────────────
             Flickable {
                 id: sourceFlickable
                 Layout.fillWidth: true
@@ -2549,7 +2549,7 @@ Item {
                 contentWidth: width
                 contentHeight: Math.max(height, sourceCodeEditor.implicitHeight + 48)
 
-                // Barra de scroll vertical con el estilo global (F3)
+                // Barra de scroll vertical con el estilo global
                 ScrollBar.vertical: NotesScrollBar {}
 
                 WheelHandler {
@@ -2643,7 +2643,7 @@ Item {
             }
         }
 
-        // Velo de carga diferida (F14): tapa el área de edición hasta que los
+        // Velo de carga diferida: tapa el área de edición hasta que los
         // bloques se construyen tras el morph. Transparente, no intercepta nada.
         Rectangle {
             id: blocksVeil
@@ -2683,7 +2683,7 @@ Item {
             onClicked: imageMenuPopup.isOpen = false
         }
 
-        // Sugerencias de etiquetas (F9): se posiciona bajo el campo vía
+        // Sugerencias de etiquetas: se posiciona bajo el campo vía
         // placeTagSuggestions(). onPressed (no clicked): el foco sigue en el campo.
         Rectangle {
             id: tagSuggPopup
@@ -2927,7 +2927,7 @@ Item {
         property string pendingDest: ""
         onExited: exitCode => {
             if (exitCode === 0) {
-                // Registrar en la caché de existencia (F7: sin warnings al pintar)
+                // Registrar en la caché de existencia
                 NotesService.registerImagePath(copyImageProc.pendingDest);
                 copyImageProc.pendingDest = "";
                 if (root.isSourceMode) {
@@ -2977,7 +2977,7 @@ Item {
         }
     }
 
-    // Indicador flotante de nivel de zoom (T4)
+    // Indicador flotante de nivel de zoom
     Rectangle {
         id: zoomPill
         anchors.right: parent.right
@@ -3030,7 +3030,7 @@ Item {
         }
     }
 
-    // Toast flotante para notificaciones del editor (T31)
+    // Toast flotante para notificaciones del editor
     Rectangle {
         id: editorToast
         visible: opacity > 0

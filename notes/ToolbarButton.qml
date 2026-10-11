@@ -16,7 +16,7 @@ Rectangle {
     property string tooltipShortcut: ""
     property bool active: false
     property var tooltipLayer: null
-    // Estado deshabilitado (F6: formato apagado en .txt, salvo Buscar)
+    // Estado deshabilitado
     property bool disabled: false
     property string disabledReason: ""
 

@@ -207,7 +207,7 @@ Item {
         }
     }
 
-    // MouseArea para activación y selección por arrastre desde modo lectura (T6 Fase A)
+    // MouseArea para activación y selección por arrastre desde modo lectura
     MouseArea {
         id: viewMa
         anchors.left: quoteBar.right
