@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Controls
 import quickshell 1.0
 import "Inline.js" as Inline
 import "."
@@ -237,6 +238,10 @@ Rectangle {
         flickableDirection: Flickable.HorizontalFlick
         contentWidth: Math.max(width, viewText.implicitWidth)
         contentHeight: viewText.implicitHeight
+
+        // Scroll horizontal visible para líneas largas (F8.7, estilo F3).
+        // Copiar usa pureCodeText completo igual (no depende de la vista).
+        ScrollBar.horizontal: NotesScrollBar {}
 
         Text {
             id: viewText
