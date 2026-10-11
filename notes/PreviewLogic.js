@@ -198,57 +198,6 @@ function formatRelative(dateVal, nowMs) {
  * @param {number} [maxLen]
  * @returns {string}
  */
-function makePreview(body, maxLen) {
-    if (!body || typeof body !== "string") return "";
-    var limit = maxLen || 300;
-
-    var totalTasks = 0;
-    var checkedTasks = 0;
-    var taskRegex = /^[ \t]*[-*+][ \t]+\[([ xX])\]/gm;
-    var tm;
-    while ((tm = taskRegex.exec(body)) !== null) {
-        totalTasks++;
-        if (tm[1].toLowerCase() === "x") checkedTasks++;
-    }
-    var taskProgressPrefix = "";
-    if (totalTasks > 0) {
-        taskProgressPrefix = "[" + checkedTasks + "/" + totalTasks + "] ";
-    }
-
-    var clean = body
-        .replace(/```[\s\S]*?```/g, " ")
-        .replace(/~~~[\s\S]*?~~~/g, " ")
-        .replace(/^[ \t]*#{1,6}[ \t]*/gm, "")
-        .replace(/^[ \t]*>[ \t]?/gm, "")
-        .replace(/^[ \t]*[-*+][ \t]+\[[ xX]?\][ \t]*/gm, "")
-        .replace(/^[ \t]*[-*+][ \t]+/gm, "")
-        .replace(/^[ \t]*\d+[.)][ \t]+/gm, "")
-        .replace(/!\[([^\]]*)\]\([^)]+\)/g, "")
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-        .replace(/\*\*([^*]+)\*\*/g, "$1")
-        .replace(/\*([^*]+)\*/g, "$1")
-        .replace(/__([^_]+)__/g, "$1")
-        .replace(/_([^_]+)_/g, "$1")
-        .replace(/~~([^~]+)~~/g, "$1")
-        .replace(/==([^=]+)==/g, "$1")
-        .replace(/`([^`]+)`/g, "$1")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\r\n|\r|\n/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-
-    if (!clean) return taskProgressPrefix.trim();
-
-    var full = taskProgressPrefix + clean;
-    if (full.length <= limit) return full;
-
-    var sliced = full.substring(0, limit);
-    var lastSpace = sliced.lastIndexOf(" ");
-    if (lastSpace > limit * 0.7) {
-        sliced = sliced.substring(0, lastSpace);
-    }
-    return sliced + "…";
-}
 
 /**
  * Limpia solo la sintaxis propia de la app que Qt MarkdownText no conoce (F8.4).

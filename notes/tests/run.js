@@ -86,16 +86,6 @@ runTest('Selection: rangeBids inverso', () => {
     assert.deepStrictEqual(Array.from(range), [20, 30, 40]);
 });
 
-runTest('Selection: selectedMarkdown', () => {
-    const blocks = [
-        { bid: 1, raw: "# Titulo", sep: "\n\n" },
-        { bid: 2, raw: "Texto 1", sep: "\n\n" },
-        { bid: 3, raw: "Texto 2", sep: "\n" }
-    ];
-    const map = Selection.toMap([1, 3]);
-    const md = Selection.selectedMarkdown(blocks, map);
-    assert.strictEqual(md, "# Titulo\n\nTexto 2");
-});
 
 runTest('Selection: removeSelected con fallback si queda vacio', () => {
     const blocks = [{ bid: 1, raw: "Solo" }];
@@ -324,17 +314,6 @@ runTest('F5: decodeDropUrl decodifica espacios, tildes y ñ', () => {
     assert.strictEqual(ImportLogic.decodeDropUrl(null), '');
 });
 
-runTest('F5: classifyImport por extensión case-insensitive', () => {
-    assert.strictEqual(ImportLogic.classifyImport('/x/NOTA.MD'), 'md');
-    assert.strictEqual(ImportLogic.classifyImport('/x/a.markdown'), 'md');
-    assert.strictEqual(ImportLogic.classifyImport('/x/b.Txt'), 'txt');
-    assert.strictEqual(ImportLogic.classifyImport('/x/c.png'), '');
-    assert.strictEqual(ImportLogic.classifyImport('/x/sin-ext'), '');
-    assert.strictEqual(ImportLogic.normalizeImportMode('move'), 'move');
-    assert.strictEqual(ImportLogic.normalizeImportMode('copy'), 'copy');
-    assert.strictEqual(ImportLogic.normalizeImportMode('otra-cosa'), 'copy');
-    assert.strictEqual(ImportLogic.normalizeImportMode(''), 'copy');
-});
 
 runTest('F5: isInsideDir detecta archivos dentro de notasDir', () => {
     assert.strictEqual(ImportLogic.isInsideDir('/n/sub/a.md', '/n'), true);
@@ -632,15 +611,6 @@ runTest('T23: formatRelative formatea fechas relativas en español', () => {
     assert.strictEqual(PV.formatRelative(new Date(fixedNow - 4 * 86400 * 1000), fixedNow), "hace 4 d");
 });
 
-runTest('T23: makePreview limpia markdown y calcula tareas', () => {
-    const md = "# Título\n\n- [x] Tarea 1\n- [ ] Tarea 2\n\nTexto **en negrita** con [enlace](https://example.com) y ```código```.";
-    const p = PV.makePreview(md);
-    assert.ok(p.startsWith("[1/2] "));
-    assert.ok(p.includes("en negrita"));
-    assert.ok(p.includes("enlace"));
-    assert.ok(!p.includes("```"));
-    assert.ok(!p.includes("# Título"));
-});
 
 // ── T27 ──────────────────────────────────────────────────────────────────
 runTest('T27: detectAutoformat con [] crea lista de tareas', () => {

@@ -9,10 +9,6 @@ function getNextBid() {
     return _bidCounter++;
 }
 
-function resetBidCounter(start) {
-    _bidCounter = (typeof start === "number" && start > 0) ? start : 1;
-}
-
 // Divide un texto markdown completo en bloques { bid, type, raw, sep }
 function splitBlocks(md) {
     if (typeof md !== "string" || md.length === 0) {
@@ -121,46 +117,6 @@ function reparseBlock(raw, baseBid) {
         blocks[0].bid = baseBid;
     }
 
-    return blocks;
-}
-
-// Reemplaza un bloque por una lista reparseada de bloques preservando separadores
-function replaceBlock(blocks, idx, reparsed) {
-    if (!Array.isArray(blocks) || idx < 0 || idx >= blocks.length) return blocks;
-    var original = blocks[idx];
-    var origSep = (original && original.sep !== undefined) ? original.sep : "\n\n";
-
-    if (!reparsed || reparsed.length === 0) {
-        if (blocks.length <= 1) {
-            blocks[idx] = {
-                bid: (original && original.bid) || getNextBid(),
-                type: "paragraph",
-                raw: "",
-                sep: origSep || "\n\n"
-            };
-        } else {
-            blocks.splice(idx, 1);
-        }
-        return blocks;
-    }
-
-    if (reparsed.length === 1) {
-        var rep0 = reparsed[0];
-        if (rep0.sep === undefined || rep0.sep === "") {
-            rep0.sep = origSep;
-        }
-        blocks[idx] = rep0;
-        return blocks;
-    }
-
-    // N bloques: el último bloque debe heredar el sep original del bloque reemplazado
-    var lastRep = reparsed[reparsed.length - 1];
-    if (!lastRep.sep || lastRep.sep.length < origSep.length) {
-        lastRep.sep = origSep;
-    }
-
-    var args = [idx, 1].concat(reparsed);
-    blocks.splice.apply(blocks, args);
     return blocks;
 }
 

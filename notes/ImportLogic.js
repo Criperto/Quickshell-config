@@ -43,19 +43,6 @@ function baseName(filePath) {
     return slash !== -1 ? filePath.substring(slash + 1) : filePath;
 }
 
-// Clasifica un archivo por extensión: "md" | "txt" | "" (no importable)
-function classifyImport(name) {
-    var ext = getExtension(name);
-    if (ext === "md" || ext === "markdown") return "md";
-    if (ext === "txt") return "txt";
-    return "";
-}
-
-// Normaliza el modo mover/copiar de la config: solo "move" mueve, todo lo demás copia.
-function normalizeImportMode(mode) {
-    return (mode === "move") ? "move" : "copy";
-}
-
 // ¿La ruta ya está dentro de la carpeta de notas (o subcarpeta)?
 function isInsideDir(filePath, dir) {
     if (!filePath || !dir) return false;
