@@ -318,7 +318,7 @@ Singleton {
         id: folderModel
         folder: "file://" + root.notesDir
         nameFilters: ["*.md", "*.txt"]
-        showDirs: false
+        showDirs: true // F19: que count cambie al aparecer/desaparecer carpetas
         showDotAndDotDot: false
         sortField: FolderListModel.Time
         sortReversed: true
@@ -529,8 +529,19 @@ Singleton {
         property string pendingNewSlug: ""
         property string pendingNewTitle: ""
         property var pendingCallback: null
+        property string pendingStage: "file" // "file" | "folder1" | "folder2" | "rollback"
+        property string pendingDirOld: ""
+        property string pendingDirNew: ""
+        property string pendingInnerOld: ""
+        property string pendingInnerNew: ""
+        property string pendingNewRel: ""
 
         onExited: exitCode => {
+            var stage = renameProc.pendingStage || "file";
+            if (stage !== "file") {
+                root._onFolderRenameDone(exitCode, stage);
+                return;
+            }
             var oldKey = renameProc.pendingOldSlug;
             var newKey = renameProc.pendingNewSlug;
             var oldS = root._slugOfKey(oldKey);
@@ -542,6 +553,12 @@ Singleton {
             renameProc.pendingNewSlug = "";
             renameProc.pendingNewTitle = "";
             renameProc.pendingCallback = null;
+            renameProc.pendingStage = "";
+            renameProc.pendingDirOld = "";
+            renameProc.pendingDirNew = "";
+            renameProc.pendingInnerOld = "";
+            renameProc.pendingInnerNew = "";
+            renameProc.pendingNewRel = "";
 
             if (exitCode === 0) {
                 root.log("[NotesService - renameNote] Renombrado exitoso:", oldKey, "->", newKey);
@@ -555,10 +572,13 @@ Singleton {
                     var slash = existing.filePath ? existing.filePath.lastIndexOf("/") : -1;
                     var dir = slash !== -1 ? existing.filePath.substring(0, slash) : root.notesDir;
                     var baseFname = (newS.indexOf("/") !== -1 ? newS.substring(newS.lastIndexOf("/") + 1) : newS) + "." + ext;
-                    existing.fileName = baseFname;
+                    // fileName relativa (conserva subcarpeta si la hay, F19)
+                    var dirRel = (dir.indexOf(root.notesDir + "/") === 0) ? dir.substring(root.notesDir.length + 1) : "";
+                    existing.fileName = dirRel === "" ? baseFname : (dirRel + "/" + baseFname);
                     existing.filePath = dir + "/" + baseFname;
                     if (newT) existing.title = newT;
                     root._notesDict[newKey] = existing;
+                    root.filesVersion++;
                 }
                 if (root._activeIsKey(oldKey, oldS)) {
                     if (existing) root.activeNote = existing;
@@ -573,20 +593,27 @@ Singleton {
                 if (typeof cb === "function") cb(oldKey, false);
             }
 
-            var defItem = (root._deferredSaves && (root._deferredSaves[oldKey] || root._deferredSaves[newKey]));
-            if (defItem) {
-                var defSavesCopy = Object.assign({}, root._deferredSaves);
-                delete defSavesCopy[oldKey];
-                delete defSavesCopy[newKey];
-                root._deferredSaves = defSavesCopy;
-                var destKey = (exitCode === 0) ? newKey : oldKey;
-                root.queueSave(destKey, defItem.data, defItem.callback);
-            }
+            root._afterRenameSettled(oldKey, newKey, exitCode);
+        }
+    }
 
-            if (root._renameQueue && root._renameQueue.length > 0) {
-                var nextRename = root._renameQueue.shift();
-                root.renameNote(nextRename.oldSlug, nextRename.newTitle, nextRename.callback, nextRename.extHint);
-            }
+    // Cola de difusos: reencola el siguiente renombrado y reubica guardados
+    // diferidos por renombrado concurrente. Compartido por renombre de archivo
+    // y de carpeta (F19).
+    function _afterRenameSettled(oldKey, newKey, exitCode) {
+        var defItem = (root._deferredSaves && (root._deferredSaves[oldKey] || root._deferredSaves[newKey]));
+        if (defItem) {
+            var defSavesCopy = Object.assign({}, root._deferredSaves);
+            delete defSavesCopy[oldKey];
+            delete defSavesCopy[newKey];
+            root._deferredSaves = defSavesCopy;
+            var destKey = (exitCode === 0) ? newKey : oldKey;
+            root.queueSave(destKey, defItem.data, defItem.callback);
+        }
+
+        if (root._renameQueue && root._renameQueue.length > 0) {
+            var nextRename = root._renameQueue.shift();
+            root.renameNote(nextRename.oldSlug, nextRename.newTitle, nextRename.callback, nextRename.extHint);
         }
     }
 
@@ -642,6 +669,7 @@ Singleton {
         id: pasteImgProc
         property var pendingCallback: null
         property string pendingBase: ""
+        property string pendingKey: ""
         property string savedRelTag: ""
         running: false
 
@@ -656,17 +684,21 @@ Singleton {
 
         onExited: exitCode => {
             var tag = pasteImgProc.savedRelTag;
+            var pkey = pasteImgProc.pendingKey;
             if (exitCode === 0 && tag !== "") {
                 if (pasteImgProc.pendingBase !== "") {
                     root.registerImagePath(pasteImgProc.pendingBase + "/" + tag);
                 }
                 pasteImgProc.pendingBase = "";
+                pasteImgProc.pendingKey = "";
                 root.imagePasted(tag);
                 if (typeof pasteImgProc.pendingCallback === "function") {
-                    pasteImgProc.pendingCallback(tag, null);
+                    pasteImgProc.pendingCallback(tag, null, pkey);
                     pasteImgProc.pendingCallback = null;
                 }
             } else {
+                pasteImgProc.pendingBase = "";
+                pasteImgProc.pendingKey = "";
                 root.log("[NotesService] No se encontró imagen en portapapeles o error (wl-paste código " + exitCode + ")");
                 if (typeof pasteImgProc.pendingCallback === "function") {
                     pasteImgProc.pendingCallback(null, "no_image");
@@ -1197,6 +1229,11 @@ Singleton {
         }
 
         var existingNote = root._notesDict[oldKey];
+        // Nota-carpeta: renombrar carpeta + interior con rollback (F19)
+        if (existingNote && existingNote.isFolderNote) {
+            root._renameFolder(oldKey, targetSlug, targetKey, ext, newTitle, callback);
+            return;
+        }
         var parentDir = root.notesDir;
         if (existingNote && existingNote.filePath) {
             var lastSlash = existingNote.filePath.lastIndexOf("/");
@@ -1212,11 +1249,151 @@ Singleton {
         renameProc.pendingNewSlug = targetKey;
         renameProc.pendingNewTitle = newTitle;
         renameProc.pendingCallback = callback;
+        renameProc.pendingStage = "file";
+        var rnArgs = ["sh", "-c", '[ ! -e "$2" ] && mv -- "$1" "$2"', "_", oldPath, newPath];
         var rnArgs = ["sh", "-c", '[ ! -e "$2" ] && mv -- "$1" "$2"', "_", oldPath, newPath];
         if (root.pathsOk("rename", rnArgs)) {
             renameProc.command = rnArgs;
             renameProc.running = true;
         }
+    }
+
+    // Renombre de nota-carpeta en dos pasos con rollback (F19): primero la
+    // carpeta, después el interior. Los enlaces relativos no cambian.
+    function _renameFolder(oldKey, targetSlug, targetKey, ext, newTitle, callback) {
+        var cb = (typeof callback === "function") ? callback : null;
+        var existingNote = root._notesDict[oldKey];
+        if (!existingNote || !existingNote.fileName) {
+            if (cb) cb(oldKey, false);
+            return;
+        }
+        var oldRel = existingNote.fileName; // "Foo/Foo.md", relativa
+        var oldDirRel = FolderNotes.parentDir(oldRel); // "Foo"
+        var newBase = targetSlug.indexOf("/") !== -1 ? targetSlug.substring(targetSlug.lastIndexOf("/") + 1) : targetSlug;
+        var newParent = FolderNotes.parentDir(oldDirRel);
+        var newDirRel = newParent === "" ? newBase : (newParent + "/" + newBase);
+        var newFileRel = newDirRel + "/" + newBase + "." + ext;
+        var oldDirAbs = root.notesDir + "/" + oldDirRel;
+        var newDirAbs = root.notesDir + "/" + newDirRel;
+        var oldBase = oldRel.indexOf("/") !== -1 ? oldRel.substring(oldRel.lastIndexOf("/") + 1) : oldRel;
+        var oldInnerAbs = oldDirAbs + "/" + oldBase;
+        var newInnerAbs = newDirAbs + "/" + newBase + "." + ext;
+        renameProc.pendingStage = "folder1";
+        renameProc.pendingOldSlug = oldKey;
+        renameProc.pendingNewSlug = targetKey;
+        renameProc.pendingNewTitle = newTitle;
+        renameProc.pendingCallback = cb;
+        renameProc.pendingDirOld = oldDirAbs;
+        renameProc.pendingDirNew = newDirAbs;
+        renameProc.pendingInnerOld = oldInnerAbs;
+        renameProc.pendingInnerNew = newInnerAbs;
+        renameProc.pendingNewRel = newFileRel;
+        var args1 = ["sh", "-c", '[ ! -e "$2" ] && mv -- "$1" "$2"', "_", oldDirAbs, newDirAbs];
+        if (root.pathsOk("renameFolder1", args1)) {
+            renameProc.command = args1;
+            renameProc.running = true;
+        } else if (cb) {
+            cb(oldKey, false);
+        }
+    }
+
+    function _onFolderRenameDone(exitCode, stage) {
+        var oldKey = renameProc.pendingOldSlug;
+        var newKey = renameProc.pendingNewSlug;
+        var newT = renameProc.pendingNewTitle;
+        var cb = renameProc.pendingCallback;
+        if (stage === "folder1") {
+            if (exitCode !== 0) {
+                console.warn("[NotesService] Renombre de carpeta falló (dir), código:", exitCode);
+                root._clearRenamePending();
+                if (typeof cb === "function") cb(oldKey, false);
+                root._afterRenameSettled(oldKey, newKey, exitCode);
+                return;
+            }
+            var args2 = ["sh", "-c", '[ ! -e "$2" ] && mv -- "$1" "$2"', "_", renameProc.pendingInnerOld, renameProc.pendingInnerNew];
+            renameProc.pendingStage = "folder2";
+            if (root.pathsOk("renameFolder2", args2)) {
+                renameProc.command = args2;
+                renameProc.running = true;
+            } else {
+                root._rollbackFolderRename();
+            }
+            return;
+        }
+        if (stage === "folder2") {
+            if (exitCode !== 0) {
+                console.warn("[NotesService] Renombre de interior falló, revirtiendo carpeta");
+                root._rollbackFolderRename();
+                return;
+            }
+            var newS = root._slugOfKey(newKey);
+            var existing = root._notesDict[oldKey];
+            if (existing) {
+                var h = root._lastContentHash[oldKey];
+                delete root._notesDict[oldKey];
+                delete root._lastContentHash[oldKey];
+                root._dropFailedFor(oldKey);
+                existing.id = newS;
+                existing.slug = newS;
+                existing.key = newKey;
+                existing.fileName = renameProc.pendingNewRel;
+                existing.filePath = renameProc.pendingInnerNew;
+                existing.baseFolder = renameProc.pendingDirNew;
+                existing.isFolderNote = true;
+                if (newT) existing.title = newT;
+                root._notesDict[newKey] = existing;
+                if (h !== undefined) root._lastContentHash[newKey] = h;
+            }
+            if (root._activeIsKey(oldKey, root._slugOfKey(oldKey))) {
+                if (existing) root.activeNote = existing;
+            }
+            root._clearRenamePending();
+            root._markWritingSlug(newKey, 1200);
+            root.filesVersion++;
+            if (!fileScannerProc.running) fileScannerProc.running = true;
+            root._rebuildNotes();
+            if (typeof cb === "function") cb(newKey, true);
+            root._afterRenameSettled(oldKey, newKey, 0);
+            return;
+        }
+        // rollback terminado (cualquier código): informar fallo y redescubrir
+        if (exitCode !== 0) {
+            console.warn("[NotesService] Reversión de carpeta falló: revisar en disco");
+        }
+        root._clearRenamePending();
+        if (typeof cb === "function") cb(oldKey, false);
+        root._afterRenameSettled(oldKey, newKey, 1);
+        if (!fileScannerProc.running) fileScannerProc.running = true;
+        root._rebuildNotes();
+    }
+
+    function _rollbackFolderRename() {
+        var rbArgs = ["sh", "-c", 'mv -- "$1" "$2"', "_", renameProc.pendingDirNew, renameProc.pendingDirOld];
+        renameProc.pendingStage = "rollback";
+        if (root.pathsOk("renameRollback", rbArgs)) {
+            renameProc.command = rbArgs;
+            renameProc.running = true;
+        } else {
+            var oldKey = renameProc.pendingOldSlug;
+            var newKey = renameProc.pendingNewSlug;
+            var cb = renameProc.pendingCallback;
+            root._clearRenamePending();
+            if (typeof cb === "function") cb(oldKey, false);
+            root._afterRenameSettled(oldKey, newKey, 1);
+        }
+    }
+
+    function _clearRenamePending() {
+        renameProc.pendingOldSlug = "";
+        renameProc.pendingNewSlug = "";
+        renameProc.pendingNewTitle = "";
+        renameProc.pendingCallback = null;
+        renameProc.pendingStage = "";
+        renameProc.pendingDirOld = "";
+        renameProc.pendingDirNew = "";
+        renameProc.pendingInnerOld = "";
+        renameProc.pendingInnerNew = "";
+        renameProc.pendingNewRel = "";
     }
 
     // Acepta clave compuesta (directo) o slug plano (.md primero, luego .txt).
@@ -1350,12 +1527,71 @@ Singleton {
         var targetPath = note.isFolderNote ? note.baseFolder : note.filePath;
         root.log("[NotesService - deleteNote] Eliminando archivo a papelera:", targetPath);
 
+        if (note.isFolderNote && targetPath) {
+            // Salvaguarda F19: listar la carpeta; si hay más que lo propio
+            // (el .md + assets/), solo va el .md. Nunca borrar de más.
+            var ownBase = note.fileName && note.fileName.indexOf("/") !== -1
+                ? note.fileName.substring(note.fileName.lastIndexOf("/") + 1) : note.fileName;
+            dirListProc.pendingKey = key;
+            dirListProc.pendingDir = targetPath;
+            dirListProc.pendingFile = note.filePath;
+            dirListProc.pendingOwnMd = ownBase || "";
+            dirListProc.outText = "";
+            var listArgs = ["find", targetPath, "-type", "f", "-printf", "%P\n"];
+            if (root.pathsOk("dirList", listArgs)) {
+                dirListProc.command = listArgs;
+                dirListProc.running = true;
+            } else {
+                root._doTrashTarget(key, note.filePath || targetPath);
+            }
+            return;
+        }
+        root._doTrashTarget(key, targetPath);
+    }
+
+    function _doTrashTarget(key, targetPath) {
         trashProc.pendingSlug = key;
         trashProc.pendingPath = targetPath;
         var trashArgs = ["gio", "trash", targetPath];
         if (root.pathsOk("trash", trashArgs)) {
             trashProc.command = trashArgs;
             trashProc.running = true;
+        }
+    }
+
+    signal deletePartial(string slug)
+
+    function _onDirListDone(exitCode) {
+        var key = dirListProc.pendingKey;
+        var dir = dirListProc.pendingDir;
+        var ownFile = dirListProc.pendingFile;
+        var ownMd = dirListProc.pendingOwnMd;
+        dirListProc.pendingKey = "";
+        dirListProc.pendingDir = "";
+        dirListProc.pendingFile = "";
+        dirListProc.pendingOwnMd = "";
+        var ok = false;
+        if (exitCode === 0 && dir) {
+            ok = true;
+            var lines = (dirListProc.outText || "").split("\n");
+            for (var i = 0; i < lines.length; i++) {
+                var rel = lines[i].trim();
+                if (rel === "" || rel === ownMd) continue;
+                if (rel.indexOf("assets/") === 0) continue;
+                ok = false;
+                break;
+            }
+        }
+        if (ok) {
+            root.log("[NotesService] Borrando carpeta entera:", dir);
+            root._doTrashTarget(key, dir);
+        } else {
+            // Ante la duda (o contenido ajeno): solo el .md + aviso
+            console.warn("[NotesService] Carpeta con contenido ajeno o ilegible, solo el .md:", dir);
+            if (ownFile) {
+                root._doTrashTarget(key, ownFile);
+            }
+            root.deletePartial(root._slugOfKey(key));
         }
     }
 
@@ -1422,26 +1658,41 @@ Singleton {
         saveNote(updated);
     }
 
+    // Compat: el modal usa attachImage; queda como alias al portapapeles.
     function pasteImage(slug, callback) {
-        if (pasteImgProc.running) {
-            if (typeof callback === "function") callback(null, "busy");
-            return;
-        }
-        if (!slug) {
-            if (typeof callback === "function") callback(null, "invalid_slug");
-            return;
-        }
+        root.attachImage(slug, "clipboard", callback);
+    }
 
-        var key = root._resolveSaveKey(slug);
+    function _pasteToNote(key, cb) {
+        if (pasteImgProc.running) {
+            if (typeof cb === "function") cb(null, "busy");
+            return;
+        }
         var note = root._notesDict[key];
-        var baseDir = (note && note.baseFolder) ? note.baseFolder : root.notesDir;
-        var safeSlug = root._slugOfKey(key).replace(/\//g, "_");
-        var assetsDir = baseDir + "/assets/" + safeSlug;
+        if (!note) {
+            if (typeof cb === "function") cb(null, "invalid_note");
+            return;
+        }
+        if (!note.isFolderNote) {
+            // El script escribe directo al destino: promover primero
+            root._doPromoteNote(key, function(okKey, ok) {
+                if (!ok) {
+                    if (cb) cb(null, "promote_failed");
+                    return;
+                }
+                root._pasteToNote(okKey, cb);
+            });
+            return;
+        }
+        var baseDir = note.baseFolder || root.notesDir;
+        // En nota-carpeta los assets van directo en assets/ (relTag portable)
+        var assetsDir = baseDir + "/assets";
         var baseName = "img_clip_" + Date.now();
-        var relPrefix = "assets/" + safeSlug + "/";
+        var relPrefix = "assets/";
 
         pasteImgProc.pendingCallback = callback || null;
         pasteImgProc.pendingBase = baseDir;
+        pasteImgProc.pendingKey = key;
         pasteImgProc.savedRelTag = "";
         var pasteArgs = [
             "bash", "-c",
@@ -1530,6 +1781,18 @@ Singleton {
         for (var i = 0; i < filesModel.count; i++) {
             var it = filesModel.get(i);
             if (it && it.fileName) arr.push(String(it.fileName).toLowerCase());
+        }
+        // F19: los nombres de nota-carpeta también ocupan (Foo/ choca con Foo.md)
+        for (var j = 0; j < filesModel.count; j++) {
+            var jt = filesModel.get(j);
+            if (jt && jt.filePath && jt.filePath.indexOf(root.notesDir + "/") === 0) {
+                var rel = jt.filePath.substring(root.notesDir.length + 1);
+                var slash = rel.indexOf("/");
+                if (slash !== -1) {
+                    var top = rel.substring(0, slash).toLowerCase();
+                    if (arr.indexOf(top) === -1) arr.push(top);
+                }
+            }
         }
         for (var k in root._importKnownNames) arr.push(k);
         return arr;
@@ -1897,6 +2160,438 @@ Singleton {
         root._rebuildNotes();
     }
 
+    // Suelta reintentos pendientes de una ruta vieja (el contenido vive en el
+    // dict; reintentar escribiría a una ruta muerta y la recrearía).
+    function _dropFailedFor(oldKey) {
+        if (root._failedItems && root._failedItems[oldKey]) {
+            var fc = Object.assign({}, root._failedItems);
+            delete fc[oldKey];
+            root._failedItems = fc;
+        }
+    }
+
+    // Versión de archivos: se incrementa en promote/rename/convert para que los
+    // bindings a fileName se refresquen aunque el objeto no cambie (F19).
+    property int filesVersion: 0
+
+    // ── Promoción a nota-carpeta + attach de imágenes (F19) ────────────────
+    // Punto único de entrada para agregar imágenes (F15.2): files y portapapeles.
+    // ¿Hay trabajo de archivos en vuelo que un attach/promote no debe pisar?
+    function _attachBusy() {
+        return root._isWriting || root._saveQueue.length > 0
+            || renameProc.running || convertProc.running || promoteProc.running
+            || assetMoveProc.running || imageCopyProc.running;
+    }
+
+    Timer {
+        id: promoteWaitTimer
+        interval: 150
+        repeat: false
+        property var waitQueue: []
+        onTriggered: {
+            var q = promoteWaitTimer.waitQueue;
+            if (q.length === 0) return;
+            if (root._attachBusy()) {
+                promoteWaitTimer.restart();
+                return;
+            }
+            var item = q.shift();
+            promoteWaitTimer.waitQueue = q;
+            root._doAttachImage(item.key, item.source, item.cb);
+        }
+    }
+
+    Process {
+        id: promoteProc
+        property string pendingStage: "list" // "list" | "move"
+        property string pendingKey: ""
+        property string pendingFolderRel: ""
+        property string pendingNewRel: ""
+        property string pendingNewPath: ""
+        property string outText: ""
+        property var pendingCallback: null
+        running: false
+        stdout: SplitParser {
+            onRead: (line) => { promoteProc.outText += line + "\n"; }
+        }
+        onExited: exitCode => root._onPromoteDone(exitCode)
+        Component.onDestruction: { running = false; }
+    }
+
+    Process {
+        id: assetMoveProc
+        property var pendingMoves: []
+        property int pendingIndex: 0
+        property string pendingKey: ""
+        property string pendingBody: ""
+        property var pendingRewrites: []
+        property var pendingDoneCb: null
+        running: false
+        onExited: exitCode => root._onAssetMoveDone(exitCode)
+        Component.onDestruction: { running = false; }
+    }
+
+    Process {
+        id: imageCopyProc
+        property string pendingKey: ""
+        property string pendingRelTag: ""
+        property var pendingCb: null
+        running: false
+        onExited: exitCode => root._onImageCopyDone(exitCode)
+        Component.onDestruction: { running = false; }
+    }
+
+    Process {
+        id: dirListProc
+        property string pendingKey: ""
+        property string pendingDir: ""
+        property string pendingFile: ""
+        property string pendingOwnMd: ""
+        property string outText: ""
+        running: false
+        stdout: SplitParser {
+            onRead: (line) => { dirListProc.outText += line + "\n"; }
+        }
+        onExited: exitCode => root._onDirListDone(exitCode)
+        Component.onDestruction: { running = false; }
+    }
+
+    function _updateFilesModelPath(oldAbs, newRel, newAbs) {
+        for (var i = 0; i < filesModel.count; i++) {
+            var it = filesModel.get(i);
+            if (it && it.filePath === oldAbs) {
+                filesModel.setProperty(i, "fileName", newRel);
+                filesModel.setProperty(i, "filePath", newAbs);
+                break;
+            }
+        }
+    }
+
+    function attachImage(key, source, callback) {
+        var k = root._resolveSaveKey(key);
+        var cb = (typeof callback === "function") ? callback : null;
+        var note = root._notesDict[k];
+        if (!note || root._deletingKeys[k]) {
+            if (cb) cb(null, "invalid_note");
+            return;
+        }
+        if ((note.format || "md") === "txt") {
+            if (cb) cb(null, "txt");
+            return;
+        }
+        if (source !== "clipboard" && !source) {
+            if (cb) cb(null, "invalid_source");
+            return;
+        }
+        root.flushPendingSave();
+        if (root._attachBusy()) {
+            var q = promoteWaitTimer.waitQueue || [];
+            q.push({ key: k, source: source, cb: cb });
+            promoteWaitTimer.waitQueue = q;
+            promoteWaitTimer.restart();
+            return;
+        }
+        root._doAttachImage(k, source, cb);
+    }
+
+    function _doAttachImage(key, source, cb) {
+        var note = root._notesDict[key];
+        if (!note) {
+            if (cb) cb(null, "invalid_note");
+            return;
+        }
+        if (source === "clipboard") {
+            root._pasteToNote(key, cb);
+            return;
+        }
+        if (note.isFolderNote) {
+            root._copyImageToNote(key, source, cb);
+            return;
+        }
+        root._doPromoteNote(key, function(okKey, ok) {
+            if (!ok) {
+                if (cb) cb(null, "promote_failed");
+                return;
+            }
+            root._copyImageToNote(okKey, source, cb);
+        });
+    }
+
+    function _doPromoteNote(key, callback) {
+        var cb = (typeof callback === "function") ? callback : null;
+        var note = root._notesDict[key];
+        if (!note) {
+            if (cb) cb(key, false);
+            return;
+        }
+        if (note.isFolderNote) {
+            if (cb) cb(key, true);
+            return;
+        }
+        var rel = note.fileName;
+        var folderRel = FolderNotes.folderPathFor(rel);
+        var base = rel.indexOf("/") !== -1 ? rel.substring(rel.lastIndexOf("/") + 1) : rel;
+        var newRel = folderRel + "/" + base;
+        var parentRel = FolderNotes.parentDir(folderRel);
+        var parentAbs = parentRel === "" ? root.notesDir : (root.notesDir + "/" + parentRel);
+        promoteProc.pendingStage = "list";
+        promoteProc.pendingKey = key;
+        promoteProc.pendingFolderRel = folderRel;
+        promoteProc.pendingNewRel = newRel;
+        promoteProc.pendingNewPath = root.notesDir + "/" + newRel;
+        promoteProc.pendingCallback = cb;
+        promoteProc.outText = "";
+        promoteProc.command = ["find", parentAbs, "-mindepth", "1", "-maxdepth", "1", "-printf", "%f\n"];
+        if (root.pathsOk("promoteList", promoteProc.command)) {
+            promoteProc.running = true;
+        } else if (cb) {
+            cb(key, false);
+        }
+    }
+
+    function _onPromoteDone(exitCode) {
+        if (promoteProc.pendingStage === "list") {
+            var names = [];
+            if (exitCode === 0) {
+                var rawLines = (promoteProc.outText || "").split("\n");
+                for (var i = 0; i < rawLines.length; i++) {
+                    var nm = rawLines[i].trim();
+                    if (nm) names.push(nm);
+                }
+            }
+            var folderRel = promoteProc.pendingFolderRel;
+            var segs = folderRel.split("/");
+            var folderBase = segs[segs.length - 1];
+            var parentRel = FolderNotes.parentDir(folderRel);
+            var uniqueBase = FolderNotes.uniqueFolderName(folderBase, names);
+            var finalFolderRel = parentRel === "" ? uniqueBase : (parentRel + "/" + uniqueBase);
+            // Nombre interno: misma base que la carpeta (regla de nota-carpeta)
+            var fileBase = uniqueBase;
+            var dot = promoteProc.pendingNewRel.lastIndexOf(".");
+            var ext = dot !== -1 ? promoteProc.pendingNewRel.substring(dot) : ".md";
+            var finalRel = finalFolderRel + "/" + fileBase + ext;
+            var folderDir = root.notesDir + "/" + finalFolderRel;
+            promoteProc.pendingFolderRel = finalFolderRel;
+            promoteProc.pendingNewRel = finalRel;
+            promoteProc.pendingNewPath = root.notesDir + "/" + finalRel;
+            promoteProc.pendingStage = "move";
+            var oldAbs = root._notesDict[promoteProc.pendingKey]
+                ? root._notesDict[promoteProc.pendingKey].filePath : "";
+            var mvArgs = ["sh", "-c", 'mkdir -p "$3/assets" && [ ! -e "$2" ] && mv -- "$1" "$2" && [ -f "$2" ]', "_", oldAbs, promoteProc.pendingNewPath, folderDir];
+            if (root.pathsOk("promoteMove", mvArgs)) {
+                promoteProc.command = mvArgs;
+                promoteProc.running = true;
+            } else {
+                var cb0 = promoteProc.pendingCallback;
+                promoteProc.pendingCallback = null;
+                if (cb0) cb0(promoteProc.pendingKey, false);
+            }
+            return;
+        }
+        var key = promoteProc.pendingKey;
+        var cbDone = promoteProc.pendingCallback;
+        var newRel = promoteProc.pendingNewRel;
+        var newPath = promoteProc.pendingNewPath;
+        var folderDirDone = newPath.substring(0, newPath.lastIndexOf("/"));
+        promoteProc.pendingKey = "";
+        promoteProc.pendingCallback = null;
+        if (exitCode !== 0) {
+            console.warn("[NotesService] Promoción falló para:", key);
+            if (cbDone) cbDone(key, false);
+            return;
+        }
+        var existing = root._notesDict[key];
+        if (!existing) {
+            if (cbDone) cbDone(key, false);
+            return;
+        }
+        var oldAbs = existing.filePath;
+        var newSlug = FolderNotes.slugForPath(newRel);
+        var newKey = root._dictKey(newSlug, root._canonExt(newRel));
+        existing.fileName = newRel;
+        existing.filePath = newPath;
+        existing.baseFolder = folderDirDone;
+        existing.isFolderNote = true;
+        // El contenido no cambió con el mv: portar el hash para el anti-eco
+        var carriedHash = root._lastContentHash[key];
+        if (newKey !== key) {
+            existing.slug = newSlug;
+            existing.id = newSlug;
+            existing.key = newKey;
+            delete root._notesDict[key];
+            delete root._lastContentHash[key];
+            root._dropFailedFor(key);
+            if (root.activeNote && root.activeNote.key === key) {
+                root.activeNote.key = newKey;
+                root.activeNote.slug = newSlug;
+                root.activeNote.id = newSlug;
+            }
+        }
+        root._notesDict[newKey] = existing;
+        if (carriedHash !== undefined) {
+            root._lastContentHash[newKey] = carriedHash;
+        }
+        root._updateFilesModelPath(oldAbs, newRel, newPath);
+        root._markWritingSlug(newKey, 1500);
+        root.filesVersion++;
+        if (!fileScannerProc.running) fileScannerProc.running = true;
+        root._rebuildNotes();
+        root._moveLegacyAssets(newKey, function() {
+            if (cbDone) cbDone(newKey, true);
+        });
+    }
+
+    // Mueve/copia solo los assets heredados referenciados (copia si otra nota
+    // los comparte) y reescribe los enlaces por el pipeline normal de guardado.
+    function _moveLegacyAssets(key, done) {
+        var note = root._notesDict[key];
+        var finish = (typeof done === "function") ? done : null;
+        if (!note) {
+            if (finish) finish();
+            return;
+        }
+        var body = (note.body !== undefined && note.body !== null) ? note.body : (note.content || "");
+        var refs = note.assets || [];
+        var moves = [];
+        var seen = {};
+        for (var i = 0; i < refs.length; i++) {
+            var ref = refs[i] || "";
+            if (!ref.startsWith("assets/") || seen[ref]) continue;
+            seen[ref] = true;
+            var oldAbs = root.notesDir + "/" + ref;
+            var fileBase = ref.indexOf("/") !== -1 ? ref.substring(ref.lastIndexOf("/") + 1) : ref;
+            var newRel = "assets/" + fileBase;
+            var newAbs = note.baseFolder + "/" + newRel;
+            if (oldAbs === newAbs) continue;
+            var shared = false;
+            for (var k in root._notesDict) {
+                if (k === key) continue;
+                var other = root._notesDict[k];
+                var oa = (other && other.assets) || [];
+                for (var o = 0; o < oa.length; o++) {
+                    if (oa[o] === ref) { shared = true; break; }
+                }
+                if (shared) break;
+            }
+            moves.push({ src: oldAbs, dst: newAbs, ref: ref, newRel: newRel, shared: shared });
+        }
+        if (moves.length === 0) {
+            if (finish) finish();
+            return;
+        }
+        assetMoveProc.pendingMoves = moves;
+        assetMoveProc.pendingIndex = 0;
+        assetMoveProc.pendingKey = key;
+        assetMoveProc.pendingBody = body;
+        assetMoveProc.pendingRewrites = [];
+        assetMoveProc.pendingDoneCb = finish;
+        root._runNextAssetMove();
+    }
+
+    function _runNextAssetMove() {
+        var moves = assetMoveProc.pendingMoves || [];
+        var idx = assetMoveProc.pendingIndex;
+        if (idx >= moves.length) {
+            var key = assetMoveProc.pendingKey;
+            var rewrites = assetMoveProc.pendingRewrites || [];
+            var body = assetMoveProc.pendingBody || "";
+            assetMoveProc.pendingMoves = [];
+            assetMoveProc.pendingRewrites = [];
+            if (rewrites.length > 0) {
+                var res = FolderNotes.rewriteAssetLinks(body, rewrites);
+                if (res.moved > 0) {
+                    root.queueSave(key, { content: res.body });
+                    root.flushPendingSave();
+                }
+            }
+            var doneCb = assetMoveProc.pendingDoneCb;
+            assetMoveProc.pendingDoneCb = null;
+            if (typeof doneCb === "function") doneCb();
+            return;
+        }
+        var m = moves[idx];
+        assetMoveProc.pendingIndex = idx + 1;
+        var mvArgs = m.shared ? ["cp", "-n", "--", m.src, m.dst] : ["mv", "-n", "--", m.src, m.dst];
+        if (!root.pathsOk("assetMove", mvArgs)) {
+            root._runNextAssetMove();
+            return;
+        }
+        assetMoveProc.command = mvArgs;
+        assetMoveProc.running = true;
+    }
+
+    function _onAssetMoveDone(exitCode) {
+        var moves = assetMoveProc.pendingMoves || [];
+        var idx = assetMoveProc.pendingIndex - 1;
+        var m = (idx >= 0 && idx < moves.length) ? moves[idx] : null;
+        if (m && exitCode === 0) {
+            var rw = assetMoveProc.pendingRewrites || [];
+            rw.push({ from: m.ref, to: m.newRel });
+            assetMoveProc.pendingRewrites = rw;
+        }
+        root._runNextAssetMove();
+    }
+
+    // Copia un archivo local a assets/ de la nota (ya promovida) con nombre
+    // único img_fecha[_n].ext (nunca pisa) y lo registra en la caché.
+    function _uniqueImageName(dirAbs, ext) {
+        var d = new Date();
+        var pad = function(n) { return n < 10 ? "0" + n : "" + n; };
+        var cleanExt = String(ext || "png").replace(/[^a-z0-9]/gi, "") || "png";
+        var base = "img_" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+        var cand = base + "." + cleanExt;
+        if (!root.imageExistsCached(dirAbs + "/" + cand)) return cand;
+        for (var i = 2; i < 50; i++) {
+            var c = base + "_" + i + "." + cleanExt;
+            if (!root.imageExistsCached(dirAbs + "/" + c)) return c;
+        }
+        return base + "_" + Date.now() + "." + cleanExt;
+    }
+
+    function _copyImageToNote(key, srcFile, cb) {
+        var note = root._notesDict[key];
+        var callback = (typeof cb === "function") ? cb : null;
+        if (!note || !srcFile) {
+            if (callback) callback(null, "invalid_note");
+            return;
+        }
+        var dirAbs = (note.baseFolder || root.notesDir) + "/assets";
+        var dot = srcFile.lastIndexOf(".");
+        var ext = dot !== -1 ? srcFile.substring(dot + 1) : "png";
+        var imgName = root._uniqueImageName(dirAbs, ext);
+        var dstAbs = dirAbs + "/" + imgName;
+        var relTag = "assets/" + imgName;
+        imageCopyProc.pendingKey = key;
+        imageCopyProc.pendingRelTag = relTag;
+        imageCopyProc.pendingCb = callback;
+        var cpArgs = ["sh", "-c", 'mkdir -p "$1" && cp -- "$2" "$3"', "_", dirAbs, srcFile, dstAbs];
+        if (root.pathsOk("imageCopy", cpArgs)) {
+            imageCopyProc.command = cpArgs;
+            imageCopyProc.running = true;
+        } else if (callback) {
+            callback(null, "invalid_source");
+        }
+    }
+
+    function _onImageCopyDone(exitCode) {
+        var key = imageCopyProc.pendingKey;
+        var tag = imageCopyProc.pendingRelTag;
+        var cb = imageCopyProc.pendingCb;
+        imageCopyProc.pendingKey = "";
+        imageCopyProc.pendingRelTag = "";
+        imageCopyProc.pendingCb = null;
+        if (exitCode !== 0 || !tag) {
+            console.warn("[NotesService] Copia de imagen falló para:", key);
+            if (typeof cb === "function") cb(null, "copy_failed");
+            return;
+        }
+        var note = root._notesDict[key];
+        if (note) {
+            root.registerImagePath((note.baseFolder || root.notesDir) + "/" + tag);
+        }
+        if (typeof cb === "function") cb(tag, null, key);
+    }
+
     function openNoteBySlug(slug) {
         // Acepta clave o slug plano (.md primero, luego .txt). Se mantiene por
         // compatibilidad (wikilinks en BlockEditor).
@@ -1981,12 +2676,18 @@ Singleton {
         var body = (note.body !== undefined && note.body !== null) ? note.body : (note.content || "");
         var slash = note.filePath.lastIndexOf("/");
         var dir = slash !== -1 ? note.filePath.substring(0, slash) : root.notesDir;
-        var newFileName = ImportLogic.uniqueFileName(ImportLogic.replaceExtension(note.fileName, "md"), root._importExistingLower());
+        // Nombre relativo único dentro de su carpeta (F19: vale en subcarpetas)
+        var oldBase = note.fileName.indexOf("/") !== -1 ? note.fileName.substring(note.fileName.lastIndexOf("/") + 1) : note.fileName;
+        var dirRel = FolderNotes.parentDir(note.fileName);
+        var candBase = ImportLogic.replaceExtension(oldBase, "md");
+        var candRel = dirRel === "" ? candBase : (dirRel + "/" + candBase);
+        var uniqueRel = ImportLogic.uniqueFileName(candRel, root._importExistingLower());
+        var newFileName = uniqueRel.indexOf("/") !== -1 ? uniqueRel.substring(uniqueRel.lastIndexOf("/") + 1) : uniqueRel;
         var newPath = dir + "/" + newFileName;
-        var newKey = root._dictKey(root._canonSlug(newFileName.replace(/\.md$/i, "")), "md");
+        var newKey = root._dictKey(FolderNotes.slugForPath(uniqueRel), "md");
         convertProc.pendingOldKey = key;
         convertProc.pendingNewKey = newKey;
-        convertProc.pendingNewFileName = newFileName;
+        convertProc.pendingNewFileName = uniqueRel;
         convertProc.pendingNewPath = newPath;
         convertProc.pendingCallback = (typeof callback === "function") ? callback : null;
         // El contenido ya está guardado (flush) y verificado en dict: mv -n directo
@@ -2035,6 +2736,7 @@ Singleton {
         delete root._notesDict[oldKey];
         delete root._lastContentHash[oldKey];
         delete root._deletingKeys[oldKey];
+        root._dropFailedFor(oldKey);
         root._notesDict[newKey] = rebuilt;
         root._lastContentHash[newKey] = _contentHash(MD.serializeNote(rebuilt, body));
         root._markWritingSlug(newKey, 1200);
@@ -2049,6 +2751,7 @@ Singleton {
             root.activeNote.fileName = newFileName;
             root.activeNote.filePath = newPath;
         }
+        root.filesVersion++;
         if (!fileScannerProc.running) fileScannerProc.running = true;
         root._rebuildNotes();
         if (typeof cb === "function") cb(newKey, true);
