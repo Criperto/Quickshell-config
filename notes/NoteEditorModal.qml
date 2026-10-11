@@ -26,6 +26,23 @@ Item {
     // Propiedad plana (no binding a noteData): el servicio muta la nota activa en
     // el lugar en varios flujos y los bindings a objetos JS mutados no avisan.
     property bool isTxt: false
+    // F14: el modelo de bloques se carga al terminar el morph de apertura
+    // (los ~65 delegates no pagan instanciación durante la animación).
+    property bool morphReady: true
+    property string _pendingBody: ""
+
+    // Carga diferida pendiente (llamado por toggle/foco/guardado/búsqueda).
+    function _flushPendingBody() {
+        if (root._pendingBody === "") return;
+        var pb = root._pendingBody;
+        root._pendingBody = "";
+        blockEditor.loadMarkdown(pb);
+        if (root.isFindActive) findRecalcTimer.restart();
+    }
+
+    onMorphReadyChanged: {
+        if (root.morphReady) root._flushPendingBody();
+    }
     // F9: etiquetas del front matter (edición local hasta guardar)
     property var editTags: []
     property var _originalTags: []
@@ -145,6 +162,9 @@ Item {
 
         // Si es la misma nota ya cargada en este editor
         if (root.loadedSlug && root.loadedSlug === incomingSlug) {
+            // F14: con carga diferida pendiente, cargarla ya para comparar bien
+            // (si no, el modelo vacío parece cambio local y dispara conflicto)
+            root._flushPendingBody();
             var incomingClean = MD.getCleanBody(root.noteData);
             if (incomingClean !== root._originalBody) {
                 var currentEditorMd = root.isSourceMode
@@ -235,9 +255,17 @@ Item {
         root.isTxt = root.noteData.format === "txt";
         root.isSourceMode = root.isTxt;
         root.closeFind();
-        blockEditor.loadMarkdown(cleanBody);
-        if (root.isTxt && sourceCodeEditor) {
-            sourceCodeEditor.text = cleanBody;
+        if (root.isTxt) {
+            root._pendingBody = "";
+            if (sourceCodeEditor) sourceCodeEditor.text = cleanBody;
+        } else if (!root.morphReady) {
+            // F14: morph en curso, los bloques esperan (título/meta ya visibles).
+            // Se limpia el modelo anterior para no mostrar la nota previa.
+            blockEditor.loadMarkdown("");
+            root._pendingBody = cleanBody;
+        } else {
+            root._pendingBody = "";
+            blockEditor.loadMarkdown(cleanBody);
         }
     }
 
@@ -262,6 +290,9 @@ Item {
             if (typeof callback === "function") callback();
             return;
         }
+
+        // F14: nunca guardar el modelo vacío pendiente de carga diferida
+        root._flushPendingBody();
 
         if (!force && root.hasConflict) {
             if (typeof callback === "function") callback();
@@ -568,6 +599,7 @@ Item {
     // En .txt el modo fuente está forzado (no aplica alternar)
     function toggleSourceMode() {
         if (root.isTxt) return;
+        root._flushPendingBody();
         if (!root.isSourceMode) {
             var activeBid = blockEditor ? blockEditor.activeBlockBid : -1;
             var activeCursorPos = 0;
@@ -1054,6 +1086,8 @@ Item {
         }
         var m = root._findMatchesList[root.findMatchIndex];
         if (!m || !blockEditor) return;
+        // F14: si el modelo aún no cargó (morph en curso), cargarlo ya
+        root._flushPendingBody();
         blockEditor.requestEditBlock(m.bid);
         Qt.callLater(() => {
             if (!blockEditor) return;
@@ -2590,6 +2624,38 @@ Item {
                         }
                     }
                 }
+            }
+        }
+
+        // Velo de carga diferida (F14): tapa el área de edición hasta que los
+        // bloques se construyen tras el morph. Transparente, no intercepta nada.
+        Rectangle {
+            id: blocksVeil
+            anchors.top: toolbarRect.bottom
+            anchors.topMargin: 8
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 20
+            anchors.rightMargin: 20
+            anchors.bottomMargin: 20
+            radius: 12
+            color: "transparent"
+            z: 150
+            opacity: (root._pendingBody !== "" && !root.isSourceMode) ? 1.0 : 0.0
+            visible: opacity > 0.0
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                text: I18n.t("notes.editor.loading_blocks", "Cargando nota...")
+                color: Theme.muted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeBody
             }
         }
 

@@ -1485,6 +1485,21 @@ Item {
         morphContainer.startBorderWidth = (noteData && noteData.pinned) ? 1.5 : 1;
         morphContainer.isVisible = true;
 
+        // F14: carga diferida de bloques (solo apertura fresca, no re-entradas
+        // con el editor ya expandido). Debe ir antes de openNote: el modal lee
+        // morphReady al recibir la nota.
+        var freshOpen = !morphContainer.isExpanded;
+        if (freshOpen) {
+            editorModal.morphReady = false;
+            if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                morphOpenTimer.restart();
+            } else {
+                editorModal.morphReady = true;
+            }
+        } else if (!editorModal.morphReady) {
+            editorModal.morphReady = true;
+        }
+
         NotesService.openNote(noteData);
 
         Qt.callLater(function() {
@@ -1645,6 +1660,16 @@ Item {
             root.morphingNoteData = null;
             root.isCardMorph = false;
             NotesService.closeNote();
+        }
+    }
+
+    // F14: fin del morph de apertura → el editor construye los bloques
+    Timer {
+        id: morphOpenTimer
+        interval: 420
+        repeat: false
+        onTriggered: {
+            editorModal.morphReady = true;
         }
     }
 
