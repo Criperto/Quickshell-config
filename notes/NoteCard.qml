@@ -261,7 +261,7 @@ Rectangle {
                 Text {
                     id: previewTextItem
                     width: parent.width
-                    readonly property string rawPreview: root.noteData ? (root.noteData.preview || root.noteData.body || "") : ""
+                    readonly property string rawPreview: root.noteData ? (root.noteData.preview || (root.noteData.body || "").substring(0, 400)) : ""
                     // F8.4/8.5: sin el bloque ya usado como subtítulo y sin
                     // sintaxis propia (==, [[ ]], imágenes); el markdown común
                     // lo renderiza MarkdownText. En .txt va literal escapado.
