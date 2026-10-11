@@ -696,6 +696,27 @@ runTest('F17: ciclo de orden arranca en Apertura', () => {
     assert.strictEqual(SortLogic.nextSort('otro'), 'lastOpened');
 });
 
+// ── F18: destino del cierre por borrado ─────────────────────────────────────
+runTest('F18: toastTargetRect centra abajo con clamp', () => {
+    const t = PV.toastTargetRect(1080, 760);
+    assert.strictEqual(t.w, 360);
+    assert.strictEqual(t.h, 48);
+    assert.strictEqual(t.x, 360);
+    assert.strictEqual(t.y, 688);
+    const n = PV.toastTargetRect(400, 500);
+    assert.strictEqual(n.w, 360);
+    assert.strictEqual(n.x, 20);
+});
+
+runTest('F18: deleteMorphTarget escala y centra sin geometría', () => {
+    const d = PV.deleteMorphTarget(1080, 760, 1080, 760);
+    assert.ok(d.scale > 0.29 && d.scale < 0.31);
+    assert.strictEqual(d.dx, 0);
+    assert.strictEqual(d.dy, 332);
+    const small = PV.deleteMorphTarget(680, 500, 680, 500);
+    assert.ok(small.scale > 0.46 && small.scale < 0.48);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

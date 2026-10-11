@@ -261,6 +261,37 @@ function stripDuplicateLead(preview, subtitle) {
     }
     return p;
 }
+
+/**
+ * Rectángulo del toast de deshacer (F18): centrado abajo, mismo cálculo que
+ * el toast QML (bottomMargin 24, alto 48, ancho min(360, W-32)).
+ */
+function toastTargetRect(viewW, viewH) {
+    var w = Math.max(200, Math.min(360, viewW - 32));
+    var h = 48;
+    var margin = 24;
+    return {
+        x: Math.round((viewW - w) / 2),
+        y: Math.round(viewH - margin - h),
+        w: w,
+        h: h
+    };
+}
+
+/**
+ * Parámetros del cierre por borrado (F18): escala uniforme + traslación para
+ * llevar el centro del contenedor al centro del toast, sin tocar su geometría
+ * bindeada (se anima scale/Translate/opacity, nunca x/y/width/height).
+ */
+function deleteMorphTarget(viewW, viewH, boxW, boxH) {
+    var t = toastTargetRect(viewW, viewH);
+    var bw = Math.max(1, boxW);
+    var bh = Math.max(1, boxH);
+    var scale = Math.min(1, 320 / bw);
+    var dx = Math.round((t.x + t.w / 2) - bw / 2);
+    var dy = Math.round((t.y + t.h / 2) - bh / 2);
+    return { scale: scale, dx: dx, dy: dy };
+}
 function estimateCardHeight(noteData) {
     if (!noteData) return CARD_MIN_H;
 
