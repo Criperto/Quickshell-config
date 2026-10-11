@@ -77,7 +77,8 @@
     "txt_no_format": "No disponible en .txt — convertí a .md para usar formato",
     "tags_add": "Agregar etiqueta",
     "tags_hint": "Enter o coma para agregar",
-    "txt_convert_hint": "El contenido se conserva tal cual"
+    "txt_convert_hint": "El contenido se conserva tal cual",
+    "loading_blocks": "Cargando nota..."
   },
   "import": {
     "drop_hint": "Soltá para importar",

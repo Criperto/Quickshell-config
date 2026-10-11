@@ -77,7 +77,8 @@
     "txt_no_format": "Not available in .txt — convert to .md to use formatting",
     "tags_add": "Add tag",
     "tags_hint": "Enter or comma to add",
-    "txt_convert_hint": "Content is kept as is"
+    "txt_convert_hint": "Content is kept as is",
+    "loading_blocks": "Loading note..."
   },
   "import": {
     "drop_hint": "Drop to import",
