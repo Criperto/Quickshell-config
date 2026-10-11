@@ -33,6 +33,7 @@ const Inline = loadModule('Inline.js');
 const SearchLogic = loadModule('SearchLogic.js');
 const ImportLogic = loadModule('ImportLogic.js');
 const ImageProbe = loadModule('ImageProbe.js');
+const TagsLogic = loadModule('TagsLogic.js');
 const MD = loadModule('MarkdownParser.js');
 const PV = loadModule('PreviewLogic.js');
 const Hist = loadModule('History.js');
@@ -467,6 +468,51 @@ runTest('F8: stripDuplicateLead recorta solo si duplica', () => {
     assert.strictEqual(PV.stripDuplicateLead('> Cita **b**.\n\nMás texto', '> Cita **b**.'), 'Más texto');
     assert.strictEqual(PV.stripDuplicateLead('Otro cuerpo', 'Sub de frontmatter'), 'Otro cuerpo');
     assert.strictEqual(PV.stripDuplicateLead('', 'x'), '');
+});
+
+// ── F9: TagsLogic ───────────────────────────────────────────────────────────
+runTest('F9: normalizeTag limpia y limita', () => {
+    assert.strictEqual(TagsLogic.normalizeTag('  #Mi Etiqueta  '), 'Mi-Etiqueta');
+    assert.strictEqual(TagsLogic.normalizeTag('##doble'), 'doble');
+    assert.strictEqual(TagsLogic.normalizeTag('con,coma [x] "q"'), 'concoma-x-q');
+    assert.strictEqual(TagsLogic.normalizeTag(''), '');
+    assert.strictEqual(TagsLogic.normalizeTag('   '), '');
+    assert.strictEqual(TagsLogic.normalizeTag('###'), '');
+    assert.strictEqual(TagsLogic.normalizeTag(new Array(50).join('a')).length, 40);
+});
+
+runTest('F9: sameTag ignora mayúsculas y acentos', () => {
+    assert.strictEqual(TagsLogic.sameTag('Búsqueda', 'busqueda'), true);
+    assert.strictEqual(TagsLogic.sameTag('Tag', 'TAG'), true);
+    assert.strictEqual(TagsLogic.sameTag('a', 'b'), false);
+});
+
+runTest('F9: add/remove con deduplicación sin mutar', () => {
+    const base = ['uno'];
+    const r1 = TagsLogic.addTag(base, '  #DOS  ');
+    assert.strictEqual(r1.added, 'DOS');
+    assert.strictEqual(r1.changed, true);
+    assert.strictEqual(JSON.stringify(base), JSON.stringify(['uno']));
+    const r2 = TagsLogic.addTag(r1.tags, 'dos');
+    assert.strictEqual(r2.changed, false);
+    assert.strictEqual(r2.added, '');
+    const r3 = TagsLogic.addTag(r1.tags, '   ');
+    assert.strictEqual(r3.changed, false);
+    const r4 = TagsLogic.removeTag(r1.tags, 'UNO');
+    assert.strictEqual(r4.removed, true);
+    assert.strictEqual(JSON.stringify(r4.tags), JSON.stringify(['DOS']));
+    assert.strictEqual(TagsLogic.removeTag(r1.tags, 'nope').removed, false);
+});
+
+runTest('F9: suggest con prefijo primero, excluye puestas y limita', () => {
+    const all = ['prueba', 'markdown', 'búsqueda', 'proyecto', 'otra'];
+    const s = TagsLogic.suggest(all, 'pr', ['prueba'], 10);
+    assert.strictEqual(JSON.stringify(s), JSON.stringify(['proyecto']));
+    const s2 = TagsLogic.suggest(all, 'bús', [], 10);
+    assert.strictEqual(JSON.stringify(s2), JSON.stringify(['búsqueda']));
+    const s3 = TagsLogic.suggest(['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'], 'a', [], 6);
+    assert.strictEqual(s3.length, 6);
+    assert.strictEqual(TagsLogic.suggest(all, '', [], 6).length, 0);
 });
 
 // ── Inline detectFormats ───────────────────────────────────────────────────
