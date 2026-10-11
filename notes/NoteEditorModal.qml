@@ -10,6 +10,7 @@ import QtQuick.Controls
 import "MarkdownParser.js" as MD
 import "Inline.js" as Inline
 import "SearchLogic.js" as SearchLogic
+import "TagsLogic.js" as TagsLogic
 import "ImportLogic.js" as ImportLogic
 import "ListParser.js" as LP
 import "TableParser.js" as TP
@@ -24,6 +25,11 @@ Item {
     // Propiedad plana (no binding a noteData): el servicio muta la nota activa en
     // el lugar en varios flujos y los bindings a objetos JS mutados no avisan.
     property bool isTxt: false
+    // F9: etiquetas del front matter (edición local hasta guardar)
+    property var editTags: []
+    property var _originalTags: []
+    property var tagSuggestions: []
+    property int tagSuggIndex: -1
     property bool dirty: false
     property bool isLoading: false
     property bool isSaving: false
@@ -69,7 +75,9 @@ Item {
         if (root.isLoading || !root.loadedSlug) return;
         var curTitle = (typeof titleInput !== "undefined" && titleInput) ? titleInput.text.trim() : root._originalTitle;
         var curMd = root.isSourceMode ? (sourceCodeEditor ? sourceCodeEditor.text : root._currentBody) : (blockEditor ? blockEditor.getMarkdown() : root._currentBody);
-        var hasChanges = (curMd !== root._originalBody || curTitle !== root._originalTitle || root.isPinned !== root._originalPinned);
+        var tagsNow = (root.editTags || []).join("\n");
+        var tagsOrig = (root._originalTags || []).join("\n");
+        var hasChanges = (curMd !== root._originalBody || curTitle !== root._originalTitle || root.isPinned !== root._originalPinned || tagsNow !== tagsOrig);
         if (!hasChanges) {
             root.dirty = false;
             autoSaveTimer.stop();
@@ -187,6 +195,12 @@ Item {
                     if (titleInput.text !== newT) titleInput.text = newT;
                 }
                 root.isPinned = !!root.noteData.pinned;
+                // Adoptar etiquetas externas solo sin ediciones locales (F9)
+                if (!root.dirty) {
+                    var extTags = root.noteData.tags || [];
+                    root.editTags = extTags.slice();
+                    root._originalTags = extTags.slice();
+                }
             }
             return;
         }
@@ -209,6 +223,11 @@ Item {
         root._currentBody = cleanBody;
         root.isPinned = !!root.noteData.pinned;
         root._originalPinned = root.isPinned;
+        var noteTags = root.noteData.tags || [];
+        root.editTags = noteTags.slice();
+        root._originalTags = noteTags.slice();
+        root.tagSuggestions = [];
+        root.tagSuggIndex = -1;
         root.dirty = false;
         root.isLoading = false;
         // F6: las .txt abren directo en modo fuente (texto plano, sin Markdown)
@@ -257,7 +276,9 @@ Item {
         var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
         var bodyText = root._currentBody;
 
-        var hasChanges = (bodyText !== root._originalBody || newTitle !== root._originalTitle || root.isPinned !== root._originalPinned);
+        var tagsNow = (root.editTags || []).join("\n");
+        var tagsOrig = (root._originalTags || []).join("\n");
+        var hasChanges = (bodyText !== root._originalBody || newTitle !== root._originalTitle || root.isPinned !== root._originalPinned || tagsNow !== tagsOrig);
         if (!force && !hasChanges) {
             root.dirty = false;
             if (typeof callback === "function") callback();
@@ -269,7 +290,8 @@ Item {
             title: newTitle,
             content: bodyText,
             body: bodyText,
-            pinned: root.isPinned
+            pinned: root.isPinned,
+            tags: (root.editTags || []).slice()
         };
 
         if (newTitle !== root._originalTitle && root.loadedSlug && !root.isLoading) {
@@ -285,6 +307,7 @@ Item {
                 }
                 root._originalBody = bodyText;
                 root._originalPinned = root.isPinned;
+                root._originalTags = (root.editTags || []).slice();
                 root.dirty = false;
                 root.isSaving = false;
                 if (typeof callback === "function") callback();
@@ -299,6 +322,7 @@ Item {
         root._originalTitle = newTitle;
         root._originalBody = bodyText;
         root._originalPinned = root.isPinned;
+        root._originalTags = (root.editTags || []).slice();
         root.dirty = false;
         root.isSaving = false;
         if (typeof callback === "function") callback();
@@ -342,6 +366,75 @@ Item {
             NotesService.flushPendingSave();
             root.closeRequested();
         });
+    }
+
+    // ── Etiquetas del front matter (F9) ────────────────────────────────────
+    // editTags vive en el editor hasta guardar (performSave → queueSave →
+    // serializeNote actualiza el front matter). Backspace en vacío NO borra.
+    function addTagText(raw) {
+        var res = TagsLogic.addTag(root.editTags, raw);
+        if (!res.changed) return false;
+        root.editTags = res.tags;
+        root.markDirty();
+        root.updateTagSuggestions();
+        return true;
+    }
+
+    function removeTagAt(idx) {
+        if (idx < 0 || idx >= root.editTags.length) return;
+        var res = TagsLogic.removeTag(root.editTags, root.editTags[idx]);
+        if (!res.removed) return;
+        root.editTags = res.tags;
+        root.markDirty();
+        root.updateTagSuggestions();
+    }
+
+    function updateTagSuggestions() {
+        if (typeof tagInput === "undefined" || !tagInput) return;
+        root.tagSuggestions = TagsLogic.suggest(NotesService.allTags, tagInput.text, root.editTags, 6);
+        root.tagSuggIndex = -1;
+        root.placeTagSuggestions();
+    }
+
+    function hideTagSuggestions() {
+        root.tagSuggestions = [];
+        root.tagSuggIndex = -1;
+    }
+
+    function placeTagSuggestions() {
+        if (typeof tagSuggPopup === "undefined" || !tagSuggPopup) return;
+        if (typeof tagInputBox === "undefined" || !tagInputBox) return;
+        var p = tagInputBox.mapToItem(modalContainer, 0, tagInputBox.height + 4);
+        tagSuggPopup.x = Math.max(8, Math.min(p.x, modalContainer.width - tagSuggPopup.width - 8));
+        tagSuggPopup.y = p.y;
+    }
+
+    function pickTagSuggestion(idx) {
+        if (idx < 0 || idx >= root.tagSuggestions.length) return;
+        if (root.addTagText(root.tagSuggestions[idx]) && typeof tagInput !== "undefined" && tagInput) {
+            tagInput.text = "";
+            tagInput.forceActiveFocus();
+        }
+        root.hideTagSuggestions();
+    }
+
+    function confirmTagInput() {
+        if (typeof tagInput === "undefined" || !tagInput) return;
+        if (root.tagSuggestions.length > 0 && root.tagSuggIndex >= 0 && root.tagSuggIndex < root.tagSuggestions.length) {
+            root.pickTagSuggestion(root.tagSuggIndex);
+            return;
+        }
+        if (root.addTagText(tagInput.text)) {
+            tagInput.text = "";
+        }
+        root.hideTagSuggestions();
+    }
+
+    function moveTagSugg(delta) {
+        if (root.tagSuggestions.length === 0) return;
+        var n = root.tagSuggestions.length;
+        var cur = root.tagSuggIndex < 0 ? (delta > 0 ? -1 : 0) : root.tagSuggIndex;
+        root.tagSuggIndex = (cur + delta + n) % n;
     }
 
     // ── Convertir .txt → .md (F6, un solo sentido) ──────────────────────────
@@ -1494,6 +1587,171 @@ Item {
                 }
             }
 
+            // ── Fila de etiquetas del front matter (F9) ────────────────────
+            // Oculta en .txt (sin front matter). Chips con × + campo con
+            // autocompletado desde NotesService.allTags.
+            RowLayout {
+                id: tagsRow
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.isTxt ? 0 : 30
+                visible: !root.isTxt && root.isExpanded
+                opacity: root.isExpanded ? 1.0 : 0.0
+                spacing: 6
+                clip: true
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                }
+
+                Repeater {
+                    model: root.editTags
+                    Rectangle {
+                        Layout.preferredHeight: 22
+                        Layout.preferredWidth: tagChipLabel.implicitWidth + 30
+                        radius: 11
+                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                        border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
+                        border.width: 1
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 6
+                            spacing: 4
+
+                            Text {
+                                id: tagChipLabel
+                                Layout.fillWidth: true
+                                text: "#" + modelData
+                                color: Theme.accent
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeCaption - 1
+                                font.bold: true
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                text: "×"
+                                color: Theme.muted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeBody - 1
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -6
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.removeTagAt(index)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Campo para agregar (Enter o coma; Backspace en vacío no borra)
+                Rectangle {
+                    id: tagInputBox
+                    Layout.preferredHeight: 26
+                    Layout.preferredWidth: 150
+                    radius: 8
+                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
+                    border.color: tagInput.activeFocus ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
+                    border.width: 1
+
+                    TextInput {
+                        id: tagInput
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeCaption
+                        selectByMouse: true
+                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                        selectedTextColor: Theme.text
+                        maximumLength: 44
+                        clip: true
+
+                        cursorDelegate: Component {
+                            Rectangle {
+                                visible: parent.cursorVisible && parent.activeFocus
+                                width: 2.5
+                                radius: 1.25
+                                color: Theme.accent
+                            }
+                        }
+
+                        Text {
+                            anchors.fill: parent
+                            verticalAlignment: Text.AlignVCenter
+                            text: I18n.t("notes.editor.tags_add", "Agregar etiqueta")
+                            color: Theme.muted
+                            font: tagInput.font
+                            visible: !tagInput.text && !tagInput.activeFocus
+                            elide: Text.ElideRight
+                        }
+
+                        onTextChanged: {
+                            var ci = text.indexOf(",");
+                            if (ci !== -1) {
+                                var left = text.substring(0, ci);
+                                text = text.substring(ci + 1);
+                                root.addTagText(left);
+                            }
+                            root.updateTagSuggestions();
+                        }
+
+                        Keys.onReturnPressed: (event) => {
+                            root.confirmTagInput();
+                            event.accepted = true;
+                        }
+                        Keys.onEnterPressed: (event) => {
+                            root.confirmTagInput();
+                            event.accepted = true;
+                        }
+                        Keys.onUpPressed: (event) => {
+                            root.moveTagSugg(-1);
+                            event.accepted = true;
+                        }
+                        Keys.onDownPressed: (event) => {
+                            root.moveTagSugg(1);
+                            event.accepted = true;
+                        }
+                        Keys.onEscapePressed: (event) => {
+                            if (root.tagSuggestions.length > 0) {
+                                root.hideTagSuggestions();
+                                event.accepted = true;
+                            }
+                        }
+                        onActiveFocusChanged: {
+                            if (!activeFocus) root.hideTagSuggestions();
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    tagInput.forceActiveFocus();
+                                    editorContextMenu.open(tagInput);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("notes.editor.tags_hint", "Enter o coma para agregar")
+                    color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.7)
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeCaption - 1
+                    elide: Text.ElideRight
+                    visible: root.editTags.length === 0
+                }
+            }
+
             // Banner de conflicto externo
             Rectangle {
                 Layout.fillWidth: true
@@ -2281,6 +2539,62 @@ Item {
             z: 199
             visible: imageMenuPopup.isOpen
             onClicked: imageMenuPopup.isOpen = false
+        }
+
+        // Sugerencias de etiquetas (F9): se posiciona bajo el campo vía
+        // placeTagSuggestions(). onPressed (no clicked): el foco sigue en el campo.
+        Rectangle {
+            id: tagSuggPopup
+            z: 300
+            width: Math.max(180, tagInputBox.width + 60)
+            height: Math.min(6, root.tagSuggestions.length) * 30 + 12
+            radius: 8
+            color: Theme.color0
+            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
+            border.width: 1
+            visible: root.tagSuggestions.length > 0 && tagInput.activeFocus
+            clip: true
+
+            Column {
+                anchors.fill: parent
+                anchors.margins: 6
+                spacing: 0
+
+                Repeater {
+                    model: root.tagSuggestions
+                    Rectangle {
+                        width: parent.width
+                        height: 30
+                        radius: 6
+                        color: index === root.tagSuggIndex
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                            : "transparent"
+
+                        Text {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            verticalAlignment: Text.AlignVCenter
+                            text: "#" + modelData
+                            color: index === root.tagSuggIndex ? Theme.accent : Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeBody - 1
+                            font.bold: index === root.tagSuggIndex
+                            elide: Text.ElideRight
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: root.tagSuggIndex = index
+                            onPressed: (mouse) => {
+                                mouse.accepted = true;
+                                root.pickTagSuggestion(index);
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // Menú emergente de inserción de imagen (Fase 8)
