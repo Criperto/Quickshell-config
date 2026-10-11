@@ -8,6 +8,7 @@ import QtQuick.Controls
 import Quickshell.Widgets
 import "PreviewLogic.js" as PreviewLogic
 import "ImportLogic.js" as ImportLogic
+import "SortLogic.js" as SortLogic
 
 Item {
     id: root
@@ -361,7 +362,7 @@ Item {
                                 }
                             }
 
-                            Text {
+                            SlidingLabel {
                                 text: {
                                     if (NotesService.sortBy === "title") return I18n.t("notes.sort.title", "Título");
                                     if (NotesService.sortBy === "created") return I18n.t("notes.sort.created", "Creación");
@@ -369,8 +370,8 @@ Item {
                                     return I18n.t("notes.sort.modified", "Modificación");
                                 }
                                 color: Theme.text
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeSmall
+                                fontFamily: Theme.fontFamily
+                                fontSize: Theme.fontSizeSmall
                             }
 
                             Image {
@@ -392,10 +393,7 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (NotesService.sortBy === "modified") NotesService.sortBy = "created";
-                                else if (NotesService.sortBy === "created") NotesService.sortBy = "title";
-                                else if (NotesService.sortBy === "title") NotesService.sortBy = "lastOpened";
-                                else NotesService.sortBy = "modified";
+                                NotesService.sortBy = SortLogic.nextSort(NotesService.sortBy);
                             }
                         }
                     }
