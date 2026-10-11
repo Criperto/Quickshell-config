@@ -28,7 +28,7 @@ Item {
                                                   0.55)
 
     readonly property var activeNotesList: undoToast.pendingSlug !== ""
-        ? NotesService.filteredNotes.filter(n => (n.slug || n.id) !== undoToast.pendingSlug)
+        ? NotesService.filteredNotes.filter(n => (n.key || n.slug || n.id) !== undoToast.pendingSlug)
         : NotesService.filteredNotes
     readonly property var pinnedNotesList: activeNotesList.filter(n => !!n.pinned)
     readonly property var otherNotesList: activeNotesList.filter(n => !n.pinned)
@@ -57,14 +57,14 @@ Item {
         var list = items || [];
         var newSlugs = {};
         for (var i = 0; i < list.length; i++) {
-            var s = list[i] ? (list[i].slug || list[i].id) : "";
+            var s = list[i] ? (list[i].key || list[i].slug || list[i].id) : "";
             if (s) newSlugs[s] = true;
         }
 
         // 1. Quitar elementos obsoletos
         for (var j = lm.count - 1; j >= 0; j--) {
             var cur = lm.get(j);
-            var cs = cur ? (cur.slug || "") : "";
+            var cs = cur ? (cur.key || "") : "";
             if (!cs || !newSlugs[cs]) {
                 lm.remove(j);
             }
@@ -73,20 +73,20 @@ Item {
         // 2. Insertar o mover
         for (var k = 0; k < list.length; k++) {
             var it = list[k];
-            var islug = it ? (it.slug || it.id) : "";
+            var islug = it ? (it.key || it.slug || it.id) : "";
             if (!islug) continue;
 
             var found = -1;
             for (var m = 0; m < lm.count; m++) {
                 var ex = lm.get(m);
-                if (ex && ex.slug === islug) {
+                if (ex && ex.key === islug) {
                     found = m;
                     break;
                 }
             }
 
             if (found === -1) {
-                lm.insert(k, { slug: islug });
+                lm.insert(k, { key: islug });
             } else if (found !== k && k < lm.count) {
                 lm.move(found, k, 1);
             }
@@ -102,7 +102,7 @@ Item {
         var curCard = curSlug ? root._cardRegistry[curSlug] : null;
 
         if (!curCard || !curSlug) {
-            root.keyboardSelectedSlug = list[0].slug || list[0].id;
+            root.keyboardSelectedSlug = list[0].key || list[0].slug || list[0].id;
             var firstCard = root._cardRegistry[root.keyboardSelectedSlug];
             if (firstCard) _ensureCardVisible(firstCard);
             return;
@@ -116,7 +116,7 @@ Item {
         var bestDist = Infinity;
 
         for (var i = 0; i < list.length; i++) {
-            var s = list[i].slug || list[i].id;
+            var s = list[i].key || list[i].slug || list[i].id;
             if (s === curSlug) continue;
             var card = root._cardRegistry[s];
             if (!card) continue;
@@ -151,15 +151,11 @@ Item {
 
     function requestNewNoteWithTitle(title) {
         if (root._morphTransitioning || morphContainer.isVisible || NotesService.isEditing) return;
-        var origin = fab.mapToItem(clippingRoot, 0, 0, fab.width, fab.height);
-        NotesService.createNote("text", function(newNote) {
-            if (!newNote) return;
-            newNote.title = title;
-            newNote.body = "# " + title + "\n\n";
-            NotesService.saveNote(newNote, function(saved) {
-                root.openNoteWithMorph(saved || newNote, origin);
-            });
-        });
+        // createNote(tipo, títuloInicial): el morph lo abre solo vía isEditing.
+        // (Antes se pasaba un callback como título: el título quedaba con el
+        //  source de la función. No se sembraba "# title" en el cuerpo: el título
+        //  vive en el campo de título, igual que en las notas normales.)
+        NotesService.createNote("text", title);
     }
 
     focus: true
@@ -206,7 +202,7 @@ Item {
         var activeList = root.activeNotesList;
 
         if (event.key === Qt.Key_P && !searchInput.activeFocus && root.keyboardSelectedSlug !== "") {
-            var curNote = activeList.find(n => (n.slug || n.id) === root.keyboardSelectedSlug);
+            var curNote = activeList.find(n => (n.key || n.slug || n.id) === root.keyboardSelectedSlug);
             if (curNote) {
                 NotesService.togglePin(curNote);
                 event.accepted = true;
@@ -218,9 +214,9 @@ Item {
         if (activeList.length > 0 && !searchInput.activeFocus) {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                 if (root.keyboardSelectedSlug !== "") {
-                    var noteData = activeList.find(n => (n.slug || n.id) === root.keyboardSelectedSlug);
+                    var noteData = activeList.find(n => (n.key || n.slug || n.id) === root.keyboardSelectedSlug);
                     if (noteData) {
-                        var originCard = _findCurrentCardPosition(noteData.slug || noteData.id) || { x: width * 0.2, y: height * 0.2, width: width * 0.6, height: height * 0.6, radius: 16 };
+                        var originCard = _findCurrentCardPosition(noteData.key || noteData.slug || noteData.id) || { x: width * 0.2, y: height * 0.2, width: width * 0.6, height: height * 0.6, radius: 16 };
                         root.openNoteWithMorph(noteData, originCard);
                         event.accepted = true;
                         return;
@@ -228,9 +224,9 @@ Item {
                 }
             } else if (event.key === Qt.Key_Delete) {
                 if (root.keyboardSelectedSlug !== "") {
-                    var toDelete = activeList.find(n => (n.slug || n.id) === root.keyboardSelectedSlug);
+                    var toDelete = activeList.find(n => (n.key || n.slug || n.id) === root.keyboardSelectedSlug);
                     if (toDelete) {
-                        undoToast.showUndo(toDelete.slug || toDelete.id, toDelete);
+                        undoToast.showUndo(toDelete.key || toDelete.slug || toDelete.id, toDelete);
                         event.accepted = true;
                         return;
                     }
@@ -858,25 +854,25 @@ Item {
                                             NoteCard {
                                                 id: pinnedCardDelegate
                                                 width: pinnedColContainer.width
-                                                readonly property var currentNoteData: NotesService.getNote(model.slug)
+                                                readonly property var currentNoteData: NotesService.getNote(model.key)
                                                 noteData: currentNoteData
-                                                isCurrent: root.keyboardNavActive && root.keyboardSelectedSlug !== "" && model.slug === root.keyboardSelectedSlug
-                                                isMorphing: root.activeMorphSlug !== "" && model.slug === root.activeMorphSlug
+                                                isCurrent: root.keyboardNavActive && root.keyboardSelectedSlug !== "" && model.key === root.keyboardSelectedSlug
+                                                isMorphing: root.activeMorphSlug !== "" && model.key === root.activeMorphSlug
                                                 onClicked: (cardItem) => {
                                                     root.keyboardNavActive = false;
                                                     root.keyboardSelectedSlug = "";
                                                     var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
                                                     root.openNoteWithMorph(currentNoteData, origin);
                                                 }
-                                                onDeleteRequested: undoToast.showUndo(model.slug, currentNoteData)
+                                                onDeleteRequested: undoToast.showUndo(model.key, currentNoteData)
                                                 onPinToggled: NotesService.togglePin(currentNoteData)
 
                                                 Component.onCompleted: {
-                                                    if (model.slug) root._cardRegistry[model.slug] = pinnedCardDelegate;
+                                                    if (model.key) root._cardRegistry[model.key] = pinnedCardDelegate;
                                                 }
                                                 Component.onDestruction: {
-                                                    if (model.slug && root._cardRegistry[model.slug] === pinnedCardDelegate) {
-                                                        delete root._cardRegistry[model.slug];
+                                                    if (model.key && root._cardRegistry[model.key] === pinnedCardDelegate) {
+                                                        delete root._cardRegistry[model.key];
                                                     }
                                                 }
                                             }
@@ -930,25 +926,25 @@ Item {
                                             NoteCard {
                                                 id: otherCardDelegate
                                                 width: otherColContainer.width
-                                                readonly property var currentNoteData: NotesService.getNote(model.slug)
+                                                readonly property var currentNoteData: NotesService.getNote(model.key)
                                                 noteData: currentNoteData
-                                                isCurrent: root.keyboardNavActive && root.keyboardSelectedSlug !== "" && model.slug === root.keyboardSelectedSlug
-                                                isMorphing: root.activeMorphSlug !== "" && model.slug === root.activeMorphSlug
+                                                isCurrent: root.keyboardNavActive && root.keyboardSelectedSlug !== "" && model.key === root.keyboardSelectedSlug
+                                                isMorphing: root.activeMorphSlug !== "" && model.key === root.activeMorphSlug
                                                 onClicked: (cardItem) => {
                                                     root.keyboardNavActive = false;
                                                     root.keyboardSelectedSlug = "";
                                                     var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
                                                     root.openNoteWithMorph(currentNoteData, origin);
                                                 }
-                                                onDeleteRequested: undoToast.showUndo(model.slug, currentNoteData)
+                                                onDeleteRequested: undoToast.showUndo(model.key, currentNoteData)
                                                 onPinToggled: NotesService.togglePin(currentNoteData)
 
                                                 Component.onCompleted: {
-                                                    if (model.slug) root._cardRegistry[model.slug] = otherCardDelegate;
+                                                    if (model.key) root._cardRegistry[model.key] = otherCardDelegate;
                                                 }
                                                 Component.onDestruction: {
-                                                    if (model.slug && root._cardRegistry[model.slug] === otherCardDelegate) {
-                                                        delete root._cardRegistry[model.slug];
+                                                    if (model.key && root._cardRegistry[model.key] === otherCardDelegate) {
+                                                        delete root._cardRegistry[model.key];
                                                     }
                                                 }
                                             }
@@ -1074,11 +1070,11 @@ Item {
                 onCloseRequested: root.closeNoteWithMorph()
                 onSaveRequested: (data, cb) => NotesService.saveNote(data, cb)
                 onDeleteRequested: (slug) => {
-                    var cs = NotesService._canonSlug(slug);
-                    var note = NotesService.getNote(cs) || NotesService.activeNote;
-                    NotesService.markPendingDelete(cs);
+                    // slug ya es clave (slug+ext) desde F6
+                    var note = NotesService.getNote(slug) || NotesService.activeNote;
+                    NotesService.markPendingDelete(slug);
                     root.closeNoteWithMorph();
-                    undoToast.showUndo(cs, note);
+                    undoToast.showUndo(slug, note);
                 }
                 onPasteImageRequested: (slug, cb) => NotesService.pasteImage(slug, cb)
             }
@@ -1133,11 +1129,11 @@ Item {
                 if (active && pendingSlug) {
                     commitDelete();
                 }
-                var cs = NotesService._canonSlug(slug);
-                pendingSlug = cs;
+                // slug ya es clave (slug+ext) desde F6: se guarda tal cual
+                pendingSlug = slug || "";
                 pendingNoteData = noteData;
                 active = true;
-                NotesService.markPendingDelete(cs);
+                NotesService.markPendingDelete(pendingSlug);
                 undoTimer.restart();
             }
 
@@ -1279,7 +1275,9 @@ Item {
             for (var u = 0; u < drop.urls.length; u++) {
                 var raw = (drop.urls[u] && drop.urls[u].toString) ? drop.urls[u].toString() : String(drop.urls[u]);
                 var local = ImportLogic.decodeDropUrl(raw);
-                if (local && ImportLogic.getExtension(local) === "md") urls.push(drop.urls[u]);
+                if (!local) continue;
+                var lext = ImportLogic.getExtension(local);
+                if (lext === "md" || lext === "txt") urls.push(drop.urls[u]);
             }
             if (urls.length > 0) {
                 NotesService.importDroppedUrls(urls);
@@ -1397,7 +1395,7 @@ Item {
         root.keyboardNavActive = false;
         root.keyboardSelectedSlug = "";
         root.isCardMorph = true;
-        root.activeMorphSlug = noteData.slug || noteData.id || "";
+        root.activeMorphSlug = noteData.key || noteData.slug || noteData.id || "";
         root.morphingNoteData = noteData;
 
         morphContainer.springEnabled = false;
@@ -1471,15 +1469,14 @@ Item {
         root.keyboardNavActive = false;
         root.keyboardSelectedSlug = "";
         var curSlug = root.activeMorphSlug || (editorModal.loadedSlug || "");
-        var canonSlug = NotesService._canonSlug(curSlug);
-        if (NotesService.isUntouchedDraft && NotesService.isUntouchedDraft(canonSlug)) {
-            NotesService.deleteNote(canonSlug);
-            NotesService.clearDraft(canonSlug);
+        if (NotesService.isUntouchedDraft && NotesService.isUntouchedDraft(curSlug)) {
+            NotesService.deleteNote(curSlug);
+            NotesService.clearDraft(curSlug);
         } else {
             if (editorModal.blockEditor && editorModal.blockEditor.activeBlockBid !== -1) {
                 editorModal.blockEditor.confirmActiveBlock();
             }
-            if (!NotesService.isPendingDelete(canonSlug)) {
+            if (!NotesService.isPendingDelete(curSlug)) {
                 editorModal.performSave();
                 NotesService.flushPendingSave();
             }
@@ -1516,8 +1513,10 @@ Item {
         for (var u = 0; u < drag.urls.length; u++) {
             var raw = (drag.urls[u] && drag.urls[u].toString) ? drag.urls[u].toString() : String(drag.urls[u]);
             var local = ImportLogic.decodeDropUrl(raw);
-            // F5: solo .md (F6 suma .txt); imágenes las maneja el editor
-            if (local && ImportLogic.getExtension(local) === "md") return true;
+            // F6: .md y .txt (imágenes las maneja el editor)
+            if (!local) continue;
+            var e = ImportLogic.getExtension(local);
+            if (e === "md" || e === "txt") return true;
         }
         return false;
     }
