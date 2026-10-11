@@ -58,10 +58,13 @@ Rectangle {
         return [t[0], t[1], t[2], "+" + (t.length - 3)];
     }
 
+    readonly property bool isTxt: !!(root.noteData && root.noteData.format === "txt")
+
     readonly property string baseFileName: {
         if (!root.noteData || !root.noteData.fileName) return "";
         var fn = root.noteData.fileName;
-        if (fn.endsWith(".md")) fn = fn.substring(0, fn.length - 3);
+        if (/\.md$/i.test(fn)) fn = fn.substring(0, fn.length - 3);
+        else if (/\.txt$/i.test(fn)) fn = fn.substring(0, fn.length - 4);
         return fn;
     }
 
@@ -90,7 +93,15 @@ Rectangle {
         id: candidateImage
         visible: false
         asynchronous: true
-        source: root.resolveImgSource(root.previewImgUrl)
+        // F7: solo se intenta cargar si existe (o es remota); si no, ni se pide
+        // y no hay warning "Cannot open". imageStateFor re-evalúa al completar
+        // el probe (imageProbeReady/_imageExists).
+        source: {
+            if (!root.previewImgUrl) return "";
+            var base = (root.noteData && root.noteData.baseFolder) ? root.noteData.baseFolder : NotesService.notesDir;
+            var st = NotesService.imageStateFor(root.previewImgUrl, base);
+            return (st === "yes" || st === "remote") ? root.resolveImgSource(root.previewImgUrl) : "";
+        }
         onStatusChanged: {
             if (status === Image.Ready) {
                 var w = implicitWidth;
@@ -152,13 +163,34 @@ Rectangle {
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.noteData ? (root.noteData.subtitle || "") : ""
+                    // F8.5: subtítulo limpio (sin >, #, **, viñetas ni links crudos)
+                    text: PreviewLogic.cleanSubtitle(root.noteData ? (root.noteData.subtitle || "") : "")
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.8)
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeBody - 1
                     elide: Text.ElideRight
                     maximumLineCount: 1
                     visible: text !== ""
+                }
+            }
+
+            // Badge discreto TXT (F6: texto plano, sin formato)
+            Rectangle {
+                visible: root.isTxt
+                Layout.preferredWidth: 34
+                Layout.preferredHeight: 18
+                radius: 4
+                color: Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.16)
+                border.color: Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.35)
+                border.width: 1
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "TXT"
+                    color: Theme.muted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeCaption - 2
+                    font.bold: true
                 }
             }
 
@@ -229,11 +261,17 @@ Rectangle {
                 Text {
                     id: previewTextItem
                     width: parent.width
-                    readonly property string rawPreview: root.noteData ? (root.noteData.preview || root.noteData.body || "") : ""
-                    text: (NotesService.searchQuery && NotesService.searchQuery.trim() !== "")
-                        ? Inline.highlightInHtml(rawPreview, NotesService.searchQuery, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
-                        : rawPreview
-                    textFormat: Text.MarkdownText
+                    readonly property string rawPreview: root.noteData ? (root.noteData.preview || (root.noteData.body || "").substring(0, 400)) : ""
+                    // F8.4/8.5: sin el bloque ya usado como subtítulo y sin
+                    // sintaxis propia (==, [[ ]], imágenes); el markdown común
+                    // lo renderiza MarkdownText. En .txt va literal escapado.
+                    readonly property string dedupPreview: root.isTxt ? rawPreview : PreviewLogic.stripDuplicateLead(rawPreview, root.noteData ? (root.noteData.subtitle || "") : "")
+                    readonly property string paintPreview: root.isTxt ? Inline.escapeHtml(dedupPreview) : PreviewLogic.cleanCardText(dedupPreview)
+                    readonly property bool hasGridQuery: NotesService.searchQuery && NotesService.searchQuery.trim() !== ""
+                    text: root.hasGridQuery
+                        ? Inline.highlightInHtml(paintPreview, NotesService.searchQuery, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
+                        : paintPreview
+                    textFormat: root.isTxt ? Text.RichText : Text.MarkdownText
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSmall
@@ -332,9 +370,12 @@ Rectangle {
         }
 
         // ── Información del archivo (Footer) ──────────────────────────────
+        // F10: aire extra sobre la fila (≥8px de la divisoria) y entre el texto
+        // y el botón (≥12px); el hover (28px) ya queda a 14px del borde.
         RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            Layout.topMargin: 8
+            spacing: 12
 
             ColumnLayout {
                 Layout.fillWidth: true
@@ -379,9 +420,9 @@ Rectangle {
 
                 Image {
                     anchors.centerIn: parent
-                    width: 14; height: 14
+                    width: 12; height: 12
                     source: Theme.iconsPath + "delete.svg"
-                    sourceSize: Qt.size(14, 14)
+                    sourceSize: Qt.size(12, 12)
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0

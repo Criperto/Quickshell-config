@@ -64,7 +64,8 @@
       "unpin": "Désépingler la note",
       "delete": "Supprimer la note",
       "preview": "Aperçu",
-      "highlight": "Surligner"
+      "highlight": "Surligner",
+      "convert_to_md": "Convert to .md"
     },
     "copy": "Copier",
     "copied": "Copié",
@@ -72,6 +73,27 @@
     "image_load_error": "Impossible de charger l'image",
     "image_from_local": "Depuis un fichier local",
     "image_from_web": "Depuis un lien web",
-    "image_url_placeholder": "Coller l'URL de l'image (https://...)"
+    "image_url_placeholder": "Coller l'URL de l'image (https://...)",
+    "txt_no_format": "Not available in .txt — convert to .md to use formatting",
+    "tags_add": "Add tag",
+    "tags_hint": "Enter or comma to add",
+    "txt_convert_hint": "Content is kept as is",
+    "loading_blocks": "Loading note..."
+  },
+  "import": {
+    "drop_hint": "Drop to import",
+    "imported": "Note imported",
+    "already": "Already in your notes folder",
+    "failed": "Could not import",
+    "copied": "Copied",
+    "moved": "Moved",
+    "skipped": "Skipped",
+    "errored": "With errors",
+    "too_large": "Too large (max 5 MB)",
+    "not_file": "Not a regular file",
+    "kept_source": "Original was kept",
+    "drop_title": "Drop to add",
+    "drop_copy": "It will be copied to your notes folder",
+    "drop_move": "It will be moved to your notes folder"
   }
 }

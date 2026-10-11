@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import quickshell 1.0
 import Quickshell
 import Quickshell.Io
@@ -39,7 +40,35 @@ Flickable {
     // ── Resaltado de búsqueda en tiempo real ────────────────────────────────
     property string searchQuery: ""
     property int activeMatchBid: -1
+    property int activeMatchUnit: -1
+    property int activeMatchOrdinal: -1
     readonly property color searchHighlightColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+    readonly property color searchActiveColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.85)
+
+    // ── Coincidencia activa de búsqueda (F2) ───────────────────────────────
+    // Helpers para que cada delegate resuelva fondo/ordinal/fg de su unidad sin
+    // repetir condicionales. Unidad -1 o bid distinto → resaltado suave parejo.
+    function _isSearchUnitActive(bid, unit) {
+        return bid !== undefined && bid !== -1 && unit !== undefined && unit !== -1
+            && root.activeMatchBid === bid && root.activeMatchUnit === unit && root.activeMatchOrdinal >= 0;
+    }
+    function searchActiveBg(bid, unit) {
+        return root._isSearchUnitActive(bid, unit) ? ("" + root.searchActiveColor) : "";
+    }
+    function searchActiveOrdinal(bid, unit) {
+        return root._isSearchUnitActive(bid, unit) ? root.activeMatchOrdinal : -1;
+    }
+    function searchActiveFg(bid, unit) {
+        return root._isSearchUnitActive(bid, unit) ? ("" + Theme.textOn(Theme.accent)) : "";
+    }
+
+    // ── Imágenes inline (F7): existencia para no pintar <img> inexistentes ──
+    // Se pasa como imageExists a Inline.inlineToHtml junto a probeTick para
+    // re-evaluar al completar el probe.
+    function imageExistsFn(absPath) {
+        return NotesService.imageExistsCached(absPath);
+    }
+    readonly property string imgBaseFolder: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir
 
     // ── Estado de formatos activos para la toolbar ──────────────────────────
     property int formatStateSeq: 0
@@ -515,6 +544,9 @@ Flickable {
     contentHeight: Math.max(blocksColumn.implicitHeight + 120, root.height)
     clip: true
     boundsBehavior: Flickable.StopAtBounds
+
+    // Barra de scroll vertical con el estilo global (F3, no reserva espacio)
+    ScrollBar.vertical: NotesScrollBar {}
 
     WheelHandler {
         acceptedModifiers: Qt.ControlModifier
