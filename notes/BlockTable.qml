@@ -567,7 +567,10 @@ Item {
                                 text: Inline.inlineToHtml(modelData, {
                                     linkColor: "" + Theme.accent,
                                     searchQuery: root.editor ? root.editor.searchQuery : "",
-                                    searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
+                                    searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
+                                    searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, colIndex) : "",
+                                    searchActiveOrdinal: (root.editor && root.blockData) ? root.editor.searchActiveOrdinal(root.blockData.bid, colIndex) : -1,
+                                    searchHighlightActiveFg: (root.editor && root.blockData) ? root.editor.searchActiveFg(root.blockData.bid, colIndex) : ""
                                 })
                                 textFormat: Text.RichText
                                 font.family: Theme.fontFamily
@@ -749,7 +752,10 @@ Item {
                                     text: Inline.inlineToHtml(modelData, {
                                         linkColor: "" + Theme.accent,
                                         searchQuery: root.editor ? root.editor.searchQuery : "",
-                                        searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
+                                        searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
+                                        searchHighlightActiveBg: (root.editor && root.blockData && root.parsedTable) ? root.editor.searchActiveBg(root.blockData.bid, root.parsedTable.headers.length + rowRect.rowIndex * root.parsedTable.headers.length + colIndex) : "",
+                                        searchActiveOrdinal: (root.editor && root.blockData && root.parsedTable) ? root.editor.searchActiveOrdinal(root.blockData.bid, root.parsedTable.headers.length + rowRect.rowIndex * root.parsedTable.headers.length + colIndex) : -1,
+                                        searchHighlightActiveFg: (root.editor && root.blockData && root.parsedTable) ? root.editor.searchActiveFg(root.blockData.bid, root.parsedTable.headers.length + rowRect.rowIndex * root.parsedTable.headers.length + colIndex) : ""
                                     })
                                     textFormat: Text.RichText
                                     font.family: Theme.fontFamily
