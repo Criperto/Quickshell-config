@@ -242,7 +242,10 @@ Rectangle {
             id: viewText
             textFormat: (root.editor && root.editor.searchQuery) ? Text.RichText : Text.PlainText
             text: (root.editor && root.editor.searchQuery)
-                ? Inline.highlightInHtml(Inline.escapeHtml(root.pureCodeText), root.editor.searchQuery, "" + root.editor.searchHighlightColor)
+                ? Inline.highlightInHtml(Inline.escapeHtml(root.pureCodeText), root.editor.searchQuery, "" + root.editor.searchHighlightColor,
+                    (root.blockData ? root.editor.searchActiveBg(root.blockData.bid, 0) : ""),
+                    (root.blockData ? root.editor.searchActiveOrdinal(root.blockData.bid, 0) : -1),
+                    (root.blockData ? root.editor.searchActiveFg(root.blockData.bid, 0) : ""))
                 : root.pureCodeText
             color: Theme.text
             font.family: Theme.fontFamilyMonospace || "monospace"

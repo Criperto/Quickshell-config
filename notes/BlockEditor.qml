@@ -44,6 +44,23 @@ Flickable {
     readonly property color searchHighlightColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
     readonly property color searchActiveColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.85)
 
+    // ── Coincidencia activa de búsqueda (F2) ───────────────────────────────
+    // Helpers para que cada delegate resuelva fondo/ordinal/fg de su unidad sin
+    // repetir condicionales. Unidad -1 o bid distinto → resaltado suave parejo.
+    function _isSearchUnitActive(bid, unit) {
+        return bid !== undefined && bid !== -1 && unit !== undefined && unit !== -1
+            && root.activeMatchBid === bid && root.activeMatchUnit === unit && root.activeMatchOrdinal >= 0;
+    }
+    function searchActiveBg(bid, unit) {
+        return root._isSearchUnitActive(bid, unit) ? ("" + root.searchActiveColor) : "";
+    }
+    function searchActiveOrdinal(bid, unit) {
+        return root._isSearchUnitActive(bid, unit) ? root.activeMatchOrdinal : -1;
+    }
+    function searchActiveFg(bid, unit) {
+        return root._isSearchUnitActive(bid, unit) ? ("" + Theme.textOn(Theme.accent)) : "";
+    }
+
     // ── Estado de formatos activos para la toolbar ──────────────────────────
     property int formatStateSeq: 0
     property bool _syncingSelection: false
