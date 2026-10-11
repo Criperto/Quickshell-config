@@ -24,6 +24,16 @@ function inlineToHtml(src, opts) {
 
     var text = src;
 
+    // Prefijo de encabezado (p.ej. "## título" dentro de un ítem de lista), solo si se pasa headingSizes
+    var headingSize = 0;
+    if (options.headingSizes) {
+        var hm = text.match(/^(#{1,6})[ \t]+([\s\S]*)$/);
+        if (hm && options.headingSizes[hm[1].length]) {
+            headingSize = options.headingSizes[hm[1].length];
+            text = hm[2];
+        }
+    }
+
     // 1. Escapar caracteres con barra invertida
     var escapes = [];
     text = text.replace(/\\([*_[\]~=\\`#\-!().|{}+>])/g, function(match, char) {
@@ -188,6 +198,10 @@ function inlineToHtml(src, opts) {
     // 12. Resaltar coincidencias de búsqueda si se proveyó searchQuery
     if (options.searchQuery) {
         text = highlightInHtml(text, options.searchQuery, options.searchHighlightBg);
+    }
+
+    if (headingSize) {
+        text = '<span style="font-size: ' + headingSize + 'px;"><b>' + text + '</b></span>';
     }
 
     return text;
@@ -506,9 +520,11 @@ function formatForLiveEditing(src, opts) {
         return '<u><font color="' + dimColor + '">&lt;u&gt;</font>' + inner + '<font color="' + dimColor + '">&lt;/u&gt;</font></u>';
     });
 
-    // Encabezados (# a ######)
+    // Encabezados (# a ######). Con opts.headingSizes (p.ej. ítems de lista) se escala el tamaño como Typora.
     text = text.replace(/^(#{1,6}) (.*)$/, function(m, hashes, title) {
-        return '<font color="' + dimColor + '">' + hashes + ' </font><b>' + title + '</b>';
+        var inner = '<font color="' + dimColor + '">' + hashes + ' </font><b>' + title + '</b>';
+        var sz = (opts && opts.headingSizes) ? opts.headingSizes[hashes.length] : 0;
+        return sz ? '<span style="font-size: ' + sz + 'px;">' + inner + '</span>' : inner;
     });
 
     // Strikethrough: ~~texto~~

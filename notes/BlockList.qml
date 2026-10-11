@@ -14,6 +14,16 @@ Item {
     property var editor: null
     property bool isSelected: false
 
+    // Tamaños de encabezado (mismos que BlockHeading) para ítems tipo "* ## título"
+    readonly property var headingSizes: ({
+        1: EditorMetrics.fs(Theme.fontSizeTitle + 8),
+        2: EditorMetrics.fs(Theme.fontSizeTitle + 4),
+        3: EditorMetrics.title,
+        4: EditorMetrics.fs(Theme.fontSizeBody + 2),
+        5: EditorMetrics.body,
+        6: EditorMetrics.fs(Theme.fontSizeCaption + 1)
+    })
+
     property int activeItemIndex: -1
     property bool _internalSync: false
     property bool _loadingModel: false
@@ -619,6 +629,7 @@ Item {
                         width: parent.width
                         textFormat: Text.RichText
                         text: Inline.inlineToHtml(itemRow.text, {
+                            headingSizes: root.headingSizes,
                             linkColor: "" + Theme.accent,
                             searchQuery: root.editor ? root.editor.searchQuery : "",
                             searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
@@ -650,7 +661,7 @@ Item {
                         cursorVisible: activeFocus && root.isEditing
                         width: parent.width
                         textFormat: TextEdit.RichText
-                    text: Inline.formatForLiveEditing(itemRow.text)
+                    text: Inline.formatForLiveEditing(itemRow.text, { headingSizes: root.headingSizes })
                     color: Theme.text
                     font.family: Theme.fontFamily
                     font.pixelSize: EditorMetrics.body
@@ -744,7 +755,7 @@ Item {
                                 }
 
                                 _syncingLocal = true;
-                                lineEdit.text = Inline.formatForLiveEditing(sh.rest);
+                                lineEdit.text = Inline.formatForLiveEditing(sh.rest, { headingSizes: root.headingSizes });
                                 lineEdit.cursorPosition = (sh.rest === "") ? 0 : sh.rest.length;
                                 _syncingLocal = false;
                                 lineEdit.forceActiveFocus();
@@ -756,6 +767,32 @@ Item {
                             if (root._itemsRawArray[itemRow.index].text !== cleanText) {
                                 root._itemsRawArray[itemRow.index].text = cleanText;
                                 root._notifyRawChanged();
+                            }
+                            liveFormatTimer.restart();
+                        }
+                    }
+
+                    // Re-aplica el formato en vivo (encabezados, negrita, etc.) mientras se escribe
+                    Timer {
+                        id: liveFormatTimer
+                        interval: 250
+                        repeat: false
+                        onTriggered: {
+                            if (!root.isEditing || lineEdit._syncingLocal || root._loadingModel) return;
+                            if (lineEdit.inputMethodComposing) return;
+                            var raw = Inline.plainText(lineEdit);
+                            if (!raw || !/[#*_~=`\[]/.test(raw)) return;
+                            var newFormatted = Inline.formatForLiveEditing(raw, { headingSizes: root.headingSizes });
+                            var s = lineEdit.selectionStart;
+                            var e = lineEdit.selectionEnd;
+                            var curPos = lineEdit.cursorPosition;
+                            lineEdit._syncingLocal = true;
+                            lineEdit.text = newFormatted;
+                            lineEdit._syncingLocal = false;
+                            if (s !== e) {
+                                lineEdit.select(Math.min(lineEdit.length, s), Math.min(lineEdit.length, e));
+                            } else {
+                                lineEdit.cursorPosition = Math.min(lineEdit.length, curPos);
                             }
                         }
                     }
