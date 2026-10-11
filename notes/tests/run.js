@@ -349,11 +349,14 @@ runTest('F5: uniqueFileName nunca pisa (nombre (2).md)', () => {
 });
 
 runTest('F5: validateImport rechaza no-regulares y enormes', () => {
+    assert.strictEqual(ImportLogic.validateImport('regular file', 100).ok, true);
     assert.strictEqual(ImportLogic.validateImport('regular', 100).ok, true);
     assert.strictEqual(ImportLogic.validateImport('directory', 100).ok, false);
     assert.strictEqual(ImportLogic.validateImport('directory', 100).reason, 'type');
-    assert.strictEqual(ImportLogic.validateImport('regular', 6 * 1024 * 1024).reason, 'size');
-    assert.strictEqual(ImportLogic.validateImport('regular', 5 * 1024 * 1024).ok, true);
+    // stat localizado ("fichero regular") debe fallar: el servicio usa LC_ALL=C
+    assert.strictEqual(ImportLogic.validateImport('fichero regular', 100).ok, false);
+    assert.strictEqual(ImportLogic.validateImport('regular file', 6 * 1024 * 1024).reason, 'size');
+    assert.strictEqual(ImportLogic.validateImport('regular file', 5 * 1024 * 1024).ok, true);
 });
 
 runTest('F5: summarizeImport cuenta un solo resumen por lote', () => {

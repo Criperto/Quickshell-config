@@ -7,6 +7,7 @@ import QtQuick.Effects
 import QtQuick.Controls
 import Quickshell.Widgets
 import "PreviewLogic.js" as PreviewLogic
+import "ImportLogic.js" as ImportLogic
 
 Item {
     id: root
@@ -1261,6 +1262,124 @@ Item {
         }
     }
 
+    // ── Drop de archivos .md a nivel ventana (F5) ─────────────────────────
+    // Todas las DropArea superpuestas reciben el evento; esta solo actúa sobre
+    // .md (imágenes las maneja el editor) y solo acepta si importó algo.
+    DropArea {
+        id: importDropArea
+        anchors.fill: parent
+        property bool hasImportable: false
+
+        onEntered: (drag) => { importDropArea.hasImportable = root._dropHasImportable(drag); }
+        onExited: importDropArea.hasImportable = false
+        onDropped: (drop) => {
+            importDropArea.hasImportable = false;
+            if (!drop.hasUrls || !drop.urls || drop.urls.length === 0) return;
+            var urls = [];
+            for (var u = 0; u < drop.urls.length; u++) {
+                var raw = (drop.urls[u] && drop.urls[u].toString) ? drop.urls[u].toString() : String(drop.urls[u]);
+                var local = ImportLogic.decodeDropUrl(raw);
+                if (local && ImportLogic.getExtension(local) === "md") urls.push(drop.urls[u]);
+            }
+            if (urls.length > 0) {
+                NotesService.importDroppedUrls(urls);
+                drop.acceptProposedAction();
+            }
+        }
+    }
+
+    // ── Hint "soltá para importar" mientras se arrastra ────────────────────
+    Rectangle {
+        id: importHint
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 76
+        z: 500
+        width: Math.min(340, parent.width - 32)
+        height: 40
+        radius: 12
+        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16)
+        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
+        border.width: 1
+
+        opacity: importDropArea.hasImportable ? 1.0 : 0.0
+        visible: opacity > 0.0
+
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            text: I18n.t("notes.import.drop_hint", "Soltá para importar")
+            color: Theme.text
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSizeBody
+            font.bold: true
+        }
+    }
+
+    // ── Toast de resumen de importación (F5) ────────────────────────────────
+    Rectangle {
+        id: importToast
+        property string toastText: ""
+
+        function showText(msg) {
+            importToast.toastText = msg;
+            importToastTimer.restart();
+        }
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 84
+        z: 1000
+
+        width: Math.min(420, parent.width - 32)
+        height: 44
+        radius: 12
+        color: Qt.hsva(Theme.surface.hsvHue,
+                       Math.min(1, Theme.surface.hsvSaturation),
+                       Math.min(1, Theme.surface.hsvValue + 0.04),
+                       0.92)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
+        border.width: 1
+
+        opacity: importToastTimer.running ? 1.0 : 0.0
+        visible: opacity > 0.0
+
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
+
+        Text {
+            anchors.fill: parent
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+            text: importToast.toastText
+            color: Theme.text
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSizeBody - 1
+            elide: Text.ElideRight
+            maximumLineCount: 2
+            wrapMode: Text.Wrap
+        }
+
+        Timer {
+            id: importToastTimer
+            interval: 4000
+            repeat: false
+        }
+    }
+
+    Connections {
+        target: NotesService
+        function onImportFinished(summary) { root._showImportSummary(summary); }
+    }
+
     // ── Funciones de animación y ciclo de vida de morfismo ──────────────────
     function openNoteWithMorph(noteData, origin) {
         if (!noteData) return;
@@ -1390,6 +1509,38 @@ Item {
 
         morphContainer.isExpanded = false;
         settleCloseTimer.restart();
+    }
+
+    function _dropHasImportable(drag) {
+        if (!drag || !drag.hasUrls || !drag.urls) return false;
+        for (var u = 0; u < drag.urls.length; u++) {
+            var raw = (drag.urls[u] && drag.urls[u].toString) ? drag.urls[u].toString() : String(drag.urls[u]);
+            var local = ImportLogic.decodeDropUrl(raw);
+            // F5: solo .md (F6 suma .txt); imágenes las maneja el editor
+            if (local && ImportLogic.getExtension(local) === "md") return true;
+        }
+        return false;
+    }
+
+    function _showImportSummary(s) {
+        if (!s) return;
+        // Silencio si fue un solo archivo que ya se abrió en el editor
+        if (s.total === 1 && s.opened && (s.errors || 0) === 0 && (s.skipped || 0) === 0) return;
+        var parts = [];
+        if (s.copied > 0) parts.push(I18n.t("notes.import.copied", "Copiadas") + ": " + s.copied);
+        if (s.moved > 0) parts.push(I18n.t("notes.import.moved", "Movidas") + ": " + s.moved);
+        if (s.already > 0) parts.push(I18n.t("notes.import.already", "Ya está en tu carpeta") + ": " + s.already);
+        if (s.skipped > 0) parts.push(I18n.t("notes.import.skipped", "Omitidas") + ": " + s.skipped);
+        if (s.errors > 0) parts.push(I18n.t("notes.import.errored", "Con errores") + ": " + s.errors);
+        var msg = parts.join(" · ");
+        if (s.total === 1 && s.issueName) {
+            msg = I18n.t("notes.import.failed", "No se pudo importar") + ": " + s.issueName;
+            if (s.issueReason === "size") msg += " (" + I18n.t("notes.import.too_large", "Muy grande (máx. 5 MB)") + ")";
+            else if (s.issueReason === "type") msg += " (" + I18n.t("notes.import.not_file", "No es un archivo regular") + ")";
+        }
+        if (s.srcKept > 0) msg += " (" + I18n.t("notes.import.kept_source", "Se conservó el original") + ")";
+        if (!msg) return;
+        importToast.showText(msg);
     }
 
     // Busca la posición actual de la card con el slug dado en las columnas de masonry

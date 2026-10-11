@@ -10,6 +10,7 @@ import QtQuick.Controls
 import "MarkdownParser.js" as MD
 import "Inline.js" as Inline
 import "SearchLogic.js" as SearchLogic
+import "ImportLogic.js" as ImportLogic
 import "ListParser.js" as LP
 import "TableParser.js" as TP
 
@@ -335,6 +336,25 @@ Item {
     // ── Manejo de imágenes (Portal y Copia) ──────────────────────────────────
     function _openImagePicker() {
         imagePickerProc.running = true;
+    }
+
+    // Maneja un drop de URLs quedándose solo con imágenes (F5). Devuelve true
+    // si manejó al menos una (decodifica %20/acentos, antes se rompía).
+    function _handleImageDrop(urls) {
+        var handled = false;
+        if (!urls) return false;
+        for (var u = 0; u < urls.length; u++) {
+            var raw = (urls[u] && urls[u].toString) ? urls[u].toString() : String(urls[u]);
+            var cleanUrl = ImportLogic.decodeDropUrl(raw);
+            if (!cleanUrl) continue;
+            var lower = cleanUrl.toLowerCase();
+            if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
+                lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".svg") || lower.endsWith(".bmp")) {
+                root._copyAndInsertImage(cleanUrl);
+                handled = true;
+            }
+        }
+        return handled;
     }
 
     function _copyAndInsertImage(src) {
@@ -2128,15 +2148,7 @@ Item {
                 DropArea {
                     anchors.fill: parent
                     onDropped: (drop) => {
-                        if (drop.hasUrls && drop.urls.length > 0) {
-                            for (var u = 0; u < drop.urls.length; u++) {
-                                var cleanUrl = drop.urls[u].toString().replace(/^file:\/\//, "");
-                                var lower = cleanUrl.toLowerCase();
-                                if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
-                                    lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".svg") || lower.endsWith(".bmp")) {
-                                    root._copyAndInsertImage(cleanUrl);
-                                }
-                            }
+                        if (drop.hasUrls && drop.urls.length > 0 && root._handleImageDrop(drop.urls)) {
                             drop.acceptProposedAction();
                         }
                     }
@@ -2176,15 +2188,7 @@ Item {
                 DropArea {
                     anchors.fill: parent
                     onDropped: (drop) => {
-                        if (drop.hasUrls && drop.urls.length > 0) {
-                            for (var u = 0; u < drop.urls.length; u++) {
-                                var cleanUrl = drop.urls[u].toString().replace(/^file:\/\//, "");
-                                var lower = cleanUrl.toLowerCase();
-                                if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
-                                    lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".svg") || lower.endsWith(".bmp")) {
-                                    root._copyAndInsertImage(cleanUrl);
-                                }
-                            }
+                        if (drop.hasUrls && drop.urls.length > 0 && root._handleImageDrop(drop.urls)) {
                             drop.acceptProposedAction();
                         }
                     }

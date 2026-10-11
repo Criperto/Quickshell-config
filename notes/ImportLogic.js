@@ -79,10 +79,10 @@ function uniqueFileName(desired, existingLower) {
     return stem + " (" + n + ")" + ext;
 }
 
-// Valida tamaño y tipo antes de importar. Recibe lo que reporta `stat`.
-// Devuelve {ok:true} o {ok:false, reason:"size"|"type"}.
+// Valida tamaño y tipo antes de importar. Recibe lo que reporta `stat`
+// (con LC_ALL=C, %F da "regular file"). Devuelve {ok} o {ok:false, reason}.
 function validateImport(fileKind, fileSize) {
-    if (fileKind !== "regular") return { ok: false, reason: "type" };
+    if (fileKind !== "regular file" && fileKind !== "regular") return { ok: false, reason: "type" };
     if (typeof fileSize !== "number" || !(fileSize >= 0)) return { ok: false, reason: "size" };
     if (fileSize > MAX_IMPORT_BYTES) return { ok: false, reason: "size" };
     return { ok: true };
