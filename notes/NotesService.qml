@@ -178,8 +178,13 @@ Singleton {
     function _canonExt(fileName) {
         return /\.txt$/i.test(fileName || "") ? "txt" : "md";
     }
+    // Separador NUL (imposible en nombres de archivo). Se construye por
+    // fromCharCode para no depender de escapes en el fuente.
+    function _keySep() {
+        return String.fromCharCode(0);
+    }
     function _dictKey(slugCanon, ext) {
-        return (slugCanon || "") + "" + ((ext === "txt") ? "txt" : "md");
+        return (slugCanon || "") + root._keySep() + ((ext === "txt") ? "txt" : "md");
     }
     function _keyForFileName(fileName) {
         var fn = (fileName || "").toString();
@@ -187,11 +192,11 @@ Singleton {
         return root._dictKey(root._canonSlug(base.replace(/\.(md|txt)$/i, "")), root._canonExt(fn));
     }
     function _slugOfKey(key) {
-        var i = (key || "").indexOf("");
+        var i = (key || "").indexOf(root._keySep());
         return i === -1 ? (key || "") : key.substring(0, i);
     }
     function _extOfKey(key) {
-        var i = (key || "").indexOf("");
+        var i = (key || "").indexOf(root._keySep());
         return (i !== -1 && key.substring(i + 1) === "txt") ? "txt" : "md";
     }
 
@@ -199,7 +204,7 @@ Singleton {
     // slug plano se prefiere la variante existente (.md primero, luego .txt).
     function _resolveSaveKey(slug) {
         if (!slug) return "";
-        if ((slug || "").indexOf("") !== -1) return slug;
+        if ((slug || "").indexOf(root._keySep()) !== -1) return slug;
         var canon = root._canonSlug(slug);
         var mdKey = root._dictKey(canon, "md");
         if (root._notesDict[mdKey]) return mdKey;
@@ -692,7 +697,7 @@ Singleton {
 
     function _onNoteRemoved(fileName) {
         if (!fileName) return;
-        var key = (fileName.indexOf("") !== -1) ? fileName : root._keyForFileName(fileName);
+        var key = (fileName.indexOf(root._keySep()) !== -1) ? fileName : root._keyForFileName(fileName);
         root.log("[NotesService] Archivo removido detectado:", key);
         delete root._notesDict[key];
         rebuildDebounce.restart();
@@ -955,8 +960,6 @@ Singleton {
 
     function saveNote(noteData, callback) {
         if (!noteData) return;
-    function saveNote(noteData, callback) {
-        if (!noteData) return;
         var slug = root._canonSlug(noteData.slug || noteData.id || "nota");
 
         var isFolder = !!noteData.isFolderNote;
@@ -1105,7 +1108,7 @@ Singleton {
     // oldSlug puede ser clave compuesta (slug+ext) o slug plano (+extHint).
     // Los callbacks siempre reciben CLAVES. La extensión se conserva.
     function renameNote(oldSlug, newTitle, callback, extHint) {
-        var oldKey = ((oldSlug || "").indexOf("") !== -1) ? oldSlug : null;
+        var oldKey = ((oldSlug || "").indexOf(root._keySep()) !== -1) ? oldSlug : null;
         var oldCanon = oldKey ? root._slugOfKey(oldKey) : root._canonSlug(oldSlug);
         if (!oldCanon) {
             if (typeof callback === "function") callback(oldSlug, false);
@@ -1172,7 +1175,7 @@ Singleton {
     // Se mantiene por compatibilidad (wikilinks); el resto usa claves.
     function getNote(slug) {
         if (!slug) return null;
-        if ((slug || "").indexOf("") !== -1) return root._notesDict[slug] || null;
+        if ((slug || "").indexOf(root._keySep()) !== -1) return root._notesDict[slug] || null;
         var cs = root._canonSlug(slug);
         return root._notesDict[root._dictKey(cs, "md")] || root._notesDict[root._dictKey(cs, "txt")] || null;
     }
@@ -1226,7 +1229,7 @@ Singleton {
     }
 
     function isUntouchedDraft(slug) {
-        var key = ((slug || "").indexOf("") !== -1) ? slug : root._resolveSaveKey(slug);
+        var key = ((slug || "").indexOf(root._keySep()) !== -1) ? slug : root._resolveSaveKey(slug);
         if (!key || !root._drafts || !root._drafts[key]) return false;
         var draft = root._drafts[key];
         var current = root.getNote(key);
@@ -1239,7 +1242,7 @@ Singleton {
     }
 
     function clearDraft(slug) {
-        var key = ((slug || "").indexOf("") !== -1) ? slug : root._resolveSaveKey(slug);
+        var key = ((slug || "").indexOf(root._keySep()) !== -1) ? slug : root._resolveSaveKey(slug);
         if (key && root._drafts && root._drafts[key]) {
             var draftsCopy = Object.assign({}, root._drafts);
             delete draftsCopy[key];
@@ -1320,7 +1323,7 @@ Singleton {
     }
 
     function _finalizeDeletion(slug) {
-        var key = ((slug || "").indexOf("") !== -1) ? slug : root._resolveSaveKey(slug);
+        var key = ((slug || "").indexOf(root._keySep()) !== -1) ? slug : root._resolveSaveKey(slug);
         delete root._notesDict[key];
         delete root._deletingSlugs[key];
         delete root._lastContentHash[key];
