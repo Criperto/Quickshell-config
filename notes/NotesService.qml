@@ -1687,6 +1687,25 @@ Singleton {
     // Mueve el archivo conservando el contenido tal cual, por el pipeline propio
     // (no un mv suelto): actualiza dict, hashes, watchers y la nota activa EN EL
     // LUGAR (mismo objeto) para que el editor no recargue y conserve cursor.
+    Timer {
+        id: convertWaitTimer
+        interval: 150
+        repeat: false
+        property string pendingKey: ""
+        property var pendingCb: null
+        onTriggered: {
+            if (root._isWriting || root._saveQueue.length > 0 || renameProc.running) {
+                convertWaitTimer.restart();
+                return;
+            }
+            var k = convertWaitTimer.pendingKey;
+            var cb = convertWaitTimer.pendingCb;
+            convertWaitTimer.pendingKey = "";
+            convertWaitTimer.pendingCb = null;
+            root._doConvertTxtToMd(k, cb);
+        }
+    }
+
     Process {
         id: convertProc
         property string pendingOldKey: ""
@@ -1701,11 +1720,24 @@ Singleton {
 
     function convertTxtToMd(slug, callback) {
         var key = root._resolveSaveKey(slug);
+        root.flushPendingSave();
+        // Esperar escrituras y renombrados en vuelo: el mv no debe correr con
+        // un guardado a la ruta vieja pendiente (recrearía el .txt)
+        if (root._isWriting || root._saveQueue.length > 0 || renameProc.running) {
+            convertWaitTimer.pendingKey = key;
+            convertWaitTimer.pendingCb = (typeof callback === "function") ? callback : null;
+            convertWaitTimer.restart();
+            return;
+        }
+        root._doConvertTxtToMd(key, callback);
+    }
+
+    function _doConvertTxtToMd(key, callback) {
+        key = root._resolveSaveKey(key);
         if (root._extOfKey(key) !== "txt") {
             if (typeof callback === "function") callback(key, false);
             return;
         }
-        root.flushPendingSave();
         if (convertProc.running) {
             if (typeof callback === "function") callback(key, false);
             return;
@@ -1771,8 +1803,15 @@ Singleton {
         root._lastContentHash[newKey] = _contentHash(MD.serializeNote(rebuilt, body));
         root._markWritingSlug(newKey, 1200);
         if (root.activeNote && (root.activeNote.key === oldKey || (!root.activeNote.key && root._canonSlug(root.activeNote.slug) === root._slugOfKey(oldKey)))) {
-            // Mutar en el lugar: el modal no recarga y conserva cursor/scroll
-            Object.assign(root.activeNote, rebuilt);
+            // Solo identidad: el cuerpo del editor se conserva tal cual (el .txt
+            // puede empezar con "---" y el parse md lo recortaría de la vista).
+            // El dict ya tiene la entrada parseada para grilla/búsqueda.
+            root.activeNote.key = newKey;
+            root.activeNote.slug = newSlug;
+            root.activeNote.id = newSlug;
+            root.activeNote.format = "md";
+            root.activeNote.fileName = newFileName;
+            root.activeNote.filePath = newPath;
         }
         if (!fileScannerProc.running) fileScannerProc.running = true;
         root._rebuildNotes();
