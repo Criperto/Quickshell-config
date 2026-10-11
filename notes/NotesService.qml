@@ -187,9 +187,10 @@ Singleton {
         return (slugCanon || "") + root._keySep() + ((ext === "txt") ? "txt" : "md");
     }
     function _keyForFileName(fileName) {
+        // Preserva la ruta relativa (sub/nota.md → slug "sub/nota"), como antes
+        // de F6: dos homónimos en distintas carpetas son notas distintas.
         var fn = (fileName || "").toString();
-        var base = fn.indexOf("/") !== -1 ? fn.substring(fn.lastIndexOf("/") + 1) : fn;
-        return root._dictKey(root._canonSlug(base.replace(/\.(md|txt)$/i, "")), root._canonExt(fn));
+        return root._dictKey(root._canonSlug(fn.replace(/\.(md|txt)$/i, "")), root._canonExt(fn));
     }
     function _slugOfKey(key) {
         var i = (key || "").indexOf(root._keySep());
@@ -685,7 +686,7 @@ Singleton {
         root._notesDict[key] = parsed;
         root._lastContentHash[key] = contentHash;
 
-        if (root.activeNote && (root._canonSlug(root.activeNote.slug) === slug || root._canonSlug(root.activeNote.id) === slug)) {
+        if (root._activeIsKey(key, slug)) {
             if (root.isEditing) {
                 if (root.saveState === "dirty") {
                     if (root.debug) console.warn("[StateDebug:Conflict] Conflicto externo detectado en nota abierta con cambios locales:", slug);
@@ -1489,9 +1490,13 @@ Singleton {
         }
         var item = root._importQueue.shift();
         var src = item.src;
-        // Ya está dentro de la carpeta: no copiar ni mover, solo abrir (en grilla)
+        // Ya está dentro de la carpeta: no copiar ni mover, solo abrir (en grilla).
+        // Clave con ruta relativa para que valga también en subcarpetas.
         if (ImportLogic.isInsideDir(src, root.notesDir)) {
-            var akey = root._keyForFileName(ImportLogic.baseName(src));
+            var rel = src;
+            var prefix = root.notesDir + "/";
+            if (rel.indexOf(prefix) === 0) rel = rel.substring(prefix.length);
+            var akey = root._keyForFileName(rel);
             var known = root.getNote(akey);
             var opened = false;
             if (!root.isEditing) {
