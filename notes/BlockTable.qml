@@ -30,9 +30,6 @@ Item {
     property int focusedRow: -1 // -1 = header, 0..N-1 = data rows
     property int focusedCol: 0
 
-    readonly property string blockRawText: root.blockData ? (root.blockData.raw || "") : ""
-    onBlockRawTextChanged: _syncFromRaw()
-
     implicitWidth: parent ? parent.width : 400
     implicitHeight: (root.parsedTable !== null)
         ? (tableContainer.implicitHeight + 8)

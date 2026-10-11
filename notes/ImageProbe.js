@@ -12,11 +12,6 @@ function isRemote(src) {
     return /^(https?):\/\//i.test(src.trim());
 }
 
-function isFileUrl(src) {
-    if (!src || typeof src !== "string") return false;
-    return src.trim().toLowerCase().startsWith("file://");
-}
-
 // Ruta de disco correspondiente al src, o "" si es remota o irresoluble.
 // - http(s) → "" (remota, no pre-verificable)
 // - file://... → ruta decodificada (tolerante a %XX rotos)

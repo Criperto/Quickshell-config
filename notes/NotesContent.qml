@@ -1000,14 +1000,6 @@ Item {
             property color startBorderColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
             property real startBorderWidth: 1
 
-            readonly property bool isNotePinned: {
-                if (NotesService.activeNote && NotesService.activeNote.pinned !== undefined)
-                    return !!NotesService.activeNote.pinned;
-                if (root.morphingNoteData && root.morphingNoteData.pinned !== undefined)
-                    return !!root.morphingNoteData.pinned;
-                return false;
-            }
-
             x: isExpanded ? 0 : startX
             y: isExpanded ? 0 : startY
             width: isExpanded ? clippingRoot.width : startW

@@ -47,26 +47,6 @@ function rangeBids(blocks, fromBid, toBid) {
     return res;
 }
 
-function selectedMarkdown(blocks, selectedBids) {
-    if (!Array.isArray(blocks) || !selectedBids) return "";
-    var selected = [];
-    for (var i = 0; i < blocks.length; i++) {
-        var b = blocks[i];
-        if (b && selectedBids[b.bid] === true) {
-            selected.push(b);
-        }
-    }
-    if (selected.length === 0) return "";
-    var out = "";
-    for (var j = 0; j < selected.length; j++) {
-        var item = selected[j];
-        out += (item.raw || "");
-        if (j < selected.length - 1) {
-            out += (item.sep !== undefined ? item.sep : "\n\n");
-        }
-    }
-    return out;
-}
 
 function removeSelected(blocks, selectedBids, createFallbackBlock) {
     if (!Array.isArray(blocks)) return { blocks: [], focusIndex: -1 };

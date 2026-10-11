@@ -312,22 +312,6 @@ function extractImages(src) {
     return out;
 }
 
-// Extrae todos los enlaces [texto](url) del string dado
-function extractLinks(src) {
-    if (!src || typeof src !== "string") return [];
-    var links = [];
-    var linkRegex = /\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
-    var match;
-    while ((match = linkRegex.exec(src)) !== null) {
-        links.push({
-            text: match[1],
-            url: match[2],
-            title: match[3] || ""
-        });
-    }
-    return links;
-}
-
 // Aplica o quita marcadores de formato envolvente (toggleWrap)
 // Funciona estrictamente sobre el rango [selStart, selEnd], sin efectos colaterales globales.
 function toggleWrap(text, selStart, selEnd, marker) {

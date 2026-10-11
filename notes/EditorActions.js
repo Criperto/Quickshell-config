@@ -201,7 +201,3 @@ function getShortcut(id) {
     var act = getAction(id);
     return act ? act.shortcut : "";
 }
-
-function getAllActions() {
-    return Object.assign({}, ACTIONS);
-}

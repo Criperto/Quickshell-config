@@ -2142,8 +2142,6 @@ Flickable {
                 readonly property var blockItemData: model
                 readonly property bool blockIsEditing: root.activeBlockBid === model.bid
                 readonly property bool isSelected: !!(root.selectedBids && root.selectedBids[model.bid] === true)
-                readonly property bool isPrevSelected: isSelected && (index > 0) && !!(root.selectedBids && root.selectedBids[blocksModel.get(index - 1).bid] === true)
-                readonly property bool isNextSelected: isSelected && (index < blocksModel.count - 1) && !!(root.selectedBids && root.selectedBids[blocksModel.get(index + 1).bid] === true)
 
                 sourceComponent: {
                     switch (model.type) {
