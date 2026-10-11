@@ -83,7 +83,10 @@ function inlineToHtml(src, opts) {
     var linkRegex = /\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
     text = text.replace(linkRegex, function(match, linkText, url, title) {
         var token = "\uE000LINK_" + links.length + "\uE000";
-        var innerHtml = inlineToHtml(linkText, options);
+        var innerOpts = {};
+        for (var k in options) innerOpts[k] = options[k];
+        innerOpts.searchQuery = "";
+        var innerHtml = inlineToHtml(linkText, innerOpts);
         var safeUrl = url.trim();
         if (/^(?:javascript|data:text\/html)/i.test(safeUrl)) {
             safeUrl = "#";
