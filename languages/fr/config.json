@@ -1218,6 +1218,10 @@
     "type_text": "Texte enrichi",
     "type_list": "Liste de tâches",
     "cards_per_row": "Cartes par ligne",
-    "cards_per_row_comment": "Nombre préféré de colonnes dans la grille de notes."
+    "cards_per_row_comment": "Nombre préféré de colonnes dans la grille de notes.",
+    "import_mode": "On drag and drop",
+    "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
+    "import_mode_copy": "Copy",
+    "import_mode_move": "Move"
   }
 }

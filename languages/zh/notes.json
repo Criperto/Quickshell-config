@@ -73,5 +73,15 @@
     "image_from_local": "从本地文件",
     "image_from_web": "从网络链接",
     "image_url_placeholder": "粘贴图片链接 (https://...)"
+  },
+  "import": {
+    "drop_hint": "Drop to import",
+    "imported": "Note imported",
+    "already": "Already in your notes folder",
+    "failed": "Could not import",
+    "copied": "Copied",
+    "moved": "Moved",
+    "skipped": "Skipped",
+    "errored": "With errors"
   }
 }

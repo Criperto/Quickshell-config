@@ -73,5 +73,15 @@
     "image_from_local": "ローカルファイルから",
     "image_from_web": "Webリンクから",
     "image_url_placeholder": "画像URLを貼り付け (https://...)"
+  },
+  "import": {
+    "drop_hint": "Drop to import",
+    "imported": "Note imported",
+    "already": "Already in your notes folder",
+    "failed": "Could not import",
+    "copied": "Copied",
+    "moved": "Moved",
+    "skipped": "Skipped",
+    "errored": "With errors"
   }
 }

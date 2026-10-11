@@ -1218,6 +1218,10 @@
     "type_text": "Texto formatado",
     "type_list": "Lista de tarefas",
     "cards_per_row": "Cartões por linha",
-    "cards_per_row_comment": "Número preferido de colunas na grade de notas."
+    "cards_per_row_comment": "Número preferido de colunas na grade de notas.",
+    "import_mode": "On drag and drop",
+    "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
+    "import_mode_copy": "Copy",
+    "import_mode_move": "Move"
   }
 }
