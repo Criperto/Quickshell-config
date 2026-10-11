@@ -367,6 +367,32 @@ runTest('F5: summarizeImport cuenta un solo resumen por lote', () => {
     assert.strictEqual(s.total, 5);
 });
 
+// ── F6: formato txt ─────────────────────────────────────────────────────────
+runTest('F6: parseNote txt no interpreta frontmatter y marca format', () => {
+    const src = '---\ntitle: "X"\n---\n# Hola\ncuerpo\n';
+    const p = MD.parseNote('nota.txt', '/n/nota.txt', false, src);
+    assert.strictEqual(p.format, 'txt');
+    assert.strictEqual(p.body, src);
+    assert.strictEqual(p.slug, 'nota');
+    const m = MD.parseNote('nota.md', '/n/nota.md', false, src);
+    assert.strictEqual(m.format, 'md');
+    assert.strictEqual(m.title, 'X');
+});
+
+runTest('F6: serializeNote txt devuelve el cuerpo intacto', () => {
+    const body = '---\ntitle: "X"\n---\n# Hola\n';
+    assert.strictEqual(MD.serializeNote({ format: 'txt', fileName: 'a.txt' }, body), body);
+    assert.strictEqual(MD.serializeNote({ fileName: 'a.txt' }, body), body);
+    const md = MD.serializeNote({ title: 'T', fileName: 'a.md' }, 'texto');
+    assert.ok(!md.includes('---') || md.includes('texto'));
+});
+
+runTest('F6: replaceExtension cambia solo la extensión', () => {
+    assert.strictEqual(ImportLogic.replaceExtension('notas.txt', 'md'), 'notas.md');
+    assert.strictEqual(ImportLogic.replaceExtension('Mi nota.TXT', 'md'), 'Mi nota.md');
+    assert.strictEqual(ImportLogic.uniqueFileName('a.md', ['a.txt']), 'a.md');
+});
+
 // ── Inline detectFormats ───────────────────────────────────────────────────
 runTest('Inline: detectFormats detecta negrita y cursiva combinadas', () => {
     const det = Inline.detectFormats("Texto con ***ambos*** y ~~tachado~~", 12, 17);
