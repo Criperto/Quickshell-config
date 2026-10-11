@@ -82,6 +82,9 @@
     "copied": "Copiadas",
     "moved": "Movidas",
     "skipped": "Omitidas",
-    "errored": "Con errores"
+    "errored": "Con errores",
+    "too_large": "Muy grande (máx. 5 MB)",
+    "not_file": "No es un archivo regular",
+    "kept_source": "Se conservó el original"
   }
 }

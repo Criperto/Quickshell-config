@@ -82,6 +82,9 @@
     "copied": "Copied",
     "moved": "Moved",
     "skipped": "Skipped",
-    "errored": "With errors"
+    "errored": "With errors",
+    "too_large": "Too large (max 5 MB)",
+    "not_file": "Not a regular file",
+    "kept_source": "Original was kept"
   }
 }
