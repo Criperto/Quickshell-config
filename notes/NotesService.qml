@@ -100,9 +100,19 @@ Singleton {
         }
     }
 
+    // Escritor nativo del estado (F15.4): sin sh -c ni escapado manual.
+    // El directorio se crea una vez al iniciar (stateDirProc).
+    FileView {
+        id: stateWriter
+        path: root.statePath
+        atomicWrites: true
+        printErrors: true
+    }
+
     Process {
-        id: statePersistProc
+        id: stateDirProc
         running: false
+        Component.onDestruction: { running = false; }
     }
 
     function _persistState() {
@@ -111,11 +121,7 @@ Singleton {
             lastOpenedMap: root.lastOpenedMap || {},
             zoom: EditorMetrics.zoom
         });
-        var escaped = payload.replace(/'/g, "'\\''");
-        statePersistProc.command = ["sh", "-c",
-            "mkdir -p \"$(dirname '" + root.statePath + "')\" && " +
-            "printf '%s' '" + escaped + "' > '" + root.statePath + "'"];
-        statePersistProc.running = true;
+        stateWriter.setText(payload);
     }
 
     // Mapa de borradores recién creados sin tocar: { [slug]: { title, content } }
@@ -375,7 +381,7 @@ Singleton {
     function _reconcileFilesModel() {
         var discovered = root._discoveredFilesList;
         root._discoveredFilesList = [];
-        console.log("[NotesService] Scan en", root.notesDir, ": descubiertos", discovered.length, "archivos");
+        root.log("[NotesService] Scan en", root.notesDir, ": descubiertos", discovered.length, "archivos");
 
         var discoveredPaths = {};
         for (var i = 0; i < discovered.length; i++) {
@@ -785,7 +791,7 @@ Singleton {
 
         root.notes = arr;
         root.loading = false;
-        console.log("[NotesService] Notas en memoria:", arr.length, "dir:", root.notesDir);
+        root.log("[NotesService] Notas en memoria:", arr.length, "dir:", root.notesDir);
         if (root.debug) console.log("[StateDebug:Grid] Lista de notas reconstruida en memoria (total:", arr.length, ")");
         // Abrir importación pendiente de un solo archivo (F5): solo en grilla,
         // nunca sacando al usuario del editor
@@ -1744,6 +1750,7 @@ Singleton {
         id: imageProbeProc
         property string stage: "assets" // "assets" | "absolutes"
         property string outText: ""
+        property var pendingFound: ({})
         running: false
         stdout: SplitParser {
             onRead: (line) => { imageProbeProc.outText += line + "\n"; }
@@ -1759,13 +1766,36 @@ Singleton {
         onTriggered: root.runImageProbe()
     }
 
+    function _sameImageSet(a, b) {
+        var ka = Object.keys(a || {});
+        var kb = Object.keys(b || {});
+        if (ka.length !== kb.length) return false;
+        for (var i = 0; i < ka.length; i++) {
+            if (!b[ka[i]]) return false;
+        }
+        return true;
+    }
+
     function runImageProbe() {
         if (imageProbeProc.running || !root.notesDir) return;
-        root.imageProbeReady = false;
+        // No invalidar lo conocido al re-sondear: solo la primera vez se
+        // muestra placeholder (F15.3). Al terminar se actualiza si cambió.
+        if (Object.keys(root._imageExists).length === 0) {
+            root.imageProbeReady = false;
+        }
         imageProbeProc.stage = "assets";
         imageProbeProc.outText = "";
         imageProbeProc.command = ["find", root.notesDir, "-type", "f", "(", "-iname", "*.png", "-o", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.webp", "-o", "-iname", "*.gif", "-o", "-iname", "*.bmp", "-o", "-iname", "*.svg", ")"];
         imageProbeProc.running = true;
+    }
+
+    function _publishImageSet(found) {
+        // Publicar una sola vez y solo si cambió: sin parpadeo (F15.3)
+        if (!_sameImageSet(root._imageExists, found)) {
+            root._imageExists = found;
+            root.imageProbeSeq++;
+        }
+        root.imageProbeReady = true;
     }
 
     function _onImageProbeDone(exitCode) {
@@ -1774,15 +1804,16 @@ Singleton {
                 console.warn("[NotesService] stat de imágenes falló, código:", exitCode);
             } else {
                 var doneLines = (imageProbeProc.outText || "").split("\n");
-                var doneMap = Object.assign({}, root._imageExists);
+                var doneMap = Object.assign({}, imageProbeProc.pendingFound);
                 for (var i = 0; i < doneLines.length; i++) {
                     var dp = doneLines[i].trim();
                     if (dp) doneMap[dp] = true;
                 }
-                root._imageExists = doneMap;
+                imageProbeProc.pendingFound = {};
+                root._publishImageSet(doneMap);
+                return;
             }
             root.imageProbeReady = true;
-            root.imageProbeSeq++;
             return;
         }
         var found = {};
@@ -1795,7 +1826,8 @@ Singleton {
                 if (lp) found[lp] = true;
             }
         }
-        // Referencias absolutas o file:// fuera del árbol: un stat en lote
+        // Referencias absolutas o file:// fuera del árbol: un stat en lote.
+        // Solo se publica si el conjunto cambió (sin parpadeo, F15.3).
         var abs = [];
         var seen = {};
         for (var k in root._notesDict) {
@@ -1811,12 +1843,11 @@ Singleton {
                 }
             }
         }
-        root._imageExists = found;
         if (abs.length === 0) {
-            root.imageProbeReady = true;
-            root.imageProbeSeq++;
+            root._publishImageSet(found);
             return;
         }
+        imageProbeProc.pendingFound = found;
         imageProbeProc.stage = "absolutes";
         imageProbeProc.outText = "";
         imageProbeProc.command = ["env", "LC_ALL=C", "stat", "-c", "%n", "--"].concat(abs);
@@ -2022,6 +2053,8 @@ Singleton {
 
     Component.onCompleted: {
         ensureDirProc.running = true;
+        stateDirProc.command = ["mkdir", "-p", root.statePath.substring(0, root.statePath.lastIndexOf("/"))];
+        stateDirProc.running = true;
         imageProbeDebounce.restart();
     }
 
