@@ -9,6 +9,7 @@ import "MarkdownParser.js" as MD
 import "ImportLogic.js" as ImportLogic
 import "ImageProbe.js" as ImageProbe
 import "FolderNotes.js" as FolderNotes
+import "SortLogic.js" as SortLogic
 
 Singleton {
     id: root
@@ -59,7 +60,7 @@ Singleton {
 
     // ── Preferencias y persistencia de estado ────────────────────────
     readonly property string statePath: Quickshell.env("HOME") + "/.local/state/qs-notes/state.json"
-    property string sortBy: "modified" // "modified", "created", "title", "lastOpened"
+    property string sortBy: "lastOpened" // "lastOpened" (defecto, F17), "modified", "created", "title"
     property string activeTagFilter: ""
 
     onSortByChanged: {
@@ -765,28 +766,9 @@ Singleton {
             arr.push(root._notesDict[k]);
         }
 
-        // Ordenar: fijadas primero, luego según root.sortBy
+        // Ordenar con comparador puro y desempate estable (F17)
         arr.sort(function(a, b) {
-            if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-            if (root.sortBy === "title") {
-                var tA = (a.title || "").toLowerCase();
-                var tB = (b.title || "").toLowerCase();
-                return tA.localeCompare(tB);
-            } else if (root.sortBy === "created") {
-                var cA = a.created || a.fileModified || "";
-                var cB = b.created || b.fileModified || "";
-                return String(cB).localeCompare(String(cA));
-            } else if (root.sortBy === "lastOpened") {
-                var slugA = root._canonSlug(a.slug || a.id);
-                var slugB = root._canonSlug(b.slug || b.id);
-                var openA = (root.lastOpenedMap && root.lastOpenedMap[slugA]) || a.lastOpened || "";
-                var openB = (root.lastOpenedMap && root.lastOpenedMap[slugB]) || b.lastOpened || "";
-                return String(openB).localeCompare(String(openA));
-            } else { // "modified" por defecto
-                var mA = a.fileModified || a.modified || a.created || "";
-                var mB = b.fileModified || b.modified || b.created || "";
-                return String(mB).localeCompare(String(mA));
-            }
+            return SortLogic.compareNotes(a, b, root.sortBy, root.lastOpenedMap);
         });
 
         root.notes = arr;

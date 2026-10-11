@@ -35,6 +35,7 @@ const ImportLogic = loadModule('ImportLogic.js');
 const ImageProbe = loadModule('ImageProbe.js');
 const TagsLogic = loadModule('TagsLogic.js');
 const FolderNotes = loadModule('FolderNotes.js');
+const SortLogic = loadModule('SortLogic.js');
 const MD = loadModule('MarkdownParser.js');
 const PV = loadModule('PreviewLogic.js');
 const Hist = loadModule('History.js');
@@ -663,6 +664,36 @@ runTest('T31: "## título" en ítem de lista se renderiza con tamaño de encabez
     const live = Inline.formatForLiveEditing("### x", { headingSizes: hs });
     assert.ok(live.includes('font-size: 22px'));
     assert.ok(live.includes('###'));
+});
+
+// ── F17: orden estable ──────────────────────────────────────────────────────
+runTest('F17: lastOpened ordena y desempata sin aperturas', () => {
+    const a = { slug: 'a', title: 'Beta', fileModified: '2026-01-02 10:00:00' };
+    const b = { slug: 'b', title: 'Alfa', fileModified: '2026-01-01 10:00:00' };
+    const c = { slug: 'c', title: 'Alfa', fileModified: '2026-01-01 10:00:00' };
+    // Sin aperturas: mismo lastOpened "" → desempata por modificación, luego título
+    assert.strictEqual(SortLogic.compareNotes(a, b, 'lastOpened', {}), -1);
+    assert.strictEqual(SortLogic.compareNotes(b, a, 'lastOpened', {}), 1);
+    assert.strictEqual(SortLogic.compareNotes(b, c, 'lastOpened', {}), 0);
+    // Con aperturas manda lastOpened
+    const map = { b: '2026-05-01 10:00:00' };
+    assert.strictEqual(SortLogic.compareNotes(a, b, 'lastOpened', map), 1);
+    assert.strictEqual(SortLogic.compareNotes(b, a, 'lastOpened', map), -1);
+    // Fijadas primero siempre
+    const p = { slug: 'p', title: 'Zzz', pinned: true, fileModified: '2020-01-01 00:00:00' };
+    assert.strictEqual(SortLogic.compareNotes(a, p, 'lastOpened', {}), 1);
+    // Modos clásicos
+    assert.strictEqual(SortLogic.compareNotes(a, b, 'title', {}), 1); // Beta > Alfa
+    assert.strictEqual(SortLogic.compareNotes(a, b, 'modified', {}), -1); // 02 > 01
+    assert.strictEqual(SortLogic.compareNotes(a, b, 'created', {}), -1); // fallback a fileModified
+});
+
+runTest('F17: ciclo de orden arranca en Apertura', () => {
+    assert.strictEqual(SortLogic.nextSort('lastOpened'), 'modified');
+    assert.strictEqual(SortLogic.nextSort('modified'), 'created');
+    assert.strictEqual(SortLogic.nextSort('created'), 'title');
+    assert.strictEqual(SortLogic.nextSort('title'), 'lastOpened');
+    assert.strictEqual(SortLogic.nextSort('otro'), 'lastOpened');
 });
 
 console.log(`\n========================================`);
