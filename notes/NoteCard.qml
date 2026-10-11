@@ -370,9 +370,12 @@ Rectangle {
         }
 
         // ── Información del archivo (Footer) ──────────────────────────────
+        // F10: aire extra sobre la fila (≥8px de la divisoria) y entre el texto
+        // y el botón (≥12px); el hover (28px) ya queda a 14px del borde.
         RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            Layout.topMargin: 8
+            spacing: 12
 
             ColumnLayout {
                 Layout.fillWidth: true
@@ -417,9 +420,9 @@ Rectangle {
 
                 Image {
                     anchors.centerIn: parent
-                    width: 14; height: 14
+                    width: 12; height: 12
                     source: Theme.iconsPath + "delete.svg"
-                    sourceSize: Qt.size(14, 14)
+                    sourceSize: Qt.size(12, 12)
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
