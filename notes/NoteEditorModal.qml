@@ -364,7 +364,8 @@ Item {
         var now = new Date();
         var pad = n => n < 10 ? "0" + n : "" + n;
         var dateStr = now.getFullYear() + "" + pad(now.getMonth() + 1) + pad(now.getDate()) + "_" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
-        var conflictSlug = root.loadedSlug + ".conflict-" + dateStr;
+        // loadedSlug es clave (slug+NUL+ext): extraer el slug para el nombre
+        var conflictSlug = NotesService.slugOfKey(root.loadedSlug) + ".conflict-" + dateStr;
         var conflictTitle = (root.noteData ? root.noteData.title : "Nota") + " (Conflicto " + dateStr + ")";
         NotesService.saveNote({
             slug: conflictSlug,
@@ -526,7 +527,8 @@ Item {
         var parts = src.split("/");
         var filename = parts[parts.length - 1];
         var ext = filename.indexOf(".") !== -1 ? filename.substring(filename.lastIndexOf(".")) : ".png";
-        var baseSlug = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "nota");
+        // loadedSlug es clave: el slug (con subcarpeta si la hay, sin NUL)
+        var baseSlug = NotesService.slugOfKey(root.loadedSlug) || (root.noteData ? (root.noteData.slug || root.noteData.id) : "nota");
 
         var d = new Date();
         var pad = function(n) { return n < 10 ? "0" + n : "" + n; };
@@ -541,8 +543,11 @@ Item {
         mkdirImageProc.pendingDest = destPath;
         mkdirImageProc.pendingRelTag = relPath;
         mkdirImageProc.pendingAlt = filename;
-        mkdirImageProc.command = ["mkdir", "-p", noteAssetsDir];
-        mkdirImageProc.running = true;
+        var mkdirArgs = ["mkdir", "-p", noteAssetsDir];
+        if (NotesService.pathsOk("mkdirAssets", mkdirArgs)) {
+            mkdirImageProc.command = mkdirArgs;
+            mkdirImageProc.running = true;
+        }
     }
 
     function _insertImageTagInSource(src, alt) {
@@ -2901,8 +2906,13 @@ Item {
                 copyImageProc.pendingRelTag = pendingRelTag;
                 copyImageProc.pendingAlt = pendingAlt;
                 copyImageProc.pendingDest = pendingDest;
-                copyImageProc.command = ["cp", "--", pendingSrc, pendingDest];
-                copyImageProc.running = true;
+                var cpArgs = ["cp", "--", pendingSrc, pendingDest];
+                if (NotesService.pathsOk("copyImage", cpArgs)) {
+                    copyImageProc.command = cpArgs;
+                    copyImageProc.running = true;
+                } else {
+                    console.error("[NoteEditorModal] Ruta inválida al copiar imagen a assets/");
+                }
             } else {
                 console.error("[NoteEditorModal] Error al crear directorio assets (código " + exitCode + ")");
             }
