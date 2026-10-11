@@ -12,6 +12,7 @@ import "Inline.js" as Inline
 import "SearchLogic.js" as SearchLogic
 import "TagsLogic.js" as TagsLogic
 import "ImportLogic.js" as ImportLogic
+import "EditorActions.js" as EA
 import "ListParser.js" as LP
 import "TableParser.js" as TP
 
@@ -1858,11 +1859,16 @@ Item {
                     NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                 }
 
-                Flickable {
+                RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
-                    contentWidth: toolbarRow.implicitWidth
+                    spacing: 8
+
+                    Flickable {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        contentWidth: toolbarRow.implicitWidth
                     clip: true
                     flickableDirection: Flickable.HorizontalFlick
                     boundsBehavior: Flickable.StopAtBounds
@@ -2076,7 +2082,7 @@ Item {
                             }
                         }
 
-                        // 19. Modo código fuente (F5)
+                        // 19. Modo código fuente (F5) — último de la fila scrollable
                         ToolbarButton {
                             actionId: "source_mode"
                             disabled: root.isTxt
@@ -2085,17 +2091,71 @@ Item {
                             active: root.isSourceMode
                             onClicked: root.toggleSourceMode()
                         }
+                    }
+                }
 
-                        // 20. Convertir a .md (F6, solo visible en .txt)
-                        ToolbarButton {
-                            actionId: "convert_to_md"
-                            visible: root.isTxt
-                            tooltipLayer: tooltipLayer
-                            textLabel: ".md"
-                            onClicked: root.convertToMarkdown()
+                // 20. Convertir a .md (F13): píldora fija a la derecha, FUERA del
+                // Flickable para no taparse nunca. Solo en .txt (sin espacio si no).
+                Rectangle {
+                    id: convertPill
+                    visible: root.isTxt
+                    Layout.preferredWidth: convertPillContent.implicitWidth + 22
+                    Layout.preferredHeight: 30
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: 15
+                    color: convertMa.containsMouse
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16)
+                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                    border.width: 1
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 120 }
+                    }
+
+                    RowLayout {
+                        id: convertPillContent
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Image {
+                            Layout.preferredWidth: 14
+                            Layout.preferredHeight: 14
+                            source: Theme.iconsPath + "code-blocks.svg"
+                            sourceSize: Qt.size(14, 14)
+                            smooth: true
+                            mipmap: true
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
+                        }
+
+                        Text {
+                            text: EA.getLabel("convert_to_md", I18n)
+                            color: Theme.accent
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeSmall
+                            font.bold: true
+                        }
+                    }
+
+                    MouseArea {
+                        id: convertMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: tooltipLayer.showTooltip(convertPill, EA.getLabel("convert_to_md", I18n), I18n.t("notes.editor.txt_convert_hint", "El contenido se conserva tal cual"))
+                        onExited: tooltipLayer.hideTooltip()
+                        onClicked: {
+                            tooltipLayer.hideTooltip();
+                            root.convertToMarkdown();
                         }
                     }
                 }
+            }
             }
 
             // Barra para ingresar URL de imagen web (Fase 8)

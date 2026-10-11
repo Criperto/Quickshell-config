@@ -76,7 +76,8 @@
     "image_url_placeholder": "Colar URL da imagem (https://...)",
     "txt_no_format": "Not available in .txt — convert to .md to use formatting",
     "tags_add": "Add tag",
-    "tags_hint": "Enter or comma to add"
+    "tags_hint": "Enter or comma to add",
+    "txt_convert_hint": "Content is kept as is"
   },
   "import": {
     "drop_hint": "Drop to import",
