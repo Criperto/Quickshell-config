@@ -1381,7 +1381,7 @@ Item {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: (typeof NotesConfig !== "undefined" && typeof NotesConfig.effectiveImportMode === "function" && NotesConfig.effectiveImportMode() === "move")
+                text: NotesConfig.effectiveImportMode() === "move"
                     ? I18n.t("notes.import.drop_move", "Se moverá a tu carpeta de notas")
                     : I18n.t("notes.import.drop_copy", "Se copiará a tu carpeta de notas")
                 color: Theme.muted
