@@ -6,6 +6,7 @@ import Qt.labs.folderlistmodel 2.16
 import quickshell 1.0
 import "."
 import "MarkdownParser.js" as MD
+import "ImportLogic.js" as ImportLogic
 
 Singleton {
     id: root
@@ -160,6 +161,7 @@ Singleton {
     signal noteDeleted(string slug)
     signal imagePasted(string markdownTag)
     signal externalConflictDetected(string slug, string diskContent)
+    signal importFinished(var summary)
 
     // Diccionario interno de notas indexadas por slug canónico para O(1) lookups
     property var _notesDict: ({})
@@ -702,6 +704,16 @@ Singleton {
         root.notes = arr;
         root.loading = false;
         if (root.debug) console.log("[StateDebug:Grid] Lista de notas reconstruida en memoria (total:", arr.length, ")");
+        // Abrir importación pendiente de un solo archivo (F5): solo en grilla,
+        // nunca sacando al usuario del editor
+        if (root._pendingImportOpen !== "" && !root.isEditing) {
+            var ps = root._pendingImportOpen;
+            var found = root._notesDict[ps] || null;
+            if (found) {
+                root._pendingImportOpen = "";
+                root.openNote(found);
+            }
+        }
         root.notesRefreshed();
     }
 
@@ -1351,11 +1363,245 @@ Singleton {
         pasteImgProc.running = true;
     }
 
+    // ── Importación de .md arrastrados (F5) ────────────────────────────────
+    // Un archivo por vez, con argv (sin shell): stat → cp/mv -n → stat verify.
+    property var _importQueue: []
+    property bool _importRunning: false
+    property var _importOutcomes: []
+    property var _importKnownNames: ({})
+    property string _pendingImportOpen: ""
+
+    Process {
+        id: importStatProc
+        property string pendingStage: "check" // "check" | "verify"
+        property string pendingSrc: ""
+        property string pendingDst: ""
+        property string pendingMode: "copy"
+        property int pendingSrcSize: 0
+        property string outText: ""
+        running: false
+        stdout: SplitParser {
+            onRead: (line) => { importStatProc.outText += line + "\n"; }
+        }
+        onExited: exitCode => root._onImportStatDone(exitCode)
+        Component.onDestruction: { running = false; }
+    }
+
+    Process {
+        id: importFileProc
+        property string pendingSrc: ""
+        property string pendingDst: ""
+        property string pendingMode: "copy"
+        property int pendingSrcSize: 0
+        running: false
+        onExited: exitCode => root._onImportFileDone(exitCode)
+        Component.onDestruction: { running = false; }
+    }
+
+    function importDroppedUrls(urls) {
+        if (!urls) return;
+        var mode = (typeof NotesConfig !== "undefined" && typeof NotesConfig.effectiveImportMode === "function")
+            ? NotesConfig.effectiveImportMode() : "copy";
+        var pushed = 0;
+        for (var i = 0; i < urls.length; i++) {
+            var u = urls[i];
+            var raw = (u && typeof u.toString === "function") ? u.toString() : String(u);
+            var local = ImportLogic.decodeDropUrl(raw);
+            if (!local) continue;
+            // F5: solo .md exacto (el watcher solo descubre *.md; F6 suma .txt)
+            if (ImportLogic.getExtension(local) !== "md") continue;
+            root._importQueue.push({ src: local, mode: mode });
+            pushed++;
+        }
+        if (pushed > 0 && !root._importRunning) {
+            root._importRunning = true;
+            root._processNextImport();
+        }
+    }
+
+    function _importExistingLower() {
+        var arr = [];
+        for (var i = 0; i < filesModel.count; i++) {
+            var it = filesModel.get(i);
+            if (it && it.fileName) arr.push(String(it.fileName).toLowerCase());
+        }
+        for (var k in root._importKnownNames) arr.push(k);
+        return arr;
+    }
+
+    function _processNextImport() {
+        if (root._importQueue.length === 0) {
+            root._finishImport();
+            return;
+        }
+        var item = root._importQueue.shift();
+        var src = item.src;
+        // Ya está dentro de la carpeta: no copiar ni mover, solo abrir (en grilla)
+        if (ImportLogic.isInsideDir(src, root.notesDir)) {
+            var slug = root._canonSlug(ImportLogic.baseName(src).replace(/\.md$/i, ""));
+            var known = root.getNote(slug);
+            var opened = false;
+            if (!root.isEditing) {
+                if (known) {
+                    root.openNote(known);
+                    opened = true;
+                } else {
+                    root._pendingImportOpen = slug;
+                    if (!fileScannerProc.running) fileScannerProc.running = true;
+                    opened = true;
+                }
+            }
+            root._importOutcomes.push({ status: "already", name: ImportLogic.baseName(src), opened: opened });
+            root._processNextImport();
+            return;
+        }
+        importStatProc.pendingStage = "check";
+        importStatProc.pendingSrc = src;
+        importStatProc.pendingMode = item.mode;
+        importStatProc.outText = "";
+        importStatProc.command = ["env", "LC_ALL=C", "stat", "-c", "%F\t%s", "--", src];
+        importStatProc.running = true;
+    }
+
+    function _onImportStatDone(exitCode) {
+        var stage = importStatProc.pendingStage;
+        if (stage === "verify") {
+            root._onImportVerifyDone(exitCode);
+            return;
+        }
+        var src = importStatProc.pendingSrc;
+        var mode = importStatProc.pendingMode;
+        var kind = "";
+        var size = -1;
+        if (exitCode === 0) {
+            var parts = (importStatProc.outText || "").split("\n")[0].split("\t");
+            if (parts.length >= 2) {
+                kind = parts[0].trim();
+                size = parseInt(parts[1].trim(), 10);
+            }
+        }
+        var v = ImportLogic.validateImport(kind, size);
+        if (!v.ok) {
+            root._importOutcomes.push({ status: "skipped", name: ImportLogic.baseName(src), reason: v.reason, opened: false });
+            root._processNextImport();
+            return;
+        }
+        // Nombre único, nunca sobrescribir (cp/mv -n como segunda barrera)
+        var unique = ImportLogic.uniqueFileName(ImportLogic.baseName(src), root._importExistingLower());
+        var dst = root.notesDir + "/" + unique;
+        var known = Object.assign({}, root._importKnownNames);
+        known[unique.toLowerCase()] = true;
+        root._importKnownNames = known;
+        importFileProc.pendingSrc = src;
+        importFileProc.pendingDst = dst;
+        importFileProc.pendingMode = mode;
+        importFileProc.pendingSrcSize = size;
+        importFileProc.command = mode === "move" ? ["mv", "-n", "--", src, dst] : ["cp", "-n", "--", src, dst];
+        importFileProc.running = true;
+    }
+
+    function _onImportFileDone(exitCode) {
+        var src = importFileProc.pendingSrc;
+        var dst = importFileProc.pendingDst;
+        // Verificar destino con el mismo tamaño ANTES de dar por bueno el
+        // movimiento (mv entre filesystems copia y borra; si el borrado falla
+        // por solo-lectura, igual quedó copiado: no es error total)
+        importStatProc.pendingStage = "verify";
+        importStatProc.pendingSrc = src;
+        importStatProc.pendingDst = dst;
+        importStatProc.pendingMode = importFileProc.pendingMode;
+        importStatProc.pendingSrcSize = importFileProc.pendingSrcSize;
+        importStatProc.outText = "";
+        importStatProc.command = ["env", "LC_ALL=C", "stat", "-c", "%n\t%s", "--", dst, src];
+        importStatProc.running = true;
+    }
+
+    function _onImportVerifyDone(exitCode) {
+        var src = importStatProc.pendingSrc;
+        var dst = importStatProc.pendingDst;
+        var mode = importStatProc.pendingMode;
+        var wantSize = importStatProc.pendingSrcSize;
+        var dstOk = false;
+        var srcRemains = true;
+        if (exitCode === 0) {
+            var lines = (importStatProc.outText || "").split("\n");
+            for (var i = 0; i < lines.length; i++) {
+                var parts = lines[i].split("\t");
+                if (parts.length < 2) continue;
+                var p = parts[0];
+                var sz = parseInt((parts[1] || "").trim(), 10);
+                if (p === dst && sz === wantSize) dstOk = true;
+                if (p === src) srcRemains = true;
+                else if (p !== dst) { /* línea desconocida, ignorar */ }
+            }
+            // stat lista solo lo que existe: si src no aparece, ya no está
+            if ((importStatProc.outText || "").indexOf(src) === -1) srcRemains = false;
+        }
+        var name = ImportLogic.baseName(dst);
+        if (!dstOk) {
+            root._importOutcomes.push({ status: "error", name: name, opened: false });
+        } else if (mode === "move") {
+            root._importOutcomes.push({ status: "moved", name: name, srcKept: srcRemains, opened: false });
+            root._afterImportSuccess(dst);
+        } else {
+            root._importOutcomes.push({ status: "copied", name: name, opened: false });
+            root._afterImportSuccess(dst);
+        }
+        root._processNextImport();
+    }
+
+    function _afterImportSuccess(dst) {
+        // Solo abrir automáticamente si fue UN solo archivo y estamos en grilla
+        var single = root._importOutcomes.length === 1 && root._importQueue.length === 0 && root._importOutcomes.filter(function(o) { return o.status === "copied" || o.status === "moved"; }).length === 1;
+        if (!single || root.isEditing) return;
+        var slug = root._canonSlug(ImportLogic.baseName(dst).replace(/\.(md|markdown)$/i, ""));
+        var known = root.getNote(slug);
+        var idx = root._importOutcomes.length - 1;
+        if (known) {
+            root.openNote(known);
+            root._importOutcomes[idx].opened = true;
+        } else {
+            root._pendingImportOpen = slug;
+            root._importOutcomes[idx].opened = true; // se abrirá al refrescar
+            if (!fileScannerProc.running) fileScannerProc.running = true;
+        }
+    }
+
+    function _finishImport() {
+        root._importRunning = false;
+        var summary = ImportLogic.summarizeImport(root._importOutcomes);
+        var opened = false;
+        var kept = 0;
+        var issueName = "";
+        var issueReason = "";
+        for (var i = 0; i < root._importOutcomes.length; i++) {
+            var o = root._importOutcomes[i];
+            if (o.opened) opened = true;
+            if (o.srcKept) kept++;
+            if (!issueName && (o.status === "error" || o.status === "skipped")) {
+                issueName = o.name || "";
+                issueReason = o.reason || "";
+            }
+        }
+        summary.opened = opened;
+        summary.srcKept = kept;
+        summary.issueName = issueName;
+        summary.issueReason = issueReason;
+        root._importOutcomes = [];
+        root._importKnownNames = {};
+        root.refresh();
+        root.importFinished(summary);
+    }
+
     function openNote(note) {
         root.flushPendingSave();
         root.log("[NotesService - openNote] Abriendo nota en editor:", note ? (note.slug || note.title) : "null");
         if (note) {
             var cs = root._canonSlug(note.slug || note.id);
+            // No robar una importación pendiente si el usuario abrió otra nota
+            if (root._pendingImportOpen !== "" && cs !== root._pendingImportOpen) {
+                root._pendingImportOpen = "";
+            }
             var nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
             note.lastOpened = nowStr;
             if (root._notesDict && root._notesDict[cs]) {
