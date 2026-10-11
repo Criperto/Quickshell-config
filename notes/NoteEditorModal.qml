@@ -20,6 +20,10 @@ Item {
     property var noteData: null
     property string loadedSlug: ""
     property bool isPinned: false
+    // F6: las .txt se editan como texto plano (sin Markdown) en modo fuente forzado.
+    // Propiedad plana (no binding a noteData): el servicio muta la nota activa en
+    // el lugar en varios flujos y los bindings a objetos JS mutados no avisan.
+    property bool isTxt: false
     property bool dirty: false
     property bool isLoading: false
     property bool isSaving: false
@@ -126,7 +130,9 @@ Item {
             return;
         }
 
-        var incomingSlug = root.noteData.slug || root.noteData.id || "";
+        // loadedSlug es la CLAVE (slug+ext) desde F6; las notas del dict siempre
+        // traen .key (los objetos a medio construir se resuelven por slug)
+        var incomingSlug = root.noteData.key || NotesService._resolveSaveKey(root.noteData.slug || root.noteData.id || "");
 
         // Si es la misma nota ya cargada en este editor
         if (root.loadedSlug && root.loadedSlug === incomingSlug) {
@@ -205,9 +211,14 @@ Item {
         root._originalPinned = root.isPinned;
         root.dirty = false;
         root.isLoading = false;
-        root.isSourceMode = false;
+        // F6: las .txt abren directo en modo fuente (texto plano, sin Markdown)
+        root.isTxt = root.noteData.format === "txt";
+        root.isSourceMode = root.isTxt;
         root.closeFind();
         blockEditor.loadMarkdown(cleanBody);
+        if (root.isTxt && sourceCodeEditor) {
+            sourceCodeEditor.text = cleanBody;
+        }
     }
 
     function _confirmTitleRename() {
@@ -333,14 +344,42 @@ Item {
         });
     }
 
+    // ── Convertir .txt → .md (F6, un solo sentido) ──────────────────────────
+    // Guarda lo pendiente, convierte por el pipeline del servicio (la nota activa
+    // se muta en el lugar) y entra a modo bloques conservando cursor y scroll
+    // con la lógica existente de toggleSourceMode.
+    function convertToMarkdown() {
+        if (!root.isTxt || !root.loadedSlug || root.isLoading) return;
+        autoSaveTimer.stop();
+        root._currentBody = sourceCodeEditor ? sourceCodeEditor.text : root._currentBody;
+        root.performSave(function() {
+            NotesService.flushPendingSave();
+            NotesService.convertTxtToMd(root.loadedSlug, function(newKey, ok) {
+                if (!ok || !newKey) {
+                    root.showToast(I18n.t("notes.import.failed", "No se pudo importar"));
+                    return;
+                }
+                root.loadedSlug = newKey;
+                root.isTxt = false;
+                root._originalBody = root._currentBody;
+                // Entrar a bloques con mapa de cursor/scroll (toggleSourceMode)
+                root.toggleSourceMode();
+            });
+        });
+    }
+
     // ── Manejo de imágenes (Portal y Copia) ──────────────────────────────────
+    // En .txt están bloqueadas (F6): ni picker, ni pegado, ni drop, ni URL
     function _openImagePicker() {
+        if (root.isTxt) return;
         imagePickerProc.running = true;
     }
 
     // Maneja un drop de URLs quedándose solo con imágenes (F5). Devuelve true
     // si manejó al menos una (decodifica %20/acentos, antes se rompía).
+    // En .txt no maneja nada (F6).
     function _handleImageDrop(urls) {
+        if (root.isTxt) return false;
         var handled = false;
         if (!urls) return false;
         for (var u = 0; u < urls.length; u++) {
@@ -396,6 +435,10 @@ Item {
     }
 
     function pasteClipboardImage() {
+        if (root.isTxt) {
+            root.showToast(I18n.t("notes.editor.txt_no_format", "No disponible en .txt — convertí a .md para usar formato"));
+            return;
+        }
         var slug = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
         if (!slug) return;
         NotesService.pasteImage(slug, function(relTag, errReason) {
@@ -414,6 +457,7 @@ Item {
     }
 
     function _confirmWebImageUrl() {
+        if (root.isTxt) return;
         var url = webUrlInput.text.trim();
         if (url.startsWith("http://") || url.startsWith("https://")) {
             if (root.isSourceMode) {
@@ -427,7 +471,9 @@ Item {
     }
 
     // ── Modo Código Fuente (F5) con preservación de cursor y scroll ───────────
+    // En .txt el modo fuente está forzado (no aplica alternar)
     function toggleSourceMode() {
+        if (root.isTxt) return;
         if (!root.isSourceMode) {
             var activeBid = blockEditor ? blockEditor.activeBlockBid : -1;
             var activeCursorPos = 0;
@@ -600,6 +646,8 @@ Item {
     }
 
     function applyFormatOrAction(action) {
+        // En .txt no hay formato: todo inerte salvo Buscar (que no pasa por acá)
+        if (root.isTxt) return;
         if (root.isSourceMode) {
             if (action === "bold") _applySourceInlineFormat("**");
             else if (action === "italic") _applySourceInlineFormat("*");
@@ -1266,9 +1314,11 @@ Item {
                     Text {
                         id: fileNameLabel
                         Layout.fillWidth: true
+                        // Nombre real del archivo (con su extensión .md/.txt).
+                        // Se resuelve por clave: loadedSlug cambia en rename/convert.
                         text: {
-                            var slug = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
-                            return slug ? (slug + ".md") : "";
+                            var n = NotesService.getNote(root.loadedSlug);
+                            return (n && n.fileName) ? n.fileName : "";
                         }
                         color: Theme.muted
                         font.family: Theme.fontFamily
@@ -1568,6 +1618,7 @@ Item {
                         // 1. Negrita
                         ToolbarButton {
                             actionId: "bold"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-bold.svg"
                             active: root.isFormatActive("bold")
@@ -1577,6 +1628,7 @@ Item {
                         // 2. Cursiva
                         ToolbarButton {
                             actionId: "italic"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-italic.svg"
                             active: root.isFormatActive("italic")
@@ -1586,6 +1638,7 @@ Item {
                         // 3. Subrayado
                         ToolbarButton {
                             actionId: "underline"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "U"
                             underlineText: true
@@ -1596,6 +1649,7 @@ Item {
                         // 4. Tachado
                         ToolbarButton {
                             actionId: "strike"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-strikethrough.svg"
                             active: root.isFormatActive("strike")
@@ -1605,6 +1659,7 @@ Item {
                         // 5. Resaltado
                         ToolbarButton {
                             actionId: "highlight"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-highlight.svg"
                             active: root.isFormatActive("highlight")
@@ -1614,6 +1669,7 @@ Item {
                         // 6. Código inline
                         ToolbarButton {
                             actionId: "inline_code"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "code.svg"
                             active: root.isFormatActive("inline_code")
@@ -1625,6 +1681,7 @@ Item {
                         // 6. H1
                         ToolbarButton {
                             actionId: "h1"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "H1"
                             active: root.isFormatActive("h1")
@@ -1634,6 +1691,7 @@ Item {
                         // 7. H2
                         ToolbarButton {
                             actionId: "h2"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "H2"
                             active: root.isFormatActive("h2")
@@ -1643,6 +1701,7 @@ Item {
                         // 8. H3
                         ToolbarButton {
                             actionId: "h3"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "H3"
                             active: root.isFormatActive("h3")
@@ -1654,6 +1713,7 @@ Item {
                         // 9. Bullet list
                         ToolbarButton {
                             actionId: "bullet_list"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "•"
                             active: root.isFormatActive("bullet_list")
@@ -1663,6 +1723,7 @@ Item {
                         // 10. Numbered list
                         ToolbarButton {
                             actionId: "ordered_list"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "1."
                             active: root.isFormatActive("ordered_list")
@@ -1672,6 +1733,7 @@ Item {
                         // 11. Checklist
                         ToolbarButton {
                             actionId: "task_list"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "checklist.svg"
                             active: root.isFormatActive("task_list")
@@ -1683,6 +1745,7 @@ Item {
                         // 12. Blockquote
                         ToolbarButton {
                             actionId: "quote"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: ">"
                             active: root.isFormatActive("quote")
@@ -1692,6 +1755,7 @@ Item {
                         // 13. Code block
                         ToolbarButton {
                             actionId: "code_block"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "code-blocks.svg"
                             active: root.isFormatActive("code_block")
@@ -1701,6 +1765,7 @@ Item {
                         // 14. Table
                         ToolbarButton {
                             actionId: "table"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "table.svg"
                             active: root.isFormatActive("table")
@@ -1710,6 +1775,7 @@ Item {
                         // 15. HR
                         ToolbarButton {
                             actionId: "hr"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "horizontal-rule.svg"
                             onClicked: root.applyFormatOrAction("hr")
@@ -1721,6 +1787,7 @@ Item {
                         ToolbarButton {
                             id: imgToolbarBtn
                             actionId: "image"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "image.svg"
                             onClicked: imageMenuPopup.isOpen = !imageMenuPopup.isOpen
@@ -1729,6 +1796,7 @@ Item {
                         // 17. Link
                         ToolbarButton {
                             actionId: "link"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "link.svg"
                             active: root.isFormatActive("link")
@@ -1752,10 +1820,20 @@ Item {
                         // 19. Modo código fuente (F5)
                         ToolbarButton {
                             actionId: "source_mode"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "</>"
                             active: root.isSourceMode
                             onClicked: root.toggleSourceMode()
+                        }
+
+                        // 20. Convertir a .md (F6, solo visible en .txt)
+                        ToolbarButton {
+                            actionId: "convert_to_md"
+                            visible: root.isTxt
+                            tooltipLayer: tooltipLayer
+                            textLabel: ".md"
+                            onClicked: root.convertToMarkdown()
                         }
                     }
                 }
