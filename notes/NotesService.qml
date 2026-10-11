@@ -8,6 +8,7 @@ import "."
 import "MarkdownParser.js" as MD
 import "ImportLogic.js" as ImportLogic
 import "ImageProbe.js" as ImageProbe
+import "FolderNotes.js" as FolderNotes
 
 Singleton {
     id: root
@@ -167,39 +168,46 @@ Singleton {
     // Diccionario interno de notas indexadas por slug canónico para O(1) lookups
     property var _notesDict: ({})
 
-    function _canonSlug(s) {
-        if (!s) return "";
-        return String(s).trim().toLowerCase();
-    }
-
-    // ── Identidad de archivo con extensión (F6) ─────────────────────────────
+    // ── Identidad de archivo con extensión (F6/F15) ──────────────────────────
     // foo.md y foo.txt comparten slug pero son notas distintas: la clave interna
     // del dict y de los mapas (hashes, escrituras, borrados) es slug + ext.
-    // El separador \0 no puede aparecer en nombres de archivo.
-    function _canonExt(fileName) {
-        return /\.txt$/i.test(fileName || "") ? "txt" : "md";
+    // Lógica pura en FolderNotes.js (testeada); acá wrappers del mismo nombre
+    // para no tocar las ~40 llamadas. slugOfKey es pública para la UI.
+    function _canonSlug(s) {
+        return FolderNotes.canonSlug(s);
     }
-    // Separador NUL (imposible en nombres de archivo). Se construye por
-    // fromCharCode para no depender de escapes en el fuente.
+    function _canonExt(fileName) {
+        return FolderNotes.canonExt(fileName);
+    }
     function _keySep() {
-        return String.fromCharCode(0);
+        return FolderNotes.keySep();
     }
     function _dictKey(slugCanon, ext) {
-        return (slugCanon || "") + root._keySep() + ((ext === "txt") ? "txt" : "md");
+        return FolderNotes.dictKey(slugCanon, ext);
     }
     function _keyForFileName(fileName) {
-        // Preserva la ruta relativa (sub/nota.md → slug "sub/nota"), como antes
-        // de F6: dos homónimos en distintas carpetas son notas distintas.
-        var fn = (fileName || "").toString();
-        return root._dictKey(root._canonSlug(fn.replace(/\.(md|txt)$/i, "")), root._canonExt(fn));
+        return FolderNotes.keyForFileName(fileName);
     }
     function _slugOfKey(key) {
-        var i = (key || "").indexOf(root._keySep());
-        return i === -1 ? (key || "") : key.substring(0, i);
+        return FolderNotes.slugOfKey(key);
+    }
+    function slugOfKey(key) {
+        return FolderNotes.slugOfKey(key);
     }
     function _extOfKey(key) {
-        var i = (key || "").indexOf(root._keySep());
-        return (i !== -1 && key.substring(i + 1) === "txt") ? "txt" : "md";
+        return FolderNotes.extOfKey(key);
+    }
+
+    // Aserción defensiva (F15.1): ninguna ruta a un Process con NUL.
+    // Devuelve true si es seguro spawnear; si no, loguea y NO spawnea.
+    // Pública para que el modal la use en sus mkdir/cp.
+    function pathsOk(label, argv) {
+        var bad = FolderNotes.firstNulPath(argv);
+        if (bad !== "") {
+            console.error("[NotesService] NUL en argv de " + label + ", no se ejecuta");
+            return false;
+        }
+        return true;
     }
 
     // Resuelve clave de guardado: si ya es clave compuesta se usa tal cual; si es
@@ -585,8 +593,11 @@ Singleton {
                 var trashDir = root.notesDir + "/.trash";
                 var fallbackDest = trashDir + "/" + safeBase + "_" + ts + "." + root._extOfKey(tkey);
                 fallbackTrashProc.pendingSlug = tkey;
-                fallbackTrashProc.command = ["bash", "-c", 'mkdir -p "$1" && mv -n -- "$2" "$3"', "_", trashDir, path, fallbackDest];
-                fallbackTrashProc.running = true;
+                var fbArgs = ["bash", "-c", 'mkdir -p "$1" && mv -n -- "$2" "$3"', "_", trashDir, path, fallbackDest];
+                if (root.pathsOk("fallbackTrash", fbArgs)) {
+                    fallbackTrashProc.command = fbArgs;
+                    fallbackTrashProc.running = true;
+                }
             }
         }
     }
@@ -1191,8 +1202,11 @@ Singleton {
         renameProc.pendingNewSlug = targetKey;
         renameProc.pendingNewTitle = newTitle;
         renameProc.pendingCallback = callback;
-        renameProc.command = ["sh", "-c", '[ ! -e "$2" ] && mv -- "$1" "$2"', "_", oldPath, newPath];
-        renameProc.running = true;
+        var rnArgs = ["sh", "-c", '[ ! -e "$2" ] && mv -- "$1" "$2"', "_", oldPath, newPath];
+        if (root.pathsOk("rename", rnArgs)) {
+            renameProc.command = rnArgs;
+            renameProc.running = true;
+        }
     }
 
     // Acepta clave compuesta (directo) o slug plano (.md primero, luego .txt).
@@ -1322,8 +1336,11 @@ Singleton {
 
         trashProc.pendingSlug = key;
         trashProc.pendingPath = targetPath;
-        trashProc.command = ["gio", "trash", targetPath];
-        trashProc.running = true;
+        var trashArgs = ["gio", "trash", targetPath];
+        if (root.pathsOk("trash", trashArgs)) {
+            trashProc.command = trashArgs;
+            trashProc.running = true;
+        }
     }
 
     // Reciben clave compuesta (la UI ya trabaja con keys); aceptan slug plano.
@@ -1408,7 +1425,7 @@ Singleton {
         pasteImgProc.pendingCallback = callback || null;
         pasteImgProc.pendingBase = baseDir;
         pasteImgProc.savedRelTag = "";
-        pasteImgProc.command = [
+        var pasteArgs = [
             "bash", "-c",
             'MIME=$(wl-paste -l 2>/dev/null | grep -m1 "^image/" || true); ' +
             'if [ -n "$MIME" ]; then ' +
@@ -1428,7 +1445,10 @@ Singleton {
             'fi',
             "_", assetsDir, baseName, relPrefix
         ];
-        pasteImgProc.running = true;
+        if (root.pathsOk("pasteImage", pasteArgs)) {
+            pasteImgProc.command = pasteArgs;
+            pasteImgProc.running = true;
+        }
     }
 
     // ── Importación de .md arrastrados (F5) ────────────────────────────────
@@ -1532,8 +1552,14 @@ Singleton {
         importStatProc.pendingSrc = src;
         importStatProc.pendingMode = item.mode;
         importStatProc.outText = "";
-        importStatProc.command = ["env", "LC_ALL=C", "stat", "-c", "%F\t%s", "--", src];
-        importStatProc.running = true;
+        var statArgs = ["env", "LC_ALL=C", "stat", "-c", "%F\t%s", "--", src];
+        if (root.pathsOk("importStat", statArgs)) {
+            importStatProc.command = statArgs;
+            importStatProc.running = true;
+        } else {
+            root._importOutcomes.push({ status: "skipped", name: ImportLogic.baseName(src), reason: "type", opened: false });
+            root._processNextImport();
+        }
     }
 
     function _onImportStatDone(exitCode) {
@@ -1572,8 +1598,14 @@ Singleton {
         importFileProc.pendingDst = dst;
         importFileProc.pendingMode = mode;
         importFileProc.pendingSrcSize = size;
-        importFileProc.command = mode === "move" ? ["mv", "-n", "--", src, dst] : ["cp", "-n", "--", src, dst];
-        importFileProc.running = true;
+        var fileArgs = mode === "move" ? ["mv", "-n", "--", src, dst] : ["cp", "-n", "--", src, dst];
+        if (root.pathsOk("importFile", fileArgs)) {
+            importFileProc.command = fileArgs;
+            importFileProc.running = true;
+        } else {
+            root._importOutcomes.push({ status: "error", name: ImportLogic.baseName(src), opened: false });
+            root._processNextImport();
+        }
     }
 
     function _onImportFileDone(exitCode) {
@@ -1588,8 +1620,14 @@ Singleton {
         importStatProc.pendingMode = importFileProc.pendingMode;
         importStatProc.pendingSrcSize = importFileProc.pendingSrcSize;
         importStatProc.outText = "";
-        importStatProc.command = ["env", "LC_ALL=C", "stat", "-c", "%n\t%s", "--", dst, src];
-        importStatProc.running = true;
+        var verifyArgs = ["env", "LC_ALL=C", "stat", "-c", "%n\t%s", "--", dst, src];
+        if (root.pathsOk("importVerify", verifyArgs)) {
+            importStatProc.command = verifyArgs;
+            importStatProc.running = true;
+        } else {
+            root._importOutcomes.push({ status: "error", name: ImportLogic.baseName(dst), opened: false });
+            root._processNextImport();
+        }
     }
 
     function _onImportVerifyDone(exitCode) {
@@ -1910,8 +1948,13 @@ Singleton {
         convertProc.pendingNewPath = newPath;
         convertProc.pendingCallback = (typeof callback === "function") ? callback : null;
         // El contenido ya está guardado (flush) y verificado en dict: mv -n directo
-        convertProc.command = ["sh", "-c", '[ ! -e "$2" ] && mv -- "$1" "$2"', "_", note.filePath, newPath];
-        convertProc.running = true;
+        var cvArgs = ["sh", "-c", '[ ! -e "$2" ] && mv -- "$1" "$2"', "_", note.filePath, newPath];
+        if (root.pathsOk("convert", cvArgs)) {
+            convertProc.command = cvArgs;
+            convertProc.running = true;
+        } else if (typeof callback === "function") {
+            callback(key, false);
+        }
     }
 
     function _onConvertDone(exitCode) {
