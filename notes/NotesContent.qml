@@ -665,6 +665,16 @@ Item {
                     id: gridContainer
                     anchors.fill: parent
 
+                    // F11: blur temporal de la lista mientras se arrastra para
+                    // importar (layer solo durante el arrastre: cuesta un FBO)
+                    layer.enabled: root.importHintActive
+                    layer.effect: MultiEffect {
+                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                        blur: 0.8
+                        blurMax: HyprlandConfig.quickshellBlurMax
+                        saturation: 0.4
+                    }
+
                     // Estado de carga (T25)
                     ColumnLayout {
                         anchors.centerIn: parent
@@ -1286,35 +1296,98 @@ Item {
         }
     }
 
-    // ── Hint "soltá para importar" mientras se arrastra ────────────────────
+    // ── Aviso "soltá para importar" (F11): solo en lista, con blur ────────
+    // Atenuación (siempre, también sin blur o en gamemode) + tarjeta centrada.
+    // No intercepta clics (sin MouseArea). Debajo de toasts (z 1000).
     Rectangle {
-        id: importHint
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: 76
-        z: 500
-        width: Math.min(340, parent.width - 32)
-        height: 40
-        radius: 12
-        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16)
-        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
-        border.width: 1
-
-        opacity: importDropArea.hasImportable ? 1.0 : 0.0
+        id: importDim
+        anchors.fill: parent
+        radius: 20
+        color: "#000000"
+        z: 400
+        opacity: root.importHintActive ? 0.35 : 0.0
         visible: opacity > 0.0
 
         Behavior on opacity {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+        }
+    }
+
+    Rectangle {
+        id: importHint
+        anchors.centerIn: parent
+        z: 500
+        width: Math.min(340, parent.width - 48)
+        height: importHintCol.implicitHeight + 32
+        radius: 16
+        color: Qt.hsva(Theme.surface.hsvHue,
+                       Math.min(1, Theme.surface.hsvSaturation),
+                       Math.min(1, Theme.surface.hsvValue + 0.05),
+                       0.96)
+        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
+        border.width: 1
+
+        opacity: root.importHintActive ? 1.0 : 0.0
+        visible: opacity > 0.0
+
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
         }
 
-        Text {
-            anchors.centerIn: parent
-            text: I18n.t("notes.import.drop_hint", "Soltá para importar")
-            color: Theme.text
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeBody
-            font.bold: true
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: "#80000000"
+            shadowBlur: 0.6
+            shadowVerticalOffset: 6
+        }
+
+        ColumnLayout {
+            id: importHintCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: 20
+            anchors.rightMargin: 20
+            spacing: 8
+
+            Image {
+                Layout.alignment: Qt.AlignHCenter
+                width: 28; height: 28
+                source: Theme.iconsPath + "download.svg"
+                sourceSize: Qt.size(28, 28)
+                smooth: true
+                mipmap: true
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: Theme.accent
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: I18n.t("notes.import.drop_title", "Soltá para agregar")
+                color: Theme.text
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeBody + 1
+                font.bold: true
+            }
+
+            Text {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: (typeof NotesConfig !== "undefined" && typeof NotesConfig.effectiveImportMode === "function" && NotesConfig.effectiveImportMode() === "move")
+                    ? I18n.t("notes.import.drop_move", "Se moverá a tu carpeta de notas")
+                    : I18n.t("notes.import.drop_copy", "Se copiará a tu carpeta de notas")
+                color: Theme.muted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeCaption
+            }
         }
     }
 
@@ -1541,6 +1614,9 @@ Item {
         if (!msg) return;
         importToast.showText(msg);
     }
+
+    // F11: aviso de importación solo sin nota abierta (con blur+atenuación)
+    readonly property bool importHintActive: importDropArea.hasImportable && NotesService.activeNote === null
 
     // Busca la posición actual de la card con el slug dado en las columnas de masonry
     // Retorna { x, y, width, height } relativo a clippingRoot, o null si no se encuentra.
