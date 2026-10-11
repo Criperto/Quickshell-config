@@ -53,6 +53,9 @@ function inlineToHtml(src, opts) {
     });
 
     // 3. Extraer imágenes markdown antes que enlaces: ![alt](url)
+    // Con imageSkipMissing (F7) las locales inexistentes se reemplazan por su
+    // texto (sin <img>) para no disparar warnings de carga. Necesita baseFolder
+    // (F8.3) e imageExists(absPath)->bool; sin ellos se mantiene lo de siempre.
     var images = [];
     var imgRegex = /!\[([^\]]*)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
     text = text.replace(imgRegex, function(match, alt, url, title) {
@@ -60,6 +63,24 @@ function inlineToHtml(src, opts) {
         var resolvedUrl = url;
         if (options.baseFolder && !/^(?:https?:\/\/|file:\/\/|\/)/i.test(resolvedUrl)) {
             resolvedUrl = options.baseFolder + "/" + resolvedUrl;
+        }
+        if (options.imageSkipMissing && typeof options.imageExists === "function") {
+            var probePath = "";
+            if (/^(?:https?:\/\/)/i.test(url)) {
+                probePath = ""; // remota: no pre-verificable, se carga igual
+            } else if (/^file:\/\//i.test(url)) {
+                probePath = url.replace(/^file:\/\/(localhost\/)?/i, "");
+                try { probePath = decodeURIComponent(probePath); } catch (e) {}
+            } else if (url.startsWith("/")) {
+                probePath = url;
+            } else if (options.baseFolder) {
+                probePath = resolvedUrl;
+            }
+            if (probePath !== "" && !options.imageExists(probePath)) {
+                // Local inexistente: texto plano escapado en vez de <img> (F7)
+                images.push(escapeHtml("[" + alt + "]"));
+                return token;
+            }
         }
         var safeUrl = escapeHtml(resolvedUrl);
         var safeAlt = escapeHtml(alt);
@@ -83,7 +104,10 @@ function inlineToHtml(src, opts) {
     var linkRegex = /\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
     text = text.replace(linkRegex, function(match, linkText, url, title) {
         var token = "\uE000LINK_" + links.length + "\uE000";
-        var innerHtml = inlineToHtml(linkText, options);
+        var innerOpts = {};
+        for (var k in options) innerOpts[k] = options[k];
+        innerOpts.searchQuery = "";
+        var innerHtml = inlineToHtml(linkText, innerOpts);
         var safeUrl = url.trim();
         if (/^(?:javascript|data:text\/html)/i.test(safeUrl)) {
             safeUrl = "#";
@@ -197,7 +221,8 @@ function inlineToHtml(src, opts) {
 
     // 12. Resaltar coincidencias de búsqueda si se proveyó searchQuery
     if (options.searchQuery) {
-        text = highlightInHtml(text, options.searchQuery, options.searchHighlightBg);
+        text = highlightInHtml(text, options.searchQuery, options.searchHighlightBg,
+            options.searchHighlightActiveBg, options.searchActiveOrdinal, options.searchHighlightActiveFg);
     }
 
     if (headingSize) {
@@ -219,8 +244,11 @@ function _stripAccentsSameLen(str) {
     return out;
 }
 
-// Resalta apariciones de búsqueda en un string HTML sin alterar etiquetas ni entidades HTML
-function highlightInHtml(html, query, highlightBg) {
+// Resalta apariciones de búsqueda en un string HTML sin alterar etiquetas ni entidades HTML.
+// Parámetros activos opcionales (F2, retrocompatibles): si activeBg y activeOrdinal
+// (>= 0) se dan, la ocurrencia número activeOrdinal (en orden de pintado) usa el
+// fondo activo + color de texto activo en vez del fondo suave.
+function highlightInHtml(html, query, highlightBg, activeBg, activeOrdinal, activeFg) {
     if (!html || !query || typeof html !== "string" || typeof query !== "string") return html || "";
     var trimmed = query.trim();
     if (!trimmed) return html;
@@ -229,6 +257,9 @@ function highlightInHtml(html, query, highlightBg) {
     var normQuery = _stripAccentsSameLen(trimmed).toLowerCase();
     var qLen = normQuery.length;
     if (qLen === 0) return html;
+
+    var hasActive = (typeof activeOrdinal === "number" && activeOrdinal >= 0 && !!activeBg);
+    var ordinal = 0;
 
     var parts = html.split(/(<[^>]+>|&[#A-Za-z0-9]+;)/g);
     for (var i = 0; i < parts.length; i++) {
@@ -242,7 +273,12 @@ function highlightInHtml(html, query, highlightBg) {
             while (idx !== -1) {
                 res += chunk.substring(lastIdx, idx);
                 var origMatch = chunk.substring(idx, idx + qLen);
-                res += '<span style="background-color: ' + bg + '; border-radius: 3px; padding: 0 2px;">' + origMatch + '</span>';
+                if (hasActive && ordinal === activeOrdinal) {
+                    res += '<span style="background-color: ' + activeBg + ';' + (activeFg ? ' color: ' + activeFg + ';' : '') + ' border-radius: 3px; padding: 0 2px;">' + origMatch + '</span>';
+                } else {
+                    res += '<span style="background-color: ' + bg + '; border-radius: 3px; padding: 0 2px;">' + origMatch + '</span>';
+                }
+                ordinal++;
                 lastIdx = idx + qLen;
                 idx = normChunk.indexOf(normQuery, lastIdx);
             }
@@ -251,6 +287,29 @@ function highlightInHtml(html, query, highlightBg) {
         }
     }
     return parts.join("");
+}
+
+// Elimina imágenes markdown dejando el texto (re-spec lista: el alt NO va al
+// texto; solo aparece en el placeholder de error. Ver extractImages.)
+function stripImages(md) {
+    if (!md || typeof md !== "string") return "";
+    return md.replace(/(?:\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)|!\[([^\]]*)\]\(([^)]+)\))/g, "");
+}
+
+// Extrae todas las imágenes markdown (misma regex que BlockImage.imagesList)
+function extractImages(src) {
+    if (!src || typeof src !== "string") return [];
+    var out = [];
+    var re = /(?:\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)|!\[([^\]]*)\]\(([^)]+)\))/g;
+    var m;
+    while ((m = re.exec(src)) !== null) {
+        out.push({
+            alt: m[1] || m[4] || "",
+            src: m[2] || m[5] || "",
+            link: m[3] || ""
+        });
+    }
+    return out;
 }
 
 // Extrae todos los enlaces [texto](url) del string dado

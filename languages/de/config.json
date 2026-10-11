@@ -1218,6 +1218,10 @@
     "type_text": "Formatierter Text",
     "type_list": "Aufgabenliste",
     "cards_per_row": "Karten pro Zeile",
-    "cards_per_row_comment": "Bevorzugte Anzahl von Spalten im Notizenraster."
+    "cards_per_row_comment": "Bevorzugte Anzahl von Spalten im Notizenraster.",
+    "import_mode": "On drag and drop",
+    "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
+    "import_mode_copy": "Copy",
+    "import_mode_move": "Move"
   }
 }

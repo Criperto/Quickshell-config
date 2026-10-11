@@ -64,7 +64,8 @@
       "unpin": "取消置顶",
       "delete": "删除笔记",
       "preview": "预览",
-      "highlight": "高亮"
+      "highlight": "高亮",
+      "convert_to_md": "Convert to .md"
     },
     "copy": "复制",
     "copied": "已复制",
@@ -72,6 +73,27 @@
     "image_load_error": "无法加载图片",
     "image_from_local": "从本地文件",
     "image_from_web": "从网络链接",
-    "image_url_placeholder": "粘贴图片链接 (https://...)"
+    "image_url_placeholder": "粘贴图片链接 (https://...)",
+    "txt_no_format": "Not available in .txt — convert to .md to use formatting",
+    "tags_add": "Add tag",
+    "tags_hint": "Enter or comma to add",
+    "txt_convert_hint": "Content is kept as is",
+    "loading_blocks": "Loading note..."
+  },
+  "import": {
+    "drop_hint": "Drop to import",
+    "imported": "Note imported",
+    "already": "Already in your notes folder",
+    "failed": "Could not import",
+    "copied": "Copied",
+    "moved": "Moved",
+    "skipped": "Skipped",
+    "errored": "With errors",
+    "too_large": "Too large (max 5 MB)",
+    "not_file": "Not a regular file",
+    "kept_source": "Original was kept",
+    "drop_title": "Drop to add",
+    "drop_copy": "It will be copied to your notes folder",
+    "drop_move": "It will be moved to your notes folder"
   }
 }

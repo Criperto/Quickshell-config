@@ -64,7 +64,8 @@
       "unpin": "Desfijar nota",
       "delete": "Eliminar nota",
       "preview": "Vista previa",
-      "highlight": "Resaltar"
+      "highlight": "Resaltar",
+      "convert_to_md": "Convertir a .md"
     },
     "copy": "Copiar",
     "copied": "Copiado",
@@ -72,6 +73,27 @@
     "image_load_error": "No se pudo cargar la imagen",
     "image_from_local": "Desde archivo local",
     "image_from_web": "Desde enlace web",
-    "image_url_placeholder": "Pegar URL de la imagen (https://...)"
+    "image_url_placeholder": "Pegar URL de la imagen (https://...)",
+    "txt_no_format": "No disponible en .txt — convertí a .md para usar formato",
+    "tags_add": "Agregar etiqueta",
+    "tags_hint": "Enter o coma para agregar",
+    "txt_convert_hint": "El contenido se conserva tal cual",
+    "loading_blocks": "Cargando nota..."
+  },
+  "import": {
+    "drop_hint": "Soltá para importar",
+    "imported": "Nota importada",
+    "already": "Ya está en tu carpeta de notas",
+    "failed": "No se pudo importar",
+    "copied": "Copiadas",
+    "moved": "Movidas",
+    "skipped": "Omitidas",
+    "errored": "Con errores",
+    "too_large": "Muy grande (máx. 5 MB)",
+    "not_file": "No es un archivo regular",
+    "kept_source": "Se conservó el original",
+    "drop_title": "Soltá para agregar",
+    "drop_copy": "Se copiará a tu carpeta de notas",
+    "drop_move": "Se moverá a tu carpeta de notas"
   }
 }

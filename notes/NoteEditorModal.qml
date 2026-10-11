@@ -6,8 +6,15 @@ import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Controls
 import "MarkdownParser.js" as MD
 import "Inline.js" as Inline
+import "SearchLogic.js" as SearchLogic
+import "TagsLogic.js" as TagsLogic
+import "ImportLogic.js" as ImportLogic
+import "EditorActions.js" as EA
+import "ListParser.js" as LP
+import "TableParser.js" as TP
 
 Item {
     id: root
@@ -15,6 +22,32 @@ Item {
     property var noteData: null
     property string loadedSlug: ""
     property bool isPinned: false
+    // F6: las .txt se editan como texto plano (sin Markdown) en modo fuente forzado.
+    // Propiedad plana (no binding a noteData): el servicio muta la nota activa en
+    // el lugar en varios flujos y los bindings a objetos JS mutados no avisan.
+    property bool isTxt: false
+    // F14: el modelo de bloques se carga al terminar el morph de apertura
+    // (los ~65 delegates no pagan instanciación durante la animación).
+    property bool morphReady: true
+    property string _pendingBody: ""
+
+    // Carga diferida pendiente (llamado por toggle/foco/guardado/búsqueda).
+    function _flushPendingBody() {
+        if (root._pendingBody === "") return;
+        var pb = root._pendingBody;
+        root._pendingBody = "";
+        blockEditor.loadMarkdown(pb);
+        if (root.isFindActive) findRecalcTimer.restart();
+    }
+
+    onMorphReadyChanged: {
+        if (root.morphReady) root._flushPendingBody();
+    }
+    // F9: etiquetas del front matter (edición local hasta guardar)
+    property var editTags: []
+    property var _originalTags: []
+    property var tagSuggestions: []
+    property int tagSuggIndex: -1
     property bool dirty: false
     property bool isLoading: false
     property bool isSaving: false
@@ -60,7 +93,9 @@ Item {
         if (root.isLoading || !root.loadedSlug) return;
         var curTitle = (typeof titleInput !== "undefined" && titleInput) ? titleInput.text.trim() : root._originalTitle;
         var curMd = root.isSourceMode ? (sourceCodeEditor ? sourceCodeEditor.text : root._currentBody) : (blockEditor ? blockEditor.getMarkdown() : root._currentBody);
-        var hasChanges = (curMd !== root._originalBody || curTitle !== root._originalTitle || root.isPinned !== root._originalPinned);
+        var tagsNow = (root.editTags || []).join("\n");
+        var tagsOrig = (root._originalTags || []).join("\n");
+        var hasChanges = (curMd !== root._originalBody || curTitle !== root._originalTitle || root.isPinned !== root._originalPinned || tagsNow !== tagsOrig);
         if (!hasChanges) {
             root.dirty = false;
             autoSaveTimer.stop();
@@ -121,10 +156,15 @@ Item {
             return;
         }
 
-        var incomingSlug = root.noteData.slug || root.noteData.id || "";
+        // loadedSlug es la CLAVE (slug+ext) desde F6; las notas del dict siempre
+        // traen .key (los objetos a medio construir se resuelven por slug)
+        var incomingSlug = root.noteData.key || NotesService._resolveSaveKey(root.noteData.slug || root.noteData.id || "");
 
         // Si es la misma nota ya cargada en este editor
         if (root.loadedSlug && root.loadedSlug === incomingSlug) {
+            // F14: con carga diferida pendiente, cargarla ya para comparar bien
+            // (si no, el modelo vacío parece cambio local y dispara conflicto)
+            root._flushPendingBody();
             var incomingClean = MD.getCleanBody(root.noteData);
             if (incomingClean !== root._originalBody) {
                 var currentEditorMd = root.isSourceMode
@@ -176,6 +216,12 @@ Item {
                     if (titleInput.text !== newT) titleInput.text = newT;
                 }
                 root.isPinned = !!root.noteData.pinned;
+                // Adoptar etiquetas externas solo sin ediciones locales (F9)
+                if (!root.dirty) {
+                    var extTags = root.noteData.tags || [];
+                    root.editTags = extTags.slice();
+                    root._originalTags = extTags.slice();
+                }
             }
             return;
         }
@@ -198,11 +244,29 @@ Item {
         root._currentBody = cleanBody;
         root.isPinned = !!root.noteData.pinned;
         root._originalPinned = root.isPinned;
+        var noteTags = root.noteData.tags || [];
+        root.editTags = noteTags.slice();
+        root._originalTags = noteTags.slice();
+        root.tagSuggestions = [];
+        root.tagSuggIndex = -1;
         root.dirty = false;
         root.isLoading = false;
-        root.isSourceMode = false;
+        // F6: las .txt abren directo en modo fuente (texto plano, sin Markdown)
+        root.isTxt = root.noteData.format === "txt";
+        root.isSourceMode = root.isTxt;
         root.closeFind();
-        blockEditor.loadMarkdown(cleanBody);
+        if (root.isTxt) {
+            root._pendingBody = "";
+            if (sourceCodeEditor) sourceCodeEditor.text = cleanBody;
+        } else if (!root.morphReady) {
+            // F14: morph en curso, los bloques esperan (título/meta ya visibles).
+            // Se limpia el modelo anterior para no mostrar la nota previa.
+            blockEditor.loadMarkdown("");
+            root._pendingBody = cleanBody;
+        } else {
+            root._pendingBody = "";
+            blockEditor.loadMarkdown(cleanBody);
+        }
     }
 
     function _confirmTitleRename() {
@@ -227,6 +291,9 @@ Item {
             return;
         }
 
+        // F14: nunca guardar el modelo vacío pendiente de carga diferida
+        root._flushPendingBody();
+
         if (!force && root.hasConflict) {
             if (typeof callback === "function") callback();
             return;
@@ -241,7 +308,9 @@ Item {
         var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
         var bodyText = root._currentBody;
 
-        var hasChanges = (bodyText !== root._originalBody || newTitle !== root._originalTitle || root.isPinned !== root._originalPinned);
+        var tagsNow = (root.editTags || []).join("\n");
+        var tagsOrig = (root._originalTags || []).join("\n");
+        var hasChanges = (bodyText !== root._originalBody || newTitle !== root._originalTitle || root.isPinned !== root._originalPinned || tagsNow !== tagsOrig);
         if (!force && !hasChanges) {
             root.dirty = false;
             if (typeof callback === "function") callback();
@@ -253,7 +322,8 @@ Item {
             title: newTitle,
             content: bodyText,
             body: bodyText,
-            pinned: root.isPinned
+            pinned: root.isPinned,
+            tags: (root.editTags || []).slice()
         };
 
         if (newTitle !== root._originalTitle && root.loadedSlug && !root.isLoading) {
@@ -269,6 +339,7 @@ Item {
                 }
                 root._originalBody = bodyText;
                 root._originalPinned = root.isPinned;
+                root._originalTags = (root.editTags || []).slice();
                 root.dirty = false;
                 root.isSaving = false;
                 if (typeof callback === "function") callback();
@@ -283,6 +354,7 @@ Item {
         root._originalTitle = newTitle;
         root._originalBody = bodyText;
         root._originalPinned = root.isPinned;
+        root._originalTags = (root.editTags || []).slice();
         root.dirty = false;
         root.isSaving = false;
         if (typeof callback === "function") callback();
@@ -328,9 +400,125 @@ Item {
         });
     }
 
+    // ── Etiquetas del front matter (F9) ────────────────────────────────────
+    // editTags vive en el editor hasta guardar (performSave → queueSave →
+    // serializeNote actualiza el front matter). Backspace en vacío NO borra.
+    function addTagText(raw) {
+        var res = TagsLogic.addTag(root.editTags, raw);
+        if (!res.changed) return false;
+        root.editTags = res.tags;
+        root.markDirty();
+        root.updateTagSuggestions();
+        return true;
+    }
+
+    function removeTagAt(idx) {
+        if (idx < 0 || idx >= root.editTags.length) return;
+        var res = TagsLogic.removeTag(root.editTags, root.editTags[idx]);
+        if (!res.removed) return;
+        root.editTags = res.tags;
+        root.markDirty();
+        root.updateTagSuggestions();
+    }
+
+    function updateTagSuggestions() {
+        if (typeof tagInput === "undefined" || !tagInput) return;
+        root.tagSuggestions = TagsLogic.suggest(NotesService.allTags, tagInput.text, root.editTags, 6);
+        root.tagSuggIndex = -1;
+        root.placeTagSuggestions();
+    }
+
+    function hideTagSuggestions() {
+        root.tagSuggestions = [];
+        root.tagSuggIndex = -1;
+    }
+
+    function placeTagSuggestions() {
+        if (typeof tagSuggPopup === "undefined" || !tagSuggPopup) return;
+        if (typeof tagInputBox === "undefined" || !tagInputBox) return;
+        var p = tagInputBox.mapToItem(modalContainer, 0, tagInputBox.height + 4);
+        tagSuggPopup.x = Math.max(8, Math.min(p.x, modalContainer.width - tagSuggPopup.width - 8));
+        tagSuggPopup.y = p.y;
+    }
+
+    function pickTagSuggestion(idx) {
+        if (idx < 0 || idx >= root.tagSuggestions.length) return;
+        if (root.addTagText(root.tagSuggestions[idx]) && typeof tagInput !== "undefined" && tagInput) {
+            tagInput.text = "";
+            tagInput.forceActiveFocus();
+        }
+        root.hideTagSuggestions();
+    }
+
+    function confirmTagInput() {
+        if (typeof tagInput === "undefined" || !tagInput) return;
+        if (root.tagSuggestions.length > 0 && root.tagSuggIndex >= 0 && root.tagSuggIndex < root.tagSuggestions.length) {
+            root.pickTagSuggestion(root.tagSuggIndex);
+            return;
+        }
+        if (root.addTagText(tagInput.text)) {
+            tagInput.text = "";
+        }
+        root.hideTagSuggestions();
+    }
+
+    function moveTagSugg(delta) {
+        if (root.tagSuggestions.length === 0) return;
+        var n = root.tagSuggestions.length;
+        var cur = root.tagSuggIndex < 0 ? (delta > 0 ? -1 : 0) : root.tagSuggIndex;
+        root.tagSuggIndex = (cur + delta + n) % n;
+    }
+
+    // ── Convertir .txt → .md (F6, un solo sentido) ──────────────────────────
+    // Guarda lo pendiente, convierte por el pipeline del servicio (la nota activa
+    // se muta en el lugar) y entra a modo bloques conservando cursor y scroll
+    // con la lógica existente de toggleSourceMode.
+    function convertToMarkdown() {
+        if (!root.isTxt || !root.loadedSlug || root.isLoading) return;
+        autoSaveTimer.stop();
+        root._currentBody = sourceCodeEditor ? sourceCodeEditor.text : root._currentBody;
+        root.performSave(function() {
+            NotesService.flushPendingSave();
+            NotesService.convertTxtToMd(root.loadedSlug, function(newKey, ok) {
+                if (!ok || !newKey) {
+                    root.showToast(I18n.t("notes.import.failed", "No se pudo importar"));
+                    return;
+                }
+                root.loadedSlug = newKey;
+                root.isTxt = false;
+                root._originalBody = root._currentBody;
+                // Entrar a bloques con mapa de cursor/scroll (toggleSourceMode)
+                root.toggleSourceMode();
+            });
+        });
+    }
+
     // ── Manejo de imágenes (Portal y Copia) ──────────────────────────────────
+    // En .txt están bloqueadas (F6): ni picker, ni pegado, ni drop, ni URL
     function _openImagePicker() {
+        if (root.isTxt) return;
         imagePickerProc.running = true;
+    }
+
+    // Maneja un drop de URLs quedándose solo con imágenes (F5). Devuelve true
+    // si manejó al menos una (decodifica %20/acentos, antes se rompía).
+    // En .txt no maneja nada (F6).
+    function _handleImageDrop(urls) {
+        if (root.isTxt) return false;
+        var handled = false;
+        if (!urls) return false;
+        for (var u = 0; u < urls.length; u++) {
+            var raw = (urls[u] && urls[u].toString) ? urls[u].toString() : String(urls[u]);
+            var cleanUrl = ImportLogic.decodeDropUrl(raw);
+            if (!cleanUrl) continue;
+            var lower = cleanUrl.toLowerCase();
+            if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
+                lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".svg") || lower.endsWith(".bmp")) {
+                root._copyAndInsertImage(cleanUrl);
+                handled = true;
+            }
+        }
+        return handled;
     }
 
     function _copyAndInsertImage(src) {
@@ -372,6 +560,10 @@ Item {
     }
 
     function pasteClipboardImage() {
+        if (root.isTxt) {
+            root.showToast(I18n.t("notes.editor.txt_no_format", "No disponible en .txt — convertí a .md para usar formato"));
+            return;
+        }
         var slug = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
         if (!slug) return;
         NotesService.pasteImage(slug, function(relTag, errReason) {
@@ -390,6 +582,7 @@ Item {
     }
 
     function _confirmWebImageUrl() {
+        if (root.isTxt) return;
         var url = webUrlInput.text.trim();
         if (url.startsWith("http://") || url.startsWith("https://")) {
             if (root.isSourceMode) {
@@ -403,7 +596,10 @@ Item {
     }
 
     // ── Modo Código Fuente (F5) con preservación de cursor y scroll ───────────
+    // En .txt el modo fuente está forzado (no aplica alternar)
     function toggleSourceMode() {
+        if (root.isTxt) return;
+        root._flushPendingBody();
         if (!root.isSourceMode) {
             var activeBid = blockEditor ? blockEditor.activeBlockBid : -1;
             var activeCursorPos = 0;
@@ -576,6 +772,8 @@ Item {
     }
 
     function applyFormatOrAction(action) {
+        // En .txt no hay formato: todo inerte salvo Buscar (que no pasa por acá)
+        if (root.isTxt) return;
         if (root.isSourceMode) {
             if (action === "bold") _applySourceInlineFormat("**");
             else if (action === "italic") _applySourceInlineFormat("*");
@@ -672,7 +870,25 @@ Item {
         return false;
     }
 
-    // ── Buscar en la nota (F3) ───────────────────────────────────────────────
+    // ── Buscar en la nota (Ctrl+F, F2) ──────────────────────────────────────
+    // La lista de coincidencias se construye sobre las UNIDADES VISIBLES que
+    // pinta cada delegate (el mismo texto que Inline.highlightInHtml resalta).
+    // Orden canónico: bloques en orden; dentro del bloque, unidades en orden de
+    // pintado (ítems de lista; celdas: encabezados y luego filas); matches por pos.
+    // Cada entrada: {bid, type, unit, local, cursor, item, row, col}
+    //   cursor = posición en el texto editable del delegate, justo al final del
+    //   match. item/row/col solo aplican a list/table.
+    property var _findSrcMatchesList: []
+
+    Timer {
+        id: findRecalcTimer
+        interval: 300
+        repeat: false
+        onTriggered: {
+            if (root.isFindActive && root.findQuery.trim() !== "") root._updateFindMatches(true);
+        }
+    }
+
     function openFind() {
         root.isFindActive = true;
         root._matchEverNavigated = false;
@@ -688,6 +904,7 @@ Item {
         root._matchEverNavigated = false;
         root.findQuery = "";
         root._findMatchesList = [];
+        root._findSrcMatchesList = [];
         root.findTotalMatches = 0;
         root.findMatchIndex = 0;
         if (root.isSourceMode) {
@@ -701,100 +918,201 @@ Item {
         }
     }
 
-    function _stripAccentsSameLen(str) {
-        if (!str || typeof str !== "string") return "";
-        var out = "";
-        for (var i = 0; i < str.length; i++) {
-            var c = str[i];
-            var n = (typeof c.normalize === "function") ? c.normalize("NFD") : c;
-            out += (n.length > 0 ? n[0] : c);
+    // Unidades visibles de un bloque para búsqueda (espeja lo que pinta cada
+    // Block*.qml). image/hr no pintan texto buscable → contribuyen 0 (antes se
+    // contaban desde el raw y el N no coincidía con lo visible).
+    function _searchUnitsForBlock(b) {
+        if (!b || !b.raw) return [];
+        var raw = b.raw;
+        var type = b.type || "paragraph";
+        if (type === "paragraph") {
+            return [{ unit: 0, paintMd: raw, plainCount: false, base: 0, item: -1, row: -2, col: -2 }];
         }
-        return out;
+        if (type === "raw") {
+            // BlockRaw pinta texto plano (escapeHtml + highlight, como BlockCode)
+            return [{ unit: 0, paintMd: raw, plainCount: true, base: 0, item: -1, row: -2, col: -2 }];
+        }
+        if (type === "heading") {
+            // BlockHeading pinta cleanHeadingText (sin prefijo "## ")
+            var pre = SearchLogic.headingPrefixLen(raw);
+            return [{ unit: 0, paintMd: raw.substring(pre), plainCount: false, base: pre, item: -1, row: -2, col: -2 }];
+        }
+        if (type === "quote") {
+            // BlockQuote pinta cleanQuoteText (sin "> " por línea)
+            var qm = SearchLogic.quoteCleanMap(raw);
+            return [{ unit: 0, paintMd: qm.clean, plainCount: false, base: 0, item: -1, row: -2, col: -2 }];
+        }
+        if (type === "list") {
+            // BlockList pinta un Text por ítem, en orden (índice = unidad)
+            var items = LP.parseList(raw);
+            var units = [];
+            for (var li = 0; li < items.length; li++) {
+                var t = items[li].text || "";
+                // inlineToHtml con headingSizes consume "## " inicial (ver T31)
+                var hm = t.match(/^(#{1,6})[ \t]+([\s\S]*)$/);
+                if (hm) units.push({ unit: li, paintMd: hm[2], plainCount: false, base: t.length - hm[2].length, item: li, row: -2, col: -2 });
+                else units.push({ unit: li, paintMd: t, plainCount: false, base: 0, item: li, row: -2, col: -2 });
+            }
+            return units;
+        }
+        if (type === "table") {
+            // BlockTable pinta encabezados y luego filas, celda por celda. La fila
+            // delimitadora (| --- |) no se pinta → no se cuenta.
+            var tbl = TP.parseTable(raw);
+            if (!tbl || !tbl.headers) return [];
+            var tunits = [];
+            var u = 0;
+            var C = tbl.headers.length;
+            for (var c = 0; c < C; c++) tunits.push({ unit: u++, paintMd: tbl.headers[c] || "", plainCount: false, base: 0, item: -1, row: -1, col: c });
+            for (var r = 0; r < tbl.rows.length; r++)
+                for (var c2 = 0; c2 < C; c2++)
+                    tunits.push({ unit: u++, paintMd: (tbl.rows[r][c2] || ""), plainCount: false, base: 0, item: -1, row: r, col: c2 });
+            return tunits;
+        }
+        if (type === "code") {
+            // BlockCode pinta pureCodeText (sin fences) con escapeHtml + highlight
+            var pr = SearchLogic.codePureRange(raw);
+            return [{ unit: 0, paintMd: raw.substring(pr.start, pr.start + pr.length), plainCount: true, base: pr.start, item: -1, row: -2, col: -2 }];
+        }
+        return [];
     }
 
-    function _updateFindMatches() {
-        var q = _stripAccentsSameLen(root.findQuery || "").trim().toLowerCase();
-        if (!q) {
-            root._findMatchesList = [];
-            root.findTotalMatches = 0;
-            root.findMatchIndex = 0;
-            return;
-        }
-        var matches = [];
-        if (root.isSourceMode) {
-            var text = _stripAccentsSameLen(sourceCodeEditor ? sourceCodeEditor.text : "").toLowerCase();
-            var pos = 0;
-            while ((pos = text.indexOf(q, pos)) !== -1) {
-                matches.push({ pos: pos, len: q.length });
-                pos += Math.max(1, q.length);
+    function _updateFindMatches(keepIndex) {
+        var q = (root.findQuery || "").trim();
+        var blockMatches = [];
+        var srcMatches = [];
+        if (q !== "") {
+            // Modo fuente: texto crudo completo (la selección ES el marcador)
+            if (sourceCodeEditor) {
+                var srcFound = SearchLogic.findAll(sourceCodeEditor.text || "", q);
+                for (var s = 0; s < srcFound.length; s++) srcMatches.push(srcFound[s]);
             }
-        } else {
+            // Modo bloques: unidades visibles (N = spans que se van a pintar)
             var count = blockEditor ? blockEditor.blocksCount : 0;
             for (var i = 0; i < count; i++) {
                 var b = blockEditor.getBlockAt(i);
-                if (b && b.raw) {
-                    var bRaw = _stripAccentsSameLen(b.raw).toLowerCase();
-                    var bPos = 0;
-                    while ((bPos = bRaw.indexOf(q, bPos)) !== -1) {
-                        matches.push({ blockIndex: i, bid: b.bid, pos: bPos, len: q.length });
-                        bPos += Math.max(1, q.length);
+                if (!b) continue;
+                var units = root._searchUnitsForBlock(b);
+                for (var u = 0; u < units.length; u++) {
+                    var un = units[u];
+                    // Mismo HTML que pinta el delegate (listas: sin imágenes,
+                    // van como Image reales aparte; resto: skipMissing igual).
+                    var isListUnit = (un.item !== undefined && un.item >= 0);
+                    var countSrc = isListUnit ? Inline.stripImages(un.paintMd) : un.paintMd;
+                    var countOpts = {};
+                    if (!isListUnit && !un.plainCount) {
+                        countOpts = {
+                            baseFolder: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir,
+                            imageSkipMissing: true,
+                            imageExists: function(abs) { return NotesService.imageExistsCached(abs); }
+                        };
+                    }
+                    var html = un.plainCount ? Inline.escapeHtml(countSrc) : Inline.inlineToHtml(countSrc, countOpts);
+                    var painted = SearchLogic.countInHtml(html, q);
+                    if (painted === 0) continue;
+                    var stripped = SearchLogic.stripForSearch(un.paintMd);
+                    var found = SearchLogic.findAll(stripped.text, q);
+                    for (var f = 0; f < painted; f++) {
+                        var cursor = un.base + un.paintMd.length; // fallback: fin de la unidad
+                        if (f < found.length) {
+                            var lastV = found[f].pos + found[f].len - 1;
+                            if (lastV >= 0 && lastV < stripped.map.length) {
+                                cursor = un.base + stripped.map[lastV] + 1;
+                            } else if (found[f].pos < stripped.map.length) {
+                                cursor = un.base + stripped.map[found[f].pos] + found[f].len;
+                            }
+                        }
+                        blockMatches.push({ bid: b.bid, type: b.type, unit: un.unit, local: f, cursor: cursor, item: un.item, row: un.row, col: un.col });
                     }
                 }
             }
         }
-        root._findMatchesList = matches;
-        root.findTotalMatches = matches.length;
-        if (root.findMatchIndex >= matches.length) {
+        root._findMatchesList = blockMatches;
+        root._findSrcMatchesList = srcMatches;
+        root.findTotalMatches = root.isSourceMode ? srcMatches.length : blockMatches.length;
+        if (keepIndex !== true) {
             root.findMatchIndex = 0;
+            // La coincidencia 1 ya queda activa al escribir (se hace scroll hasta
+            // ella sin mover cursor, robar foco ni disparar guardado).
+            root._matchEverNavigated = root.findTotalMatches > 0;
         }
-        // NOTA: NO invocar _highlightCurrentMatch() aquí para no mover el cursor, no robar foco ni disparar guardado mientras se escribe la búsqueda.
+        if (root.findMatchIndex >= root.findTotalMatches) root.findMatchIndex = 0;
     }
 
     function _findNext() {
-        if (root._findMatchesList.length === 0) return;
+        var total = root.isSourceMode ? root._findSrcMatchesList.length : root._findMatchesList.length;
+        if (total === 0) return;
         if (!root._matchEverNavigated) {
             root._matchEverNavigated = true;
         } else {
-            root.findMatchIndex = (root.findMatchIndex + 1) % root._findMatchesList.length;
+            root.findMatchIndex = (root.findMatchIndex + 1) % total;
         }
-        root._highlightCurrentMatch();
+        root._scrollToCurrentMatch();
     }
 
     function _findPrev() {
-        if (root._findMatchesList.length === 0) return;
+        var total = root.isSourceMode ? root._findSrcMatchesList.length : root._findMatchesList.length;
+        if (total === 0) return;
         if (!root._matchEverNavigated) {
             root._matchEverNavigated = true;
-            root.findMatchIndex = root._findMatchesList.length - 1;
+            root.findMatchIndex = total - 1;
         } else {
-            root.findMatchIndex = (root.findMatchIndex - 1 + root._findMatchesList.length) % root._findMatchesList.length;
+            root.findMatchIndex = (root.findMatchIndex - 1 + total) % total;
         }
-        root._highlightCurrentMatch();
+        root._scrollToCurrentMatch();
     }
 
-    function _highlightCurrentMatch() {
-        if (root._findMatchesList.length === 0) return;
-        var m = root._findMatchesList[root.findMatchIndex];
+    // Navegación = mover el marcador activo + scroll. En modo bloques NO toca
+    // selección ni cursor (la activa se distingue por pintado); en modo fuente
+    // la selección ES el marcador (persistentSelection) y el foco sigue en el campo.
+    function _scrollToCurrentMatch() {
+        if (root.findTotalMatches === 0) return;
         if (root.isSourceMode) {
-            sourceCodeEditor.select(m.pos, m.pos + m.len);
-            sourceCodeEditor.cursorPosition = m.pos + m.len;
-            if (root.isFindActive) {
-                findInput.forceActiveFocus();
-            }
+            var sm = root._findSrcMatchesList[root.findMatchIndex];
+            if (!sm || !sourceCodeEditor || !sourceFlickable) return;
+            sourceCodeEditor.select(sm.pos, sm.pos + sm.len);
+            var rect = sourceCodeEditor.positionToRectangle(sm.pos);
+            var maxY = Math.max(0, sourceFlickable.contentHeight - sourceFlickable.height);
+            sourceFlickable.contentY = Math.max(0, Math.min(maxY, rect.y - sourceFlickable.height / 3));
         } else {
-            if (typeof blockEditor.scrollToBid === "function") {
+            var m = root._findMatchesList[root.findMatchIndex];
+            if (!m) return;
+            if (blockEditor && typeof blockEditor.scrollToBid === "function") {
                 blockEditor.scrollToBid(m.bid);
             }
-            if (blockEditor.activeBlockBid === m.bid) {
-                var te = blockEditor._getTextEditForBid(m.bid);
-                if (te) {
-                    te.select(m.pos, m.pos + m.len);
-                    te.cursorPosition = m.pos + m.len;
-                }
-            }
-            if (root.isFindActive) {
-                findInput.forceActiveFocus();
-            }
         }
+    }
+
+    // Enter en el campo = confirmar la coincidencia activa: activar el bloque y
+    // dejar el cursor justo al final de la palabra, sin selección residual. La
+    // barra queda abierta (Escape la cierra).
+    function _confirmActiveMatch() {
+        if (root.findTotalMatches === 0) return;
+        if (root.isSourceMode) {
+            var sm = root._findSrcMatchesList[root.findMatchIndex];
+            if (!sm || !sourceCodeEditor) return;
+            sourceCodeEditor.cursorPosition = sm.pos + sm.len;
+            sourceCodeEditor.forceActiveFocus();
+            return;
+        }
+        var m = root._findMatchesList[root.findMatchIndex];
+        if (!m || !blockEditor) return;
+        // F14: si el modelo aún no cargó (morph en curso), cargarlo ya
+        root._flushPendingBody();
+        blockEditor.requestEditBlock(m.bid);
+        Qt.callLater(() => {
+            if (!blockEditor) return;
+            var loader = blockEditor._getDelegateItemForBid(m.bid);
+            var del = (loader && loader.item) ? loader.item : null;
+            if (!del) return;
+            if (m.type === "list" && typeof del.focusSearchMatch === "function") {
+                del.focusSearchMatch(m.item, m.cursor);
+            } else if (m.type === "table" && typeof del.focusCell === "function") {
+                del.focusCell(m.row, m.col, m.cursor);
+            } else if (typeof del.focusInput === "function") {
+                del.focusInput(m.cursor);
+            }
+        });
     }
 
     // ── Atajos de teclado en el editor (Fase 1: tabla unificada de atajos) ─────
@@ -1136,9 +1454,11 @@ Item {
                     Text {
                         id: fileNameLabel
                         Layout.fillWidth: true
+                        // Nombre real del archivo (con su extensión .md/.txt).
+                        // Se resuelve por clave: loadedSlug cambia en rename/convert.
                         text: {
-                            var slug = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
-                            return slug ? (slug + ".md") : "";
+                            var n = NotesService.getNote(root.loadedSlug);
+                            return (n && n.fileName) ? n.fileName : "";
                         }
                         color: Theme.muted
                         font.family: Theme.fontFamily
@@ -1313,6 +1633,171 @@ Item {
                 }
             }
 
+            // ── Fila de etiquetas del front matter (F9) ────────────────────
+            // Oculta en .txt (sin front matter). Chips con × + campo con
+            // autocompletado desde NotesService.allTags.
+            RowLayout {
+                id: tagsRow
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.isTxt ? 0 : 30
+                visible: !root.isTxt && root.isExpanded
+                opacity: root.isExpanded ? 1.0 : 0.0
+                spacing: 6
+                clip: true
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                }
+
+                Repeater {
+                    model: root.editTags
+                    Rectangle {
+                        Layout.preferredHeight: 22
+                        Layout.preferredWidth: tagChipLabel.implicitWidth + 30
+                        radius: 11
+                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                        border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
+                        border.width: 1
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 6
+                            spacing: 4
+
+                            Text {
+                                id: tagChipLabel
+                                Layout.fillWidth: true
+                                text: "#" + modelData
+                                color: Theme.accent
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeCaption - 1
+                                font.bold: true
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                text: "×"
+                                color: Theme.muted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeBody - 1
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -6
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.removeTagAt(index)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Campo para agregar (Enter o coma; Backspace en vacío no borra)
+                Rectangle {
+                    id: tagInputBox
+                    Layout.preferredHeight: 26
+                    Layout.preferredWidth: 150
+                    radius: 8
+                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
+                    border.color: tagInput.activeFocus ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
+                    border.width: 1
+
+                    TextInput {
+                        id: tagInput
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeCaption
+                        selectByMouse: true
+                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                        selectedTextColor: Theme.text
+                        maximumLength: 44
+                        clip: true
+
+                        cursorDelegate: Component {
+                            Rectangle {
+                                visible: parent.cursorVisible && parent.activeFocus
+                                width: 2.5
+                                radius: 1.25
+                                color: Theme.accent
+                            }
+                        }
+
+                        Text {
+                            anchors.fill: parent
+                            verticalAlignment: Text.AlignVCenter
+                            text: I18n.t("notes.editor.tags_add", "Agregar etiqueta")
+                            color: Theme.muted
+                            font: tagInput.font
+                            visible: !tagInput.text && !tagInput.activeFocus
+                            elide: Text.ElideRight
+                        }
+
+                        onTextChanged: {
+                            var ci = text.indexOf(",");
+                            if (ci !== -1) {
+                                var left = text.substring(0, ci);
+                                text = text.substring(ci + 1);
+                                root.addTagText(left);
+                            }
+                            root.updateTagSuggestions();
+                        }
+
+                        Keys.onReturnPressed: (event) => {
+                            root.confirmTagInput();
+                            event.accepted = true;
+                        }
+                        Keys.onEnterPressed: (event) => {
+                            root.confirmTagInput();
+                            event.accepted = true;
+                        }
+                        Keys.onUpPressed: (event) => {
+                            root.moveTagSugg(-1);
+                            event.accepted = true;
+                        }
+                        Keys.onDownPressed: (event) => {
+                            root.moveTagSugg(1);
+                            event.accepted = true;
+                        }
+                        Keys.onEscapePressed: (event) => {
+                            if (root.tagSuggestions.length > 0) {
+                                root.hideTagSuggestions();
+                                event.accepted = true;
+                            }
+                        }
+                        onActiveFocusChanged: {
+                            if (!activeFocus) root.hideTagSuggestions();
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    tagInput.forceActiveFocus();
+                                    editorContextMenu.open(tagInput);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("notes.editor.tags_hint", "Enter o coma para agregar")
+                    color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.7)
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeCaption - 1
+                    elide: Text.ElideRight
+                    visible: root.editTags.length === 0
+                }
+            }
+
             // Banner de conflicto externo
             Rectangle {
                 Layout.fillWidth: true
@@ -1419,11 +1904,16 @@ Item {
                     NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                 }
 
-                Flickable {
+                RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
-                    contentWidth: toolbarRow.implicitWidth
+                    spacing: 8
+
+                    Flickable {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        contentWidth: toolbarRow.implicitWidth
                     clip: true
                     flickableDirection: Flickable.HorizontalFlick
                     boundsBehavior: Flickable.StopAtBounds
@@ -1438,6 +1928,7 @@ Item {
                         // 1. Negrita
                         ToolbarButton {
                             actionId: "bold"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-bold.svg"
                             active: root.isFormatActive("bold")
@@ -1447,6 +1938,7 @@ Item {
                         // 2. Cursiva
                         ToolbarButton {
                             actionId: "italic"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-italic.svg"
                             active: root.isFormatActive("italic")
@@ -1456,6 +1948,7 @@ Item {
                         // 3. Subrayado
                         ToolbarButton {
                             actionId: "underline"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "U"
                             underlineText: true
@@ -1466,6 +1959,7 @@ Item {
                         // 4. Tachado
                         ToolbarButton {
                             actionId: "strike"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-strikethrough.svg"
                             active: root.isFormatActive("strike")
@@ -1475,6 +1969,7 @@ Item {
                         // 5. Resaltado
                         ToolbarButton {
                             actionId: "highlight"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "format-highlight.svg"
                             active: root.isFormatActive("highlight")
@@ -1484,6 +1979,7 @@ Item {
                         // 6. Código inline
                         ToolbarButton {
                             actionId: "inline_code"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "code.svg"
                             active: root.isFormatActive("inline_code")
@@ -1495,6 +1991,7 @@ Item {
                         // 6. H1
                         ToolbarButton {
                             actionId: "h1"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "H1"
                             active: root.isFormatActive("h1")
@@ -1504,6 +2001,7 @@ Item {
                         // 7. H2
                         ToolbarButton {
                             actionId: "h2"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "H2"
                             active: root.isFormatActive("h2")
@@ -1513,6 +2011,7 @@ Item {
                         // 8. H3
                         ToolbarButton {
                             actionId: "h3"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "H3"
                             active: root.isFormatActive("h3")
@@ -1524,6 +2023,7 @@ Item {
                         // 9. Bullet list
                         ToolbarButton {
                             actionId: "bullet_list"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "•"
                             active: root.isFormatActive("bullet_list")
@@ -1533,6 +2033,7 @@ Item {
                         // 10. Numbered list
                         ToolbarButton {
                             actionId: "ordered_list"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "1."
                             active: root.isFormatActive("ordered_list")
@@ -1542,6 +2043,7 @@ Item {
                         // 11. Checklist
                         ToolbarButton {
                             actionId: "task_list"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "checklist.svg"
                             active: root.isFormatActive("task_list")
@@ -1553,6 +2055,7 @@ Item {
                         // 12. Blockquote
                         ToolbarButton {
                             actionId: "quote"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: ">"
                             active: root.isFormatActive("quote")
@@ -1562,6 +2065,7 @@ Item {
                         // 13. Code block
                         ToolbarButton {
                             actionId: "code_block"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "code-blocks.svg"
                             active: root.isFormatActive("code_block")
@@ -1571,6 +2075,7 @@ Item {
                         // 14. Table
                         ToolbarButton {
                             actionId: "table"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "table.svg"
                             active: root.isFormatActive("table")
@@ -1580,6 +2085,7 @@ Item {
                         // 15. HR
                         ToolbarButton {
                             actionId: "hr"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "horizontal-rule.svg"
                             onClicked: root.applyFormatOrAction("hr")
@@ -1591,6 +2097,7 @@ Item {
                         ToolbarButton {
                             id: imgToolbarBtn
                             actionId: "image"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "image.svg"
                             onClicked: imageMenuPopup.isOpen = !imageMenuPopup.isOpen
@@ -1599,6 +2106,7 @@ Item {
                         // 17. Link
                         ToolbarButton {
                             actionId: "link"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             iconSource: Theme.iconsPath + "link.svg"
                             active: root.isFormatActive("link")
@@ -1619,9 +2127,10 @@ Item {
                             }
                         }
 
-                        // 19. Modo código fuente (F5)
+                        // 19. Modo código fuente (F5) — último de la fila scrollable
                         ToolbarButton {
                             actionId: "source_mode"
+                            disabled: root.isTxt
                             tooltipLayer: tooltipLayer
                             textLabel: "</>"
                             active: root.isSourceMode
@@ -1629,6 +2138,69 @@ Item {
                         }
                     }
                 }
+
+                // 20. Convertir a .md (F13): píldora fija a la derecha, FUERA del
+                // Flickable para no taparse nunca. Solo en .txt (sin espacio si no).
+                Rectangle {
+                    id: convertPill
+                    visible: root.isTxt
+                    Layout.preferredWidth: convertPillContent.implicitWidth + 22
+                    Layout.preferredHeight: 30
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: 15
+                    color: convertMa.containsMouse
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16)
+                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                    border.width: 1
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 120 }
+                    }
+
+                    RowLayout {
+                        id: convertPillContent
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Image {
+                            Layout.preferredWidth: 14
+                            Layout.preferredHeight: 14
+                            source: Theme.iconsPath + "code-blocks.svg"
+                            sourceSize: Qt.size(14, 14)
+                            smooth: true
+                            mipmap: true
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
+                        }
+
+                        Text {
+                            text: EA.getLabel("convert_to_md", I18n)
+                            color: Theme.accent
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeSmall
+                            font.bold: true
+                        }
+                    }
+
+                    MouseArea {
+                        id: convertMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: tooltipLayer.showTooltip(convertPill, EA.getLabel("convert_to_md", I18n), I18n.t("notes.editor.txt_convert_hint", "El contenido se conserva tal cual"))
+                        onExited: tooltipLayer.hideTooltip()
+                        onClicked: {
+                            tooltipLayer.hideTooltip();
+                            root.convertToMarkdown();
+                        }
+                    }
+                }
+            }
             }
 
             // Barra para ingresar URL de imagen web (Fase 8)
@@ -1817,19 +2389,34 @@ Item {
 
                         onTextChanged: {
                             root.findQuery = text;
-                            root._matchEverNavigated = false;
                             root._updateFindMatches();
+                            root._scrollToCurrentMatch();
                         }
 
                         Keys.onReturnPressed: (event) => {
                             if (event.modifiers & Qt.ShiftModifier) {
                                 root._findPrev();
                             } else {
-                                root._findNext();
+                                root._confirmActiveMatch();
                             }
                             event.accepted = true;
                         }
-                        Keys.onEnterPressed: (event) => Keys.onReturnPressed(event)
+                        Keys.onEnterPressed: (event) => {
+                            if (event.modifiers & Qt.ShiftModifier) {
+                                root._findPrev();
+                            } else {
+                                root._confirmActiveMatch();
+                            }
+                            event.accepted = true;
+                        }
+                        Keys.onUpPressed: (event) => {
+                            root._findPrev();
+                            event.accepted = true;
+                        }
+                        Keys.onDownPressed: (event) => {
+                            root._findNext();
+                            event.accepted = true;
+                        }
                         Keys.onEscapePressed: (event) => {
                             root.closeFind();
                             event.accepted = true;
@@ -1881,7 +2468,10 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root._findPrev()
+                            onClicked: {
+                                root._findPrev();
+                                findInput.forceActiveFocus();
+                            }
                         }
                     }
 
@@ -1906,7 +2496,10 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root._findNext()
+                            onClicked: {
+                                root._findNext();
+                                findInput.forceActiveFocus();
+                            }
                         }
                     }
 
@@ -1951,6 +2544,9 @@ Item {
                 contentWidth: width
                 contentHeight: Math.max(height, sourceCodeEditor.implicitHeight + 48)
 
+                // Barra de scroll vertical con el estilo global (F3)
+                ScrollBar.vertical: NotesScrollBar {}
+
                 WheelHandler {
                     acceptedModifiers: Qt.ControlModifier
                     onWheel: (event) => {
@@ -1972,6 +2568,9 @@ Item {
                     selectByMouse: true
                     selectionColor: Theme.accent
                     selectedTextColor: Theme.surface
+                    // La selección es el marcador de la coincidencia activa en
+                    // modo fuente: debe seguir visible con el foco en el buscador
+                    persistentSelection: true
                     cursorVisible: root.isSourceMode && activeFocus
 
                     onSelectionStartChanged: root.sourceFormatSeq++
@@ -1991,15 +2590,7 @@ Item {
                 DropArea {
                     anchors.fill: parent
                     onDropped: (drop) => {
-                        if (drop.hasUrls && drop.urls.length > 0) {
-                            for (var u = 0; u < drop.urls.length; u++) {
-                                var cleanUrl = drop.urls[u].toString().replace(/^file:\/\//, "");
-                                var lower = cleanUrl.toLowerCase();
-                                if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
-                                    lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".svg") || lower.endsWith(".bmp")) {
-                                    root._copyAndInsertImage(cleanUrl);
-                                }
-                            }
+                        if (drop.hasUrls && drop.urls.length > 0 && root._handleImageDrop(drop.urls)) {
                             drop.acceptProposedAction();
                         }
                     }
@@ -2013,37 +2604,69 @@ Item {
                 Layout.fillHeight: true
                 visible: !root.isSourceMode
                 searchQuery: root.isFindActive ? root.findQuery : ""
-                activeMatchBid: (root.isFindActive && root._findMatchesList.length > 0 && root._findMatchesList[root.findMatchIndex])
+                activeMatchBid: (root.isFindActive && !root.isSourceMode && root._findMatchesList.length > 0 && root._findMatchesList[root.findMatchIndex])
                     ? root._findMatchesList[root.findMatchIndex].bid : -1
+                activeMatchUnit: (root.isFindActive && !root.isSourceMode && root._findMatchesList.length > 0 && root._findMatchesList[root.findMatchIndex])
+                    ? root._findMatchesList[root.findMatchIndex].unit : -1
+                activeMatchOrdinal: (root.isFindActive && !root.isSourceMode && root._findMatchesList.length > 0 && root._findMatchesList[root.findMatchIndex])
+                    ? root._findMatchesList[root.findMatchIndex].local : -1
                 contextMenu: editorContextMenu
                 tooltipLayer: tooltipLayer
                 editorModal: root
                 onContentYChanged: tooltipLayer.hideTooltip()
 
-                onContentModified: root.markDirty()
+                onContentModified: {
+                    root.markDirty();
+                    if (root.isFindActive) findRecalcTimer.restart();
+                }
                 onMarkdownEdited: (newMd) => {
                     root._currentBody = newMd;
                     if (newMd !== root._originalBody) {
                         root.markDirty();
                     }
+                    if (root.isFindActive) findRecalcTimer.restart();
                 }
 
                 DropArea {
                     anchors.fill: parent
                     onDropped: (drop) => {
-                        if (drop.hasUrls && drop.urls.length > 0) {
-                            for (var u = 0; u < drop.urls.length; u++) {
-                                var cleanUrl = drop.urls[u].toString().replace(/^file:\/\//, "");
-                                var lower = cleanUrl.toLowerCase();
-                                if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
-                                    lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".svg") || lower.endsWith(".bmp")) {
-                                    root._copyAndInsertImage(cleanUrl);
-                                }
-                            }
+                        if (drop.hasUrls && drop.urls.length > 0 && root._handleImageDrop(drop.urls)) {
                             drop.acceptProposedAction();
                         }
                     }
                 }
+            }
+        }
+
+        // Velo de carga diferida (F14): tapa el área de edición hasta que los
+        // bloques se construyen tras el morph. Transparente, no intercepta nada.
+        Rectangle {
+            id: blocksVeil
+            anchors.top: toolbarRect.bottom
+            anchors.topMargin: 8
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 20
+            anchors.rightMargin: 20
+            anchors.bottomMargin: 20
+            radius: 12
+            color: "transparent"
+            z: 150
+            opacity: (root._pendingBody !== "" && !root.isSourceMode) ? 1.0 : 0.0
+            visible: opacity > 0.0
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                text: I18n.t("notes.editor.loading_blocks", "Cargando nota...")
+                color: Theme.muted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeBody
             }
         }
 
@@ -2053,6 +2676,62 @@ Item {
             z: 199
             visible: imageMenuPopup.isOpen
             onClicked: imageMenuPopup.isOpen = false
+        }
+
+        // Sugerencias de etiquetas (F9): se posiciona bajo el campo vía
+        // placeTagSuggestions(). onPressed (no clicked): el foco sigue en el campo.
+        Rectangle {
+            id: tagSuggPopup
+            z: 300
+            width: Math.max(180, tagInputBox.width + 60)
+            height: Math.min(6, root.tagSuggestions.length) * 30 + 12
+            radius: 8
+            color: Theme.color0
+            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
+            border.width: 1
+            visible: root.tagSuggestions.length > 0 && tagInput.activeFocus
+            clip: true
+
+            Column {
+                anchors.fill: parent
+                anchors.margins: 6
+                spacing: 0
+
+                Repeater {
+                    model: root.tagSuggestions
+                    Rectangle {
+                        width: parent.width
+                        height: 30
+                        radius: 6
+                        color: index === root.tagSuggIndex
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                            : "transparent"
+
+                        Text {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            verticalAlignment: Text.AlignVCenter
+                            text: "#" + modelData
+                            color: index === root.tagSuggIndex ? Theme.accent : Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeBody - 1
+                            font.bold: index === root.tagSuggIndex
+                            elide: Text.ElideRight
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: root.tagSuggIndex = index
+                            onPressed: (mouse) => {
+                                mouse.accepted = true;
+                                root.pickTagSuggestion(index);
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // Menú emergente de inserción de imagen (Fase 8)
@@ -2221,6 +2900,7 @@ Item {
             if (exitCode === 0) {
                 copyImageProc.pendingRelTag = pendingRelTag;
                 copyImageProc.pendingAlt = pendingAlt;
+                copyImageProc.pendingDest = pendingDest;
                 copyImageProc.command = ["cp", "--", pendingSrc, pendingDest];
                 copyImageProc.running = true;
             } else {
@@ -2234,8 +2914,12 @@ Item {
         id: copyImageProc
         property string pendingRelTag: ""
         property string pendingAlt: ""
+        property string pendingDest: ""
         onExited: exitCode => {
             if (exitCode === 0) {
+                // Registrar en la caché de existencia (F7: sin warnings al pintar)
+                NotesService.registerImagePath(copyImageProc.pendingDest);
+                copyImageProc.pendingDest = "";
                 if (root.isSourceMode) {
                     root._insertImageTagInSource(copyImageProc.pendingRelTag, copyImageProc.pendingAlt);
                 } else {

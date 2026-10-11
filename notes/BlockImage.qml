@@ -50,6 +50,9 @@ Item {
         return res;
     }
 
+    // Base de resolución (igual que resolveSource): carpeta de la nota activa
+    readonly property string imgBaseDir: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir
+
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isRawActive ? (rawEditor.paintedHeight + 16) : (imagesFlow.implicitHeight + 12)
 
@@ -155,9 +158,15 @@ Item {
         Repeater {
             model: root.imagesList
 
-            delegate: Item {
-                id: imgCard
-                readonly property real availW: imagesFlow.width > 0 ? imagesFlow.width : 400
+                delegate: Item {
+                    id: imgCard
+                    // F7: no se setea source hasta saber que existe (o remota).
+                    // imageStateFor lee imageProbeReady/_imageExists: re-evalúa solo.
+                    readonly property bool loadable: {
+                        var st = NotesService.imageStateFor(modelData.src, root.imgBaseDir);
+                        return st === "yes" || st === "remote";
+                    }
+                    readonly property real availW: imagesFlow.width > 0 ? imagesFlow.width : 400
                 readonly property real targetW: {
                     if (root.imagesList.length > 1) {
                         return Math.min((availW - 10) / 2, (imgItem.implicitWidth > 0 ? imgItem.implicitWidth : availW / 2));
@@ -189,14 +198,15 @@ Item {
                         anchors.fill: parent
                         asynchronous: true
                         fillMode: Image.PreserveAspectFit
-                        source: root.resolveSource(modelData.src)
+                        source: imgCard.loadable ? root.resolveSource(modelData.src) : ""
                     }
 
-                    // Estado de error si la imagen no existe o falla
+                    // Estado de error si la imagen no existe o falla (F7: con
+                    // source vacío por faltante conocido también se muestra)
                     Column {
                         anchors.centerIn: parent
                         spacing: 4
-                        visible: imgItem.status === Image.Error
+                        visible: imgItem.status === Image.Error || !imgCard.loadable
 
                         Image {
                             anchors.horizontalCenter: parent.horizontalCenter

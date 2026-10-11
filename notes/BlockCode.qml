@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Controls
 import quickshell 1.0
 import "Inline.js" as Inline
 import "."
@@ -238,11 +239,18 @@ Rectangle {
         contentWidth: Math.max(width, viewText.implicitWidth)
         contentHeight: viewText.implicitHeight
 
+        // Scroll horizontal visible para líneas largas (F8.7, estilo F3).
+        // Copiar usa pureCodeText completo igual (no depende de la vista).
+        ScrollBar.horizontal: NotesScrollBar {}
+
         Text {
             id: viewText
             textFormat: (root.editor && root.editor.searchQuery) ? Text.RichText : Text.PlainText
             text: (root.editor && root.editor.searchQuery)
-                ? Inline.highlightInHtml(Inline.escapeHtml(root.pureCodeText), root.editor.searchQuery, "" + root.editor.searchHighlightColor)
+                ? Inline.highlightInHtml(Inline.escapeHtml(root.pureCodeText), root.editor.searchQuery, "" + root.editor.searchHighlightColor,
+                    (root.blockData ? root.editor.searchActiveBg(root.blockData.bid, 0) : ""),
+                    (root.blockData ? root.editor.searchActiveOrdinal(root.blockData.bid, 0) : -1),
+                    (root.blockData ? root.editor.searchActiveFg(root.blockData.bid, 0) : ""))
                 : root.pureCodeText
             color: Theme.text
             font.family: Theme.fontFamilyMonospace || "monospace"

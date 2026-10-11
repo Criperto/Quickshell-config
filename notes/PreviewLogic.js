@@ -251,10 +251,67 @@ function makePreview(body, maxLen) {
 }
 
 /**
- * Estima la altura de una tarjeta para distribuir en columnas de masonry sin ciclos.
- * @param {Object} noteData
- * @returns {number} altura estimada entre CARD_MIN_H y CARD_MAX_H (316)
+ * Limpia solo la sintaxis propia de la app que Qt MarkdownText no conoce (F8.4).
+ * El markdown estándar se conserva para que la tarjeta lo renderice.
+ * - imágenes ![alt](url) → "" (evita intentos de carga en la preview)
+ * - [[destino|alias]] → alias, [[destino]] → destino
+ * - ==resaltado== → resaltado
  */
+function cleanCardText(md) {
+    if (!md || typeof md !== "string") return "";
+    return md
+        .replace(/!\[([^\]]*)\]\((?:[^()\s]+|\([^()\s]*\))(?:\s+"[^"]*")?\)/g, "")
+        .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2")
+        .replace(/\[\[([^\]]+)\]\]/g, "$1")
+        .replace(/(^|[\s(])==([^\s=]|[^\s=][\s\S]*?[^\s=])==(?=[\s),.?!:;]|$)/g, "$1$2");
+}
+
+/**
+ * Subtítulo limpio para la tarjeta (F8.5): sin marcas de bloque ni inline,
+ * links reducidos a su texto. Una sola línea.
+ */
+function cleanSubtitle(s) {
+    if (!s || typeof s !== "string") return "";
+    var t = s;
+    t = t.replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1");
+    t = t.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2");
+    t = t.replace(/\[\[([^\]]+)\]\]/g, "$1");
+    t = t.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+    t = t.replace(/`([^`]+)`/g, "$1");
+    t = t.replace(/\*\*([^*]+)\*\*/g, "$1");
+    t = t.replace(/__([^_]+)__/g, "$1");
+    t = t.replace(/\*([^*]+)\*/g, "$1");
+    t = t.replace(/_([^_]+)_/g, "$1");
+    t = t.replace(/~~([^~]+)~~/g, "$1");
+    t = t.replace(/==([^=]+)==/g, "$1");
+    t = t.replace(/<\/?u>/gi, "");
+    // Prefijos de bloque: cita, lista/tarea/ordenada y después encabezado
+    // (una viñeta puede contener "## ": primero sale la viñeta y después el #)
+    t = t.replace(/^[ \t]*>[ \t]?/gm, "");
+    t = t.replace(/^[ \t]*(?:[-*+][ \t]+(?:\[[ xX]\][ \t]+)?|\d+[.)][ \t]+)/gm, "");
+    t = t.replace(/^[ \t]*#{1,6}[ \t]+/gm, "");
+    t = t.replace(/\s+/g, " ").trim();
+    return t;
+}
+
+/**
+ * Si la preview arranca con el mismo bloque del subtítulo (derivado del cuerpo),
+ * recorta esa primera línea para no leerla dos veces (F8.5). Se compara la
+ * primera línea limpia contra el subtítulo limpio; con subtítulo de frontmatter
+ * no coincide y no toca nada. Devuelve el resto en crudo.
+ */
+function stripDuplicateLead(preview, subtitle) {
+    var p = (preview !== undefined && preview !== null) ? preview : "";
+    var s = cleanSubtitle(subtitle || "").trim();
+    if (!p || !s) return p;
+    var nl = p.indexOf("\n");
+    var first = (nl === -1 ? p : p.substring(0, nl)).trim();
+    if (cleanSubtitle(first).toLowerCase() === s.toLowerCase()) {
+        if (nl === -1) return "";
+        return p.substring(nl + 1).replace(/^\s+/, "");
+    }
+    return p;
+}
 function estimateCardHeight(noteData) {
     if (!noteData) return CARD_MIN_H;
 

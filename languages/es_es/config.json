@@ -1218,6 +1218,10 @@
     "type_text": "Texto enriquecido",
     "type_list": "Lista de tareas",
     "cards_per_row": "Tarjetas por fila",
-    "cards_per_row_comment": "Número preferido de columnas en la cuadrícula de notas."
+    "cards_per_row_comment": "Número preferido de columnas en la cuadrícula de notas.",
+    "import_mode": "Al arrastrar un archivo",
+    "import_mode_comment": "Si los .md arrastrados se copian o se mueven a la carpeta de notas.",
+    "import_mode_copy": "Copiar",
+    "import_mode_move": "Mover"
   }
 }
