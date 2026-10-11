@@ -74,7 +74,9 @@
     "image_from_local": "ローカルファイルから",
     "image_from_web": "Webリンクから",
     "image_url_placeholder": "画像URLを貼り付け (https://...)",
-    "txt_no_format": "Not available in .txt — convert to .md to use formatting"
+    "txt_no_format": "Not available in .txt — convert to .md to use formatting",
+    "tags_add": "Add tag",
+    "tags_hint": "Enter or comma to add"
   },
   "import": {
     "drop_hint": "Drop to import",
@@ -87,6 +89,9 @@
     "errored": "With errors",
     "too_large": "Too large (max 5 MB)",
     "not_file": "Not a regular file",
-    "kept_source": "Original was kept"
+    "kept_source": "Original was kept",
+    "drop_title": "Drop to add",
+    "drop_copy": "It will be copied to your notes folder",
+    "drop_move": "It will be moved to your notes folder"
   }
 }
