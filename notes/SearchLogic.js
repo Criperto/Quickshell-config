@@ -1,11 +1,9 @@
 .pragma library
 
-// SearchLogic.js — Lógica pura de búsqueda dentro de la nota (F2).
-//
+// SearchLogic.js — Lógica pura de búsqueda dentro de la nota.
 // Se usa desde NoteEditorModal.qml (construcción de la lista de coincidencias,
 // mapeo de offsets) y desde los delegates Block*.qml solo vía los parámetros
 // que ya calcula el modal. Todo es testeable con node (tests/run.js).
-//
 // Convención de ordinales: los matches se ordenan por (bloque, unidad, pos) y
 // el ordinal global es el índice en ese orden. Dentro de una unidad pintada
 // (párrafo, heading limpio, cita limpia, ítem de lista, celda, código puro,

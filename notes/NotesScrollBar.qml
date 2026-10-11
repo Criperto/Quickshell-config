@@ -1,5 +1,4 @@
-// NotesScrollBar.qml — ScrollBar vertical con el estilo de la configapp (F3)
-//
+// NotesScrollBar.qml — ScrollBar vertical con el estilo de la configapp
 // Réplica del patrón inline usado en el resto del shell (ej.
 // modules/sidepanel/components/NotificationSection.qml): mismo ancho (4px),
 // radio, color de Theme y gating con la opción global "Desactivar scrollbars".

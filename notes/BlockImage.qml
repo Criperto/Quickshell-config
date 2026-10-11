@@ -160,7 +160,7 @@ Item {
 
                 delegate: Item {
                     id: imgCard
-                    // F7: no se setea source hasta saber que existe (o remota).
+                    // No se setea source hasta saber que existe (o remota).
                     // imageStateFor lee imageProbeReady/_imageExists: re-evalúa solo.
                     readonly property bool loadable: {
                         var st = NotesService.imageStateFor(modelData.src, root.imgBaseDir);

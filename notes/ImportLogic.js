@@ -1,7 +1,6 @@
 .pragma library
 
-// ImportLogic.js — Lógica pura de importación de archivos arrastrados (F5/F6).
-//
+// ImportLogic.js — Lógica pura de importación de archivos arrastrados.
 // Decide qué hacer con cada URL soltada sobre la ventana, sin tocar disco ni QML.
 // El ejecutor (NotesService) usa estas decisiones con Process argv y verifica.
 // Testeable con node (tests/run.js).

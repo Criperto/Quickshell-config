@@ -29,7 +29,7 @@ Flickable {
     property var tooltipLayer: null
     property var editorModal: null
 
-    // ── Selección múltiple de bloques (T6 Fase B) ───────────────────────────
+    // ── Selección múltiple de bloques ───────────────────────────
     property var selectedBids: ({})
     property int selAnchorBid: -1
     property int selAnchorPos: -1
@@ -45,7 +45,7 @@ Flickable {
     readonly property color searchHighlightColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
     readonly property color searchActiveColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.85)
 
-    // ── Coincidencia activa de búsqueda (F2) ───────────────────────────────
+    // ── Coincidencia activa de búsqueda ───────────────────────────────
     // Helpers para que cada delegate resuelva fondo/ordinal/fg de su unidad sin
     // repetir condicionales. Unidad -1 o bid distinto → resaltado suave parejo.
     function _isSearchUnitActive(bid, unit) {
@@ -62,7 +62,7 @@ Flickable {
         return root._isSearchUnitActive(bid, unit) ? ("" + Theme.textOn(Theme.accent)) : "";
     }
 
-    // ── Imágenes inline (F7): existencia para no pintar <img> inexistentes ──
+    // ── Imágenes inline: existencia para no pintar <img> inexistentes ──
     // Se pasa como imageExists a Inline.inlineToHtml junto a probeTick para
     // re-evaluar al completar el probe.
     function imageExistsFn(absPath) {
@@ -545,7 +545,7 @@ Flickable {
     clip: true
     boundsBehavior: Flickable.StopAtBounds
 
-    // Barra de scroll vertical con el estilo global (F3, no reserva espacio)
+    // Barra de scroll vertical con el estilo global
     ScrollBar.vertical: NotesScrollBar {}
 
     WheelHandler {
@@ -2252,7 +2252,7 @@ Flickable {
         }
     }
 
-    // Activación y selección desde cualquier área vacía o márgenes del lienzo (T5 + T6 Fase B)
+    // Activación y selección desde cualquier área vacía o márgenes del lienzo
     MouseArea {
         id: emptyAreaMa
         anchors.fill: parent

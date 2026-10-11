@@ -93,7 +93,7 @@ Rectangle {
         id: candidateImage
         visible: false
         asynchronous: true
-        // F7: solo se intenta cargar si existe (o es remota); si no, ni se pide
+        // Solo se intenta cargar si existe (o es remota); si no, ni se pide
         // y no hay warning "Cannot open". imageStateFor re-evalúa al completar
         // el probe (imageProbeReady/_imageExists).
         source: {
@@ -163,7 +163,7 @@ Rectangle {
 
                 Text {
                     Layout.fillWidth: true
-                    // F8.5: subtítulo limpio (sin >, #, **, viñetas ni links crudos)
+                    // Subtítulo limpio (sin >, #, **, viñetas ni links crudos)
                     text: PreviewLogic.cleanSubtitle(root.noteData ? (root.noteData.subtitle || "") : "")
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.8)
                     font.family: Theme.fontFamily
@@ -174,7 +174,7 @@ Rectangle {
                 }
             }
 
-            // Badge discreto TXT (F6: texto plano, sin formato)
+            // Badge discreto TXT
             Rectangle {
                 visible: root.isTxt
                 Layout.preferredWidth: 34
@@ -262,7 +262,7 @@ Rectangle {
                     id: previewTextItem
                     width: parent.width
                     readonly property string rawPreview: root.noteData ? (root.noteData.preview || (root.noteData.body || "").substring(0, 400)) : ""
-                    // F8.4/8.5: sin el bloque ya usado como subtítulo y sin
+                    // Sin el bloque ya usado como subtítulo y sin
                     // sintaxis propia (==, [[ ]], imágenes); el markdown común
                     // lo renderiza MarkdownText. En .txt va literal escapado.
                     readonly property string dedupPreview: root.isTxt ? rawPreview : PreviewLogic.stripDuplicateLead(rawPreview, root.noteData ? (root.noteData.subtitle || "") : "")
@@ -370,7 +370,7 @@ Rectangle {
         }
 
         // ── Información del archivo (Footer) ──────────────────────────────
-        // F10: aire extra sobre la fila (≥8px de la divisoria) y entre el texto
+        // Aire extra sobre la fila (≥8px de la divisoria) y entre el texto
         // y el botón (≥12px); el hover (28px) ya queda a 14px del borde.
         RowLayout {
             Layout.fillWidth: true

@@ -200,7 +200,7 @@ function formatRelative(dateVal, nowMs) {
  */
 
 /**
- * Limpia solo la sintaxis propia de la app que Qt MarkdownText no conoce (F8.4).
+ * Limpia solo la sintaxis propia de la app que Qt MarkdownText no conoce.
  * El markdown estándar se conserva para que la tarjeta lo renderice.
  * - imágenes ![alt](url) → "" (evita intentos de carga en la preview)
  * - [[destino|alias]] → alias, [[destino]] → destino
@@ -216,7 +216,7 @@ function cleanCardText(md) {
 }
 
 /**
- * Subtítulo limpio para la tarjeta (F8.5): sin marcas de bloque ni inline,
+ * Subtítulo limpio para la tarjeta: sin marcas de bloque ni inline,
  * links reducidos a su texto. Una sola línea.
  */
 function cleanSubtitle(s) {
@@ -245,7 +245,7 @@ function cleanSubtitle(s) {
 
 /**
  * Si la preview arranca con el mismo bloque del subtítulo (derivado del cuerpo),
- * recorta esa primera línea para no leerla dos veces (F8.5). Se compara la
+ * recorta esa primera línea para no leerla dos veces. Se compara la
  * primera línea limpia contra el subtítulo limpio; con subtítulo de frontmatter
  * no coincide y no toca nada. Devuelve el resto en crudo.
  */

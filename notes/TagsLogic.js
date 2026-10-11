@@ -1,6 +1,6 @@
 .pragma library
 
-// TagsLogic.js — Normalización, deduplicación y sugerencias de etiquetas (F9).
+// TagsLogic.js — Normalización, deduplicación y sugerencias de etiquetas.
 // Lógica pura y testeable. Las etiquetas viven en el front matter (tags: [...]),
 // acá solo se decide forma y coincidencia, nunca se toca disco.
 
