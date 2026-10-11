@@ -157,6 +157,10 @@ Item {
             textFormat: Text.RichText
             text: Inline.inlineToHtml(root.cleanQuoteText, {
                 linkColor: "" + Theme.accent,
+                baseFolder: root.editor ? root.editor.imgBaseFolder : "",
+                imageSkipMissing: true,
+                imageExists: root.editor ? root.editor.imageExistsFn : null,
+                probeTick: NotesService.imageProbeSeq,
                 searchQuery: root.editor ? root.editor.searchQuery : "",
                 searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
                 searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, 0) : "",

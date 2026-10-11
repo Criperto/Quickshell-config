@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Window
 import quickshell 1.0
 import "."
 import "ListParser.js" as LP
@@ -25,10 +26,14 @@ Item {
         6: EditorMetrics.fs(Theme.fontSizeCaption + 1)
     })
 
-    // F7/F8.3: existencia de imágenes para no pintar <img> inexistentes.
-    // baseFolder = carpeta de la nota (antes se resolvía contra el shell).
-    function imageExistsFn(absPath) {
-        return NotesService.imageExistsCached(absPath);
+    // Métricas de la primera línea del texto: las celdas de viñeta/número y
+    // checkbox miden exactamente eso, con el glifo centrado (re-spec punto 5).
+    // Así el marcador queda alineado con la primera línea aunque el ítem crezca.
+    readonly property int firstLineH: markerFm.height
+    FontMetrics {
+        id: markerFm
+        font.family: Theme.fontFamily
+        font.pixelSize: EditorMetrics.body
     }
 
     property int activeItemIndex: -1
@@ -682,17 +687,22 @@ Item {
                     }
                 }
 
-                // Viñeta o número si no es tarea (F8.2 arriba, F8.9 mismo ancho)
-                Text {
+                // Viñeta o número si no es tarea: caja de primera línea con el
+                // glifo centrado (re-spec punto 5; misma columna que checkbox)
+                Item {
                     Layout.preferredWidth: 24
+                    Layout.preferredHeight: root.firstLineH
                     Layout.alignment: Qt.AlignTop
                     visible: !itemRow.isTask
-                    text: itemRow.marker.indexOf(".") !== -1 || itemRow.marker.indexOf(")") !== -1 ? itemRow.marker : "•"
-                    color: Theme.accent
-                    font.family: Theme.fontFamily
-                    font.pixelSize: EditorMetrics.body
-                    font.bold: true
-                    horizontalAlignment: Text.AlignRight
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: itemRow.marker.indexOf(".") !== -1 || itemRow.marker.indexOf(")") !== -1 ? itemRow.marker : "•"
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: EditorMetrics.body
+                        font.bold: true
+                    }
                 }
 
                 // Imágenes del ítem (F8.1): el <img> en RichText no escala y
@@ -715,14 +725,9 @@ Item {
                         visible: !root.isEditing && !itemRow.isSelected
                         width: parent.width
                         textFormat: Text.RichText
-                        text: Inline.inlineToHtml(itemRow.text, {
+                        text: Inline.inlineToHtml(Inline.stripImages(itemRow.text), {
                             headingSizes: root.headingSizes,
                             linkColor: "" + Theme.accent,
-                            baseFolder: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir,
-                            imageSkipMissing: true,
-                            imagesToText: true,
-                            imageExists: root.imageExistsFn,
-                            probeTick: NotesService.imageProbeSeq,
                             searchQuery: root.editor ? root.editor.searchQuery : "",
                             searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
                             searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, itemRow.index) : "",
@@ -1113,6 +1118,96 @@ Item {
                     }
                 }
 
+                    // Imágenes del ítem como Image reales (re-spec): tamaño natural
+                    // acotado al ancho disponible (sin tope de alto, sin marco),
+                    // alineadas a la izquierda con el mismo sangrado del texto.
+                    // Solo lectura. El alt sale del texto y va solo al placeholder.
+                    Repeater {
+                        model: itemRow.itemImages
+                        delegate: Item {
+                            id: imgWrap
+                            width: textCol.width
+                            visible: !root.isEditing && !itemRow.isSelected
+
+                            readonly property var imgRef: modelData
+                            readonly property string rawSrc: (imgRef.src || "")
+                            readonly property string fileUrl: {
+                                var s = rawSrc;
+                                if (s.startsWith("http://") || s.startsWith("https://") || s.startsWith("file://")) return s;
+                                var abs = ImageProbe.resolveLocal(itemRow.itemImgBase, s);
+                                return abs ? ("file://" + encodeURI(abs)) : "";
+                            }
+                            // Se pide salvo faltante conocido; en duda (probe
+                            // pendiente) se muestra placeholder, nunca warning.
+                            readonly property bool attempt: {
+                                var t = rawSrc.trim();
+                                if (t === "") return false;
+                                if (t.startsWith("http://") || t.startsWith("https://")) return true;
+                                var st = NotesService.imageStateFor(t, itemRow.itemImgBase);
+                                return st === "yes" || st === "remote";
+                            }
+                            readonly property bool failed: !attempt || imgItem.status === Image.Error
+                            readonly property real availW: width
+                            readonly property real dispW: (imgItem.implicitWidth > 0 && !failed)
+                                ? Math.min(imgItem.implicitWidth * EditorMetrics.zoom, availW)
+                                : availW
+
+                            height: {
+                                if (failed) return errCol.implicitHeight + 8;
+                                if (imgItem.implicitWidth > 0 && imgItem.implicitHeight > 0) {
+                                    return Math.round(dispW * imgItem.implicitHeight / Math.max(1, imgItem.implicitWidth));
+                                }
+                                return 200;
+                            }
+
+                            Image {
+                                id: imgItem
+                                anchors.fill: parent
+                                visible: !parent.failed
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                                cache: true
+                                sourceSize.width: Math.max(1, Math.ceil(parent.availW * (Screen.devicePixelRatio || 1)))
+                                source: parent.attempt ? parent.fileUrl : ""
+                            }
+
+                            ColumnLayout {
+                                id: errCol
+                                width: parent.width
+                                anchors.centerIn: parent
+                                spacing: 4
+                                visible: parent.failed
+
+                                Image {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredWidth: 24
+                                    Layout.preferredHeight: 24
+                                    source: Theme.iconsPath + "broken-image.svg"
+                                    sourceSize: Qt.size(24, 24)
+                                    smooth: true
+                                    mipmap: true
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: Theme.danger
+                                    }
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredWidth: Math.min(errCol.width, 420)
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.Wrap
+                                    text: (imgRef.alt && imgRef.alt.trim() !== "") ? imgRef.alt : I18n.t("notes.image_load_error", "No se pudo cargar la imagen")
+                                    color: Theme.muted
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: EditorMetrics.caption
+                                }
+                            }
+                        }
+                    }
+                }
+            }
                 MouseArea {
                     id: listMa
                     anchors.fill: parent
@@ -1217,42 +1312,6 @@ Item {
                     }
                 }
 
-                    // Imágenes del ítem como Image reales acotadas (F8.1: el <img>
-                    // en RichText no escala y desborda la página). Solo lectura.
-                    Repeater {
-                        model: itemRow.itemImages
-                        delegate: Image {
-                            readonly property var imgRef: modelData
-                            readonly property string imgSrc: {
-                                var s = imgRef.src || "";
-                                if (s.startsWith("http://") || s.startsWith("https://")) return s;
-                                if (s.startsWith("file://")) return s;
-                                var abs = ImageProbe.resolveLocal(itemRow.itemImgBase, s);
-                                return abs ? ("file://" + encodeURI(abs)) : "";
-                            }
-                            readonly property bool loadable: {
-                                var t = (imgRef.src || "").trim();
-                                if (t === "") return false;
-                                var st = NotesService.imageStateFor(t, itemRow.itemImgBase);
-                                return st === "yes" || st === "remote";
-                            }
-                            width: textCol.width
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true
-                            sourceSize.width: 600
-                            visible: !root.isEditing && !itemRow.isSelected && loadable
-                            source: loadable ? imgSrc : ""
-                            height: {
-                                if (!visible) return 0;
-                                if (implicitWidth > 0 && implicitHeight > 0) {
-                                    return Math.min(240, Math.round(width * implicitHeight / implicitWidth));
-                                }
-                                return 160;
-                            }
-                        }
-                    }
-                }
-            }
             }
         }
     }

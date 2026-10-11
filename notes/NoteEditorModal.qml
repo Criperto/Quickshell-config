@@ -950,8 +950,8 @@ Item {
                 var t = items[li].text || "";
                 // inlineToHtml con headingSizes consume "## " inicial (ver T31)
                 var hm = t.match(/^(#{1,6})[ \t]+([\s\S]*)$/);
-                if (hm) units.push({ unit: li, paintMd: hm[2], plainCount: false, imagesToText: true, base: t.length - hm[2].length, item: li, row: -2, col: -2 });
-                else units.push({ unit: li, paintMd: t, plainCount: false, imagesToText: true, base: 0, item: li, row: -2, col: -2 });
+                if (hm) units.push({ unit: li, paintMd: hm[2], plainCount: false, base: t.length - hm[2].length, item: li, row: -2, col: -2 });
+                else units.push({ unit: li, paintMd: t, plainCount: false, base: 0, item: li, row: -2, col: -2 });
             }
             return units;
         }
@@ -995,8 +995,19 @@ Item {
                 var units = root._searchUnitsForBlock(b);
                 for (var u = 0; u < units.length; u++) {
                     var un = units[u];
-                    // Mismo HTML que pinta el delegate (F8.1: listas con imagesToText)
-                    var html = un.plainCount ? Inline.escapeHtml(un.paintMd) : Inline.inlineToHtml(un.paintMd, un.imagesToText ? { imagesToText: true } : {});
+                    // Mismo HTML que pinta el delegate (listas: sin imágenes,
+                    // van como Image reales aparte; resto: skipMissing igual).
+                    var isListUnit = (un.item !== undefined && un.item >= 0);
+                    var countSrc = isListUnit ? Inline.stripImages(un.paintMd) : un.paintMd;
+                    var countOpts = {};
+                    if (!isListUnit && !un.plainCount) {
+                        countOpts = {
+                            baseFolder: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir,
+                            imageSkipMissing: true,
+                            imageExists: function(abs) { return NotesService.imageExistsCached(abs); }
+                        };
+                    }
+                    var html = un.plainCount ? Inline.escapeHtml(countSrc) : Inline.inlineToHtml(countSrc, countOpts);
                     var painted = SearchLogic.countInHtml(html, q);
                     if (painted === 0) continue;
                     var stripped = SearchLogic.stripForSearch(un.paintMd);
