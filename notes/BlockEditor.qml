@@ -62,6 +62,14 @@ Flickable {
         return root._isSearchUnitActive(bid, unit) ? ("" + Theme.textOn(Theme.accent)) : "";
     }
 
+    // ── Imágenes inline (F7): existencia para no pintar <img> inexistentes ──
+    // Se pasa como imageExists a Inline.inlineToHtml junto a probeTick para
+    // re-evaluar al completar el probe.
+    function imageExistsFn(absPath) {
+        return NotesService.imageExistsCached(absPath);
+    }
+    readonly property string imgBaseFolder: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir
+
     // ── Estado de formatos activos para la toolbar ──────────────────────────
     property int formatStateSeq: 0
     property bool _syncingSelection: false
