@@ -23,6 +23,14 @@ Item {
     property string keyboardSelectedSlug: ""
     property bool keyboardNavActive: false
 
+    // F18: cierre por borrado (hacia el toast, sin relayout)
+    readonly property int deleteAnimMs: 320
+    property bool _deleteAnimActive: false
+    property string _delKey: ""
+    property var _delNote: null
+    property real _delScale: 0.3
+    property real _delDy: 0
+
     readonly property color cardBaseColor: Qt.hsva(Theme.surface.hsvHue,
                                                   Math.min(1, Theme.surface.hsvSaturation),
                                                   Math.min(1, Theme.surface.hsvValue + 0.03),
@@ -227,7 +235,9 @@ Item {
                 if (root.keyboardSelectedSlug !== "") {
                     var toDelete = activeList.find(n => (n.key || n.slug || n.id) === root.keyboardSelectedSlug);
                     if (toDelete) {
-                        undoToast.showUndo(toDelete.key || toDelete.slug || toDelete.id, toDelete);
+                        var delKey = toDelete.key || toDelete.slug || toDelete.id;
+                        NotesService.markPendingDelete(delKey);
+                        undoToast.showUndo(delKey, toDelete);
                         event.accepted = true;
                         return;
                     }
@@ -872,7 +882,10 @@ Item {
                                                     var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
                                                     root.openNoteWithMorph(currentNoteData, origin);
                                                 }
-                                                onDeleteRequested: undoToast.showUndo(model.key, currentNoteData)
+                                                onDeleteRequested: {
+                                                    NotesService.markPendingDelete(model.key);
+                                                    undoToast.showUndo(model.key, currentNoteData);
+                                                }
                                                 onPinToggled: NotesService.togglePin(currentNoteData)
 
                                                 Component.onCompleted: {
@@ -944,7 +957,10 @@ Item {
                                                     var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
                                                     root.openNoteWithMorph(currentNoteData, origin);
                                                 }
-                                                onDeleteRequested: undoToast.showUndo(model.key, currentNoteData)
+                                                onDeleteRequested: {
+                                                    NotesService.markPendingDelete(model.key);
+                                                    undoToast.showUndo(model.key, currentNoteData);
+                                                }
                                                 onPinToggled: NotesService.togglePin(currentNoteData)
 
                                                 Component.onCompleted: {
@@ -1007,6 +1023,12 @@ Item {
             color: isExpanded ? "transparent" : startColor
             border.color: isExpanded ? "transparent" : startBorderColor
             border.width: isExpanded ? 0 : startBorderWidth
+
+            // F18: traslación para el cierre por borrado (no toca la geometría
+            // bindeada: se animan scale + este Translate + opacity)
+            transform: Translate {
+                id: deleteShift
+            }
 
             Behavior on color {
                 enabled: morphContainer.springEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -1072,9 +1094,15 @@ Item {
                 onDeleteRequested: (slug) => {
                     // slug ya es clave (slug+ext) desde F6
                     var note = NotesService.getNote(slug) || NotesService.activeNote;
-                    NotesService.markPendingDelete(slug);
-                    root.closeNoteWithMorph();
-                    undoToast.showUndo(slug, note);
+                    if (NotesService.isUntouchedDraft && NotesService.isUntouchedDraft(slug)) {
+                        // Camino idéntico al anterior: borrado instantáneo + cierre normal
+                        NotesService.markPendingDelete(slug);
+                        root.closeNoteWithMorph();
+                        undoToast.showUndo(slug, note);
+                        return;
+                    }
+                    NotesService.markPendingDelete(slug, false);
+                    root.closeNoteForDelete();
                 }
                 onPasteImageRequested: (slug, cb) => NotesService.pasteImage(slug, cb)
             }
@@ -1129,11 +1157,12 @@ Item {
                 if (active && pendingSlug) {
                     commitDelete();
                 }
+                // Sin markPendingDelete acá (F18): cada camino marca explícito
+                // (la grilla con rebuild, el editor sin rebuild hasta el final).
                 // slug ya es clave (slug+ext) desde F6: se guarda tal cual
                 pendingSlug = slug || "";
                 pendingNoteData = noteData;
                 active = true;
-                NotesService.markPendingDelete(pendingSlug);
                 undoTimer.restart();
             }
 
@@ -1475,6 +1504,13 @@ Item {
         morphContainer.startBorderWidth = (noteData && noteData.pinned) ? 1.5 : 1;
         morphContainer.isVisible = true;
 
+        // Estado limpio del morph (por si un borrado anterior dejó transform)
+        morphContainer.scale = 1;
+        morphContainer.opacity = 1;
+        deleteShift.x = 0;
+        deleteShift.y = 0;
+        root._deleteAnimActive = false;
+
         // Carga diferida de bloques (solo apertura fresca, no re-entradas
         // con el editor ya expandido). Debe ir antes de openNote: el modal lee
         // morphReady al recibir la nota.
@@ -1543,6 +1579,7 @@ Item {
     }
 
     function closeNoteWithMorph() {
+        if (root._deleteAnimActive) return; // F18: el borrado maneja su cierre
         if (NotesService.debug) console.log("[NotesContent - morph] Cerrando nota con contracción de morfismo");
         root.keyboardNavActive = false;
         root.keyboardSelectedSlug = "";
@@ -1584,6 +1621,43 @@ Item {
 
         morphContainer.isExpanded = false;
         settleCloseTimer.restart();
+    }
+
+    // F18: cierre por borrado. La lista NO se toca hasta el final (la tarjeta
+    // sigue en su lugar durante la animación); el único rebuild lo hace
+    // closeNote() al terminar. Sin animaciones: mismo estado final directo.
+    function closeNoteForDelete() {
+        if (root._deleteAnimActive) return;
+        var curKey = root.activeMorphSlug || (editorModal.loadedSlug || "");
+        if (curKey === "") return;
+        if (editorModal.blockEditor && editorModal.blockEditor.activeBlockBid !== -1) {
+            editorModal.blockEditor.confirmActiveBlock();
+        }
+        root.keyboardNavActive = false;
+        root.keyboardSelectedSlug = "";
+
+        var useAnim = Theme.animationsEnabled && !GamemodeService.gamemodeActive && morphContainer.isExpanded;
+        if (!useAnim) {
+            morphContainer.springEnabled = false;
+            morphContainer.isExpanded = false;
+            morphContainer.isVisible = false;
+            root.activeMorphSlug = "";
+            root.morphingNoteData = null;
+            root.isCardMorph = false;
+            NotesService._rebuildPending = false;
+            NotesService.closeNote();
+            undoToast.showUndo(curKey, NotesService.getNote(curKey) || NotesService.activeNote);
+            return;
+        }
+
+        var tgt = PreviewLogic.deleteMorphTarget(clippingRoot.width, clippingRoot.height,
+            morphContainer.width, morphContainer.height);
+        root._delKey = curKey;
+        root._delNote = NotesService.getNote(curKey) || NotesService.activeNote;
+        root._delScale = tgt.scale;
+        root._delDy = tgt.dy;
+        root._deleteAnimActive = true;
+        deleteAnim.restart();
     }
 
     function _dropHasImportable(drag) {
@@ -1660,6 +1734,37 @@ Item {
         repeat: false
         onTriggered: {
             editorModal.morphReady = true;
+        }
+    }
+
+    // F18: cierre por borrado hacia el toast. Solo transform (scale + este
+    // Translate + opacity): la geometría bindeada no se toca, no hay relayout
+    // por frame. El fin real (onFinished) dispara toast + rebuild único.
+    ParallelAnimation {
+        id: deleteAnim
+        NumberAnimation { target: morphContainer; property: "scale"; to: root._delScale; duration: root.deleteAnimMs; easing.type: Easing.InOutCubic }
+        NumberAnimation { target: deleteShift; property: "y"; to: root._delDy; duration: root.deleteAnimMs; easing.type: Easing.InOutCubic }
+        SequentialAnimation {
+            PauseAnimation { duration: root.deleteAnimMs * 0.6 }
+            NumberAnimation { target: morphContainer; property: "opacity"; from: 1.0; to: 0.0; duration: root.deleteAnimMs * 0.4; easing.type: Easing.OutCubic }
+        }
+        onFinished: {
+            root._deleteAnimActive = false;
+            morphContainer.springEnabled = false;
+            morphContainer.isExpanded = false;
+            morphContainer.isVisible = false;
+            morphContainer.scale = 1;
+            morphContainer.opacity = 1;
+            deleteShift.x = 0;
+            deleteShift.y = 0;
+            root.activeMorphSlug = "";
+            root.morphingNoteData = null;
+            root.isCardMorph = false;
+            NotesService._rebuildPending = false;
+            NotesService.closeNote();
+            undoToast.showUndo(root._delKey, root._delNote);
+            root._delKey = "";
+            root._delNote = null;
         }
     }
 

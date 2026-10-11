@@ -1338,11 +1338,13 @@ Singleton {
     }
 
     // Reciben clave compuesta (la UI ya trabaja con keys); aceptan slug plano.
-    function markPendingDelete(slug) {
+    // Con rebuild=false no reconstruye: para animar primero y rebuildar una
+    // sola vez al final (F18).
+    function markPendingDelete(slug, rebuild) {
         var key = root._resolveSaveKey(slug);
         if (!key) return;
         root._deletingKeys[key] = true;
-        root._rebuildNotes();
+        if (rebuild !== false) root._rebuildNotes();
     }
 
     function cancelPendingDelete(slug) {
