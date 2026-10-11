@@ -133,7 +133,7 @@ Singleton {
     }
 
     function _isWritingSlug(slug) {
-        var s = root._canonSlug(slug);
+        var s = slug || "";
         if (!s || !root._writingSlugs) return false;
         var expiry = root._writingSlugs[s];
         if (!expiry) return false;
@@ -143,7 +143,7 @@ Singleton {
     }
 
     function _markWritingSlug(slug, durationMs) {
-        var s = root._canonSlug(slug);
+        var s = slug || "";
         if (!s) return;
         var dur = durationMs || 1500;
         var now = Date.now();
@@ -169,6 +169,51 @@ Singleton {
     function _canonSlug(s) {
         if (!s) return "";
         return String(s).trim().toLowerCase();
+    }
+
+    // ── Identidad de archivo con extensión (F6) ─────────────────────────────
+    // foo.md y foo.txt comparten slug pero son notas distintas: la clave interna
+    // del dict y de los mapas (hashes, escrituras, borrados) es slug + ext.
+    // El separador \0 no puede aparecer en nombres de archivo.
+    function _canonExt(fileName) {
+        return /\.txt$/i.test(fileName || "") ? "txt" : "md";
+    }
+    function _dictKey(slugCanon, ext) {
+        return (slugCanon || "") + "" + ((ext === "txt") ? "txt" : "md");
+    }
+    function _keyForFileName(fileName) {
+        var fn = (fileName || "").toString();
+        var base = fn.indexOf("/") !== -1 ? fn.substring(fn.lastIndexOf("/") + 1) : fn;
+        return root._dictKey(root._canonSlug(base.replace(/\.(md|txt)$/i, "")), root._canonExt(fn));
+    }
+    function _slugOfKey(key) {
+        var i = (key || "").indexOf("");
+        return i === -1 ? (key || "") : key.substring(0, i);
+    }
+    function _extOfKey(key) {
+        var i = (key || "").indexOf("");
+        return (i !== -1 && key.substring(i + 1) === "txt") ? "txt" : "md";
+    }
+
+    // Resuelve clave de guardado: si ya es clave compuesta se usa tal cual; si es
+    // slug plano se prefiere la variante existente (.md primero, luego .txt).
+    function _resolveSaveKey(slug) {
+        if (!slug) return "";
+        if ((slug || "").indexOf("") !== -1) return slug;
+        var canon = root._canonSlug(slug);
+        var mdKey = root._dictKey(canon, "md");
+        if (root._notesDict[mdKey]) return mdKey;
+        var txtKey = root._dictKey(canon, "txt");
+        if (root._notesDict[txtKey]) return txtKey;
+        return mdKey;
+    }
+
+    // ¿La nota activa es la de esta clave? Compara por key (slug+ext); si la
+    // activa aún no tiene key (objeto a medio construir), cae a comparar slug.
+    function _activeIsKey(key, slug) {
+        if (!root.activeNote) return false;
+        if (root.activeNote.key) return root.activeNote.key === key;
+        return root._canonSlug(root.activeNote.slug) === slug || root._canonSlug(root.activeNote.id) === slug;
     }
 
     // ── Colección de todos los tags únicos normalizados (T25) ─────────────
@@ -238,7 +283,7 @@ Singleton {
     FolderListModel {
         id: folderModel
         folder: "file://" + root.notesDir
-        nameFilters: ["*.md"]
+        nameFilters: ["*.md", "*.txt"]
         showDirs: false
         showDotAndDotDot: false
         sortField: FolderListModel.Time
@@ -264,7 +309,7 @@ Singleton {
         repeat: false
         onTriggered: {
             if (!fileScannerProc.running && root.notesDir) {
-                fileScannerProc.command = ["find", root.notesDir, "-type", "f", "-name", "*.md", "!", "-path", "*/.*/*", "-printf", "%P\t%p\t%T@\n"];
+                fileScannerProc.command = ["find", root.notesDir, "-type", "f", "\\(", "-name", "*.md", "-o", "-name", "*.txt", "\\)", "!", "-path", "*/.*/*", "-printf", "%P\t%p\t%T@\n"];
                 fileScannerProc.running = true;
             }
         }
@@ -279,7 +324,7 @@ Singleton {
 
     Process {
         id: fileScannerProc
-        command: ["find", root.notesDir, "-type", "f", "-name", "*.md", "!", "-path", "*/.*/*", "-printf", "%P\t%p\t%T@\n"]
+        command: ["find", root.notesDir, "-type", "f", "\\(", "-name", "*.md", "-o", "-name", "*.txt", "\\)", "!", "-path", "*/.*/*", "-printf", "%P\t%p\t%T@\n"]
         running: false
 
         stdout: SplitParser {
@@ -318,13 +363,13 @@ Singleton {
         for (var j = filesModel.count - 1; j >= 0; j--) {
             var item = filesModel.get(j);
             if (!discoveredPaths[item.filePath]) {
-                var delSlug = root._canonSlug(item.fileName.replace(/\.md$/i, ""));
+                var delKey = root._keyForFileName(item.fileName);
                 for (var dk in root._notesDict) {
-                    if (root._canonSlug(dk) === delSlug) {
+                    if (dk === delKey) {
                         delete root._notesDict[dk];
                     }
                 }
-                delete root._notesDict[delSlug];
+                delete root._notesDict[delKey];
                 filesModel.remove(j);
             }
         }
@@ -371,30 +416,29 @@ Singleton {
                 printErrors: false
 
                 onLoaded: {
-                    var slug = root._canonSlug(noteDelegate.fileName.replace(/\.md$/i, ""));
-                    if (root._isWritingSlug(slug)) {
-                        if (root.debug) console.log("[StateDebug:Echo] onLoaded ignorado por escritura interna activa para:", slug);
+                    var lkey = root._keyForFileName(noteDelegate.fileName);
+                    if (root._isWritingSlug(lkey)) {
+                        if (root.debug) console.log("[StateDebug:Echo] onLoaded ignorado por escritura interna activa para:", lkey);
                         return;
                     }
                     var content = text();
-                    if (root.debug) console.log("[StateDebug:FileView] onLoaded procesando contenido para:", slug, "bytes:", content ? content.length : 0);
+                    if (root.debug) console.log("[StateDebug:FileView] onLoaded procesando contenido para:", lkey, "bytes:", content ? content.length : 0);
                     root._onNoteContentLoaded(noteDelegate.fileName, noteDelegate.filePath, false, noteDelegate.fileModified, content);
                 }
 
                 onFileChanged: {
-                    var slug = root._canonSlug(noteDelegate.fileName.replace(/\.md$/i, ""));
-                    if (root._isWritingSlug(slug)) {
-                        if (root.debug) console.log("[StateDebug:Echo] onFileChanged ignorado (eco de guardado propio) para:", slug);
+                    var fkey = root._keyForFileName(noteDelegate.fileName);
+                    if (root._isWritingSlug(fkey)) {
+                        if (root.debug) console.log("[StateDebug:Echo] onFileChanged ignorado (eco de guardado propio) para:", fkey);
                         return;
                     }
-                    if (root.debug) console.log("[StateDebug:External] onFileChanged detectado para:", slug, "- programando reload()");
+                    if (root.debug) console.log("[StateDebug:External] onFileChanged detectado para:", fkey, "- programando reload()");
                     noteDelegate.reloadDebounce.restart();
                 }
             }
 
             Component.onDestruction: {
-                var slug = root._canonSlug(fileName.replace(/\.md$/i, ""));
-                root._onNoteRemoved(slug);
+                root._onNoteRemoved(fileName);
             }
         }
     }
@@ -438,8 +482,11 @@ Singleton {
         property var pendingCallback: null
 
         onExited: exitCode => {
-            var oldS = root._canonSlug(renameProc.pendingOldSlug);
-            var newS = root._canonSlug(renameProc.pendingNewSlug);
+            var oldKey = renameProc.pendingOldSlug;
+            var newKey = renameProc.pendingNewSlug;
+            var oldS = root._slugOfKey(oldKey);
+            var newS = root._slugOfKey(newKey);
+            var ext = root._extOfKey(oldKey);
             var newT = renameProc.pendingNewTitle;
             var cb = renameProc.pendingCallback;
             renameProc.pendingOldSlug = "";
@@ -448,47 +495,48 @@ Singleton {
             renameProc.pendingCallback = null;
 
             if (exitCode === 0) {
-                root.log("[NotesService - renameNote] Renombrado exitoso:", oldS, "->", newS);
-                var existing = root._notesDict[oldS];
+                root.log("[NotesService - renameNote] Renombrado exitoso:", oldKey, "->", newKey);
+                var existing = root._notesDict[oldKey];
                 if (existing) {
-                    delete root._notesDict[oldS];
-                    delete root._lastContentHash[oldS];
+                    delete root._notesDict[oldKey];
+                    delete root._lastContentHash[oldKey];
                     existing.id = newS;
                     existing.slug = newS;
+                    existing.key = newKey;
                     var slash = existing.filePath ? existing.filePath.lastIndexOf("/") : -1;
                     var dir = slash !== -1 ? existing.filePath.substring(0, slash) : root.notesDir;
-                    var baseFname = (newS.indexOf("/") !== -1 ? newS.substring(newS.lastIndexOf("/") + 1) : newS) + ".md";
+                    var baseFname = (newS.indexOf("/") !== -1 ? newS.substring(newS.lastIndexOf("/") + 1) : newS) + "." + ext;
                     existing.fileName = baseFname;
                     existing.filePath = dir + "/" + baseFname;
                     if (newT) existing.title = newT;
-                    root._notesDict[newS] = existing;
+                    root._notesDict[newKey] = existing;
                 }
-                if (root.activeNote && (root._canonSlug(root.activeNote.slug) === oldS || root._canonSlug(root.activeNote.id) === oldS)) {
+                if (root._activeIsKey(oldKey, oldS)) {
                     if (existing) root.activeNote = existing;
                 }
                 if (!fileScannerProc.running) {
                     fileScannerProc.running = true;
                 }
                 root._rebuildNotes();
-                if (typeof cb === "function") cb(newS, true);
+                if (typeof cb === "function") cb(newKey, true);
             } else {
                 console.warn("[NotesService - renameNote] Error al renombrar con mv código:", exitCode);
-                if (typeof cb === "function") cb(oldS, false);
+                if (typeof cb === "function") cb(oldKey, false);
             }
 
-            var defItem = (root._deferredSaves && (root._deferredSaves[oldS] || root._deferredSaves[newS]));
+            var defItem = (root._deferredSaves && (root._deferredSaves[oldKey] || root._deferredSaves[newKey]));
             if (defItem) {
                 var defSavesCopy = Object.assign({}, root._deferredSaves);
-                delete defSavesCopy[oldS];
-                delete defSavesCopy[newS];
+                delete defSavesCopy[oldKey];
+                delete defSavesCopy[newKey];
                 root._deferredSaves = defSavesCopy;
-                var destSlug = (exitCode === 0) ? newS : oldS;
-                root.queueSave(destSlug, defItem.data, defItem.callback);
+                var destKey = (exitCode === 0) ? newKey : oldKey;
+                root.queueSave(destKey, defItem.data, defItem.callback);
             }
 
             if (root._renameQueue && root._renameQueue.length > 0) {
                 var nextRename = root._renameQueue.shift();
-                root.renameNote(nextRename.oldSlug, nextRename.newTitle, nextRename.callback);
+                root.renameNote(nextRename.oldSlug, nextRename.newTitle, nextRename.callback, nextRename.extHint);
             }
         }
     }
@@ -500,21 +548,21 @@ Singleton {
         property string pendingPath: ""
 
         onExited: exitCode => {
-            var slug = root._canonSlug(trashProc.pendingSlug);
+            var tkey = trashProc.pendingSlug;
             var path = trashProc.pendingPath;
             trashProc.pendingSlug = "";
             trashProc.pendingPath = "";
 
             if (exitCode === 0) {
-                root.log("[NotesService - deleteNote] gio trash exitoso para:", slug);
-                root._finalizeDeletion(slug);
+                root.log("[NotesService - deleteNote] gio trash exitoso para:", tkey);
+                root._finalizeDeletion(tkey);
             } else {
                 root.log("[NotesService - deleteNote] gio trash falló, usando fallback local a .trash/");
                 var ts = Date.now();
-                var safeSlug = slug.replace(/\//g, "_");
+                var safeBase = root._slugOfKey(tkey).replace(/\//g, "_");
                 var trashDir = root.notesDir + "/.trash";
-                var fallbackDest = trashDir + "/" + safeSlug + "_" + ts + ".md";
-                fallbackTrashProc.pendingSlug = slug;
+                var fallbackDest = trashDir + "/" + safeBase + "_" + ts + "." + root._extOfKey(tkey);
+                fallbackTrashProc.pendingSlug = tkey;
                 fallbackTrashProc.command = ["bash", "-c", 'mkdir -p "$1" && mv -n -- "$2" "$3"', "_", trashDir, path, fallbackDest];
                 fallbackTrashProc.running = true;
             }
@@ -525,13 +573,13 @@ Singleton {
         id: fallbackTrashProc
         property string pendingSlug: ""
         onExited: exitCode => {
-            var slug = root._canonSlug(fallbackTrashProc.pendingSlug);
+            var fkey = fallbackTrashProc.pendingSlug;
             fallbackTrashProc.pendingSlug = "";
             if (exitCode === 0) {
-                root._finalizeDeletion(slug);
+                root._finalizeDeletion(fkey);
             } else {
-                console.error("[NotesService] Falló el borrado de respaldo de la nota:", slug);
-                delete root._deletingSlugs[slug];
+                console.error("[NotesService] Falló el borrado de respaldo de la nota:", fkey);
+                delete root._deletingSlugs[fkey];
                 root._rebuildNotes();
             }
         }
@@ -595,23 +643,25 @@ Singleton {
     // ── Manejo interno de eventos de archivo (P0-5) ────────────────────────
     function _onNoteContentLoaded(fileName, filePath, fileIsDir, fileModified, content) {
         if (!fileName) return;
-        var slug = root._canonSlug(fileName.replace(/\.md$/i, ""));
-        if (root._deletingSlugs[slug]) return;
+        var key = root._keyForFileName(fileName);
+        var slug = root._slugOfKey(key);
+        if (root._deletingSlugs[key]) return;
 
         var contentHash = _contentHash(content);
-        var lastKnownHash = root._lastContentHash[slug];
+        var lastKnownHash = root._lastContentHash[key];
 
-        if (root.debug) console.log("[StateDebug:ContentLoaded] slug:", slug, "hash:", contentHash, "lastKnown:", lastKnownHash);
+        if (root.debug) console.log("[StateDebug:ContentLoaded] key:", key, "hash:", contentHash, "lastKnown:", lastKnownHash);
 
         // Si ya conocemos el hash y coincide con lo que ya guardamos, es eco y no hacemos nada
         if (lastKnownHash !== undefined && contentHash === lastKnownHash) {
-            if (root.debug) console.log("[StateDebug:Echo] Hash idéntico al último guardado, ignorando recarga para:", slug);
+            if (root.debug) console.log("[StateDebug:Echo] Hash idéntico al último guardado, ignorando recarga para:", key);
             return;
         }
 
         var parsed = MD.parseNote(fileName, filePath, fileIsDir, content);
         parsed.slug = slug;
         parsed.id = slug;
+        parsed.key = key;
         if (fileModified) {
             var mIso = (fileModified instanceof Date) ? fileModified.toISOString().replace("T", " ").substring(0, 19) : (typeof fileModified === "string" ? fileModified : new Date(fileModified).toISOString().replace("T", " ").substring(0, 19));
             parsed.fileModified = mIso;
@@ -619,8 +669,8 @@ Singleton {
                 parsed.modified = mIso;
             }
         }
-        root._notesDict[slug] = parsed;
-        root._lastContentHash[slug] = contentHash;
+        root._notesDict[key] = parsed;
+        root._lastContentHash[key] = contentHash;
 
         if (root.activeNote && (root._canonSlug(root.activeNote.slug) === slug || root._canonSlug(root.activeNote.id) === slug)) {
             if (root.isEditing) {
@@ -640,16 +690,11 @@ Singleton {
         rebuildDebounce.restart();
     }
 
-    function _onNoteRemoved(slug) {
-        if (!slug) return;
-        var cs = root._canonSlug(slug);
-        root.log("[NotesService] Archivo removido detectado:", cs);
-        for (var k in root._notesDict) {
-            if (root._canonSlug(k) === cs) {
-                delete root._notesDict[k];
-            }
-        }
-        delete root._notesDict[cs];
+    function _onNoteRemoved(fileName) {
+        if (!fileName) return;
+        var key = (fileName.indexOf("") !== -1) ? fileName : root._keyForFileName(fileName);
+        root.log("[NotesService] Archivo removido detectado:", key);
+        delete root._notesDict[key];
         rebuildDebounce.restart();
     }
 
@@ -668,12 +713,11 @@ Singleton {
 
     function _rebuildNotes() {
         var arr = [];
-        var seenSlugs = {};
+        var seenKeys = {};
         for (var k in root._notesDict) {
-            var cs = root._canonSlug(k);
-            if (root._deletingSlugs && root._deletingSlugs[cs]) continue;
-            if (seenSlugs[cs]) continue;
-            seenSlugs[cs] = true;
+            if (root._deletingSlugs && root._deletingSlugs[k]) continue;
+            if (seenKeys[k]) continue;
+            seenKeys[k] = true;
             arr.push(root._notesDict[k]);
         }
 
@@ -728,12 +772,14 @@ Singleton {
     }
 
     // ── Generación de slug único garantizado sin colisiones (P0-2) ───────
-    function _uniqueSlug(base, excludeId) {
+    // La unicidad se chequea por clave (slug+ext): foo.md y foo.txt coexisten.
+    function _uniqueSlug(base, excludeId, ext) {
         var slug = root._canonSlug(base) || "nota";
+        var e = (ext === "txt") ? "txt" : "md";
         var excludeCanon = root._canonSlug(excludeId);
-        if (root._notesDict[slug] && slug !== excludeCanon) {
+        if (root._notesDict[root._dictKey(slug, e)] && slug !== excludeCanon) {
             var counter = 2;
-            while (root._notesDict[slug + "_" + counter] && (slug + "_" + counter) !== excludeCanon) {
+            while (root._notesDict[root._dictKey(slug + "_" + counter, e)] && (slug + "_" + counter) !== excludeCanon) {
                 counter++;
             }
             return slug + "_" + counter;
@@ -748,7 +794,7 @@ Singleton {
         // Si ya hay una escritura pendiente para la misma nota en la cola, actualizarla con el contenido más reciente
         var found = false;
         for (var i = 0; i < root._saveQueue.length; i++) {
-            if (root._saveQueue[i].slug === item.slug) {
+            if (root._saveQueue[i].key === item.key) {
                 var prevCb = root._saveQueue[i].callback;
                 var newCb = item.callback;
                 root._saveQueue[i] = item;
@@ -793,11 +839,12 @@ Singleton {
         root._currentWriteItem.token = writeToken;
 
         var targetSlug = root._currentWriteItem.slug;
+        var targetKey = root._currentWriteItem.key || root._dictKey(root._canonSlug(targetSlug), root._canonExt(root._currentWriteItem.targetPath));
         var serialized = root._currentWriteItem.serialized;
         var targetPath = root._currentWriteItem.targetPath;
 
-        root._markWritingSlug(targetSlug, 2000);
-        root._lastContentHash[targetSlug] = _contentHash(serialized);
+        root._markWritingSlug(targetKey, 2000);
+        root._lastContentHash[targetKey] = _contentHash(serialized);
 
         if (root.debug) console.log("[StateDebug:Save] saveState -> saving (token: " + writeToken + ") para:", targetSlug, "ruta:", targetPath);
 
@@ -825,11 +872,12 @@ Singleton {
         var item = root._currentWriteItem;
         if (root.debug) console.log("[StateDebug:Save] Escritura completada exitosamente:", item ? item.targetPath : "");
         if (item) {
-            root._markWritingSlug(item.slug, 1200);
-            root._lastContentHash[item.slug] = _contentHash(item.serialized);
-            if (root._failedItems && root._failedItems[item.slug]) {
+            var itemKey = item.key || root._dictKey(root._canonSlug(item.slug), root._canonExt(item.targetPath));
+            root._markWritingSlug(itemKey, 1200);
+            root._lastContentHash[itemKey] = _contentHash(item.serialized);
+            if (root._failedItems && root._failedItems[itemKey]) {
                 var failedCopy = Object.assign({}, root._failedItems);
-                delete failedCopy[item.slug];
+                delete failedCopy[itemKey];
                 root._failedItems = failedCopy;
             }
             try {
@@ -865,10 +913,11 @@ Singleton {
         root.saveState = "error";
         root.saveErrorMessage = "Error al guardar: " + error;
         if (item) {
-            root._markWritingSlug(item.slug, 100);
+            var failKey = item.key || root._dictKey(root._canonSlug(item.slug), root._canonExt(item.targetPath));
+            root._markWritingSlug(failKey, 100);
             item.retryCount = (item.retryCount || 0) + 1;
             var failedMap = Object.assign({}, root._failedItems);
-            failedMap[item.slug] = item;
+            failedMap[failKey] = item;
             root._failedItems = failedMap;
 
             if (item.retryCount <= 3) {
@@ -906,19 +955,26 @@ Singleton {
 
     function saveNote(noteData, callback) {
         if (!noteData) return;
+    function saveNote(noteData, callback) {
+        if (!noteData) return;
         var slug = root._canonSlug(noteData.slug || noteData.id || "nota");
-        if (root._deletingSlugs[slug]) {
-            root.log("[NotesService - saveNote] Ignorando guardado para nota en eliminación:", slug);
-            return;
-        }
 
         var isFolder = !!noteData.isFolderNote;
         var targetPath = noteData.filePath;
         var fileName = noteData.fileName;
+        // La extensión se conserva: la del archivo existente o .md al crear
+        var ext = root._canonExt(targetPath || fileName || (noteData.format === "txt" ? "x.txt" : "x.md"));
+        var key = root._dictKey(slug, ext);
+
+        if (root._deletingSlugs[key]) {
+            root.log("[NotesService - saveNote] Ignorando guardado para nota en eliminación:", key);
+            return;
+        }
 
         if (!targetPath) {
-            slug = _uniqueSlug(slug, null);
-            fileName = slug + ".md";
+            slug = _uniqueSlug(slug, null, ext);
+            key = root._dictKey(slug, ext);
+            fileName = slug + "." + ext;
             targetPath = root.notesDir + "/" + fileName;
             noteData.slug = slug;
             noteData.id = slug;
@@ -932,22 +988,18 @@ Singleton {
         var parsed = MD.parseNote(fileName, targetPath, isFolder, serialized);
         parsed.slug = slug;
         parsed.id = slug;
+        parsed.key = key;
         var nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
         parsed.fileModified = nowStr;
         if (!parsed.modified) parsed.modified = nowStr;
 
         // Pre-registrar hash y marcar escritura activa para evitar ecos en FileView
-        root._markWritingSlug(slug, 2000);
-        root._lastContentHash[slug] = _contentHash(serialized);
+        root._markWritingSlug(key, 2000);
+        root._lastContentHash[key] = _contentHash(serialized);
 
-        for (var k in root._notesDict) {
-            if (root._canonSlug(k) === slug && k !== slug) {
-                delete root._notesDict[k];
-            }
-        }
-        root._notesDict[slug] = parsed;
+        root._notesDict[key] = parsed;
 
-        if (root.activeNote && (root._canonSlug(root.activeNote.slug) === slug || root._canonSlug(root.activeNote.id) === slug)) {
+        if (root._activeIsKey(key, slug)) {
             Object.assign(root.activeNote, parsed);
         }
 
@@ -957,9 +1009,10 @@ Singleton {
             root._rebuildNotes();
         }
 
-        if (root.debug) console.log("[StateDebug:Save] saveNote encolando:", targetPath, "hash:", root._lastContentHash[slug]);
+        if (root.debug) console.log("[StateDebug:Save] saveNote encolando:", targetPath, "hash:", root._lastContentHash[key]);
         _enqueueWrite({
             slug: slug,
+            key: key,
             targetPath: targetPath,
             serialized: serialized,
             parsed: parsed,
@@ -985,18 +1038,20 @@ Singleton {
     }
 
     function queueSave(slug, data, callback) {
-        var canon = root._canonSlug(slug);
-        if (!canon || !data || root._deletingSlugs[canon]) return;
-        if (renameProc.running && (renameProc.pendingOldSlug === canon || renameProc.pendingNewSlug === canon)) {
+        var key = root._resolveSaveKey(slug);
+        var canon = root._slugOfKey(key);
+        if (!canon || !data || root._deletingSlugs[key]) return;
+        if (renameProc.running && (renameProc.pendingOldSlug === key || renameProc.pendingNewSlug === key)) {
             var defCopy = Object.assign({}, root._deferredSaves);
-            defCopy[canon] = { slug: slug, data: data, callback: callback };
+            defCopy[key] = { slug: key, data: data, callback: callback };
             root._deferredSaves = defCopy;
             return;
         }
-        var existing = root._notesDict[canon] || root.activeNote || {};
+        var existing = root._notesDict[key] || root.activeNote || {};
         var updated = Object.assign({}, existing, data);
         updated.slug = canon;
         updated.id = canon;
+        updated.key = key;
 
         if (data.title !== undefined) updated.title = data.title;
         if (data.subtitle !== undefined) updated.subtitle = data.subtitle;
@@ -1008,32 +1063,27 @@ Singleton {
         if (data.pinned !== undefined) updated.pinned = data.pinned;
         updated.modified = new Date().toISOString().replace("T", " ").substring(0, 19);
 
-        if (root._drafts && root._drafts[canon]) {
-            var draftInfo = root._drafts[canon];
+        if (root._drafts && root._drafts[key]) {
+            var draftInfo = root._drafts[key];
             var curT = (data.title !== undefined ? data.title : updated.title || "").trim();
             var curB = (data.content !== undefined ? data.content : updated.content || "").trim();
             if (curT !== (draftInfo.title || "").trim() || curB !== (draftInfo.content || "").trim()) {
-                root.clearDraft(canon);
+                root.clearDraft(key);
             }
         }
 
-        for (var k in root._notesDict) {
-            if (root._canonSlug(k) === canon && k !== canon) {
-                delete root._notesDict[k];
-            }
-        }
-        root._notesDict[canon] = updated;
+        root._notesDict[key] = updated;
 
-        if (root.activeNote && (root._canonSlug(root.activeNote.slug) === canon || root._canonSlug(root.activeNote.id) === canon)) {
+        if (root._activeIsKey(key, canon)) {
             Object.assign(root.activeNote, updated);
         }
 
         if (root.saveState !== "saving") {
             root.saveState = "dirty";
         }
-        if (root.debug) console.log("[StateDebug:Save] queueSave -> saveState dirty para:", canon);
+        if (root.debug) console.log("[StateDebug:Save] queueSave -> saveState dirty para:", key);
 
-        root._pendingSlug = canon;
+        root._pendingSlug = key;
         root._pendingSave = updated;
         if (typeof callback === "function") root._pendingCallback = callback;
         saveDebounceTimer.restart();
@@ -1052,38 +1102,53 @@ Singleton {
         root.saveNote(toSave, cb);
     }
 
-    function renameNote(oldSlug, newTitle, callback) {
-        var oldCanon = root._canonSlug(oldSlug);
+    // oldSlug puede ser clave compuesta (slug+ext) o slug plano (+extHint).
+    // Los callbacks siempre reciben CLAVES. La extensión se conserva.
+    function renameNote(oldSlug, newTitle, callback, extHint) {
+        var oldKey = ((oldSlug || "").indexOf("") !== -1) ? oldSlug : null;
+        var oldCanon = oldKey ? root._slugOfKey(oldKey) : root._canonSlug(oldSlug);
         if (!oldCanon) {
-            if (typeof callback === "function") callback(oldSlug);
+            if (typeof callback === "function") callback(oldSlug, false);
             return;
         }
+        var ext = oldKey ? root._extOfKey(oldKey) : (extHint === "txt" ? "txt" : "");
+        if (!ext) {
+            var mdK = root._dictKey(oldCanon, "md");
+            var txK = root._dictKey(oldCanon, "txt");
+            ext = (root._notesDict[txK] && !root._notesDict[mdK]) ? "txt" : "md";
+        }
+        oldKey = root._dictKey(oldCanon, ext);
 
         root.flushPendingSave();
 
         if (renameProc.running) {
-            root._renameQueue.push({ oldSlug: oldSlug, newTitle: newTitle, callback: callback });
+            root._renameQueue.push({ oldSlug: oldKey, newTitle: newTitle, callback: callback, extHint: ext });
             return;
         }
 
         var subfolder = oldCanon.indexOf("/") !== -1 ? oldCanon.substring(0, oldCanon.lastIndexOf("/") + 1) : "";
         var baseTitle = newTitle.indexOf("/") !== -1 ? newTitle.substring(newTitle.lastIndexOf("/") + 1) : newTitle;
         var titleSlug = MD.slugify(baseTitle);
-        var baseTargetSlug = _uniqueSlug(titleSlug, oldCanon.substring(subfolder.length));
+        var baseTargetSlug = _uniqueSlug(titleSlug, oldCanon.substring(subfolder.length), ext);
         var targetSlug = subfolder + baseTargetSlug;
+        var targetKey = root._dictKey(targetSlug, ext);
 
-        if (targetSlug === oldCanon) {
-            var existingNote = root._notesDict[oldCanon];
+        if (targetKey === oldKey) {
+            var existingNote = root._notesDict[oldKey];
             if (existingNote) {
                 existingNote.title = newTitle;
-                root.saveNote(existingNote, callback);
+                // saveNote informa el objeto guardado; el contrato de renameNote
+                // es (key, success): adaptar acá
+                root.saveNote(existingNote, function() {
+                    if (typeof callback === "function") callback(oldKey, true);
+                });
             } else if (typeof callback === "function") {
-                callback(oldSlug);
+                callback(oldKey, false);
             }
             return;
         }
 
-        var existingNote = root._notesDict[oldCanon];
+        var existingNote = root._notesDict[oldKey];
         var parentDir = root.notesDir;
         if (existingNote && existingNote.filePath) {
             var lastSlash = existingNote.filePath.lastIndexOf("/");
@@ -1091,22 +1156,25 @@ Singleton {
                 parentDir = existingNote.filePath.substring(0, lastSlash);
             }
         }
-        var oldPath = (existingNote && existingNote.filePath) ? existingNote.filePath : (root.notesDir + "/" + oldCanon + ".md");
-        var newFileName = (targetSlug.indexOf("/") !== -1 ? targetSlug.substring(targetSlug.lastIndexOf("/") + 1) : targetSlug) + ".md";
+        var oldPath = (existingNote && existingNote.filePath) ? existingNote.filePath : (root.notesDir + "/" + oldCanon + "." + ext);
+        var newFileName = (targetSlug.indexOf("/") !== -1 ? targetSlug.substring(targetSlug.lastIndexOf("/") + 1) : targetSlug) + "." + ext;
         var newPath = parentDir + "/" + newFileName;
 
-        renameProc.pendingOldSlug = oldCanon;
-        renameProc.pendingNewSlug = targetSlug;
+        renameProc.pendingOldSlug = oldKey;
+        renameProc.pendingNewSlug = targetKey;
         renameProc.pendingNewTitle = newTitle;
         renameProc.pendingCallback = callback;
         renameProc.command = ["sh", "-c", '[ ! -e "$2" ] && mv -- "$1" "$2"', "_", oldPath, newPath];
         renameProc.running = true;
     }
 
+    // Acepta clave compuesta (directo) o slug plano (.md primero, luego .txt).
+    // Se mantiene por compatibilidad (wikilinks); el resto usa claves.
     function getNote(slug) {
         if (!slug) return null;
+        if ((slug || "").indexOf("") !== -1) return root._notesDict[slug] || null;
         var cs = root._canonSlug(slug);
-        return root._notesDict[cs] || null;
+        return root._notesDict[root._dictKey(cs, "md")] || root._notesDict[root._dictKey(cs, "txt")] || null;
     }
 
     function createNote(type, initialTitle) {
@@ -1122,10 +1190,9 @@ Singleton {
             : "";
 
         var baseSlug = MD.slugify(title);
-        var slug = _uniqueSlug(baseSlug, null);
-        var cs = root._canonSlug(slug);
-        if (root._deletingSlugs[cs]) delete root._deletingSlugs[cs];
-        if (root._deletingSlugs[slug]) delete root._deletingSlugs[slug];
+        var slug = _uniqueSlug(baseSlug, null, "md");
+        var key = root._dictKey(root._canonSlug(slug), "md");
+        if (root._deletingSlugs[key]) delete root._deletingSlugs[key];
 
         var targetFile = root.notesDir + "/" + slug + ".md";
         root.log("[NotesService - createNote] Creando nueva nota tipo:", t, "slug:", slug, "ruta:", targetFile);
@@ -1149,7 +1216,7 @@ Singleton {
         };
 
         var draftsCopy = Object.assign({}, root._drafts);
-        draftsCopy[cs] = { title: title, content: content };
+        draftsCopy[key] = { title: title, content: content };
         root._drafts = draftsCopy;
 
         saveNote(noteObj, function(saved) {
@@ -1159,10 +1226,10 @@ Singleton {
     }
 
     function isUntouchedDraft(slug) {
-        var cs = root._canonSlug(slug);
-        if (!cs || !root._drafts || !root._drafts[cs]) return false;
-        var draft = root._drafts[cs];
-        var current = root.getNote(cs);
+        var key = ((slug || "").indexOf("") !== -1) ? slug : root._resolveSaveKey(slug);
+        if (!key || !root._drafts || !root._drafts[key]) return false;
+        var draft = root._drafts[key];
+        var current = root.getNote(key);
         if (!current) return false;
         var curTitle = (current.title || "").trim();
         var curBody = (current.content || current.body || "").trim();
@@ -1172,60 +1239,52 @@ Singleton {
     }
 
     function clearDraft(slug) {
-        var cs = root._canonSlug(slug);
-        if (cs && root._drafts && root._drafts[cs]) {
+        var key = ((slug || "").indexOf("") !== -1) ? slug : root._resolveSaveKey(slug);
+        if (key && root._drafts && root._drafts[key]) {
             var draftsCopy = Object.assign({}, root._drafts);
-            delete draftsCopy[cs];
+            delete draftsCopy[key];
             root._drafts = draftsCopy;
         }
     }
 
+    // slug puede ser clave compuesta o slug plano (se resuelve md primero)
     function deleteNote(slug) {
-        var canon = root._canonSlug(slug);
+        var key = root._resolveSaveKey(slug);
+        var canon = root._slugOfKey(key);
         if (!canon) return;
-        root.log("[NotesService - deleteNote] Solicitud para borrar nota slug:", canon);
 
-        root._deletingSlugs[canon] = true;
-        if (root._pendingSlug === canon || root._canonSlug(root._pendingSlug) === canon) {
+        // Resolver la clave real: puede venir solo por filesModel (nota aún no
+        // parseada) o con otra extensión que la resuelta por defecto
+        var note = root._notesDict[key];
+        if (!note) {
+            for (var m = 0; m < filesModel.count; m++) {
+                var it = filesModel.get(m);
+                if (root._slugOfKey(root._keyForFileName(it.fileName)) === canon) {
+                    key = root._keyForFileName(it.fileName);
+                    note = { filePath: it.filePath, fileName: it.fileName, isFolderNote: false };
+                    break;
+                }
+            }
+        }
+        if (!note) return;
+        root.log("[NotesService - deleteNote] Solicitud para borrar nota:", key);
+
+        root._deletingSlugs[key] = true;
+        if (root._pendingSlug === key) {
             root._pendingSave = null;
             root._pendingSlug = "";
             root._pendingCallback = null;
             saveDebounceTimer.stop();
         }
 
-        if (root.activeNote && (root._canonSlug(root.activeNote.slug) === canon || root._canonSlug(root.activeNote.id) === canon)) {
+        if (root._activeIsKey(key, canon)) {
             root.log("[NotesService - deleteNote] Cerrando editor antes de borrar");
             root.activeNote = null;
             root.isEditing = false;
         }
 
-        var note = root._notesDict[canon];
-        if (!note) {
-            for (var k in root._notesDict) {
-                if (root._canonSlug(k) === canon || root._canonSlug(root._notesDict[k].id) === canon || root._canonSlug(root._notesDict[k].slug) === canon) {
-                    note = root._notesDict[k];
-                    break;
-                }
-            }
-        }
-
-        for (var key in root._notesDict) {
-            if (root._canonSlug(key) === canon) {
-                delete root._notesDict[key];
-            }
-        }
-        delete root._notesDict[canon];
+        delete root._notesDict[key];
         root._rebuildNotes();
-
-        if (!note) {
-            for (var m = 0; m < filesModel.count; m++) {
-                var it = filesModel.get(m);
-                if (root._canonSlug(it.fileName.replace(/\.md$/i, "")) === canon) {
-                    note = { filePath: it.filePath, isFolderNote: false };
-                    break;
-                }
-            }
-        }
 
         if (!note) {
             return;
@@ -1234,70 +1293,51 @@ Singleton {
         var targetPath = note.isFolderNote ? note.baseFolder : note.filePath;
         root.log("[NotesService - deleteNote] Eliminando archivo a papelera:", targetPath);
 
-        trashProc.pendingSlug = canon;
+        trashProc.pendingSlug = key;
         trashProc.pendingPath = targetPath;
         trashProc.command = ["gio", "trash", targetPath];
         trashProc.running = true;
     }
 
+    // Reciben clave compuesta (la UI ya trabaja con keys); aceptan slug plano.
     function markPendingDelete(slug) {
-        var canon = root._canonSlug(slug);
-        if (!canon) return;
-        root._deletingSlugs[canon] = true;
-        for (var k in root._notesDict) {
-            if (root._canonSlug(k) === canon) {
-                root._deletingSlugs[k] = true;
-            }
-        }
+        var key = root._resolveSaveKey(slug);
+        if (!key) return;
+        root._deletingSlugs[key] = true;
         root._rebuildNotes();
     }
 
     function cancelPendingDelete(slug) {
-        var canon = root._canonSlug(slug);
-        if (!canon) return;
-        delete root._deletingSlugs[canon];
-        for (var k in root._deletingSlugs) {
-            if (root._canonSlug(k) === canon) {
-                delete root._deletingSlugs[k];
-            }
-        }
+        var key = root._resolveSaveKey(slug);
+        if (!key) return;
+        delete root._deletingSlugs[key];
         root._rebuildNotes();
     }
 
     function isPendingDelete(slug) {
-        var canon = root._canonSlug(slug);
-        return !!(canon && root._deletingSlugs && root._deletingSlugs[canon]);
+        var key = root._resolveSaveKey(slug);
+        return !!(key && root._deletingSlugs && root._deletingSlugs[key]);
     }
 
     function _finalizeDeletion(slug) {
-        var canon = root._canonSlug(slug);
-        for (var k in root._notesDict) {
-            if (root._canonSlug(k) === canon) {
-                delete root._notesDict[k];
-            }
-        }
-        delete root._notesDict[canon];
-        delete root._deletingSlugs[canon];
-        for (var d in root._deletingSlugs) {
-            if (root._canonSlug(d) === canon) {
-                delete root._deletingSlugs[d];
-            }
-        }
-        delete root._lastContentHash[canon];
+        var key = ((slug || "").indexOf("") !== -1) ? slug : root._resolveSaveKey(slug);
+        delete root._notesDict[key];
+        delete root._deletingSlugs[key];
+        delete root._lastContentHash[key];
 
         for (var j = filesModel.count - 1; j >= 0; j--) {
             var item = filesModel.get(j);
-            if (root._canonSlug(item.fileName.replace(/\.md$/i, "")) === canon) {
+            if (root._keyForFileName(item.fileName) === key) {
                 filesModel.remove(j);
             }
         }
 
         root._rebuildNotes();
-        root.noteDeleted(canon);
+        root.noteDeleted(root._slugOfKey(key));
         if (!fileScannerProc.running) {
             fileScannerProc.running = true;
         }
-        root.log("[NotesService - deleteNote] Nota eliminada con éxito:", canon);
+        root.log("[NotesService - deleteNote] Nota eliminada con éxito:", key);
     }
 
     function prepareToQuit() {
@@ -1330,10 +1370,10 @@ Singleton {
             return;
         }
 
-        var canon = root._canonSlug(slug);
-        var note = root._notesDict[canon];
+        var key = root._resolveSaveKey(slug);
+        var note = root._notesDict[key];
         var baseDir = (note && note.baseFolder) ? note.baseFolder : root.notesDir;
-        var safeSlug = canon.replace(/\//g, "_");
+        var safeSlug = root._slugOfKey(key).replace(/\//g, "_");
         var assetsDir = baseDir + "/assets/" + safeSlug;
         var baseName = "img_clip_" + Date.now();
         var relPrefix = "assets/" + safeSlug + "/";
@@ -1408,8 +1448,9 @@ Singleton {
             var raw = (u && typeof u.toString === "function") ? u.toString() : String(u);
             var local = ImportLogic.decodeDropUrl(raw);
             if (!local) continue;
-            // F5: solo .md exacto (el watcher solo descubre *.md; F6 suma .txt)
-            if (ImportLogic.getExtension(local) !== "md") continue;
+            // F6: .md y .txt (el watcher descubre ambas)
+            var iext = ImportLogic.getExtension(local);
+            if (iext !== "md" && iext !== "txt") continue;
             root._importQueue.push({ src: local, mode: mode });
             pushed++;
         }
@@ -1438,15 +1479,15 @@ Singleton {
         var src = item.src;
         // Ya está dentro de la carpeta: no copiar ni mover, solo abrir (en grilla)
         if (ImportLogic.isInsideDir(src, root.notesDir)) {
-            var slug = root._canonSlug(ImportLogic.baseName(src).replace(/\.md$/i, ""));
-            var known = root.getNote(slug);
+            var akey = root._keyForFileName(ImportLogic.baseName(src));
+            var known = root.getNote(akey);
             var opened = false;
             if (!root.isEditing) {
                 if (known) {
                     root.openNote(known);
                     opened = true;
                 } else {
-                    root._pendingImportOpen = slug;
+                    root._pendingImportOpen = akey;
                     if (!fileScannerProc.running) fileScannerProc.running = true;
                     opened = true;
                 }
@@ -1554,14 +1595,14 @@ Singleton {
         // Solo abrir automáticamente si fue UN solo archivo y estamos en grilla
         var single = root._importOutcomes.length === 1 && root._importQueue.length === 0 && root._importOutcomes.filter(function(o) { return o.status === "copied" || o.status === "moved"; }).length === 1;
         if (!single || root.isEditing) return;
-        var slug = root._canonSlug(ImportLogic.baseName(dst).replace(/\.(md|markdown)$/i, ""));
-        var known = root.getNote(slug);
+        var skey = root._keyForFileName(ImportLogic.baseName(dst));
+        var known = root.getNote(skey);
         var idx = root._importOutcomes.length - 1;
         if (known) {
             root.openNote(known);
             root._importOutcomes[idx].opened = true;
         } else {
-            root._pendingImportOpen = slug;
+            root._pendingImportOpen = skey;
             root._importOutcomes[idx].opened = true; // se abrirá al refrescar
             if (!fileScannerProc.running) fileScannerProc.running = true;
         }
@@ -1597,15 +1638,16 @@ Singleton {
         root.flushPendingSave();
         root.log("[NotesService - openNote] Abriendo nota en editor:", note ? (note.slug || note.title) : "null");
         if (note) {
-            var cs = root._canonSlug(note.slug || note.id);
+            var nkey = note.key || root._resolveSaveKey(note.slug || note.id);
             // No robar una importación pendiente si el usuario abrió otra nota
-            if (root._pendingImportOpen !== "" && cs !== root._pendingImportOpen) {
+            if (root._pendingImportOpen !== "" && nkey !== root._pendingImportOpen) {
                 root._pendingImportOpen = "";
             }
+            var cs = root._canonSlug(note.slug || note.id);
             var nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
             note.lastOpened = nowStr;
-            if (root._notesDict && root._notesDict[cs]) {
-                root._notesDict[cs].lastOpened = nowStr;
+            if (root._notesDict && root._notesDict[nkey]) {
+                root._notesDict[nkey].lastOpened = nowStr;
             }
             var lom = Object.assign({}, root.lastOpenedMap);
             lom[cs] = nowStr;
@@ -1625,17 +1667,116 @@ Singleton {
     }
 
     function openNoteBySlug(slug) {
-        var cs = root._canonSlug(slug);
-        if (root._notesDict[cs]) {
-            openNote(root._notesDict[cs]);
+        // Acepta clave o slug plano (.md primero, luego .txt). Se mantiene por
+        // compatibilidad (wikilinks en BlockEditor).
+        var found = root.getNote(slug);
+        if (found) {
+            openNote(found);
             return;
         }
+        var cs = root._canonSlug(slug);
         for (var i = 0; i < root.notes.length; i++) {
             if (root._canonSlug(root.notes[i].slug) === cs || root._canonSlug(root.notes[i].id) === cs) {
                 openNote(root.notes[i]);
                 return;
             }
         }
+    }
+
+    // ── Conversión .txt → .md (F6) ──────────────────────────────────────────
+    // Mueve el archivo conservando el contenido tal cual, por el pipeline propio
+    // (no un mv suelto): actualiza dict, hashes, watchers y la nota activa EN EL
+    // LUGAR (mismo objeto) para que el editor no recargue y conserve cursor.
+    Process {
+        id: convertProc
+        property string pendingOldKey: ""
+        property string pendingNewKey: ""
+        property string pendingNewFileName: ""
+        property string pendingNewPath: ""
+        property var pendingCallback: null
+        running: false
+        onExited: exitCode => root._onConvertDone(exitCode)
+        Component.onDestruction: { running = false; }
+    }
+
+    function convertTxtToMd(slug, callback) {
+        var key = root._resolveSaveKey(slug);
+        if (root._extOfKey(key) !== "txt") {
+            if (typeof callback === "function") callback(key, false);
+            return;
+        }
+        root.flushPendingSave();
+        if (convertProc.running) {
+            if (typeof callback === "function") callback(key, false);
+            return;
+        }
+        var note = root._notesDict[key];
+        if (!note || !note.filePath) {
+            if (typeof callback === "function") callback(key, false);
+            return;
+        }
+        var body = (note.body !== undefined && note.body !== null) ? note.body : (note.content || "");
+        var slash = note.filePath.lastIndexOf("/");
+        var dir = slash !== -1 ? note.filePath.substring(0, slash) : root.notesDir;
+        var newFileName = ImportLogic.uniqueFileName(ImportLogic.replaceExtension(note.fileName, "md"), root._importExistingLower());
+        var newPath = dir + "/" + newFileName;
+        var newKey = root._dictKey(root._canonSlug(newFileName.replace(/\.md$/i, "")), "md");
+        convertProc.pendingOldKey = key;
+        convertProc.pendingNewKey = newKey;
+        convertProc.pendingNewFileName = newFileName;
+        convertProc.pendingNewPath = newPath;
+        convertProc.pendingCallback = (typeof callback === "function") ? callback : null;
+        // El contenido ya está guardado (flush) y verificado en dict: mv -n directo
+        convertProc.command = ["sh", "-c", '[ ! -e "$2" ] && mv -- "$1" "$2"', "_", note.filePath, newPath];
+        convertProc.running = true;
+    }
+
+    function _onConvertDone(exitCode) {
+        var oldKey = convertProc.pendingOldKey;
+        var newKey = convertProc.pendingNewKey;
+        var newFileName = convertProc.pendingNewFileName;
+        var newPath = convertProc.pendingNewPath;
+        var cb = convertProc.pendingCallback;
+        convertProc.pendingOldKey = "";
+        convertProc.pendingNewKey = "";
+        convertProc.pendingNewFileName = "";
+        convertProc.pendingNewPath = "";
+        convertProc.pendingCallback = null;
+        if (exitCode !== 0) {
+            console.warn("[NotesService - convertTxtToMd] Falló la conversión, código:", exitCode);
+            if (typeof cb === "function") cb(oldKey, false);
+            return;
+        }
+        var existing = root._notesDict[oldKey];
+        if (!existing || !newFileName) {
+            if (typeof cb === "function") cb(oldKey, false);
+            return;
+        }
+        var body = (existing.body !== undefined && existing.body !== null) ? existing.body : (existing.content || "");
+        var newSlug = root._slugOfKey(newKey);
+        // Reparsear como .md con el mismo contenido (sin inyectar frontmatter)
+        var rebuilt = MD.parseNote(newFileName, newPath, false, body);
+        rebuilt.slug = newSlug;
+        rebuilt.id = newSlug;
+        rebuilt.key = newKey;
+        rebuilt.title = existing.title;
+        rebuilt.pinned = !!existing.pinned;
+        rebuilt.created = existing.created || rebuilt.created;
+        rebuilt.fileModified = new Date().toISOString().replace("T", " ").substring(0, 19);
+        if (!rebuilt.modified) rebuilt.modified = rebuilt.fileModified;
+        delete root._notesDict[oldKey];
+        delete root._lastContentHash[oldKey];
+        delete root._deletingSlugs[oldKey];
+        root._notesDict[newKey] = rebuilt;
+        root._lastContentHash[newKey] = _contentHash(MD.serializeNote(rebuilt, body));
+        root._markWritingSlug(newKey, 1200);
+        if (root.activeNote && (root.activeNote.key === oldKey || (!root.activeNote.key && root._canonSlug(root.activeNote.slug) === root._slugOfKey(oldKey)))) {
+            // Mutar en el lugar: el modal no recarga y conserva cursor/scroll
+            Object.assign(root.activeNote, rebuilt);
+        }
+        if (!fileScannerProc.running) fileScannerProc.running = true;
+        root._rebuildNotes();
+        if (typeof cb === "function") cb(newKey, true);
     }
 
     // ── Conexión reactiva a configuración ─────────────────────────────────
