@@ -599,80 +599,26 @@ Item {
                 }
 
                 // Checkbox interactivo siempre visible si es tarea
-                // (F8.2 anclado arriba, F8.9 mismo ancho de columna que viñetas)
-                // F12: fundido cruzado + pop solo ante cambio de estado (no al cargar)
+                // (misma columna de 24 que viñetas; caja de primera línea)
                 Item {
-                    id: checkBoxCell
                     Layout.preferredWidth: 24
-                    Layout.preferredHeight: 24
+                    Layout.preferredHeight: root.firstLineH
                     Layout.alignment: Qt.AlignTop
                     visible: itemRow.isTask
 
-                    property bool _popReady: false
-                    transformOrigin: Item.Center
-                    scale: 1.0
-
-                    Component.onCompleted: _popReady = true
-
-                    SequentialAnimation {
-                        id: checkPopAnim
-                        running: false
-                        NumberAnimation { target: checkBoxCell; property: "scale"; from: 1.0; to: 0.85; duration: 90; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: checkBoxCell; property: "scale"; from: 0.85; to: 1.0; duration: 90; easing.type: Easing.OutCubic }
-                    }
-
-                    function kickCheckPop() {
-                        if (!_popReady || !(Theme.animationsEnabled && !GamemodeService.gamemodeActive)) return;
-                        checkPopAnim.restart();
-                    }
-
                     Image {
-                        id: checkBoxOff
                         anchors.centerIn: parent
                         width: 18
                         height: 18
-                        source: Theme.iconsPath + "check-box-outline-blank.svg"
+                        source: Theme.iconsPath + (itemRow.checked ? "check-box.svg" : "check-box-outline-blank.svg")
                         sourceSize: Qt.size(18, 18)
                         smooth: true
                         mipmap: true
-                        opacity: itemRow.checked ? 0.0 : 1.0
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: Theme.muted
+                            colorizationColor: itemRow.checked ? Theme.accent : Theme.muted
                         }
-
-                        Behavior on opacity {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-                        }
-                    }
-
-                    Image {
-                        id: checkBoxOn
-                        anchors.centerIn: parent
-                        width: 18
-                        height: 18
-                        source: Theme.iconsPath + "check-box.svg"
-                        sourceSize: Qt.size(18, 18)
-                        smooth: true
-                        mipmap: true
-                        opacity: itemRow.checked ? 1.0 : 0.0
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: Theme.accent
-                        }
-
-                        Behavior on opacity {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-                        }
-                    }
-
-                    Connections {
-                        target: itemRow
-                        function onCheckedChanged() { checkBoxCell.kickCheckPop(); }
                     }
 
                     MouseArea {
@@ -741,12 +687,6 @@ Item {
                         opacity: (itemRow.isTask && itemRow.checked) ? 0.55 : 1.0
                         font.strikeout: (itemRow.isTask && itemRow.checked)
 
-                        // F12: fundido del texto (el tachado sigue instantáneo)
-                        Behavior on opacity {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-                        }
-
                         onLinkActivated: (link) => {
                             if (root.editor && typeof root.editor.handleLink === "function") {
                                 root.editor.handleLink(link);
@@ -778,12 +718,6 @@ Item {
                     opacity: (itemRow.isTask && itemRow.checked) ? 0.55 : 1.0
                     font.strikeout: (itemRow.isTask && itemRow.checked)
                     activeFocusOnTab: false
-
-                    // F12: fundido del texto (el tachado sigue instantáneo)
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-                    }
 
                     onSelectionStartChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
                     onSelectionEndChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
@@ -1207,7 +1141,6 @@ Item {
                         }
                     }
                 }
-            }
                 MouseArea {
                     id: listMa
                     anchors.fill: parent
@@ -1311,6 +1244,7 @@ Item {
                         }
                     }
                 }
+            }
 
             }
         }
