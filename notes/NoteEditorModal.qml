@@ -8,6 +8,9 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import "MarkdownParser.js" as MD
 import "Inline.js" as Inline
+import "SearchLogic.js" as SearchLogic
+import "ListParser.js" as LP
+import "TableParser.js" as TP
 
 Item {
     id: root
@@ -672,7 +675,25 @@ Item {
         return false;
     }
 
-    // ── Buscar en la nota (F3) ───────────────────────────────────────────────
+    // ── Buscar en la nota (Ctrl+F, F2) ──────────────────────────────────────
+    // La lista de coincidencias se construye sobre las UNIDADES VISIBLES que
+    // pinta cada delegate (el mismo texto que Inline.highlightInHtml resalta).
+    // Orden canónico: bloques en orden; dentro del bloque, unidades en orden de
+    // pintado (ítems de lista; celdas: encabezados y luego filas); matches por pos.
+    // Cada entrada: {bid, type, unit, local, cursor, item, row, col}
+    //   cursor = posición en el texto editable del delegate, justo al final del
+    //   match. item/row/col solo aplican a list/table.
+    property var _findSrcMatchesList: []
+
+    Timer {
+        id: findRecalcTimer
+        interval: 300
+        repeat: false
+        onTriggered: {
+            if (root.isFindActive && root.findQuery.trim() !== "") root._updateFindMatches(true);
+        }
+    }
+
     function openFind() {
         root.isFindActive = true;
         root._matchEverNavigated = false;
@@ -688,6 +709,7 @@ Item {
         root._matchEverNavigated = false;
         root.findQuery = "";
         root._findMatchesList = [];
+        root._findSrcMatchesList = [];
         root.findTotalMatches = 0;
         root.findMatchIndex = 0;
         if (root.isSourceMode) {
@@ -701,100 +723,187 @@ Item {
         }
     }
 
-    function _stripAccentsSameLen(str) {
-        if (!str || typeof str !== "string") return "";
-        var out = "";
-        for (var i = 0; i < str.length; i++) {
-            var c = str[i];
-            var n = (typeof c.normalize === "function") ? c.normalize("NFD") : c;
-            out += (n.length > 0 ? n[0] : c);
+    // Unidades visibles de un bloque para búsqueda (espeja lo que pinta cada
+    // Block*.qml). image/hr no pintan texto buscable → contribuyen 0 (antes se
+    // contaban desde el raw y el N no coincidía con lo visible).
+    function _searchUnitsForBlock(b) {
+        if (!b || !b.raw) return [];
+        var raw = b.raw;
+        var type = b.type || "paragraph";
+        if (type === "paragraph") {
+            return [{ unit: 0, paintMd: raw, plainCount: false, base: 0, item: -1, row: -2, col: -2 }];
         }
-        return out;
+        if (type === "raw") {
+            // BlockRaw pinta texto plano (escapeHtml + highlight, como BlockCode)
+            return [{ unit: 0, paintMd: raw, plainCount: true, base: 0, item: -1, row: -2, col: -2 }];
+        }
+        if (type === "heading") {
+            // BlockHeading pinta cleanHeadingText (sin prefijo "## ")
+            var pre = SearchLogic.headingPrefixLen(raw);
+            return [{ unit: 0, paintMd: raw.substring(pre), plainCount: false, base: pre, item: -1, row: -2, col: -2 }];
+        }
+        if (type === "quote") {
+            // BlockQuote pinta cleanQuoteText (sin "> " por línea)
+            var qm = SearchLogic.quoteCleanMap(raw);
+            return [{ unit: 0, paintMd: qm.clean, plainCount: false, base: 0, item: -1, row: -2, col: -2 }];
+        }
+        if (type === "list") {
+            // BlockList pinta un Text por ítem, en orden (índice = unidad)
+            var items = LP.parseList(raw);
+            var units = [];
+            for (var li = 0; li < items.length; li++) {
+                var t = items[li].text || "";
+                // inlineToHtml con headingSizes consume "## " inicial (ver T31)
+                var hm = t.match(/^(#{1,6})[ \t]+([\s\S]*)$/);
+                if (hm) units.push({ unit: li, paintMd: hm[2], plainCount: false, base: t.length - hm[2].length, item: li, row: -2, col: -2 });
+                else units.push({ unit: li, paintMd: t, plainCount: false, base: 0, item: li, row: -2, col: -2 });
+            }
+            return units;
+        }
+        if (type === "table") {
+            // BlockTable pinta encabezados y luego filas, celda por celda. La fila
+            // delimitadora (| --- |) no se pinta → no se cuenta.
+            var tbl = TP.parseTable(raw);
+            if (!tbl || !tbl.headers) return [];
+            var tunits = [];
+            var u = 0;
+            var C = tbl.headers.length;
+            for (var c = 0; c < C; c++) tunits.push({ unit: u++, paintMd: tbl.headers[c] || "", plainCount: false, base: 0, item: -1, row: -1, col: c });
+            for (var r = 0; r < tbl.rows.length; r++)
+                for (var c2 = 0; c2 < C; c2++)
+                    tunits.push({ unit: u++, paintMd: (tbl.rows[r][c2] || ""), plainCount: false, base: 0, item: -1, row: r, col: c2 });
+            return tunits;
+        }
+        if (type === "code") {
+            // BlockCode pinta pureCodeText (sin fences) con escapeHtml + highlight
+            var pr = SearchLogic.codePureRange(raw);
+            return [{ unit: 0, paintMd: raw.substring(pr.start, pr.start + pr.length), plainCount: true, base: pr.start, item: -1, row: -2, col: -2 }];
+        }
+        return [];
     }
 
-    function _updateFindMatches() {
-        var q = _stripAccentsSameLen(root.findQuery || "").trim().toLowerCase();
-        if (!q) {
-            root._findMatchesList = [];
-            root.findTotalMatches = 0;
-            root.findMatchIndex = 0;
-            return;
-        }
-        var matches = [];
-        if (root.isSourceMode) {
-            var text = _stripAccentsSameLen(sourceCodeEditor ? sourceCodeEditor.text : "").toLowerCase();
-            var pos = 0;
-            while ((pos = text.indexOf(q, pos)) !== -1) {
-                matches.push({ pos: pos, len: q.length });
-                pos += Math.max(1, q.length);
+    function _updateFindMatches(keepIndex) {
+        var q = (root.findQuery || "").trim();
+        var blockMatches = [];
+        var srcMatches = [];
+        if (q !== "") {
+            // Modo fuente: texto crudo completo (la selección ES el marcador)
+            if (sourceCodeEditor) {
+                var srcFound = SearchLogic.findAll(sourceCodeEditor.text || "", q);
+                for (var s = 0; s < srcFound.length; s++) srcMatches.push(srcFound[s]);
             }
-        } else {
+            // Modo bloques: unidades visibles (N = spans que se van a pintar)
             var count = blockEditor ? blockEditor.blocksCount : 0;
             for (var i = 0; i < count; i++) {
                 var b = blockEditor.getBlockAt(i);
-                if (b && b.raw) {
-                    var bRaw = _stripAccentsSameLen(b.raw).toLowerCase();
-                    var bPos = 0;
-                    while ((bPos = bRaw.indexOf(q, bPos)) !== -1) {
-                        matches.push({ blockIndex: i, bid: b.bid, pos: bPos, len: q.length });
-                        bPos += Math.max(1, q.length);
+                if (!b) continue;
+                var units = root._searchUnitsForBlock(b);
+                for (var u = 0; u < units.length; u++) {
+                    var un = units[u];
+                    var html = un.plainCount ? Inline.escapeHtml(un.paintMd) : Inline.inlineToHtml(un.paintMd, {});
+                    var painted = SearchLogic.countInHtml(html, q);
+                    if (painted === 0) continue;
+                    var stripped = SearchLogic.stripForSearch(un.paintMd);
+                    var found = SearchLogic.findAll(stripped.text, q);
+                    for (var f = 0; f < painted; f++) {
+                        var cursor = un.base + un.paintMd.length; // fallback: fin de la unidad
+                        if (f < found.length) {
+                            var lastV = found[f].pos + found[f].len - 1;
+                            if (lastV >= 0 && lastV < stripped.map.length) {
+                                cursor = un.base + stripped.map[lastV] + 1;
+                            } else if (found[f].pos < stripped.map.length) {
+                                cursor = un.base + stripped.map[found[f].pos] + found[f].len;
+                            }
+                        }
+                        blockMatches.push({ bid: b.bid, type: b.type, unit: un.unit, local: f, cursor: cursor, item: un.item, row: un.row, col: un.col });
                     }
                 }
             }
         }
-        root._findMatchesList = matches;
-        root.findTotalMatches = matches.length;
-        if (root.findMatchIndex >= matches.length) {
+        root._findMatchesList = blockMatches;
+        root._findSrcMatchesList = srcMatches;
+        root.findTotalMatches = root.isSourceMode ? srcMatches.length : blockMatches.length;
+        if (keepIndex !== true) {
             root.findMatchIndex = 0;
+            // La coincidencia 1 ya queda activa al escribir (se hace scroll hasta
+            // ella sin mover cursor, robar foco ni disparar guardado).
+            root._matchEverNavigated = root.findTotalMatches > 0;
         }
-        // NOTA: NO invocar _highlightCurrentMatch() aquí para no mover el cursor, no robar foco ni disparar guardado mientras se escribe la búsqueda.
+        if (root.findMatchIndex >= root.findTotalMatches) root.findMatchIndex = 0;
     }
 
     function _findNext() {
-        if (root._findMatchesList.length === 0) return;
+        var total = root.isSourceMode ? root._findSrcMatchesList.length : root._findMatchesList.length;
+        if (total === 0) return;
         if (!root._matchEverNavigated) {
             root._matchEverNavigated = true;
         } else {
-            root.findMatchIndex = (root.findMatchIndex + 1) % root._findMatchesList.length;
+            root.findMatchIndex = (root.findMatchIndex + 1) % total;
         }
-        root._highlightCurrentMatch();
+        root._scrollToCurrentMatch();
     }
 
     function _findPrev() {
-        if (root._findMatchesList.length === 0) return;
+        var total = root.isSourceMode ? root._findSrcMatchesList.length : root._findMatchesList.length;
+        if (total === 0) return;
         if (!root._matchEverNavigated) {
             root._matchEverNavigated = true;
-            root.findMatchIndex = root._findMatchesList.length - 1;
+            root.findMatchIndex = total - 1;
         } else {
-            root.findMatchIndex = (root.findMatchIndex - 1 + root._findMatchesList.length) % root._findMatchesList.length;
+            root.findMatchIndex = (root.findMatchIndex - 1 + total) % total;
         }
-        root._highlightCurrentMatch();
+        root._scrollToCurrentMatch();
     }
 
-    function _highlightCurrentMatch() {
-        if (root._findMatchesList.length === 0) return;
-        var m = root._findMatchesList[root.findMatchIndex];
+    // Navegación = mover el marcador activo + scroll. En modo bloques NO toca
+    // selección ni cursor (la activa se distingue por pintado); en modo fuente
+    // la selección ES el marcador (persistentSelection) y el foco sigue en el campo.
+    function _scrollToCurrentMatch() {
+        if (root.findTotalMatches === 0) return;
         if (root.isSourceMode) {
-            sourceCodeEditor.select(m.pos, m.pos + m.len);
-            sourceCodeEditor.cursorPosition = m.pos + m.len;
-            if (root.isFindActive) {
-                findInput.forceActiveFocus();
-            }
+            var sm = root._findSrcMatchesList[root.findMatchIndex];
+            if (!sm || !sourceCodeEditor || !sourceFlickable) return;
+            sourceCodeEditor.select(sm.pos, sm.pos + sm.len);
+            var rect = sourceCodeEditor.positionToRectangle(sm.pos);
+            var maxY = Math.max(0, sourceFlickable.contentHeight - sourceFlickable.height);
+            sourceFlickable.contentY = Math.max(0, Math.min(maxY, rect.y - sourceFlickable.height / 3));
         } else {
-            if (typeof blockEditor.scrollToBid === "function") {
+            var m = root._findMatchesList[root.findMatchIndex];
+            if (!m) return;
+            if (blockEditor && typeof blockEditor.scrollToBid === "function") {
                 blockEditor.scrollToBid(m.bid);
             }
-            if (blockEditor.activeBlockBid === m.bid) {
-                var te = blockEditor._getTextEditForBid(m.bid);
-                if (te) {
-                    te.select(m.pos, m.pos + m.len);
-                    te.cursorPosition = m.pos + m.len;
-                }
-            }
-            if (root.isFindActive) {
-                findInput.forceActiveFocus();
-            }
         }
+    }
+
+    // Enter en el campo = confirmar la coincidencia activa: activar el bloque y
+    // dejar el cursor justo al final de la palabra, sin selección residual. La
+    // barra queda abierta (Escape la cierra).
+    function _confirmActiveMatch() {
+        if (root.findTotalMatches === 0) return;
+        if (root.isSourceMode) {
+            var sm = root._findSrcMatchesList[root.findMatchIndex];
+            if (!sm || !sourceCodeEditor) return;
+            sourceCodeEditor.cursorPosition = sm.pos + sm.len;
+            sourceCodeEditor.forceActiveFocus();
+            return;
+        }
+        var m = root._findMatchesList[root.findMatchIndex];
+        if (!m || !blockEditor) return;
+        blockEditor.requestEditBlock(m.bid);
+        Qt.callLater(() => {
+            if (!blockEditor) return;
+            var loader = blockEditor._getDelegateItemForBid(m.bid);
+            var del = (loader && loader.item) ? loader.item : null;
+            if (!del) return;
+            if (m.type === "list" && typeof del.focusSearchMatch === "function") {
+                del.focusSearchMatch(m.item, m.cursor);
+            } else if (m.type === "table" && typeof del.focusCell === "function") {
+                del.focusCell(m.row, m.col, m.cursor);
+            } else if (typeof del.focusInput === "function") {
+                del.focusInput(m.cursor);
+            }
+        });
     }
 
     // ── Atajos de teclado en el editor (Fase 1: tabla unificada de atajos) ─────
@@ -1817,19 +1926,34 @@ Item {
 
                         onTextChanged: {
                             root.findQuery = text;
-                            root._matchEverNavigated = false;
                             root._updateFindMatches();
+                            root._scrollToCurrentMatch();
                         }
 
                         Keys.onReturnPressed: (event) => {
                             if (event.modifiers & Qt.ShiftModifier) {
                                 root._findPrev();
                             } else {
-                                root._findNext();
+                                root._confirmActiveMatch();
                             }
                             event.accepted = true;
                         }
-                        Keys.onEnterPressed: (event) => Keys.onReturnPressed(event)
+                        Keys.onEnterPressed: (event) => {
+                            if (event.modifiers & Qt.ShiftModifier) {
+                                root._findPrev();
+                            } else {
+                                root._confirmActiveMatch();
+                            }
+                            event.accepted = true;
+                        }
+                        Keys.onUpPressed: (event) => {
+                            root._findPrev();
+                            event.accepted = true;
+                        }
+                        Keys.onDownPressed: (event) => {
+                            root._findNext();
+                            event.accepted = true;
+                        }
                         Keys.onEscapePressed: (event) => {
                             root.closeFind();
                             event.accepted = true;
@@ -1881,7 +2005,10 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root._findPrev()
+                            onClicked: {
+                                root._findPrev();
+                                findInput.forceActiveFocus();
+                            }
                         }
                     }
 
@@ -1906,7 +2033,10 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root._findNext()
+                            onClicked: {
+                                root._findNext();
+                                findInput.forceActiveFocus();
+                            }
                         }
                     }
 
@@ -1972,6 +2102,9 @@ Item {
                     selectByMouse: true
                     selectionColor: Theme.accent
                     selectedTextColor: Theme.surface
+                    // La selección es el marcador de la coincidencia activa en
+                    // modo fuente: debe seguir visible con el foco en el buscador
+                    persistentSelection: true
                     cursorVisible: root.isSourceMode && activeFocus
 
                     onSelectionStartChanged: root.sourceFormatSeq++
@@ -2013,19 +2146,27 @@ Item {
                 Layout.fillHeight: true
                 visible: !root.isSourceMode
                 searchQuery: root.isFindActive ? root.findQuery : ""
-                activeMatchBid: (root.isFindActive && root._findMatchesList.length > 0 && root._findMatchesList[root.findMatchIndex])
+                activeMatchBid: (root.isFindActive && !root.isSourceMode && root._findMatchesList.length > 0 && root._findMatchesList[root.findMatchIndex])
                     ? root._findMatchesList[root.findMatchIndex].bid : -1
+                activeMatchUnit: (root.isFindActive && !root.isSourceMode && root._findMatchesList.length > 0 && root._findMatchesList[root.findMatchIndex])
+                    ? root._findMatchesList[root.findMatchIndex].unit : -1
+                activeMatchOrdinal: (root.isFindActive && !root.isSourceMode && root._findMatchesList.length > 0 && root._findMatchesList[root.findMatchIndex])
+                    ? root._findMatchesList[root.findMatchIndex].local : -1
                 contextMenu: editorContextMenu
                 tooltipLayer: tooltipLayer
                 editorModal: root
                 onContentYChanged: tooltipLayer.hideTooltip()
 
-                onContentModified: root.markDirty()
+                onContentModified: {
+                    root.markDirty();
+                    if (root.isFindActive) findRecalcTimer.restart();
+                }
                 onMarkdownEdited: (newMd) => {
                     root._currentBody = newMd;
                     if (newMd !== root._originalBody) {
                         root.markDirty();
                     }
+                    if (root.isFindActive) findRecalcTimer.restart();
                 }
 
                 DropArea {

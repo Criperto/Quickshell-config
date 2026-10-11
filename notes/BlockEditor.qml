@@ -39,7 +39,10 @@ Flickable {
     // ── Resaltado de búsqueda en tiempo real ────────────────────────────────
     property string searchQuery: ""
     property int activeMatchBid: -1
+    property int activeMatchUnit: -1
+    property int activeMatchOrdinal: -1
     readonly property color searchHighlightColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+    readonly property color searchActiveColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.85)
 
     // ── Estado de formatos activos para la toolbar ──────────────────────────
     property int formatStateSeq: 0
