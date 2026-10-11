@@ -1218,6 +1218,10 @@
     "type_text": "Форматированный текст",
     "type_list": "Список задач",
     "cards_per_row": "Карточек в строке",
-    "cards_per_row_comment": "Предпочтительное количество столбцов в сетке заметок."
+    "cards_per_row_comment": "Предпочтительное количество столбцов в сетке заметок.",
+    "import_mode": "On drag and drop",
+    "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
+    "import_mode_copy": "Copy",
+    "import_mode_move": "Move"
   }
 }

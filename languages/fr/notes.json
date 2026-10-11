@@ -73,5 +73,15 @@
     "image_from_local": "Depuis un fichier local",
     "image_from_web": "Depuis un lien web",
     "image_url_placeholder": "Coller l'URL de l'image (https://...)"
+  },
+  "import": {
+    "drop_hint": "Drop to import",
+    "imported": "Note imported",
+    "already": "Already in your notes folder",
+    "failed": "Could not import",
+    "copied": "Copied",
+    "moved": "Moved",
+    "skipped": "Skipped",
+    "errored": "With errors"
   }
 }

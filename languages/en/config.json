@@ -1218,6 +1218,10 @@
     "type_text": "Rich Text",
     "type_list": "Checklist",
     "cards_per_row": "Cards per Row",
-    "cards_per_row_comment": "Preferred number of columns in the notes grid."
+    "cards_per_row_comment": "Preferred number of columns in the notes grid.",
+    "import_mode": "On drag and drop",
+    "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
+    "import_mode_copy": "Copy",
+    "import_mode_move": "Move"
   }
 }

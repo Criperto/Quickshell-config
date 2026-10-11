@@ -35,12 +35,30 @@ Singleton {
             default: 3,
             label: I18n.t("config.notes.cards_per_row", "Tarjetas por fila"),
             comment: I18n.t("config.notes.cards_per_row_comment", "Número preferido de columnas en la cuadrícula de notas.")
+        },
+        {
+            key: "importMode",
+            type: "enum",
+            default: "copy",
+            values: ["copy", "move"],
+            labels: [
+                I18n.t("config.notes.import_mode_copy", "Copiar"),
+                I18n.t("config.notes.import_mode_move", "Mover")
+            ],
+            label: I18n.t("config.notes.import_mode", "Al arrastrar un archivo"),
+            comment: I18n.t("config.notes.import_mode_comment", "Si los .md arrastrados se copian o se mueven a la carpeta de notas.")
         }
     ]
 
     property string notesDir: "$XDG_DOCUMENTS_DIR/notes"
     property string defaultNoteType: "text"
     property int    cardsPerRow: 3
+    property string importMode: "copy"
+
+    // Modo efectivo: solo "move" mueve; cualquier otro valor (conf corrupto) copia
+    function effectiveImportMode() {
+        return root.importMode === "move" ? "move" : "copy";
+    }
 
     // ── Lector reactivo de ~/.config/user-dirs.dirs ─────────────────────
     FileView {
