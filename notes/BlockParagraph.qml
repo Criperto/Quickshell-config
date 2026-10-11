@@ -265,7 +265,10 @@ Item {
             linkColor: "" + Theme.accent,
             baseFolder: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir,
             searchQuery: root.editor ? root.editor.searchQuery : "",
-            searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
+            searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
+            searchHighlightActiveBg: root.editor ? root.editor.searchActiveBg(root.blockData.bid, 0) : "",
+            searchActiveOrdinal: root.editor ? root.editor.searchActiveOrdinal(root.blockData.bid, 0) : -1,
+            searchHighlightActiveFg: root.editor ? root.editor.searchActiveFg(root.blockData.bid, 0) : ""
         }) : ""
         color: Theme.text
         font.family: Theme.fontFamily

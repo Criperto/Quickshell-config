@@ -366,6 +366,17 @@ Item {
         _focusItem(targetIdx, cursorPos);
     }
 
+    // F2: confirma la coincidencia activa dentro del ítem indicado, con el cursor
+    // justo al final del match (coords del texto del ítem, como lo edita lineEdit)
+    function focusSearchMatch(itemIndex, cursorPos) {
+        if (itemIndex === undefined || itemIndex === null || itemIndex < 0 || itemIndex >= itemsRepeater.count) {
+            root.focusInput(cursorPos);
+            return;
+        }
+        root.activeItemIndex = itemIndex;
+        _focusItem(itemIndex, cursorPos);
+    }
+
     function selectRange(start, end) {
         var s = Math.min(start, end);
         var e = Math.max(start, end);
@@ -632,7 +643,10 @@ Item {
                             headingSizes: root.headingSizes,
                             linkColor: "" + Theme.accent,
                             searchQuery: root.editor ? root.editor.searchQuery : "",
-                            searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
+                            searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
+                            searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, itemRow.index) : "",
+                            searchActiveOrdinal: (root.editor && root.blockData) ? root.editor.searchActiveOrdinal(root.blockData.bid, itemRow.index) : -1,
+                            searchHighlightActiveFg: (root.editor && root.blockData) ? root.editor.searchActiveFg(root.blockData.bid, itemRow.index) : ""
                         })
                         color: Theme.text
                         font.family: Theme.fontFamily
