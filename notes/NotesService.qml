@@ -351,6 +351,13 @@ Singleton {
         }
 
         onExited: exitCode => {
+            if (exitCode !== 0) {
+                // No reconciliar con un scan fallido: conservar lo conocido (F6-fix).
+                // Un wipe acá vaciaba la grilla en silencio.
+                console.warn("[NotesService] find de notas falló con código:", exitCode, "dir:", root.notesDir);
+                root._discoveredFilesList = [];
+                return;
+            }
             root._reconcileFilesModel();
         }
     }
@@ -358,6 +365,7 @@ Singleton {
     function _reconcileFilesModel() {
         var discovered = root._discoveredFilesList;
         root._discoveredFilesList = [];
+        console.log("[NotesService] Scan en", root.notesDir, ": descubiertos", discovered.length, "archivos");
 
         var discoveredPaths = {};
         for (var i = 0; i < discovered.length; i++) {
@@ -752,6 +760,7 @@ Singleton {
 
         root.notes = arr;
         root.loading = false;
+        console.log("[NotesService] Notas en memoria:", arr.length, "dir:", root.notesDir);
         if (root.debug) console.log("[StateDebug:Grid] Lista de notas reconstruida en memoria (total:", arr.length, ")");
         // Abrir importación pendiente de un solo archivo (F5): solo en grilla,
         // nunca sacando al usuario del editor
@@ -1517,6 +1526,9 @@ Singleton {
         var mode = importStatProc.pendingMode;
         var kind = "";
         var size = -1;
+        if (exitCode !== 0) {
+            console.warn("[NotesService] stat de importación falló para:", src, "código:", exitCode);
+        }
         if (exitCode === 0) {
             var parts = (importStatProc.outText || "").split("\n")[0].split("\t");
             if (parts.length >= 2) {
