@@ -200,7 +200,8 @@ function inlineToHtml(src, opts) {
 
     // 12. Resaltar coincidencias de búsqueda si se proveyó searchQuery
     if (options.searchQuery) {
-        text = highlightInHtml(text, options.searchQuery, options.searchHighlightBg);
+        text = highlightInHtml(text, options.searchQuery, options.searchHighlightBg,
+            options.searchHighlightActiveBg, options.searchActiveOrdinal, options.searchHighlightActiveFg);
     }
 
     if (headingSize) {
@@ -222,8 +223,11 @@ function _stripAccentsSameLen(str) {
     return out;
 }
 
-// Resalta apariciones de búsqueda en un string HTML sin alterar etiquetas ni entidades HTML
-function highlightInHtml(html, query, highlightBg) {
+// Resalta apariciones de búsqueda en un string HTML sin alterar etiquetas ni entidades HTML.
+// Parámetros activos opcionales (F2, retrocompatibles): si activeBg y activeOrdinal
+// (>= 0) se dan, la ocurrencia número activeOrdinal (en orden de pintado) usa el
+// fondo activo + color de texto activo en vez del fondo suave.
+function highlightInHtml(html, query, highlightBg, activeBg, activeOrdinal, activeFg) {
     if (!html || !query || typeof html !== "string" || typeof query !== "string") return html || "";
     var trimmed = query.trim();
     if (!trimmed) return html;
@@ -232,6 +236,9 @@ function highlightInHtml(html, query, highlightBg) {
     var normQuery = _stripAccentsSameLen(trimmed).toLowerCase();
     var qLen = normQuery.length;
     if (qLen === 0) return html;
+
+    var hasActive = (typeof activeOrdinal === "number" && activeOrdinal >= 0 && !!activeBg);
+    var ordinal = 0;
 
     var parts = html.split(/(<[^>]+>|&[#A-Za-z0-9]+;)/g);
     for (var i = 0; i < parts.length; i++) {
@@ -245,7 +252,12 @@ function highlightInHtml(html, query, highlightBg) {
             while (idx !== -1) {
                 res += chunk.substring(lastIdx, idx);
                 var origMatch = chunk.substring(idx, idx + qLen);
-                res += '<span style="background-color: ' + bg + '; border-radius: 3px; padding: 0 2px;">' + origMatch + '</span>';
+                if (hasActive && ordinal === activeOrdinal) {
+                    res += '<span style="background-color: ' + activeBg + ';' + (activeFg ? ' color: ' + activeFg + ';' : '') + ' border-radius: 3px; padding: 0 2px;">' + origMatch + '</span>';
+                } else {
+                    res += '<span style="background-color: ' + bg + '; border-radius: 3px; padding: 0 2px;">' + origMatch + '</span>';
+                }
+                ordinal++;
                 lastIdx = idx + qLen;
                 idx = normChunk.indexOf(normQuery, lastIdx);
             }

@@ -30,6 +30,7 @@ const ListParser = loadModule('ListParser.js');
 const Selection = loadModule('Selection.js');
 const TableParser = loadModule('TableParser.js');
 const Inline = loadModule('Inline.js');
+const SearchLogic = loadModule('SearchLogic.js');
 const MD = loadModule('MarkdownParser.js');
 const PV = loadModule('PreviewLogic.js');
 const Hist = loadModule('History.js');
@@ -214,6 +215,100 @@ runTest('F1: texto de link se resalta una sola vez, sin spans anidados', () => {
     assert.strictEqual(count, 1);
     assert.ok(!html.includes('<span style="background-color: BG') || html.indexOf('<span style="background-color: BG') === html.lastIndexOf('<span style="background-color: BG'));
     assert.ok(html.includes('href="https://hola.example.com/x"'));
+});
+
+// ── F2: SearchLogic + coincidencia activa ────────────────────────────────────
+runTest('F2: normalize ignora mayúsculas y acentos sin cambiar longitud', () => {
+    assert.strictEqual(SearchLogic.normalize('Café Ñandú'), 'cafe nandu');
+    assert.strictEqual(SearchLogic.normalize('Hola').length, 4);
+    assert.strictEqual(SearchLogic.normalize(''), '');
+});
+
+runTest('F2: findAll devuelve posiciones no solapadas', () => {
+    assert.strictEqual(JSON.stringify(SearchLogic.findAll('Hola hola HOLA', 'hola')), JSON.stringify([{ pos: 0, len: 4 }, { pos: 5, len: 4 }, { pos: 10, len: 4 }]));
+    assert.strictEqual(JSON.stringify(SearchLogic.findAll('un café', 'cafe')), JSON.stringify([{ pos: 3, len: 4 }]));
+    assert.strictEqual(SearchLogic.findAll('texto', '').length, 0);
+    assert.strictEqual(SearchLogic.findAll('texto', '  ').length, 0);
+});
+
+runTest('F2: stripForSearch quita URLs e imágenes pero conserva texto con mapa', () => {
+    const s = SearchLogic.stripForSearch('[link Hola](https://hola.example.com/x) fin');
+    assert.strictEqual(s.text, 'link Hola fin');
+    // 'Hola' visible en 5..9 mapea al offset original dentro del link
+    const m = SearchLogic.findAll(s.text, 'hola');
+    assert.strictEqual(m.length, 1);
+    const origPos = s.map[m[0].pos];
+    assert.strictEqual('[link Hola](https://hola.example.com/x) fin'.substring(origPos, origPos + 4), 'Hola');
+
+    const img = SearchLogic.stripForSearch('ver ![alt Hola](assets/hola.png) ya');
+    assert.strictEqual(img.text, 'ver  ya');
+    assert.strictEqual(SearchLogic.findAll(img.text, 'hola').length, 0);
+
+    const code = SearchLogic.stripForSearch('usa `Hola code` aquí');
+    assert.strictEqual(code.text, 'usa Hola code aquí');
+});
+
+runTest('F2: headingPrefixLen y quoteCleanMap espejan los delegates', () => {
+    assert.strictEqual(SearchLogic.headingPrefixLen('## Título Hola'), 3);
+    assert.strictEqual(SearchLogic.headingPrefixLen('  ### x'), 6);
+    assert.strictEqual(SearchLogic.headingPrefixLen('sin prefijo'), 0);
+    const q = SearchLogic.quoteCleanMap('> Hola mundo\n> segunda Hola');
+    assert.strictEqual(q.clean, 'Hola mundo\nsegunda Hola');
+    const pos = q.clean.indexOf('mundo');
+    assert.strictEqual('> Hola mundo\n> segunda Hola'.substring(q.map[pos], q.map[pos] + 5), 'mundo');
+});
+
+runTest('F2: codePureRange espeja BlockCode.pureCodeText', () => {
+    const raw = '```js\nHola code\nsegunda\n```';
+    const r = SearchLogic.codePureRange(raw);
+    assert.strictEqual(raw.substring(r.start, r.start + r.length), 'Hola code\nsegunda');
+    const raw2 = '```\nsolo Hola\n```';
+    const r2 = SearchLogic.codePureRange(raw2);
+    assert.strictEqual(raw2.substring(r2.start, r2.start + r2.length), 'solo Hola');
+});
+
+runTest('F2: highlightInHtml con ordinal activo pinta solo esa ocurrencia distinto', () => {
+    const html = 'Hola y hola y HOLA';
+    const res = Inline.highlightInHtml(html, 'hola', 'SOFT', 'ACTIVE', 1, '#fff');
+    const soft = (res.match(/background-color: SOFT/g) || []).length;
+    const act = (res.match(/background-color: ACTIVE/g) || []).length;
+    assert.strictEqual(soft, 2);
+    assert.strictEqual(act, 1);
+    assert.ok(res.includes('color: #fff;'));
+    // La activa es la segunda
+    assert.ok(res.indexOf('ACTIVE') > res.indexOf('SOFT') && res.indexOf('ACTIVE') < res.lastIndexOf('SOFT'));
+});
+
+runTest('F2: highlightInHtml sin ordinal mantiene firma vieja byte a byte', () => {
+    const html = 'Hola mundo, rehacer la UI del editor';
+    const res = Inline.highlightInHtml(html, 'ui', 'rgba(100, 149, 237, 0.38)');
+    assert.ok(res.includes('<span style="background-color: rgba(100, 149, 237, 0.38); border-radius: 3px; padding: 0 2px;">UI</span>'));
+    const resNeg = Inline.highlightInHtml(html, 'ui', 'SOFT', undefined, -1);
+    assert.strictEqual((resNeg.match(/SOFT/g) || []).length, 1);
+    assert.ok(!resNeg.includes('ACTIVE'));
+});
+
+runTest('F2: countInHtml coincide con spans pintados (incluye links y código)', () => {
+    const samples = [
+        Inline.inlineToHtml('**negrita**, Hola, [link Hola](https://hola.example.com/x) Hola', {}),
+        Inline.inlineToHtml('- ## Hola en lista', { headingSizes: { 2: 26 } }),
+        Inline.inlineToHtml('`Hola code` y Hola', {}),
+        Inline.inlineToHtml('Tom & Jerry Hola', {}),
+        'Hola <a href="https://hola.example.com">Hola</a> hola'
+    ];
+    for (const html of samples) {
+        const painted = Inline.highlightInHtml(html, 'hola', 'BG');
+        const spans = (painted.match(/background-color: BG/g) || []).length;
+        assert.strictEqual(SearchLogic.countInHtml(html, 'hola'), spans, 'parity en: ' + html.slice(0, 60));
+    }
+});
+
+runTest('F2: inlineToHtml propaga ordinal activo y es retrocompatible', () => {
+    const res = Inline.inlineToHtml('Hola y hola', { searchQuery: 'hola', searchHighlightBg: 'SOFT', searchHighlightActiveBg: 'ACTIVE', searchActiveOrdinal: 0, searchHighlightActiveFg: '#000' });
+    assert.strictEqual((res.match(/background-color: ACTIVE/g) || []).length, 1);
+    assert.strictEqual((res.match(/background-color: SOFT/g) || []).length, 1);
+    const old = Inline.inlineToHtml('Hola y hola', { searchQuery: 'hola', searchHighlightBg: 'SOFT' });
+    assert.strictEqual((old.match(/background-color: SOFT/g) || []).length, 2);
 });
 
 // ── Inline detectFormats ───────────────────────────────────────────────────
