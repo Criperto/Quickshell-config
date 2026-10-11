@@ -70,27 +70,6 @@ function serializeList(items) {
 }
 
 // Alterna la casilla de tarea del ítem N en el texto crudo sin alterar nada más
-function toggleTask(raw, itemIndex) {
-    if (!raw || typeof raw !== "string") return raw;
-    var lines = raw.split("\n");
-    var taskCount = 0;
-
-    for (var i = 0; i < lines.length; i++) {
-        var line = lines[i];
-        var m = line.match(/^([ \t]*(?:[-*+]|\d+[.)])[ \t]+\[)([ xX])(\][ \t]+.*)$/);
-        if (m) {
-            if (taskCount === itemIndex) {
-                var newChar = (m[2].toLowerCase() === "x") ? " " : "x";
-                lines[i] = m[1] + newChar + m[3];
-                return lines.join("\n");
-            }
-            taskCount++;
-        }
-    }
-
-    return raw;
-}
-
 // Atajo de tarea al escribir dentro de un ítem de lista: "[]", "[ ]", "[x]" al inicio del texto del ítem.
 // Convierte apenas se cierra el corchete (no exige espacio después), igual que el viejo "- []" en un párrafo.
 // Devuelve { checked, rest } o null. 'rest' es el texto que siguió al atajo (sin el espacio opcional).
