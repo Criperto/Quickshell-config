@@ -6,6 +6,7 @@ import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Controls
 import "MarkdownParser.js" as MD
 import "Inline.js" as Inline
 import "SearchLogic.js" as SearchLogic
@@ -2080,6 +2081,9 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 contentWidth: width
                 contentHeight: Math.max(height, sourceCodeEditor.implicitHeight + 48)
+
+                // Barra de scroll vertical con el estilo global (F3)
+                ScrollBar.vertical: NotesScrollBar {}
 
                 WheelHandler {
                     acceptedModifiers: Qt.ControlModifier
