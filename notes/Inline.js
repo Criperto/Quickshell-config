@@ -60,12 +60,6 @@ function inlineToHtml(src, opts) {
     var imgRegex = /!\[([^\]]*)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
     text = text.replace(imgRegex, function(match, alt, url, title) {
         var token = "\uE000IMG_" + images.length + "\uE000";
-        // F8.1: para ítems de lista las imágenes se renderizan como Image reales
-        // aparte; acá quedan como texto "[alt]" (sin <img> que desborde)
-        if (options.imagesToText) {
-            images.push(escapeHtml("[" + alt + "]"));
-            return token;
-        }
         var resolvedUrl = url;
         if (options.baseFolder && !/^(?:https?:\/\/|file:\/\/|\/)/i.test(resolvedUrl)) {
             resolvedUrl = options.baseFolder + "/" + resolvedUrl;
@@ -293,6 +287,13 @@ function highlightInHtml(html, query, highlightBg, activeBg, activeOrdinal, acti
         }
     }
     return parts.join("");
+}
+
+// Elimina imágenes markdown dejando el texto (re-spec lista: el alt NO va al
+// texto; solo aparece en el placeholder de error. Ver extractImages.)
+function stripImages(md) {
+    if (!md || typeof md !== "string") return "";
+    return md.replace(/(?:\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)|!\[([^\]]*)\]\(([^)]+)\))/g, "");
 }
 
 // Extrae todas las imágenes markdown (misma regex que BlockImage.imagesList)

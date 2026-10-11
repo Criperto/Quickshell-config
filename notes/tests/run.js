@@ -440,15 +440,6 @@ runTest('F8: extractImages extrae simple y enlazada', () => {
     assert.strictEqual(Inline.extractImages('sin imagen').length, 0);
 });
 
-runTest('F8: imagesToText deja [alt] sin <img>', () => {
-    const html = Inline.inlineToHtml('texto ![en lista](assets/x.png) fin', { imagesToText: true });
-    assert.ok(!html.includes('<img'));
-    assert.ok(html.includes('[en lista]'));
-    assert.ok(html.includes('texto') && html.includes('fin'));
-    const search = Inline.inlineToHtml('Hola ![en lista](assets/x.png)', { imagesToText: true, searchQuery: 'hola', searchHighlightBg: 'BG' });
-    assert.ok(search.includes('background-color: BG'));
-});
-
 // ── F8: limpieza de preview/subtítulo ───────────────────────────────────────
 runTest('F8: cleanCardText convierte sintaxis propia sin tocar markdown', () => {
     assert.strictEqual(PV.cleanCardText('ver ==resaltado== fin'), 'ver resaltado fin');
