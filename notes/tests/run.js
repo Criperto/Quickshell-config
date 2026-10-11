@@ -429,7 +429,7 @@ runTest('F7: inlineToHtml con skipMissing evita <img> inexistente', () => {
     assert.ok(old.includes('<img'));
 });
 
-// ── F8: extractImages + imagesToText ───────────────────────────────────────
+// ── F8: extractImages + stripImages ────────────────────────────────────────
 runTest('F8: extractImages extrae simple y enlazada', () => {
     const items = Inline.extractImages('ver ![alt foto](assets/a.png) y [![b](assets/b.png)](https://x)');
     assert.strictEqual(items.length, 2);
@@ -438,6 +438,17 @@ runTest('F8: extractImages extrae simple y enlazada', () => {
     assert.strictEqual(items[1].src, 'assets/b.png');
     assert.strictEqual(items[1].link, 'https://x');
     assert.strictEqual(Inline.extractImages('sin imagen').length, 0);
+});
+
+runTest('F8: stripImages quita el alt del texto', () => {
+    assert.strictEqual(Inline.stripImages('Ítem ![en lista](x.png) fin'), 'Ítem  fin');
+    assert.strictEqual(Inline.stripImages('![solo](a.png)'), '');
+    assert.strictEqual(Inline.stripImages('sin imagen'), 'sin imagen');
+    assert.strictEqual(Inline.stripImages(''), '');
+    const html = Inline.inlineToHtml(Inline.stripImages('Ítem ![en lista](x.png)'), {});
+    assert.ok(!html.includes('[en lista]'));
+    assert.ok(!html.includes('<img'));
+    assert.ok(html.includes('Ítem'));
 });
 
 // ── F8: limpieza de preview/subtítulo ───────────────────────────────────────
