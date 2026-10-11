@@ -1468,6 +1468,9 @@ Item {
     Connections {
         target: NotesService
         function onImportFinished(summary) { root._showImportSummary(summary); }
+        function onDeletePartial(slug) {
+            importToast.showText(I18n.t("notes.toast.kept_folder", "Carpeta conservada: tiene otros archivos"));
+        }
     }
 
     // ── Funciones de animación y ciclo de vida de morfismo ──────────────────

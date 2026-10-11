@@ -515,39 +515,38 @@ Item {
             var lower = cleanUrl.toLowerCase();
             if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
                 lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".svg") || lower.endsWith(".bmp")) {
-                root._copyAndInsertImage(cleanUrl);
+                root._attachImageFile(cleanUrl);
                 handled = true;
             }
         }
         return handled;
     }
 
-    function _copyAndInsertImage(src) {
-        if (!src) return;
-        var parts = src.split("/");
-        var filename = parts[parts.length - 1];
-        var ext = filename.indexOf(".") !== -1 ? filename.substring(filename.lastIndexOf(".")) : ".png";
-        // loadedSlug es clave: el slug (con subcarpeta si la hay, sin NUL)
-        var baseSlug = NotesService.slugOfKey(root.loadedSlug) || (root.noteData ? (root.noteData.slug || root.noteData.id) : "nota");
-
-        var d = new Date();
-        var pad = function(n) { return n < 10 ? "0" + n : "" + n; };
-        var timeStr = "" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
-
-        var imgFilename = "img_" + timeStr + ext;
-        var noteAssetsDir = NotesService.notesDir + "/assets/" + baseSlug;
-        var destPath = noteAssetsDir + "/" + imgFilename;
-        var relPath = "assets/" + baseSlug + "/" + imgFilename;
-
-        mkdirImageProc.pendingSrc = src;
-        mkdirImageProc.pendingDest = destPath;
-        mkdirImageProc.pendingRelTag = relPath;
-        mkdirImageProc.pendingAlt = filename;
-        var mkdirArgs = ["mkdir", "-p", noteAssetsDir];
-        if (NotesService.pathsOk("mkdirAssets", mkdirArgs)) {
-            mkdirImageProc.command = mkdirArgs;
-            mkdirImageProc.running = true;
+    // Inserta la imagen copiada/pegada según el modo (F19: vía attachImage del
+    // servicio, punto único que promueve a nota-carpeta si hace falta).
+    function _insertAttachedImage(relTag, alt) {
+        if (!relTag) return;
+        if (root.isSourceMode) {
+            root._insertImageTagInSource(relTag, alt || "imagen");
+        } else {
+            blockEditor.insertImageBlock(relTag, alt || "imagen");
         }
+    }
+
+    function _attachImageFile(src) {
+        if (!src || root.isTxt || !root.loadedSlug) return;
+        var alt = src.indexOf("/") !== -1 ? src.substring(src.lastIndexOf("/") + 1) : src;
+        NotesService.attachImage(root.loadedSlug, src, function(relTag, err, newKey) {
+            if (!relTag) {
+                if (err === "txt") {
+                    root.showToast(I18n.t("notes.editor.txt_no_format", "No disponible en .txt — convertí a .md para usar formato"));
+                }
+                return;
+            }
+            // La promoción pudo cambiar la clave (carpeta con nombre único)
+            if (newKey && newKey !== root.loadedSlug) root.loadedSlug = newKey;
+            root._insertAttachedImage(relTag, alt);
+        });
     }
 
     function _insertImageTagInSource(src, alt) {
@@ -571,16 +570,13 @@ Item {
         }
         var slug = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
         if (!slug) return;
-        NotesService.pasteImage(slug, function(relTag, errReason) {
+        NotesService.attachImage(slug, "clipboard", function(relTag, errReason, newKey) {
             if (relTag) {
-                if (root.isSourceMode) {
-                    root._insertImageTagInSource(relTag, "imagen");
-                } else {
-                    blockEditor.insertImageBlock(relTag, "imagen");
-                }
-            } else if (errReason === "busy") {
-                root.showToast(I18n.t("notes.paste_img.busy", "Pegando imagen anterior..."));
-            } else {
+                if (newKey && newKey !== root.loadedSlug) root.loadedSlug = newKey;
+                root._insertAttachedImage(relTag, "imagen");
+            } else if (errReason === "txt") {
+                root.showToast(I18n.t("notes.editor.txt_no_format", "No disponible en .txt — convertí a .md para usar formato"));
+            } else if (errReason !== "busy") {
                 root.showToast(I18n.t("notes.paste_img.none", "No hay imagen en el portapapeles"));
             }
         });
@@ -1462,6 +1458,9 @@ Item {
                         // Nombre real del archivo (con su extensión .md/.txt).
                         // Se resuelve por clave: loadedSlug cambia en rename/convert.
                         text: {
+                            // Dependencia reactiva: promote/rename/convert mutan la
+                            // nota en el lugar (sin señal) y hay que repintar igual.
+                            NotesService.filesVersion;
                             var n = NotesService.getNote(root.loadedSlug);
                             return (n && n.fileName) ? n.fileName : "";
                         }
@@ -2894,53 +2893,6 @@ Item {
         id: editorContextMenu
     }
 
-    // Proceso para crear la carpeta assets/ si no existe
-    Process {
-        id: mkdirImageProc
-        property string pendingSrc: ""
-        property string pendingDest: ""
-        property string pendingRelTag: ""
-        property string pendingAlt: ""
-        onExited: exitCode => {
-            if (exitCode === 0) {
-                copyImageProc.pendingRelTag = pendingRelTag;
-                copyImageProc.pendingAlt = pendingAlt;
-                copyImageProc.pendingDest = pendingDest;
-                var cpArgs = ["cp", "--", pendingSrc, pendingDest];
-                if (NotesService.pathsOk("copyImage", cpArgs)) {
-                    copyImageProc.command = cpArgs;
-                    copyImageProc.running = true;
-                } else {
-                    console.error("[NoteEditorModal] Ruta inválida al copiar imagen a assets/");
-                }
-            } else {
-                console.error("[NoteEditorModal] Error al crear directorio assets (código " + exitCode + ")");
-            }
-        }
-    }
-
-    // Proceso para copiar imagen seleccionada a la carpeta assets/
-    Process {
-        id: copyImageProc
-        property string pendingRelTag: ""
-        property string pendingAlt: ""
-        property string pendingDest: ""
-        onExited: exitCode => {
-            if (exitCode === 0) {
-                // Registrar en la caché de existencia
-                NotesService.registerImagePath(copyImageProc.pendingDest);
-                copyImageProc.pendingDest = "";
-                if (root.isSourceMode) {
-                    root._insertImageTagInSource(copyImageProc.pendingRelTag, copyImageProc.pendingAlt);
-                } else {
-                    blockEditor.insertImageBlock(copyImageProc.pendingRelTag, copyImageProc.pendingAlt);
-                }
-            } else {
-                console.error("[NoteEditorModal] Error al copiar imagen a assets/ (código " + exitCode + ")");
-            }
-        }
-    }
-
     // Proceso para seleccionar imagen vía xdg-desktop-portal
     Process {
         id: imagePickerProc
@@ -2955,7 +2907,7 @@ Item {
             onRead: (line) => {
                 var src = line.trim();
                 if (src !== "") {
-                    root._copyAndInsertImage(src);
+                    root._attachImageFile(src);
                 }
             }
         }
