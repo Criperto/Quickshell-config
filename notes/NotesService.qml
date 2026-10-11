@@ -51,8 +51,8 @@ Singleton {
     // Hash de contenido en disco para detectar cambios externos (P0-5)
     property var _lastContentHash: ({})
 
-    // Mapa de slugs actualmente en proceso de escritura en disco o eco reciente: { [slug]: timestampExpiry }
-    property var _writingSlugs: ({})
+    // Mapa de claves en proceso de escritura en disco o eco reciente: { [key]: timestampExpiry }
+    property var _writingKeys: ({})
 
     // Mapa de última apertura de notas para ordenamiento dinámico: { [slug]: timestampISO }
     property var lastOpenedMap: ({})
@@ -142,11 +142,11 @@ Singleton {
 
     function _isWritingSlug(slug) {
         var s = slug || "";
-        if (!s || !root._writingSlugs) return false;
-        var expiry = root._writingSlugs[s];
+        if (!s || !root._writingKeys) return false;
+        var expiry = root._writingKeys[s];
         if (!expiry) return false;
         if (Date.now() < expiry) return true;
-        delete root._writingSlugs[s];
+        delete root._writingKeys[s];
         return false;
     }
 
@@ -155,14 +155,14 @@ Singleton {
         if (!s) return;
         var dur = durationMs || 1500;
         var now = Date.now();
-        var map = Object.assign({}, root._writingSlugs);
+        var map = Object.assign({}, root._writingKeys);
         map[s] = now + dur;
-        root._writingSlugs = map;
+        root._writingKeys = map;
         if (root.debug) console.log("[StateDebug:Echo] Marcado slug en escritura activa:", s, "expira en +" + dur + "ms");
     }
 
-    // Slugs en proceso de eliminación para evitar guardar notas que se están borrando (P0-6)
-    property var _deletingSlugs: ({})
+    // Claves en proceso de eliminación para evitar guardar notas que se están borrando (P0-6)
+    property var _deletingKeys: ({})
 
     signal notesRefreshed()
     signal noteSaved(var note)
@@ -618,7 +618,7 @@ Singleton {
                 root._finalizeDeletion(fkey);
             } else {
                 console.error("[NotesService] Falló el borrado de respaldo de la nota:", fkey);
-                delete root._deletingSlugs[fkey];
+                delete root._deletingKeys[fkey];
                 root._rebuildNotes();
             }
         }
@@ -689,7 +689,7 @@ Singleton {
         if (!fileName) return;
         var key = root._keyForFileName(fileName);
         var slug = root._slugOfKey(key);
-        if (root._deletingSlugs[key]) return;
+        if (root._deletingKeys[key]) return;
 
         var contentHash = _contentHash(content);
         var lastKnownHash = root._lastContentHash[key];
@@ -759,7 +759,7 @@ Singleton {
         var arr = [];
         var seenKeys = {};
         for (var k in root._notesDict) {
-            if (root._deletingSlugs && root._deletingSlugs[k]) continue;
+            if (root._deletingKeys && root._deletingKeys[k]) continue;
             if (seenKeys[k]) continue;
             seenKeys[k] = true;
             arr.push(root._notesDict[k]);
@@ -1010,7 +1010,7 @@ Singleton {
         var ext = root._canonExt(targetPath || fileName || (noteData.format === "txt" ? "x.txt" : "x.md"));
         var key = root._dictKey(slug, ext);
 
-        if (root._deletingSlugs[key]) {
+        if (root._deletingKeys[key]) {
             root.log("[NotesService - saveNote] Ignorando guardado para nota en eliminación:", key);
             return;
         }
@@ -1084,7 +1084,7 @@ Singleton {
     function queueSave(slug, data, callback) {
         var key = root._resolveSaveKey(slug);
         var canon = root._slugOfKey(key);
-        if (!canon || !data || root._deletingSlugs[key]) return;
+        if (!canon || !data || root._deletingKeys[key]) return;
         if (renameProc.running && (renameProc.pendingOldSlug === key || renameProc.pendingNewSlug === key)) {
             var defCopy = Object.assign({}, root._deferredSaves);
             defCopy[key] = { slug: key, data: data, callback: callback };
@@ -1224,22 +1224,28 @@ Singleton {
         return root._notesDict[root._dictKey(cs, "md")] || root._notesDict[root._dictKey(cs, "txt")] || null;
     }
 
+    // Helper local de traducción (F15.7): I18n y NotesConfig son singletons
+    // importados; si falta uno es un error de instalación que debe verse.
+    function _t(key, fallback) {
+        return I18n.t(key, fallback);
+    }
+
     function createNote(type, initialTitle) {
         var t = type || NotesConfig.defaultNoteType || "text";
-        var defaultListTitle = (typeof I18n !== "undefined" && typeof I18n.t === "function") ? I18n.t("notes.new_checklist", "Nueva lista de tareas") : "Nueva lista de tareas";
-        var defaultTextTitle = (typeof I18n !== "undefined" && typeof I18n.t === "function") ? I18n.t("notes.new_note", "Nueva nota") : "Nueva nota";
+        var defaultListTitle = root._t("notes.new_checklist", "Nueva lista de tareas");
+        var defaultTextTitle = root._t("notes.new_note", "Nueva nota");
         var title = initialTitle || (t === "list" ? defaultListTitle : defaultTextTitle);
         var subtitle = "";
         var content = t === "list"
-            ? "- [ ] " + ((typeof I18n !== "undefined" && typeof I18n.t === "function") ? I18n.t("notes.task1", "Primera tarea") : "Primera tarea")
-              + "\n- [ ] " + ((typeof I18n !== "undefined" && typeof I18n.t === "function") ? I18n.t("notes.task2", "Segunda tarea") : "Segunda tarea")
-              + "\n- [ ] " + ((typeof I18n !== "undefined" && typeof I18n.t === "function") ? I18n.t("notes.task3", "Tercera tarea") : "Tercera tarea")
+            ? "- [ ] " + root._t("notes.task1", "Primera tarea")
+              + "\n- [ ] " + root._t("notes.task2", "Segunda tarea")
+              + "\n- [ ] " + root._t("notes.task3", "Tercera tarea")
             : "";
 
         var baseSlug = MD.slugify(title);
         var slug = _uniqueSlug(baseSlug, null, "md");
         var key = root._dictKey(root._canonSlug(slug), "md");
-        if (root._deletingSlugs[key]) delete root._deletingSlugs[key];
+        if (root._deletingKeys[key]) delete root._deletingKeys[key];
 
         var targetFile = root.notesDir + "/" + slug + ".md";
         root.log("[NotesService - createNote] Creando nueva nota tipo:", t, "slug:", slug, "ruta:", targetFile);
@@ -1316,7 +1322,7 @@ Singleton {
         if (!note) return;
         root.log("[NotesService - deleteNote] Solicitud para borrar nota:", key);
 
-        root._deletingSlugs[key] = true;
+        root._deletingKeys[key] = true;
         if (root._pendingSlug === key) {
             root._pendingSave = null;
             root._pendingSlug = "";
@@ -1353,26 +1359,26 @@ Singleton {
     function markPendingDelete(slug) {
         var key = root._resolveSaveKey(slug);
         if (!key) return;
-        root._deletingSlugs[key] = true;
+        root._deletingKeys[key] = true;
         root._rebuildNotes();
     }
 
     function cancelPendingDelete(slug) {
         var key = root._resolveSaveKey(slug);
         if (!key) return;
-        delete root._deletingSlugs[key];
+        delete root._deletingKeys[key];
         root._rebuildNotes();
     }
 
     function isPendingDelete(slug) {
         var key = root._resolveSaveKey(slug);
-        return !!(key && root._deletingSlugs && root._deletingSlugs[key]);
+        return !!(key && root._deletingKeys && root._deletingKeys[key]);
     }
 
     function _finalizeDeletion(slug) {
         var key = ((slug || "").indexOf(root._keySep()) !== -1) ? slug : root._resolveSaveKey(slug);
         delete root._notesDict[key];
-        delete root._deletingSlugs[key];
+        delete root._deletingKeys[key];
         delete root._lastContentHash[key];
 
         for (var j = filesModel.count - 1; j >= 0; j--) {
@@ -1494,8 +1500,7 @@ Singleton {
 
     function importDroppedUrls(urls) {
         if (!urls) return;
-        var mode = (typeof NotesConfig !== "undefined" && typeof NotesConfig.effectiveImportMode === "function")
-            ? NotesConfig.effectiveImportMode() : "copy";
+        var mode = NotesConfig.effectiveImportMode();
         var pushed = 0;
         for (var i = 0; i < urls.length; i++) {
             var u = urls[i];
@@ -2023,7 +2028,7 @@ Singleton {
         if (!rebuilt.modified) rebuilt.modified = rebuilt.fileModified;
         delete root._notesDict[oldKey];
         delete root._lastContentHash[oldKey];
-        delete root._deletingSlugs[oldKey];
+        delete root._deletingKeys[oldKey];
         root._notesDict[newKey] = rebuilt;
         root._lastContentHash[newKey] = _contentHash(MD.serializeNote(rebuilt, body));
         root._markWritingSlug(newKey, 1200);
