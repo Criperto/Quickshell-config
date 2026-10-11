@@ -347,7 +347,7 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
 /**
  * Serializa metadatos y cuerpo en un documento Markdown con frontmatter estructurado.
  * En .txt (meta.format === "txt" o fileName .txt) devuelve el cuerpo tal cual,
- * sin inyectar frontmatter ni reescribir nada (F6).
+ * sin inyectar frontmatter ni reescribir nada.
  */
 function serializeNote(meta, body) {
     meta = meta || {};

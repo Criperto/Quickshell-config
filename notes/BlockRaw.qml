@@ -88,7 +88,7 @@ Item {
         width: parent.width
         textFormat: Text.RichText
         // El raw también pinta resaltado (escape + highlight, como BlockCode) para
-        // que el contador N de búsqueda incluya lo que realmente se ve (F2)
+        // que el contador N de búsqueda incluya lo que realmente se ve
         text: (root.blockData && root.editor && root.editor.searchQuery)
             ? Inline.highlightInHtml(Inline.escapeHtml(root.blockData.raw || ""), root.editor.searchQuery, "" + root.editor.searchHighlightColor,
                 root.editor.searchActiveBg(root.blockData.bid, 0),

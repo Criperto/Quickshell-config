@@ -27,7 +27,7 @@ Item {
     })
 
     // Métricas de la primera línea del texto: las celdas de viñeta/número y
-    // checkbox miden exactamente eso, con el glifo centrado (re-spec punto 5).
+    // checkbox miden exactamente eso, con el glifo centrado.
     // Así el marcador queda alineado con la primera línea aunque el ítem crezca.
     readonly property int firstLineH: markerFm.height
     FontMetrics {
@@ -378,7 +378,7 @@ Item {
         _focusItem(targetIdx, cursorPos);
     }
 
-    // F2: confirma la coincidencia activa dentro del ítem indicado, con el cursor
+    // Confirma la coincidencia activa dentro del ítem indicado, con el cursor
     // justo al final del match (coords del texto del ítem, como lo edita lineEdit)
     function focusSearchMatch(itemIndex, cursorPos) {
         if (itemIndex === undefined || itemIndex === null || itemIndex < 0 || itemIndex >= itemsRepeater.count) {
@@ -634,7 +634,7 @@ Item {
                 }
 
                 // Viñeta o número si no es tarea: caja de primera línea con el
-                // glifo centrado (re-spec punto 5; misma columna que checkbox)
+                // glifo centrado
                 Item {
                     Layout.preferredWidth: 24
                     Layout.preferredHeight: root.firstLineH
@@ -651,7 +651,7 @@ Item {
                     }
                 }
 
-                // Imágenes del ítem (F8.1): el <img> en RichText no escala y
+                // Imágenes del ítem: el <img> en RichText no escala y
                 // desborda; se pintan como Image reales acotadas al ancho.
                 readonly property var itemImages: Inline.extractImages(itemRow.text)
                 readonly property string itemImgBase: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir
@@ -1052,7 +1052,7 @@ Item {
                     }
                 }
 
-                    // Imágenes del ítem como Image reales (re-spec): tamaño natural
+                    // Imágenes del ítem como Image reales: tamaño natural
                     // acotado al ancho disponible (sin tope de alto, sin marco),
                     // alineadas a la izquierda con el mismo sangrado del texto.
                     // Solo lectura. El alt sale del texto y va solo al placeholder.

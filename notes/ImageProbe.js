@@ -1,7 +1,6 @@
 .pragma library
 
-// ImageProbe.js — Resolución y clasificación de rutas de imagen (F7).
-//
+// ImageProbe.js — Resolución y clasificación de rutas de imagen.
 // Lógica pura y testeable: dado el `src` crudo del Markdown y la carpeta base
 // de la nota, decide si es remota o local y a qué ruta de disco corresponde.
 // La EXISTENCIA la resuelve NotesService (un solo find en lote + stat) y la

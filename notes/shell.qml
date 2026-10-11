@@ -1,5 +1,4 @@
 // shell.qml — ShellRoot de la aplicación independiente de Notas (qs-notes)
-//
 // Lanzar:  qs --no-duplicate -p ~/.config/quickshell/notes/shell.qml
 
 import "."
