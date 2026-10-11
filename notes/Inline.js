@@ -53,6 +53,9 @@ function inlineToHtml(src, opts) {
     });
 
     // 3. Extraer imágenes markdown antes que enlaces: ![alt](url)
+    // Con imageSkipMissing (F7) las locales inexistentes se reemplazan por su
+    // texto (sin <img>) para no disparar warnings de carga. Necesita baseFolder
+    // (F8.3) e imageExists(absPath)->bool; sin ellos se mantiene lo de siempre.
     var images = [];
     var imgRegex = /!\[([^\]]*)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g;
     text = text.replace(imgRegex, function(match, alt, url, title) {
@@ -60,6 +63,24 @@ function inlineToHtml(src, opts) {
         var resolvedUrl = url;
         if (options.baseFolder && !/^(?:https?:\/\/|file:\/\/|\/)/i.test(resolvedUrl)) {
             resolvedUrl = options.baseFolder + "/" + resolvedUrl;
+        }
+        if (options.imageSkipMissing && typeof options.imageExists === "function") {
+            var probePath = "";
+            if (/^(?:https?:\/\/)/i.test(url)) {
+                probePath = ""; // remota: no pre-verificable, se carga igual
+            } else if (/^file:\/\//i.test(url)) {
+                probePath = url.replace(/^file:\/\/(localhost\/)?/i, "");
+                try { probePath = decodeURIComponent(probePath); } catch (e) {}
+            } else if (url.startsWith("/")) {
+                probePath = url;
+            } else if (options.baseFolder) {
+                probePath = resolvedUrl;
+            }
+            if (probePath !== "" && !options.imageExists(probePath)) {
+                // Local inexistente: texto plano escapado en vez de <img> (F7)
+                images.push(escapeHtml("[" + alt + "]"));
+                return token;
+            }
         }
         var safeUrl = escapeHtml(resolvedUrl);
         var safeAlt = escapeHtml(alt);

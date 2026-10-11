@@ -2448,6 +2448,7 @@ Item {
             if (exitCode === 0) {
                 copyImageProc.pendingRelTag = pendingRelTag;
                 copyImageProc.pendingAlt = pendingAlt;
+                copyImageProc.pendingDest = pendingDest;
                 copyImageProc.command = ["cp", "--", pendingSrc, pendingDest];
                 copyImageProc.running = true;
             } else {
@@ -2461,8 +2462,12 @@ Item {
         id: copyImageProc
         property string pendingRelTag: ""
         property string pendingAlt: ""
+        property string pendingDest: ""
         onExited: exitCode => {
             if (exitCode === 0) {
+                // Registrar en la caché de existencia (F7: sin warnings al pintar)
+                NotesService.registerImagePath(copyImageProc.pendingDest);
+                copyImageProc.pendingDest = "";
                 if (root.isSourceMode) {
                     root._insertImageTagInSource(copyImageProc.pendingRelTag, copyImageProc.pendingAlt);
                 } else {
