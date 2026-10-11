@@ -259,8 +259,15 @@ Item {
         textFormat: Text.RichText
         text: root.blockData ? Inline.inlineToHtml(root.cleanHeadingText, {
             linkColor: "" + Theme.accent,
+            baseFolder: root.editor ? root.editor.imgBaseFolder : "",
+            imageSkipMissing: true,
+            imageExists: root.editor ? root.editor.imageExistsFn : null,
+            probeTick: NotesService.imageProbeSeq,
             searchQuery: root.editor ? root.editor.searchQuery : "",
-            searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
+            searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
+            searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, 0) : "",
+            searchActiveOrdinal: (root.editor && root.blockData) ? root.editor.searchActiveOrdinal(root.blockData.bid, 0) : -1,
+            searchHighlightActiveFg: (root.editor && root.blockData) ? root.editor.searchActiveFg(root.blockData.bid, 0) : ""
         }) : ""
         color: Theme.text
         font.family: Theme.fontFamilyDisplay || Theme.fontFamily

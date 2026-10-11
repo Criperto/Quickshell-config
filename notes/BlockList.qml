@@ -1,10 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Window
 import quickshell 1.0
 import "."
 import "ListParser.js" as LP
 import "Inline.js" as Inline
+import "ImageProbe.js" as ImageProbe
 
 Item {
     id: root
@@ -23,6 +25,16 @@ Item {
         5: EditorMetrics.body,
         6: EditorMetrics.fs(Theme.fontSizeCaption + 1)
     })
+
+    // Métricas de la primera línea del texto: las celdas de viñeta/número y
+    // checkbox miden exactamente eso, con el glifo centrado (re-spec punto 5).
+    // Así el marcador queda alineado con la primera línea aunque el ítem crezca.
+    readonly property int firstLineH: markerFm.height
+    FontMetrics {
+        id: markerFm
+        font.family: Theme.fontFamily
+        font.pixelSize: EditorMetrics.body
+    }
 
     property int activeItemIndex: -1
     property bool _internalSync: false
@@ -366,6 +378,17 @@ Item {
         _focusItem(targetIdx, cursorPos);
     }
 
+    // F2: confirma la coincidencia activa dentro del ítem indicado, con el cursor
+    // justo al final del match (coords del texto del ítem, como lo edita lineEdit)
+    function focusSearchMatch(itemIndex, cursorPos) {
+        if (itemIndex === undefined || itemIndex === null || itemIndex < 0 || itemIndex >= itemsRepeater.count) {
+            root.focusInput(cursorPos);
+            return;
+        }
+        root.activeItemIndex = itemIndex;
+        _focusItem(itemIndex, cursorPos);
+    }
+
     function selectRange(start, end) {
         var s = Math.min(start, end);
         var e = Math.max(start, end);
@@ -576,22 +599,80 @@ Item {
                 }
 
                 // Checkbox interactivo siempre visible si es tarea
+                // (F8.2 anclado arriba, F8.9 mismo ancho de columna que viñetas)
+                // F12: fundido cruzado + pop solo ante cambio de estado (no al cargar)
                 Item {
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
+                    id: checkBoxCell
+                    Layout.preferredWidth: 24
+                    Layout.preferredHeight: 24
+                    Layout.alignment: Qt.AlignTop
                     visible: itemRow.isTask
 
+                    property bool _popReady: false
+                    transformOrigin: Item.Center
+                    scale: 1.0
+
+                    Component.onCompleted: _popReady = true
+
+                    SequentialAnimation {
+                        id: checkPopAnim
+                        running: false
+                        NumberAnimation { target: checkBoxCell; property: "scale"; from: 1.0; to: 0.85; duration: 90; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: checkBoxCell; property: "scale"; from: 0.85; to: 1.0; duration: 90; easing.type: Easing.OutCubic }
+                    }
+
+                    function kickCheckPop() {
+                        if (!_popReady || !(Theme.animationsEnabled && !GamemodeService.gamemodeActive)) return;
+                        checkPopAnim.restart();
+                    }
+
                     Image {
+                        id: checkBoxOff
                         anchors.centerIn: parent
                         width: 18
                         height: 18
-                        source: Theme.iconsPath + (itemRow.checked ? "check-box.svg" : "check-box-outline-blank.svg")
+                        source: Theme.iconsPath + "check-box-outline-blank.svg"
                         sourceSize: Qt.size(18, 18)
+                        smooth: true
+                        mipmap: true
+                        opacity: itemRow.checked ? 0.0 : 1.0
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: itemRow.checked ? Theme.accent : Theme.muted
+                            colorizationColor: Theme.muted
                         }
+
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                        }
+                    }
+
+                    Image {
+                        id: checkBoxOn
+                        anchors.centerIn: parent
+                        width: 18
+                        height: 18
+                        source: Theme.iconsPath + "check-box.svg"
+                        sourceSize: Qt.size(18, 18)
+                        smooth: true
+                        mipmap: true
+                        opacity: itemRow.checked ? 1.0 : 0.0
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.accent
+                        }
+
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                        }
+                    }
+
+                    Connections {
+                        target: itemRow
+                        function onCheckedChanged() { checkBoxCell.kickCheckPop(); }
                     }
 
                     MouseArea {
@@ -606,21 +687,37 @@ Item {
                     }
                 }
 
-                // Viñeta o número si no es tarea
-                Text {
-                    Layout.preferredWidth: itemRow.marker.length > 2 ? 24 : 16
+                // Viñeta o número si no es tarea: caja de primera línea con el
+                // glifo centrado (re-spec punto 5; misma columna que checkbox)
+                Item {
+                    Layout.preferredWidth: 24
+                    Layout.preferredHeight: root.firstLineH
+                    Layout.alignment: Qt.AlignTop
                     visible: !itemRow.isTask
-                    text: itemRow.marker.indexOf(".") !== -1 || itemRow.marker.indexOf(")") !== -1 ? itemRow.marker : "•"
-                    color: Theme.accent
-                    font.family: Theme.fontFamily
-                    font.pixelSize: EditorMetrics.body
-                    font.bold: true
-                    horizontalAlignment: Text.AlignRight
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: itemRow.marker.indexOf(".") !== -1 || itemRow.marker.indexOf(")") !== -1 ? itemRow.marker : "•"
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: EditorMetrics.body
+                        font.bold: true
+                    }
                 }
+
+                // Imágenes del ítem (F8.1): el <img> en RichText no escala y
+                // desborda; se pintan como Image reales acotadas al ancho.
+                readonly property var itemImages: Inline.extractImages(itemRow.text)
+                readonly property string itemImgBase: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir
 
                 Item {
                     Layout.fillWidth: true
-                    implicitHeight: (root.isEditing || itemRow.isSelected) ? lineEdit.paintedHeight : listViewText.paintedHeight
+                    implicitHeight: textCol.implicitHeight
+
+                    Column {
+                        id: textCol
+                        width: parent.width
+                        spacing: 6
 
                     // Vista renderizada cuando no se edita el bloque (con soporte completo de enlaces y RichText)
                     Text {
@@ -628,11 +725,14 @@ Item {
                         visible: !root.isEditing && !itemRow.isSelected
                         width: parent.width
                         textFormat: Text.RichText
-                        text: Inline.inlineToHtml(itemRow.text, {
+                        text: Inline.inlineToHtml(Inline.stripImages(itemRow.text), {
                             headingSizes: root.headingSizes,
                             linkColor: "" + Theme.accent,
                             searchQuery: root.editor ? root.editor.searchQuery : "",
-                            searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : ""
+                            searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
+                            searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, itemRow.index) : "",
+                            searchActiveOrdinal: (root.editor && root.blockData) ? root.editor.searchActiveOrdinal(root.blockData.bid, itemRow.index) : -1,
+                            searchHighlightActiveFg: (root.editor && root.blockData) ? root.editor.searchActiveFg(root.blockData.bid, itemRow.index) : ""
                         })
                         color: Theme.text
                         font.family: Theme.fontFamily
@@ -640,6 +740,12 @@ Item {
                         wrapMode: Text.Wrap
                         opacity: (itemRow.isTask && itemRow.checked) ? 0.55 : 1.0
                         font.strikeout: (itemRow.isTask && itemRow.checked)
+
+                        // F12: fundido del texto (el tachado sigue instantáneo)
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                        }
 
                         onLinkActivated: (link) => {
                             if (root.editor && typeof root.editor.handleLink === "function") {
@@ -672,6 +778,12 @@ Item {
                     opacity: (itemRow.isTask && itemRow.checked) ? 0.55 : 1.0
                     font.strikeout: (itemRow.isTask && itemRow.checked)
                     activeFocusOnTab: false
+
+                    // F12: fundido del texto (el tachado sigue instantáneo)
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                    }
 
                     onSelectionStartChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
                     onSelectionEndChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
@@ -1006,6 +1118,96 @@ Item {
                     }
                 }
 
+                    // Imágenes del ítem como Image reales (re-spec): tamaño natural
+                    // acotado al ancho disponible (sin tope de alto, sin marco),
+                    // alineadas a la izquierda con el mismo sangrado del texto.
+                    // Solo lectura. El alt sale del texto y va solo al placeholder.
+                    Repeater {
+                        model: itemRow.itemImages
+                        delegate: Item {
+                            id: imgWrap
+                            width: textCol.width
+                            visible: !root.isEditing && !itemRow.isSelected
+
+                            readonly property var imgRef: modelData
+                            readonly property string rawSrc: (imgRef.src || "")
+                            readonly property string fileUrl: {
+                                var s = rawSrc;
+                                if (s.startsWith("http://") || s.startsWith("https://") || s.startsWith("file://")) return s;
+                                var abs = ImageProbe.resolveLocal(itemRow.itemImgBase, s);
+                                return abs ? ("file://" + encodeURI(abs)) : "";
+                            }
+                            // Se pide salvo faltante conocido; en duda (probe
+                            // pendiente) se muestra placeholder, nunca warning.
+                            readonly property bool attempt: {
+                                var t = rawSrc.trim();
+                                if (t === "") return false;
+                                if (t.startsWith("http://") || t.startsWith("https://")) return true;
+                                var st = NotesService.imageStateFor(t, itemRow.itemImgBase);
+                                return st === "yes" || st === "remote";
+                            }
+                            readonly property bool failed: !attempt || imgItem.status === Image.Error
+                            readonly property real availW: width
+                            readonly property real dispW: (imgItem.implicitWidth > 0 && !failed)
+                                ? Math.min(imgItem.implicitWidth * EditorMetrics.zoom, availW)
+                                : availW
+
+                            height: {
+                                if (failed) return errCol.implicitHeight + 8;
+                                if (imgItem.implicitWidth > 0 && imgItem.implicitHeight > 0) {
+                                    return Math.round(dispW * imgItem.implicitHeight / Math.max(1, imgItem.implicitWidth));
+                                }
+                                return 200;
+                            }
+
+                            Image {
+                                id: imgItem
+                                anchors.fill: parent
+                                visible: !parent.failed
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                                cache: true
+                                sourceSize.width: Math.max(1, Math.ceil(parent.availW * (Screen.devicePixelRatio || 1)))
+                                source: parent.attempt ? parent.fileUrl : ""
+                            }
+
+                            ColumnLayout {
+                                id: errCol
+                                width: parent.width
+                                anchors.centerIn: parent
+                                spacing: 4
+                                visible: parent.failed
+
+                                Image {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredWidth: 24
+                                    Layout.preferredHeight: 24
+                                    source: Theme.iconsPath + "broken-image.svg"
+                                    sourceSize: Qt.size(24, 24)
+                                    smooth: true
+                                    mipmap: true
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: Theme.danger
+                                    }
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredWidth: Math.min(errCol.width, 420)
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.Wrap
+                                    text: (imgRef.alt && imgRef.alt.trim() !== "") ? imgRef.alt : I18n.t("notes.image_load_error", "No se pudo cargar la imagen")
+                                    color: Theme.muted
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: EditorMetrics.caption
+                                }
+                            }
+                        }
+                    }
+                }
+            }
                 MouseArea {
                     id: listMa
                     anchors.fill: parent
@@ -1109,7 +1311,7 @@ Item {
                         }
                     }
                 }
-            }
+
             }
         }
     }

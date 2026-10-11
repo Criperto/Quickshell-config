@@ -16,6 +16,9 @@ Rectangle {
     property string tooltipShortcut: ""
     property bool active: false
     property var tooltipLayer: null
+    // Estado deshabilitado (F6: formato apagado en .txt, salvo Buscar)
+    property bool disabled: false
+    property string disabledReason: ""
 
     signal clicked()
 
@@ -33,9 +36,11 @@ Rectangle {
     height: 30
     radius: 8
 
-    color: active
-        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-        : (mouseArea.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
+    color: tbRoot.disabled
+        ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
+        : (active
+            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+            : (mouseArea.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"))
 
     Behavior on color {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -53,7 +58,7 @@ Rectangle {
         layer.enabled: true
         layer.effect: MultiEffect {
             colorization: 1.0
-            colorizationColor: tbRoot.active ? Theme.accent : (mouseArea.containsMouse ? Theme.accent : Theme.text)
+            colorizationColor: tbRoot.disabled ? Theme.muted : (tbRoot.active ? Theme.accent : (mouseArea.containsMouse ? Theme.accent : Theme.text))
         }
     }
 
@@ -66,17 +71,22 @@ Rectangle {
         font.underline: tbRoot.underlineText
         font.pixelSize: Theme.fontSizeCaption + 1
         font.family: Theme.fontFamily
-        color: tbRoot.active ? Theme.accent : (mouseArea.containsMouse ? Theme.accent : Theme.text)
+        color: tbRoot.disabled ? Theme.muted : (tbRoot.active ? Theme.accent : (mouseArea.containsMouse ? Theme.accent : Theme.text))
     }
 
     MouseArea {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: tbRoot.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor
         onEntered: {
             if (tbRoot.tooltipLayer) {
-                tbRoot.tooltipLayer.showTooltip(tbRoot, tbRoot.resolvedLabel, tbRoot.resolvedShortcut);
+                if (tbRoot.disabled) {
+                    tbRoot.tooltipLayer.showTooltip(tbRoot,
+                        tbRoot.disabledReason || I18n.t("notes.editor.txt_no_format", "No disponible en .txt — convertí a .md para usar formato"), "");
+                } else {
+                    tbRoot.tooltipLayer.showTooltip(tbRoot, tbRoot.resolvedLabel, tbRoot.resolvedShortcut);
+                }
             }
         }
         onExited: {
@@ -85,6 +95,7 @@ Rectangle {
             }
         }
         onClicked: {
+            if (tbRoot.disabled) return;
             if (tbRoot.tooltipLayer) {
                 tbRoot.tooltipLayer.hideTooltip();
             }

@@ -64,7 +64,8 @@
       "unpin": "ノートの固定を解除",
       "delete": "ノートを削除",
       "preview": "プレビュー",
-      "highlight": "ハイライト"
+      "highlight": "ハイライト",
+      "convert_to_md": "Convert to .md"
     },
     "copy": "コピー",
     "copied": "コピーしました",
@@ -72,6 +73,27 @@
     "image_load_error": "画像を読み込めませんでした",
     "image_from_local": "ローカルファイルから",
     "image_from_web": "Webリンクから",
-    "image_url_placeholder": "画像URLを貼り付け (https://...)"
+    "image_url_placeholder": "画像URLを貼り付け (https://...)",
+    "txt_no_format": "Not available in .txt — convert to .md to use formatting",
+    "tags_add": "Add tag",
+    "tags_hint": "Enter or comma to add",
+    "txt_convert_hint": "Content is kept as is",
+    "loading_blocks": "Loading note..."
+  },
+  "import": {
+    "drop_hint": "Drop to import",
+    "imported": "Note imported",
+    "already": "Already in your notes folder",
+    "failed": "Could not import",
+    "copied": "Copied",
+    "moved": "Moved",
+    "skipped": "Skipped",
+    "errored": "With errors",
+    "too_large": "Too large (max 5 MB)",
+    "not_file": "Not a regular file",
+    "kept_source": "Original was kept",
+    "drop_title": "Drop to add",
+    "drop_copy": "It will be copied to your notes folder",
+    "drop_move": "It will be moved to your notes folder"
   }
 }

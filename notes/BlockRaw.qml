@@ -86,7 +86,15 @@ Item {
         id: viewText
         visible: !root.isEditing && !root.isSelected
         width: parent.width
-        text: root.blockData ? root.blockData.raw : ""
+        textFormat: Text.RichText
+        // El raw también pinta resaltado (escape + highlight, como BlockCode) para
+        // que el contador N de búsqueda incluya lo que realmente se ve (F2)
+        text: (root.blockData && root.editor && root.editor.searchQuery)
+            ? Inline.highlightInHtml(Inline.escapeHtml(root.blockData.raw || ""), root.editor.searchQuery, "" + root.editor.searchHighlightColor,
+                root.editor.searchActiveBg(root.blockData.bid, 0),
+                root.editor.searchActiveOrdinal(root.blockData.bid, 0),
+                root.editor.searchActiveFg(root.blockData.bid, 0))
+            : (root.blockData ? Inline.escapeHtml(root.blockData.raw || "") : "")
         color: Theme.text
         font.family: "monospace"
         font.pixelSize: EditorMetrics.body
