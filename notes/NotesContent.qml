@@ -4,6 +4,7 @@ import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Controls
 import Quickshell.Widgets
 import "PreviewLogic.js" as PreviewLogic
 
@@ -787,6 +788,9 @@ Item {
                         contentHeight: scrollMainCol.implicitHeight + 96
                         boundsBehavior: Flickable.StopAtBounds
                         enabled: !morphContainer.isVisible && !morphContainer.isExpanded
+
+                        // Barra de scroll vertical con el estilo global (F3)
+                        ScrollBar.vertical: NotesScrollBar {}
 
                         readonly property int cols: Math.max(2, Math.min(NotesConfig.cardsPerRow || 3, Math.floor(width / 260)))
                         readonly property real colWidth: Math.floor((width - (cols - 1) * 14) / cols)

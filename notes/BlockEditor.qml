@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import quickshell 1.0
 import Quickshell
 import Quickshell.Io
@@ -535,6 +536,9 @@ Flickable {
     contentHeight: Math.max(blocksColumn.implicitHeight + 120, root.height)
     clip: true
     boundsBehavior: Flickable.StopAtBounds
+
+    // Barra de scroll vertical con el estilo global (F3, no reserva espacio)
+    ScrollBar.vertical: NotesScrollBar {}
 
     WheelHandler {
         acceptedModifiers: Qt.ControlModifier
