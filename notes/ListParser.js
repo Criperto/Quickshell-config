@@ -80,3 +80,58 @@ function detectTaskShorthand(text) {
     if (m[2].charAt(0) === "(") return null;          // [x](url) pegado: es un enlace, no una tarea
     return { checked: (m[1] || "").toLowerCase() === "x", rest: m[2] };
 }
+
+// ── F22: nivel de encabezado dentro de texto de ítem ─────────────────────
+// headingLevelOf("## texto") → 2; ("##") → 2 (encabezado vacío); ("#hashtag") → 0;
+// ("texto ## adentro") → 0. Solo cuenta al inicio, con espacio o fin después.
+function headingLevelOf(text) {
+    if (typeof text !== "string" || text === "") return 0;
+    var m = text.match(/^(#{1,6})(?=\s|$)/);
+    if (!m) return 0;
+    // "#hashtag": hashes seguidos de texto sin espacio → no es encabezado
+    if (text.length > m[1].length) {
+        var next = text.charAt(m[1].length);
+        if (next !== " " && next !== "\t" && next !== "\n") return 0;
+    }
+    return m[1].length;
+}
+
+// Quita el prefijo de encabezado ("## " o "##" vacío) dejando el contenido.
+function stripHeadingPrefix(text) {
+    if (typeof text !== "string") return "";
+    return text.replace(/^#{1,6}(?:\s+|\s*$)/, "");
+}
+
+// Nivel común de un rango de ítems [from..to] (0 si mezclado o sin encabezado).
+// items: salida de parseList (usa .text). from/to inclusivos; se clampan.
+function headingLevelOfItems(items, from, to) {
+    if (!items || !Array.isArray(items) || items.length === 0) return 0;
+    var s = (typeof from === "number") ? from : 0;
+    var e = (typeof to === "number") ? to : items.length - 1;
+    if (s > e) { var t = s; s = e; e = t; }
+    s = Math.max(0, s);
+    e = Math.min(items.length - 1, e);
+    var lvl = -1;
+    for (var i = s; i <= e; i++) {
+        var cur = headingLevelOf(items[i] ? (items[i].text || "") : "");
+        if (lvl === -1) lvl = cur;
+        else if (cur !== lvl) return 0;
+    }
+    if (lvl === -1) return 0;
+    return lvl;
+}
+
+// true si TODOS los ítems del rango tienen exactamente `level` (level 1..6).
+function allItemsMatchHeading(items, from, to, level) {
+    if (typeof level !== "number" || level < 1 || level > 6) return false;
+    if (!items || !Array.isArray(items) || items.length === 0) return false;
+    var s = (typeof from === "number") ? from : 0;
+    var e = (typeof to === "number") ? to : items.length - 1;
+    if (s > e) { var t = s; s = e; e = t; }
+    s = Math.max(0, s);
+    e = Math.min(items.length - 1, e);
+    for (var i = s; i <= e; i++) {
+        if (headingLevelOf(items[i] ? (items[i].text || "") : "") !== level) return false;
+    }
+    return true;
+}
