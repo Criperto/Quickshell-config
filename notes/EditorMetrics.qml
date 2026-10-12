@@ -20,9 +20,9 @@ Singleton {
     readonly property int caption: fs(Theme.fontSizeCaption)
     readonly property int title:   fs(Theme.fontSizeTitle)
 
-    // F24: interlineado único vista/edición (valor de reposo 1.25).
-    // Todos los Text y TextEdit de párrafo, cita, lista y encabezado lo usan.
-    readonly property real lineHeight: 1.25
+    // F24: interlineado único. TextEdit no tiene lineHeight en Qt, así que
+    // vista (Text) y edición (TextEdit) coinciden usando el natural 1.0 en Text.
+    readonly property real lineHeight: 1.0
 
     // F25: tamaño de encabezado único (antes duplicado en BlockHeading y BlockList).
     // Los bloques nuevos (citas con ##) lo reutilizan en vez de copiar la tabla.
