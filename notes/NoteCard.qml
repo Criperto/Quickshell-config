@@ -43,6 +43,63 @@ Rectangle {
     border.width: (root.noteData && root.noteData.pinned) ? 1.5 : (root.isCurrent ? 1.5 : 1)
     clip: true
 
+    // ── F26 (FLIP): desplazamiento de reacomodo. No toca x/y/width/height bindeados
+    // y no agrega layer.enabled (ya hay muchas capas). Lo maneja NotesContent.
+    transform: Translate { id: slideShift }
+    SpringAnimation {
+        id: slideAnimX
+        target: slideShift
+        property: "x"
+        to: 0
+        spring: 3.0
+        damping: 0.45
+        mass: 0.9
+        epsilon: 0.25
+        onStopped: root._slideCleanup()
+    }
+    SpringAnimation {
+        id: slideAnimY
+        target: slideShift
+        property: "y"
+        to: 0
+        spring: 3.0
+        damping: 0.45
+        mass: 0.9
+        epsilon: 0.25
+        onStopped: root._slideCleanup()
+    }
+    function _slideCleanup() {
+        if (slideAnimX.running || slideAnimY.running) return;
+        if (Math.abs(slideShift.x) < 0.5 && Math.abs(slideShift.y) < 0.5) {
+            slideShift.x = 0;
+            slideShift.y = 0;
+        }
+        if (root.z > 0 && root.z <= 6) root.z = 0;
+    }
+    // dx/dy = nuevaPos - fotoAntes (viene de computeSlideDeltas). Se invierte para
+    // arrancar en la posición visual previa (la foto ya incluye el shift vigente).
+    function slideFrom(dx, dy, isTop) {
+        if (!(Theme.animationsEnabled && !GamemodeService.gamemodeActive)) {
+            slideShift.x = 0;
+            slideShift.y = 0;
+            return;
+        }
+        slideAnimX.stop();
+        slideAnimY.stop();
+        slideShift.x = -dx;
+        slideShift.y = -dy;
+        root.z = isTop ? 6 : 5;
+        slideAnimX.start();
+        slideAnimY.start();
+    }
+    function slideCancel() {
+        slideAnimX.stop();
+        slideAnimY.stop();
+        slideShift.x = 0;
+        slideShift.y = 0;
+        if (root.z > 0 && root.z <= 6) root.z = 0;
+    }
+
     // ── Altura dinámica (Masonry, clamp [110, 316]) ─────────────────────────
     implicitHeight: Math.min(316, Math.max(110, cardCol.implicitHeight + 28))
     height: implicitHeight

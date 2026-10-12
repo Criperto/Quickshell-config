@@ -804,6 +804,28 @@ runTest('F22: parseList → serialize round-trip idéntico (sección 10)', () =>
     assert.strictEqual(ListParser.serializeList(parsed), raw);
 });
 
+// ── F26: computeSlideDeltas (FLIP) ────────────────────────────────────────
+runTest('F26: computeSlideDeltas detecta movidas, nuevas, eliminadas y sin cambios', () => {
+    const oldM = { a: { x: 0, y: 0 }, b: { x: 0, y: 120 }, c: { x: 200, y: 0 } };
+    const newM = { a: { x: 0, y: 0 }, b: { x: 0, y: 240 }, d: { x: 200, y: 0 } };
+    const r = PV.computeSlideDeltas(oldM, newM);
+    assert.strictEqual(r.moved.length, 1);
+    assert.strictEqual(r.moved[0].key, 'b');
+    assert.strictEqual(r.moved[0].dx, 0);
+    assert.strictEqual(r.moved[0].dy, 120);
+    assert.strictEqual(JSON.stringify(r.entered), JSON.stringify(['d']));
+    assert.strictEqual(JSON.stringify(r.removed), JSON.stringify(['c']));
+    // Cambio de columna: mismo key, distinta x/y
+    const col = PV.computeSlideDeltas({ k: { x: 10, y: 10 } }, { k: { x: 220, y: 40 } });
+    assert.strictEqual(col.moved.length, 1);
+    assert.strictEqual(col.moved[0].dx, 210);
+    // Sin cambios: todo vacío
+    const same = PV.computeSlideDeltas({ a: { x: 1, y: 2 } }, { a: { x: 1, y: 2 } });
+    assert.strictEqual(same.moved.length, 0);
+    assert.strictEqual(same.entered.length, 0);
+    assert.strictEqual(same.removed.length, 0);
+});
+
 // ── F25: QuoteParser ──────────────────────────────────────────────────────
 runTest('F25: parseQuote simple y multilínea (un solo párrafo)', () => {
     const t1 = QP.parseQuote('> Cita simple');
