@@ -413,10 +413,22 @@ Flickable {
         return out;
     }
 
+    // F23: punto único de pegado. Si el portapapeles no trae texto (o solo
+    // espacios) se delega al modal para pegar imagen (misma vía que el botón).
+    // Política: si hay texto E imagen a la vez, gana el texto; la imagen queda
+    // disponible con Ctrl+Shift+V. Devuelve true si consumió el evento para que
+    // el TextEdit no haga su pegado nativo (que con una imagen no hace nada y
+    // encima acepta la tecla, bloqueando la rama del modal).
     function handlePaste(targetEdit) {
         if (!targetEdit) return false;
         var clipText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
-        if (!clipText) return false;
+        if (!clipText || clipText.trim() === "") {
+            if (root.editorModal && typeof root.editorModal.pasteClipboardImage === "function") {
+                root.editorModal.pasteClipboardImage();
+                return true;
+            }
+            return false;
+        }
 
         clipText = clipText.replace(/[\u2028\u2029]/g, "\n");
 

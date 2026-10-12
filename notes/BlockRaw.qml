@@ -163,6 +163,16 @@ Item {
         }
 
         Keys.onPressed: (event) => {
+            // F23: Ctrl+V / Shift+Insert con imagen → misma vía que el botón.
+            if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+                ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+                if (root.editor && typeof root.editor.handlePaste === "function") {
+                    if (root.editor.handlePaste(editInput)) {
+                        event.accepted = true;
+                        return;
+                    }
+                }
+            }
             if (event.key === Qt.Key_Backspace) {
                 if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
                     if (root.editor) {
