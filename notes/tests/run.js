@@ -39,6 +39,7 @@ const SortLogic = loadModule('SortLogic.js');
 const MD = loadModule('MarkdownParser.js');
 const PV = loadModule('PreviewLogic.js');
 const Hist = loadModule('History.js');
+const QP = loadModule('QuoteParser.js');
 
 let passed = 0;
 let failed = 0;
@@ -800,6 +801,81 @@ runTest('F22: parseList → serialize round-trip idéntico (sección 10)', () =>
     const raw = lines.join('\n');
     const parsed = ListParser.parseList(raw);
     assert.strictEqual(ListParser.serializeList(parsed), raw);
+});
+
+// ── F25: QuoteParser ──────────────────────────────────────────────────────
+runTest('F25: parseQuote simple y multilínea (un solo párrafo)', () => {
+    const t1 = QP.parseQuote('> Cita simple');
+    assert.strictEqual(t1.children.length, 1);
+    assert.strictEqual(t1.children[0].kind, 'paragraph');
+    assert.strictEqual(t1.children[0].text, 'Cita simple');
+    const t2 = QP.parseQuote('> línea uno\n> línea dos');
+    assert.strictEqual(t2.children.length, 1);
+    assert.strictEqual(t2.children[0].kind, 'paragraph');
+    assert.strictEqual(t2.children[0].text, 'línea uno\nlínea dos');
+});
+
+runTest('F25: parseQuote con encabezado ## (sin ## y con nivel)', () => {
+    const t = QP.parseQuote('> ## Cita con encabezado');
+    assert.strictEqual(t.children.length, 1);
+    assert.strictEqual(t.children[0].kind, 'heading');
+    assert.strictEqual(t.children[0].level, 2);
+    assert.strictEqual(t.children[0].text, 'Cita con encabezado');
+    // La vista pasa "## texto" a inlineToHtml con headingSizes (igual que BlockList)
+    const html = Inline.inlineToHtml('## Cita con encabezado', { headingSizes: { 2: 26 } });
+    assert.ok(html.includes('font-size: 26px'));
+    assert.ok(!html.includes('##'));
+});
+
+runTest('F25: parseQuote anidada > > y >> con dos niveles', () => {
+    const a = QP.parseQuote('> exterior\n> > anidada\n> exterior 2');
+    assert.strictEqual(a.children.length, 3);
+    assert.strictEqual(a.children[1].kind, 'quote');
+    assert.strictEqual(a.children[1].children[0].text, 'anidada');
+    const b = QP.parseQuote('>> anidada sin espacio');
+    assert.strictEqual(b.children.length, 1);
+    assert.strictEqual(b.children[0].kind, 'quote');
+    const flat = QP.flattenQuote(a);
+    const depths = flat.map(s => s.depth);
+    assert.ok(depths.includes(1) && depths.includes(2));
+});
+
+runTest('F25: parseQuote con lista (viñetas reales, varias líneas)', () => {
+    const t = QP.parseQuote('> - ítem 1\n> - ítem 2');
+    assert.strictEqual(t.children.length, 1);
+    assert.strictEqual(t.children[0].kind, 'list');
+    assert.strictEqual(t.children[0].items.length, 2);
+    assert.strictEqual(t.children[0].items[0].text, 'ítem 1');
+    const flat = QP.flattenQuote(t);
+    assert.strictEqual(flat.length, 2);
+    assert.strictEqual(flat[0].kind, 'listItem');
+});
+
+runTest('F25: anidado de 3 niveles, línea vacía y > sin texto', () => {
+    const t = QP.parseQuote('> uno\n> > dos\n> > > tres');
+    const flat = QP.flattenQuote(t);
+    assert.strictEqual(flat.length, 3);
+    assert.strictEqual(flat[2].depth, 3);
+    const e = QP.parseQuote('> con hueco\n>\n> sigue');
+    assert.strictEqual(e.children.length, 2);
+    const empty = QP.parseQuote('>');
+    assert.strictEqual(empty.children.length, 0);
+});
+
+runTest('F25: round-trip canónico raw → parse → raw', () => {
+    const raws = [
+        '> Cita simple',
+        '> ## Cita con encabezado',
+        '> exterior\n> > anidada',
+        '> - ítem 1\n> - ítem 2',
+        '> uno\n> > dos\n> > > tres'
+    ];
+    for (const r of raws) {
+        assert.strictEqual(QP.serializeQuote(QP.parseQuote(r)), r);
+    }
+    // searchUnits espeja segmentos visibles
+    const u = QP.searchUnits('> ## Titular\n> - ítem 1\n> texto');
+    assert.strictEqual(u.length, 3);
 });
 
 console.log(`\n========================================`);
