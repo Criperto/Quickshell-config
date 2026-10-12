@@ -15,6 +15,7 @@ import "ImportLogic.js" as ImportLogic
 import "EditorActions.js" as EA
 import "ListParser.js" as LP
 import "TableParser.js" as TP
+import "QuoteParser.js" as QP
 
 Item {
     id: root
@@ -943,7 +944,19 @@ Item {
             return [{ unit: 0, paintMd: raw.substring(pre), plainCount: false, base: pre, item: -1, row: -2, col: -2 }];
         }
         if (type === "quote") {
-            // BlockQuote pinta cleanQuoteText (sin "> " por línea)
+            // F25: la vista segmentada pinta un Text por segmento (párrafo /
+            // encabezado / ítem de lista, anidadas aplanadas). Las unidades
+            // espejan ese orden para que el contador N coincida con lo pintado.
+            // paintMd ya viene sin `##` (igual que BlockList con headingSizes).
+            try {
+                var qUnits = QP.searchUnits(raw);
+                var qOut = [];
+                for (var qi = 0; qi < qUnits.length; qi++) {
+                    qOut.push({ unit: qi, paintMd: qUnits[qi].paintMd || "", plainCount: false, base: 0, item: -1, row: -2, col: -2 });
+                }
+                if (qOut.length > 0) return qOut;
+            } catch (e) {}
+            // Fallback: comportamiento anterior (una sola unidad).
             var qm = SearchLogic.quoteCleanMap(raw);
             return [{ unit: 0, paintMd: qm.clean, plainCount: false, base: 0, item: -1, row: -2, col: -2 }];
         }

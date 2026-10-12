@@ -24,6 +24,20 @@ Singleton {
     // Todos los Text y TextEdit de párrafo, cita, lista y encabezado lo usan.
     readonly property real lineHeight: 1.25
 
+    // F25: tamaño de encabezado único (antes duplicado en BlockHeading y BlockList).
+    // Los bloques nuevos (citas con ##) lo reutilizan en vez de copiar la tabla.
+    function headingSize(level) {
+        switch (level) {
+            case 1: return fs(Theme.fontSizeTitle + 8);
+            case 2: return fs(Theme.fontSizeTitle + 4);
+            case 3: return title;
+            case 4: return fs(Theme.fontSizeBody + 2);
+            case 5: return body;
+            case 6: return fs(Theme.fontSizeCaption + 1);
+            default: return title;
+        }
+    }
+
     function setZoom(z)  { root.zoom = Math.max(minZoom, Math.min(maxZoom, Math.round(z * 100) / 100)); }
     function zoomIn()    { setZoom(root.zoom + zoomStep); }
     function zoomOut()   { setZoom(root.zoom - zoomStep); }
