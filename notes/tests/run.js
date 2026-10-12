@@ -755,6 +755,53 @@ runTest('F19: rewriteAssetLinks mueve solo lo referenciado', () => {
     assert.strictEqual(r2.body, body);
 });
 
+// ── F22: encabezado dentro de ítems de lista ──────────────────────────────
+runTest('F22: headingLevelOf detecta niveles y descarta hashtags', () => {
+    assert.strictEqual(ListParser.headingLevelOf('## texto'), 2);
+    assert.strictEqual(ListParser.headingLevelOf('# título'), 1);
+    assert.strictEqual(ListParser.headingLevelOf('### x'), 3);
+    assert.strictEqual(ListParser.headingLevelOf('##'), 2);
+    assert.strictEqual(ListParser.headingLevelOf('## '), 2);
+    assert.strictEqual(ListParser.headingLevelOf('#hashtag'), 0);
+    assert.strictEqual(ListParser.headingLevelOf('texto ## adentro'), 0);
+    assert.strictEqual(ListParser.headingLevelOf(''), 0);
+    assert.strictEqual(ListParser.headingLevelOf('####### siete'), 0);
+    assert.strictEqual(ListParser.stripHeadingPrefix('## texto'), 'texto');
+    assert.strictEqual(ListParser.stripHeadingPrefix('##'), '');
+    assert.strictEqual(ListParser.stripHeadingPrefix('sin prefijo'), 'sin prefijo');
+});
+
+runTest('F22: headingLevelOfItems y allItemsMatchHeading por rango', () => {
+    const items = ListParser.parseList('- ## Uno\n- ## Dos\n- Tres');
+    assert.strictEqual(ListParser.headingLevelOfItems(items, 0, 1), 2);
+    assert.strictEqual(ListParser.headingLevelOfItems(items, 0, 2), 0);
+    assert.strictEqual(ListParser.allItemsMatchHeading(items, 0, 1, 2), true);
+    assert.strictEqual(ListParser.allItemsMatchHeading(items, 0, 2, 2), false);
+    assert.strictEqual(ListParser.allItemsMatchHeading(items, 2, 2, 2), false);
+    // Viñeta + H2 simultáneos: el marcador sigue siendo viñeta y el nivel H2
+    assert.strictEqual(items[0].marker, '-');
+    assert.strictEqual(ListParser.headingLevelOf(items[0].text), 2);
+    // Ítem vacío con solo ##
+    const emptyH = ListParser.parseList('- ##');
+    assert.strictEqual(ListParser.headingLevelOf(emptyH[0].text), 2);
+    assert.strictEqual(ListParser.allItemsMatchHeading(emptyH, 0, 0, 2), true);
+});
+
+runTest('F22: parseList → serialize round-trip idéntico (sección 10)', () => {
+    const lines = [
+        '- ## Encabezado dos',
+        '- # Encabezado uno',
+        '1. ### Encabezado tres ordenado',
+        '- [ ] ## Tarea con encabezado',
+        '* ## Viñeta estrella',
+        '- ## **Negrita** con formato',
+        '- ítem normal'
+    ];
+    const raw = lines.join('\n');
+    const parsed = ListParser.parseList(raw);
+    assert.strictEqual(ListParser.serializeList(parsed), raw);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
