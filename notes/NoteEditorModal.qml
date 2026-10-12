@@ -1371,6 +1371,7 @@ Item {
         anchors.fill: parent
 
         ColumnLayout {
+            id: mainColumn
             anchors.fill: parent
             anchors.margins: 20
             spacing: 12
@@ -2693,8 +2694,8 @@ Item {
         // bloques se construyen tras el morph. Transparente, no intercepta nada.
         Rectangle {
             id: blocksVeil
-            anchors.top: toolbarRect.bottom
-            anchors.topMargin: 8
+            anchors.top: parent.top
+            anchors.topMargin: mainColumn.y + toolbarRect.y + toolbarRect.height + 8
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom

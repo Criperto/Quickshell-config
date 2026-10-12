@@ -304,7 +304,6 @@ Item {
         font.pixelSize: root.headingFontSize
         font.bold: true
         wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-        lineHeight: EditorMetrics.lineHeight
         selectByMouse: true
         selectedTextColor: Theme.text
         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
