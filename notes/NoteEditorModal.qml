@@ -850,9 +850,13 @@ Item {
             while (lineEnd < txt.length && txt[lineEnd] !== "\n") lineEnd++;
             var line = txt.substring(lineStart, lineEnd);
 
-            if (actionId === "h1") return /^# [^\n]*/.test(line);
-            if (actionId === "h2") return /^## [^\n]*/.test(line);
-            if (actionId === "h3") return /^### [^\n]*/.test(line);
+            // F22: en modo fuente la línea puede ser "- ## texto" (lista + encabezado).
+            // Se detecta el encabezado tras quitar el marcador de lista/tarea/ordenada.
+            // Así viñeta y H2 pueden estar activos a la vez, igual que en modo bloques.
+            var listStripped = line.replace(/^\s*([-*+](\s*\[[ xX]\])?|\d+[.\)])\s+/, "");
+            if (actionId === "h1") return /^# [^\n]*/.test(line) || /^# [^\n]*/.test(listStripped);
+            if (actionId === "h2") return /^## [^\n]*/.test(line) || /^## [^\n]*/.test(listStripped);
+            if (actionId === "h3") return /^### [^\n]*/.test(line) || /^### [^\n]*/.test(listStripped);
             if (actionId === "bullet_list") return /^\s*[-*+] (?!\[[ xX]\])/.test(line);
             if (actionId === "ordered_list") return /^\s*\d+[\.\)] /.test(line);
             if (actionId === "task_list") return /^\s*[-*+]\s*\[[ xX]\] /.test(line);

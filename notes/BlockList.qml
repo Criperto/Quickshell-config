@@ -431,6 +431,35 @@ Item {
         }
     }
 
+    // F22: rango de ítems comprendidos por la selección intra-bloque.
+    // Usa los TextEdit con selección no vacía; si no hay selección, el ítem activo.
+    // Devuelve {from, to} inclusivos, clampados al modelo.
+    function selectedItemRange() {
+        var n = itemsRepeater.count;
+        if (n === 0) return { from: 0, to: -1 };
+        var lo = -1;
+        var hi = -1;
+        for (var i = 0; i < n; i++) {
+            var del = itemsRepeater.itemAt(i);
+            if (!del || typeof del.getTextEdit !== "function") continue;
+            var te = null;
+            try { te = del.getTextEdit(); } catch (e) { te = null; }
+            if (te && typeof te.selectionStart === "number" && typeof te.selectionEnd === "number") {
+                if (te.selectionStart !== te.selectionEnd) {
+                    if (lo === -1) lo = i;
+                    hi = i;
+                }
+            } else if (del.isSelected) {
+                if (lo === -1) lo = i;
+                hi = i;
+            }
+        }
+        if (lo !== -1) return { from: lo, to: hi };
+        var active = (typeof root.activeItemIndex === "number") ? root.activeItemIndex : 0;
+        if (active < 0 || active >= n) active = 0;
+        return { from: active, to: active };
+    }
+
     function getCharPosAt(lx, ly) {
         var offset = 0;
         for (var i = 0; i < itemsRepeater.count; i++) {
