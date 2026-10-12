@@ -863,15 +863,10 @@ Item {
                         textFormat: TextEdit.RichText
                     text: itemRow.liveDisplayText(itemRow.text)
                     leftPadding: itemRow.markerReveal ? (headingMarker.implicitWidth + 5) : 0
-                    Behavior on leftPadding {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
-                    }
                     color: Theme.text
                     font.family: Theme.fontFamily
                     font.pixelSize: EditorMetrics.body
                     wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-                    lineHeight: EditorMetrics.lineHeight
                     selectByMouse: true
                     selectedTextColor: Theme.text
                     selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
