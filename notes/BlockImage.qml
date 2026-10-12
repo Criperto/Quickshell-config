@@ -387,6 +387,19 @@ Item {
             }
         }
 
+        // F23: Ctrl+V / Shift+Insert con imagen → misma vía que el botón.
+        Keys.onPressed: (event) => {
+            if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+                ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+                if (root.editor && typeof root.editor.handlePaste === "function") {
+                    if (root.editor.handlePaste(rawEditor)) {
+                        event.accepted = true;
+                        return;
+                    }
+                }
+            }
+        }
+
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.RightButton

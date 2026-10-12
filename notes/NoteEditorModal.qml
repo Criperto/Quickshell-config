@@ -1316,6 +1316,8 @@ Item {
                 return;
             }
             if (event.key === Qt.Key_V) {
+                // F23: el título nunca pega imágenes.
+                if (titleInput && titleInput.activeFocus) return;
                 var activeInput = null;
                 if (root.isSourceMode && sourceCodeEditor && sourceCodeEditor.activeFocus) {
                     activeInput = sourceCodeEditor;
@@ -1323,6 +1325,21 @@ Item {
                     activeInput = blockEditor._getTextEditForBid(blockEditor.activeBlockBid);
                 }
                 if (!activeInput || !activeInput.canPaste) {
+                    root.pasteClipboardImage();
+                    event.accepted = true;
+                    return;
+                }
+            }
+            // F23: Shift+Insert sin bloque activo se trata igual que Ctrl+V (salvo título).
+            if ((event.modifiers & Qt.ShiftModifier) && !(event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.AltModifier) && event.key === Qt.Key_Insert) {
+                if (titleInput && titleInput.activeFocus) return;
+                var activeInput2 = null;
+                if (root.isSourceMode && sourceCodeEditor && sourceCodeEditor.activeFocus) {
+                    activeInput2 = sourceCodeEditor;
+                } else if (blockEditor && blockEditor.activeBlockBid !== -1) {
+                    activeInput2 = blockEditor._getTextEditForBid(blockEditor.activeBlockBid);
+                }
+                if (!activeInput2 || !activeInput2.canPaste) {
                     root.pasteClipboardImage();
                     event.accepted = true;
                     return;
@@ -2586,6 +2603,19 @@ Item {
                             root._currentBody = text;
                             if (text !== root._originalBody) {
                                 root.markDirty();
+                            }
+                        }
+                    }
+
+                    // F23: Ctrl+V / Shift+Insert con imagen → misma vía que el botón
+                    // (inserta la etiqueta ![…](…) en el cursor). Con texto, pegado nativo.
+                    Keys.onPressed: (event) => {
+                        if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+                            ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+                            var clipText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
+                            if (!clipText || clipText.trim() === "") {
+                                root.pasteClipboardImage();
+                                event.accepted = true;
                             }
                         }
                     }

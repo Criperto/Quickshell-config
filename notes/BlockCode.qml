@@ -324,6 +324,16 @@ Rectangle {
         }
 
         Keys.onPressed: (event) => {
+            // F23: Ctrl+V / Shift+Insert con imagen en el portapapeles → misma vía que el botón.
+            if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+                ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+                if (root.editor && typeof root.editor.handlePaste === "function") {
+                    if (root.editor.handlePaste(editInput)) {
+                        event.accepted = true;
+                        return;
+                    }
+                }
+            }
             if (event.modifiers & Qt.ControlModifier) {
                 if (event.key === Qt.Key_Z) {
                     if (root.editor) {

@@ -440,6 +440,27 @@ Item {
     }
 
     function _handleCellSpecialKeys(event) {
+        // F23: Ctrl+V / Shift+Insert con imagen en el portapapeles → misma vía que el botón.
+        // En celdas no se pega la imagen dentro de la celda: se inserta como bloque (vía modal).
+        if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+            ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+            if (root.editor && typeof root.editor.handlePaste === "function") {
+                var cellInput = root._getCellInput(root.focusedRow, root.focusedCol);
+                if (cellInput) {
+                    if (root.editor.handlePaste(cellInput)) {
+                        event.accepted = true;
+                        return;
+                    }
+                } else if (root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
+                    var clipText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
+                    if (!clipText || clipText.trim() === "") {
+                        root.editor.editorModal.pasteClipboardImage();
+                        event.accepted = true;
+                        return;
+                    }
+                }
+            }
+        }
         if (event.modifiers & Qt.ControlModifier) {
             if (event.key === Qt.Key_Z) {
                 if (event.modifiers & Qt.ShiftModifier) {
