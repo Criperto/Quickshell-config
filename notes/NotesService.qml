@@ -166,6 +166,9 @@ Singleton {
     property var _deletingKeys: ({})
 
     signal notesRefreshed()
+    // F26 (FLIP): se emite justo ANTES de reasignar `root.notes` en _rebuildNotes(),
+    // para que la grilla fotografíe el "antes" (First). notesRefreshed sale después (Last).
+    signal notesAboutToChange()
     signal noteSaved(var note)
     signal noteDeleted(string slug)
     signal imagePasted(string markdownTag)
@@ -825,6 +828,8 @@ Singleton {
             return SortLogic.compareNotes(a, b, root.sortBy, root.lastOpenedMap);
         });
 
+        // F26: avisar ANTES de que los bindings reaccionen (First del FLIP).
+        root.notesAboutToChange();
         root.notes = arr;
         root.loading = false;
         root.log("[NotesService] Notas en memoria:", arr.length, "dir:", root.notesDir);
