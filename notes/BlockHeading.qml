@@ -30,7 +30,8 @@ Item {
     }
 
     implicitWidth: parent ? parent.width : 400
-    implicitHeight: (isEditing || isSelected) ? (editInput.paintedHeight + 14) : (viewText.paintedHeight + 10)
+    // F24: misma altura en vista y edición (antes +14 vs +10 → salto de 4px).
+    implicitHeight: (isEditing || isSelected) ? (editInput.paintedHeight + 12) : (viewText.paintedHeight + 12)
 
     readonly property string cleanHeadingText: {
         if (!blockData || !blockData.raw) return "";
@@ -273,7 +274,8 @@ Item {
         font.family: Theme.fontFamilyDisplay || Theme.fontFamily
         font.pixelSize: root.headingFontSize
         font.bold: true
-        wrapMode: Text.Wrap
+        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+        lineHeight: EditorMetrics.lineHeight
         opacity: root.level === 6 ? 0.85 : 1.0
 
         onLinkActivated: (link) => {
@@ -301,7 +303,8 @@ Item {
         font.family: Theme.fontFamilyDisplay || Theme.fontFamily
         font.pixelSize: root.headingFontSize
         font.bold: true
-        wrapMode: TextEdit.Wrap
+        wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+        lineHeight: EditorMetrics.lineHeight
         selectByMouse: true
         selectedTextColor: Theme.text
         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)

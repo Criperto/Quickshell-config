@@ -683,7 +683,8 @@ Item {
                         color: Theme.text
                         font.family: Theme.fontFamily
                         font.pixelSize: EditorMetrics.body
-                        wrapMode: Text.Wrap
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        lineHeight: EditorMetrics.lineHeight
                         opacity: (itemRow.isTask && itemRow.checked) ? 0.55 : 1.0
                         font.strikeout: (itemRow.isTask && itemRow.checked)
 
@@ -711,7 +712,8 @@ Item {
                     color: Theme.text
                     font.family: Theme.fontFamily
                     font.pixelSize: EditorMetrics.body
-                    wrapMode: TextEdit.Wrap
+                    wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+                    lineHeight: EditorMetrics.lineHeight
                     selectByMouse: true
                     selectedTextColor: Theme.text
                     selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
