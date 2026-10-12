@@ -40,6 +40,7 @@ const MD = loadModule('MarkdownParser.js');
 const PV = loadModule('PreviewLogic.js');
 const Hist = loadModule('History.js');
 const QP = loadModule('QuoteParser.js');
+const LH = loadModule('ListHeading.js');
 
 let passed = 0;
 let failed = 0;
@@ -876,6 +877,66 @@ runTest('F25: round-trip canónico raw → parse → raw', () => {
     // searchUnits espeja segmentos visibles
     const u = QP.searchUnits('> ## Titular\n> - ítem 1\n> texto');
     assert.strictEqual(u.length, 3);
+});
+
+// ── F21: ListHeading (ítems de lista con encabezado) ───────────────────────
+runTest('F21: splitHeading/composeHeading niveles 1-6 y casos borde', () => {
+    const eq = (raw, level, content) => {
+        const s = LH.splitHeading(raw);
+        assert.strictEqual(s.level, level, 'level de ' + JSON.stringify(raw));
+        assert.strictEqual(s.content, content, 'content de ' + JSON.stringify(raw));
+    };
+    eq('## texto', 2, 'texto');
+    eq('# uno', 1, 'uno');
+    eq('###### seis', 6, 'seis');
+    eq('##', 2, '');
+    eq('## ', 2, '');
+    // Sin espacio tras # con texto pegado NO es encabezado
+    eq('#hashtag', 0, '#hashtag');
+    eq('##pegado', 0, '##pegado');
+    // # adentro del contenido no cuenta
+    eq('texto con # adentro', 0, 'texto con # adentro');
+    eq('', 0, '');
+    assert.strictEqual(LH.composeHeading(2, 'texto'), '## texto');
+    assert.strictEqual(LH.composeHeading(1, ''), '#');
+    assert.strictEqual(LH.composeHeading(0, 'x'), 'x');
+    // Coherente con ListParser.headingLevelOf
+    assert.strictEqual(LH.splitHeading('## texto').level, ListParser.headingLevelOf('## texto'));
+    assert.strictEqual(LH.splitHeading('#hashtag').level, ListParser.headingLevelOf('#hashtag'));
+});
+
+runTest('F21: mapeo de posiciones ida y vuelta (display <-> raw)', () => {
+    // Nivel 2: prefijo canónico `## ` (3). Contenido `texto`.
+    assert.strictEqual(LH.toDisplayPos(2, 0), 0);
+    assert.strictEqual(LH.toDisplayPos(2, 3), 0);
+    assert.strictEqual(LH.toDisplayPos(2, 4), 1);
+    assert.strictEqual(LH.toRawPos(2, 0), 3);
+    assert.strictEqual(LH.toRawPos(2, 1), 4);
+    for (let d = 0; d <= 8; d++) {
+        assert.strictEqual(LH.toDisplayPos(2, LH.toRawPos(2, d)), d);
+    }
+    assert.strictEqual(LH.toDisplayPos(0, 5), 5);
+    assert.strictEqual(LH.toRawPos(0, 5), 5);
+});
+
+runTest('F21: parseList → serializar idéntico con encabezados (sección 10)', () => {
+    const lines = [
+        '- ## Encabezado dos',
+        '- # Encabezado uno',
+        '1. ### Encabezado tres ordenado',
+        '- [ ] ## Tarea con encabezado',
+        '* ## Viñeta estrella',
+        '- ## **Negrita** con formato',
+        '- ##',
+        '- ítem normal'
+    ];
+    const raw = lines.join('\n');
+    const parsed = ListParser.parseList(raw);
+    assert.strictEqual(ListParser.serializeList(parsed), raw);
+    // Cada línea con ## se detecta igual por ListHeading y ListParser
+    for (const p of parsed) {
+        assert.strictEqual(LH.splitHeading(p.text).level, ListParser.headingLevelOf(p.text));
+    }
 });
 
 console.log(`\n========================================`);
