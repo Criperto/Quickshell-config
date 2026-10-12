@@ -321,8 +321,7 @@ function estimateCardHeight(noteData) {
  * @param {number} numCols
  * @returns {Array<Array>} columnas con notas
  */
-function distributeToColumns(notes, numCols) {
-    var cols = Math.max(1, numCols || 2);
+function distributeToColumns(notes, numCols) {    var cols = Math.max(1, numCols || 2);
     var result = [];
     var heights = [];
     for (var i = 0; i < cols; i++) {
@@ -349,4 +348,38 @@ function distributeToColumns(notes, numCols) {
     }
 
     return result;
+}
+
+/**
+ * F26 (FLIP): calcula qué tarjetas se movieron entre dos fotos de posiciones.
+ * oldMap/newMap: { key: {x, y} } en un sistema común (p.ej. contenido del scroll).
+ * Devuelve { moved: [{key, dx, dy}], entered: [keys], removed: [keys] }.
+ * - moved: presente en ambos con delta != 0 (dx = newX - oldX, dy = newY - oldY).
+ * - entered: solo en newMap (fundido de entrada, sin slide).
+ * - removed: solo en oldMap (ya no están; la grilla las destruyó).
+ * Sin cambios → moved/entered/removed vacíos.
+ */
+function computeSlideDeltas(oldMap, newMap) {
+    var moved = [];
+    var entered = [];
+    var removed = [];
+    var o = oldMap || {};
+    var n = newMap || {};
+    for (var k in n) {
+        if (o[k] === undefined || o[k] === null) {
+            entered.push(k);
+        } else {
+            var dx = (n[k].x || 0) - (o[k].x || 0);
+            var dy = (n[k].y || 0) - (o[k].y || 0);
+            if (dx !== 0 || dy !== 0) {
+                moved.push({ key: k, dx: dx, dy: dy });
+            }
+        }
+    }
+    for (var j in o) {
+        if (n[j] === undefined || n[j] === null) {
+            removed.push(j);
+        }
+    }
+    return { moved: moved, entered: entered, removed: removed };
 }
