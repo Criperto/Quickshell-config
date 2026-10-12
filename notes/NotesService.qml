@@ -2406,6 +2406,7 @@ Singleton {
             return;
         }
         var oldAbs = existing.filePath;
+        var oldBase = oldAbs.indexOf("/") !== -1 ? oldAbs.substring(0, oldAbs.lastIndexOf("/")) : root.notesDir;
         var newSlug = FolderNotes.slugForPath(newRel);
         var newKey = root._dictKey(newSlug, root._canonExt(newRel));
         existing.fileName = newRel;
@@ -2436,14 +2437,16 @@ Singleton {
         root.filesVersion++;
         if (!fileScannerProc.running) fileScannerProc.running = true;
         root._rebuildNotes();
-        root._moveLegacyAssets(newKey, function() {
+        root._moveLegacyAssets(newKey, oldBase, function() {
             if (cbDone) cbDone(newKey, true);
         });
     }
 
     // Mueve/copia solo los assets heredados referenciados (copia si otra nota
     // los comparte) y reescribe los enlaces por el pipeline normal de guardado.
-    function _moveLegacyAssets(key, done) {
+    // oldBase es la base ANTERIOR (la resolución que veía el pintor); así valen
+    // layouts viejos de raíz y de subcarpeta. Lo no resoluble se deja como está.
+    function _moveLegacyAssets(key, oldBase, done) {
         var note = root._notesDict[key];
         var finish = (typeof done === "function") ? done : null;
         if (!note) {
@@ -2454,13 +2457,25 @@ Singleton {
         var refs = note.assets || [];
         var moves = [];
         var seen = {};
+        var usedNew = {};
         for (var i = 0; i < refs.length; i++) {
             var ref = refs[i] || "";
-            if (!ref.startsWith("assets/") || seen[ref]) continue;
+            if (seen[ref]) continue;
             seen[ref] = true;
-            var oldAbs = root.notesDir + "/" + ref;
-            var fileBase = ref.indexOf("/") !== -1 ? ref.substring(ref.lastIndexOf("/") + 1) : ref;
+            var oldAbs = ImageProbe.resolveLocal(oldBase, ref);
+            // Solo assets locales bajo notesDir (no remotos ni absolutos externos)
+            if (!oldAbs || oldAbs.indexOf(root.notesDir + "/") !== 0) continue;
+            var fileBase = oldAbs.indexOf("/") !== -1 ? oldAbs.substring(oldAbs.lastIndexOf("/") + 1) : oldAbs;
             var newRel = "assets/" + fileBase;
+            if (usedNew[newRel]) {
+                var dotAt = fileBase.lastIndexOf(".");
+                var stem = dotAt !== -1 ? fileBase.substring(0, dotAt) : fileBase;
+                var ext = dotAt !== -1 ? fileBase.substring(dotAt) : "";
+                var n = 2;
+                while (usedNew["assets/" + stem + "_" + n + ext]) n++;
+                newRel = "assets/" + stem + "_" + n + ext;
+            }
+            usedNew[newRel] = true;
             var newAbs = note.baseFolder + "/" + newRel;
             if (oldAbs === newAbs) continue;
             var shared = false;
@@ -2468,8 +2483,9 @@ Singleton {
                 if (k === key) continue;
                 var other = root._notesDict[k];
                 var oa = (other && other.assets) || [];
+                var obase = (other && other.baseFolder) || root.notesDir;
                 for (var o = 0; o < oa.length; o++) {
-                    if (oa[o] === ref) { shared = true; break; }
+                    if (ImageProbe.resolveLocal(obase, oa[o] || "") === oldAbs) { shared = true; break; }
                 }
                 if (shared) break;
             }
