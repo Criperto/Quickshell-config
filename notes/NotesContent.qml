@@ -45,6 +45,111 @@ Item {
     readonly property var pinnedColumnsData: PreviewLogic.distributeToColumns(root.pinnedNotesList, notesScroll ? notesScroll.cols : 3)
     readonly property var otherColumnsData: PreviewLogic.distributeToColumns(root.otherNotesList, notesScroll ? notesScroll.cols : 3)
 
+    // F26 (FLIP): reacomodo con slide suave. First en notesAboutToChange (antes de
+    // reasignar), Last tras asentar el layout (flipSettleTimer), Invert+Play por tarjeta.
+    property var _flipFirst: ({})
+    property bool _flipArmed: false
+    property int _flipCols: -1
+    readonly property int _flipMaxCards: 40
+    readonly property real _flipMargin: 200
+
+    Timer {
+        id: flipSettleTimer
+        interval: 16
+        repeat: false
+        onTriggered: root._flipPlay()
+    }
+
+    // First: foto de posiciones visibles en coords. del contenido del scroll.
+    // (mapToItem incluye el Translate vigente → re-entradas parten de lo visual.)
+    function _flipSnapshot() {
+        root._flipFirst = ({});
+        root._flipArmed = false;
+        if (!(Theme.animationsEnabled && !GamemodeService.gamemodeActive)) return;
+        if (!notesScroll || !notesScroll.contentItem) return;
+        if (root._morphTransitioning || morphContainer.isVisible || morphContainer.isExpanded) return;
+        if (root._deleteAnimActive) return;
+        if (notesScroll.moving || notesScroll.flicking) return;
+        if ((NotesService.searchQuery || "").trim() !== "" || (NotesService.activeTagFilter || "") !== "") return;
+        var snap = {};
+        for (var k in root._cardRegistry) {
+            var card = root._cardRegistry[k];
+            if (!card) continue;
+            try {
+                var p = card.mapToItem(notesScroll.contentItem, 0, 0);
+                snap[k] = { x: p.x, y: p.y };
+            } catch (e) {}
+        }
+        root._flipFirst = snap;
+        root._flipCols = notesScroll.cols;
+        root._flipArmed = true;
+    }
+
+    // Last + Invert + Play.
+    function _flipPlay() {
+        if (!root._flipArmed) return;
+        root._flipArmed = false;
+        var first = root._flipFirst;
+        root._flipFirst = ({});
+        if (!(Theme.animationsEnabled && !GamemodeService.gamemodeActive)) return;
+        if (!notesScroll || !notesScroll.contentItem) return;
+        if (root._morphTransitioning || morphContainer.isVisible || morphContainer.isExpanded) return;
+        if (root._flipCols !== -1 && notesScroll.cols !== root._flipCols) return; // resize: salto directo
+        if ((NotesService.searchQuery || "").trim() !== "" || (NotesService.activeTagFilter || "") !== "") return;
+        var last = {};
+        for (var k in root._cardRegistry) {
+            var card = root._cardRegistry[k];
+            if (!card) continue;
+            try {
+                var p = card.mapToItem(notesScroll.contentItem, 0, 0);
+                last[k] = { x: p.x, y: p.y };
+            } catch (e) {}
+        }
+        var res = PreviewLogic.computeSlideDeltas(first, last);
+        var moved = res.moved || [];
+        if (moved.length === 0) return;
+        // Solo visibles (+ margen); las de fuera saltan directo.
+        var viewY = notesScroll.contentY;
+        var viewH = notesScroll.height;
+        var inScope = [];
+        for (var i = 0; i < moved.length; i++) {
+            var c2 = root._cardRegistry[moved[i].key];
+            if (!c2 || typeof c2.slideFrom !== "function") continue;
+            var ny = (last[moved[i].key] || {}).y;
+            if (ny === undefined) continue;
+            var ch = c2.height || 0;
+            if (ny + ch < viewY - root._flipMargin || ny > viewY + viewH + root._flipMargin) {
+                if (typeof c2.slideCancel === "function") c2.slideCancel();
+                continue;
+            }
+            moved[i].dist = Math.abs(moved[i].dx) + Math.abs(moved[i].dy);
+            inScope.push(moved[i]);
+        }
+        if (inScope.length === 0) return;
+        // Tope: las que más se mueven primero.
+        inScope.sort(function(a, b) { return b.dist - a.dist; });
+        if (inScope.length > root._flipMaxCards) inScope = inScope.slice(0, root._flipMaxCards);
+        var topKey = inScope[0].key;
+        // Cascada por columna: dentro de cada columna (por x nueva) se ordena por y
+        // nueva; la de arriba arranca primero y cada una de abajo espera 60ms más.
+        var cols = {};
+        for (var m = 0; m < inScope.length; m++) {
+            var nl2 = last[inScope[m].key];
+            var ck = Math.round((nl2 ? nl2.x : 0) / 10);
+            if (!cols[ck]) cols[ck] = [];
+            cols[ck].push(inScope[m]);
+        }
+        for (var ckey in cols) {
+            cols[ckey].sort(function(a, b) { return last[a.key].y - last[b.key].y; });
+            for (var r = 0; r < cols[ckey].length; r++) cols[ckey][r].delay = Math.min(r, 6) * 60;
+        }
+        for (var j = 0; j < inScope.length; j++) {
+            var cc = root._cardRegistry[inScope[j].key];
+            if (cc && typeof cc.slideFrom === "function") {
+                cc.slideFrom(inScope[j].dx, inScope[j].dy, inScope[j].key === topKey, inScope[j].delay || 0);
+            }
+        }
+    }
     function _ensureCardVisible(card) {
         if (!card || !notesScroll) return;
         var mapped = card.mapToItem(notesScroll.contentItem, 0, 0);
@@ -1780,6 +1885,13 @@ Item {
             } else if (!NotesService.isEditing && morphContainer.isExpanded) {
                 root.closeNoteWithMorph();
             }
+        }
+        // F26 (FLIP): First antes de reasignar, Last cuando el layout asentó.
+        function onNotesAboutToChange() {
+            root._flipSnapshot();
+        }
+        function onNotesRefreshed() {
+            if (root._flipArmed) flipSettleTimer.restart();
         }
     }
 

@@ -39,6 +39,8 @@ const SortLogic = loadModule('SortLogic.js');
 const MD = loadModule('MarkdownParser.js');
 const PV = loadModule('PreviewLogic.js');
 const Hist = loadModule('History.js');
+const QP = loadModule('QuoteParser.js');
+const LH = loadModule('ListHeading.js');
 
 let passed = 0;
 let failed = 0;
@@ -753,6 +755,210 @@ runTest('F19: rewriteAssetLinks mueve solo lo referenciado', () => {
     const r2 = FolderNotes.rewriteAssetLinks(body, [{ from: 'assets/no.png', to: 'assets/x.png' }]);
     assert.strictEqual(r2.moved, 0);
     assert.strictEqual(r2.body, body);
+});
+
+// ── F22: encabezado dentro de ítems de lista ──────────────────────────────
+runTest('F22: headingLevelOf detecta niveles y descarta hashtags', () => {
+    assert.strictEqual(ListParser.headingLevelOf('## texto'), 2);
+    assert.strictEqual(ListParser.headingLevelOf('# título'), 1);
+    assert.strictEqual(ListParser.headingLevelOf('### x'), 3);
+    assert.strictEqual(ListParser.headingLevelOf('##'), 2);
+    assert.strictEqual(ListParser.headingLevelOf('## '), 2);
+    assert.strictEqual(ListParser.headingLevelOf('#hashtag'), 0);
+    assert.strictEqual(ListParser.headingLevelOf('texto ## adentro'), 0);
+    assert.strictEqual(ListParser.headingLevelOf(''), 0);
+    assert.strictEqual(ListParser.headingLevelOf('####### siete'), 0);
+    assert.strictEqual(ListParser.stripHeadingPrefix('## texto'), 'texto');
+    assert.strictEqual(ListParser.stripHeadingPrefix('##'), '');
+    assert.strictEqual(ListParser.stripHeadingPrefix('sin prefijo'), 'sin prefijo');
+});
+
+runTest('F22: headingLevelOfItems y allItemsMatchHeading por rango', () => {
+    const items = ListParser.parseList('- ## Uno\n- ## Dos\n- Tres');
+    assert.strictEqual(ListParser.headingLevelOfItems(items, 0, 1), 2);
+    assert.strictEqual(ListParser.headingLevelOfItems(items, 0, 2), 0);
+    assert.strictEqual(ListParser.allItemsMatchHeading(items, 0, 1, 2), true);
+    assert.strictEqual(ListParser.allItemsMatchHeading(items, 0, 2, 2), false);
+    assert.strictEqual(ListParser.allItemsMatchHeading(items, 2, 2, 2), false);
+    // Viñeta + H2 simultáneos: el marcador sigue siendo viñeta y el nivel H2
+    assert.strictEqual(items[0].marker, '-');
+    assert.strictEqual(ListParser.headingLevelOf(items[0].text), 2);
+    // Ítem vacío con solo ##
+    const emptyH = ListParser.parseList('- ##');
+    assert.strictEqual(ListParser.headingLevelOf(emptyH[0].text), 2);
+    assert.strictEqual(ListParser.allItemsMatchHeading(emptyH, 0, 0, 2), true);
+});
+
+runTest('F22: parseList → serialize round-trip idéntico (sección 10)', () => {
+    const lines = [
+        '- ## Encabezado dos',
+        '- # Encabezado uno',
+        '1. ### Encabezado tres ordenado',
+        '- [ ] ## Tarea con encabezado',
+        '* ## Viñeta estrella',
+        '- ## **Negrita** con formato',
+        '- ítem normal'
+    ];
+    const raw = lines.join('\n');
+    const parsed = ListParser.parseList(raw);
+    assert.strictEqual(ListParser.serializeList(parsed), raw);
+});
+
+// ── F26: computeSlideDeltas (FLIP) ────────────────────────────────────────
+runTest('F26: computeSlideDeltas detecta movidas, nuevas, eliminadas y sin cambios', () => {
+    const oldM = { a: { x: 0, y: 0 }, b: { x: 0, y: 120 }, c: { x: 200, y: 0 } };
+    const newM = { a: { x: 0, y: 0 }, b: { x: 0, y: 240 }, d: { x: 200, y: 0 } };
+    const r = PV.computeSlideDeltas(oldM, newM);
+    assert.strictEqual(r.moved.length, 1);
+    assert.strictEqual(r.moved[0].key, 'b');
+    assert.strictEqual(r.moved[0].dx, 0);
+    assert.strictEqual(r.moved[0].dy, 120);
+    assert.strictEqual(JSON.stringify(r.entered), JSON.stringify(['d']));
+    assert.strictEqual(JSON.stringify(r.removed), JSON.stringify(['c']));
+    // Cambio de columna: mismo key, distinta x/y
+    const col = PV.computeSlideDeltas({ k: { x: 10, y: 10 } }, { k: { x: 220, y: 40 } });
+    assert.strictEqual(col.moved.length, 1);
+    assert.strictEqual(col.moved[0].dx, 210);
+    // Sin cambios: todo vacío
+    const same = PV.computeSlideDeltas({ a: { x: 1, y: 2 } }, { a: { x: 1, y: 2 } });
+    assert.strictEqual(same.moved.length, 0);
+    assert.strictEqual(same.entered.length, 0);
+    assert.strictEqual(same.removed.length, 0);
+});
+
+// ── F25: QuoteParser ──────────────────────────────────────────────────────
+runTest('F25: parseQuote simple y multilínea (un solo párrafo)', () => {
+    const t1 = QP.parseQuote('> Cita simple');
+    assert.strictEqual(t1.children.length, 1);
+    assert.strictEqual(t1.children[0].kind, 'paragraph');
+    assert.strictEqual(t1.children[0].text, 'Cita simple');
+    const t2 = QP.parseQuote('> línea uno\n> línea dos');
+    assert.strictEqual(t2.children.length, 1);
+    assert.strictEqual(t2.children[0].kind, 'paragraph');
+    assert.strictEqual(t2.children[0].text, 'línea uno\nlínea dos');
+});
+
+runTest('F25: parseQuote con encabezado ## (sin ## y con nivel)', () => {
+    const t = QP.parseQuote('> ## Cita con encabezado');
+    assert.strictEqual(t.children.length, 1);
+    assert.strictEqual(t.children[0].kind, 'heading');
+    assert.strictEqual(t.children[0].level, 2);
+    assert.strictEqual(t.children[0].text, 'Cita con encabezado');
+    // La vista pasa "## texto" a inlineToHtml con headingSizes (igual que BlockList)
+    const html = Inline.inlineToHtml('## Cita con encabezado', { headingSizes: { 2: 26 } });
+    assert.ok(html.includes('font-size: 26px'));
+    assert.ok(!html.includes('##'));
+});
+
+runTest('F25: parseQuote anidada > > y >> con dos niveles', () => {
+    const a = QP.parseQuote('> exterior\n> > anidada\n> exterior 2');
+    assert.strictEqual(a.children.length, 3);
+    assert.strictEqual(a.children[1].kind, 'quote');
+    assert.strictEqual(a.children[1].children[0].text, 'anidada');
+    const b = QP.parseQuote('>> anidada sin espacio');
+    assert.strictEqual(b.children.length, 1);
+    assert.strictEqual(b.children[0].kind, 'quote');
+    const flat = QP.flattenQuote(a);
+    const depths = flat.map(s => s.depth);
+    assert.ok(depths.includes(1) && depths.includes(2));
+});
+
+runTest('F25: parseQuote con lista (viñetas reales, varias líneas)', () => {
+    const t = QP.parseQuote('> - ítem 1\n> - ítem 2');
+    assert.strictEqual(t.children.length, 1);
+    assert.strictEqual(t.children[0].kind, 'list');
+    assert.strictEqual(t.children[0].items.length, 2);
+    assert.strictEqual(t.children[0].items[0].text, 'ítem 1');
+    const flat = QP.flattenQuote(t);
+    assert.strictEqual(flat.length, 2);
+    assert.strictEqual(flat[0].kind, 'listItem');
+});
+
+runTest('F25: anidado de 3 niveles, línea vacía y > sin texto', () => {
+    const t = QP.parseQuote('> uno\n> > dos\n> > > tres');
+    const flat = QP.flattenQuote(t);
+    assert.strictEqual(flat.length, 3);
+    assert.strictEqual(flat[2].depth, 3);
+    const e = QP.parseQuote('> con hueco\n>\n> sigue');
+    assert.strictEqual(e.children.length, 2);
+    const empty = QP.parseQuote('>');
+    assert.strictEqual(empty.children.length, 0);
+});
+
+runTest('F25: round-trip canónico raw → parse → raw', () => {
+    const raws = [
+        '> Cita simple',
+        '> ## Cita con encabezado',
+        '> exterior\n> > anidada',
+        '> - ítem 1\n> - ítem 2',
+        '> uno\n> > dos\n> > > tres'
+    ];
+    for (const r of raws) {
+        assert.strictEqual(QP.serializeQuote(QP.parseQuote(r)), r);
+    }
+    // searchUnits espeja segmentos visibles
+    const u = QP.searchUnits('> ## Titular\n> - ítem 1\n> texto');
+    assert.strictEqual(u.length, 3);
+});
+
+// ── F21: ListHeading (ítems de lista con encabezado) ───────────────────────
+runTest('F21: splitHeading/composeHeading niveles 1-6 y casos borde', () => {
+    const eq = (raw, level, content) => {
+        const s = LH.splitHeading(raw);
+        assert.strictEqual(s.level, level, 'level de ' + JSON.stringify(raw));
+        assert.strictEqual(s.content, content, 'content de ' + JSON.stringify(raw));
+    };
+    eq('## texto', 2, 'texto');
+    eq('# uno', 1, 'uno');
+    eq('###### seis', 6, 'seis');
+    eq('##', 2, '');
+    eq('## ', 2, '');
+    // Sin espacio tras # con texto pegado NO es encabezado
+    eq('#hashtag', 0, '#hashtag');
+    eq('##pegado', 0, '##pegado');
+    // # adentro del contenido no cuenta
+    eq('texto con # adentro', 0, 'texto con # adentro');
+    eq('', 0, '');
+    assert.strictEqual(LH.composeHeading(2, 'texto'), '## texto');
+    assert.strictEqual(LH.composeHeading(1, ''), '#');
+    assert.strictEqual(LH.composeHeading(0, 'x'), 'x');
+    // Coherente con ListParser.headingLevelOf
+    assert.strictEqual(LH.splitHeading('## texto').level, ListParser.headingLevelOf('## texto'));
+    assert.strictEqual(LH.splitHeading('#hashtag').level, ListParser.headingLevelOf('#hashtag'));
+});
+
+runTest('F21: mapeo de posiciones ida y vuelta (display <-> raw)', () => {
+    // Nivel 2: prefijo canónico `## ` (3). Contenido `texto`.
+    assert.strictEqual(LH.toDisplayPos(2, 0), 0);
+    assert.strictEqual(LH.toDisplayPos(2, 3), 0);
+    assert.strictEqual(LH.toDisplayPos(2, 4), 1);
+    assert.strictEqual(LH.toRawPos(2, 0), 3);
+    assert.strictEqual(LH.toRawPos(2, 1), 4);
+    for (let d = 0; d <= 8; d++) {
+        assert.strictEqual(LH.toDisplayPos(2, LH.toRawPos(2, d)), d);
+    }
+    assert.strictEqual(LH.toDisplayPos(0, 5), 5);
+    assert.strictEqual(LH.toRawPos(0, 5), 5);
+});
+
+runTest('F21: parseList → serializar idéntico con encabezados (sección 10)', () => {
+    const lines = [
+        '- ## Encabezado dos',
+        '- # Encabezado uno',
+        '1. ### Encabezado tres ordenado',
+        '- [ ] ## Tarea con encabezado',
+        '* ## Viñeta estrella',
+        '- ## **Negrita** con formato',
+        '- ##',
+        '- ítem normal'
+    ];
+    const raw = lines.join('\n');
+    const parsed = ListParser.parseList(raw);
+    assert.strictEqual(ListParser.serializeList(parsed), raw);
+    // Cada línea con ## se detecta igual por ListHeading y ListParser
+    for (const p of parsed) {
+        assert.strictEqual(LH.splitHeading(p.text).level, ListParser.headingLevelOf(p.text));
+    }
 });
 
 console.log(`\n========================================`);
