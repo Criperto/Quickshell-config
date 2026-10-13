@@ -687,6 +687,7 @@ Singleton {
         stdout: SplitParser {
             onRead: (line) => {
                 var l = line.trim();
+                console.log("[PasteImg] stdout: '" + l + "'");
                 if (l !== "") {
                     pasteImgProc.savedRelTag = l;
                 }
@@ -696,13 +697,18 @@ Singleton {
         // El stdout puede llegar DESPUÉS de onExited (la imagen se guardaba pero se
         // reportaba "no hay imagen"). Se difiere el cierre para que se vacíe el pipe.
         property int pendingExitCode: -1
+        stderr: SplitParser {
+            onRead: (line) => console.log("[PasteImg] stderr: " + line)
+        }
         onExited: exitCode => {
+            console.log("[PasteImg] proceso terminó: exitCode=" + exitCode + " tag='" + pasteImgProc.savedRelTag + "'");
             pasteImgProc.pendingExitCode = exitCode;
             if (exitCode === 0 && pasteImgProc.savedRelTag === "") pasteFinishTimer.restart();
             else pasteImgProc._finish(exitCode);
         }
         function _finish(exitCode) {
             var tag = pasteImgProc.savedRelTag;
+            console.log("[PasteImg] _finish: exitCode=" + exitCode + " tag='" + tag + "' tieneCallback=" + (typeof pasteImgProc.pendingCallback === "function"));
             var pkey = pasteImgProc.pendingKey;
             if (exitCode === 0 && tag !== "") {
                 if (pasteImgProc.pendingBase !== "") {
@@ -1685,6 +1691,8 @@ Singleton {
     }
 
     function _pasteToNote(key, cb) {
+        console.log("[PasteImg] _pasteToNote: key=" + key + " procRunning=" + pasteImgProc.running
+            + " finishTimer=" + pasteFinishTimer.running + " folderNote=" + !!(root._notesDict[key] && root._notesDict[key].isFolderNote));
         if (pasteImgProc.running || pasteFinishTimer.running) {
             if (typeof cb === "function") cb(null, "busy");
             return;
@@ -1717,7 +1725,9 @@ Singleton {
         pasteImgProc.savedRelTag = "";
         var pasteArgs = [
             "bash", "-c",
+            'echo "tipos en portapapeles: $(wl-paste -l 2>&1 | tr "\\n" " ")" >&2; ' +
             'MIME=$(wl-paste -l 2>/dev/null | grep -m1 "^image/" || true); ' +
+            'echo "MIME elegido: [$MIME]" >&2; ' +
             'if [ -n "$MIME" ]; then ' +
             '  EXT="png"; ' +
             '  case "$MIME" in ' +
@@ -1729,12 +1739,14 @@ Singleton {
             '  esac; ' +
             '  mkdir -p "$1"; ' +
             '  IMG="$1/$2.$EXT"; ' +
-            '  (wl-paste -t "$MIME" > "$IMG.tmp" 2>/dev/null || wl-paste > "$IMG.tmp") && [ -s "$IMG.tmp" ] && mv "$IMG.tmp" "$IMG" && echo "$3$2.$EXT" || { rm -f "$IMG.tmp"; exit 1; }; ' +
+            '  (wl-paste -t "$MIME" > "$IMG.tmp" || wl-paste > "$IMG.tmp") && [ -s "$IMG.tmp" ] && mv "$IMG.tmp" "$IMG" && echo "$3$2.$EXT" || { rm -f "$IMG.tmp"; exit 1; }; ' +
             'else ' +
             '  exit 1; ' +
             'fi',
             "_", assetsDir, baseName, relPrefix
         ];
+        console.log("[PasteImg] lanzando script: assetsDir=" + assetsDir + " baseName=" + baseName
+            + " WAYLAND_DISPLAY=" + Quickshell.env("WAYLAND_DISPLAY") + " XDG_RUNTIME_DIR=" + Quickshell.env("XDG_RUNTIME_DIR"));
         if (root.pathsOk("pasteImage", pasteArgs)) {
             pasteImgProc.command = pasteArgs;
             pasteImgProc.running = true;
@@ -2290,6 +2302,8 @@ Singleton {
 
     function attachImage(key, source, callback) {
         var k = root._resolveSaveKey(key);
+        console.log("[PasteImg] attachImage: key=" + key + " resolved=" + k + " source=" + source
+            + " existe=" + !!root._notesDict[k] + " busy=" + root._attachBusy());
         var cb = (typeof callback === "function") ? callback : null;
         var note = root._notesDict[k];
         if (!note || root._deletingKeys[k]) {

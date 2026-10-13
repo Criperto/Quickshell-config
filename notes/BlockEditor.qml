@@ -422,7 +422,10 @@ Flickable {
     function handlePaste(targetEdit) {
         if (!targetEdit) return false;
         var clipText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
+        console.log("[PasteImg] BlockEditor.handlePaste: clipboardText length=" + clipText.length
+            + " vacio=" + (!clipText || clipText.trim() === "") + " modal=" + !!root.editorModal);
         if (!clipText || clipText.trim() === "") {
+            console.log("[PasteImg] sin texto -> delegando a editorModal.pasteClipboardImage()");
             if (root.editorModal && typeof root.editorModal.pasteClipboardImage === "function") {
                 root.editorModal.pasteClipboardImage();
                 return true;
