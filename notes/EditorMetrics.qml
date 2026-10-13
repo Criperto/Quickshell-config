@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import quickshell 1.0
+import "Inline.js" as Inline
 
 Singleton {
     id: root
@@ -13,6 +14,12 @@ Singleton {
 
     readonly property real pageWidthBase: 794                       // A4 @96dpi (ver T3)
     readonly property real pageWidth: Math.round(pageWidthBase * zoom)
+
+    // Resaltado (==texto==): Theme.color3 con transparencia para mantener legible el texto.
+    readonly property string highlightBg: "rgba(" + Math.round(Theme.color3.r * 255) + ", "
+        + Math.round(Theme.color3.g * 255) + ", " + Math.round(Theme.color3.b * 255) + ", 0.35)"
+    onHighlightBgChanged: Inline.setHighlightBg(highlightBg)
+    Component.onCompleted: Inline.setHighlightBg(highlightBg)
 
     function fs(px) { return Math.max(6, Math.round(px * root.zoom)); }
 

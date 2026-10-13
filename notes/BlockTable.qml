@@ -583,7 +583,7 @@ Item {
                                 anchors.rightMargin: 8
                                 verticalAlignment: Text.AlignVCenter
                                 text: Inline.inlineToHtml(modelData, {
-                                    linkColor: "" + Theme.accent,
+                                    linkColor: "" + Theme.accent, highlightBg: EditorMetrics.highlightBg,
                                     baseFolder: root.editor ? root.editor.imgBaseFolder : "",
                                     imageSkipMissing: true,
                                     imageExists: root.editor ? root.editor.imageExistsFn : null,
@@ -772,7 +772,7 @@ Item {
                                     anchors.rightMargin: 8
                                     verticalAlignment: Text.AlignVCenter
                                     text: Inline.inlineToHtml(modelData, {
-                                        linkColor: "" + Theme.accent,
+                                        linkColor: "" + Theme.accent, highlightBg: EditorMetrics.highlightBg,
                                         baseFolder: root.editor ? root.editor.imgBaseFolder : "",
                                         imageSkipMissing: true,
                                         imageExists: root.editor ? root.editor.imageExistsFn : null,
