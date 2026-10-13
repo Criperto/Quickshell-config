@@ -565,13 +565,17 @@ Item {
     }
 
     function pasteClipboardImage() {
+        console.log("[PasteImg] Modal.pasteClipboardImage: isTxt=" + root.isTxt + " loadedSlug=" + root.loadedSlug
+            + " sourceMode=" + root.isSourceMode);
         if (root.isTxt) {
             root.showToast(I18n.t("notes.editor.txt_no_format", "No disponible en .txt — convertí a .md para usar formato"));
             return;
         }
         var slug = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
-        if (!slug) return;
+        console.log("[PasteImg] Modal: slug resuelto='" + slug + "'");
+        if (!slug) { console.log("[PasteImg] Modal: sin slug, abortando"); return; }
         NotesService.attachImage(slug, "clipboard", function(relTag, errReason, newKey) {
+            console.log("[PasteImg] Modal callback: relTag=" + relTag + " err=" + errReason + " newKey=" + newKey);
             if (relTag) {
                 if (newKey && newKey !== root.loadedSlug) root.loadedSlug = newKey;
                 root._insertAttachedImage(relTag, "imagen");
@@ -1341,6 +1345,7 @@ Item {
                 } else if (blockEditor && blockEditor.activeBlockBid !== -1) {
                     activeInput = blockEditor._getTextEditForBid(blockEditor.activeBlockBid);
                 }
+                console.log("[PasteImg] Ctrl+V modal: activeInput=" + !!activeInput + " canPaste=" + (activeInput ? activeInput.canPaste : "n/a"));
                 if (!activeInput || !activeInput.canPaste) {
                     root.pasteClipboardImage();
                     event.accepted = true;
