@@ -1695,7 +1695,7 @@ Singleton {
         var baseName = "img_clip_" + Date.now();
         var relPrefix = "assets/";
 
-        pasteImgProc.pendingCallback = callback || null;
+        pasteImgProc.pendingCallback = cb || null;
         pasteImgProc.pendingBase = baseDir;
         pasteImgProc.pendingKey = key;
         pasteImgProc.savedRelTag = "";

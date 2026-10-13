@@ -130,10 +130,23 @@ Item {
         inScope.sort(function(a, b) { return b.dist - a.dist; });
         if (inScope.length > root._flipMaxCards) inScope = inScope.slice(0, root._flipMaxCards);
         var topKey = inScope[0].key;
+        // Cascada por columna: dentro de cada columna (por x nueva) se ordena por y
+        // nueva; la de arriba arranca primero y cada una de abajo espera 60ms más.
+        var cols = {};
+        for (var m = 0; m < inScope.length; m++) {
+            var nl2 = last[inScope[m].key];
+            var ck = Math.round((nl2 ? nl2.x : 0) / 10);
+            if (!cols[ck]) cols[ck] = [];
+            cols[ck].push(inScope[m]);
+        }
+        for (var ckey in cols) {
+            cols[ckey].sort(function(a, b) { return last[a.key].y - last[b.key].y; });
+            for (var r = 0; r < cols[ckey].length; r++) cols[ckey][r].delay = Math.min(r, 6) * 60;
+        }
         for (var j = 0; j < inScope.length; j++) {
             var cc = root._cardRegistry[inScope[j].key];
             if (cc && typeof cc.slideFrom === "function") {
-                cc.slideFrom(inScope[j].dx, inScope[j].dy, inScope[j].key === topKey);
+                cc.slideFrom(inScope[j].dx, inScope[j].dy, inScope[j].key === topKey, inScope[j].delay || 0);
             }
         }
     }

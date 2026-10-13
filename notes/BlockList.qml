@@ -823,7 +823,7 @@ Item {
                         textFormat: Text.RichText
                         text: Inline.inlineToHtml(Inline.stripImages(itemRow.text), {
                             headingSizes: root.headingSizes,
-                            linkColor: "" + Theme.accent,
+                            linkColor: "" + Theme.accent, highlightBg: EditorMetrics.highlightBg,
                             searchQuery: root.editor ? root.editor.searchQuery : "",
                             searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
                             searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, itemRow.index) : "",
