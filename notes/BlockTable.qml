@@ -440,9 +440,16 @@ Item {
     }
 
     function _handleCellSpecialKeys(event) {
-        // F23: Ctrl+V / Shift+Insert con imagen en el portapapeles → misma vía que el botón.
+        // F23: Ctrl+Shift+V fuerza imagen; Ctrl+V decide por MIME real.
         // En celdas no se pega la imagen dentro de la celda: se inserta como bloque (vía modal).
-        if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+        if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
+            if (root.editor && root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
+                root.editor.editorModal.pasteClipboardImage();
+                event.accepted = true;
+                return;
+            }
+        }
+        if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
             ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
             if (root.editor && typeof root.editor.handlePaste === "function") {
                 var cellInput = root._getCellInput(root.focusedRow, root.focusedCol);

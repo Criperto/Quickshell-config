@@ -50,8 +50,10 @@ Item {
         return res;
     }
 
-    // Base de resolución (igual que resolveSource): carpeta de la nota activa
-    readonly property string imgBaseDir: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir
+    readonly property string imgBaseDir: {
+        var _ = NotesService.filesVersion;
+        return (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir;
+    }
 
     implicitWidth: parent ? parent.width : 400
     implicitHeight: isRawActive ? (rawEditor.paintedHeight + 16) : (imagesFlow.implicitHeight + 12)
@@ -85,11 +87,7 @@ Item {
         if (src.startsWith("/")) {
             return "file://" + encodeURI(src);
         }
-        var baseDir = NotesService.notesDir;
-        if (NotesService.activeNote && NotesService.activeNote.baseFolder) {
-            baseDir = NotesService.activeNote.baseFolder;
-        }
-        return "file://" + encodeURI(baseDir + "/" + src);
+        return "file://" + encodeURI(root.imgBaseDir + "/" + src);
     }
 
     // Proxy de foco para navegación fluida con flechas cuando la imagen está renderizada
@@ -389,7 +387,15 @@ Item {
 
         // F23: Ctrl+V / Shift+Insert con imagen → misma vía que el botón.
         Keys.onPressed: (event) => {
-            if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+            if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
+                if (root.editor && root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
+                    root.editor.editorModal.pasteClipboardImage();
+                    event.accepted = true;
+                    return;
+                }
+            }
+
+            if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
                 ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
                 if (root.editor && typeof root.editor.handlePaste === "function") {
                     if (root.editor.handlePaste(rawEditor)) {

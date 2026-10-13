@@ -1690,6 +1690,51 @@ Singleton {
         root.attachImage(slug, "clipboard", callback);
     }
 
+    // Detecta si el portapapeles actual en Wayland tiene imagen (o archivo de imagen)
+    // ignorando texto viejo en caché de Quickshell.clipboardText.
+    Process {
+        id: clipCheckProc
+        property var pendingOnImage: null
+        property var pendingOnText: null
+        property string outTypes: ""
+        running: false
+        stdout: SplitParser {
+            onRead: (line) => { clipCheckProc.outTypes += line.trim() + "\n"; }
+        }
+        onExited: (exitCode) => {
+            var types = clipCheckProc.outTypes;
+            var onImg = clipCheckProc.pendingOnImage;
+            var onTxt = clipCheckProc.pendingOnText;
+            clipCheckProc.outTypes = "";
+            clipCheckProc.pendingOnImage = null;
+            clipCheckProc.pendingOnText = null;
+
+            var hasImgMime = /^image\/(png|jpe?g|webp|gif|svg\+xml|bmp|x-bmp|x-ms-bmp)/im.test(types);
+            var hasUriList = /^text\/uri-list$/im.test(types);
+            var hasPlain = /^text\/plain/im.test(types) || /^UTF8_STRING$/im.test(types);
+
+            // Si hay un MIME de imagen real, o uri-list sin texto plano, tratar como imagen
+            if (exitCode === 0 && (hasImgMime || (hasUriList && !hasPlain))) {
+                if (typeof onImg === "function") onImg();
+            } else {
+                if (typeof onTxt === "function") onTxt();
+            }
+        }
+        Component.onDestruction: { running = false; }
+    }
+
+    function checkClipboardForImage(onImage, onText) {
+        if (clipCheckProc.running) {
+            if (typeof onText === "function") onText();
+            return;
+        }
+        clipCheckProc.outTypes = "";
+        clipCheckProc.pendingOnImage = onImage;
+        clipCheckProc.pendingOnText = onText;
+        clipCheckProc.command = ["wl-paste", "-l"];
+        clipCheckProc.running = true;
+    }
+
     function _pasteToNote(key, cb) {
         console.log("[PasteImg] _pasteToNote: key=" + key + " procRunning=" + pasteImgProc.running
             + " finishTimer=" + pasteFinishTimer.running + " folderNote=" + !!(root._notesDict[key] && root._notesDict[key].isFolderNote));
@@ -1725,21 +1770,29 @@ Singleton {
         pasteImgProc.savedRelTag = "";
         var pasteArgs = [
             "bash", "-c",
-            'echo "tipos en portapapeles: $(wl-paste -l 2>&1 | tr "\\n" " ")" >&2; ' +
-            'MIME=$(wl-paste -l 2>/dev/null | grep -m1 "^image/" || true); ' +
-            'echo "MIME elegido: [$MIME]" >&2; ' +
+            'TYPES=$(wl-paste -l 2>/dev/null | tr -d "\\r" || true); ' +
+            'MIME=$(printf "%s\\n" "$TYPES" | grep -i -E "^image/(png|jpeg|jpg|webp|gif|svg\\+xml|bmp)$" | head -n1); ' +
+            'if [ -z "$MIME" ]; then MIME=$(printf "%s\\n" "$TYPES" | grep -i -m1 "^image/" || true); fi; ' +
+            'mkdir -p "$1"; ' +
             'if [ -n "$MIME" ]; then ' +
             '  EXT="png"; ' +
-            '  case "$MIME" in ' +
+            '  case "${MIME,,}" in ' +
             '    image/jpeg|image/jpg) EXT="jpg" ;; ' +
             '    image/webp) EXT="webp" ;; ' +
             '    image/gif) EXT="gif" ;; ' +
             '    image/svg+xml) EXT="svg" ;; ' +
-            '    image/bmp) EXT="bmp" ;; ' +
+            '    image/bmp|image/x-bmp|image/x-ms-bmp) EXT="bmp" ;; ' +
             '  esac; ' +
-            '  mkdir -p "$1"; ' +
             '  IMG="$1/$2.$EXT"; ' +
-            '  (wl-paste -t "$MIME" > "$IMG.tmp" || wl-paste > "$IMG.tmp") && [ -s "$IMG.tmp" ] && mv "$IMG.tmp" "$IMG" && echo "$3$2.$EXT" || { rm -f "$IMG.tmp"; exit 1; }; ' +
+            '  (wl-paste -t "$MIME" </dev/null > "$IMG.tmp" || wl-paste </dev/null > "$IMG.tmp") && [ -s "$IMG.tmp" ] && mv "$IMG.tmp" "$IMG" && echo "$3$2.$EXT" || { rm -f "$IMG.tmp"; exit 1; }; ' +
+            'elif printf "%s\\n" "$TYPES" | grep -q "^text/uri-list$"; then ' +
+            '  URI=$(wl-paste -t text/uri-list 2>/dev/null | tr -d "\\r" | head -n1); ' +
+            '  FILE_PATH=$(python3 -c "import sys, urllib.parse; u=sys.argv[1]; print(urllib.parse.unquote(u[7:]) if u.startswith(\\"file://\\") else u)" "$URI" 2>/dev/null); ' +
+            '  EXT="${FILE_PATH##*.}"; EXT="${EXT,,}"; ' +
+            '  case "$EXT" in png|jpg|jpeg|webp|gif|svg|bmp) ' +
+            '    IMG="$1/$2.$EXT"; cp -- "$FILE_PATH" "$IMG" && [ -s "$IMG" ] && echo "$3$2.$EXT" || exit 1 ;; ' +
+            '    *) exit 1 ;; ' +
+            '  esac; ' +
             'else ' +
             '  exit 1; ' +
             'fi',
@@ -2457,15 +2510,14 @@ Singleton {
             delete root._notesDict[key];
             delete root._lastContentHash[key];
             root._dropFailedFor(key);
-            if (root.activeNote && root.activeNote.key === key) {
-                root.activeNote.key = newKey;
-                root.activeNote.slug = newSlug;
-                root.activeNote.id = newSlug;
-            }
         }
         root._notesDict[newKey] = existing;
         if (carriedHash !== undefined) {
             root._lastContentHash[newKey] = carriedHash;
+        }
+        if (root.activeNote && (root.activeNote.key === key || root.activeNote.key === newKey || root._canonSlug(root.activeNote.slug) === newSlug)) {
+            root.activeNote = Object.assign({}, root.activeNote, existing);
+            root._notesDict[newKey] = root.activeNote;
         }
         root._updateFilesModelPath(oldAbs, newRel, newPath);
         root._markWritingSlug(newKey, 1500);

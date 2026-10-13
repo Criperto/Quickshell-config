@@ -2630,16 +2630,23 @@ Item {
                         }
                     }
 
-                    // F23: Ctrl+V / Shift+Insert con imagen → misma vía que el botón
+                    // F23: Ctrl+Shift+V fuerza imagen; Ctrl+V decide por MIME real (Wayland).
                     // (inserta la etiqueta ![…](…) en el cursor). Con texto, pegado nativo.
                     Keys.onPressed: (event) => {
-                        if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+                        if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
+                            root.pasteClipboardImage();
+                            event.accepted = true;
+                            return;
+                        }
+                        if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
                             ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
-                            var clipText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
-                            if (!clipText || clipText.trim() === "") {
-                                root.pasteClipboardImage();
-                                event.accepted = true;
-                            }
+                            NotesService.checkClipboardForImage(
+                                function() {
+                                    root.pasteClipboardImage();
+                                    event.accepted = true;
+                                },
+                                function() {}
+                            );
                         }
                     }
                 }

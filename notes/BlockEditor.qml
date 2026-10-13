@@ -68,7 +68,10 @@ Flickable {
     function imageExistsFn(absPath) {
         return NotesService.imageExistsCached(absPath);
     }
-    readonly property string imgBaseFolder: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir
+    readonly property string imgBaseFolder: {
+        var _ = NotesService.filesVersion;
+        return (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir;
+    }
 
     // ── Estado de formatos activos para la toolbar ──────────────────────────
     property int formatStateSeq: 0
@@ -421,37 +424,60 @@ Flickable {
     // encima acepta la tecla, bloqueando la rama del modal).
     function handlePaste(targetEdit) {
         if (!targetEdit) return false;
-        var clipText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
-        console.log("[PasteImg] BlockEditor.handlePaste: clipboardText length=" + clipText.length
-            + " vacio=" + (!clipText || clipText.trim() === "") + " modal=" + !!root.editorModal);
-        if (!clipText || clipText.trim() === "") {
-            console.log("[PasteImg] sin texto -> delegando a editorModal.pasteClipboardImage()");
-            if (root.editorModal && typeof root.editorModal.pasteClipboardImage === "function") {
-                root.editorModal.pasteClipboardImage();
-                return true;
+
+        NotesService.checkClipboardForImage(
+            function() {
+                console.log("[PasteImg] Imagen detectada en portapapeles -> delegando a pasteClipboardImage()");
+                if (root.editorModal && typeof root.editorModal.pasteClipboardImage === "function") {
+                    root.editorModal.pasteClipboardImage();
+                } else if (NotesService.activeNote) {
+                    var nKey = NotesService.activeNote.key || NotesService.activeNote.slug;
+                    NotesService.attachImage(nKey, "clipboard", function(tag, err) {
+                        if (!err && tag) root.insertImageBlock(tag, "imagen");
+                    });
+                }
+            },
+            function() {
+                var clipText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
+                if (!clipText || clipText.trim() === "") {
+                    if (root.editorModal && typeof root.editorModal.pasteClipboardImage === "function") {
+                        root.editorModal.pasteClipboardImage();
+                    }
+                    return;
+                }
+
+                var trimmed = clipText.trim();
+                // Si el texto es una ruta local o URI file:// hacia una imagen, adjuntarla como imagen
+                if (/^(file:\/\/|\/).+\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(trimmed) && NotesService.activeNote) {
+                    var cleanPath = trimmed.startsWith("file://") ? decodeURIComponent(trimmed.substring(7)) : trimmed;
+                    var nKey2 = NotesService.activeNote.key || NotesService.activeNote.slug;
+                    NotesService.attachImage(nKey2, cleanPath, function(tag, err) {
+                        if (!err && tag) root.insertImageBlock(tag, "imagen");
+                    });
+                    return;
+                }
+
+                clipText = clipText.replace(/[\u2028\u2029]/g, "\n");
+
+                var s = targetEdit.selectionStart;
+                var e = targetEdit.selectionEnd;
+                var isUrl = /^https?:\/\/[^\s]+$/.test(trimmed);
+
+                if (s !== e && isUrl) {
+                    var sel = targetEdit.selectedText;
+                    var mdLink = "[" + sel + "](" + trimmed + ")";
+                    targetEdit.remove(s, e);
+                    targetEdit.insert(s, mdLink);
+                    targetEdit.select(s + mdLink.length, s + mdLink.length);
+                    return;
+                }
+
+                if (s !== e) {
+                    targetEdit.remove(s, e);
+                }
+                targetEdit.insert(targetEdit.cursorPosition, clipText);
             }
-            return false;
-        }
-
-        clipText = clipText.replace(/[\u2028\u2029]/g, "\n");
-
-        var s = targetEdit.selectionStart;
-        var e = targetEdit.selectionEnd;
-        var isUrl = /^https?:\/\/[^\s]+$/.test(clipText.trim());
-
-        if (s !== e && isUrl) {
-            var sel = targetEdit.selectedText;
-            var mdLink = "[" + sel + "](" + clipText.trim() + ")";
-            targetEdit.remove(s, e);
-            targetEdit.insert(s, mdLink);
-            targetEdit.select(s + mdLink.length, s + mdLink.length);
-            return true;
-        }
-
-        if (s !== e) {
-            targetEdit.remove(s, e);
-        }
-        targetEdit.insert(targetEdit.cursorPosition, clipText);
+        );
         return true;
     }
 
@@ -2005,20 +2031,34 @@ Flickable {
     }
 
     function insertImageBlock(src, alt) {
+        var prevBid = root.activeBlockBid;
         root.confirmActiveBlock();
+
         var imgBid = BlockModel.getNextBid();
         var raw = "![" + (alt || "imagen") + "](" + src + ")";
-        var insertIdx = blocksModel.count;
-        if (root.activeBlockBid !== -1) {
-            var curIdx = _findBlockIndex(root.activeBlockBid);
-            if (curIdx !== -1) insertIdx = curIdx + 1;
+        var curIdx = _findBlockIndex(prevBid);
+
+        // Si el bloque donde estaba el cursor era un párrafo vacío, reemplazarlo directamente
+        if (curIdx !== -1 && curIdx < blocksModel.count) {
+            var curBlock = blocksModel.get(curIdx);
+            if (curBlock && curBlock.type === "paragraph" && (curBlock.raw || "").trim() === "") {
+                blocksModel.setProperty(curIdx, "bid", imgBid);
+                blocksModel.setProperty(curIdx, "type", "image");
+                blocksModel.setProperty(curIdx, "raw", raw);
+                root.contentModified();
+                _saveSnapshot();
+                return;
+            }
         }
+
+        var insertIdx = (curIdx !== -1) ? (curIdx + 1) : blocksModel.count;
         blocksModel.insert(insertIdx, {
             bid: imgBid,
             type: "image",
             raw: raw,
             sep: "\n\n"
         });
+        root.contentModified();
         _saveSnapshot();
     }
 

@@ -101,8 +101,15 @@ Item {
         }
 
         Keys.onPressed: (event) => {
-            // F23: Ctrl+V / Shift+Insert con imagen → misma vía que el botón.
-            if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+            // F23: Ctrl+Shift+V fuerza imagen; Ctrl+V decide por MIME real.
+            if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
+                if (root.editor && root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
+                    root.editor.editorModal.pasteClipboardImage();
+                    event.accepted = true;
+                    return;
+                }
+            }
+            if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
                 ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
                 if (root.editor && typeof root.editor.handlePaste === "function") {
                     if (root.editor.handlePaste(editInput)) {

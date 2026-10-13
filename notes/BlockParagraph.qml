@@ -431,7 +431,15 @@ Item {
                 }
             }
 
-            if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+            if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
+                if (root.editor && root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
+                    root.editor.editorModal.pasteClipboardImage();
+                    event.accepted = true;
+                    return;
+                }
+            }
+
+            if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
                 ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
                 if (root.editor && typeof root.editor.handlePaste === "function") {
                     if (root.editor.handlePaste(editInput)) {
