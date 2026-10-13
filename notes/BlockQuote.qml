@@ -1,7 +1,9 @@
 import QtQuick
+import QtQuick.Effects
 import quickshell 1.0
 import "."
 import "Inline.js" as Inline
+import "QuoteParser.js" as QP
 
 Item {
     id: root
@@ -12,12 +14,34 @@ Item {
     property bool isSelected: false
 
     implicitWidth: parent ? parent.width : 400
-    implicitHeight: (isEditing || isSelected) ? (editInput.paintedHeight + 16) : (viewCol.implicitHeight + 12)
+    // F24: misma altura en vista y edición (antes +16 vs +12 → salto de 4px).
+    implicitHeight: (isEditing || isSelected) ? (editInput.paintedHeight + 14) : (viewCol.implicitHeight + 14)
 
     readonly property string cleanQuoteText: {
         if (!blockData || !blockData.raw) return "";
         return blockData.raw.replace(/^[ \t]*>[ \t]?/gm, "");
     }
+
+    // F25: segmentos aplanados para la vista (párrafo / encabezado / ítem de lista),
+    // con profundidad visual para barras anidadas. Solo lectura; edición sin cambios.
+    readonly property var quoteSegments: {
+        if (!blockData || !blockData.raw) return [];
+        try {
+            return QP.flattenQuote(QP.parseQuote(blockData.raw));
+        } catch (e) {
+            return [{ kind: "paragraph", depth: 1, text: cleanQuoteText }];
+        }
+    }
+
+    // Tamaños de encabezado (reutiliza el único de EditorMetrics, como BlockList).
+    readonly property var headingSizes: ({
+        1: EditorMetrics.headingSize(1),
+        2: EditorMetrics.headingSize(2),
+        3: EditorMetrics.headingSize(3),
+        4: EditorMetrics.headingSize(4),
+        5: EditorMetrics.headingSize(5),
+        6: EditorMetrics.headingSize(6)
+    })
 
     property bool _syncingModel: false
 
@@ -107,10 +131,28 @@ Item {
     function getRaw() {
         if (root.isEditing && editInput) {
             var clean = Inline.plainText(editInput);
+            // F25: si el usuario no cambió nada, devolver el raw original byte a byte
+            // (preserva `>>` vs `> >` y espacios variables; la forma canónica `> `
+            // normalizaría y el archivo cambiaría sin haber editado).
+            if (root.blockData && clean === root.cleanQuoteText) {
+                return root.blockData.raw || "";
+            }
             var lines = clean.split("\n");
             return lines.map(function(l) { return "> " + l; }).join("\n");
         }
         return root.blockData ? (root.blockData.raw || "") : "";
+    }
+
+    // F25: enlace bajo un punto de la vista segmentada (para viewMa).
+    function quoteLinkAt(mx, my) {
+        for (var i = 0; i < segmentsRepeater.count; i++) {
+            var del = segmentsRepeater.itemAt(i);
+            if (del && typeof del.linkAtGlobal === "function") {
+                var lk = del.linkAtGlobal(mx, my);
+                if (lk && lk !== "") return lk;
+            }
+        }
+        return "";
     }
 
     function getTextEdit() {
@@ -142,67 +184,228 @@ Item {
         color: Theme.accent
     }
 
-    // Vista renderizada
+    // Vista renderizada segmentada (F25: encabezado / anidado / lista).
+    // Solo lectura; edición sin cambios y .md intacto (ver getRaw).
     Item {
         id: viewCol
         visible: !root.isEditing && !root.isSelected
         anchors.left: quoteBar.right
         anchors.right: parent.right
         anchors.leftMargin: 12
-        implicitHeight: viewText.paintedHeight
+        implicitHeight: segmentsCol.implicitHeight
 
-        Text {
-            id: viewText
+        Column {
+            id: segmentsCol
             width: parent.width
-            textFormat: Text.RichText
-            text: Inline.inlineToHtml(root.cleanQuoteText, {
-                linkColor: "" + Theme.accent,
-                baseFolder: root.editor ? root.editor.imgBaseFolder : "",
-                imageSkipMissing: true,
-                imageExists: root.editor ? root.editor.imageExistsFn : null,
-                probeTick: NotesService.imageProbeSeq,
-                searchQuery: root.editor ? root.editor.searchQuery : "",
-                searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
-                searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, 0) : "",
-                searchActiveOrdinal: (root.editor && root.blockData) ? root.editor.searchActiveOrdinal(root.blockData.bid, 0) : -1,
-                searchHighlightActiveFg: (root.editor && root.blockData) ? root.editor.searchActiveFg(root.blockData.bid, 0) : ""
-            })
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.88)
-            font.family: Theme.fontFamily
-            font.pixelSize: EditorMetrics.body
-            font.italic: true
-            wrapMode: Text.Wrap
-            lineHeight: 1.25
+            spacing: 4
 
-            property bool isLinkActive: false
-            scale: isLinkActive ? 0.96 : 1.0
-            Behavior on scale {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                SpringAnimation {
-                    spring: 4.0
-                    damping: 0.28
-                    epsilon: 0.005
+            Repeater {
+                id: segmentsRepeater
+                model: root.quoteSegments
+
+                delegate: Item {
+                    id: segWrap
+                    width: segmentsCol.width
+                    implicitHeight: segRow.implicitHeight
+
+                    readonly property var seg: modelData
+                    readonly property int segIndex: index
+                    readonly property int segDepth: (seg && seg.depth) ? seg.depth : 1
+                    readonly property string segKind: (seg && seg.kind) ? seg.kind : "paragraph"
+                    readonly property string segText: (seg && seg.text) ? seg.text : ""
+                    readonly property int segLevel: (seg && seg.level) ? seg.level : 0
+
+                    function linkAtGlobal(mx, my) {
+                        var pt;
+                        if (segPara.visible) {
+                            pt = mapToItem(segPara, mx, my);
+                            var l1 = segPara.linkAt(pt.x, pt.y);
+                            if (l1 && l1 !== "") return l1;
+                        }
+                        if (segHead.visible) {
+                            pt = mapToItem(segHead, mx, my);
+                            var l2 = segHead.linkAt(pt.x, pt.y);
+                            if (l2 && l2 !== "") return l2;
+                        }
+                        if (segItemText.visible) {
+                            pt = mapToItem(segItemText, mx, my);
+                            var l3 = segItemText.linkAt(pt.x, pt.y);
+                            if (l3 && l3 !== "") return l3;
+                        }
+                        return "";
+                    }
+
+                    function segHtml(rawMd, useHeading) {
+                        var opts = {
+                            linkColor: "" + Theme.accent, highlightBg: EditorMetrics.highlightBg,
+                            baseFolder: root.editor ? root.editor.imgBaseFolder : "",
+                            imageSkipMissing: true,
+                            imageExists: root.editor ? root.editor.imageExistsFn : null,
+                            probeTick: NotesService.imageProbeSeq,
+                            searchQuery: root.editor ? root.editor.searchQuery : "",
+                            searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
+                            searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, segWrap.segIndex) : "",
+                            searchActiveOrdinal: (root.editor && root.blockData) ? root.editor.searchActiveOrdinal(root.blockData.bid, segWrap.segIndex) : -1,
+                            searchHighlightActiveFg: (root.editor && root.blockData) ? root.editor.searchActiveFg(root.blockData.bid, segWrap.segIndex) : ""
+                        };
+                        if (useHeading) opts.headingSizes = root.headingSizes;
+                        return Inline.inlineToHtml(rawMd, opts);
+                    }
+
+                    Row {
+                        id: segRow
+                        width: parent.width
+                        spacing: 6
+
+                        // Barras extra para niveles anidados (la primera la da quoteBar).
+                        Repeater {
+                            model: Math.max(0, segWrap.segDepth - 1)
+                            delegate: Rectangle {
+                                width: 3
+                                height: segContent.implicitHeight > 0 ? segContent.implicitHeight : 18
+                                radius: 1.5
+                                color: Theme.accent
+                                opacity: 0.65
+                            }
+                        }
+
+                        // Marcador de lista (solo lectura, mismos estilos que BlockList).
+                        Item {
+                            width: 20
+                            height: 22
+                            visible: segWrap.segKind === "listItem" && !(segWrap.seg && segWrap.seg.isTask)
+                            Text {
+                                anchors.centerIn: parent
+                                text: {
+                                    var mk = (segWrap.seg && segWrap.seg.marker) ? segWrap.seg.marker : "-";
+                                    return (mk.indexOf(".") !== -1 || mk.indexOf(")") !== -1) ? mk : "•";
+                                }
+                                color: Theme.accent
+                                font.family: Theme.fontFamily
+                                font.pixelSize: EditorMetrics.body
+                                font.bold: true
+                            }
+                        }
+
+                        Item {
+                            width: 22
+                            height: 22
+                            visible: segWrap.segKind === "listItem" && (segWrap.seg && segWrap.seg.isTask)
+                            Image {
+                                anchors.centerIn: parent
+                                width: 16
+                                height: 16
+                                source: Theme.iconsPath + ((segWrap.seg && segWrap.seg.checked) ? "check-box.svg" : "check-box-outline-blank.svg")
+                                sourceSize: Qt.size(16, 16)
+                                smooth: true
+                                mipmap: true
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: (segWrap.seg && segWrap.seg.checked) ? Theme.accent : Theme.muted
+                                }
+                            }
+                        }
+
+                        Item {
+                            id: segContent
+                            width: parent.width - x
+                            implicitHeight: segContentCol.implicitHeight
+
+                            Column {
+                                id: segContentCol
+                                width: parent.width
+                                spacing: 0
+
+                                Text {
+                                    id: segPara
+                                    visible: segWrap.segKind === "paragraph"
+                                    width: parent.width
+                                    textFormat: Text.RichText
+                                    text: segWrap.visible ? segWrap.segHtml(Inline.stripImages(segWrap.segText), false) : ""
+                                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.88)
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: EditorMetrics.body
+                                    font.italic: true
+                                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                    lineHeight: EditorMetrics.lineHeight
+                                    onLinkActivated: (link) => {
+                                        if (root.editor && typeof root.editor.handleLink === "function") root.editor.handleLink(link);
+                                    }
+                                    HoverHandler {
+                                        enabled: parent.hoveredLink !== ""
+                                        cursorShape: Qt.PointingHandCursor
+                                    }
+                                }
+
+                                Text {
+                                    id: segHead
+                                    visible: segWrap.segKind === "heading"
+                                    width: parent.width
+                                    textFormat: Text.RichText
+                                    // inlineToHtml consume el `## ` inicial con headingSizes (igual que BlockList).
+                                    text: {
+                                        if (!segWrap.visible) return "";
+                                        var hp = "";
+                                        for (var hh = 0; hh < (segWrap.segLevel > 0 ? segWrap.segLevel : 2); hh++) hp += "#";
+                                        return segWrap.segHtml(hp + " " + segWrap.segText, true);
+                                    }
+                                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.92)
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: EditorMetrics.headingSize(segWrap.segLevel > 0 ? segWrap.segLevel : 2)
+                                    font.bold: true
+                                    font.italic: true
+                                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                    lineHeight: EditorMetrics.lineHeight
+                                    onLinkActivated: (link) => {
+                                        if (root.editor && typeof root.editor.handleLink === "function") root.editor.handleLink(link);
+                                    }
+                                    HoverHandler {
+                                        enabled: parent.hoveredLink !== ""
+                                        cursorShape: Qt.PointingHandCursor
+                                    }
+                                }
+
+                                Text {
+                                    id: segItemText
+                                    visible: segWrap.segKind === "listItem"
+                                    width: parent.width
+                                    textFormat: Text.RichText
+                                    // inlineToHtml consume el `## ` inicial con headingSizes (igual que BlockList).
+                                    text: {
+                                        if (!segWrap.visible) return "";
+                                        var t = Inline.stripImages(segWrap.segText);
+                                        return segWrap.segHtml(t, true);
+                                    }
+                                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.88)
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: {
+                                        var tt = Inline.stripImages(segWrap.segText);
+                                        var hmm = tt.match(/^(#{1,6})[ \t]+/);
+                                        if (hmm) return EditorMetrics.headingSize(hmm[1].length);
+                                        return EditorMetrics.body;
+                                    }
+                                    font.bold: {
+                                        var t2 = Inline.stripImages(segWrap.segText);
+                                        return /^(#{1,6})[ \t]+/.test(t2);
+                                    }
+                                    font.italic: true
+                                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                    lineHeight: EditorMetrics.lineHeight
+                                    opacity: (segWrap.seg && segWrap.seg.checked) ? 0.55 : 1.0
+                                    font.strikeout: (segWrap.seg && segWrap.seg.checked) ? true : false
+                                    onLinkActivated: (link) => {
+                                        if (root.editor && typeof root.editor.handleLink === "function") root.editor.handleLink(link);
+                                    }
+                                    HoverHandler {
+                                        enabled: parent.hoveredLink !== ""
+                                        cursorShape: Qt.PointingHandCursor
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-            }
-
-            onLinkActivated: (link) => {
-                viewText.isLinkActive = true;
-                linkTimer.restart();
-                if (root.editor && typeof root.editor.handleLink === "function") {
-                    root.editor.handleLink(link);
-                }
-            }
-
-            Timer {
-                id: linkTimer
-                interval: 160
-                repeat: false
-                onTriggered: viewText.isLinkActive = false
-            }
-
-            HoverHandler {
-                enabled: parent.hoveredLink !== ""
-                cursorShape: Qt.PointingHandCursor
             }
         }
     }
@@ -217,7 +420,7 @@ Item {
         anchors.leftMargin: 12
         z: 5
         enabled: true
-        cursorShape: viewText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
+        cursorShape: Qt.IBeamCursor
         preventStealing: dragging
 
         property bool dragging: false
@@ -228,8 +431,7 @@ Item {
         property bool isCrossDragging: false
 
         onPressed: (mouse) => {
-            var ptView = mapToItem(viewText, mouse.x, mouse.y);
-            var link = viewText.linkAt(ptView.x, ptView.y);
+            var link = root.quoteLinkAt(mouse.x, mouse.y);
             pressedOnLink = (link && link !== "");
             if (pressedOnLink) return;
             dragging = true;
@@ -299,11 +501,8 @@ Item {
 
         onClicked: (mouse) => {
             if (pressedOnLink) {
-                var ptView = mapToItem(viewText, mouse.x, mouse.y);
-                var link = viewText.linkAt(ptView.x, ptView.y);
+                var link = root.quoteLinkAt(mouse.x, mouse.y);
                 if (link && link !== "") {
-                    viewText.isLinkActive = true;
-                    linkTimer.restart();
                     if (root.editor && typeof root.editor.handleLink === "function") {
                         root.editor.handleLink(link);
                     }
@@ -327,7 +526,7 @@ Item {
         font.family: Theme.fontFamily
         font.pixelSize: EditorMetrics.body
         font.italic: true
-        wrapMode: TextEdit.Wrap
+        wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
         selectByMouse: true
         selectedTextColor: Theme.text
         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
@@ -468,7 +667,15 @@ Item {
                 }
             }
 
-            if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+            if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
+                if (root.editor && root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
+                    root.editor.editorModal.pasteClipboardImage();
+                    event.accepted = true;
+                    return;
+                }
+            }
+
+            if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
                 ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
                 if (root.editor && typeof root.editor.handlePaste === "function") {
                     if (root.editor.handlePaste(editInput)) {

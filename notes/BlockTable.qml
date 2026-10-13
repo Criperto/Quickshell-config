@@ -440,6 +440,34 @@ Item {
     }
 
     function _handleCellSpecialKeys(event) {
+        // F23: Ctrl+Shift+V fuerza imagen; Ctrl+V decide por MIME real.
+        // En celdas no se pega la imagen dentro de la celda: se inserta como bloque (vía modal).
+        if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
+            if (root.editor && root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
+                root.editor.editorModal.pasteClipboardImage();
+                event.accepted = true;
+                return;
+            }
+        }
+        if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
+            ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+            if (root.editor && typeof root.editor.handlePaste === "function") {
+                var cellInput = root._getCellInput(root.focusedRow, root.focusedCol);
+                if (cellInput) {
+                    if (root.editor.handlePaste(cellInput)) {
+                        event.accepted = true;
+                        return;
+                    }
+                } else if (root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
+                    var clipText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
+                    if (!clipText || clipText.trim() === "") {
+                        root.editor.editorModal.pasteClipboardImage();
+                        event.accepted = true;
+                        return;
+                    }
+                }
+            }
+        }
         if (event.modifiers & Qt.ControlModifier) {
             if (event.key === Qt.Key_Z) {
                 if (event.modifiers & Qt.ShiftModifier) {
@@ -562,7 +590,7 @@ Item {
                                 anchors.rightMargin: 8
                                 verticalAlignment: Text.AlignVCenter
                                 text: Inline.inlineToHtml(modelData, {
-                                    linkColor: "" + Theme.accent,
+                                    linkColor: "" + Theme.accent, highlightBg: EditorMetrics.highlightBg,
                                     baseFolder: root.editor ? root.editor.imgBaseFolder : "",
                                     imageSkipMissing: true,
                                     imageExists: root.editor ? root.editor.imageExistsFn : null,
@@ -751,7 +779,7 @@ Item {
                                     anchors.rightMargin: 8
                                     verticalAlignment: Text.AlignVCenter
                                     text: Inline.inlineToHtml(modelData, {
-                                        linkColor: "" + Theme.accent,
+                                        linkColor: "" + Theme.accent, highlightBg: EditorMetrics.highlightBg,
                                         baseFolder: root.editor ? root.editor.imgBaseFolder : "",
                                         imageSkipMissing: true,
                                         imageExists: root.editor ? root.editor.imageExistsFn : null,

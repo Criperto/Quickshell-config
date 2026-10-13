@@ -12,7 +12,8 @@ Item {
     property bool isSelected: false
 
     implicitWidth: parent ? parent.width : 400
-    implicitHeight: (isEditing || isSelected) ? (editInput.paintedHeight + 12) : (viewText.paintedHeight + 8)
+    // F24: misma altura en vista y edición.
+    implicitHeight: (isEditing || isSelected) ? (editInput.paintedHeight + 10) : (viewText.paintedHeight + 10)
 
     function selectRange(start, end) {
         if (!editInput) return;
@@ -98,7 +99,8 @@ Item {
         color: Theme.text
         font.family: "monospace"
         font.pixelSize: EditorMetrics.body
-        wrapMode: Text.Wrap
+        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+        lineHeight: EditorMetrics.lineHeight
 
         MouseArea {
             anchors.fill: parent
@@ -122,7 +124,7 @@ Item {
         color: Theme.text
         font.family: "monospace"
         font.pixelSize: EditorMetrics.body
-        wrapMode: TextEdit.Wrap
+        wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
         selectByMouse: true
         selectedTextColor: Theme.text
         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
@@ -160,6 +162,23 @@ Item {
         }
 
         Keys.onPressed: (event) => {
+            // F23: Ctrl+Shift+V fuerza imagen; Ctrl+V decide por MIME real.
+            if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
+                if (root.editor && root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
+                    root.editor.editorModal.pasteClipboardImage();
+                    event.accepted = true;
+                    return;
+                }
+            }
+            if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
+                ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+                if (root.editor && typeof root.editor.handlePaste === "function") {
+                    if (root.editor.handlePaste(editInput)) {
+                        event.accepted = true;
+                        return;
+                    }
+                }
+            }
             if (event.key === Qt.Key_Backspace) {
                 if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
                     if (root.editor) {

@@ -68,7 +68,10 @@ Flickable {
     function imageExistsFn(absPath) {
         return NotesService.imageExistsCached(absPath);
     }
-    readonly property string imgBaseFolder: (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir
+    readonly property string imgBaseFolder: {
+        var _ = NotesService.filesVersion;
+        return (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir;
+    }
 
     // ── Estado de formatos activos para la toolbar ──────────────────────────
     property int formatStateSeq: 0
@@ -413,30 +416,68 @@ Flickable {
         return out;
     }
 
+    // F23: punto único de pegado. Si el portapapeles no trae texto (o solo
+    // espacios) se delega al modal para pegar imagen (misma vía que el botón).
+    // Política: si hay texto E imagen a la vez, gana el texto; la imagen queda
+    // disponible con Ctrl+Shift+V. Devuelve true si consumió el evento para que
+    // el TextEdit no haga su pegado nativo (que con una imagen no hace nada y
+    // encima acepta la tecla, bloqueando la rama del modal).
     function handlePaste(targetEdit) {
         if (!targetEdit) return false;
-        var clipText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
-        if (!clipText) return false;
 
-        clipText = clipText.replace(/[\u2028\u2029]/g, "\n");
+        NotesService.checkClipboardForImage(
+            function() {
+                console.log("[PasteImg] Imagen detectada en portapapeles -> delegando a pasteClipboardImage()");
+                if (root.editorModal && typeof root.editorModal.pasteClipboardImage === "function") {
+                    root.editorModal.pasteClipboardImage();
+                } else if (NotesService.activeNote) {
+                    var nKey = NotesService.activeNote.key || NotesService.activeNote.slug;
+                    NotesService.attachImage(nKey, "clipboard", function(tag, err) {
+                        if (!err && tag) root.insertImageBlock(tag, "imagen");
+                    });
+                }
+            },
+            function() {
+                var clipText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
+                if (!clipText || clipText.trim() === "") {
+                    if (root.editorModal && typeof root.editorModal.pasteClipboardImage === "function") {
+                        root.editorModal.pasteClipboardImage();
+                    }
+                    return;
+                }
 
-        var s = targetEdit.selectionStart;
-        var e = targetEdit.selectionEnd;
-        var isUrl = /^https?:\/\/[^\s]+$/.test(clipText.trim());
+                var trimmed = clipText.trim();
+                // Si el texto es una ruta local o URI file:// hacia una imagen, adjuntarla como imagen
+                if (/^(file:\/\/|\/).+\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(trimmed) && NotesService.activeNote) {
+                    var cleanPath = trimmed.startsWith("file://") ? decodeURIComponent(trimmed.substring(7)) : trimmed;
+                    var nKey2 = NotesService.activeNote.key || NotesService.activeNote.slug;
+                    NotesService.attachImage(nKey2, cleanPath, function(tag, err) {
+                        if (!err && tag) root.insertImageBlock(tag, "imagen");
+                    });
+                    return;
+                }
 
-        if (s !== e && isUrl) {
-            var sel = targetEdit.selectedText;
-            var mdLink = "[" + sel + "](" + clipText.trim() + ")";
-            targetEdit.remove(s, e);
-            targetEdit.insert(s, mdLink);
-            targetEdit.select(s + mdLink.length, s + mdLink.length);
-            return true;
-        }
+                clipText = clipText.replace(/[\u2028\u2029]/g, "\n");
 
-        if (s !== e) {
-            targetEdit.remove(s, e);
-        }
-        targetEdit.insert(targetEdit.cursorPosition, clipText);
+                var s = targetEdit.selectionStart;
+                var e = targetEdit.selectionEnd;
+                var isUrl = /^https?:\/\/[^\s]+$/.test(trimmed);
+
+                if (s !== e && isUrl) {
+                    var sel = targetEdit.selectedText;
+                    var mdLink = "[" + sel + "](" + trimmed + ")";
+                    targetEdit.remove(s, e);
+                    targetEdit.insert(s, mdLink);
+                    targetEdit.select(s + mdLink.length, s + mdLink.length);
+                    return;
+                }
+
+                if (s !== e) {
+                    targetEdit.remove(s, e);
+                }
+                targetEdit.insert(targetEdit.cursorPosition, clipText);
+            }
+        );
         return true;
     }
 
@@ -1481,13 +1522,39 @@ Flickable {
                 }
 
                 // Encabezados (h1..h6) sobre múltiples bloques
+                // F22: coherente con isFormatActive — vale para heading y para ítems de lista.
                 if (actionId.startsWith("h") && actionId.length === 2) {
                     var lvl = parseInt(actionId[1], 10);
                     var hpfx = "#".repeat(lvl) + " ";
-                    var allH = selBidsList.every(function(s) { return s.item.type === "heading" && (s.item.raw || "").startsWith(hpfx); });
+                    var allH = selBidsList.every(function(s) {
+                        if (s.item.type === "heading") return (s.item.raw || "").startsWith(hpfx);
+                        if (s.item.type === "list") {
+                            var li = LP.parseList(s.item.raw || "");
+                            return li && li.length > 0 && LP.allItemsMatchHeading(li, 0, li.length - 1, lvl);
+                        }
+                        return false;
+                    });
                     for (var h = 0; h < selBidsList.length; h++) {
                         var hItem = selBidsList[h].item;
                         var hIdx = selBidsList[h].idx;
+                        if (hItem.type === "list") {
+                            var lParsed = LP.parseList(hItem.raw || "");
+                            if (!lParsed || lParsed.length === 0) continue;
+                            for (var li2 = 0; li2 < lParsed.length; li2++) {
+                                var curT = lParsed[li2].text || "";
+                                var stripped = LP.stripHeadingPrefix(curT);
+                                lParsed[li2].text = allH ? stripped : (hpfx + stripped);
+                            }
+                            var lRaw = LP.serializeList(lParsed);
+                            blocksModel.setProperty(hIdx, "raw", lRaw);
+                            root.onBlockRawChanged(hItem.bid, lRaw);
+                            var lLoader = _getDelegateItemForBid(hItem.bid);
+                            if (lLoader && lLoader.item && typeof lLoader.item._reloadFromRaw === "function") {
+                                lLoader.item._reloadFromRaw();
+                            }
+                            continue;
+                        }
+                        if (hItem.type === "quote") continue; // F22: no destruir citas acá (lo cubre F25)
                         var cleanH = (hItem.raw || "").replace(/^[ \t]*#{1,6}[ \t]*/gm, "");
                         if (allH) {
                             blocksModel.setProperty(hIdx, "type", "paragraph");
@@ -1556,6 +1623,45 @@ Flickable {
             else if (actionId === "h6") targetLevel = 6;
 
             var curItem = (idx !== -1) ? blocksModel.get(idx) : null;
+            // F22: aplicar/alternar encabezado sobre ítems de lista (rango seleccionado).
+            if (curItem && curItem.type === "list") {
+                var lParsedB = LP.parseList(curItem.raw || "");
+                if (lParsedB && lParsedB.length > 0) {
+                    var bFrom = 0;
+                    var bTo = lParsedB.length - 1;
+                    var bLoader = _getDelegateItemForBid(root.activeBlockBid);
+                    if (bLoader && bLoader.item && typeof bLoader.item.selectedItemRange === "function") {
+                        try {
+                            var bRg = bLoader.item.selectedItemRange();
+                            if (bRg && typeof bRg.from === "number" && typeof bRg.to === "number") {
+                                bFrom = Math.max(0, Math.min(bRg.from, bRg.to));
+                                bTo = Math.min(lParsedB.length - 1, Math.max(bRg.from, bRg.to));
+                            }
+                        } catch (e) {}
+                    } else if (bLoader && bLoader.item && typeof bLoader.item.activeItemIndex === "number") {
+                        var bAi = bLoader.item.activeItemIndex;
+                        if (bAi >= 0 && bAi < lParsedB.length) { bFrom = bAi; bTo = bAi; }
+                    }
+                    var bAll = LP.allItemsMatchHeading(lParsedB, bFrom, bTo, targetLevel);
+                    var bPfx = "#".repeat(targetLevel) + " ";
+                    for (var bi = bFrom; bi <= bTo; bi++) {
+                        var bCur = lParsedB[bi].text || "";
+                        var bStrip = LP.stripHeadingPrefix(bCur);
+                        lParsedB[bi].text = bAll ? bStrip : (bPfx + bStrip);
+                    }
+                    var bRaw = LP.serializeList(lParsedB);
+                    blocksModel.setProperty(idx, "raw", bRaw);
+                    root.onBlockRawChanged(root.activeBlockBid, bRaw);
+                    var bLdr = _getDelegateItemForBid(root.activeBlockBid);
+                    if (bLdr && bLdr.item && typeof bLdr.item._reloadFromRaw === "function") {
+                        bLdr.item._reloadFromRaw();
+                    }
+                    root.safeFocusDelegate(root.activeBlockBid, 0);
+                    _saveSnapshot();
+                    root.updateFormatState();
+                    return;
+                }
+            }
             var clean = (curItem ? (curItem.raw || "") : _getPlainText(textEdit)).replace(/^[ \t]*#{1,6}[ \t]*/, "");
             var isSameHeading = (curItem && curItem.type === "heading" && curItem.raw && curItem.raw.startsWith("#".repeat(targetLevel) + " "));
 
@@ -1790,9 +1896,29 @@ Flickable {
                         if (bIdx === -1) { allMatch = false; break; }
                         var bItem = blocksModel.get(bIdx);
                         if (!bItem) { allMatch = false; break; }
-                        if (actionId === "h1" && !(bItem.type === "heading" && (bItem.raw || "").startsWith("# "))) { allMatch = false; break; }
-                        if (actionId === "h2" && !(bItem.type === "heading" && (bItem.raw || "").startsWith("## "))) { allMatch = false; break; }
-                        if (actionId === "h3" && !(bItem.type === "heading" && (bItem.raw || "").startsWith("### "))) { allMatch = false; break; }
+                        // F22: h1/h2/h3 también valen dentro de ítems de lista (y líneas de cita).
+                        if (actionId === "h1" || actionId === "h2" || actionId === "h3") {
+                            var wantLvl = (actionId === "h1") ? 1 : (actionId === "h2" ? 2 : 3);
+                            var wantPfx = (wantLvl === 1) ? "# " : (wantLvl === 2 ? "## " : "### ");
+                            if (bItem.type === "heading") {
+                                if (!((bItem.raw || "").startsWith(wantPfx))) { allMatch = false; break; }
+                            } else if (bItem.type === "list") {
+                                var hItems = LP.parseList(bItem.raw || "");
+                                if (!hItems || hItems.length === 0 || !LP.allItemsMatchHeading(hItems, 0, hItems.length - 1, wantLvl)) { allMatch = false; break; }
+                            } else if (bItem.type === "quote") {
+                                var qLines = (bItem.raw || "").split("\n");
+                                var nonEmpty = 0;
+                                var qOk = true;
+                                for (var ql = 0; ql < qLines.length; ql++) {
+                                    var qc = qLines[ql].replace(/^[ \t]*>[ \t]?/, "");
+                                    if (qc.trim() === "") continue;
+                                    nonEmpty++;
+                                    if (LP.headingLevelOf(qc) !== wantLvl) { qOk = false; break; }
+                                }
+                                if (nonEmpty === 0 || !qOk) { allMatch = false; break; }
+                            } else { allMatch = false; break; }
+                            continue;
+                        }
                         if (actionId === "quote" && bItem.type !== "quote") { allMatch = false; break; }
                         if (actionId === "code_block" && bItem.type !== "code") { allMatch = false; break; }
                         if (actionId === "table" && bItem.type !== "table") { allMatch = false; break; }
@@ -1832,9 +1958,47 @@ Flickable {
             var b = blocksModel.get(idx);
             if (!b) return false;
 
-            if (actionId === "h1") return b.type === "heading" && (b.raw || "").startsWith("# ");
-            if (actionId === "h2") return b.type === "heading" && (b.raw || "").startsWith("## ");
-            if (actionId === "h3") return b.type === "heading" && (b.raw || "").startsWith("### ");
+            // F22: h1/h2/h3 valen para encabezados sueltos Y para ítems de lista
+            // (bullet_list y h2 pueden estar activos a la vez; no son excluyentes).
+            if (actionId === "h1" || actionId === "h2" || actionId === "h3") {
+                var wantLvlB = (actionId === "h1") ? 1 : (actionId === "h2" ? 2 : 3);
+                if (b.type === "heading") {
+                    var wantPfxB = (wantLvlB === 1) ? "# " : (wantLvlB === 2 ? "## " : "### ");
+                    return (b.raw || "").startsWith(wantPfxB);
+                }
+                if (b.type === "list") {
+                    var hItemsB = LP.parseList(b.raw || "");
+                    if (!hItemsB || hItemsB.length === 0) return false;
+                    var loaderH = _getDelegateItemForBid(root.activeBlockBid);
+                    var rFrom = 0;
+                    var rTo = hItemsB.length - 1;
+                    if (loaderH && loaderH.item && typeof loaderH.item.selectedItemRange === "function") {
+                        try {
+                            var rg = loaderH.item.selectedItemRange();
+                            if (rg && typeof rg.from === "number" && typeof rg.to === "number") {
+                                rFrom = Math.max(0, Math.min(rg.from, rg.to));
+                                rTo = Math.min(hItemsB.length - 1, Math.max(rg.from, rg.to));
+                            }
+                        } catch (e) {}
+                    } else if (loaderH && loaderH.item && typeof loaderH.item.activeItemIndex === "number") {
+                        var ai = loaderH.item.activeItemIndex;
+                        if (ai >= 0 && ai < hItemsB.length) { rFrom = ai; rTo = ai; }
+                    }
+                    return LP.allItemsMatchHeading(hItemsB, rFrom, rTo, wantLvlB);
+                }
+                if (b.type === "quote") {
+                    var qbLines = (b.raw || "").split("\n");
+                    var qbCount = 0;
+                    for (var qb = 0; qb < qbLines.length; qb++) {
+                        var qbClean = qbLines[qb].replace(/^[ \t]*>[ \t]?/, "");
+                        if (qbClean.trim() === "") continue;
+                        qbCount++;
+                        if (LP.headingLevelOf(qbClean) !== wantLvlB) return false;
+                    }
+                    return qbCount > 0;
+                }
+                return false;
+            }
             if (actionId === "quote") return b.type === "quote";
             if (actionId === "code_block") return b.type === "code";
             if (actionId === "table") return b.type === "table";
@@ -1867,20 +2031,34 @@ Flickable {
     }
 
     function insertImageBlock(src, alt) {
+        var prevBid = root.activeBlockBid;
         root.confirmActiveBlock();
+
         var imgBid = BlockModel.getNextBid();
         var raw = "![" + (alt || "imagen") + "](" + src + ")";
-        var insertIdx = blocksModel.count;
-        if (root.activeBlockBid !== -1) {
-            var curIdx = _findBlockIndex(root.activeBlockBid);
-            if (curIdx !== -1) insertIdx = curIdx + 1;
+        var curIdx = _findBlockIndex(prevBid);
+
+        // Si el bloque donde estaba el cursor era un párrafo vacío, reemplazarlo directamente
+        if (curIdx !== -1 && curIdx < blocksModel.count) {
+            var curBlock = blocksModel.get(curIdx);
+            if (curBlock && curBlock.type === "paragraph" && (curBlock.raw || "").trim() === "") {
+                blocksModel.setProperty(curIdx, "bid", imgBid);
+                blocksModel.setProperty(curIdx, "type", "image");
+                blocksModel.setProperty(curIdx, "raw", raw);
+                root.contentModified();
+                _saveSnapshot();
+                return;
+            }
         }
+
+        var insertIdx = (curIdx !== -1) ? (curIdx + 1) : blocksModel.count;
         blocksModel.insert(insertIdx, {
             bid: imgBid,
             type: "image",
             raw: raw,
             sep: "\n\n"
         });
+        root.contentModified();
         _saveSnapshot();
     }
 
