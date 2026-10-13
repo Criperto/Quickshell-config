@@ -1,5 +1,9 @@
 .pragma library
 
+// Color por defecto del resaltado (==texto==); lo fija EditorMetrics desde Theme.color3.
+var _defaultHighlightBg = "rgba(240, 198, 116, 0.35)";
+function setHighlightBg(c) { if (typeof c === "string" && c !== "" && _defaultHighlightBg !== c) _defaultHighlightBg = c; }
+
 // Inline.js — Formateo y renderizado inline enriquecido para bloques Markdown
 // Soporta: negrita, cursiva, subrayado, tachado, resaltado, código inline, enlaces, escapes.
 
@@ -20,7 +24,7 @@ function inlineToHtml(src, opts) {
     var linkColor = options.linkColor || "#5294e2";
     var codeBg = options.codeBg || "rgba(255, 255, 255, 0.08)";
     var codeColor = options.codeColor || "#f0f0f0";
-    var highlightBg = options.highlightBg || "rgba(240, 198, 116, 0.35)";
+    var highlightBg = options.highlightBg || _defaultHighlightBg;
 
     var text = src;
 
@@ -602,7 +606,7 @@ function formatForLiveEditing(src, opts) {
 
     // Resaltado: ==texto==
     text = text.replace(/==(.*?)==/g, function(m, inner) {
-        return '<span style="background-color: rgba(240, 198, 116, 0.35); padding: 0 3px; border-radius: 3px;"><font color="' + dimColor + '">==</font>' + inner + '<font color="' + dimColor + '">==</font></span>';
+        return '<span style="background-color: ' + ((opts && opts.highlightBg) ? opts.highlightBg : _defaultHighlightBg) + '; padding: 0 3px; border-radius: 3px;"><font color="' + dimColor + '">==</font>' + inner + '<font color="' + dimColor + '">==</font></span>';
     });
 
     return '<span style="white-space: pre-wrap;">' + text + '</span>';

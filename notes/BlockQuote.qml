@@ -237,7 +237,7 @@ Item {
 
                     function segHtml(rawMd, useHeading) {
                         var opts = {
-                            linkColor: "" + Theme.accent,
+                            linkColor: "" + Theme.accent, highlightBg: EditorMetrics.highlightBg,
                             baseFolder: root.editor ? root.editor.imgBaseFolder : "",
                             imageSkipMissing: true,
                             imageExists: root.editor ? root.editor.imageExistsFn : null,

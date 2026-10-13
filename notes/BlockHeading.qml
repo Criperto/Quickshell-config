@@ -259,7 +259,7 @@ Item {
         width: parent.width
         textFormat: Text.RichText
         text: root.blockData ? Inline.inlineToHtml(root.cleanHeadingText, {
-            linkColor: "" + Theme.accent,
+            linkColor: "" + Theme.accent, highlightBg: EditorMetrics.highlightBg,
             baseFolder: root.editor ? root.editor.imgBaseFolder : "",
             imageSkipMissing: true,
             imageExists: root.editor ? root.editor.imageExistsFn : null,

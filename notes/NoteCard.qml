@@ -78,21 +78,38 @@ Rectangle {
     }
     // dx/dy = nuevaPos - fotoAntes (viene de computeSlideDeltas). Se invierte para
     // arrancar en la posición visual previa (la foto ya incluye el shift vigente).
-    function slideFrom(dx, dy, isTop) {
+    // delayMs: escalonado en cascada; la tarjeta de abajo espera a que la de arriba
+    // empiece a acomodarse y recién entonces sigue su lugar (parte ya desplazada).
+    Timer {
+        id: slideDelayTimer
+        repeat: false
+        onTriggered: {
+            slideAnimX.start();
+            slideAnimY.start();
+        }
+    }
+    function slideFrom(dx, dy, isTop, delayMs) {
         if (!(Theme.animationsEnabled && !GamemodeService.gamemodeActive)) {
             slideShift.x = 0;
             slideShift.y = 0;
             return;
         }
+        slideDelayTimer.stop();
         slideAnimX.stop();
         slideAnimY.stop();
         slideShift.x = -dx;
         slideShift.y = -dy;
         root.z = isTop ? 6 : 5;
-        slideAnimX.start();
-        slideAnimY.start();
+        if (delayMs > 0) {
+            slideDelayTimer.interval = delayMs;
+            slideDelayTimer.start();
+        } else {
+            slideAnimX.start();
+            slideAnimY.start();
+        }
     }
     function slideCancel() {
+        slideDelayTimer.stop();
         slideAnimX.stop();
         slideAnimY.stop();
         slideShift.x = 0;
