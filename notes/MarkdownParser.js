@@ -291,10 +291,15 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
         }
     }
 
-    var baseFolder = filePath;
-    if (!fileIsDir) {
-        var lastSlash = filePath.lastIndexOf("/");
-        baseFolder = lastSlash !== -1 ? filePath.substring(0, lastSlash) : filePath;
+    var baseFolder = "";
+    if (filePath) {
+        var isActualFile = /\.(md|txt)$/i.test(filePath || "");
+        if (fileIsDir && !isActualFile) {
+            baseFolder = filePath;
+        } else {
+            var lastSlash = filePath.lastIndexOf("/");
+            baseFolder = (lastSlash !== -1) ? filePath.substring(0, lastSlash) : "";
+        }
     }
 
     // Previsualización limpia para la tarjeta (sin etiquetas de imagen para evitar advertencias de carga)

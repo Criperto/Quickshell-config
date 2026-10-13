@@ -52,7 +52,7 @@ Item {
 
     readonly property string imgBaseDir: {
         var _ = NotesService.filesVersion;
-        return (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir;
+        return NotesService.resolveNoteBaseDir(NotesService.activeNote);
     }
 
     implicitWidth: parent ? parent.width : 400
