@@ -3043,8 +3043,11 @@ Item {
         height: 40
         width: Math.min(parent.width - 48, toastRow.implicitWidth + 28)
         radius: 12
-        color: Qt.rgba(0.12, 0.12, 0.16, 0.95)
-        border.color: Qt.rgba(1, 1, 1, 0.12)
+        color: Qt.hsva(Theme.surface.hsvHue,
+                       Math.min(1, Theme.surface.hsvSaturation),
+                       Math.min(1, Theme.surface.hsvValue + 0.04),
+                       0.75)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
         border.width: 1
 
         RowLayout {

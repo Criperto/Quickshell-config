@@ -667,6 +667,14 @@ Singleton {
         }
     }
 
+    // Cierre diferido del pegado (ver pasteImgProc.onExited).
+    Timer {
+        id: pasteFinishTimer
+        interval: 150
+        repeat: false
+        onTriggered: pasteImgProc._finish(pasteImgProc.pendingExitCode)
+    }
+
     // ── Subproceso directo de captura de imagen del portapapeles ──────────
     Process {
         id: pasteImgProc
@@ -685,7 +693,15 @@ Singleton {
             }
         }
 
+        // El stdout puede llegar DESPUÉS de onExited (la imagen se guardaba pero se
+        // reportaba "no hay imagen"). Se difiere el cierre para que se vacíe el pipe.
+        property int pendingExitCode: -1
         onExited: exitCode => {
+            pasteImgProc.pendingExitCode = exitCode;
+            if (exitCode === 0 && pasteImgProc.savedRelTag === "") pasteFinishTimer.restart();
+            else pasteImgProc._finish(exitCode);
+        }
+        function _finish(exitCode) {
             var tag = pasteImgProc.savedRelTag;
             var pkey = pasteImgProc.pendingKey;
             if (exitCode === 0 && tag !== "") {
@@ -1669,7 +1685,7 @@ Singleton {
     }
 
     function _pasteToNote(key, cb) {
-        if (pasteImgProc.running) {
+        if (pasteImgProc.running || pasteFinishTimer.running) {
             if (typeof cb === "function") cb(null, "busy");
             return;
         }
