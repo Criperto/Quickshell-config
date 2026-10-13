@@ -1093,7 +1093,15 @@ Item {
                             }
                         }
 
-                        if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+                        if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
+                            if (rEditor && rEditor.editorModal && typeof rEditor.editorModal.pasteClipboardImage === "function") {
+                                rEditor.editorModal.pasteClipboardImage();
+                                event.accepted = true;
+                                return;
+                            }
+                        }
+
+                        if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
                             ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
                             if (rEditor && typeof rEditor.handlePaste === "function") {
                                 if (rEditor.handlePaste(lineEdit)) {
