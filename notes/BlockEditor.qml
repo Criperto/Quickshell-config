@@ -70,7 +70,7 @@ Flickable {
     }
     readonly property string imgBaseFolder: {
         var _ = NotesService.filesVersion;
-        return (NotesService.activeNote && NotesService.activeNote.baseFolder) ? NotesService.activeNote.baseFolder : NotesService.notesDir;
+        return NotesService.resolveNoteBaseDir(NotesService.activeNote);
     }
 
     // ── Estado de formatos activos para la toolbar ──────────────────────────

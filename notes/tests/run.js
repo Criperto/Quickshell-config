@@ -961,6 +961,14 @@ runTest('F21: parseList → serializar idéntico con encabezados (sección 10)',
     }
 });
 
+runTest('baseFolder nunca apunta al archivo .md en notas-carpeta', () => {
+    const p = MD.parseNote("Nota/Nota.md", "/tmp/notes/Nota/Nota.md", true, "# Hola");
+    assert.strictEqual(p.baseFolder, "/tmp/notes/Nota");
+    assert.ok(!/\.(md|txt)$/i.test(p.baseFolder), "baseFolder no debe terminar en .md/.txt: " + p.baseFolder);
+    const p2 = MD.parseNote("Nota.md", "/tmp/notes/Nota.md", true, "# Hola");
+    assert.strictEqual(p2.baseFolder, "/tmp/notes");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
