@@ -208,6 +208,21 @@ Singleton {
         return FolderNotes.extOfKey(key);
     }
 
+    // Garantiza devolver siempre el directorio padre de la nota y nunca la ruta al archivo .md/.txt
+    function resolveNoteBaseDir(note) {
+        if (!note) return root.notesDir;
+        var bf = (note.baseFolder || "").trim();
+        if (bf !== "" && !/\.(md|txt)$/i.test(bf)) {
+            return bf;
+        }
+        var fp = (note.filePath || "").trim();
+        if (fp !== "") {
+            var slash = fp.lastIndexOf("/");
+            if (slash > 0) return fp.substring(0, slash);
+        }
+        return root.notesDir;
+    }
+
     // Aserción defensiva: ninguna ruta a un Process con NUL.
     // Devuelve true si es seguro spawnear; si no, loguea y NO spawnea.
     // Pública para que el modal la use en sus mkdir/cp.
@@ -772,11 +787,12 @@ Singleton {
             return;
         }
 
-        var parsed = MD.parseNote(fileName, filePath, fileIsDir, content);
+        var parsed = MD.parseNote(fileName, filePath, false, content);
         parsed.slug = slug;
         parsed.id = slug;
         parsed.key = key;
         parsed.isFolderNote = FolderNotes.isFolderNotePath(fileName);
+        parsed.baseFolder = root.resolveNoteBaseDir(parsed);
         if (fileModified) {
             var mIso = (fileModified instanceof Date) ? fileModified.toISOString().replace("T", " ").substring(0, 19) : (typeof fileModified === "string" ? fileModified : new Date(fileModified).toISOString().replace("T", " ").substring(0, 19));
             parsed.fileModified = mIso;
@@ -1066,7 +1082,6 @@ Singleton {
         if (!noteData) return;
         var slug = root._canonSlug(noteData.slug || noteData.id || "nota");
 
-        var isFolder = !!noteData.isFolderNote;
         var targetPath = noteData.filePath;
         var fileName = noteData.fileName;
         // La extensión se conserva: la del archivo existente o .md al crear
@@ -1089,13 +1104,17 @@ Singleton {
             noteData.filePath = targetPath;
         }
 
+        var isFolder = !!noteData.isFolderNote || FolderNotes.isFolderNotePath(fileName);
         var body = (noteData.body !== undefined && noteData.body !== null) ? noteData.body : (noteData.content || "");
         var serialized = MD.serializeNote(noteData, body);
 
-        var parsed = MD.parseNote(fileName, targetPath, isFolder, serialized);
+        // targetPath es siempre un archivo (.md/.txt), nunca un directorio -> pasar false
+        var parsed = MD.parseNote(fileName, targetPath, false, serialized);
         parsed.slug = slug;
         parsed.id = slug;
         parsed.key = key;
+        parsed.isFolderNote = isFolder;
+        parsed.baseFolder = root.resolveNoteBaseDir(parsed);
         var nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
         parsed.fileModified = nowStr;
         if (!parsed.modified) parsed.modified = nowStr;
@@ -1747,8 +1766,7 @@ Singleton {
             if (typeof cb === "function") cb(null, "invalid_note");
             return;
         }
-        if (!note.isFolderNote) {
-            // El script escribe directo al destino: promover primero
+        if (!note.isFolderNote && !FolderNotes.isFolderNotePath(note.fileName)) {
             root._doPromoteNote(key, function(okKey, ok) {
                 if (!ok) {
                     if (cb) cb(null, "promote_failed");
@@ -1758,8 +1776,9 @@ Singleton {
             });
             return;
         }
-        var baseDir = note.baseFolder || root.notesDir;
-        // En nota-carpeta los assets van directo en assets/ (relTag portable)
+        note.isFolderNote = true;
+        var baseDir = root.resolveNoteBaseDir(note);
+        note.baseFolder = baseDir;
         var assetsDir = baseDir + "/assets";
         var baseName = "img_clip_" + Date.now();
         var relPrefix = "assets/";
@@ -2412,7 +2431,13 @@ Singleton {
             if (cb) cb(key, false);
             return;
         }
-        if (note.isFolderNote) {
+        if (note.isFolderNote || FolderNotes.isFolderNotePath(note.fileName)) {
+            note.isFolderNote = true;
+            note.baseFolder = root.resolveNoteBaseDir(note);
+            if (root.activeNote && (root.activeNote.key === key || root._canonSlug(root.activeNote.slug) === note.slug)) {
+                root.activeNote.isFolderNote = true;
+                root.activeNote.baseFolder = note.baseFolder;
+            }
             if (cb) cb(key, true);
             return;
         }
@@ -2658,7 +2683,9 @@ Singleton {
             if (callback) callback(null, "invalid_note");
             return;
         }
-        var dirAbs = (note.baseFolder || root.notesDir) + "/assets";
+        var baseDir = root.resolveNoteBaseDir(note);
+        note.baseFolder = baseDir;
+        var dirAbs = baseDir + "/assets";
         var dot = srcFile.lastIndexOf(".");
         var ext = dot !== -1 ? srcFile.substring(dot + 1) : "png";
         var imgName = root._uniqueImageName(dirAbs, ext);
@@ -2690,7 +2717,7 @@ Singleton {
         }
         var note = root._notesDict[key];
         if (note) {
-            root.registerImagePath((note.baseFolder || root.notesDir) + "/" + tag);
+            root.registerImagePath(root.resolveNoteBaseDir(note) + "/" + tag);
         }
         if (typeof cb === "function") cb(tag, null, key);
     }
@@ -2831,6 +2858,8 @@ Singleton {
         rebuilt.slug = newSlug;
         rebuilt.id = newSlug;
         rebuilt.key = newKey;
+        rebuilt.isFolderNote = FolderNotes.isFolderNotePath(newFileName);
+        rebuilt.baseFolder = root.resolveNoteBaseDir(rebuilt);
         rebuilt.title = existing.title;
         rebuilt.pinned = !!existing.pinned;
         rebuilt.created = existing.created || rebuilt.created;
