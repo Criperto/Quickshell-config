@@ -5,6 +5,7 @@ import QtQuick.Window
 import quickshell 1.0
 import "."
 import "ListParser.js" as LP
+import "ListHeading.js" as LH
 import "Inline.js" as Inline
 import "ImageProbe.js" as ImageProbe
 
@@ -172,13 +173,20 @@ Item {
         attemptFocus();
     }
 
+    // F21: cursorPos/fullTxt vienen del TextEdit en coords. DISPLAY (contenido sin
+    // `## `). La partición conserva el encabezado en la primera parte; el ítem nuevo
+    // nace SIN encabezado (evita marcadores `##` vacíos en cascada; el usuario lo
+    // re-agrega escribiendo `## ` si lo quiere).
     function handleItemReturn(itemIdx, cursorPos, fullTxt) {
         if (!root._itemsRawArray || itemIdx < 0 || itemIdx >= root._itemsRawArray.length) return;
         var curItem = root._itemsRawArray[itemIdx];
         var editorRef = root.editor;
         var bidRef = root.blockData ? root.blockData.bid : -1;
+        var dispTxt = (typeof fullTxt === "string") ? fullTxt : "";
+        var dispPos = (typeof cursorPos === "number" && cursorPos >= 0) ? Math.min(cursorPos, dispTxt.length) : dispTxt.length;
+        var curLevel = LH.splitHeading(curItem.text || "").level;
 
-        if (fullTxt.trim() === "") {
+        if (dispTxt.trim() === "") {
             // Ítem anidado vacío: reducir un nivel de sangría antes de salir
             if (curItem.indent && curItem.indent.length >= 2) {
                 curItem.indent = curItem.indent.substring(2);
@@ -213,7 +221,8 @@ Item {
         }
 
         // Si el cursor está al inicio del texto (cursorPos === 0 o solo espacios antes)
-        if (cursorPos === 0 || fullTxt.substring(0, cursorPos).trim() === "") {
+        // (coords. display: el prefijo `## ` no cuenta).
+        if (dispPos === 0 || dispTxt.substring(0, dispPos).trim() === "") {
             // Enter con el cursor al inicio de un ítem con texto: insertar un ítem vacío ARRIBA y dejar el cursor en el ítem original
             var emptyAbove = {
                 indent: curItem.indent,
@@ -228,9 +237,10 @@ Item {
             return;
         }
 
-        // Dividir texto si Enter se presionó en el medio o al final
-        var textBefore = fullTxt.substring(0, cursorPos);
-        var textAfter = fullTxt.substring(cursorPos);
+        // Dividir texto si Enter se presionó en el medio o al final (display).
+        // La primera parte conserva el nivel; la nueva nace sin encabezado.
+        var textBefore = LH.composeHeading(curLevel, dispTxt.substring(0, dispPos));
+        var textAfter = dispTxt.substring(dispPos);
 
         curItem.text = textBefore;
         if (itemIdx < itemsModel.count) {
@@ -259,12 +269,18 @@ Item {
         root._focusItem(insertIdx, 0);
     }
 
+    // F21: cursorPos/fullTxt en coords. DISPLAY. Con el cursor al inicio de un ítem
+    // con encabezado, el primer Backspace QUITA el encabezado (`- ## texto` → `- texto`);
+    // recién el siguiente hace lo de siempre (unir con el anterior).
     function handleItemBackspace(itemIdx, cursorPos, fullTxt) {
         if (!root._itemsRawArray || itemIdx < 0 || itemIdx >= root._itemsRawArray.length) return false;
         var editorRef = root.editor;
         var bidRef = root.blockData ? root.blockData.bid : -1;
+        var dispTxt = (typeof fullTxt === "string") ? fullTxt : "";
+        var dispPos = (typeof cursorPos === "number" && cursorPos >= 0) ? cursorPos : dispTxt.length;
+        var atStart = (dispPos === 0 || dispTxt.substring(0, dispPos).trim() === "");
 
-        if (cursorPos === 0) {
+        if (dispPos === 0) {
             var curTaskItem = root._itemsRawArray[itemIdx];
             if (curTaskItem && curTaskItem.isTask) {
                 curTaskItem.isTask = false;
@@ -276,10 +292,25 @@ Item {
                 root._notifyRawChanged();
                 return true;
             }
+            // F21: quitar encabezado antes de unir (el marcador no está en el TextEdit,
+            // así que el usuario no puede borrarlo a mano: este Backspace lo hace).
+            var curH = root._itemsRawArray[itemIdx];
+            var curSplit = LH.splitHeading(curH ? (curH.text || "") : "");
+            if (curSplit.level > 0) {
+                curH.text = curSplit.content;
+                if (itemIdx < itemsModel.count) {
+                    itemsModel.setProperty(itemIdx, "text", curSplit.content);
+                }
+                root._notifyRawChanged();
+                Qt.callLater(() => {
+                    root._focusItem(itemIdx, 0);
+                });
+                return true;
+            }
         }
 
-        if (cursorPos === 0 || fullTxt.substring(0, cursorPos).trim() === "") {
-            if (fullTxt.trim() === "") {
+        if (atStart) {
+            if (dispTxt.trim() === "") {
                 if (root._itemsRawArray.length <= 1) {
                     if (editorRef && bidRef !== -1) {
                         editorRef.convertBlockType(bidRef, "paragraph", "");
@@ -304,13 +335,14 @@ Item {
                     return true;
                 } else {
                     // Backspace al principio del primer ítem -> borrar viñeta y convertir a párrafo
-                    root._itemsRawArray[0].text = fullTxt;
+                    // (display: el contenido ya viene sin `##`, así no se arrastra el prefijo).
+                    root._itemsRawArray[0].text = dispTxt;
                     root._notifyRawChanged();
                     if (editorRef && bidRef !== -1 && typeof editorRef.unbulletListItem === "function") {
                         editorRef.unbulletListItem(bidRef, 0);
                         return true;
                     } else if (editorRef && bidRef !== -1) {
-                        editorRef.convertBlockType(bidRef, "paragraph", fullTxt.trim());
+                        editorRef.convertBlockType(bidRef, "paragraph", dispTxt.trim());
                         return true;
                     }
                 }
@@ -325,15 +357,19 @@ Item {
                     });
                     return true;
                 }
+                // Unir con el anterior: el anterior conserva su encabezado (si lo tenía);
+                // el actual aporta su CONTENIDO (su `##` inicial no va en el medio).
+                // Foco en display: al final del contenido previo.
                 var prevItem = root._itemsRawArray[itemIdx - 1];
-                var prevLen = prevItem.text.length;
-                prevItem.text += fullTxt;
+                var prevSplit = LH.splitHeading(prevItem.text || "");
+                var prevDispLen = (prevSplit.content || "").length;
+                prevItem.text += dispTxt;
                 if (itemIdx - 1 < itemsModel.count) {
                     itemsModel.setProperty(itemIdx - 1, "text", prevItem.text);
                 }
                 root._removeItem(itemIdx);
                 Qt.callLater(() => {
-                    root._focusItem(itemIdx - 1, prevLen);
+                    root._focusItem(itemIdx - 1, prevDispLen);
                 });
                 return true;
             }
@@ -379,14 +415,26 @@ Item {
     }
 
     // Confirma la coincidencia activa dentro del ítem indicado, con el cursor
-    // justo al final del match (coords del texto del ítem, como lo edita lineEdit)
+    // justo al final del match. cursorPos viene en coords. RAW del bloque
+    // (paintMd con base, como lo calcula la búsqueda F2, incluyendo `## `);
+    // se convierte a DISPLAY antes de enfocar el TextEdit (F21).
     function focusSearchMatch(itemIndex, cursorPos) {
         if (itemIndex === undefined || itemIndex === null || itemIndex < 0 || itemIndex >= itemsRepeater.count) {
             root.focusInput(cursorPos);
             return;
         }
         root.activeItemIndex = itemIndex;
-        _focusItem(itemIndex, cursorPos);
+        var dispPos = cursorPos;
+        try {
+            var rawTxt = (root._itemsRawArray && root._itemsRawArray[itemIndex]) ? (root._itemsRawArray[itemIndex].text || "") : "";
+            var lv = LH.splitHeading(rawTxt).level;
+            if (lv > 0 && typeof cursorPos === "number") {
+                var m = rawTxt.match(/^(#{1,6})[ \t]*/);
+                var pLen = (m && m[1].length === lv) ? m[0].length : (lv + 1);
+                dispPos = Math.max(0, cursorPos - pLen);
+            }
+        } catch (e) {}
+        _focusItem(itemIndex, dispPos);
     }
 
     function selectRange(start, end) {
@@ -429,6 +477,35 @@ Item {
                 del.clearTextSelection();
             }
         }
+    }
+
+    // F22: rango de ítems comprendidos por la selección intra-bloque.
+    // Usa los TextEdit con selección no vacía; si no hay selección, el ítem activo.
+    // Devuelve {from, to} inclusivos, clampados al modelo.
+    function selectedItemRange() {
+        var n = itemsRepeater.count;
+        if (n === 0) return { from: 0, to: -1 };
+        var lo = -1;
+        var hi = -1;
+        for (var i = 0; i < n; i++) {
+            var del = itemsRepeater.itemAt(i);
+            if (!del || typeof del.getTextEdit !== "function") continue;
+            var te = null;
+            try { te = del.getTextEdit(); } catch (e) { te = null; }
+            if (te && typeof te.selectionStart === "number" && typeof te.selectionEnd === "number") {
+                if (te.selectionStart !== te.selectionEnd) {
+                    if (lo === -1) lo = i;
+                    hi = i;
+                }
+            } else if (del.isSelected) {
+                if (lo === -1) lo = i;
+                hi = i;
+            }
+        }
+        if (lo !== -1) return { from: lo, to: hi };
+        var active = (typeof root.activeItemIndex === "number") ? root.activeItemIndex : 0;
+        if (active < 0 || active >= n) active = 0;
+        return { from: active, to: active };
     }
 
     function getCharPosAt(lx, ly) {
@@ -543,8 +620,67 @@ Item {
                     Qt.callLater(applyFocus);
                 }
 
+                // F21: nivel de encabezado del ítem (0 = normal). El TextEdit edita solo
+                // el contenido; el prefijo `## ` vive en itemRow.text (crudo).
+                readonly property int headingLevel: LH.splitHeading(itemRow.text || "").level
+                readonly property string headingContent: LH.splitHeading(itemRow.text || "").content
+                function rawPrefixLen() {
+                    var t = itemRow.text || "";
+                    var lv = itemRow.headingLevel || 0;
+                    if (lv <= 0) return 0;
+                    var m = t.match(/^(#{1,6})[ \t]*/);
+                    if (m && m[1].length === lv) return m[0].length;
+                    return lv + 1;
+                }
+                // Display → crudo: re-antepone el nivel guardado, salvo que el usuario
+                // haya escrito su propio prefijo `## ` (crear/cambiar/quitar encabezado).
+                function displayToRaw(disp) {
+                    var d = (typeof disp === "string") ? disp : "";
+                    if (/^#{1,6}(\s|$)/.test(d)) return d;
+                    var lv = itemRow.headingLevel || 0;
+                    try {
+                        var rb2 = itemRow.rootBlock;
+                        if (rb2 && rb2._itemsRawArray && rb2._itemsRawArray[itemRow.index]) {
+                            lv = LH.splitHeading(rb2._itemsRawArray[itemRow.index].text || "").level;
+                        }
+                    } catch (e2) {}
+                    if (lv > 0) return LH.composeHeading(lv, d);
+                    return d;
+                }
+                // Texto vivo del editor: contenido sin `##`, con tamaño de encabezado.
+                function liveDisplayText(raw) {
+                    var sp = LH.splitHeading(raw || "");
+                    var base = Inline.formatForLiveEditing(sp.content);
+                    if (sp.level > 0 && root.headingSizes && root.headingSizes[sp.level]) {
+                        return '<span style="font-size: ' + root.headingSizes[sp.level] + 'px;"><b>' + base + '</b></span>';
+                    }
+                    return base;
+                }
+                // F21: solo el ítem activo revela el marcador, y solo con el cursor al
+                // inicio sin selección o con el contenido vacío. Ningún otro lo muestra.
+                readonly property bool markerReveal: {
+                    if (!root.isEditing || itemRow.isSelected) return false;
+                    if (root.activeItemIndex !== itemRow.index) return false;
+                    if ((itemRow.headingLevel || 0) <= 0) return false;
+                    if (!lineEdit) return false;
+                    if (lineEdit.selectionStart !== lineEdit.selectionEnd) return false;
+                    return lineEdit.cursorPosition === 0 || lineEdit.length === 0;
+                }
+
                 function getCurrentText() {
-                    return Inline.plainText(lineEdit);
+                    // F21: devuelve el CRUDO (con `## `). Si el contenido no cambió,
+                    // se devuelve el almacenado intacto (round-trip byte a byte,
+                    // preserva espaciados no canónicos mientras no se edite el ítem).
+                    if (!lineEdit) return itemRow.text || "";
+                    var disp = Inline.plainText(lineEdit);
+                    try {
+                        var rbG = itemRow.rootBlock;
+                        var storedG = (rbG && rbG._itemsRawArray && rbG._itemsRawArray[itemRow.index]) ? rbG._itemsRawArray[itemRow.index].text : null;
+                        if (typeof storedG === "string") {
+                            if (LH.splitHeading(storedG).content === disp) return storedG;
+                        }
+                    } catch (eG) {}
+                    return itemRow.displayToRaw(disp);
                 }
 
                 function getTextEdit() {
@@ -553,10 +689,14 @@ Item {
 
                 property bool isSelected: root.isSelected
 
+                // start/end en coords. RAW del bloque (con `## `) → display.
                 function selectRange(start, end) {
                     if (!lineEdit) return;
-                    var s = Math.max(0, Math.min(lineEdit.length, Math.min(start, end)));
-                    var e = Math.max(0, Math.min(lineEdit.length, Math.max(start, end)));
+                    var pLen = itemRow.rawPrefixLen();
+                    var rs = Math.min(start, end) - pLen;
+                    var re = Math.max(start, end) - pLen;
+                    var s = Math.max(0, Math.min(lineEdit.length, rs));
+                    var e = Math.max(0, Math.min(lineEdit.length, re));
                     lineEdit.select(s, e);
                 }
 
@@ -571,22 +711,32 @@ Item {
                 function getCharPosAt(lx, ly) {
                     if (!lineEdit) return 0;
                     var pt = mapToItem(lineEdit, lx, ly);
-                    return lineEdit.positionAt(pt.x, pt.y);
+                    return lineEdit.positionAt(pt.x, pt.y) + itemRow.rawPrefixLen();
                 }
 
                 function getTextLength() {
-                    return lineEdit ? lineEdit.length : 0;
+                    return (lineEdit ? lineEdit.length : 0) + itemRow.rawPrefixLen();
                 }
 
+                // Si la selección incluye el inicio lógico del ítem con encabezado,
+                // copiar el Markdown CON el prefijo (F21).
                 function getSelectedText() {
-                    return lineEdit ? lineEdit.selectedText : "";
+                    if (!lineEdit) return "";
+                    var sel = lineEdit.selectedText;
+                    if (sel === "") return "";
+                    var lv = itemRow.headingLevel || 0;
+                    if (lv > 0 && lineEdit.selectionStart === 0) {
+                        if (/^#{1,6}(\s|$)/.test(sel)) return sel;
+                        return new Array(lv + 1).join("#") + " " + sel;
+                    }
+                    return sel;
                 }
 
                 function deleteSelectedText() {
                     if (lineEdit && lineEdit.selectionStart !== lineEdit.selectionEnd) {
                         lineEdit.remove(lineEdit.selectionStart, lineEdit.selectionEnd);
                         if (index >= 0 && index < root._itemsRawArray.length) {
-                            root._itemsRawArray[index].text = Inline.plainText(lineEdit);
+                            root._itemsRawArray[index].text = itemRow.displayToRaw(Inline.plainText(lineEdit));
                         }
                     }
                 }
@@ -673,7 +823,7 @@ Item {
                         textFormat: Text.RichText
                         text: Inline.inlineToHtml(Inline.stripImages(itemRow.text), {
                             headingSizes: root.headingSizes,
-                            linkColor: "" + Theme.accent,
+                            linkColor: "" + Theme.accent, highlightBg: EditorMetrics.highlightBg,
                             searchQuery: root.editor ? root.editor.searchQuery : "",
                             searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
                             searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, itemRow.index) : "",
@@ -683,7 +833,8 @@ Item {
                         color: Theme.text
                         font.family: Theme.fontFamily
                         font.pixelSize: EditorMetrics.body
-                        wrapMode: Text.Wrap
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        lineHeight: EditorMetrics.lineHeight
                         opacity: (itemRow.isTask && itemRow.checked) ? 0.55 : 1.0
                         font.strikeout: (itemRow.isTask && itemRow.checked)
 
@@ -700,6 +851,9 @@ Item {
                     }
 
                     // Editor de texto enriquecido in-situ para esta línea
+                    // F21: edita SOLO el contenido (sin `## `). El tamaño de encabezado se
+                    // mantiene siempre; el marcador es un Text separado (headingMarker) que
+                    // solo revela el ítem activo con el cursor al inicio o vacío.
                     TextEdit {
                         id: lineEdit
                         visible: root.isEditing || itemRow.isSelected
@@ -707,11 +861,12 @@ Item {
                         cursorVisible: activeFocus && root.isEditing
                         width: parent.width
                         textFormat: TextEdit.RichText
-                    text: Inline.formatForLiveEditing(itemRow.text, { headingSizes: root.headingSizes })
+                    text: itemRow.liveDisplayText(itemRow.text)
+                    leftPadding: itemRow.markerReveal ? (headingMarker.implicitWidth + 5) : 0
                     color: Theme.text
                     font.family: Theme.fontFamily
                     font.pixelSize: EditorMetrics.body
-                    wrapMode: TextEdit.Wrap
+                    wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
                     selectByMouse: true
                     selectedTextColor: Theme.text
                     selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
@@ -761,6 +916,34 @@ Item {
                         }
                     }
 
+                    // F21: marcador `##` revelado (Text separado, fuera del TextEdit editable).
+                    // Solo el ítem activo con cursor al inicio o vacío; fundido ≤100ms.
+                    Text {
+                        id: headingMarker
+                        x: 1
+                        y: 1
+                        text: {
+                            var lv = itemRow.headingLevel || 0;
+                            if (lv <= 0) return "";
+                            var h = "";
+                            for (var i = 0; i < lv; i++) h += "#";
+                            return h + " ";
+                        }
+                        color: "#888888"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: {
+                            var lv2 = itemRow.headingLevel || 0;
+                            if (lv2 > 0 && root.headingSizes && root.headingSizes[lv2]) return root.headingSizes[lv2];
+                            return EditorMetrics.body;
+                        }
+                        font.bold: true
+                        opacity: itemRow.markerReveal ? 1.0 : 0.0
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                        }
+                    }
+
                     cursorDelegate: Component {
                         Rectangle {
                             visible: parent.cursorVisible && parent.activeFocus
@@ -784,7 +967,9 @@ Item {
                     onTextChanged: {
                         if (_syncingLocal || root._loadingModel) return;
                         if (itemRow.index >= 0 && itemRow.index < root._itemsRawArray.length) {
+                            // F21: el TextEdit trae CONTENIDO (display); se recompone el crudo.
                             var cleanText = Inline.plainText(lineEdit);
+                            var storedLv = LH.splitHeading(root._itemsRawArray[itemRow.index].text || "").level;
 
                             var idxNow = itemRow.index;
                             var sh = LP.detectTaskShorthand(cleanText);
@@ -792,17 +977,18 @@ Item {
                                 var it = root._itemsRawArray[idxNow];
                                 it.isTask = true;
                                 it.checked = sh.checked;
-                                it.text = sh.rest;
+                                // F21: la tarea nueva conserva el encabezado (`- [ ] ## texto`).
+                                it.text = (storedLv > 0 && !/^#{1,6}(\s|$)/.test(sh.rest)) ? LH.composeHeading(storedLv, sh.rest) : sh.rest;
 
                                 if (idxNow < itemsModel.count) {
                                     itemsModel.setProperty(idxNow, "isTask", true);
                                     itemsModel.setProperty(idxNow, "checked", sh.checked);
-                                    itemsModel.setProperty(idxNow, "text", sh.rest);
+                                    itemsModel.setProperty(idxNow, "text", it.text);
                                 }
 
                                 _syncingLocal = true;
-                                lineEdit.text = Inline.formatForLiveEditing(sh.rest, { headingSizes: root.headingSizes });
-                                lineEdit.cursorPosition = (sh.rest === "") ? 0 : sh.rest.length;
+                                lineEdit.text = itemRow.liveDisplayText(it.text);
+                                lineEdit.cursorPosition = lineEdit.length;
                                 _syncingLocal = false;
                                 lineEdit.forceActiveFocus();
 
@@ -810,15 +996,17 @@ Item {
                                 return;
                             }
 
-                            if (root._itemsRawArray[itemRow.index].text !== cleanText) {
-                                root._itemsRawArray[itemRow.index].text = cleanText;
+                            var newRaw = itemRow.displayToRaw(cleanText);
+                            if (root._itemsRawArray[itemRow.index].text !== newRaw) {
+                                root._itemsRawArray[itemRow.index].text = newRaw;
                                 root._notifyRawChanged();
                             }
                             liveFormatTimer.restart();
                         }
                     }
 
-                    // Re-aplica el formato en vivo (encabezados, negrita, etc.) mientras se escribe
+                    // Re-aplica el formato en vivo sobre el CONTENIDO (display), manteniendo
+                    // el tamaño de encabezado sin mostrar `##` (F21).
                     Timer {
                         id: liveFormatTimer
                         interval: 250
@@ -826,9 +1014,9 @@ Item {
                         onTriggered: {
                             if (!root.isEditing || lineEdit._syncingLocal || root._loadingModel) return;
                             if (lineEdit.inputMethodComposing) return;
-                            var raw = Inline.plainText(lineEdit);
-                            if (!raw || !/[#*_~=`\[]/.test(raw)) return;
-                            var newFormatted = Inline.formatForLiveEditing(raw, { headingSizes: root.headingSizes });
+                            var dispRaw = Inline.plainText(lineEdit);
+                            if (!dispRaw || !/[#*_~=`\[]/.test(dispRaw)) return;
+                            var newFormatted = itemRow.liveDisplayText(itemRow.displayToRaw(dispRaw));
                             var s = lineEdit.selectionStart;
                             var e = lineEdit.selectionEnd;
                             var curPos = lineEdit.cursorPosition;
@@ -905,7 +1093,15 @@ Item {
                             }
                         }
 
-                        if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) ||
+                        if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
+                            if (rEditor && rEditor.editorModal && typeof rEditor.editorModal.pasteClipboardImage === "function") {
+                                rEditor.editorModal.pasteClipboardImage();
+                                event.accepted = true;
+                                return;
+                            }
+                        }
+
+                        if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
                             ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
                             if (rEditor && typeof rEditor.handlePaste === "function") {
                                 if (rEditor.handlePaste(lineEdit)) {
@@ -937,6 +1133,24 @@ Item {
                             }
                             if (event.key === Qt.Key_Y) {
                                 if (root.editor) root.editor.redo();
+                                event.accepted = true;
+                                return;
+                            }
+                            // F21: con TODO el ítem seleccionado, copiar/cortar el Markdown
+                            // CON el prefijo `## ` (el TextEdit solo tiene el contenido).
+                            if ((event.key === Qt.Key_C || event.key === Qt.Key_X)
+                                && lineEdit.selectionStart === 0 && lineEdit.selectionEnd === lineEdit.length
+                                && lineEdit.length > 0 && (itemRow.headingLevel || 0) > 0) {
+                                var lvC = itemRow.headingLevel;
+                                var withPfx = new Array(lvC + 1).join("#") + " " + lineEdit.selectedText;
+                                if (rEditor && typeof rEditor.copyText === "function") {
+                                    rEditor.copyText(withPfx);
+                                } else if (typeof Quickshell.clipboardText !== "undefined") {
+                                    Quickshell.clipboardText = withPfx;
+                                }
+                                if (event.key === Qt.Key_X) {
+                                    lineEdit.remove(0, lineEdit.length);
+                                }
                                 event.accepted = true;
                                 return;
                             }

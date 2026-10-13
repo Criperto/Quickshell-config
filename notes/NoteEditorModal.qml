@@ -15,6 +15,7 @@ import "ImportLogic.js" as ImportLogic
 import "EditorActions.js" as EA
 import "ListParser.js" as LP
 import "TableParser.js" as TP
+import "QuoteParser.js" as QP
 
 Item {
     id: root
@@ -564,13 +565,17 @@ Item {
     }
 
     function pasteClipboardImage() {
+        console.log("[PasteImg] Modal.pasteClipboardImage: isTxt=" + root.isTxt + " loadedSlug=" + root.loadedSlug
+            + " sourceMode=" + root.isSourceMode);
         if (root.isTxt) {
             root.showToast(I18n.t("notes.editor.txt_no_format", "No disponible en .txt — convertí a .md para usar formato"));
             return;
         }
         var slug = root.loadedSlug || (root.noteData ? (root.noteData.slug || root.noteData.id) : "");
-        if (!slug) return;
+        console.log("[PasteImg] Modal: slug resuelto='" + slug + "'");
+        if (!slug) { console.log("[PasteImg] Modal: sin slug, abortando"); return; }
         NotesService.attachImage(slug, "clipboard", function(relTag, errReason, newKey) {
+            console.log("[PasteImg] Modal callback: relTag=" + relTag + " err=" + errReason + " newKey=" + newKey);
             if (relTag) {
                 if (newKey && newKey !== root.loadedSlug) root.loadedSlug = newKey;
                 root._insertAttachedImage(relTag, "imagen");
@@ -850,9 +855,13 @@ Item {
             while (lineEnd < txt.length && txt[lineEnd] !== "\n") lineEnd++;
             var line = txt.substring(lineStart, lineEnd);
 
-            if (actionId === "h1") return /^# [^\n]*/.test(line);
-            if (actionId === "h2") return /^## [^\n]*/.test(line);
-            if (actionId === "h3") return /^### [^\n]*/.test(line);
+            // F22: en modo fuente la línea puede ser "- ## texto" (lista + encabezado).
+            // Se detecta el encabezado tras quitar el marcador de lista/tarea/ordenada.
+            // Así viñeta y H2 pueden estar activos a la vez, igual que en modo bloques.
+            var listStripped = line.replace(/^\s*([-*+](\s*\[[ xX]\])?|\d+[.\)])\s+/, "");
+            if (actionId === "h1") return /^# [^\n]*/.test(line) || /^# [^\n]*/.test(listStripped);
+            if (actionId === "h2") return /^## [^\n]*/.test(line) || /^## [^\n]*/.test(listStripped);
+            if (actionId === "h3") return /^### [^\n]*/.test(line) || /^### [^\n]*/.test(listStripped);
             if (actionId === "bullet_list") return /^\s*[-*+] (?!\[[ xX]\])/.test(line);
             if (actionId === "ordered_list") return /^\s*\d+[\.\)] /.test(line);
             if (actionId === "task_list") return /^\s*[-*+]\s*\[[ xX]\] /.test(line);
@@ -939,7 +948,19 @@ Item {
             return [{ unit: 0, paintMd: raw.substring(pre), plainCount: false, base: pre, item: -1, row: -2, col: -2 }];
         }
         if (type === "quote") {
-            // BlockQuote pinta cleanQuoteText (sin "> " por línea)
+            // F25: la vista segmentada pinta un Text por segmento (párrafo /
+            // encabezado / ítem de lista, anidadas aplanadas). Las unidades
+            // espejan ese orden para que el contador N coincida con lo pintado.
+            // paintMd ya viene sin `##` (igual que BlockList con headingSizes).
+            try {
+                var qUnits = QP.searchUnits(raw);
+                var qOut = [];
+                for (var qi = 0; qi < qUnits.length; qi++) {
+                    qOut.push({ unit: qi, paintMd: qUnits[qi].paintMd || "", plainCount: false, base: 0, item: -1, row: -2, col: -2 });
+                }
+                if (qOut.length > 0) return qOut;
+            } catch (e) {}
+            // Fallback: comportamiento anterior (una sola unidad).
             var qm = SearchLogic.quoteCleanMap(raw);
             return [{ unit: 0, paintMd: qm.clean, plainCount: false, base: 0, item: -1, row: -2, col: -2 }];
         }
@@ -1316,13 +1337,31 @@ Item {
                 return;
             }
             if (event.key === Qt.Key_V) {
+                // F23: el título nunca pega imágenes.
+                if (titleInput && titleInput.activeFocus) return;
                 var activeInput = null;
                 if (root.isSourceMode && sourceCodeEditor && sourceCodeEditor.activeFocus) {
                     activeInput = sourceCodeEditor;
                 } else if (blockEditor && blockEditor.activeBlockBid !== -1) {
                     activeInput = blockEditor._getTextEditForBid(blockEditor.activeBlockBid);
                 }
+                console.log("[PasteImg] Ctrl+V modal: activeInput=" + !!activeInput + " canPaste=" + (activeInput ? activeInput.canPaste : "n/a"));
                 if (!activeInput || !activeInput.canPaste) {
+                    root.pasteClipboardImage();
+                    event.accepted = true;
+                    return;
+                }
+            }
+            // F23: Shift+Insert sin bloque activo se trata igual que Ctrl+V (salvo título).
+            if ((event.modifiers & Qt.ShiftModifier) && !(event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.AltModifier) && event.key === Qt.Key_Insert) {
+                if (titleInput && titleInput.activeFocus) return;
+                var activeInput2 = null;
+                if (root.isSourceMode && sourceCodeEditor && sourceCodeEditor.activeFocus) {
+                    activeInput2 = sourceCodeEditor;
+                } else if (blockEditor && blockEditor.activeBlockBid !== -1) {
+                    activeInput2 = blockEditor._getTextEditForBid(blockEditor.activeBlockBid);
+                }
+                if (!activeInput2 || !activeInput2.canPaste) {
                     root.pasteClipboardImage();
                     event.accepted = true;
                     return;
@@ -1337,6 +1376,7 @@ Item {
         anchors.fill: parent
 
         ColumnLayout {
+            id: mainColumn
             anchors.fill: parent
             anchors.margins: 20
             spacing: 12
@@ -2589,6 +2629,26 @@ Item {
                             }
                         }
                     }
+
+                    // F23: Ctrl+Shift+V fuerza imagen; Ctrl+V decide por MIME real (Wayland).
+                    // (inserta la etiqueta ![…](…) en el cursor). Con texto, pegado nativo.
+                    Keys.onPressed: (event) => {
+                        if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
+                            root.pasteClipboardImage();
+                            event.accepted = true;
+                            return;
+                        }
+                        if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
+                            ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+                            NotesService.checkClipboardForImage(
+                                function() {
+                                    root.pasteClipboardImage();
+                                    event.accepted = true;
+                                },
+                                function() {}
+                            );
+                        }
+                    }
                 }
 
                 DropArea {
@@ -2646,8 +2706,8 @@ Item {
         // bloques se construyen tras el morph. Transparente, no intercepta nada.
         Rectangle {
             id: blocksVeil
-            anchors.top: toolbarRect.bottom
-            anchors.topMargin: 8
+            anchors.top: parent.top
+            anchors.topMargin: mainColumn.y + toolbarRect.y + toolbarRect.height + 8
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
@@ -2995,8 +3055,11 @@ Item {
         height: 40
         width: Math.min(parent.width - 48, toastRow.implicitWidth + 28)
         radius: 12
-        color: Qt.rgba(0.12, 0.12, 0.16, 0.95)
-        border.color: Qt.rgba(1, 1, 1, 0.12)
+        color: Qt.hsva(Theme.surface.hsvHue,
+                       Math.min(1, Theme.surface.hsvSaturation),
+                       Math.min(1, Theme.surface.hsvValue + 0.04),
+                       0.75)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
         border.width: 1
 
         RowLayout {
