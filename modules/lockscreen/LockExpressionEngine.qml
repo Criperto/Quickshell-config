@@ -4,6 +4,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import quickshell 1.0
+import "LockExprCore.js" as LockExprCore
+import "LockFunctions.js" as LockFunctions
 
 Item {
     id: engine
@@ -68,25 +70,22 @@ Item {
     // 2. PARSER Y CLASIFICACIÓN DE EXPRESIONES (COMPUESTAS & SIMPLES)
     // ─────────────────────────────────────────────────────────────────────────
 
-    property var _splitCache: ({})
-    property int _splitCacheCount: 0
+    property var _splitCache: new Map()
+    readonly property int _maxCacheSize: 2000
 
     /**
      * Divide expresiones encadenadas por coma (',') o sumadas ('+', '-')
-     * respetando paréntesis anidados (con memoización O(1)).
-     * Ejemplo: "hover(1, 1.15), press(0.88)" -> [{ expr: "hover(1, 1.15)", op: "+" }, { expr: "press(0.88)", op: "," }]
+     * respetando paréntesis anidados y comillas (con memoización O(1)).
      */
     function splitChained(exprStr) {
         if (!exprStr || typeof exprStr !== "string") return []
-        var hit = engine._splitCache[exprStr]
+        var hit = engine._splitCache.get(exprStr)
         if (hit !== undefined) return hit
         var res = _splitChainedUncached(exprStr)
-        if (engine._splitCacheCount > 300) {
-            engine._splitCache = ({})
-            engine._splitCacheCount = 0
+        if (engine._splitCache.size >= engine._maxCacheSize) {
+            engine._splitCache.delete(engine._splitCache.keys().next().value)
         }
-        engine._splitCache[exprStr] = res
-        engine._splitCacheCount++
+        engine._splitCache.set(exprStr, res)
         return res
     }
 
@@ -95,10 +94,19 @@ Item {
         var depth = 0
         var cur = ""
         var op = "+"
+        var inQuote = null
 
         for (var i = 0; i < exprStr.length; i++) {
             var c = exprStr[i]
-            if (c === '(') {
+            if (inQuote) {
+                if (c === inQuote && (i === 0 || exprStr[i - 1] !== '\\')) {
+                    inQuote = null
+                }
+                cur += c
+            } else if (c === '"' || c === "'") {
+                inQuote = c
+                cur += c
+            } else if (c === '(') {
                 depth++
                 cur += c
             } else if (c === ')') {
@@ -120,13 +128,7 @@ Item {
         return tokens
     }
 
-    readonly property var _knownFunctions: ({
-        "when": 1, "if": 1, "clamp": 1, "lerp": 1, "map": 1, "min": 1, "max": 1,
-        "abs": 1, "round": 1, "sin": 1, "cos": 1, "random": 1, "once": 1, "intro": 1,
-        "hover": 1, "press": 1, "spin": 1, "add": 1, "pulse": 1, "osc": 1, "wave": 1,
-        "battery": 1, "audiovol": 1, "isaudioplaying": 1, "toggle": 1, "cycle": 1,
-        "steptoggle": 1, "wiggle": 1
-    })
+    readonly property var _knownFunctions: LockFunctions.getKnownMap()
 
     /**
      * Comprueba si una cadena es una invocación de función sintácticamente válida,
@@ -142,7 +144,7 @@ Item {
         if (tokens.length === 0) return false
         for (var i = 0; i < tokens.length; i++) {
             var m = tokens[i].expr.match(/^([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(.*\)$/)
-            if (m && engine._knownFunctions[m[1].toLowerCase()]) {
+            if (m && LockFunctions.has(m[1].toLowerCase())) {
                 return true
             }
         }
@@ -224,24 +226,21 @@ Item {
     }
 
     readonly property var _reParse: /^([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\((.*)\)$/
-    property var _parseCache: ({})
-    property int _parseCacheCount: 0
+    property var _parseCache: new Map()
 
     /**
      * Parsea una expresión individual en estructura { fn: string, rawArgs: string, args: Array<string> }
-     * respetando llamadas anidadas (con memoización O(1)).
+     * respetando llamadas anidadas y strings con comillas (con memoización O(1)).
      */
     function parse(str) {
         if (!str || typeof str !== "string") return null
-        var hit = engine._parseCache[str]
+        var hit = engine._parseCache.get(str)
         if (hit !== undefined) return hit
         var res = _parseUncached(str)
-        if (engine._parseCacheCount > 300) {
-            engine._parseCache = ({})
-            engine._parseCacheCount = 0
+        if (engine._parseCache.size >= engine._maxCacheSize) {
+            engine._parseCache.delete(engine._parseCache.keys().next().value)
         }
-        engine._parseCache[str] = res
-        engine._parseCacheCount++
+        engine._parseCache.set(str, res)
         return res
     }
 
@@ -255,10 +254,19 @@ Item {
         var args = []
         var depth = 0
         var cur = ""
+        var inQuote = null
 
         for (var i = 0; i < rawArgs.length; i++) {
             var c = rawArgs[i]
-            if (c === '(') {
+            if (inQuote) {
+                if (c === inQuote && (i === 0 || rawArgs[i - 1] !== '\\')) {
+                    inQuote = null
+                }
+                cur += c
+            } else if (c === '"' || c === "'") {
+                inQuote = c
+                cur += c
+            } else if (c === '(') {
                 depth++
                 cur += c
             } else if (c === ')') {
@@ -304,181 +312,73 @@ Item {
         return minVal + Math.random() * (maxVal - minVal)
     }
 
-    function _num(x) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(4) : "0" }
-    property var _condFnCache: ({})
-    property int _condFnCount: 0
-
     /**
-     * Evalúa una condición booleana arbitraria de forma reactiva y segura.
-     * Soporta identificadores de sistema (hasMedia, isPlaying, hasCover, isCharging,
-     * hasBattery, battery, isCapsLock, isWrongPassword, isHovered, isPressed)
-     * y operadores lógicos/comparativos (!, &&, ||, ==, !=, <, <=, >, >=).
+     * Evalúa una condición booleana arbitraria de forma reactiva y segura delegando en el parser AST.
+     * Soporta identificadores de sistema y operadores lógicos/comparativos sin usar eval() ni Function().
      */
     function evalCondition(condStr, contextObj) {
-        if (!condStr || typeof condStr !== "string") return false
-        var s = condStr.trim()
-        if (s === "") return false
-        if (s === "true" || s === "1") return true
-        if (s === "false" || s === "0") return false
-
-        // Resolución de reproductor según contexto o singleton
-        var p = (contextObj && contextObj.player !== undefined) ? contextObj.player : engine.activePlayer
-        var isPlayingVal = p !== null && (p.playbackState === 1 || (typeof MprisPlaybackState !== "undefined" && p.playbackState === MprisPlaybackState.Playing))
-        var hasMediaVal = p !== null && !!p.trackTitle
-        var hasCoverVal = p !== null && !!p.trackArtUrl
-        var isHoveredVal = contextObj ? (contextObj.isWidgetHovered ?? contextObj.isHovered ?? false) : false
-        var isPressedVal = contextObj ? (contextObj.isWidgetPressed ?? contextObj.isPressed ?? false) : false
-
-        // Atajos comunes sin overhead de sustitución
-        if (s === "hasMedia") return hasMediaVal
-        if (s === "!hasMedia") return !hasMediaVal
-        if (s === "isPlaying") return isPlayingVal
-        if (s === "!isPlaying") return !isPlayingVal
-        if (s === "hasCover") return hasCoverVal
-        if (s === "!hasCover") return !hasCoverVal
-        if (s === "isCharging") return engine.isCharging
-        if (s === "!isCharging") return !engine.isCharging
-        if (s === "isCapsLock") return engine.isCapsLock
-        if (s === "!isCapsLock") return !engine.isCapsLock
-        if (s === "isWrongPassword") return engine.isWrongPassword
-        if (s === "isHovered") return isHoveredVal
-        if (s === "isPressed") return isPressedVal
-
-        // Reemplazo seguro de variables por valores primitivos
-        var replaced = s
-        if (s.indexOf("isPlaying") !== -1) replaced = replaced.replace(/\bisPlaying\b/g, isPlayingVal ? "true" : "false")
-        if (s.indexOf("hasMedia") !== -1) replaced = replaced.replace(/\bhasMedia\b/g, hasMediaVal ? "true" : "false")
-        if (s.indexOf("hasCover") !== -1) replaced = replaced.replace(/\bhasCover\b/g, hasCoverVal ? "true" : "false")
-        if (s.indexOf("isCharging") !== -1) replaced = replaced.replace(/\bisCharging\b/g, engine.isCharging ? "true" : "false")
-        if (s.indexOf("hasBattery") !== -1) replaced = replaced.replace(/\bhasBattery\b/g, engine.hasBattery ? "true" : "false")
-        if (s.indexOf("battery") !== -1) replaced = replaced.replace(/\bbattery\b/g, _num(engine.batteryLevel))
-        if (s.indexOf("isCapsLock") !== -1) replaced = replaced.replace(/\bisCapsLock\b/g, engine.isCapsLock ? "true" : "false")
-        if (s.indexOf("isWrongPassword") !== -1) replaced = replaced.replace(/\bisWrongPassword\b/g, engine.isWrongPassword ? "true" : "false")
-        if (s.indexOf("isHovered") !== -1) replaced = replaced.replace(/\bisHovered\b/g, isHoveredVal ? "true" : "false")
-        if (s.indexOf("isPressed") !== -1) replaced = replaced.replace(/\bisPressed\b/g, isPressedVal ? "true" : "false")
-
-        // Validación estricta con whitelist de caracteres permitidos
-        var testStr = replaced.replace(/\btrue\b/g, "1").replace(/\bfalse\b/g, "0")
-        if (!/^[\d.\s\(\)\+\-\*\/\%\!\&\|\=\<\>]+$/.test(testStr)) {
-            console.warn("LockExpressionEngine: Expresión condicional contiene tokens no permitidos:", condStr)
-            return false
-        }
-
-        try {
-            var fn = engine._condFnCache[replaced]
-            if (!fn) {
-                fn = Function("return Boolean(" + replaced + ")")
-                if (engine._condFnCount > 200) { engine._condFnCache = ({}); engine._condFnCount = 0 }
-                engine._condFnCache[replaced] = fn
-                engine._condFnCount++
-            }
-            return Boolean(fn())
-        } catch(e) {
-            console.warn("LockExpressionEngine: Error al evaluar condición:", condStr, e)
-            return false
-        }
+        return LockExprCore.evalCondition(condStr, contextObj, engine)
     }
 
     /**
-     * Evalúa recursivamente un nodo de expresión numérica o anidada.
+     * Evalúa recursivamente un nodo de expresión numérica o anidada mediante AST Pratt.
      * Ejemplo: when(hasMedia, map(battery, 0, 100, 10, 60), 0)
      */
     function evalNode(nodeOrStr, contextObj) {
-        if (typeof nodeOrStr === "number") return nodeOrStr
-        if (!nodeOrStr || typeof nodeOrStr !== "string") return 0
-        var s = nodeOrStr.trim()
-        if (s === "") return 0
+        return LockExprCore.evalNode(nodeOrStr, contextObj, engine)
+    }
 
-        // Sustitución de baseValue si el contexto lo provee
-        if (s.indexOf("baseValue") !== -1 && contextObj && contextObj.baseValue !== undefined) {
-            s = s.replace(/\bbaseValue\b/g, String(contextObj.baseValue))
-        }
+    // ─────────────────────────────────────────────────────────────────────────
+    // 2c. METADATOS DE PROPIEDADES (PropertyMeta - B5)
+    // ─────────────────────────────────────────────────────────────────────────
 
-        // Variables directas
-        if (s === "battery") return engine.batteryLevel
-        if (s === "isPlaying") return engine.isAudioPlaying ? 1 : 0
-        if (s === "hasMedia") return engine.hasMedia ? 1 : 0
-        if (s === "hasCover") {
-            var pCover = (contextObj && contextObj.player !== undefined) ? contextObj.player : engine.activePlayer
-            return (pCover !== null && !!pCover.trackArtUrl) ? 1 : 0
-        }
-        if (s === "baseValue") return (contextObj && contextObj.baseValue !== undefined) ? contextObj.baseValue : 0
+    readonly property var propertyMeta: ({
+        "rotation": "angle",
+        "perspectiveX": "angle",
+        "perspectiveY": "angle",
+        "circleStart": "angle",
+        "circleSweep": "angle",
 
-        var parsed = parse(s)
-        if (!parsed) {
-            if (isMathExpr(s)) {
-                return evalMath(s, 0)
-            }
-            var n = parseFloat(s)
-            return (!isNaN(n) && isFinite(n)) ? n : evalMath(s, 0)
-        }
+        "posX": "offset",
+        "posY": "offset",
+        "groupOffsetX": "offset",
+        "groupOffsetY": "offset",
 
-        var fn = parsed.fn
-        var args = parsed.args
+        "width": "size",
+        "height": "size",
+        "baseWidth": "size",
+        "baseHeight": "size",
+        "fontSize": "size",
+        "baseFontSize": "size",
+        "letterSpacing": "size",
+        "strokeWidth": "size",
+        "circleRadius": "size",
+        "radiusUniform": "size",
+        "radiusTopLeft": "size",
+        "radiusTopRight": "size",
+        "radiusBottomLeft": "size",
+        "radiusBottomRight": "size",
+        "depthCutoutThreshold": "size",
+        "perspectiveDistance": "size",
 
-        if (fn === "when" || fn === "if") {
-            if (args.length >= 3) {
-                var cond = evalCondition(args[0], contextObj)
-                return cond ? evalNode(args[1], contextObj) : evalNode(args[2], contextObj)
-            } else if (args.length === 2) {
-                var cond2 = evalCondition(args[0], contextObj)
-                return cond2 ? evalNode(args[1], contextObj) : 0
-            }
-            return 0
-        }
-        if (fn === "clamp") {
-            var v = args.length > 0 ? evalNode(args[0], contextObj) : 0
-            var mn = args.length > 1 ? evalNode(args[1], contextObj) : 0
-            var mx = args.length > 2 ? evalNode(args[2], contextObj) : 1
-            return clamp(v, mn, mx)
-        }
-        if (fn === "lerp") {
-            var a = args.length > 0 ? evalNode(args[0], contextObj) : 0
-            var b = args.length > 1 ? evalNode(args[1], contextObj) : 1
-            var t = args.length > 2 ? evalNode(args[2], contextObj) : 0.5
-            return lerp(a, b, t)
-        }
-        if (fn === "map") {
-            var mv = args.length > 0 ? evalNode(args[0], contextObj) : 0
-            var imn = args.length > 1 ? evalNode(args[1], contextObj) : 0
-            var imx = args.length > 2 ? evalNode(args[2], contextObj) : 100
-            var omn = args.length > 3 ? evalNode(args[3], contextObj) : 0
-            var omx = args.length > 4 ? evalNode(args[4], contextObj) : 1
-            return map(mv, imn, imx, omn, omx)
-        }
-        if (fn === "min") {
-            var mnA = args.length > 0 ? evalNode(args[0], contextObj) : 0
-            var mnB = args.length > 1 ? evalNode(args[1], contextObj) : 0
-            return Math.min(mnA, mnB)
-        }
-        if (fn === "max") {
-            var mxA = args.length > 0 ? evalNode(args[0], contextObj) : 0
-            var mxB = args.length > 1 ? evalNode(args[1], contextObj) : 0
-            return Math.max(mxA, mxB)
-        }
-        if (fn === "abs") {
-            return Math.abs(args.length > 0 ? evalNode(args[0], contextObj) : 0)
-        }
-        if (fn === "round") {
-            return Math.round(args.length > 0 ? evalNode(args[0], contextObj) : 0)
-        }
-        if (fn === "sin") {
-            var freq = args.length > 0 ? evalNode(args[0], contextObj) : 1
-            var amp = args.length > 1 ? evalNode(args[1], contextObj) : 1
-            return Math.sin(freq) * amp
-        }
-        if (fn === "cos") {
-            var cFreq = args.length > 0 ? evalNode(args[0], contextObj) : 1
-            var cAmp = args.length > 1 ? evalNode(args[1], contextObj) : 1
-            return Math.cos(cFreq) * cAmp
-        }
-        if (fn === "random") {
-            var rMin = args.length > 0 ? evalNode(args[0], contextObj) : 0
-            var rMax = args.length > 1 ? evalNode(args[1], contextObj) : 1
-            return randomRange(rMin, rMax)
-        }
+        "scaleX": "scale",
+        "scaleY": "scale",
+        "uniformScale": "scale",
+        "parallaxFactor": "scale",
 
-        return evalMath(s, 0)
+        "elementOpacity": "opacity",
+        "fillAlpha": "opacity",
+        "strokeAlpha": "opacity"
+    })
+
+    function getPropertyType(propName) {
+        if (!propName) return "other"
+        return engine.propertyMeta[propName] || "other"
+    }
+
+    function isAdditiveProperty(propName) {
+        var t = getPropertyType(propName)
+        return t === "angle" || t === "offset"
     }
 
     function resolveEasing(str) {
@@ -735,23 +635,53 @@ Item {
         if (activeSurfaces > 0) activeSurfaces--
     }
     property bool allowCommands: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.allowCommands !== undefined) ? LockscreenConfig.allowCommands : false
-    property var allowedCommandBinaries: ["date", "uptime", "cat", "uname", "whoami", "hostname", "echo", "printf", "awk", "sed", "cut", "head", "tail", "wc", "free", "df", "sensors", "playerctl"]
+    property var allowedCommandBinaries: ["date", "uptime", "cat", "uname", "whoami", "hostname", "echo", "printf", "cut", "head", "tail", "wc", "free", "df", "sensors", "playerctl"]
+    readonly property var allowedCatPrefixes: [
+        "/sys/class/power_supply/",
+        "/sys/class/thermal/",
+        "/proc/loadavg",
+        "/proc/uptime",
+        "/proc/meminfo"
+    ]
     property var cmdCache: ({})
     property var _usedCommands: ({})
     property var pendingCmds: []
     signal commandsUpdated()
 
     /**
-     * Comprueba si el comando está en la lista blanca y no intenta invocar escalada de privilegios.
+     * Comprueba si el comando está en la lista blanca, no contiene metacaracteres de shell (S1)
+     * y las rutas de cat están dentro de los prefijos permitidos.
      */
     function isCommandAllowed(cmd) {
         if (!cmd || typeof cmd !== "string") return false
         var s = cmd.trim()
         if (s === "") return false
-        var firstToken = s.split(/\s+/)[0]
+
+        // S1: Rechazar metacaracteres peligrosos de shell o saltos de línea
+        if (/[\;&|<>\$`()\\{}\n\r]/.test(s)) return false
+
+        var tokens = s.split(/\s+/)
+        var firstToken = tokens[0]
         var binary = firstToken.split("/").pop()
         if (engine.allowedCommandBinaries.indexOf(binary) === -1) return false
-        if (/\b(sudo|doas|pkexec|su)\b/i.test(s)) return false
+
+        // S1: Restricción estricta de rutas permitidas para 'cat'
+        if (binary === "cat") {
+            if (tokens.length < 2) return false
+            for (var i = 1; i < tokens.length; i++) {
+                var p = tokens[i]
+                if (p.startsWith("-")) continue
+                var ok = false
+                for (var j = 0; j < engine.allowedCatPrefixes.length; j++) {
+                    if (p.startsWith(engine.allowedCatPrefixes[j])) {
+                        ok = true
+                        break
+                    }
+                }
+                if (!ok) return false
+            }
+        }
+
         return true
     }
 
@@ -800,8 +730,9 @@ Item {
         var nextCmd = pendingCmds.shift()
         cmdRunner.activeCmd = nextCmd
         cmdRunner.outBuffer = ""
-        // timeout de seguridad con -k 1s 3s para evitar bloqueos por comandos interactivos y matar procesos hijos
-        cmdRunner.command = ["bash", "-c", "timeout -k 1s 3s bash -c \"$1\"", "_", nextCmd]
+        // S1: Ejecución directa con timeout sin bash -c para eliminar riesgos de inyección
+        var tokens = nextCmd.trim().split(/\s+/)
+        cmdRunner.command = ["timeout", "-k", "1s", "3s"].concat(tokens)
         cmdRunner.running = true
     }
 
@@ -818,9 +749,8 @@ Item {
     }
 
     /**
-     * Refresco automático periódico de comandos terminales cada 6 segundos
-     * para que widgets tipo {uptime -p} o {cat /sys/...} se mantengan vivos.
-     * Solo refresca comandos que siguen en uso y poda los obsoletos del caché.
+     * Refresco automático periódico de comandos terminales cada 6 segundos.
+     * B9: Poda los comandos que no han sido solicitados en los últimos 12 segundos (mark & sweep).
      */
     Timer {
         id: cmdRefreshTimer
@@ -828,11 +758,18 @@ Item {
         repeat: true
         running: engine.active && engine.allowCommands && Object.keys(engine.cmdCache).length > 0 && !(typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
         onTriggered: {
-            for (var cached in engine.cmdCache) {
-                if (!engine._usedCommands[cached]) {
-                    delete engine.cmdCache[cached]
+            var now = Date.now()
+            var newCache = Object.assign({}, engine.cmdCache)
+            var newUsed = Object.assign({}, engine._usedCommands)
+            for (var c in newUsed) {
+                if (now - newUsed[c] > 12000) {
+                    delete newUsed[c]
+                    delete newCache[c]
                 }
             }
+            engine._usedCommands = newUsed
+            engine.cmdCache = newCache
+
             for (var cmd in engine._usedCommands) {
                 if (engine.pendingCmds.indexOf(cmd) === -1 && cmdRunner.activeCmd !== cmd) {
                     engine.pendingCmds.push(cmd)
@@ -859,7 +796,7 @@ Item {
             if (!isCommandAllowed(c)) {
                 return "[No permitido: comando no autorizado]"
             }
-            engine._usedCommands[c] = true
+            engine._usedCommands[c] = Date.now()
             if (engine.cmdCache[c] !== undefined) {
                 return engine.cmdCache[c]
             }
@@ -868,3 +805,4 @@ Item {
         })
     }
 }
+
