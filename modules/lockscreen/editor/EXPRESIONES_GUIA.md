@@ -1,247 +1,401 @@
-# Guía y Catálogo del Motor de Expresiones Dinámicas (Lockscreen Expression Engine)
+# Guía y Catálogo del Motor de Expresiones Dinámicas (Lockscreen Expression Engine V2)
 
-El Lockscreen de Quickshell cuenta con un **Motor de Expresiones Dinámicas** avanzado y reactivo. En lugar de asignar valores numéricos estáticos a los sliders del inspector o textos fijos en las etiquetas, puedes escribir fórmulas, funciones condicionales (`when`), transiciones interactivas (`toggle`, `cycle`), animaciones continuas (`spin`, `pulse`, `osc`, `wiggle`), transiciones de aparición única (`once`), curvas Bézier personalizadas, animaciones de color dinámicas, funciones matemáticas anidables (`map`, `clamp`, `lerp`), macros de sistema y comandos de consola en tiempo real.
+El Lockscreen de Quickshell cuenta con un **Motor de Expresiones Dinámicas V2** basado en un parser Pratt recursivo determinista, reactivo y seguro. En lugar de asignar valores estáticos a los sliders del inspector o textos fijos en las etiquetas, puedes escribir fórmulas matemáticas, funciones condicionales (`when`), operadores de comparación y ternarios (`? :`), física de resortes con amortiguación real (`anim`, `spring`, `follow`), transiciones de aparición única (`once`), curvas Bézier cúbicas, interpolación cromática (`mix`), cinemáticas continuas puras (`spin`, `pulse`, `osc`, `wiggle`), lectura reactiva entre elementos (`prop`), macros del sistema y ejecución controlada de comandos en tiempo real.
 
 ---
 
 ## 1. Dónde y Cómo Usar las Expresiones
 
-### En los Sliders del Inspector ([`KitchenSinkSlider.qml`](file:///home/tomas/.config/quickshell/modules/lockscreen/editor/controls/KitchenSinkSlider.qml))
-1. Haz clic sobre el número de cualquier slider en el panel inspector (por ejemplo, **Escala Uniforme**, **Rotación**, **Posición**, **Opacidad**, **Barrido de Arco**, **Radio de Esquinas**).
-2. Escribe directamente la fórmula o función (ej. `hover(1, 1.25)` o `spin(45)` o `when(hasCover, -32, -82, 350, "material")` o `+15`).
+### En los Sliders del Inspector ([`KitchenSinkSlider.qml`](controls/KitchenSinkSlider.qml))
+1. Haz clic sobre el número de cualquier slider en el panel inspector (por ejemplo, **Escala Uniforme**, **Rotación**, **Posición**, **Opacidad**, **Dimensiones**, **Barrido de Arco**, **Radio de Esquinas**).
+2. Escribe directamente la fórmula o función (ej. `lerp(56, 176, anim(expanded, spring(10, 0.65, 1, 0.5)))` o `spin(45)` o `when(hasCover, -32, -82, 350, "material")` o `+15`).
 3. Presiona **Enter**:
    - Aparecerá un badge color acento `[fx]` junto al valor.
    - Si pasas el cursor sobre el badge `[fx]`, un tooltip mostrará la fórmula activa.
    - Si deseas volver a un valor estático, simplemente haz clic, escribe un número normal (ej. `45`), arrastra la barra del slider o pulsa el botón de reinicio.
 
-### En los Campos de Color del Inspector ([`ColorExpressionInput.qml`](file:///home/tomas/.config/quickshell/modules/lockscreen/editor/controls/ColorExpressionInput.qml))
-1. En las secciones **Color del Elemento** o **Color de Relleno / Borde** de las formas geométricas y textos, dispones de una caja de texto con muestra de color y badge `[fx]`.
+### En los Campos de Color del Inspector ([`ColorExpressionInput.qml`](controls/ColorExpressionInput.qml))
+1. En las secciones **Color del Elemento** o **Color de Relleno / Borde** de las figuras geométricas y textos, dispones de una caja de texto con muestra de color y badge `[fx]`.
 2. Puedes ingresar:
    - Un color hex tradicional: `#ffffff`, `#ff4444`.
-   - Una clave semántica del tema: `accent`, `text`, `color1`...`color15`, `surface`, `background`.
-   - Una función de color dinámica: `hover(#ffffff, #ff4444)`, `toggle(accent, #ff0055)`, `when(isPlaying, accent, text, 300, "material")` o `pulse(color3, accent, 2.5)`.
+   - Una clave semántica del tema: `accent`, `text`, `surface`, `background`, `border`, `muted`, `color1`...`color15`.
+   - Una función de color dinámica: `hover(#ffffff, #ff4444)`, `toggle(accent, #ff0055)`, `when(isPlaying, accent, text, 300, "material")`, `mix(accent, text, anim(expanded, spring))` o `pulse(color3, accent, 2.5)`.
 3. Un botón `[X]` a la derecha permite borrar la expresión activa en cualquier momento y regresar a un color fijo.
 
-### En la Regla de Visibilidad Condicional Universal ([`WidgetWrapper.qml`](file:///home/tomas/.config/quickshell/modules/lockscreen/widgets/WidgetWrapper.qml))
+### En la Regla de Visibilidad Condicional Universal ([`WidgetWrapper.qml`](../widgets/WidgetWrapper.qml))
 - Cualquier elemento dispone de la propiedad `visibleCondition` en su configuración / preset.
-- Permite condicionar la visibilidad de cualquier widget a eventos del sistema (ej. `"hasCover"`, `"hasMedia"`, `"isPlaying"`, `"battery < 20"`, `"isCapsLock"`).
-- Al alternar la visibilidad, se aplica un **desvanecimiento suave de 150ms** sin cortes abruptos.
+- Permite condicionar la visibilidad de cualquier widget a eventos o variables de estado (ej. `"hasCover"`, `"hasMedia"`, `"hasMedia && expanded"`, `"battery < 20"`, `"isCapsLock"`).
+- Al alternar la visibilidad, se aplica un **desvanecimiento suave configurable** (`fadeInMs`, `fadeOutMs`, `fadeDelayMs`) sin cortes abruptos.
 
-### En los Campos de Texto ([`EditableClock.qml`](file:///home/tomas/.config/quickshell/modules/lockscreen/widgets/EditableClock.qml))
-- En elementos de tipo texto libre (`custom_text`), puedes combinar texto normal con macros que empiezan con `$` o comandos de terminal entre `{}`.
+### En Áreas Interactivas y Hitbox ([`WidgetWrapper.qml`](../widgets/WidgetWrapper.qml))
+- Cualquier elemento puede definir una sección `hitbox` y un diccionario de `actions` para responder a clics del usuario:
+  - `actions.onTap: "flip(expanded)"` conmuta la variable de estado `expanded` entre 0 y 1.
+  - `actions.onTapOutside: "set(expanded, 0)"` colapsa el elemento al hacer clic en cualquier otra parte de la pantalla.
+  - `hitbox.consume: true` previene que el clic traspase hacia widgets situados por debajo.
+
+### En los Campos de Texto ([`EditableClock.qml`](../widgets/EditableClock.qml))
+- En elementos de tipo texto libre (`custom_text`), puedes combinar texto normal con macros que empiezan con `$` o comandos de consola entre `{}`.
 - Ejemplo: `Kernel: {uname -r} • Usuario: $USER@$HOST • Batería: $BATTERY`.
 
 ---
 
-## 2. Catálogo de Funciones para Sliders y Propiedades Numéricas
+## 2. Operadores y Precedencia de Evaluación
+
+El motor V2 incorpora un parser Pratt completo que respeta la precedencia algebraica estándar, permitiendo expresiones matemáticas complejas con paréntesis y comparaciones encadenadas sin depender de `eval()` ni `new Function()`.
+
+### Tabla de Operadores (en orden decreciente de precedencia)
+
+| Nivel | Operadores | Tipo | Asociatividad | Ejemplo | Resultado |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| **1** | `()` | Agrupación | — | `(2 + 3) * 4` | `20` |
+| **2** | `!`, `+` unario, `-` unario | Unarios | Derecha | `-32 - 50`, `!hasCover` | `-82`, booleano |
+| **3** | `*`, `/`, `%` | Multiplicativos | Izquierda | `2 + 3 * 4`, `mod(17, 5)` | `14`, `2` |
+| **4** | `+`, `-` | Aditivos | Izquierda | `50 + 25 - 10` | `65` |
+| **5** | `<`, `<=`, `>`, `>=` | Relacionales | Izquierda | `battery >= 50` | `true` si battery ≥ 50 |
+| **6** | `==`, `!=` | Igualdad | Izquierda | `hour == 12` | booleano |
+| **7** | `&&` | Conjunción lógica | Izquierda | `hasMedia && isPlaying` | booleano |
+| **8** | `\|\|` | Disyunción lógica | Izquierda | `!hasBattery \|\| isCharging` | booleano |
+| **9** | `? :` | Operador ternario | Derecha | `hasCover ? -32 : -82` | `-32` o `-82` |
+
+> [!NOTE]
+> La notación científica está completamente soportada (ej. `1e-3` evalúa a `0.001`).
+
+---
+
+## 3. Variables de Contexto y Hardware
+
+El singleton unificado `LockEnv` inyecta automáticamente variables reactivas del entorno Wayland, MPRIS, batería y sensores:
+
+| Variable | Tipo | Descripción / Rango | Ejemplo de Uso |
+| :--- | :---: | :--- | :--- |
+| `hasMedia` | boolean | Hay reproductor MPRIS activo con metadatos válidos | `hasMedia && expanded` |
+| `isPlaying` | boolean | El reproductor está actualmente en reproducción | `isPlaying ? 1.0 : 0.4` |
+| `hasCover` | boolean | La pista en reproducción cuenta con carátula de álbum | `when(hasCover, -32, -82)` |
+| `mediaProgress` | real | Progreso de la pista actual normalizado de `0.0` a `1.0` | `300 * mediaProgress` |
+| `mediaPosition` | real | Posición actual de reproducción en segundos | `mediaPosition > 30` |
+| `mediaLength` | real | Duración total de la pista actual en segundos | `mediaPosition / mediaLength` |
+| `isShuffle` | boolean | Modo aleatorio activo en el reproductor | `isShuffle ? accent : text` |
+| `isLoop` | boolean | Modo de repetición activo (bucle de lista o pista) | `isLoop ? accent : text` |
+| `canNext` / `canPrev` | boolean | El reproductor soporta avanzar o retroceder de pista | `canNext && !isShuffle` |
+| `battery` | real | Nivel de carga de batería (0 a 100) | `clamp(battery * 3.6, 0, 360)` |
+| `hasBattery` | boolean | El equipo dispone de batería | `!hasBattery \|\| isCharging` |
+| `isCharging` | boolean | Cargador de energía conectado | `isCharging ? 1.0 : 0.7` |
+| `volume` | real | Nivel del volumen maestro del sistema (0.0 a 1.0) | `lerp(0, 100, volume)` |
+| `isCapsLock` | boolean | Tecla Bloq Mayús (Caps Lock) activa | `isCapsLock ? #ffaa00 : text` |
+| `isWrongPassword` | boolean | Estado de fallo de autenticación de contraseña | `isWrongPassword ? 1.0 : 0.0` |
+| `screenW` / `screenH` | real | Ancho y alto en píxeles de la pantalla actual | `screenW / 2` |
+| `t` | real | Reloj global en segundos continuos (`LockClock.t`) | `sin(t * 2, 20)` |
+| `hour` / `minute` / `second` | int | Hora (0–23), minuto (0–59) y segundo actual (0–59) | `hour >= 6 && hour < 22` |
+| `isHovered` | boolean | El cursor se encuentra posicionado sobre el elemento | `isHovered ? 1.2 : 1.0` |
+| `isPressed` | boolean | El botón del ratón está presionado sobre el elemento | `isPressed ? 0.9 : 1.0` |
+| `baseValue` | real | Valor numérico original de reposo del elemento | `baseValue + 15` |
+
+---
+
+## 4. Estado Reactivo (`state`, Scopes y Sincronización)
+
+El motor Lockscreen V2 cuenta con un almacén reactivo centralizado (`LockStateStore`). Los estados permiten crear componentes interactivos complejos como paneles desplegables, pestañas, acordeones y mini-reproductores.
+
+### Declaración de Estado
+El estado se declara como un diccionario de pares clave-valor dentro de la raíz del preset o dentro de un grupo:
+```json
+{
+  "id": "group_musica",
+  "type": "group",
+  "alias": "musica",
+  "state": {
+    "expanded": 0,
+    "tabIndex": 1
+  }
+}
+```
+
+### Lectura y Resolución de Scopes
+1. **Identificador Directo**: Escribir `expanded` en cualquier expresión dentro del grupo (o en hijos del grupo) resuelve directamente al valor de la variable en el scope local.
+2. **Función Explícita**: `state('expanded')` consulta explícitamente el estado.
+3. **Jerarquía de Búsqueda**: El motor busca el identificador primero en el grupo local (`scopeId`), luego en el scope raíz (`@`), y finalmente en los builtins del sistema.
+4. **Ciclo de Vida Limpio**: En cada bloqueo de pantalla (`LockContext.onReady`), se ejecuta `LockStateStore.reset()`, garantizando que todos los estados retornen a sus valores declarados por defecto.
+
+---
+
+## 5. Física de Resortes (Spring), `anim(...)`, `follow(...)` y `mix(...)`
+
+Para evitar animaciones lineales artificiales, el motor incluye simulación física de resortes amortiguados de segundo orden:
+
+$$\ddot{x} + 2\zeta\omega\dot{x} + \omega^2 x = 0$$
+
+### Función `anim(variable, [motion])`
+Convierte un cambio discreto de estado (por ejemplo `expanded = 0` o `expanded = 1`) en un valor suave y continuo entre `0.0` y `1.0`:
+```
+lerp(56, 176, anim(expanded, spring(10, 0.65, 1, 0.5)))
+```
+
+### Sintaxis de `spring(...)`
+```
+spring(tension, damping, mass, [epsilon])
+```
+- `tension`: Rigidez del resorte (velocidad de respuesta, por defecto `10.0`).
+- `damping`: Coeficiente de amortiguación (por defecto `0.65`; valores < 1.0 rebotan ligeramente; 1.0 es críticamente amortiguado).
+- `mass`: Masa inercial del objeto (por defecto `1.0`).
+- `epsilon`: Umbral de parada en reposo (determinado automáticamente por `PropertyMeta` según el tipo de propiedad si se omite).
+
+### Presets de Spring
+| Preset | Tensión | Amortiguación | Masa | Sensación Visual |
+| :--- | :---: | :---: | :---: | :--- |
+| `springsoft` | 8.0 | 0.75 | 1.0 | Suave, flotante y elegante |
+| `spring` | 10.0 | 0.65 | 1.0 | Estándar Material You, respuesta ágil |
+| `springsnappy` | 14.0 | 0.60 | 1.0 | Rápido, elástico y preciso |
+| `springbouncy` | 10.0 | 0.50 | 1.0 | Rebote pronunciado y dinámico |
+
+> [!NOTE]
+> En resortes físicos, el parámetro de duración se omite o ignora: el tiempo exacto de transición lo determinan la física de masa y amortiguación.
+
+### Función `follow(expresión, [motion])`
+Se utiliza como token raíz en una propiedad para hacer que el valor siga dinámicamente cualquier expresión reactiva aplicando física amortiguada continua:
+```
+follow(when(hasCover, -32, -82), springsnappy)
+```
+
+### Función `mix(colorA, colorB, t)`
+Interpola en el espacio cromático entre dos colores utilizando un factor normalizado `t` (0.0 a 1.0):
+```
+mix(text, accent, anim(expanded, spring))
+```
+
+---
+
+## 6. Catálogo de Funciones Numéricas y Matemáticas
 
 ### A. Condicionales Dinámicos (`when` / `if`)
+Alterna entre dos valores según una condición en tiempo real:
+```
+when(condición, valTrue, valFalse, [duraciónMs=150], [easing="InOutQuad"])
+```
+> [!IMPORTANT]
+> Cuando `when()` se usa anidada dentro de otra función matemática (ej. `lerp(when(...), ...)`), evalúa de forma instantánea. Para obtener interpolaciones suaves y fluidas con cambios de estado, utiliza `anim(variable, spring)` dentro de `lerp()`.
 
-Permite alternar entre dos valores según una condición booleana del sistema en tiempo real. Soporta opcionalmente duración y curvas Bézier fluidas para alternancias suaves en runtime:
-
-| Función | Parámetros | Ejemplo de Uso | Efecto |
-| :--- | :--- | :--- | :--- |
-| `when(condición, valTrue, valFalse, [duraciónMs=150], [easing="InOutQuad"])` | `condición`: expresión booleana<br>`valTrue`: valor si se cumple<br>`valFalse`: valor si no se cumple<br>`duraciónMs`: tiempo de transición<br>`easing`: tipo de curva o spline Bézier | `when(hasCover, -32, -82, 350, "material")` en Posición X<br>`when(isPlaying, 1.0, 0.4, 250, "OutCubic")` en Opacidad<br>`when(!hasCover, baseValue - 50, baseValue)` | Si hay carátula, se mantiene en `-32`; si no hay carátula, se desplaza suavemente a `-82` con curva Bézier Material Design. |
-
-#### Variables y Operadores Soportados en la Condición:
-- **Multimedia**: `hasMedia` (hay canción activa), `isPlaying` (reproduciendo audio), `hasCover` (canción cuenta con carátula de álbum).
-- **Energía**: `isCharging` (cargador conectado), `hasBattery` (dispositivo con batería), `battery` (porcentaje 0–100, ej. `battery < 20`).
-- **Seguridad y Teclado**: `isCapsLock` (Bloq Mayús activo), `isWrongPassword` (contraseña incorrecta).
-- **Interacción**: `isHovered` (cursor sobre el widget), `isPressed` (clic activo).
-- **Operadores**: `!`, `&&`, `||`, `==`, `!=`, `<`, `>`, `<=`, `>=`.
-
----
-
-### B. Alternancia Interactiva por Clic (`toggle`, `cycle`, `stepToggle`)
-
-Permite que cualquier elemento responda al hacer clic o tap sobre él para alternar estados:
+### B. Funciones Matemáticas Puras
+Todas las funciones son completamente anidables dentro de cualquier propiedad:
 
 | Función | Parámetros | Ejemplo de Uso | Efecto |
 | :--- | :--- | :--- | :--- |
-| `toggle(valA, valB, [duración=150], [easing])` | `valA`: estado 1<br>`valB`: estado 2<br>`duración`: ms<br>`easing`: curva | `toggle(1.0, 1.25, 200, "material")` en Escala<br>`toggle(0, 180, 300, "OutBack")` en Rotación | Con cada clic, alterna entre escala normal y 1.25x; o rota 180° con rebote elástico. |
-| `cycle(v1, v2, v3, ...)` | Lista de valores escalares | `cycle(0, 90, 180, 270)` en Rotación<br>`cycle(1.0, 1.5, 0.8)` en Escala | Con cada clic sucesivo, avanza al siguiente valor de la lista en ciclo infinito. |
-| `stepToggle(paso, [max=360])` | `paso`: incremento por clic<br>`max`: límite de reseteo | `stepToggle(45, 360)` en Rotación<br>`stepToggle(0.1, 2.0)` en Escala | Con cada clic incrementa 45° hasta alcanzar 360° y vuelve a 0°. |
+| `clamp(val, min, max)` | Acota `val` al rango `[min, max]` | `clamp(battery * 3.6, 0, 360)` | Limita el ángulo entre 0° y 360°. |
+| `lerp(a, b, t)` | Interpolación lineal entre `a` y `b` con factor `t` | `lerp(10, 100, 0.5)` ➔ `55` | Interpola magnitudes escalares. |
+| `map(val, inMin, inMax, outMin, outMax)` | Remapea un valor entre dos intervalos | `map(battery, 0, 100, 20, 200)` | Convierte 0-100% de batería en ancho de 20 a 200px. |
+| `step(edge, x)` | Retorna `0` si `x < edge`, sino `1` | `step(50, battery)` | Función escalón unitario. |
+| `smoothstep(edge0, edge1, x)` | Interpolación Hermite suave entre 0 y 1 | `smoothstep(0, 10, 5)` ➔ `0.5` | Suavizado en forma de S sin discontinuidades. |
+| `mod(x, y)` | Módulo o residuo de la división | `mod(second, 10)` | Ciclos periódicos enteros. |
+| `pow(base, exp)` | Potenciación | `pow(2, 4)` ➔ `16` | Curvas de crecimiento no lineal. |
+| `sqrt(x)` | Raíz cuadrada | `sqrt(64)` ➔ `8` | Cálculos de distancias euclidianas. |
+| `floor(x)` / `ceil(x)` | Redondeo entero inferior o superior | `floor(7.9)` ➔ `7`, `ceil(7.1)` ➔ `8` | Truncamiento y pasos discretos. |
+| `round(x)` / `abs(x)` | Redondeo cercano o valor absoluto | `round(12.7)` ➔ `13`, `abs(-45)` ➔ `45` | Normalización numérica. |
+| `sign(x)` | Retorna el signo (`-1`, `0`, `1`) | `sign(-15)` ➔ `-1` | Sentido direccional. |
+| `min(a, b)` / `max(a, b)` | Extremo menor o mayor | `min(battery * 2, 100)` | Límite superior o inferior. |
+| `sin(freq, [amp])` / `cos(freq, [amp])` | Seno y coseno trigonométricos | `cos(0, 50)` ➔ `50` | Movimiento armónico circular. |
+| `ease(curve, t)` | Curva de aceleración matemática (0 a 1) | `ease("inQuad", 0.5)` ➔ `0.25` | Evaluación directa de curvas de aceleración. |
+| `prop(alias, nombreProp)` | Lectura reactiva de otro elemento | `prop("player_bg", "width")` | Vinculación y layout dinámico entre widgets. |
 
----
+### C. Cinemática Continua (0% CPU Coil Whine, Throttled por Wayland)
+Todas las cinemáticas continuas se calculan analíticamente a partir de `LockClock.t` y se pausan automáticamente si `GamemodeService` está activo:
 
-### C. Animación Única de Aparición (`once` / `intro`)
+| Función | Parámetros | Ejemplo de Uso | Efecto |
+| :--- | :--- | :--- | :--- |
+| `spin(gradosPorSegundo)` | Velocidad de giro en grados/s | `spin(45)` en Rotación | Giro continuo suave a 45°/s. |
+| `pulse(min, max, [periodo=2], [easing])` | Límites y periodo en segundos | `pulse(0.95, 1.05, 3)` en Escala | Efecto continuo de respiración. |
+| `osc(min, max, [periodo=3], [easing])` | Límites y periodo en segundos | `osc(-15, 15, 3)` en Rotación | Oscilación armónica de péndulo. |
+| `wiggle(frecuencia, amplitud)` | Frecuencia y amplitud | `wiggle(4.0, 10.0)` en Rotación | Micro-vibración orgánica suave. |
+| `add(paso, intervaloSegundos)` | Incremento por segundo | `add(6, 1)` en Rotación | Segundero discreto de reloj mecánico. |
+| `random(min, max, [intervaloSeg])` | Rango y cadencia | `random(0.8, 1.2, 1.0)` | Cambio aleatorio con cadencia periódica. |
 
 > [!TIP]
-> **Efecto Morphing Material You (PIN / Contraseña)**:
-> Diseñada específicamente para dar vida a los glifos de contraseña cuando se escriben. Cada caracter nuevo ejecuta su animación de aparición independientemente (por ejemplo, nacer como un cuadrado recto y morphar suavemente a un círculo perfecto).
+> **Adición vs Absoluto**:
+> - En propiedades de ángulo (`rotation`) y desplazamiento (`groupOffsetX`, `groupOffsetY`, `posX`, `posY`), las cinemáticas continuas (`spin`, `osc`, `wiggle`) **suman su valor a la posición base del elemento**, permitiendo componer movimientos sin desplazar el origen.
+> - En propiedades de escala (`scaleX`, `uniformScale`) y opacidad (`elementOpacity`), devuelven valores absolutos normalizados.
 
-| Función | Parámetros | Ejemplo de Uso | Efecto |
+### D. Interacción y Clic Directo (Tokens Raíz)
+| Función | Parámetros | Ejemplo | Efecto |
 | :--- | :--- | :--- | :--- |
-| `once(desde, hasta, [duraciónMs=400], [delayMs=0], [easing=OutCubic])` | `desde`: valor inicial<br>`hasta`: valor final de reposo<br>`duraciónMs`: ms (def: 400)<br>`delayMs`: retraso en ms (def: 0)<br>`easing`: curva o Bézier | `once(0, 50, 450, 0, EaseInOut)` en Radio Unificado (`radiusUniform`)<br>`once(0.2, 1.0, 350, 0, OutBack)` en Escala Uniforme | Al aparecer el objeto, inicia con radio 0 (cuadrado) y se redondea fluidamente hasta 50 (círculo). O aparece con un ligero rebote elástico. |
+| `hover(normal, onHover, [duración=200], [easing])` | Reposo y valor con cursor encima | `hover(1.0, 1.2, 250, OutBack)` | Escala reactiva al pasar el puntero. |
+| `press(normal, onPress, [duración=80])` | Reposo y valor al pulsar el ratón | `press(1.0, 0.88)` | Compresión táctil al clickear. |
+| `toggle(valA, valB, [duración=150], [easing])` | Dos valores de alternancia | `toggle(0, 180, 300, OutBack)` | Conmuta entre dos estados por clic. |
+| `cycle(v1, v2, v3, ...)` | Lista finita de valores | `cycle(0, 90, 180, 270)` | Avanza cíclicamente con cada clic. |
+| `stepToggle(paso, [max=360])` | Incremento por clic y límite | `stepToggle(45, 360)` | Incrementa escalonadamente por clic. |
+| `once(desde, hasta, [duración=400], [delay=0], [easing])` | Valor inicial y de reposo | `once(0, 50, 450, 0, EaseInOut)` | Morphing de aparición única (útil para glifos). |
+
+> [!NOTE]
+> **Regla de Token Único**: Cada propiedad admite como máximo un token raíz de cada tipo (por ejemplo, un solo `hover`, un solo `press`, un solo `follow`).
 
 ---
 
-### D. Interacción y Eventos de Mouse (`hover`, `press`)
+## 7. Hitbox, Acciones Interactivas y Fundido Configurable
 
-Permiten que los elementos reaccionen fluidamente a la presencia del cursor o clics inmediatos:
+Los elementos pueden recibir interacción del usuario mediante la clave `hitbox` y ejecutar acciones mediante `actions`:
 
-| Función | Parámetros | Ejemplo de Uso | Efecto |
-| :--- | :--- | :--- | :--- |
-| `hover(normal, onHover, [duración=200], [easing])` | `normal`: valor en reposo<br>`onHover`: valor con cursor encima<br>`duración`: ms (def: 200)<br>`easing`: curva de animación | `hover(1.0, 1.2, 250, OutBack)` en Escala<br>`hover(0, -15, 200, bezier(0.4, 0, 0.2, 1))` en Posición Y | Crece suavemente con rebote elástico al pasar el mouse; o flota 15px hacia arriba con curva Bézier. |
-| `press(normal, onPress, [duración=80])` o `press(onPress)` | `normal`: valor sin presionar<br>`onPress`: valor al clickear<br>`duración`: ms (def: 80) | `press(1.0, 0.88)` en Escala<br>`press(0.88)` | Feedback táctil que comprime el botón inmediatamente mientras se mantenga presionado. |
+```json
+"hitbox": {
+  "enabled": true,
+  "mode": "rect",
+  "cursor": "pointer",
+  "consume": true,
+  "enabledWhen": "hasMedia"
+},
+"actions": {
+  "onTap": "flip(expanded)",
+  "onTapOutside": "set(expanded, 0)",
+  "onHoverExit": "delay(5000, set(expanded, 0))",
+  "onHoverEnter": "cancel()"
+}
+```
 
----
+### Propiedades de `hitbox`
+- `enabled`: Habilita o deshabilita el área interactiva.
+- `mode`: Forma del puntero y detección (`"rect"` o `"circle"`).
+- `cursor`: Icono del cursor en Wayland (`"pointer"`, `"default"`).
+- `consume`: Si es `true`, el evento de clic no se propaga a los elementos situados debajo.
+- `enabledWhen`: Condición booleana evaluada en runtime para habilitar el hitbox (ej. `"hasMedia"`).
 
-### E. Cinemática y Movimiento Continuo (Throttled & 0% CPU Coil Whine)
+### Eventos Soportados en `actions`
+- `onTap`: Se ejecuta al hacer clic sobre el hitbox.
+- `onTapOutside`: Se ejecuta al hacer clic en cualquier punto de la pantalla fuera del hitbox.
+- `onHoverEnter`: Se ejecuta cuando el cursor ingresa al área del hitbox.
+- `onHoverExit`: Se ejecuta cuando el cursor sale del área del hitbox.
 
-> [!IMPORTANT]
-> **Rendimiento Garantizado**: Ninguna de estas funciones utiliza `RotationAnimator` ni hilos descontrolados. Todas corren con `NumberAnimation` estándar sincronizadas a los frames de Wayland y se **pausan automáticamente cuando Gamemode está activo**.
-
-| Función | Parámetros | Ejemplo de Uso | Efecto |
-| :--- | :--- | :--- | :--- |
-| `spin(gradosPorSegundo)` | `gradosPorSegundo`: velocidad de giro | `spin(45)` en Rotación<br>`spin(-30)` | Giro continuo constante a 45 grados por segundo. |
-| `add(paso, intervaloSegundos)` | `paso`: incremento de valor<br>`intervaloSegundos`: tiempo por paso | `add(6, 1)` en Rotación<br>`add(1, 0.5)` | Ticking exacto de segundero de reloj mecánico (avanza 6° cada 1 segundo). |
-| `pulse(min, max, [periodo=2], [easing])` | `min`: valor valle<br>`max`: valor cresta<br>`periodo`: ciclo en seg | `pulse(0.95, 1.05, 3, EaseInOut)` en Escala<br>`pulse(0.5, 1.0, 2)` en Opacidad | Efecto de respiración suave y constante. |
-| `osc(min, max, [periodo=3], [easing])` | `min`: límite mínimo<br>`max`: límite máximo<br>`periodo`: ciclo en seg | `osc(-15, 15, 3, OutQuad)` en Rotación | Péndulo armónico que oscila de un lado a otro. |
-| `wiggle(frecuencia, amplitud)` | `frecuencia`: velocidad de vibración<br>`amplitud`: rango de variación | `wiggle(4.0, 10.0)` en Rotación<br>`wiggle(2.0, 8.0)` en Posición Y | Micro-vibración orgánica suave pseudo-aleatoria (flotación natural o temblor sutil). |
-| `random(min, max, [intervaloSeg])` | `min`: límite mínimo<br>`max`: límite máximo<br>`intervaloSeg`: cadencia | `random(0.8, 1.2, 1.0)` en Escala<br>`random(-5, 5)` | Cambia aleatoriamente de valor cada intervalo de tiempo. |
-
----
-
-### F. Funciones Matemáticas Anidables
-
-Permiten realizar transformaciones y cálculos matemáticos dentro de cualquier propiedad o combinarse dentro de otras funciones como `when(...)`:
-
-| Función | Parámetros | Ejemplo de Uso | Efecto |
-| :--- | :--- | :--- | :--- |
-| `clamp(val, min, max)` | Restringe `val` al rango `[min, max]` | `clamp(battery * 3.6, 0, 360)` | Limita el ángulo entre 0° y 360°. |
-| `lerp(a, b, t)` | Interpolación lineal entre `a` y `b` con factor `t` (0.0 a 1.0) | `lerp(10, 100, 0.5)` ➔ `55` | Interpola suavemente dos magnitudes. |
-| `map(val, inMin, inMax, outMin, outMax)` | Remapea `val` de un rango a otro | `map(battery, 0, 100, 20, 200)` en Ancho | Convierte el 0-100% de batería en un ancho de 20 a 200px. |
-| `min(a, b)` / `max(a, b)` | Retorna el mínimo o máximo entre dos valores | `min(battery * 2, 100)` | Obtiene el extremo correspondiente. |
-| `abs(val)` / `round(val)` | Valor absoluto o redondeo entero | `abs(-45)` ➔ `45`<br>`round(12.7)` ➔ `13` | Normaliza el signo o elimina decimales. |
-| `sin(freq, [amp])` / `cos(freq, [amp])` | Seno y Coseno trigonométricos | `sin(3.1416 / 2, 50)` ➔ `50` | Cálculo de ondas y trayectorias circulares. |
-
----
-
-### G. Sensores de Hardware y Variables de Contexto
-
-| Variable / Función | Parámetros | Ejemplo de Uso | Efecto |
-| :--- | :--- | :--- | :--- |
-| `battery(min, max)` | `min`: valor con 0% batería<br>`max`: valor con 100% batería | `battery(0, 360)` en Barrido de Arco (`circleSweep`) | Convierte un círculo en un anillo medidor de batería estilo Apple Watch en tiempo real. |
-| `audioVol(min, max)` | `min`: volumen 0%<br>`max`: volumen 100% | `audioVol(0, 360)` en Barrido | Medidor circular conectado al volumen maestro de audio. |
-| `isAudioPlaying(onPlay, onPause)` | `onPlay`: valor si hay música<br>`onPause`: valor en pausa | `isAudioPlaying(spin(45), 0)` en Rotación<br>`isAudioPlaying(1.0, 0.0)` en Opacidad | El vinilo sólo gira si hay una canción sonando; o el widget se oculta si no hay música. |
-| `baseValue` | Variable contextual | `when(!hasCover, baseValue - 50, baseValue)` | Hace referencia al valor original o de reposo del elemento antes de aplicar la expresión. |
-| `timeSecond()` / `timeMinute()` / `timeHour()` | — | `rotation: timeSecond() * 6` | Permite construir manecillas de relojes analógicos funcionales usando formas simples. |
-
----
-
-### H. Aritmética Rápida CAD (Estilo Blender / Figma)
-
-Modifica el valor actual de forma relativa sin tener que recalcular mentalmente:
-
-| Entrada | Valor Actual | Resultado |
+### Lista Cerrada de Acciones
+| Acción | Sintaxis | Descripción |
 | :--- | :--- | :--- |
-| `+15` o `+=15` | `100` | `115` |
-| `-20` o `-=20` | `100` | `80` |
-| `*1.5` o `*=1.5` | `200` | `300` |
-| `/2` o `/=2` | `400` | `200` |
-| `50 + 25` | `—` | `75` |
-| `-32 - 50` | `—` | `-82` (soporta números negativos y deltas) |
+| `set` | `set(variable, valor)` | Asigna un valor numérico o booleano a una variable de estado. |
+| `flip` | `flip(variable)` | Conmuta booleanamente entre `0` y `1`. |
+| `inc` | `inc(variable, [delta=1])` | Incrementa o decrementa la variable. |
+| `cyclestate` | `cyclestate(variable, v1, v2, ...)` | Avanza la variable al siguiente valor de la lista. |
+| `reset` | `reset([scope])` | Restaura las variables de estado a sus valores iniciales. |
+| `delay` | `delay(ms, acción)` | Programa la ejecución de una acción tras `ms` milisegundos. |
+| `cancel` | `cancel()` | Cancela cualquier temporizador programado por `delay()`. |
+| `media` | `media("play_pause" \| "next" \| "prev" \| "shuffle" \| "loop")` | Ejecuta un comando en el reproductor MPRIS activo. |
+| `fire` | `fire(alias, "onTap")` | Despacha un evento a otro elemento por su `alias` único. |
+
+### Fundido Suave Configurable (Fade)
+- `fadeInMs`: Duración en milisegundos de la animación de aparición (por defecto 150 ms).
+- `fadeOutMs`: Duración de la animación de desaparición (por defecto 150 ms).
+- `fadeDelayMs`: Retardo antes de iniciar la aparición (ideal para crear efectos escalonados / staggered entre elementos de un grupo).
 
 ---
 
-## 3. Curvas de Animación y Curvas Bézier Personalizadas
+## 8. Curvas de Animación y Bézier Cúbicas
 
-Cualquier función que acepte el parámetro `easing` (como `when`, `toggle`, `once`, `hover`, `press`, `pulse`, `osc`) soporta tanto nombres estándar como curvas Bézier cúbicas personalizadas:
-
-### 1. Curvas de Material Design 3 / Android
-- `material` / `standard`: Bézier Spline `[0.2, 0.0, 0.0, 1.0]` (Material Standard fluido).
-- `decelerate` / `emphasized`: Bézier Spline `[0.0, 0.0, 0.2, 1.0]` (Entrada suave con desaceleración natural).
-- `accelerate`: Bézier Spline `[0.4, 0.0, 1.0, 1.0]` (Salida acelerada rápida).
-
-### 2. Nombres Estándar de Qt Quick
-- `Linear`
-- `EaseIn` / `InQuad`, `EaseOut` / `OutQuad`, `EaseInOut` / `InOutQuad`
-- `InCubic`, `OutCubic`, `InOutCubic`
-- `InBack`, `OutBack`, `InOutBack` (con efecto rebote elástico)
-- `InBounce`, `OutBounce`, `InOutBounce`
-
-### 3. Curvas Bézier Cúbicas Manuales (4 Coordenadas)
-Puedes escribir tu propia curva de spline pasando 4 números:
-- `bezier(x1, y1, x2, y2)` o `cubic-bezier(x1, y1, x2, y2)` o simplemente `"x1, y1, x2, y2"`.
-- Ejemplos:
-  - `when(hasCover, -32, -82, 350, "cubic-bezier(0.2, 0.0, 0.0, 1.0)")`
-  - `hover(1.0, 1.35, 300, bezier(0.34, 1.56, 0.64, 1.0))` (Efecto elástico personalizado de Figma/CSS)
-  - `once(0, 50, 450, 0, "0.0, 0.0, 0.2, 1.0")` (Morphing con desaceleración Material)
+Cualquier función que acepte el parámetro `easing` soporta:
+1. **Material Design 3**: `material` / `standard` (`[0.2, 0.0, 0.0, 1.0]`), `decelerate` / `emphasized` (`[0.0, 0.0, 0.2, 1.0]`), `accelerate` (`[0.4, 0.0, 1.0, 1.0]`).
+2. **Estándar Qt / Penner**: `linear`, `inQuad`, `outQuad`, `inOutQuad`, `inCubic`, `outCubic`, `inOutCubic`, `inBack`, `outBack`, `inBounce`, `outBounce`.
+3. **Curvas Bézier Manuales**: Pasando las 4 coordenadas como string o llamada: `"0.2, 0.0, 0.0, 1.0"` o `bezier(0.34, 1.56, 0.64, 1.0)`.
 
 ---
 
-## 4. Expresiones Dinámicas para Colores
+## 9. Macros y Comandos de Consola en Textos
 
-Disponibles para `textColor` (textos, relojes, iconos, botones de energía), `fillColor` (relleno de formas) y `strokeColor` (borde de formas):
+En widgets de texto (`custom_text`), se pueden intercalar macros del sistema y comandos controlados:
 
-| Función | Parámetros | Ejemplo de Uso | Efecto |
-| :--- | :--- | :--- | :--- |
-| `when(cond, colTrue, colFalse, [duración=150], [easing="InOutQuad"])` | Condición booleana y colores | `when(isPlaying, accent, text, 300, "material")`<br>`when(battery < 20, #ff3333, accent)` | Alterna reactivamente de color con transición suave según el estado del sistema. |
-| `toggle(colA, colB, [duración=150], [easing])` | Colores en HEX (`#ffffff`), RGBA o nombres del tema (`accent`, `color3`, `text`, etc.) | `toggle(accent, #ff0055, 200, "material")` | Alterna entre dos colores con cada clic o tap. |
-| `cycle(col1, col2, col3, ...)` | Lista de colores | `cycle(accent, #ff4444, #44ff88, #ffaa00)` | Itera por la paleta de colores con cada clic. |
-| `hover(colorNormal, colorHover, [duración=200], [easing])` | Colores | `hover(#ffffff, #ff4444)`<br>`hover(text, accent, 250, OutBack)` | Cambia fluidamente de color al pasar el cursor por encima. |
-| `press(colorNormal, colorPress, [duración=80])` o `press(colorPress)` | Colores | `press(#ffffff, #ff0055)`<br>`press(accent)` | Resalta de color de forma inmediata al clickear. |
-| `once(colorInicio, colorFin, [duración=400], [delay=0], [easing])` | Colores | `once(#ff0055, #ffffff, 500, 0, EaseInOut)` | Transición de color al nacer o renderizarse el objeto. |
-| `pulse(colorA, colorB, [periodo=2], [easing])` | Colores | `pulse(accent, color4, 2.5)` | Respiración cromática que transiciona suavemente entre dos tonos. |
-| `battery(colorVacio, colorLleno)` | Colores | `battery(#ff3333, #33ff77)` | El color se interpola automáticamente según el nivel de batería (rojo en 0%, amarillo en 50%, verde en 100%). |
-| `isAudioPlaying(colorPlay, colorPause)` | Colores | `isAudioPlaying(accent, text)` | Color acento si hay reproducción multimedia activa, o color texto si está en pausa. |
+### Macros del Sistema (prefijo `$`)
+- `$USER`: Nombre del usuario actual.
+- `$HOST`: Hostname de la máquina.
+- `$BATTERY`: Porcentaje de batería con formato (ej. `85%`).
+- `$TRACK`: Título de la pista MPRIS actual.
+- `$ARTIST`: Artista de la pista actual.
+- `$WEATHER_TEMP`: Temperatura actual.
+- `$DATE`: Fecha actual formateada.
 
----
-
-## 5. Composición Multi-Función y Expresiones Anidadas
-
-Puedes combinar múltiples funciones dentro de un mismo slider o campo de color:
-
-### 1. Expresiones Anidadas (Funciones dentro de Funciones)
-```
-when(hasMedia, map(battery, 0, 100, 10, 60), 0)
-```
-- Si hay música reproduciéndose, remapea el porcentaje de batería entre 10 y 60; si no hay música, vale 0.
-
-### 2. Coma (`,`) para Estados Interactivos (Hover + Press)
-```
-hover(1.0, 1.18), press(0.88)
-```
-- **En reposo**: El elemento mide escala `1.0`.
-- **Al pasar el cursor (Hover)**: Crece fluidamente a `1.18`.
-- **Al hacer clic (Press)**: Se comprime inmediatamente a `0.88`.
-
-```
-hover(#ffffff, accent), press(#ff0055)
-```
-- En reposo es blanco, al pasar el cursor adquiere el color de acento, y al hacer clic brilla en magenta.
-
-### 3. Suma (`+`) o Resta (`-`) para Cinemática Compuesta
-```
-spin(45) + osc(-15, 15, 3)
-```
-- El objeto gira continuamente a 45°/s mientras oscila pendularmente ±15°.
-
----
-
-## 6. Macros y Comandos de Consola en Textos
-
-En widgets de texto libre (`custom_text`):
-
-### Macros de Sistema (prefijo `$`)
-- `$USER`: Nombre del usuario actual (ej. `tomas`).
-- `$HOST`: Hostname de la máquina (ej. `cachyos`).
-- `$BATTERY`: Porcentaje de batería formateado (ej. `100%`).
-- `$TRACK`: Nombre de la canción en reproducción en Spotify u otro reproductor MPRIS.
-- `$ARTIST`: Nombre del artista actual.
-- `$WEATHER_TEMP`: Temperatura actual reportada por el servicio de clima.
-- `$DATE`: Fecha actual del sistema.
-
-### Ejecución de Comandos de Terminal (`{comando}`)
-Puedes escribir cualquier comando de consola entre llaves `{}`:
-
-- `"Kernel: {uname -r}"` ➔ `Kernel: 6.13.0-cachyos`
-- `"Uptime: {uptime -p}"` ➔ `Uptime: up 2 hours, 15 minutes`
-- `"GPU: {nvidia-smi --query-gpu=name --format=csv,noheader}"`
-- `"Paquetes: {pacman -Q | wc -l}"`
+### Comandos de Terminal (`{comando}`)
+Ejecución de binarios directos sin invocación de shell (sin subshell `/bin/sh`), con whitelist estricta:
+- `Kernel: {uname -r}` ➔ `Kernel: 6.13.0-cachyos`
+- `Uptime: {uptime -p}` ➔ `Uptime: up 2 hours, 15 minutes`
+- `Memoria: {free -h}`
+- `Espacio: {df -h /}`
+- `Sensores: {sensors}`
+- `CPU: {cat /proc/loadavg}`
 
 > [!CAUTION]
-> **Seguridad Estricta**: Comandos que requieran elevación de privilegios (`sudo`, `doas`, `pkexec`, `su`) están **estrictamente bloqueados**.
-> Si se escribe `{sudo pacman -Syu}`, el sistema **no ejecutará el comando** y mostrará de inmediato:
-> `[No permitido: sudo no soportado]`
+> **Seguridad Estricta**:
+> 1. Están prohibidos pipes (`|`), puntos y comas (`;`), operadores lógicos (`&&`, `||`), backticks (`` ` ``), sustituciones (`$()`), y redirecciones (`>`, `<`).
+> 2. Comandos que intenten elevación de privilegios (`sudo`, `doas`, `pkexec`, `su`) son rechazados de inmediato.
+> 3. La lectura con `cat` sólo se permite en rutas de sistema autorizadas (`/sys/...`, `/proc/...`).
+
+---
+
+## 10. Ejemplo Completo: Mini-Reproductor Expandible (`por_defecto_2.json`)
+
+El preset `por_defecto_2.json` implementa un mini-reproductor interactivo completo combinando todos los componentes del motor V2:
+
+1. **Estado en el Grupo**:
+   ```json
+   "id": "group_1790273313628",
+   "alias": "musica",
+   "state": { "expanded": 0 }
+   ```
+2. **Hitbox y Acciones en el Fondo**:
+   ```json
+   "id": "shape_media_bg_1790273313628",
+   "alias": "player_bg",
+   "hitbox": { "enabled": true, "mode": "rect", "cursor": "pointer", "consume": true, "enabledWhen": "hasMedia" },
+   "actions": {
+     "onTap": "flip(expanded)",
+     "onTapOutside": "set(expanded, 0)",
+     "onHoverExit": "delay(5000, set(expanded, 0))",
+     "onHoverEnter": "cancel()"
+   },
+   "expressions": {
+     "width": "lerp(402, 440, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+     "height": "lerp(56, 176, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+     "groupOffsetY": "lerp(0, -60, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+     "radiusUniform": "lerp(20, 28, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+   }
+   ```
+3. **Movimiento Sincronizado de la Portada**:
+   ```json
+   "expressions": {
+     "groupOffsetX": "lerp(-171, -158, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+     "groupOffsetY": "lerp(0, -86, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+     "width": "lerp(40, 96, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+     "height": "lerp(40, 96, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+     "radiusUniform": "lerp(10, 16, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+   }
+   ```
+4. **Deslizamiento del Título con Carátula Dinámica**:
+   ```json
+   "expressions": {
+     "groupOffsetX": "lerp(lerp(-82, -32, anim(hasCover, spring(10, 0.65, 1, 0.5))), 56, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+     "groupOffsetY": "lerp(-10, -122, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+     "width": "lerp(218, 300, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+     "fontSize": "lerp(13, 15, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+   }
+   ```
+5. **Barra de Progreso y Crecimiento Anclado a la Izquierda**:
+   ```json
+   "expressions": {
+     "width": "300 * mediaProgress",
+     "groupOffsetX": "56 - 150 + (300 * mediaProgress) / 2"
+   }
+   ```
+6. **Aparición Escalonada (Stagger) de Nuevos Controles**:
+   Los botones `media_shuffle`, `media_loop`, `media_pos` y la barra de progreso comparten:
+   `"visibleCondition": "hasMedia && expanded"`
+   Con retardos escalonados `fadeDelayMs: 60`, `fadeDelayMs: 80`, `fadeDelayMs: 100`, `fadeDelayMs: 140`.
+
+---
+
+## 11. Tabla de Compatibilidad
+
+| Característica / Token | Soporte Anidado | Solo como Raíz | Notas |
+| :--- | :---: | :---: | :--- |
+| Operadores aritméticos (`+`, `-`, `*`, `/`, `%`) | Sí | Sí | Precedencia algebraica estándar |
+| Operadores relacionales y lógicos (`==`, `<`, `&&`, `!`) | Sí | Sí | Evaluados en expresiones booleanas |
+| Operador ternario (`? :`) | Sí | Sí | Alternancia condicional directa |
+| `clamp`, `lerp`, `map`, `min`, `max`, `abs`, `round` | Sí | Sí | Funciones matemáticas puras |
+| `step`, `smoothstep`, `mod`, `pow`, `sqrt`, `floor`, `ceil`, `sign` | Sí | Sí | Funciones matemáticas avanzadas |
+| `ease(curva, t)` | Sí | Sí | Curvas Penner / Bézier |
+| `anim(variable, [spring])` | Sí | Sí | Generador de señal continua 0..1 |
+| `prop(alias, propName)` | Sí | Sí | Consulta de valor de otro elemento |
+| `when(cond, valTrue, valFalse)` | Instantáneo | Con transición | Suavizado requiere `anim()` en forma anidada |
+| `follow(expr, motion)` | No | **Sí** | Suavizador continuo de señal reactiva |
+| `hover(normal, hover, ...)` | No | **Sí** | Interacción reactiva de cursor |
+| `press(normal, press, ...)` | No | **Sí** | Feedback táctil inmediato |
+| `toggle`, `cycle`, `stepToggle` | No | **Sí** | Alternancia por clic directo |
+| `once(desde, hasta, ...)` | No | **Sí** | Transición de aparición inicial única |
+| `spin`, `pulse`, `osc`, `wiggle` | Sí | Sí | Calculadas a partir de `LockClock.t` |
