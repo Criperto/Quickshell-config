@@ -1,0 +1,350 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Services.Mpris
+import "."
+
+Item {
+    id: actionsRoot
+
+    property var _delayTimers: ({})
+
+    // Conjunto cerrado de acciones permitidas
+    readonly property var _allowedActions: ({
+        "set": true,
+        "flip": true,
+        "inc": true,
+        "cyclestate": true,
+        "reset": true,
+        "delay": true,
+        "cancel": true,
+        "media": true,
+        "fire": true
+    })
+
+    // Descompone una cadena de comandos separados por ';' respetando paréntesis y comillas
+    function splitCommands(actionStr) {
+        if (!actionStr || typeof actionStr !== "string") return []
+        var cmds = []
+        var cur = ""
+        var depth = 0
+        var inQuote = false
+        var quoteChar = ""
+
+        for (var i = 0; i < actionStr.length; i++) {
+            var ch = actionStr[i]
+            if ((ch === '"' || ch === "'") && (i === 0 || actionStr[i - 1] !== "\\")) {
+                if (!inQuote) {
+                    inQuote = true
+                    quoteChar = ch
+                } else if (quoteChar === ch) {
+                    inQuote = false
+                    quoteChar = ""
+                }
+            } else if (!inQuote) {
+                if (ch === '(') depth++
+                else if (ch === ')') { if (depth > 0) depth-- }
+                else if (ch === ';' && depth === 0) {
+                    var trimmed = cur.trim()
+                    if (trimmed !== "") cmds.push(trimmed)
+                    cur = ""
+                    continue
+                }
+            }
+            cur += ch
+        }
+        var last = cur.trim()
+        if (last !== "") cmds.push(last)
+
+        if (cmds.length > 16) {
+            console.warn("[LockActions] Command list exceeded 16 commands limit (" + cmds.length + "), truncating")
+            cmds = cmds.slice(0, 16)
+        }
+        return cmds
+    }
+
+    // Divide argumentos separados por coma ',' respetando paréntesis y comillas
+    function splitArgs(argsStr) {
+        if (!argsStr || typeof argsStr !== "string") return []
+        var args = []
+        var cur = ""
+        var depth = 0
+        var inQuote = false
+        var quoteChar = ""
+
+        for (var i = 0; i < argsStr.length; i++) {
+            var ch = argsStr[i]
+            if ((ch === '"' || ch === "'") && (i === 0 || argsStr[i - 1] !== "\\")) {
+                if (!inQuote) {
+                    inQuote = true
+                    quoteChar = ch
+                } else if (quoteChar === ch) {
+                    inQuote = false
+                    quoteChar = ""
+                }
+            } else if (!inQuote) {
+                if (ch === '(') depth++
+                else if (ch === ')') { if (depth > 0) depth-- }
+                else if (ch === ',' && depth === 0) {
+                    args.push(cur.trim())
+                    cur = ""
+                    continue
+                }
+            }
+            cur += ch
+        }
+        var last = cur.trim()
+        if (last !== "") args.push(last)
+        return args
+    }
+
+    function unquote(str) {
+        if (!str || typeof str !== "string") return ""
+        var s = str.trim()
+        if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+            return s.slice(1, -1).trim()
+        }
+        return s
+    }
+
+    function evalValue(str, ctx) {
+        if (typeof str === "number") return str
+        if (typeof str !== "string") return 0
+        var s = str.trim()
+        if (/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(s)) {
+            return Number(s)
+        }
+        var evalCtx = Object.assign({
+            scopeId: (ctx && ctx.scopeId) ? ctx.scopeId : "@"
+        }, ctx || {})
+        try {
+            var res = LockExpressionEngine.evalNode(s, evalCtx)
+            var num = Number(res)
+            return isNaN(num) ? 0 : num
+        } catch(e) {
+            return 0
+        }
+    }
+
+    // ── GESTIÓN DE TIMERS DELAY ───────────────────────────────────────────────
+    function _createTimer(key) {
+        var timerObj = Qt.createQmlObject('
+            import QtQuick
+            Timer {
+                repeat: false
+                property string actionToRun: ""
+                property var ctxToRun: null
+                onTriggered: {
+                    if (actionToRun && ctxToRun) {
+                        LockActions.run(actionToRun, ctxToRun)
+                    }
+                }
+            }
+        ', actionsRoot, "delayTimer_" + String(key).replace(/[^a-zA-Z0-9_]/g, "_"))
+        return timerObj
+    }
+
+    function scheduleDelay(ms, actionStr, ctx) {
+        var key = (ctx && ctx.elementId ? ctx.elementId : "") + "|" + (ctx && ctx.eventName ? ctx.eventName : "")
+        var t = _delayTimers[key]
+        if (!t) {
+            t = _createTimer(key)
+            _delayTimers[key] = t
+        } else {
+            t.stop()
+        }
+        t.actionToRun = actionStr
+        t.ctxToRun = Object.assign({}, ctx)
+        t.interval = Math.max(0, ms)
+        t.start()
+    }
+
+    function cancelDelay(ctx) {
+        var key = (ctx && ctx.elementId ? ctx.elementId : "") + "|" + (ctx && ctx.eventName ? ctx.eventName : "")
+        var t = _delayTimers[key]
+        if (t && t.running) {
+            t.stop()
+            t.actionToRun = ""
+            t.ctxToRun = null
+        }
+    }
+
+    function cancelAll() {
+        for (var k in _delayTimers) {
+            var t = _delayTimers[k]
+            if (t && t.running) {
+                t.stop()
+                t.actionToRun = ""
+                t.ctxToRun = null
+            }
+        }
+    }
+
+    // ── ACCIONES DE REPRODUCTOR MULTIMEDIA ─────────────────────────────────────
+    function runMediaAction(act) {
+        var p = LockEnv.activePlayer
+        if (!p) return
+        if (act === "play_pause") {
+            if (p.canTogglePlaying !== false && typeof p.togglePlaying === "function") {
+                p.togglePlaying()
+            }
+        } else if (act === "next") {
+            if (p.canGoNext !== false && typeof p.next === "function") {
+                p.next()
+            }
+        } else if (act === "prev") {
+            if (p.canGoPrevious !== false && typeof p.previous === "function") {
+                p.previous()
+            }
+        } else if (act === "shuffle") {
+            if (p.shuffleSupported !== false) {
+                p.shuffle = !p.shuffle
+            }
+        } else if (act === "loop") {
+            if (p.loopSupported !== false) {
+                if (p.loopState === 0 || (typeof MprisLoopState !== "undefined" && p.loopState === MprisLoopState.None)) {
+                    p.loopState = (typeof MprisLoopState !== "undefined" ? MprisLoopState.Playlist : 1)
+                } else if (p.loopState === 1 || (typeof MprisLoopState !== "undefined" && p.loopState === MprisLoopState.Playlist)) {
+                    p.loopState = (typeof MprisLoopState !== "undefined" ? MprisLoopState.Track : 2)
+                } else {
+                    p.loopState = (typeof MprisLoopState !== "undefined" ? MprisLoopState.None : 0)
+                }
+            }
+        }
+    }
+
+    // ── ACCIÓN FIRE A OTRO ELEMENTO (POR ALIAS) ───────────────────────────────
+    function fireAction(targetAlias, targetEvent, ctx) {
+        var currentDepth = (ctx && ctx.depth !== undefined) ? ctx.depth : 0
+        if (currentDepth >= 8) {
+            console.warn("[LockActions] Fire recursion loop detected (depth >= 8), terminating chain")
+            return
+        }
+
+        var objs = (typeof LockscreenState !== "undefined" && LockscreenState.objects) ? LockscreenState.objects : []
+        var targetObj = null
+        for (var i = 0; i < objs.length; i++) {
+            if (objs[i] && objs[i].alias === targetAlias) {
+                targetObj = objs[i]
+                break
+            }
+        }
+
+        if (!targetObj) {
+            console.warn("[LockActions] fire: Alias not found:", targetAlias)
+            return
+        }
+
+        if (!targetObj.actions || !targetObj.actions[targetEvent]) {
+            return
+        }
+
+        var nextCtx = {
+            elementId: targetObj.id,
+            scopeId: targetObj.groupId || "@",
+            eventName: targetEvent,
+            depth: currentDepth + 1
+        }
+
+        run(targetObj.actions[targetEvent], nextCtx)
+    }
+
+    // ── EJECUCIÓN PRINCIPAL DE ACCIONES ───────────────────────────────────────
+    function run(actionString, ctx) {
+        if (!actionString || typeof actionString !== "string") return
+        var trimmed = actionString.trim()
+        if (trimmed === "") return
+
+        var effectiveCtx = ctx || { elementId: "", scopeId: "@", eventName: "", depth: 0 }
+        var commands = splitCommands(trimmed)
+
+        for (var i = 0; i < commands.length; i++) {
+            var cmdStr = commands[i]
+            var openParen = cmdStr.indexOf('(')
+            var lastParen = cmdStr.lastIndexOf(')')
+            var cmdName = ""
+            var args = []
+
+            if (openParen !== -1 && lastParen > openParen) {
+                cmdName = cmdStr.slice(0, openParen).trim()
+                var argsStr = cmdStr.slice(openParen + 1, lastParen).trim()
+                args = splitArgs(argsStr)
+            } else if (cmdStr === "cancel" || cmdStr === "cancel()") {
+                cmdName = "cancel"
+                args = []
+            } else {
+                continue
+            }
+
+            if (!_allowedActions[cmdName]) {
+                console.warn("[LockActions] Action rejected (not in closed list):", cmdName)
+                continue
+            }
+
+            var scope = effectiveCtx.scopeId || "@"
+
+            switch (cmdName) {
+            case "set":
+                if (args.length >= 2) {
+                    var sName = unquote(args[0])
+                    var sVal = evalValue(args[1], effectiveCtx)
+                    LockStateStore.set(sName, sVal, scope)
+                }
+                break
+            case "flip":
+                if (args.length >= 1) {
+                    var fName = unquote(args[0])
+                    LockStateStore.flip(fName, scope)
+                }
+                break
+            case "inc":
+                if (args.length >= 1) {
+                    var iName = unquote(args[0])
+                    var iStep = args.length > 1 ? evalValue(args[1], effectiveCtx) : 1
+                    var iMin = (args.length > 2 && args[2] !== "") ? evalValue(args[2], effectiveCtx) : -Infinity
+                    var iMax = (args.length > 3 && args[3] !== "") ? evalValue(args[3], effectiveCtx) : Infinity
+                    var iWrap = args.length > 4 ? (evalValue(args[4], effectiveCtx) ? 1 : 0) : 0
+                    LockStateStore.inc(iName, iStep, iMin, iMax, iWrap, scope)
+                }
+                break
+            case "cyclestate":
+                if (args.length >= 2) {
+                    var cName = unquote(args[0])
+                    var cStates = []
+                    for (var ci = 1; ci < args.length; ci++) {
+                        cStates.push(evalValue(args[ci], effectiveCtx))
+                    }
+                    LockStateStore.cyclestate(cName, cStates, scope)
+                }
+                break
+            case "reset":
+                var rName = args.length > 0 ? unquote(args[0]) : ""
+                LockStateStore.reset(scope, rName)
+                break
+            case "delay":
+                if (args.length >= 2) {
+                    var dMs = Math.max(0, evalValue(args[0], effectiveCtx))
+                    var dAction = args.slice(1).join(",")
+                    scheduleDelay(dMs, dAction, effectiveCtx)
+                }
+                break
+            case "cancel":
+                cancelDelay(effectiveCtx)
+                break
+            case "media":
+                if (args.length >= 1) {
+                    var mAct = unquote(args[0])
+                    runMediaAction(mAct)
+                }
+                break
+            case "fire":
+                if (args.length >= 2) {
+                    var fireAlias = unquote(args[0])
+                    var fireEvent = unquote(args[1])
+                    fireAction(fireAlias, fireEvent, effectiveCtx)
+                }
+                break
+            }
+        }
+    }
+}

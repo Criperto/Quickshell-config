@@ -84,16 +84,26 @@ Item {
         set(name, statesArray[nextIdx], scopeId)
     }
 
-    function reset(scopeId) {
+    function reset(scopeId, varName) {
         var next = Object.assign({}, values)
-        if (!scopeId) {
+        if (!scopeId && !varName) {
             values = Object.assign({}, declaredDefaults)
             return
         }
-        var prefix = scopeId + "|"
-        for (var k in declaredDefaults) {
-            if (k.startsWith(prefix) || (scopeId === "@" && k.startsWith("@|"))) {
+        if (varName) {
+            var k = resolveKey(varName, scopeId || "@")
+            if (declaredDefaults[k] !== undefined) {
                 next[k] = declaredDefaults[k]
+            } else {
+                next[k] = 0
+            }
+            values = next
+            return
+        }
+        var prefix = (scopeId || "@") + "|"
+        for (var key in declaredDefaults) {
+            if (key.startsWith(prefix) || (scopeId === "@" && key.startsWith("@|"))) {
+                next[key] = declaredDefaults[key]
             }
         }
         values = next
