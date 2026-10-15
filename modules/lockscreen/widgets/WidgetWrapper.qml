@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell.Services.Mpris
 import quickshell 1.0
 import ".."
@@ -718,6 +719,53 @@ Item {
                 text: wrapper.objectDisplayName
                 color: Theme.surface
                 font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+            }
+        }
+
+        // Contorno punteado de hitbox en modo edición (T3.7)
+        Shape {
+            anchors.fill: parent
+            visible: wrapper.isEditMode && touchAreaItem.isObjectSelected && (wrapper.hitboxData !== null || wrapper.hasActions) && wrapper.hitboxEffectiveEnabled && wrapper.hitboxMode !== "ellipse"
+            antialiasing: true
+
+            ShapePath {
+                strokeColor: Theme.accent
+                strokeWidth: 1.5
+                strokeStyle: ShapePath.DashLine
+                dashPattern: [3, 3]
+                fillColor: "transparent"
+                startX: 0
+                startY: 0
+                PathLine { x: touchAreaItem.width; y: 0 }
+                PathLine { x: touchAreaItem.width; y: touchAreaItem.height }
+                PathLine { x: 0; y: touchAreaItem.height }
+                PathLine { x: 0; y: 0 }
+            }
+        }
+
+        Shape {
+            anchors.fill: parent
+            visible: wrapper.isEditMode && touchAreaItem.isObjectSelected && (wrapper.hitboxData !== null || wrapper.hasActions) && wrapper.hitboxEffectiveEnabled && wrapper.hitboxMode === "ellipse"
+            antialiasing: true
+
+            ShapePath {
+                strokeColor: Theme.accent
+                strokeWidth: 1.5
+                strokeStyle: ShapePath.DashLine
+                dashPattern: [3, 3]
+                fillColor: "transparent"
+                startX: touchAreaItem.width
+                startY: touchAreaItem.height / 2
+
+                PathAngleArc {
+                    centerX: touchAreaItem.width / 2
+                    centerY: touchAreaItem.height / 2
+                    radiusX: touchAreaItem.width / 2
+                    radiusY: touchAreaItem.height / 2
+                    startAngle: 0
+                    sweepAngle: 360
+                    moveToStart: true
+                }
             }
         }
 
