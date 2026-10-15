@@ -1,6 +1,7 @@
 import QtQuick
 import quickshell 1.0
 import ".."
+import "../LockFunctions.js" as LockFunctions
 
 Item {
     id: driver
@@ -270,30 +271,18 @@ Item {
     property color pulseColorA: hasPulseToken && compiled.pulse.args.length > 0 ? ColorUtils.parseAnyColor(compiled.pulse.args[0]) : baseColor
     property color pulseColorB: hasPulseToken && compiled.pulse.args.length > 1 ? ColorUtils.parseAnyColor(compiled.pulse.args[1]) : LockEnv.accent
     property real pulsePeriodSec: hasPulseToken && compiled.pulse.args.length > 2 ? num(compiled.pulse.args[2], 2.0) : 2.0
-    readonly property var pulseResolvedEasing: hasPulseToken && compiled.pulse.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.pulse.args[3]) : LockExpressionEngine.resolveEasing("InOutSine")
-    property color pulseColorVal: pulseColorA
-
-    SequentialAnimation {
-        id: pulseAnim
-        loops: Animation.Infinite
-        running: driver.hasPulseToken && !LockEnv.gamemodeActive
-        ColorAnimation {
-            target: driver
-            property: "pulseColorVal"
-            to: driver.pulseColorB
-            duration: Math.max(20, Math.round(driver.pulsePeriodSec * 500))
-            easing.type: driver.pulseResolvedEasing.type
-            easing.bezierCurve: driver.pulseResolvedEasing.bezierCurve
-        }
-        ColorAnimation {
-            target: driver
-            property: "pulseColorVal"
-            to: driver.pulseColorA
-            duration: Math.max(20, Math.round(driver.pulsePeriodSec * 500))
-            easing.type: driver.pulseResolvedEasing.type
-            easing.bezierCurve: driver.pulseResolvedEasing.bezierCurve
-        }
+    readonly property string pulseEasingName: hasPulseToken && compiled.pulse.args.length > 3 ? String(compiled.pulse.args[3]).trim().replace(/^["']|["']$/g, "") : "InOutSine"
+    readonly property real pulseProgress: {
+        if (!hasPulseToken) return 0.0
+        var p = pulsePeriodSec > 0 ? pulsePeriodSec : 2.0
+        var u = (LockEnv.t % p) / p
+        if (u < 0) u += 1.0
+        var isReturn = (u >= 0.5)
+        var progress = isReturn ? (u - 0.5) * 2.0 : u * 2.0
+        var eased = LockFunctions.evaluateEase(pulseEasingName, progress)
+        return isReturn ? (1.0 - eased) : eased
     }
+    readonly property color pulseColorVal: hasPulseToken ? ColorUtils.interpolateColor(pulseColorA, pulseColorB, pulseProgress) : pulseColorA
 
     // ─────────────────────────────────────────────────────────────────────────
     // Sensores de Hardware y Sistema: Batería y Reproductor
