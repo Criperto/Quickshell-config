@@ -3,6 +3,7 @@ import QtQuick.Shapes
 import Quickshell.Services.Mpris
 import quickshell 1.0
 import ".."
+import "../LockGeometry.js" as LockGeometry
 
 Item {
     id: wrapper
@@ -104,31 +105,7 @@ Item {
     }
 
     function getGroupWorldPos(grp) {
-        if (!grp) return { x: wrapper.isPositionAnimating ? (wrapper.screenWidth * 0.5) : Math.round(wrapper.screenWidth * 0.5), y: wrapper.isPositionAnimating ? (wrapper.screenHeight * 0.5) : Math.round(wrapper.screenHeight * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
-        var isGrpSel = wrapper.stateRef && wrapper.stateRef.selectedObjectId === grp.id
-        if (grp.groupId && wrapper.stateRef) {
-            var p = wrapper.stateRef.getObjectById(grp.groupId)
-            if (p) {
-                var pPos = getGroupWorldPos(p)
-                var offX = (isGrpSel ? wrapper.stateRef.groupOffsetX : (grp.groupOffsetX ?? 0)) * pPos.scaleX
-                var offY = (isGrpSel ? wrapper.stateRef.groupOffsetY : (grp.groupOffsetY ?? 0)) * pPos.scaleY
-                var rad = pPos.rot * (Math.PI / 180.0)
-                var rotX = offX * Math.cos(rad) - offY * Math.sin(rad)
-                var rotY = offX * Math.sin(rad) + offY * Math.cos(rad)
-                var wx = pPos.x + (wrapper.isPositionAnimating ? rotX : Math.round(rotX))
-                var wy = pPos.y + (wrapper.isPositionAnimating ? rotY : Math.round(rotY))
-                var myRot = pPos.rot + (isGrpSel ? (wrapper.stateRef.rotation ?? 0.0) : (grp.rotation ?? 0.0))
-                var mySx = pPos.scaleX * ((isGrpSel ? (wrapper.stateRef.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (wrapper.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
-                var mySy = pPos.scaleY * ((isGrpSel ? (wrapper.stateRef.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (wrapper.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
-                return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy }
-            }
-        }
-        var rx = isGrpSel ? wrapper.stateRef.posX_ratio : (grp.posX_ratio ?? 0.5)
-        var ry = isGrpSel ? wrapper.stateRef.posY_ratio : (grp.posY_ratio ?? 0.5)
-        var rot = isGrpSel ? (wrapper.stateRef.rotation ?? 0.0) : (grp.rotation ?? 0.0)
-        var sx = (isGrpSel ? (wrapper.stateRef.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (wrapper.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
-        var sy = (isGrpSel ? (wrapper.stateRef.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (wrapper.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
-        return { x: wrapper.isPositionAnimating ? (rx * wrapper.screenWidth) : Math.round(rx * wrapper.screenWidth), y: wrapper.isPositionAnimating ? (ry * wrapper.screenHeight) : Math.round(ry * wrapper.screenHeight), rot: rot, scaleX: sx, scaleY: sy }
+        return LockGeometry.getGroupWorldPos(grp, wrapper.screenWidth, wrapper.screenHeight, wrapper.stateRef, wrapper.isPositionAnimating)
     }
 
     readonly property var parentGroupWorldPos: getGroupWorldPos(parentGroup)
