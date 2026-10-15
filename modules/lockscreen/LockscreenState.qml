@@ -70,6 +70,8 @@ Item {
     property real elementOpacity: 1.0
     property real groupOffsetX: 0.0
     property real groupOffsetY: 0.0
+    property real groupWidth: 200.0
+    property real groupHeight: 200.0
     property var expressions: ({})
 
     // Geometría y formas
