@@ -42,3 +42,4 @@ LockColorPropertyDriver 1.0 widgets/LockColorPropertyDriver.qml
 singleton LockStateStore 1.0 LockStateStore.qml
 singleton LockEnv 1.0 LockEnv.qml
 singleton LockActions 1.0 LockActions.qml
+AnimatedValue 1.0 widgets/AnimatedValue.qml
