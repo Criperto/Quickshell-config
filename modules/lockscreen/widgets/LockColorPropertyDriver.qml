@@ -12,6 +12,10 @@ Item {
     property bool isPressed: false
     property var player: undefined
     property string scopeId: "@"
+    property string objId: ""
+
+    readonly property string tgKey: "__tg|" + (objId || "anon") + "|" + propName
+    readonly property string cyKey: "__cy|" + (objId || "anon") + "|" + propName
 
     // ─────────────────────────────────────────────────────────────────────────
     // Parsing Reactivo & Compilación Memoizada de Expresiones de Color
@@ -111,8 +115,8 @@ Item {
         } else if (hasOnceToken) {
             onceColorVal = onceToColor
         }
-        toggleState = false
-        cycleIndex = 0
+        LockStateStore.set(tgKey, 0, "@")
+        LockStateStore.set(cyKey, 0, "@")
     }
 
     Component.onCompleted: replayOnce()
@@ -195,7 +199,7 @@ Item {
 
     // Token interactivo Toggle: toggle(colA, colB, [duration], [easing])
     readonly property bool hasToggleToken: compiled !== null && compiled.toggle !== null
-    property bool toggleState: false
+    readonly property bool toggleState: Boolean(LockStateStore.get(tgKey, "@"))
     property color toggleColorA: hasToggleToken && compiled.toggle.args.length > 0 ? ColorUtils.parseAnyColor(compiled.toggle.args[0]) : baseColor
     property color toggleColorB: hasToggleToken && compiled.toggle.args.length > 1 ? ColorUtils.parseAnyColor(compiled.toggle.args[1]) : LockEnv.accent
     property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? Math.round(num(compiled.toggle.args[2], 150)) : 150
@@ -218,7 +222,7 @@ Item {
 
     // Token interactivo Cycle: cycle(colA, colB, colC, ...)
     readonly property bool hasCycleToken: compiled !== null && compiled.cycle !== null
-    property int cycleIndex: 0
+    readonly property int cycleIndex: Math.round(LockStateStore.get(cyKey, "@"))
     readonly property int cycleCount: hasCycleToken ? compiled.cycle.args.length : 1
     readonly property color cycleTargetColor: {
         if (!hasCycleToken || compiled.cycle.args.length === 0) return baseColor
@@ -240,10 +244,10 @@ Item {
     onIsPressedChanged: {
         if (!isPressed) {
             if (hasToggleToken) {
-                toggleState = !toggleState
+                LockStateStore.flip(tgKey, "@")
             }
             if (hasCycleToken && cycleCount > 0) {
-                cycleIndex = (cycleIndex + 1) % cycleCount
+                LockStateStore.set(cyKey, (cycleIndex + 1) % cycleCount, "@")
             }
         }
     }

@@ -231,6 +231,7 @@ WidgetWrapper {
         baseColor: root.objFillColor
         expression: root.getExpr("fillColor")
         scopeId: root.scopeId
+        objId: root.effectiveData ? (root.effectiveData.id ?? "") : ""
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
@@ -241,6 +242,7 @@ WidgetWrapper {
         baseColor: root.objStrokeColor
         expression: root.getExpr("strokeColor")
         scopeId: root.scopeId
+        objId: root.effectiveData ? (root.effectiveData.id ?? "") : ""
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
