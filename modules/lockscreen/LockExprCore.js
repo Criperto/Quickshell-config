@@ -1,0 +1,578 @@
+.pragma library
+
+/**
+ * LockExprCore.js
+ * Motor de tokenización, análisis sintáctico (Pratt AST) y evaluación para Lockscreen Expression Engine.
+ * Lógica pura de JavaScript sin dependencias de QML para pruebas headless y ejecución en runtime.
+ */
+
+var _astCache = new Map();
+var _MAX_CACHE_SIZE = 2000;
+var _warnedIdentifiers = new Set();
+
+/**
+ * Tokenizador léxico
+ */
+function tokenize(str) {
+    if (!str || typeof str !== "string") return [];
+    var tokens = [];
+    var len = str.length;
+    var i = 0;
+
+    while (i < len) {
+        var c = str[i];
+
+        // Espacios en blanco
+        if (c === ' ' || c === '\t' || c === '\r' || c === '\n') {
+            i++;
+            continue;
+        }
+
+        // Cadenas entrecomilladas ("..." o '...')
+        if (c === '"' || c === "'") {
+            var quote = c;
+            var start = i;
+            i++;
+            var sVal = "";
+            while (i < len && str[i] !== quote) {
+                if (str[i] === '\\' && i + 1 < len) {
+                    i++;
+                    sVal += str[i];
+                } else {
+                    sVal += str[i];
+                }
+                i++;
+            }
+            if (i < len && str[i] === quote) {
+                i++; // consumir comilla de cierre
+            }
+            tokens.push({ type: "str", value: sVal, raw: str.slice(start, i) });
+            continue;
+        }
+
+        // Números (enteros, decimales y notación científica ej. 1e-3, 2.5e+2)
+        // Solo considerarlo número si empieza por dígito, o por '.' seguido de dígito
+        if ((c >= '0' && c <= '9') || (c === '.' && i + 1 < len && str[i + 1] >= '0' && str[i + 1] <= '9')) {
+            var numStart = i;
+            var hasDot = (c === '.');
+            i++;
+            while (i < len) {
+                var ch = str[i];
+                if (ch >= '0' && ch <= '9') {
+                    i++;
+                } else if (ch === '.' && !hasDot) {
+                    hasDot = true;
+                    i++;
+                } else {
+                    break;
+                }
+            }
+            if (i < len && (str[i] === 'e' || str[i] === 'E')) {
+                var eIdx = i;
+                i++;
+                if (i < len && (str[i] === '+' || str[i] === '-')) {
+                    i++;
+                }
+                var digitStart = i;
+                while (i < len && str[i] >= '0' && str[i] <= '9') {
+                    i++;
+                }
+                if (i === digitStart) {
+                    // No había dígitos tras e/E; revertir
+                    i = eIdx;
+                }
+            }
+            var numStr = str.slice(numStart, i);
+            tokens.push({ type: "num", value: parseFloat(numStr), raw: numStr });
+            continue;
+        }
+
+        // Identificadores y palabras clave ([A-Za-z_][A-Za-z0-9_.]*)
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c === '_' || c === '$') {
+            var idStart = i;
+            i++;
+            while (i < len) {
+                var idc = str[i];
+                if ((idc >= 'a' && idc <= 'z') || (idc >= 'A' && idc <= 'Z') || (idc >= '0' && idc <= '9') || idc === '_' || idc === '$' || idc === '.') {
+                    i++;
+                } else {
+                    break;
+                }
+            }
+            var idStr = str.slice(idStart, i);
+            if (idStr === "true") {
+                tokens.push({ type: "bool", value: true, raw: idStr });
+            } else if (idStr === "false") {
+                tokens.push({ type: "bool", value: false, raw: idStr });
+            } else {
+                tokens.push({ type: "ident", value: idStr, raw: idStr });
+            }
+            continue;
+        }
+
+        // Operadores de dos caracteres
+        if (i + 1 < len) {
+            var two = str.slice(i, i + 2);
+            if (two === "&&" || two === "||" || two === "==" || two === "!=" || two === "<=" || two === ">=") {
+                tokens.push({ type: "op", value: two });
+                i += 2;
+                continue;
+            }
+        }
+
+        // Operadores y delimitadores de un solo carácter
+        if ("+-*/%!<>?:(),".indexOf(c) !== -1) {
+            tokens.push({ type: c === '(' || c === ')' || c === ',' ? "punct" : "op", value: c });
+            i++;
+            continue;
+        }
+
+        // Carácter desconocido, saltar
+        i++;
+    }
+
+    tokens.push({ type: "eof", value: "" });
+    return tokens;
+}
+
+/**
+ * Precedencia de operadores binarios / ternarios (Pratt Parser)
+ */
+var PRECEDENCE = {
+    "?": 10,
+    ":": 10,
+    "||": 20,
+    "&&": 30,
+    "==": 40,
+    "!=": 40,
+    "<": 50,
+    "<=": 50,
+    ">": 50,
+    ">=": 50,
+    "+": 60,
+    "-": 60,
+    "*": 70,
+    "/": 70,
+    "%": 70
+};
+
+/**
+ * Parser Pratt que genera un Árbol de Sintaxis Abstracta (AST)
+ */
+function parse(str) {
+    if (!str || typeof str !== "string") return null;
+    var trimmed = str.trim();
+    if (trimmed === "") return null;
+
+    var cached = _astCache.get(trimmed);
+    if (cached !== undefined) return cached;
+
+    var tokens = tokenize(trimmed);
+    var pos = 0;
+
+    function peek() {
+        return tokens[pos];
+    }
+
+    function consume(expectedVal) {
+        var t = tokens[pos];
+        if (expectedVal && t.value !== expectedVal) {
+            throw new Error("Esperado '" + expectedVal + "' pero se encontró '" + t.value + "'");
+        }
+        pos++;
+        return t;
+    }
+
+    function parseExpression(precedence) {
+        var token = consume();
+        var left = null;
+
+        // Prefix
+        if (token.type === "num") {
+            left = { type: "num", value: token.value };
+        } else if (token.type === "str") {
+            left = { type: "str", value: token.value };
+        } else if (token.type === "bool") {
+            left = { type: "bool", value: token.value };
+        } else if (token.type === "ident") {
+            // Comprobar si es invocación de función ident(...)
+            if (peek().value === "(") {
+                consume("(");
+                var args = [];
+                if (peek().value !== ")") {
+                    while (true) {
+                        args.push(parseExpression(0));
+                        if (peek().value === ",") {
+                            consume(",");
+                        } else {
+                            break;
+                        }
+                    }
+                }
+                consume(")");
+                left = { type: "call", name: token.value, args: args };
+            } else {
+                left = { type: "ident", name: token.value };
+            }
+        } else if (token.type === "punct" && token.value === "(") {
+            left = parseExpression(0);
+            consume(")");
+        } else if (token.type === "op" && (token.value === "!" || token.value === "-" || token.value === "+")) {
+            var right = parseExpression(80); // Alta precedencia unaria
+            left = { type: "unary", op: token.value, expr: right };
+        } else {
+            throw new Error("Token inesperado al inicio de expresión: " + JSON.stringify(token));
+        }
+
+        // Infix / Postfix
+        while (pos < tokens.length) {
+            var nextToken = peek();
+            if (nextToken.type === "eof" || nextToken.value === ")" || nextToken.value === "," || nextToken.value === ":") {
+                break;
+            }
+
+            var nextPrec = PRECEDENCE[nextToken.value] || 0;
+            if (nextPrec <= precedence) {
+                break;
+            }
+
+            consume(); // Consumir operador infix
+
+            if (nextToken.value === "?") {
+                // Operador Ternario cond ? exprTrue : exprFalse
+                var cons = parseExpression(0);
+                consume(":");
+                var alt = parseExpression(PRECEDENCE["?"] - 1); // Asociativo por la derecha
+                left = { type: "ternary", cond: left, consequent: cons, alternate: alt };
+            } else {
+                // Operador binario estándar
+                var rightNode = parseExpression(nextPrec);
+                left = { type: "binary", op: nextToken.value, left: left, right: rightNode };
+            }
+        }
+
+        return left;
+    }
+
+    try {
+        var ast = parseExpression(0);
+        if (_astCache.size >= _MAX_CACHE_SIZE) {
+            _astCache.delete(_astCache.keys().next().value);
+        }
+        _astCache.set(trimmed, ast);
+        return ast;
+    } catch(e) {
+        return null;
+    }
+}
+
+/**
+ * Contexto por defecto seguro
+ */
+function makeContext(rawCtx, engineRef) {
+    var c = rawCtx || {};
+    return {
+        get: function(name) {
+            if (c[name] !== undefined) return c[name];
+            if (c.get && typeof c.get === "function") {
+                var v = c.get(name);
+                if (v !== undefined) return v;
+            }
+            if (engineRef) {
+                if (name === "battery") return engineRef.batteryLevel ?? 85;
+                if (name === "isPlaying") return engineRef.isAudioPlaying ? 1 : 0;
+                if (name === "hasMedia") return engineRef.hasMedia ? 1 : 0;
+                if (name === "hasCover") return engineRef.hasCover ? 1 : 0;
+                if (name === "isCharging") return engineRef.isCharging ? 1 : 0;
+                if (name === "hasBattery") return engineRef.hasBattery ? 1 : 0;
+                if (name === "isCapsLock") return engineRef.isCapsLock ? 1 : 0;
+                if (name === "isWrongPassword") return engineRef.isWrongPassword ? 1 : 0;
+            }
+            if (name === "baseValue") return c.baseValue !== undefined ? c.baseValue : 0;
+            if (name === "isHovered") return (c.isWidgetHovered ?? c.isHovered ?? false) ? 1 : 0;
+            if (name === "isPressed") return (c.isWidgetPressed ?? c.isPressed ?? false) ? 1 : 0;
+
+            if (!_warnedIdentifiers.has(name)) {
+                _warnedIdentifiers.add(name);
+                console.warn("[LockExprCore] Identificador no reconocido:", name, "(asumiendo 0)");
+            }
+            return 0;
+        },
+        call: function(name, argNodes, node, selfCtx) {
+            if (c.call && typeof c.call === "function") {
+                return c.call(name, argNodes, node, selfCtx);
+            }
+            return evalDefaultFunction(name, argNodes, selfCtx);
+        }
+    };
+}
+
+/**
+ * Evaluación de funciones built-in
+ */
+function evalDefaultFunction(name, argNodes, ctx) {
+    var fn = name.toLowerCase();
+
+    // Condicionales lazy: solo evalúan la rama requerida
+    if (fn === "when" || fn === "if") {
+        if (argNodes.length >= 2) {
+            var condVal = Boolean(evaluate(argNodes[0], ctx));
+            if (condVal) {
+                return evaluate(argNodes[1], ctx);
+            } else if (argNodes.length >= 3) {
+                return evaluate(argNodes[2], ctx);
+            }
+            return 0;
+        }
+        return 0;
+    }
+
+    if (fn === "clamp") {
+        var v = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var mn = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 0;
+        var mx = argNodes.length > 2 ? evaluate(argNodes[2], ctx) : 1;
+        return Math.max(mn, Math.min(mx, v));
+    }
+
+    if (fn === "lerp") {
+        var a = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var b = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 1;
+        var t = argNodes.length > 2 ? evaluate(argNodes[2], ctx) : 0.5;
+        return a + (b - a) * t;
+    }
+
+    if (fn === "map") {
+        var val = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var inMin = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 0;
+        var inMax = argNodes.length > 2 ? evaluate(argNodes[2], ctx) : 100;
+        var outMin = argNodes.length > 3 ? evaluate(argNodes[3], ctx) : 0;
+        var outMax = argNodes.length > 4 ? evaluate(argNodes[4], ctx) : 1;
+        if (inMax === inMin) return outMin;
+        return outMin + (outMax - outMin) * ((val - inMin) / (inMax - inMin));
+    }
+
+    if (fn === "min") {
+        var a = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var b = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 0;
+        return Math.min(a, b);
+    }
+
+    if (fn === "max") {
+        var a = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var b = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 0;
+        return Math.max(a, b);
+    }
+
+    if (fn === "abs") {
+        return Math.abs(argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0);
+    }
+
+    if (fn === "round") {
+        return Math.round(argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0);
+    }
+
+    if (fn === "sin") {
+        var freq = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var amp = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 1;
+        return Math.sin(freq) * amp;
+    }
+
+    if (fn === "cos") {
+        var cFreq = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var cAmp = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 1;
+        return Math.cos(cFreq) * cAmp;
+    }
+
+    if (fn === "random") {
+        var rMin = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var rMax = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 1;
+        return rMin + Math.random() * (rMax - rMin);
+    }
+
+    // Funciones matemáticas adicionales de la Fase 5
+    if (fn === "floor") return Math.floor(argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0);
+    if (fn === "ceil") return Math.ceil(argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0);
+    if (fn === "sqrt") return Math.sqrt(argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0);
+    if (fn === "sign") return Math.sign(argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0);
+    if (fn === "pow") {
+        var b = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var e = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 1;
+        return Math.pow(b, e);
+    }
+    if (fn === "mod") {
+        var ma = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var mb = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 1;
+        return mb !== 0 ? (ma % mb) : 0;
+    }
+    if (fn === "step") {
+        var edge = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var x = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 0;
+        return x < edge ? 0 : 1;
+    }
+    if (fn === "smoothstep") {
+        var e0 = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var e1 = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 1;
+        var x = argNodes.length > 2 ? evaluate(argNodes[2], ctx) : 0;
+        var t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0 || 1)));
+        return t * t * (3 - 2 * t);
+    }
+    if (fn === "state") {
+        var stateName = argNodes.length > 0 ? (argNodes[0].name || String(evaluate(argNodes[0], ctx))) : "";
+        return ctx.get(stateName);
+    }
+
+    // Si la función no es pura de cálculo instantáneo (ej. anim, follow, spin, toggle, hover)
+    // devolver 0 o el primer argumento
+    return argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+}
+
+/**
+ * Evaluación de un nodo del AST contra un contexto
+ */
+function evaluate(ast, ctx) {
+    if (!ast) return 0;
+    var resolvedCtx = ctx && typeof ctx.get === "function" ? ctx : makeContext(ctx);
+
+    switch (ast.type) {
+        case "num":
+            return ast.value;
+        case "str":
+            return ast.value;
+        case "bool":
+            return ast.value;
+        case "ident":
+            return resolvedCtx.get(ast.name);
+        case "unary":
+            var inner = evaluate(ast.expr, resolvedCtx);
+            if (ast.op === "!") return !inner;
+            if (ast.op === "-") return -inner;
+            if (ast.op === "+") return +inner;
+            return inner;
+        case "binary":
+            var l = evaluate(ast.left, resolvedCtx);
+            var r = evaluate(ast.right, resolvedCtx);
+            switch (ast.op) {
+                case "+": return l + r;
+                case "-": return l - r;
+                case "*": return l * r;
+                case "/": return r !== 0 ? l / r : 0;
+                case "%": return r !== 0 ? l % r : 0;
+                case "==": return l == r;
+                case "!=": return l != r;
+                case "<": return l < r;
+                case "<=": return l <= r;
+                case ">": return l > r;
+                case ">=": return l >= r;
+                case "&&": return Boolean(l && r);
+                case "||": return Boolean(l || r);
+                default: return 0;
+            }
+        case "ternary":
+            var cond = evaluate(ast.cond, resolvedCtx);
+            return cond ? evaluate(ast.consequent, resolvedCtx) : evaluate(ast.alternate, resolvedCtx);
+        case "call":
+            return resolvedCtx.call(ast.name, ast.args, ast, resolvedCtx);
+        default:
+            return 0;
+    }
+}
+
+/**
+ * Comprueba si la cadena es un atajo CAD relativo
+ */
+function isCadExpr(str) {
+    if (!str || typeof str !== "string") return false;
+    var s = str.trim();
+    if (/^(\+=|-=|\*=|\/=|[-+*\/])\s*[\d.]+$/.test(s)) return true;
+    return false;
+}
+
+/**
+ * Evalúa operaciones CAD relativas
+ */
+function evalCad(str, currentVal, from, to) {
+    if (!str || typeof str !== "string") return currentVal;
+    var s = str.trim();
+
+    if (/^\+=\s*([\d.]+)$/.test(s)) {
+        var n = parseFloat(s.replace("+=", ""));
+        return isNaN(n) ? currentVal : (currentVal + n);
+    }
+    if (/^-=\s*([\d.]+)$/.test(s)) {
+        var n = parseFloat(s.replace("-=", ""));
+        return isNaN(n) ? currentVal : (currentVal - n);
+    }
+    if (/^\*=\s*([\d.]+)$/.test(s)) {
+        var n = parseFloat(s.replace("*=", ""));
+        return isNaN(n) ? currentVal : (currentVal * n);
+    }
+    if (/^\/=\s*([\d.]+)$/.test(s)) {
+        var n = parseFloat(s.replace("/=", ""));
+        return (!isNaN(n) && n !== 0) ? (currentVal / n) : currentVal;
+    }
+
+    if (s.startsWith("+")) {
+        var n = parseFloat(s.substring(1));
+        return isNaN(n) ? currentVal : (currentVal + n);
+    }
+    if (s.startsWith("*")) {
+        var n = parseFloat(s.substring(1));
+        return isNaN(n) ? currentVal : (currentVal * n);
+    }
+    if (s.startsWith("/")) {
+        var n = parseFloat(s.substring(1));
+        return (!isNaN(n) && n !== 0) ? (currentVal / n) : currentVal;
+    }
+    if (s.startsWith("-")) {
+        var n = parseFloat(s.substring(1));
+        if (from !== undefined && from >= 0) {
+            return isNaN(n) ? currentVal : (currentVal - n);
+        }
+        return isNaN(n) ? currentVal : (currentVal - n);
+    }
+
+    return currentVal;
+}
+
+/**
+ * Interfaz pública principal: evalúa cualquier nodo o expresión numérica
+ */
+function evalNode(nodeOrStr, contextObj, engineRef) {
+    if (typeof nodeOrStr === "number") return nodeOrStr;
+    if (!nodeOrStr || typeof nodeOrStr !== "string") return 0;
+    var s = nodeOrStr.trim();
+    if (s === "") return 0;
+
+    // Atajos CAD explícitos relativos
+    if (isCadExpr(s)) {
+        var curVal = (contextObj && contextObj.baseValue !== undefined) ? contextObj.baseValue : 0;
+        return evalCad(s, curVal);
+    }
+
+    var ast = parse(s);
+    if (!ast) {
+        var n = parseFloat(s);
+        return (!isNaN(n) && isFinite(n)) ? n : 0;
+    }
+
+    var ctx = makeContext(contextObj, engineRef);
+    var res = evaluate(ast, ctx);
+    return (typeof res === "number") ? res : (Number(res) || 0);
+}
+
+/**
+ * Interfaz pública principal: evalúa condiciones booleanas
+ */
+function evalCondition(condStr, contextObj, engineRef) {
+    if (!condStr || typeof condStr !== "string") return false;
+    var s = condStr.trim();
+    if (s === "") return false;
+    if (s === "true" || s === "1") return true;
+    if (s === "false" || s === "0") return false;
+
+    var ast = parse(s);
+    if (!ast) return false;
+
+    var ctx = makeContext(contextObj, engineRef);
+    return Boolean(evaluate(ast, ctx));
+}
