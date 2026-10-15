@@ -27,8 +27,8 @@ WidgetWrapper {
     unscaledContentHeight: baseH
 
     // ── Estado MPRIS (Mock en EditMode si no hay reproductor activo) ──
-    property MprisPlayer player: MediaPrefs.pick(Mpris.players.values)
-    readonly property bool hasPlayer: player !== null
+    property var player: LockEnv.player
+    readonly property bool hasPlayer: Boolean(player)
     readonly property bool isPlaying: hasPlayer ? (player.playbackState === MprisPlaybackState.Playing) : false
 
     readonly property string trackTitle: hasPlayer ? (player.trackTitle || "Sin Reproducción") : (root.isEditMode ? "Never Gonna Give You Up" : "Sin Reproducción")
@@ -188,7 +188,7 @@ WidgetWrapper {
                             color: Theme.accent
                             scale: playHover.hovered ? 1.08 : 1.0
                             Behavior on scale {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                enabled: LockEnv.animationsAllowed
                                 NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                             }
                             HoverHandler { id: playHover }
@@ -249,7 +249,7 @@ WidgetWrapper {
                         color: Theme.accent
 
                         Behavior on width {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            enabled: LockEnv.animationsAllowed
                             NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
                         }
                     }
