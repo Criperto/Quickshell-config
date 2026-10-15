@@ -122,8 +122,27 @@ Item {
     property real onceTo: hasOnceToken && compiled.once.args.length > 1 ? num(compiled.once.args[1], baseValue) : baseValue
     property int onceDuration: hasOnceToken && compiled.once.args.length > 2 ? Math.round(num(compiled.once.args[2], 400)) : 400
     property int onceDelay: hasOnceToken && compiled.once.args.length > 3 ? Math.round(num(compiled.once.args[3], 0)) : 0
-    readonly property var onceResolvedEasing: hasOnceToken && compiled.once.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.once.args[4]) : LockExpressionEngine.resolveEasing("OutCubic")
-    property real onceVal: hasOnceToken ? onceFrom : baseValue
+    readonly property var onceResolvedEasing: hasOnceToken && compiled.once.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.once.args[4], driver.propName) : LockExpressionEngine.resolveEasing("OutCubic", driver.propName)
+    readonly property bool isOnceSpring: onceResolvedEasing && onceResolvedEasing.kind === "spring"
+
+    property real onceEaseVal: onceFrom
+    property real onceSpringTarget: onceFrom
+
+    AnimatedValue {
+        id: onceSpringAnim
+        target: driver.onceSpringTarget
+        motion: driver.onceResolvedEasing
+        animated: LockEnv.animationsAllowed && driver.hasOnceToken && driver.isOnceSpring
+    }
+
+    Timer {
+        id: onceSpringDelayTimer
+        interval: Math.max(0, driver.onceDelay)
+        repeat: false
+        onTriggered: {
+            driver.onceSpringTarget = driver.onceTo
+        }
+    }
 
     SequentialAnimation {
         id: onceAnim
@@ -131,7 +150,7 @@ Item {
         PauseAnimation { duration: Math.max(0, driver.onceDelay) }
         NumberAnimation {
             target: driver
-            property: "onceVal"
+            property: "onceEaseVal"
             from: driver.onceFrom
             to: driver.onceTo
             duration: Math.max(10, driver.onceDuration)
@@ -140,12 +159,24 @@ Item {
         }
     }
 
+    readonly property real onceVal: hasOnceToken ? (isOnceSpring ? onceSpringAnim.value : onceEaseVal) : baseValue
+
     function replayOnce() {
         if (hasOnceToken && LockEnv.animationsAllowed) {
-            onceVal = onceFrom
-            onceAnim.restart()
+            if (isOnceSpring) {
+                onceSpringTarget = onceFrom
+                if (onceDelay > 0) {
+                    onceSpringDelayTimer.restart()
+                } else {
+                    onceSpringTarget = onceTo
+                }
+            } else {
+                onceEaseVal = onceFrom
+                onceAnim.restart()
+            }
         } else if (hasOnceToken) {
-            onceVal = onceTo
+            onceSpringTarget = onceTo
+            onceEaseVal = onceTo
         }
         LockStateStore.set(tgKey, 0, "@")
         LockStateStore.set(cyKey, 0, "@")
@@ -165,7 +196,7 @@ Item {
     property real hoverNormal: hasHoverToken && compiled.hover.args.length > 0 ? num(compiled.hover.args[0], (hasOnceToken ? onceTo : baseValue)) : (hasOnceToken ? onceTo : baseValue)
     property real hoverTarget: hasHoverToken && compiled.hover.args.length > 1 ? num(compiled.hover.args[1], ((hasOnceToken ? onceTo : baseValue) * 1.15)) : ((hasOnceToken ? onceTo : baseValue) * 1.15)
     property int hoverDuration: hasHoverToken && compiled.hover.args.length > 2 ? Math.round(num(compiled.hover.args[2], 200)) : 200
-    readonly property var hoverResolvedEasing: hasHoverToken && compiled.hover.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.hover.args[3]) : LockExpressionEngine.resolveEasing("OutCubic")
+    readonly property var hoverResolvedEasing: hasHoverToken && compiled.hover.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.hover.args[3], driver.propName) : LockExpressionEngine.resolveEasing("OutCubic", driver.propName)
 
     // Token interactivo Press
     readonly property bool hasPressToken: compiled !== null && compiled.press !== null
@@ -182,7 +213,7 @@ Item {
         return num(args[0], ((hasOnceToken ? onceTo : baseValue) * 0.88))
     }
     property int pressDuration: hasPressToken && compiled.press.args.length > 2 ? Math.round(num(compiled.press.args[2], 80)) : 80
-    readonly property var pressResolvedEasing: hasPressToken && compiled.press.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.press.args[3]) : LockExpressionEngine.resolveEasing("OutQuad")
+    readonly property var pressResolvedEasing: hasPressToken && compiled.press.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.press.args[3], driver.propName) : LockExpressionEngine.resolveEasing("OutQuad", driver.propName)
 
     // Cascada de Estados Interactivos (Press tiene prioridad sobre Hover)
     readonly property real interactiveTarget: {
@@ -193,20 +224,20 @@ Item {
         return hasOnceToken ? onceVal : baseValue
     }
 
-    property real interactiveAnimatedVal: interactiveTarget
-    Binding {
-        target: driver
-        property: "interactiveAnimatedVal"
-        value: driver.interactiveTarget
+    readonly property var interactiveMotion: {
+        var isP = driver.hasPressToken && driver.isPressed
+        var res = isP ? driver.pressResolvedEasing : (driver.hasHoverToken ? driver.hoverResolvedEasing : ({ kind: "ease", duration: 200, type: Easing.OutCubic, bezierCurve: [] }))
+        var dur = isP ? driver.pressDuration : (driver.hasHoverToken ? driver.hoverDuration : 200)
+        return Object.assign({}, res, { duration: dur })
     }
-    Behavior on interactiveAnimatedVal {
-        enabled: LockEnv.animationsAllowed && (driver.hasHoverToken || driver.hasPressToken)
-        NumberAnimation {
-            duration: (driver.hasPressToken && driver.isPressed) ? driver.pressDuration : (driver.hasHoverToken ? driver.hoverDuration : 200)
-            easing.type: (driver.hasPressToken && driver.isPressed) ? driver.pressResolvedEasing.type : driver.hoverResolvedEasing.type
-            easing.bezierCurve: (driver.hasPressToken && driver.isPressed) ? driver.pressResolvedEasing.bezierCurve : driver.hoverResolvedEasing.bezierCurve
-        }
+
+    AnimatedValue {
+        id: interactiveAnimValue
+        target: driver.interactiveTarget
+        motion: driver.interactiveMotion
+        animated: LockEnv.animationsAllowed && (driver.hasHoverToken || driver.hasPressToken)
     }
+    readonly property real interactiveAnimatedVal: (driver.hasHoverToken || driver.hasPressToken) ? interactiveAnimValue.value : driver.interactiveTarget
 
     // ─────────────────────────────────────────────────────────────────────────
     // Tokens Condicionales, Interactivos y Generativos
@@ -218,22 +249,16 @@ Item {
     property real whenValTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver) : 1.0
     property real whenValFalse: hasWhenToken && compiled.whenToken.args.length > 2 ? LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver) : baseValue
     property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
-    readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4]) : LockExpressionEngine.resolveEasing("InOutQuad")
+    readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4], driver.propName) : LockExpressionEngine.resolveEasing("InOutQuad", driver.propName)
     readonly property real whenTargetVal: whenConditionSatisfied ? whenValTrue : whenValFalse
-    property real whenAnimatedVal: whenTargetVal
-    Binding {
-        target: driver
-        property: "whenAnimatedVal"
-        value: driver.whenTargetVal
+
+    AnimatedValue {
+        id: whenAnimValue
+        target: driver.whenTargetVal
+        motion: Object.assign({}, driver.whenResolvedEasing, { duration: driver.whenDuration })
+        animated: LockEnv.animationsAllowed && driver.hasWhenToken
     }
-    Behavior on whenAnimatedVal {
-        enabled: LockEnv.animationsAllowed && driver.hasWhenToken
-        NumberAnimation {
-            duration: driver.whenDuration
-            easing.type: driver.whenResolvedEasing.type
-            easing.bezierCurve: driver.whenResolvedEasing.bezierCurve
-        }
-    }
+    readonly property real whenAnimatedVal: driver.hasWhenToken ? whenAnimValue.value : driver.whenTargetVal
 
     // Token interactivo Toggle: toggle(valA, valB, [duration], [easing])
     readonly property bool hasToggleToken: compiled !== null && compiled.toggle !== null
@@ -241,60 +266,96 @@ Item {
     property real toggleValA: hasToggleToken && compiled.toggle.args.length > 0 ? num(compiled.toggle.args[0], baseValue) : baseValue
     property real toggleValB: hasToggleToken && compiled.toggle.args.length > 1 ? num(compiled.toggle.args[1], baseValue * 1.2) : (baseValue * 1.2)
     property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? Math.round(num(compiled.toggle.args[2], 150)) : 150
-    readonly property var toggleResolvedEasing: hasToggleToken && compiled.toggle.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.toggle.args[3]) : LockExpressionEngine.resolveEasing("InOutQuad")
+    readonly property var toggleResolvedEasing: hasToggleToken && compiled.toggle.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.toggle.args[3], driver.propName) : LockExpressionEngine.resolveEasing("InOutQuad", driver.propName)
     readonly property real toggleTargetVal: toggleState ? toggleValB : toggleValA
-    property real toggleAnimatedVal: toggleTargetVal
-    Binding {
-        target: driver
-        property: "toggleAnimatedVal"
-        value: driver.toggleTargetVal
+
+    AnimatedValue {
+        id: toggleAnimValue
+        target: driver.toggleTargetVal
+        motion: Object.assign({}, driver.toggleResolvedEasing, { duration: driver.toggleDuration })
+        animated: LockEnv.animationsAllowed && driver.hasToggleToken
     }
-    Behavior on toggleAnimatedVal {
-        enabled: LockEnv.animationsAllowed && driver.hasToggleToken
-        NumberAnimation {
-            duration: driver.toggleDuration
-            easing.type: driver.toggleResolvedEasing.type
-            easing.bezierCurve: driver.toggleResolvedEasing.bezierCurve
-        }
-    }
+    readonly property real toggleAnimatedVal: driver.hasToggleToken ? toggleAnimValue.value : driver.toggleTargetVal
 
     // Token interactivo Cycle: cycle(v1, v2, v3, ...)
     readonly property bool hasCycleToken: compiled !== null && compiled.cycle !== null
     readonly property int cycleIndex: Math.round(LockStateStore.get(cyKey, "@"))
-    readonly property int cycleCount: hasCycleToken ? compiled.cycle.args.length : 1
+
+    readonly property var cycleEasingInfo: {
+        if (!hasCycleToken || compiled.cycle.args.length === 0) {
+            return { count: 1, duration: 150, easing: LockExpressionEngine.resolveEasing("InOutQuad", driver.propName) }
+        }
+        var args = compiled.cycle.args
+        var last = args[args.length - 1].trim()
+        var isLastEasing = false
+        var lower = last.toLowerCase()
+        if (lower.startsWith("spring") || lower.startsWith("bezier") || lower === "material" || lower === "standard" || lower.includes("cubic") || lower.includes("quad")) {
+            isLastEasing = true
+        }
+        var cnt = isLastEasing ? Math.max(1, args.length - 1) : args.length
+        var easStr = isLastEasing ? last : "InOutQuad"
+        return {
+            count: cnt,
+            duration: 150,
+            easing: LockExpressionEngine.resolveEasing(easStr, driver.propName)
+        }
+    }
+
+    readonly property int cycleCount: cycleEasingInfo.count
     readonly property real cycleTargetVal: {
         if (!hasCycleToken || compiled.cycle.args.length === 0) return baseValue
         var safeIdx = ((cycleIndex % cycleCount) + cycleCount) % cycleCount
         var parsedVal = num(compiled.cycle.args[safeIdx], baseValue)
         return (!isNaN(parsedVal) && isFinite(parsedVal)) ? parsedVal : baseValue
     }
-    property real cycleAnimatedVal: cycleTargetVal
-    Binding {
-        target: driver
-        property: "cycleAnimatedVal"
-        value: driver.cycleTargetVal
-    }
-    Behavior on cycleAnimatedVal {
-        enabled: LockEnv.animationsAllowed && driver.hasCycleToken
-        NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
-    }
 
-    // Token interactivo StepToggle: steptoggle(step, max)
+    AnimatedValue {
+        id: cycleAnimValue
+        target: driver.cycleTargetVal
+        motion: Object.assign({}, driver.cycleEasingInfo.easing, { duration: driver.cycleEasingInfo.duration })
+        animated: LockEnv.animationsAllowed && driver.hasCycleToken
+    }
+    readonly property real cycleAnimatedVal: driver.hasCycleToken ? cycleAnimValue.value : driver.cycleTargetVal
+
+    // Token interactivo StepToggle: steptoggle(step, max, [duration], [easing])
     readonly property bool hasStepToggleToken: compiled !== null && compiled.stepToggle !== null
     readonly property real stepAccumulator: LockStateStore.get(stKey, "@")
     property real stepAmount: hasStepToggleToken && compiled.stepToggle.args.length > 0 ? num(compiled.stepToggle.args[0], 15.0) : 15.0
     property real stepMax: hasStepToggleToken && compiled.stepToggle.args.length > 1 ? num(compiled.stepToggle.args[1], 360.0) : 360.0
+
+    property int stepDuration: {
+        if (!hasStepToggleToken) return 150
+        if (compiled.stepToggle.args.length > 2) {
+            var a2 = compiled.stepToggle.args[2]
+            var n = num(a2, -1)
+            if (n >= 0) return Math.round(n)
+        }
+        return 150
+    }
+    readonly property var stepResolvedEasing: {
+        if (!hasStepToggleToken) return LockExpressionEngine.resolveEasing("InOutQuad", driver.propName)
+        var args = compiled.stepToggle.args
+        if (args.length > 3) {
+            return LockExpressionEngine.resolveEasing(args[3], driver.propName)
+        }
+        if (args.length > 2) {
+            var a2 = args[2].trim()
+            if (isNaN(Number(a2))) {
+                return LockExpressionEngine.resolveEasing(a2, driver.propName)
+            }
+        }
+        return LockExpressionEngine.resolveEasing("InOutQuad", driver.propName)
+    }
+
     readonly property real stepTargetVal: baseValue + stepAccumulator
-    property real stepAnimatedVal: stepTargetVal
-    Binding {
-        target: driver
-        property: "stepAnimatedVal"
-        value: driver.stepTargetVal
+
+    AnimatedValue {
+        id: stepAnimValue
+        target: driver.stepTargetVal
+        motion: Object.assign({}, driver.stepResolvedEasing, { duration: driver.stepDuration })
+        animated: LockEnv.animationsAllowed && driver.hasStepToggleToken
     }
-    Behavior on stepAnimatedVal {
-        enabled: LockEnv.animationsAllowed && driver.hasStepToggleToken
-        NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
-    }
+    readonly property real stepAnimatedVal: driver.hasStepToggleToken ? stepAnimValue.value : driver.stepTargetVal
 
     // Alternar estados interactivos exclusivamente con tap confirmado (B7)
     property var tapSource: parent
@@ -534,7 +595,7 @@ Item {
             } else if (fn === "cycle") {
                 delta = cycleAnimatedVal
             } else if (fn === "steptoggle") {
-                delta = stepAccumulator
+                delta = stepAnimatedVal
             } else if (fn === "random") {
                 delta = randomVal
             } else if (fn === "wiggle") {
