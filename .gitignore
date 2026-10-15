@@ -9,15 +9,17 @@ config/test.conf
 **/__pycache__/
 emoji_picker/recent.txt
 
-# Presets de lockscreen personalizados (se preservan default.json y custom.json)
+# Presets de lockscreen personalizados (se preservan default.json, por_defecto.json y por_defecto_2.json)
 presets/lockscreens/*
 !presets/lockscreens/default.json
+!presets/lockscreens/por_defecto.json
+!presets/lockscreens/por_defecto_2.json
 
 
 # Agent configurations & skills
 .agents/
 battery_sim.txt
-modules/lockscreen/editor/EXPRESIONES_GUIA.md
+
 
 # Plantillas de tema modificadas dinámicamente en tiempo de ejecución
 scripts/theme/qt/pywal.kvconfig
