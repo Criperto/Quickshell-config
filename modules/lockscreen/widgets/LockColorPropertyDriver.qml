@@ -104,7 +104,7 @@ Item {
     }
 
     function replayOnce() {
-        if (hasOnceToken && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+        if (hasOnceToken && LockEnv.animationsAllowed) {
             onceColorVal = onceFromColor
             onceAnim.restart()
         } else if (hasOnceToken) {
@@ -122,7 +122,7 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     readonly property bool hasHoverToken: compiled !== null && compiled.hover !== null
     property color hoverNormalColor: hasHoverToken && compiled.hover.args.length > 0 ? ColorUtils.parseAnyColor(compiled.hover.args[0]) : (hasOnceToken ? onceToColor : baseColor)
-    property color hoverTargetColor: hasHoverToken && compiled.hover.args.length > 1 ? ColorUtils.parseAnyColor(compiled.hover.args[1]) : Theme.accent
+    property color hoverTargetColor: hasHoverToken && compiled.hover.args.length > 1 ? ColorUtils.parseAnyColor(compiled.hover.args[1]) : LockEnv.accent
     property int hoverDuration: hasHoverToken && compiled.hover.args.length > 2 ? Math.round(num(compiled.hover.args[2], 200)) : 200
     readonly property var hoverResolvedEasing: hasHoverToken && compiled.hover.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.hover.args[3]) : LockExpressionEngine.resolveEasing("OutCubic")
 
@@ -134,7 +134,7 @@ Item {
         return hasHoverToken ? hoverNormalColor : (hasOnceToken ? onceToColor : baseColor)
     }
     property color pressTargetColor: {
-        if (!hasPressToken) return Theme.accent
+        if (!hasPressToken) return LockEnv.accent
         var args = compiled.press.args
         if (args.length > 1) return ColorUtils.parseAnyColor(args[1])
         return ColorUtils.parseAnyColor(args[0])
@@ -157,7 +157,7 @@ Item {
         value: driver.interactiveTargetColor
     }
     Behavior on interactiveAnimatedColor {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (driver.hasHoverToken || driver.hasPressToken)
+        enabled: LockEnv.animationsAllowed && (driver.hasHoverToken || driver.hasPressToken)
         ColorAnimation {
             duration: (driver.hasPressToken && driver.isPressed) ? driver.pressDuration : (driver.hasHoverToken ? driver.hoverDuration : 200)
             easing.type: (driver.hasPressToken && driver.isPressed) ? driver.pressResolvedEasing.type : driver.hoverResolvedEasing.type
@@ -172,7 +172,7 @@ Item {
     // Token Condicional Dinámico: when(cond, colA, colB, [duration], [easing]) / if(...)
     readonly property bool hasWhenToken: compiled !== null && compiled.whenToken !== null
     readonly property bool whenConditionSatisfied: hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver) : false
-    property color whenColorTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? ColorUtils.parseAnyColor(compiled.whenToken.args[1]) : Theme.accent
+    property color whenColorTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? ColorUtils.parseAnyColor(compiled.whenToken.args[1]) : LockEnv.accent
     property color whenColorFalse: hasWhenToken && compiled.whenToken.args.length > 2 ? ColorUtils.parseAnyColor(compiled.whenToken.args[2]) : baseColor
     property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
     readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4]) : LockExpressionEngine.resolveEasing("InOutQuad")
@@ -184,7 +184,7 @@ Item {
         value: driver.whenTargetColor
     }
     Behavior on whenAnimatedColor {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasWhenToken
+        enabled: LockEnv.animationsAllowed && driver.hasWhenToken
         ColorAnimation {
             duration: driver.whenDuration
             easing.type: driver.whenResolvedEasing.type
@@ -196,7 +196,7 @@ Item {
     readonly property bool hasToggleToken: compiled !== null && compiled.toggle !== null
     property bool toggleState: false
     property color toggleColorA: hasToggleToken && compiled.toggle.args.length > 0 ? ColorUtils.parseAnyColor(compiled.toggle.args[0]) : baseColor
-    property color toggleColorB: hasToggleToken && compiled.toggle.args.length > 1 ? ColorUtils.parseAnyColor(compiled.toggle.args[1]) : Theme.accent
+    property color toggleColorB: hasToggleToken && compiled.toggle.args.length > 1 ? ColorUtils.parseAnyColor(compiled.toggle.args[1]) : LockEnv.accent
     property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? Math.round(num(compiled.toggle.args[2], 150)) : 150
     readonly property var toggleResolvedEasing: hasToggleToken && compiled.toggle.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.toggle.args[3]) : LockExpressionEngine.resolveEasing("InOutQuad")
     readonly property color toggleTargetColor: toggleState ? toggleColorB : toggleColorA
@@ -207,7 +207,7 @@ Item {
         value: driver.toggleTargetColor
     }
     Behavior on toggleAnimatedColor {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasToggleToken
+        enabled: LockEnv.animationsAllowed && driver.hasToggleToken
         ColorAnimation {
             duration: driver.toggleDuration
             easing.type: driver.toggleResolvedEasing.type
@@ -231,7 +231,7 @@ Item {
         value: driver.cycleTargetColor
     }
     Behavior on cycleAnimatedColor {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasCycleToken
+        enabled: LockEnv.animationsAllowed && driver.hasCycleToken
         ColorAnimation { duration: 150; easing.type: Easing.InOutQuad }
     }
 
@@ -252,7 +252,7 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     readonly property bool hasPulseToken: compiled !== null && compiled.pulse !== null
     property color pulseColorA: hasPulseToken && compiled.pulse.args.length > 0 ? ColorUtils.parseAnyColor(compiled.pulse.args[0]) : baseColor
-    property color pulseColorB: hasPulseToken && compiled.pulse.args.length > 1 ? ColorUtils.parseAnyColor(compiled.pulse.args[1]) : Theme.accent
+    property color pulseColorB: hasPulseToken && compiled.pulse.args.length > 1 ? ColorUtils.parseAnyColor(compiled.pulse.args[1]) : LockEnv.accent
     property real pulsePeriodSec: hasPulseToken && compiled.pulse.args.length > 2 ? num(compiled.pulse.args[2], 2.0) : 2.0
     readonly property var pulseResolvedEasing: hasPulseToken && compiled.pulse.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.pulse.args[3]) : LockExpressionEngine.resolveEasing("InOutSine")
     property color pulseColorVal: pulseColorA
@@ -260,7 +260,7 @@ Item {
     SequentialAnimation {
         id: pulseAnim
         loops: Animation.Infinite
-        running: driver.hasPulseToken && !GamemodeService.gamemodeActive
+        running: driver.hasPulseToken && !LockEnv.gamemodeActive
         ColorAnimation {
             target: driver
             property: "pulseColorVal"
@@ -285,15 +285,15 @@ Item {
     readonly property bool hasBatteryToken: compiled !== null && compiled.battery !== null
     property color batteryColorEmpty: hasBatteryToken && compiled.battery.args.length > 0 ? ColorUtils.parseAnyColor(compiled.battery.args[0]) : "#ff2222"
     property color batteryColorFull: hasBatteryToken && compiled.battery.args.length > 1 ? ColorUtils.parseAnyColor(compiled.battery.args[1]) : "#22ff44"
-    readonly property real batteryPct: (hasBatteryToken && typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? BatteryState.percentage : 85.0
+    readonly property real batteryPct: LockEnv.batteryPercentage
     readonly property color batteryColorVal: ColorUtils.interpolateColor(batteryColorEmpty, batteryColorFull, Math.max(0, Math.min(100, batteryPct)) / 100.0)
 
     readonly property bool hasAudioPlayingToken: compiled !== null && compiled.isAudioPlaying !== null
-    readonly property bool isAudioPlayingActive: (hasAudioPlayingToken && typeof MediaPlayerState !== "undefined" && !!MediaPlayerState.isPlaying)
+    readonly property bool isAudioPlayingActive: (hasAudioPlayingToken && LockEnv.isAudioPlaying)
     readonly property color audioPlayingColorVal: {
         if (!hasAudioPlayingToken) return baseColor
         var tok = compiled.isAudioPlaying
-        var pCol = tok.args.length > 0 ? ColorUtils.parseAnyColor(tok.args[0]) : Theme.accent
+        var pCol = tok.args.length > 0 ? ColorUtils.parseAnyColor(tok.args[0]) : LockEnv.accent
         var sCol = tok.args.length > 1 ? ColorUtils.parseAnyColor(tok.args[1]) : baseColor
         return isAudioPlayingActive ? pCol : sCol
     }
@@ -330,5 +330,5 @@ Item {
     }
 
     readonly property bool hasExpression: compiled !== null && compiled.tokens.length > 0
-    readonly property color value: (hasExpression && !GamemodeService.gamemodeActive) ? calculatedValue : baseColor
+    readonly property color value: (hasExpression && !LockEnv.gamemodeActive) ? calculatedValue : baseColor
 }
