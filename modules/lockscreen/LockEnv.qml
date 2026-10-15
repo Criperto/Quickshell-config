@@ -69,10 +69,85 @@ Item {
         return 0
     }
 
-    // MPRIS position / length in seconds
-    readonly property real mediaPosition: activePlayer && activePlayer.position !== undefined ? (activePlayer.position / 1000000.0) : 0
-    readonly property real mediaLength: activePlayer && activePlayer.length !== undefined ? (activePlayer.length / 1000000.0) : 0
-    readonly property real mediaProgress: mediaLength > 0 ? Math.min(1.0, Math.max(0.0, mediaPosition / mediaLength)) : 0
+    // ─── MEDIA POSITION, LENGTH & PROGRESS (T5.3) ──────────────────────────────
+    property bool needsMediaProgress: false
+    property int _mediaPollTick: 0
+
+    Timer {
+        id: mediaPollTimer
+        interval: 1000
+        repeat: true
+        running: env.isAudioPlaying && env.needsMediaProgress && env.activePlayer !== null
+        onTriggered: {
+            env._mediaPollTick++
+        }
+    }
+
+    function scanForMediaProgress(presetOrObjects) {
+        if (!presetOrObjects) {
+            needsMediaProgress = false
+            return
+        }
+        var objects = Array.isArray(presetOrObjects) ? presetOrObjects : (presetOrObjects.objects || [])
+        var re = /\b(mediaProgress|mediaPosition|mediaLength)\b/
+        for (var i = 0; i < objects.length; i++) {
+            var obj = objects[i]
+            if (!obj) continue
+            if (obj.visibleCondition && re.test(obj.visibleCondition)) {
+                needsMediaProgress = true
+                return
+            }
+            if (obj.hitbox && obj.hitbox.enabledWhen && re.test(obj.hitbox.enabledWhen)) {
+                needsMediaProgress = true
+                return
+            }
+            if (obj.expressions && typeof obj.expressions === "object") {
+                for (var prop in obj.expressions) {
+                    if (typeof obj.expressions[prop] === "string" && re.test(obj.expressions[prop])) {
+                        needsMediaProgress = true
+                        return
+                    }
+                }
+            }
+        }
+        needsMediaProgress = false
+    }
+
+    Connections {
+        target: (typeof LockscreenState !== "undefined") ? LockscreenState : null
+        function onObjectsChanged() {
+            env.scanForMediaProgress(LockscreenState.objects)
+        }
+    }
+
+    Component.onCompleted: {
+        if (typeof LockscreenState !== "undefined" && LockscreenState.objects) {
+            env.scanForMediaProgress(LockscreenState.objects)
+        }
+    }
+
+    // MPRIS position / length in seconds (safe reading)
+    readonly property real mediaPosition: {
+        var _ = _mediaPollTick
+        if (!activePlayer) return 0.0
+        var pos = activePlayer.position
+        if (typeof pos !== "number" || isNaN(pos) || !isFinite(pos) || pos < 0) return 0.0
+        return pos
+    }
+
+    readonly property real mediaLength: {
+        if (!activePlayer) return 0.0
+        var len = activePlayer.length
+        if (typeof len !== "number" || isNaN(len) || !isFinite(len) || len <= 0) return 0.0
+        return len
+    }
+
+    readonly property real mediaProgress: {
+        var len = mediaLength
+        if (len <= 0) return 0.0
+        var pos = mediaPosition
+        return Math.min(1.0, Math.max(0.0, pos / len))
+    }
 
     // ─── OSD / CAPSLOCK ────────────────────────────────────────────────────────
     readonly property bool capsLockActive: (typeof OsdManager !== "undefined") ? !!OsdManager.capsOn : false

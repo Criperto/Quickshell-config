@@ -339,5 +339,19 @@
     "expr": "canNext && !isShuffle",
     "context": { "canNext": 1, "isShuffle": 0 },
     "expected": true
+  },
+  {
+    "id": "ctx_media_progress",
+    "type": "node",
+    "expr": "lerp(0, 440, mediaProgress)",
+    "context": { "mediaProgress": 0.25 },
+    "expected": 110
+  },
+  {
+    "id": "ctx_media_position_length",
+    "type": "condition",
+    "expr": "mediaPosition > 30 && mediaLength > 120",
+    "context": { "mediaPosition": 45, "mediaLength": 210 },
+    "expected": true
   }
 ]
