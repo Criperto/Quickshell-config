@@ -93,8 +93,16 @@ Item {
         NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
+    readonly property bool isPositionAnimating: {
+        if (driverPosX && driverPosX.isAnimating) return true
+        if (driverPosY && driverPosY.isAnimating) return true
+        if (driverGroupOffsetX && driverGroupOffsetX.isAnimating) return true
+        if (driverGroupOffsetY && driverGroupOffsetY.isAnimating) return true
+        return false
+    }
+
     function getGroupWorldPos(grp) {
-        if (!grp) return { x: Math.round(wrapper.screenWidth * 0.5), y: Math.round(wrapper.screenHeight * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+        if (!grp) return { x: wrapper.isPositionAnimating ? (wrapper.screenWidth * 0.5) : Math.round(wrapper.screenWidth * 0.5), y: wrapper.isPositionAnimating ? (wrapper.screenHeight * 0.5) : Math.round(wrapper.screenHeight * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
         var isGrpSel = wrapper.stateRef && wrapper.stateRef.selectedObjectId === grp.id
         if (grp.groupId && wrapper.stateRef) {
             var p = wrapper.stateRef.getObjectById(grp.groupId)
@@ -103,8 +111,10 @@ Item {
                 var offX = (isGrpSel ? wrapper.stateRef.groupOffsetX : (grp.groupOffsetX ?? 0)) * pPos.scaleX
                 var offY = (isGrpSel ? wrapper.stateRef.groupOffsetY : (grp.groupOffsetY ?? 0)) * pPos.scaleY
                 var rad = pPos.rot * (Math.PI / 180.0)
-                var wx = pPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
-                var wy = pPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
+                var rotX = offX * Math.cos(rad) - offY * Math.sin(rad)
+                var rotY = offX * Math.sin(rad) + offY * Math.cos(rad)
+                var wx = pPos.x + (wrapper.isPositionAnimating ? rotX : Math.round(rotX))
+                var wy = pPos.y + (wrapper.isPositionAnimating ? rotY : Math.round(rotY))
                 var myRot = pPos.rot + (isGrpSel ? (wrapper.stateRef.rotation ?? 0.0) : (grp.rotation ?? 0.0))
                 var mySx = pPos.scaleX * ((isGrpSel ? (wrapper.stateRef.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (wrapper.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
                 var mySy = pPos.scaleY * ((isGrpSel ? (wrapper.stateRef.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (wrapper.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
@@ -116,7 +126,7 @@ Item {
         var rot = isGrpSel ? (wrapper.stateRef.rotation ?? 0.0) : (grp.rotation ?? 0.0)
         var sx = (isGrpSel ? (wrapper.stateRef.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (wrapper.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
         var sy = (isGrpSel ? (wrapper.stateRef.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (wrapper.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
-        return { x: Math.round(rx * wrapper.screenWidth), y: Math.round(ry * wrapper.screenHeight), rot: rot, scaleX: sx, scaleY: sy }
+        return { x: wrapper.isPositionAnimating ? (rx * wrapper.screenWidth) : Math.round(rx * wrapper.screenWidth), y: wrapper.isPositionAnimating ? (ry * wrapper.screenHeight) : Math.round(ry * wrapper.screenHeight), rot: rot, scaleX: sx, scaleY: sy }
     }
 
     readonly property var parentGroupWorldPos: getGroupWorldPos(parentGroup)
@@ -143,9 +153,11 @@ Item {
             var unrotY = effGroupOffsetY * grpPos.scaleY
             var rad = grpPos.rot * (Math.PI / 180.0)
             var rotX = unrotX * Math.cos(rad) - unrotY * Math.sin(rad)
-            return grpPos.x + Math.round(rotX)
+            var finalRotX = isPositionAnimating ? rotX : Math.round(rotX)
+            return grpPos.x + finalRotX
         }
-        return effectiveData ? Math.round((effectiveData.posX_ratio ?? 0.5) * wrapper.screenWidth) : Math.round(wrapper.screenWidth / 2)
+        var rawX = effectiveData ? ((effectiveData.posX_ratio ?? 0.5) * wrapper.screenWidth) : (wrapper.screenWidth / 2)
+        return isPositionAnimating ? rawX : Math.round(rawX)
     }
     readonly property real basePosY: {
         if (parentGroup) {
@@ -154,9 +166,11 @@ Item {
             var unrotY = effGroupOffsetY * grpPos.scaleY
             var rad = grpPos.rot * (Math.PI / 180.0)
             var rotY = unrotX * Math.sin(rad) + unrotY * Math.cos(rad)
-            return grpPos.y + Math.round(rotY)
+            var finalRotY = isPositionAnimating ? rotY : Math.round(rotY)
+            return grpPos.y + finalRotY
         }
-        return effectiveData ? Math.round((effectiveData.posY_ratio ?? 0.38) * wrapper.screenHeight) : Math.round(wrapper.screenHeight * 0.38)
+        var rawY = effectiveData ? ((effectiveData.posY_ratio ?? 0.38) * wrapper.screenHeight) : (wrapper.screenHeight * 0.38)
+        return isPositionAnimating ? rawY : Math.round(rawY)
     }
 
     readonly property real zoomOffsetX: (basePosX - wrapper.screenWidth / 2) * (wrapper.wallpaperZoomFactor - 1.0)
@@ -599,8 +613,8 @@ Item {
     // Área táctil local de selección en modo edición y runtime
     Item {
         id: touchAreaItem
-        x: Math.round(wrapper.objPosX + wrapper.hitboxOffsetX - wrapper.touchWidth / 2)
-        y: Math.round(wrapper.objPosY + wrapper.hitboxOffsetY - wrapper.touchHeight / 2)
+        x: wrapper.isPositionAnimating ? (wrapper.objPosX + wrapper.hitboxOffsetX - wrapper.touchWidth / 2) : Math.round(wrapper.objPosX + wrapper.hitboxOffsetX - wrapper.touchWidth / 2)
+        y: wrapper.isPositionAnimating ? (wrapper.objPosY + wrapper.hitboxOffsetY - wrapper.touchHeight / 2) : Math.round(wrapper.objPosY + wrapper.hitboxOffsetY - wrapper.touchHeight / 2)
         width: wrapper.touchWidth
         height: wrapper.touchHeight
         rotation: wrapper.objRotation
