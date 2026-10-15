@@ -50,6 +50,9 @@ Item {
     property var state: ({})
     property var hitbox: ({})
     property var actions: ({})
+    property int fadeInMs: 150
+    property int fadeOutMs: 150
+    property int fadeDelayMs: 0
     signal requestEditorFocus()
     signal requestRenameObject(string objId)
 
@@ -580,7 +583,10 @@ Item {
             alias: "",
             state: {},
             hitbox: {},
-            actions: {}
+            actions: {},
+            fadeInMs: 150,
+            fadeOutMs: 150,
+            fadeDelayMs: 0
         }
     }
 
@@ -3341,6 +3347,9 @@ Item {
             state = ({})
             hitbox = ({})
             actions = ({})
+            fadeInMs = 150
+            fadeOutMs = 150
+            fadeDelayMs = 0
             isSyncing = false
             return
         }
@@ -3530,6 +3539,9 @@ Item {
         if (JSON.stringify(actions) !== JSON.stringify(targetActions)) {
             actions = Object.assign({}, targetActions)
         }
+        fadeInMs = obj.fadeInMs ?? 150
+        fadeOutMs = obj.fadeOutMs ?? 150
+        fadeDelayMs = obj.fadeDelayMs ?? 0
         isSyncing = false
     }
 
@@ -3772,6 +3784,22 @@ Item {
             delete obj.actions
         }
 
+        if (fadeInMs !== 150) {
+            obj.fadeInMs = fadeInMs
+        } else {
+            delete obj.fadeInMs
+        }
+        if (fadeOutMs !== 150) {
+            obj.fadeOutMs = fadeOutMs
+        } else {
+            delete obj.fadeOutMs
+        }
+        if (fadeDelayMs !== 0) {
+            obj.fadeDelayMs = fadeDelayMs
+        } else {
+            delete obj.fadeDelayMs
+        }
+
         if (immediate === true) {
             commitObjectsNow()
         } else if (!commitObjectsTimer.running) {
@@ -3869,6 +3897,9 @@ Item {
     onStateChanged: syncToSelectedObject()
     onHitboxChanged: syncToSelectedObject()
     onActionsChanged: syncToSelectedObject()
+    onFadeInMsChanged: syncToSelectedObject()
+    onFadeOutMsChanged: syncToSelectedObject()
+    onFadeDelayMsChanged: syncToSelectedObject()
 
     onUseCustomShapesChanged: syncToSelectedObject()
     onGlyphGroupIdChanged: syncToSelectedObject()

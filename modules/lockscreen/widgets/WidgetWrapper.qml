@@ -394,16 +394,49 @@ Item {
         return LockExpressionEngine.evalCondition(visibleCondition, wrapper)
     }
 
+    readonly property real fadeInMs: (effectiveData && effectiveData.fadeInMs !== undefined) ? Math.max(0, Number(effectiveData.fadeInMs)) : 150
+    readonly property real fadeOutMs: (effectiveData && effectiveData.fadeOutMs !== undefined) ? Math.max(0, Number(effectiveData.fadeOutMs)) : 150
+    readonly property real fadeDelayMs: (effectiveData && effectiveData.fadeDelayMs !== undefined) ? Math.max(0, Number(effectiveData.fadeDelayMs)) : 0
+
     readonly property real conditionTargetOpacity: conditionSatisfied ? 1.0 : 0.0
-    property real conditionAnimatedOpacity: conditionTargetOpacity
+    property real effectiveTargetOpacity: conditionTargetOpacity
+
+    Timer {
+        id: fadeDelayTimer
+        repeat: false
+        onTriggered: {
+            wrapper.effectiveTargetOpacity = 1.0
+        }
+    }
+
+    onConditionSatisfiedChanged: {
+        if (conditionSatisfied) {
+            if (fadeDelayMs > 0 && LockEnv.animationsAllowed) {
+                effectiveTargetOpacity = 0.0
+                fadeDelayTimer.interval = fadeDelayMs
+                fadeDelayTimer.restart()
+            } else {
+                fadeDelayTimer.stop()
+                effectiveTargetOpacity = 1.0
+            }
+        } else {
+            fadeDelayTimer.stop()
+            effectiveTargetOpacity = 0.0
+        }
+    }
+
+    property real conditionAnimatedOpacity: effectiveTargetOpacity
     Binding {
         target: wrapper
         property: "conditionAnimatedOpacity"
-        value: wrapper.conditionTargetOpacity
+        value: wrapper.effectiveTargetOpacity
     }
     Behavior on conditionAnimatedOpacity {
         enabled: LockEnv.animationsAllowed
-        NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+        NumberAnimation {
+            duration: wrapper.effectiveTargetOpacity >= 1.0 ? wrapper.fadeInMs : wrapper.fadeOutMs
+            easing.type: Easing.InOutQuad
+        }
     }
 
     readonly property bool baseVisible: (effectiveData ? (effectiveData.visible !== false) : true)
