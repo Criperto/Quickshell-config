@@ -471,6 +471,7 @@ Item {
     signal releasedAction()
     signal hoverEntered()
     signal hoverExited()
+    signal driverTapRequested()
 
     function getAction(eventName) {
         if (!actionsData || typeof actionsData !== "object") return ""
@@ -484,6 +485,7 @@ Item {
     })
 
     onTapped: {
+        wrapper.driverTapRequested()
         var act = getAction("onTap")
         if (act) LockActions.run(act, Object.assign({ eventName: "onTap" }, wrapperCtx))
     }

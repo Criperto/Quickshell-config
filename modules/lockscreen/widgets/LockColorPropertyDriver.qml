@@ -240,15 +240,23 @@ Item {
         ColorAnimation { duration: 150; easing.type: Easing.InOutQuad }
     }
 
-    // Alternar estados interactivos al soltar el clic / tap
-    onIsPressedChanged: {
-        if (!isPressed) {
-            if (hasToggleToken) {
-                LockStateStore.flip(tgKey, "@")
-            }
-            if (hasCycleToken && cycleCount > 0) {
-                LockStateStore.set(cyKey, (cycleIndex + 1) % cycleCount, "@")
-            }
+    // Alternar estados interactivos exclusivamente con tap confirmado (B7)
+    property var tapSource: parent
+
+    function triggerTap() {
+        if (hasToggleToken) {
+            LockStateStore.flip(tgKey, "@")
+        }
+        if (hasCycleToken && cycleCount > 0) {
+            LockStateStore.set(cyKey, (cycleIndex + 1) % cycleCount, "@")
+        }
+    }
+
+    Connections {
+        target: driver.tapSource
+        ignoreUnknownSignals: true
+        function onDriverTapRequested() {
+            driver.triggerTap()
         }
     }
 
