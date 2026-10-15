@@ -376,7 +376,9 @@ Item {
 
         "elementOpacity": "opacity",
         "fillAlpha": "opacity",
-        "strokeAlpha": "opacity"
+        "strokeAlpha": "opacity",
+
+        "anim": "anim"
     })
 
     function getPropertyType(propName) {
@@ -384,17 +386,74 @@ Item {
         return engine.propertyMeta[propName] || "other"
     }
 
+    function getDefaultEpsilon(propName) {
+        var t = getPropertyType(propName)
+        if (t === "offset" || t === "size") return 0.5
+        if (t === "angle") return 0.1
+        if (t === "scale") return 0.001
+        if (t === "opacity" || t === "anim") return 0.002
+        return 0.5
+    }
+
     function isAdditiveProperty(propName) {
         var t = getPropertyType(propName)
         return t === "angle" || t === "offset"
     }
 
-    function resolveEasing(str) {
+    function resolveEasing(str, propName) {
         if (!str || typeof str !== "string") {
-            return { type: Easing.OutCubic, bezierCurve: [] }
+            return { kind: "ease", type: Easing.OutCubic, bezierCurve: [] }
         }
         var s = str.trim()
+        if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+            s = s.slice(1, -1).trim()
+        }
         var lower = s.toLowerCase()
+
+        // 0. Spring tokens y presets
+        var defaultEps = getDefaultEpsilon(propName)
+
+        if (lower === "springsoft") {
+            return { kind: "spring", type: Easing.OutCubic, spring: 6.0, damping: 0.8, mass: 1.0, epsilon: defaultEps, modulus: 0 }
+        }
+        if (lower === "springsnappy") {
+            return { kind: "spring", type: Easing.OutCubic, spring: 14.0, damping: 0.7, mass: 1.0, epsilon: defaultEps, modulus: 0 }
+        }
+        if (lower === "springbouncy") {
+            return { kind: "spring", type: Easing.OutCubic, spring: 10.0, damping: 0.35, mass: 1.0, epsilon: defaultEps, modulus: 0 }
+        }
+        if (lower === "spring") {
+            return { kind: "spring", type: Easing.OutCubic, spring: 10.0, damping: 0.65, mass: 1.0, epsilon: defaultEps, modulus: 0 }
+        }
+
+        var springMatch = s.match(/^(?:spring|springsoft|springsnappy|springbouncy)\s*\((.*)\)$/i)
+        if (springMatch) {
+            var prefix = s.match(/^[a-zA-Z]+/)[0].toLowerCase()
+            var baseK = 10.0, baseD = 0.65, baseM = 1.0
+            if (prefix === "springsoft") { baseK = 6.0; baseD = 0.8; }
+            else if (prefix === "springsnappy") { baseK = 14.0; baseD = 0.7; }
+            else if (prefix === "springbouncy") { baseK = 10.0; baseD = 0.35; }
+
+            var argsStr = springMatch[1].trim()
+            if (argsStr === "") {
+                return { kind: "spring", type: Easing.OutCubic, spring: baseK, damping: baseD, mass: baseM, epsilon: defaultEps, modulus: 0 }
+            }
+            var parts = argsStr.split(",").map(p => parseFloat(p.trim()))
+            var spVal = (!isNaN(parts[0]) && parts.length > 0) ? parts[0] : baseK
+            var dpVal = (parts.length > 1 && !isNaN(parts[1])) ? parts[1] : baseD
+            var msVal = (parts.length > 2 && !isNaN(parts[2])) ? parts[2] : baseM
+            var epVal = (parts.length > 3 && !isNaN(parts[3])) ? parts[3] : defaultEps
+            var modVal = (parts.length > 4 && !isNaN(parts[4])) ? parts[4] : 0
+            return {
+                kind: "spring",
+                type: Easing.OutCubic,
+                spring: spVal,
+                damping: dpVal,
+                mass: msVal,
+                epsilon: epVal,
+                modulus: modVal
+            }
+        }
 
         // 1. Curvas Bézier Personalizadas: bezier(x1, y1, x2, y2) o cubic-bezier(x1, y1, x2, y2) o "x1, y1, x2, y2"
         var bezierMatch = s.match(/^(?:cubic-)?bezier\s*\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)$/i)
@@ -408,6 +467,7 @@ Item {
             var y2 = parseFloat(bezierMatch[4])
             if (!isNaN(x1) && !isNaN(y1) && !isNaN(x2) && !isNaN(y2)) {
                 return {
+                    kind: "ease",
                     type: Easing.BezierSpline,
                     bezierCurve: [x1, y1, x2, y2, 1.0, 1.0]
                 }
@@ -416,62 +476,62 @@ Item {
 
         // 2. Presets de Material Design 3 / Android
         if (lower === "material" || lower === "standard") {
-            return { type: Easing.BezierSpline, bezierCurve: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0] }
+            return { kind: "ease", type: Easing.BezierSpline, bezierCurve: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0] }
         }
         if (lower === "decelerate") {
-            return { type: Easing.BezierSpline, bezierCurve: [0.0, 0.0, 0.2, 1.0, 1.0, 1.0] }
+            return { kind: "ease", type: Easing.BezierSpline, bezierCurve: [0.0, 0.0, 0.2, 1.0, 1.0, 1.0] }
         }
         if (lower === "accelerate") {
-            return { type: Easing.BezierSpline, bezierCurve: [0.4, 0.0, 1.0, 1.0, 1.0, 1.0] }
+            return { kind: "ease", type: Easing.BezierSpline, bezierCurve: [0.4, 0.0, 1.0, 1.0, 1.0, 1.0] }
         }
         if (lower === "emphasized") {
-            return { type: Easing.BezierSpline, bezierCurve: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0] }
+            return { kind: "ease", type: Easing.BezierSpline, bezierCurve: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0] }
         }
 
         // 3. Nombres estándar de Qt Quick
-        if (lower.includes("linear")) return { type: Easing.Linear, bezierCurve: [] }
+        if (lower.includes("linear")) return { kind: "ease", type: Easing.Linear, bezierCurve: [] }
 
         // InOut
-        if (lower === "easeinout" || lower === "inout" || lower.includes("inoutcubic")) return { type: Easing.InOutCubic, bezierCurve: [] }
-        if (lower.includes("inoutquad")) return { type: Easing.InOutQuad, bezierCurve: [] }
-        if (lower.includes("inoutquart")) return { type: Easing.InOutQuart, bezierCurve: [] }
-        if (lower.includes("inoutquint")) return { type: Easing.InOutQuint, bezierCurve: [] }
-        if (lower.includes("inoutsine") || lower === "sine") return { type: Easing.InOutSine, bezierCurve: [] }
-        if (lower.includes("inoutexpo")) return { type: Easing.InOutExpo, bezierCurve: [] }
-        if (lower.includes("inoutcirc")) return { type: Easing.InOutCirc, bezierCurve: [] }
-        if (lower.includes("inoutback")) return { type: Easing.InOutBack, bezierCurve: [] }
-        if (lower.includes("inoutbounce")) return { type: Easing.InOutBounce, bezierCurve: [] }
-        if (lower.includes("inoutelastic")) return { type: Easing.InOutElastic, bezierCurve: [] }
+        if (lower === "easeinout" || lower === "inout" || lower.includes("inoutcubic")) return { kind: "ease", type: Easing.InOutCubic, bezierCurve: [] }
+        if (lower.includes("inoutquad")) return { kind: "ease", type: Easing.InOutQuad, bezierCurve: [] }
+        if (lower.includes("inoutquart")) return { kind: "ease", type: Easing.InOutQuart, bezierCurve: [] }
+        if (lower.includes("inoutquint")) return { kind: "ease", type: Easing.InOutQuint, bezierCurve: [] }
+        if (lower.includes("inoutsine") || lower === "sine") return { kind: "ease", type: Easing.InOutSine, bezierCurve: [] }
+        if (lower.includes("inoutexpo")) return { kind: "ease", type: Easing.InOutExpo, bezierCurve: [] }
+        if (lower.includes("inoutcirc")) return { kind: "ease", type: Easing.InOutCirc, bezierCurve: [] }
+        if (lower.includes("inoutback")) return { kind: "ease", type: Easing.InOutBack, bezierCurve: [] }
+        if (lower.includes("inoutbounce")) return { kind: "ease", type: Easing.InOutBounce, bezierCurve: [] }
+        if (lower.includes("inoutelastic")) return { kind: "ease", type: Easing.InOutElastic, bezierCurve: [] }
 
         // In
-        if (lower === "easein" || lower.includes("incubic")) return { type: Easing.InCubic, bezierCurve: [] }
-        if (lower.includes("inquad")) return { type: Easing.InQuad, bezierCurve: [] }
-        if (lower.includes("inquart")) return { type: Easing.InQuart, bezierCurve: [] }
-        if (lower.includes("inquint")) return { type: Easing.InQuint, bezierCurve: [] }
-        if (lower.includes("insine")) return { type: Easing.InSine, bezierCurve: [] }
-        if (lower.includes("inexpo")) return { type: Easing.InExpo, bezierCurve: [] }
-        if (lower.includes("incirc")) return { type: Easing.InCirc, bezierCurve: [] }
-        if (lower.includes("inback")) return { type: Easing.InBack, bezierCurve: [] }
-        if (lower.includes("inbounce")) return { type: Easing.InBounce, bezierCurve: [] }
-        if (lower.includes("inelastic")) return { type: Easing.InElastic, bezierCurve: [] }
+        if (lower === "easein" || lower.includes("incubic")) return { kind: "ease", type: Easing.InCubic, bezierCurve: [] }
+        if (lower.includes("inquad")) return { kind: "ease", type: Easing.InQuad, bezierCurve: [] }
+        if (lower.includes("inquart")) return { kind: "ease", type: Easing.InQuart, bezierCurve: [] }
+        if (lower.includes("inquint")) return { kind: "ease", type: Easing.InQuint, bezierCurve: [] }
+        if (lower.includes("insine")) return { kind: "ease", type: Easing.InSine, bezierCurve: [] }
+        if (lower.includes("inexpo")) return { kind: "ease", type: Easing.InExpo, bezierCurve: [] }
+        if (lower.includes("incirc")) return { kind: "ease", type: Easing.InCirc, bezierCurve: [] }
+        if (lower.includes("inback")) return { kind: "ease", type: Easing.InBack, bezierCurve: [] }
+        if (lower.includes("inbounce")) return { kind: "ease", type: Easing.InBounce, bezierCurve: [] }
+        if (lower.includes("inelastic")) return { kind: "ease", type: Easing.InElastic, bezierCurve: [] }
 
         // Out
-        if (lower === "easeout" || lower.includes("outcubic")) return { type: Easing.OutCubic, bezierCurve: [] }
-        if (lower.includes("outquad")) return { type: Easing.OutQuad, bezierCurve: [] }
-        if (lower.includes("outquart")) return { type: Easing.OutQuart, bezierCurve: [] }
-        if (lower.includes("outquint")) return { type: Easing.OutQuint, bezierCurve: [] }
-        if (lower.includes("outsine")) return { type: Easing.OutSine, bezierCurve: [] }
-        if (lower.includes("outexpo")) return { type: Easing.OutExpo, bezierCurve: [] }
-        if (lower.includes("outcirc")) return { type: Easing.OutCirc, bezierCurve: [] }
-        if (lower.includes("outback")) return { type: Easing.OutBack, bezierCurve: [] }
-        if (lower.includes("outbounce")) return { type: Easing.OutBounce, bezierCurve: [] }
-        if (lower.includes("outelastic")) return { type: Easing.OutElastic, bezierCurve: [] }
+        if (lower === "easeout" || lower.includes("outcubic")) return { kind: "ease", type: Easing.OutCubic, bezierCurve: [] }
+        if (lower.includes("outquad")) return { kind: "ease", type: Easing.OutQuad, bezierCurve: [] }
+        if (lower.includes("outquart")) return { kind: "ease", type: Easing.OutQuart, bezierCurve: [] }
+        if (lower.includes("outquint")) return { kind: "ease", type: Easing.OutQuint, bezierCurve: [] }
+        if (lower.includes("outsine")) return { kind: "ease", type: Easing.OutSine, bezierCurve: [] }
+        if (lower.includes("outexpo")) return { kind: "ease", type: Easing.OutExpo, bezierCurve: [] }
+        if (lower.includes("outcirc")) return { kind: "ease", type: Easing.OutCirc, bezierCurve: [] }
+        if (lower.includes("outback")) return { kind: "ease", type: Easing.OutBack, bezierCurve: [] }
+        if (lower.includes("outbounce")) return { kind: "ease", type: Easing.OutBounce, bezierCurve: [] }
+        if (lower.includes("outelastic")) return { kind: "ease", type: Easing.OutElastic, bezierCurve: [] }
 
-        return { type: Easing.OutCubic, bezierCurve: [] }
+        return { kind: "ease", type: Easing.OutCubic, bezierCurve: [] }
     }
 
-    function parseEasing(str) {
-        return resolveEasing(str).type
+    function parseEasing(str, propName) {
+        return resolveEasing(str, propName).type
     }
 
     // ─────────────────────────────────────────────────────────────────────────
