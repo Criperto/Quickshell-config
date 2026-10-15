@@ -18,6 +18,20 @@ Item {
     readonly property string cyKey: "__cy|" + (objId || "anon") + "|" + propName
     readonly property string stKey: "__st|" + (objId || "anon") + "|" + propName
 
+    property var motionConfig: null
+    readonly property var effectiveMotion: {
+        if (motionConfig) return motionConfig
+        if (parent && typeof parent.getMotion === "function") {
+            var m = parent.getMotion(propName)
+            if (m) return m
+        }
+        if (typeof LockscreenState !== "undefined" && LockscreenState.currentPreset && LockscreenState.currentPreset.meta && LockscreenState.currentPreset.meta.motionDefaults) {
+            var def = LockscreenState.currentPreset.meta.motionDefaults[propName] || LockscreenState.currentPreset.meta.motionDefaults["default"]
+            if (def) return def
+        }
+        return null
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Parsing Reactivo & Compilación Memoizada de Expresiones
     // ─────────────────────────────────────────────────────────────────────────
@@ -123,11 +137,11 @@ Item {
     readonly property bool hasFollowToken: compiled !== null && compiled.follow !== null
     readonly property real followTargetVal: hasFollowToken && compiled.follow.args.length > 0 ? num(compiled.follow.args[0], baseValue) : baseValue
     readonly property var followResolvedEasing: {
-        if (!hasFollowToken) return LockExpressionEngine.resolveEasing("spring", driver.propName)
+        if (!hasFollowToken) return LockExpressionEngine.resolveEasing(driver.effectiveMotion || "spring", driver.propName)
         if (compiled.follow.args.length > 1) {
             return LockExpressionEngine.resolveEasing(compiled.follow.args[1], driver.propName)
         }
-        return LockExpressionEngine.resolveEasing("spring", driver.propName)
+        return LockExpressionEngine.resolveEasing(driver.effectiveMotion || "spring", driver.propName)
     }
 
     AnimatedValue {
@@ -219,7 +233,7 @@ Item {
     property real hoverNormal: hasHoverToken && compiled.hover.args.length > 0 ? num(compiled.hover.args[0], (hasOnceToken ? onceTo : baseValue)) : (hasOnceToken ? onceTo : baseValue)
     property real hoverTarget: hasHoverToken && compiled.hover.args.length > 1 ? num(compiled.hover.args[1], ((hasOnceToken ? onceTo : baseValue) * 1.15)) : ((hasOnceToken ? onceTo : baseValue) * 1.15)
     property int hoverDuration: hasHoverToken && compiled.hover.args.length > 2 ? Math.round(num(compiled.hover.args[2], 200)) : 200
-    readonly property var hoverResolvedEasing: hasHoverToken && compiled.hover.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.hover.args[3], driver.propName) : LockExpressionEngine.resolveEasing("OutCubic", driver.propName)
+    readonly property var hoverResolvedEasing: hasHoverToken && compiled.hover.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.hover.args[3], driver.propName) : LockExpressionEngine.resolveEasing(driver.effectiveMotion || "OutCubic", driver.propName)
 
     // Token interactivo Press
     readonly property bool hasPressToken: compiled !== null && compiled.press !== null
@@ -236,7 +250,7 @@ Item {
         return num(args[0], ((hasOnceToken ? onceTo : baseValue) * 0.88))
     }
     property int pressDuration: hasPressToken && compiled.press.args.length > 2 ? Math.round(num(compiled.press.args[2], 80)) : 80
-    readonly property var pressResolvedEasing: hasPressToken && compiled.press.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.press.args[3], driver.propName) : LockExpressionEngine.resolveEasing("OutQuad", driver.propName)
+    readonly property var pressResolvedEasing: hasPressToken && compiled.press.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.press.args[3], driver.propName) : LockExpressionEngine.resolveEasing(driver.effectiveMotion || "OutQuad", driver.propName)
 
     // Cascada de Estados Interactivos (Press tiene prioridad sobre Hover)
     readonly property real interactiveTarget: {
@@ -272,7 +286,7 @@ Item {
     property real whenValTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver) : 1.0
     property real whenValFalse: hasWhenToken && compiled.whenToken.args.length > 2 ? LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver) : baseValue
     property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
-    readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4], driver.propName) : LockExpressionEngine.resolveEasing("InOutQuad", driver.propName)
+    readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4], driver.propName) : LockExpressionEngine.resolveEasing(driver.effectiveMotion || "InOutQuad", driver.propName)
     readonly property real whenTargetVal: whenConditionSatisfied ? whenValTrue : whenValFalse
 
     AnimatedValue {
@@ -289,7 +303,7 @@ Item {
     property real toggleValA: hasToggleToken && compiled.toggle.args.length > 0 ? num(compiled.toggle.args[0], baseValue) : baseValue
     property real toggleValB: hasToggleToken && compiled.toggle.args.length > 1 ? num(compiled.toggle.args[1], baseValue * 1.2) : (baseValue * 1.2)
     property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? Math.round(num(compiled.toggle.args[2], 150)) : 150
-    readonly property var toggleResolvedEasing: hasToggleToken && compiled.toggle.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.toggle.args[3], driver.propName) : LockExpressionEngine.resolveEasing("InOutQuad", driver.propName)
+    readonly property var toggleResolvedEasing: hasToggleToken && compiled.toggle.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.toggle.args[3], driver.propName) : LockExpressionEngine.resolveEasing(driver.effectiveMotion || "InOutQuad", driver.propName)
     readonly property real toggleTargetVal: toggleState ? toggleValB : toggleValA
 
     AnimatedValue {
@@ -306,7 +320,7 @@ Item {
 
     readonly property var cycleEasingInfo: {
         if (!hasCycleToken || compiled.cycle.args.length === 0) {
-            return { count: 1, duration: 150, easing: LockExpressionEngine.resolveEasing("InOutQuad", driver.propName) }
+            return { count: 1, duration: 150, easing: LockExpressionEngine.resolveEasing(driver.effectiveMotion || "InOutQuad", driver.propName) }
         }
         var args = compiled.cycle.args
         var last = args[args.length - 1].trim()
@@ -316,7 +330,7 @@ Item {
             isLastEasing = true
         }
         var cnt = isLastEasing ? Math.max(1, args.length - 1) : args.length
-        var easStr = isLastEasing ? last : "InOutQuad"
+        var easStr = isLastEasing ? last : (driver.effectiveMotion || "InOutQuad")
         return {
             count: cnt,
             duration: 150,
@@ -356,7 +370,7 @@ Item {
         return 150
     }
     readonly property var stepResolvedEasing: {
-        if (!hasStepToggleToken) return LockExpressionEngine.resolveEasing("InOutQuad", driver.propName)
+        if (!hasStepToggleToken) return LockExpressionEngine.resolveEasing(driver.effectiveMotion || "InOutQuad", driver.propName)
         var args = compiled.stepToggle.args
         if (args.length > 3) {
             return LockExpressionEngine.resolveEasing(args[3], driver.propName)
@@ -367,7 +381,7 @@ Item {
                 return LockExpressionEngine.resolveEasing(a2, driver.propName)
             }
         }
-        return LockExpressionEngine.resolveEasing("InOutQuad", driver.propName)
+        return LockExpressionEngine.resolveEasing(driver.effectiveMotion || "InOutQuad", driver.propName)
     }
 
     readonly property real stepTargetVal: baseValue + stepAccumulator

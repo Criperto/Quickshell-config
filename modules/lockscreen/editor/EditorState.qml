@@ -50,6 +50,8 @@ Item {
     property var state: ({})
     property var hitbox: ({})
     property var actions: ({})
+    property var motion: ({})
+    property string selectedMotionProperty: ""
     property int fadeInMs: 150
     property int fadeOutMs: 150
     property int fadeDelayMs: 0
@@ -585,6 +587,7 @@ Item {
             state: {},
             hitbox: {},
             actions: {},
+            motion: {},
             fadeInMs: 150,
             fadeOutMs: 150,
             fadeDelayMs: 0
@@ -3348,6 +3351,8 @@ Item {
             state = ({})
             hitbox = ({})
             actions = ({})
+            motion = ({})
+            selectedMotionProperty = ""
             fadeInMs = 150
             fadeOutMs = 150
             fadeDelayMs = 0
@@ -3539,6 +3544,10 @@ Item {
         var targetActions = (obj.actions && typeof obj.actions === "object") ? obj.actions : ({})
         if (JSON.stringify(actions) !== JSON.stringify(targetActions)) {
             actions = Object.assign({}, targetActions)
+        }
+        var targetMotion = (obj.motion && typeof obj.motion === "object") ? obj.motion : ({})
+        if (JSON.stringify(motion) !== JSON.stringify(targetMotion)) {
+            motion = Object.assign({}, targetMotion)
         }
         fadeInMs = obj.fadeInMs ?? 150
         fadeOutMs = obj.fadeOutMs ?? 150
@@ -3785,6 +3794,12 @@ Item {
             delete obj.actions
         }
 
+        if (motion && Object.keys(motion).length > 0) {
+            obj.motion = Object.assign({}, motion)
+        } else {
+            delete obj.motion
+        }
+
         if (fadeInMs !== 150) {
             obj.fadeInMs = fadeInMs
         } else {
@@ -3895,10 +3910,30 @@ Item {
         pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Acción")
     }
 
+    function getPropertyMotion(propKey) {
+        if (!selectedObject || !propKey) return null
+        return (motion && motion[propKey]) ? motion[propKey] : null
+    }
+
+    function setPropertyMotion(propKey, motionObj) {
+        if (!selectedObject || !propKey) return
+        var m = motion ? Object.assign({}, motion) : ({})
+        if (!motionObj || Object.keys(motionObj).length === 0) {
+            delete m[propKey]
+        } else {
+            m[propKey] = Object.assign({}, motionObj)
+        }
+        motion = m
+        syncToSelectedObject(true)
+        commitObjectsNow()
+        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Movimiento")
+    }
+
     onAliasChanged: syncToSelectedObject()
     onStateChanged: syncToSelectedObject()
     onHitboxChanged: syncToSelectedObject()
     onActionsChanged: syncToSelectedObject()
+    onMotionChanged: syncToSelectedObject()
     onFadeInMsChanged: syncToSelectedObject()
     onFadeOutMsChanged: syncToSelectedObject()
     onFadeDelayMsChanged: syncToSelectedObject()
