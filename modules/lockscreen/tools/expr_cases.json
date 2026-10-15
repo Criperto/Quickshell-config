@@ -276,5 +276,33 @@
     "expr": "state('expanded')",
     "context": { "state": { "expanded": 42 } },
     "expected": 42
+  },
+  {
+    "id": "anim_basic_true",
+    "type": "node",
+    "expr": "anim(expanded, spring(10, 0.65, 1, 0.5))",
+    "context": { "state": { "expanded": 1 } },
+    "expected": 1
+  },
+  {
+    "id": "anim_basic_false",
+    "type": "node",
+    "expr": "anim(expanded, spring(10, 0.65, 1, 0.5))",
+    "context": { "state": { "expanded": 0 } },
+    "expected": 0
+  },
+  {
+    "id": "anim_lerp_usage",
+    "type": "node",
+    "expr": "lerp(56, 176, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+    "context": { "state": { "expanded": 1 } },
+    "expected": 176
+  },
+  {
+    "id": "anim_lerp_usage_false",
+    "type": "node",
+    "expr": "lerp(56, 176, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+    "context": { "state": { "expanded": 0 } },
+    "expected": 56
   }
 ]

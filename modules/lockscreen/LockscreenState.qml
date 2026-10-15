@@ -496,6 +496,7 @@ Item {
                             LockStateStore.declare(obj.id, obj.state)
                         }
                     }
+                    LockAnimSlots.scanPreset(parsed.objects)
                     root.objects = root.sanitizeObjects(parsed.objects)
                     if (parsed.name) {
                         root.activePresetName = parsed.name

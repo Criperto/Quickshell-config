@@ -323,11 +323,56 @@ function makeContext(rawCtx, engineRef) {
     };
 }
 
+function nodeToString(node) {
+    if (!node) return "";
+    switch (node.type) {
+        case "num":
+        case "bool":
+            return String(node.value);
+        case "str":
+            return JSON.stringify(node.value);
+        case "ident":
+            return node.name;
+        case "unary":
+            return node.op + nodeToString(node.expr);
+        case "binary":
+            return nodeToString(node.left) + " " + node.op + " " + nodeToString(node.right);
+        case "ternary":
+            return nodeToString(node.cond) + " ? " + nodeToString(node.consequent) + " : " + nodeToString(node.alternate);
+        case "call":
+            return node.name + "(" + (node.args ? node.args.map(nodeToString).join(", ") : "") + ")";
+        default:
+            return "";
+    }
+}
+
 /**
  * Evaluación de funciones built-in
  */
 function evalDefaultFunction(name, argNodes, ctx) {
     var fn = name.toLowerCase();
+
+    // Variable animada con resorte o easing (Fase 4 - anim)
+    if (fn === "anim") {
+        if (argNodes.length === 0) return 0;
+        var condNode = argNodes[0];
+        var condStr = nodeToString(condNode).trim();
+        var motionStr = argNodes.length > 1 ? nodeToString(argNodes[1]).trim() : "spring";
+        if ((motionStr.startsWith('"') && motionStr.endsWith('"')) || (motionStr.startsWith("'") && motionStr.endsWith("'"))) {
+            motionStr = motionStr.slice(1, -1).trim();
+        }
+        var delayMs = argNodes.length > 2 ? Math.round(evaluate(argNodes[2], ctx)) : 0;
+        var scopeId = ctx.scopeId || "@";
+        var key = scopeId + "|" + condStr + "|" + motionStr + "|" + delayMs;
+
+        if (typeof LockAnimSlots !== "undefined" && LockAnimSlots.slotsByKey && LockAnimSlots.slotsByKey[key]) {
+            return LockAnimSlots.slotsByKey[key].value;
+        }
+
+        // Si el slot no existe todavía (primer frame o runner unitario sin QML), devuelve el valor instantáneo de la condición (0/1)
+        var condVal = Boolean(evaluate(condNode, ctx));
+        return condVal ? 1.0 : 0.0;
+    }
 
     // Condicionales lazy: solo evalúan la rama requerida
     if (fn === "when" || fn === "if") {
