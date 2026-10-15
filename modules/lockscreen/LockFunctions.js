@@ -220,6 +220,36 @@ var registry = {
             return ctx.get(sName);
         }
     },
+    "ease": {
+        kind: "math",
+        minArgs: 2,
+        maxArgs: 2,
+        eval: function(argNodes, ctx, evaluateFn) {
+            if (!argNodes || argNodes.length < 2) return 0;
+            var a0 = argNodes[0];
+            var a1 = argNodes[1];
+            var easeName = "linear";
+            var tVal = 0;
+            if (typeof a0.value === "string" || a0.type === "ident" || a0.type === "str") {
+                easeName = a0.value || a0.name || "linear";
+                tVal = evaluateFn(a1, ctx);
+            } else if (typeof a1.value === "string" || a1.type === "ident" || a1.type === "str") {
+                easeName = a1.value || a1.name || "linear";
+                tVal = evaluateFn(a0, ctx);
+            } else {
+                var v0 = evaluateFn(a0, ctx);
+                if (typeof v0 === "string") {
+                    easeName = v0;
+                    tVal = evaluateFn(a1, ctx);
+                } else {
+                    tVal = v0;
+                    var v1 = evaluateFn(a1, ctx);
+                    easeName = typeof v1 === "string" ? v1 : "linear";
+                }
+            }
+            return evaluateEase(easeName, tVal);
+        }
+    },
 
     // ── Funciones Dinámicas / Cinemáticas / Interactivas (gestionadas por drivers) ──
     "once": { kind: "intro", minArgs: 2, maxArgs: 5 },
@@ -275,4 +305,80 @@ function getKnownMap() {
         map[k] = 1;
     }
     return map;
+}
+
+function evaluateEase(easingName, t) {
+    var name = (easingName || "linear").toLowerCase().replace(/[^a-z]/g, "");
+    var x = Math.max(0, Math.min(1, Number(t) || 0));
+
+    if (name === "linear") return x;
+    if (name === "inquad") return x * x;
+    if (name === "outquad") return 1 - (1 - x) * (1 - x);
+    if (name === "inoutquad") return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+
+    if (name === "incubic") return x * x * x;
+    if (name === "outcubic") return 1 - Math.pow(1 - x, 3);
+    if (name === "inoutcubic") return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+
+    if (name === "inquart") return x * x * x * x;
+    if (name === "outquart") return 1 - Math.pow(1 - x, 4);
+    if (name === "inoutquart") return x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2;
+
+    if (name === "inquint") return x * x * x * x * x;
+    if (name === "outquint") return 1 - Math.pow(1 - x, 5);
+    if (name === "inoutquint") return x < 0.5 ? 16 * x * x * x * x * x : 1 - Math.pow(-2 * x + 2, 5) / 2;
+
+    if (name === "insine") return 1 - Math.cos((x * Math.PI) / 2);
+    if (name === "outsine") return Math.sin((x * Math.PI) / 2);
+    if (name === "inoutsine") return -(Math.cos(Math.PI * x) - 1) / 2;
+
+    if (name === "inexpo") return x === 0 ? 0 : Math.pow(2, 10 * x - 10);
+    if (name === "outexpo") return x === 1 ? 1 : 1 - Math.pow(2, -10 * x);
+    if (name === "inoutexpo") return x === 0 ? 0 : x === 1 ? 1 : x < 0.5 ? Math.pow(2, 20 * x - 10) / 2 : (2 - Math.pow(2, -20 * x + 10)) / 2;
+
+    if (name === "incirc") return 1 - Math.sqrt(1 - Math.pow(x, 2));
+    if (name === "outcirc") return Math.sqrt(1 - Math.pow(x - 1, 2));
+    if (name === "inoutcirc") return x < 0.5 ? (1 - Math.sqrt(1 - Math.pow(2 * x, 2))) / 2 : (Math.sqrt(1 - Math.pow(-2 * x + 2, 2)) + 1) / 2;
+
+    if (name === "inback") {
+        var c1 = 1.70158;
+        var c3 = c1 + 1;
+        return c3 * x * x * x - c1 * x * x;
+    }
+    if (name === "outback") {
+        var c1 = 1.70158;
+        var c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    }
+    if (name === "inoutback") {
+        var c1 = 1.70158;
+        var c2 = c1 * 1.525;
+        return x < 0.5
+            ? (Math.pow(2 * x, 2) * ((c2 + 1) * 2 * x - c2)) / 2
+            : (Math.pow(2 * x - 2, 2) * ((c2 + 1) * (x * 2 - 2) + c2) + 2) / 2;
+    }
+
+    if (name === "outbounce") {
+        var n1 = 7.5625;
+        var d1 = 2.75;
+        if (x < 1 / d1) {
+            return n1 * x * x;
+        } else if (x < 2 / d1) {
+            return n1 * (x -= 1.5 / d1) * x + 0.75;
+        } else if (x < 2.5 / d1) {
+            return n1 * (x -= 2.25 / d1) * x + 0.9375;
+        } else {
+            return n1 * (x -= 2.625 / d1) * x + 0.984375;
+        }
+    }
+    if (name === "inbounce") {
+        return 1 - evaluateEase("outbounce", 1 - x);
+    }
+    if (name === "inoutbounce") {
+        return x < 0.5
+            ? (1 - evaluateEase("outbounce", 1 - 2 * x)) / 2
+            : (1 + evaluateEase("outbounce", 2 * x - 1)) / 2;
+    }
+
+    return x;
 }
