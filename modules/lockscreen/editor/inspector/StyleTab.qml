@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import quickshell 1.0
 import "../controls"
 import "../.."
@@ -66,6 +67,152 @@ ColumnLayout {
             font { family: Theme.fontFamily; pixelSize: 11 }
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
+        }
+
+        SectionDivider { label: "Estado Local del Grupo (State)" }
+
+        Text {
+            text: "Variables de estado compartidas con los elementos dentro del grupo (ej: expanded: 0). Se resuelven automáticamente en expresiones y condiciones."
+            color: Theme.muted
+            font { family: Theme.fontFamily; pixelSize: 10 }
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            Repeater {
+                model: {
+                    var st = root.stateRef ? root.stateRef.state : null
+                    return st ? Object.keys(st) : []
+                }
+
+                delegate: Rectangle {
+                    id: stateItemRow
+                    required property string modelData
+                    Layout.fillWidth: true
+                    height: 32
+                    radius: 6
+                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.02, 0.60)
+                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 6
+                        spacing: 6
+
+                        Text {
+                            text: stateItemRow.modelData
+                            color: Theme.accent
+                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                            Layout.preferredWidth: 90
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            text: "="
+                            color: Theme.muted
+                            font { family: Theme.fontFamily; pixelSize: 11 }
+                        }
+
+                        Rule9TextInput {
+                            Layout.fillWidth: true
+                            height: 24
+                            text: {
+                                var st = root.stateRef ? root.stateRef.state : null
+                                return (st && st[stateItemRow.modelData] !== undefined) ? String(st[stateItemRow.modelData]) : "0"
+                            }
+                            onTextModified: newText => {
+                                if (root.stateRef) {
+                                    root.stateRef.setGroupState(stateItemRow.modelData, newText)
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            width: 22; height: 22; radius: 4
+                            color: delHov.hovered ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.20) : "transparent"
+                            HoverHandler { id: delHov }
+                            Image {
+                                anchors.centerIn: parent
+                                width: 12; height: 12
+                                source: Theme.iconsPath + "delete.svg"
+                                sourceSize: Qt.size(12, 12)
+                                layer.enabled: true
+                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.danger }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.stateRef) {
+                                        root.stateRef.removeGroupStateKey(stateItemRow.modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Fila para agregar nueva variable de estado
+            Rectangle {
+                Layout.fillWidth: true
+                height: 36
+                radius: 6
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.40)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                border.width: 1
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    spacing: 6
+
+                    Rule9TextInput {
+                        id: newStateKeyInput
+                        Layout.fillWidth: true
+                        placeholder: "clave (ej: expanded)"
+                    }
+
+                    Rule9TextInput {
+                        id: newStateValInput
+                        Layout.preferredWidth: 60
+                        placeholder: "0"
+                        text: "0"
+                    }
+
+                    Rectangle {
+                        width: 28; height: 28; radius: 5
+                        color: addHov.hovered ? Theme.accent : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.85)
+                        HoverHandler { id: addHov }
+                        Image {
+                            anchors.centerIn: parent
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "add.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.surface }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                var k = newStateKeyInput.text.trim()
+                                if (k !== "" && root.stateRef) {
+                                    root.stateRef.setGroupState(k, newStateValInput.text.trim())
+                                    newStateKeyInput.text = ""
+                                    newStateValInput.text = "0"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // ── Auto-Layout Estilo Figma ──

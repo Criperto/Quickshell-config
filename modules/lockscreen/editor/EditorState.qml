@@ -46,6 +46,8 @@ Item {
     property string layersFilterScreen: "all" // "all" | "<screenName>"
     property var clipboardObjects: []
     property var expressions: ({})
+    property string alias: ""
+    property var state: ({})
     signal requestEditorFocus()
     signal requestRenameObject(string objId)
 
@@ -572,7 +574,9 @@ Item {
             glyphDistribution: "cycle",
             glyphSize: 14,
             glyphSpacing: 10,
-            expressions: {}
+            expressions: {},
+            alias: "",
+            state: {}
         }
     }
 
@@ -3329,6 +3333,8 @@ Item {
             isPasswordShapesGroup = false
             passwordInputId = ""
             expressions = ({})
+            alias = ""
+            state = ({})
             isSyncing = false
             return
         }
@@ -3504,6 +3510,11 @@ Item {
         var targetExprs = (obj.expressions && typeof obj.expressions === "object") ? obj.expressions : ({})
         if (JSON.stringify(expressions) !== JSON.stringify(targetExprs)) {
             expressions = Object.assign({}, targetExprs)
+        }
+        alias = obj.alias ?? ""
+        var targetState = (obj.state && typeof obj.state === "object") ? obj.state : ({})
+        if (JSON.stringify(state) !== JSON.stringify(targetState)) {
+            state = Object.assign({}, targetState)
         }
         isSyncing = false
     }
@@ -3723,6 +3734,18 @@ Item {
             delete obj.expressions
         }
 
+        if (alias && alias.trim() !== "") {
+            obj.alias = alias.trim()
+        } else {
+            delete obj.alias
+        }
+
+        if (state && Object.keys(state).length > 0) {
+            obj.state = Object.assign({}, state)
+        } else {
+            delete obj.state
+        }
+
         if (immediate === true) {
             commitObjectsNow()
         } else if (!commitObjectsTimer.running) {
@@ -3753,6 +3776,42 @@ Item {
         }
         return ""
     }
+
+    function setAlias(val) {
+        if (!selectedObject) return
+        var clean = (val !== undefined && val !== null) ? val.trim() : ""
+        if (alias !== clean) {
+            alias = clean
+            syncToSelectedObject(true)
+            commitObjectsNow()
+            pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Alias")
+        }
+    }
+
+    function setGroupState(key, val) {
+        if (!selectedObject) return
+        if (selectedObject.type !== "group") return
+        if (!key || typeof key !== "string" || key.trim() === "") return
+        var k = key.trim()
+        var st = state ? Object.assign({}, state) : ({})
+        if (val === undefined || val === null || val === "") {
+            delete st[k]
+        } else {
+            var num = Number(val)
+            st[k] = isNaN(num) ? 0 : num
+        }
+        state = st
+        syncToSelectedObject(true)
+        commitObjectsNow()
+        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Estado")
+    }
+
+    function removeGroupStateKey(key) {
+        setGroupState(key, undefined)
+    }
+
+    onAliasChanged: syncToSelectedObject()
+    onStateChanged: syncToSelectedObject()
 
     onUseCustomShapesChanged: syncToSelectedObject()
     onGlyphGroupIdChanged: syncToSelectedObject()
