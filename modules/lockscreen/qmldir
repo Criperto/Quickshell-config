@@ -39,3 +39,4 @@ singleton LockExpressionEngine 1.0 LockExpressionEngine.qml
 LockscreenObjectsLayer 1.0 LockscreenObjectsLayer.qml
 LockPropertyDriver 1.0 widgets/LockPropertyDriver.qml
 LockColorPropertyDriver 1.0 widgets/LockColorPropertyDriver.qml
+singleton LockStateStore 1.0 LockStateStore.qml
