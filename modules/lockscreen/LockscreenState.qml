@@ -483,6 +483,19 @@ Item {
                 var parsed = JSON.parse(txt)
                 if (parsed && Array.isArray(parsed.objects)) {
                     root._loadStage = 0
+                    LockStateStore.clearAll()
+                    if (parsed.state) {
+                        LockStateStore.declare("@", parsed.state)
+                    }
+                    for (var i = 0; i < parsed.objects.length; i++) {
+                        var obj = parsed.objects[i]
+                        if (obj.groupId) {
+                            LockStateStore.setScopeParent(obj.id, obj.groupId)
+                        }
+                        if (obj.type === "group" && obj.state) {
+                            LockStateStore.declare(obj.id, obj.state)
+                        }
+                    }
                     root.objects = root.sanitizeObjects(parsed.objects)
                     if (parsed.name) {
                         root.activePresetName = parsed.name
