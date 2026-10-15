@@ -15,5 +15,7 @@ MicroShapeRenderer 1.0 MicroShapeRenderer.qml
 CompositeGlyphRenderer 1.0 CompositeGlyphRenderer.qml
 WidgetWrapper 1.0 WidgetWrapper.qml
 LockPropertyDriver 1.0 LockPropertyDriver.qml
+LockPropertyDriverImpl 1.0 LockPropertyDriverImpl.qml
+PropValue 1.0 PropValue.qml
 LockColorPropertyDriver 1.0 LockColorPropertyDriver.qml
 AnimatedValue 1.0 AnimatedValue.qml
