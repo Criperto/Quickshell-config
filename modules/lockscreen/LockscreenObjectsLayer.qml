@@ -109,6 +109,55 @@ Item {
         }
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // GESTIÓN DE TAP FUERA (onTapOutside - T3.4)
+    // ─────────────────────────────────────────────────────────────────────────
+    function dispatchTapOutside(gx, gy) {
+        if (layerRoot.isEditMode) return
+        var count = objectsRepeater.count
+        for (var i = 0; i < count; i++) {
+            var itemHolder = objectsRepeater.itemAt(i)
+            if (!itemHolder) continue
+            var loader = itemHolder.itemLoaderRef
+            if (!loader || !loader.item) continue
+            var w = loader.item
+            if (!w || !w.effectiveData) continue
+            var actions = w.actionsData
+            if (!actions || !actions.onTapOutside || actions.onTapOutside.trim() === "") continue
+
+            if (typeof w.containsPoint === "function" && !w.containsPoint(gx, gy)) {
+                LockActions.run(actions.onTapOutside, {
+                    elementId: w.effectiveData.id || "",
+                    scopeId: w.scopeId || "@",
+                    eventName: "onTapOutside",
+                    depth: 0
+                })
+            }
+        }
+    }
+
+    MouseArea {
+        id: tapOutsideCatcher
+        anchors.fill: parent
+        z: -99999
+        enabled: !layerRoot.isEditMode
+        propagateComposedEvents: true
+        onClicked: mouse => {
+            layerRoot.dispatchTapOutside(mouse.x, mouse.y)
+            mouse.accepted = false
+        }
+    }
+
+    TapHandler {
+        id: tapOutsideHandler
+        enabled: !layerRoot.isEditMode
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: (eventPoint) => {
+            var pos = eventPoint.position
+            layerRoot.dispatchTapOutside(pos.x, pos.y)
+        }
+    }
+
     // Coincidencia de pantalla destino para este artboard específico
     function isScreenTargetMatch(targetScreen) {
         var ts = targetScreen ?? "all"
@@ -615,6 +664,7 @@ Item {
             id: itemContainer
             required property var modelData
             required property int index
+            readonly property alias itemLoaderRef: itemLoader
 
             x: 0
             y: 0
