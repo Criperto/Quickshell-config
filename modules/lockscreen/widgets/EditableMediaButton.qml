@@ -24,8 +24,8 @@ WidgetWrapper {
 
     // Override para pruebas unitarias
     property var playerOverride: undefined
-    readonly property var player: playerOverride !== undefined ? playerOverride : (typeof MediaPrefs !== "undefined" ? MediaPrefs.pick(Mpris.players.values) : null)
-    readonly property bool hasPlayer: player !== null
+    readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
+    readonly property bool hasPlayer: Boolean(player)
     readonly property bool isPlaying: hasPlayer && (player.playbackState === 1 || player.playbackState === MprisPlaybackState.Playing)
     readonly property bool hideWhenNoMedia: effectiveData ? (effectiveData.hideWhenNoMedia ?? false) : false
 
@@ -173,7 +173,7 @@ WidgetWrapper {
 
             scale: (root.hoverPressEffects && btnMouse.pressed && !root.isEditMode) ? 0.90 : ((root.hoverPressEffects && btnMouse.containsMouse && !root.isEditMode) ? 1.08 : 1.0)
             Behavior on scale {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                enabled: LockEnv.animationsAllowed
                 NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
             }
 

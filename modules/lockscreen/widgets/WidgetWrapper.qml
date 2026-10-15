@@ -164,11 +164,11 @@ Item {
     Binding { target: wrapper; property: "effectiveParallaxX"; value: wrapper.targetParallaxX }
     Binding { target: wrapper; property: "effectiveParallaxY"; value: wrapper.targetParallaxY }
     Behavior on effectiveParallaxX {
-        enabled: !wrapper.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        enabled: !wrapper.isParallaxActive && LockEnv.animationsAllowed
         NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
     Behavior on effectiveParallaxY {
-        enabled: !wrapper.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        enabled: !wrapper.isParallaxActive && LockEnv.animationsAllowed
         NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
@@ -385,11 +385,11 @@ Item {
 
     // ── MPRIS & Reproductor Multimedia de Contexto ──
     property var playerOverride: undefined
-    readonly property var player: playerOverride !== undefined ? playerOverride : (typeof MediaPrefs !== "undefined" ? MediaPrefs.pick(Mpris.players.values) : null)
-    readonly property bool hasPlayer: player !== null
+    readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
+    readonly property bool hasPlayer: Boolean(player)
     readonly property bool isAudioPlaying: hasPlayer && (player.playbackState === 1 || (typeof MprisPlaybackState !== "undefined" && player.playbackState === MprisPlaybackState.Playing))
-    readonly property bool hasMedia: hasPlayer && !!player.trackTitle
-    readonly property bool hasCover: hasPlayer && !!player.trackArtUrl
+    readonly property bool hasMedia: hasPlayer && Boolean(player.trackTitle)
+    readonly property bool hasCover: hasPlayer && Boolean(player.trackArtUrl)
 
     // ── Condición de Visibilidad Universal con Transición Suave de 150ms ──
     readonly property string visibleCondition: {
@@ -650,12 +650,12 @@ Item {
 
         HoverHandler {
             id: widgetHoverHandler
-            enabled: wrapper.hitboxEffectiveEnabled && !GamemodeService.gamemodeActive
+            enabled: wrapper.hitboxEffectiveEnabled && !LockEnv.gamemodeActive
         }
 
         TapHandler {
             id: widgetTapHandler
-            enabled: !wrapper.isEditMode && wrapper.hitboxEffectiveEnabled && !GamemodeService.gamemodeActive
+            enabled: !wrapper.isEditMode && wrapper.hitboxEffectiveEnabled && !LockEnv.gamemodeActive
             onTapped: {
                 if (!actionMouseArea.enabled) {
                     wrapper.tapped()

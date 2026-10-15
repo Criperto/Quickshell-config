@@ -48,8 +48,8 @@ WidgetWrapper {
 
     // ── MPRIS & Reproductor Multimedia ──
     property var playerOverride: undefined
-    readonly property var player: playerOverride !== undefined ? playerOverride : (typeof MediaPrefs !== "undefined" ? MediaPrefs.pick(Mpris.players.values) : null)
-    readonly property bool hasPlayer: player !== null
+    readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
+    readonly property bool hasPlayer: Boolean(player)
     readonly property bool isPlaying: hasPlayer && (player.playbackState === 1 || (typeof MprisPlaybackState !== "undefined" && player.playbackState === MprisPlaybackState.Playing))
     readonly property bool isMediaText: objType === "media_title" || objType === "media_artist" || objType === "media_position" || objType === "media_duration"
 
@@ -282,7 +282,7 @@ WidgetWrapper {
 
     SequentialAnimation {
         id: trackMarqueeAnim
-        running: root.trackTextOverflows && (!GamemodeService || !GamemodeService.gamemodeActive)
+        running: root.trackTextOverflows && !LockEnv.gamemodeActive
         loops: Animation.Infinite
 
         PauseAnimation { duration: 2500 }
@@ -530,7 +530,7 @@ WidgetWrapper {
     Loader {
         id: frostedGlassLoader
         anchors.fill: parent
-        active: root.objBlurEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
+        active: root.objBlurEnabled && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
         sourceComponent: Item {
             anchors.fill: parent
 
