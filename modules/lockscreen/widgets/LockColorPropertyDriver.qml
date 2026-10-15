@@ -71,14 +71,20 @@ Item {
         }
     }
 
+    function num(arg, fallback) {
+        if (arg === undefined || arg === null || arg === "") return fallback
+        var val = LockExpressionEngine.evalNode(arg, driver)
+        return (typeof val === "number" && isFinite(val)) ? val : fallback
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Token de Transición Única / Intro (Once)
     // ─────────────────────────────────────────────────────────────────────────
     readonly property bool hasOnceToken: compiled !== null && compiled.once !== null
     property color onceFromColor: hasOnceToken && compiled.once.args.length > 0 ? ColorUtils.parseAnyColor(compiled.once.args[0]) : baseColor
     property color onceToColor: hasOnceToken && compiled.once.args.length > 1 ? ColorUtils.parseAnyColor(compiled.once.args[1]) : baseColor
-    property int onceDuration: hasOnceToken && compiled.once.args.length > 2 ? (parseInt(compiled.once.args[2]) || 400) : 400
-    property int onceDelay: hasOnceToken && compiled.once.args.length > 3 ? (parseInt(compiled.once.args[3]) || 0) : 0
+    property int onceDuration: hasOnceToken && compiled.once.args.length > 2 ? Math.round(num(compiled.once.args[2], 400)) : 400
+    property int onceDelay: hasOnceToken && compiled.once.args.length > 3 ? Math.round(num(compiled.once.args[3], 0)) : 0
     readonly property var onceResolvedEasing: hasOnceToken && compiled.once.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.once.args[4]) : LockExpressionEngine.resolveEasing("OutCubic")
     property color onceColorVal: hasOnceToken ? onceFromColor : baseColor
 
@@ -117,7 +123,7 @@ Item {
     readonly property bool hasHoverToken: compiled !== null && compiled.hover !== null
     property color hoverNormalColor: hasHoverToken && compiled.hover.args.length > 0 ? ColorUtils.parseAnyColor(compiled.hover.args[0]) : (hasOnceToken ? onceToColor : baseColor)
     property color hoverTargetColor: hasHoverToken && compiled.hover.args.length > 1 ? ColorUtils.parseAnyColor(compiled.hover.args[1]) : Theme.accent
-    property int hoverDuration: hasHoverToken && compiled.hover.args.length > 2 ? (parseInt(compiled.hover.args[2]) || 200) : 200
+    property int hoverDuration: hasHoverToken && compiled.hover.args.length > 2 ? Math.round(num(compiled.hover.args[2], 200)) : 200
     readonly property var hoverResolvedEasing: hasHoverToken && compiled.hover.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.hover.args[3]) : LockExpressionEngine.resolveEasing("OutCubic")
 
     readonly property bool hasPressToken: compiled !== null && compiled.press !== null
@@ -133,7 +139,7 @@ Item {
         if (args.length > 1) return ColorUtils.parseAnyColor(args[1])
         return ColorUtils.parseAnyColor(args[0])
     }
-    property int pressDuration: hasPressToken && compiled.press.args.length > 2 ? (parseInt(compiled.press.args[2]) || 80) : 80
+    property int pressDuration: hasPressToken && compiled.press.args.length > 2 ? Math.round(num(compiled.press.args[2], 80)) : 80
     readonly property var pressResolvedEasing: hasPressToken && compiled.press.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.press.args[3]) : LockExpressionEngine.resolveEasing("OutQuad")
 
     readonly property color interactiveTargetColor: {
@@ -168,7 +174,7 @@ Item {
     readonly property bool whenConditionSatisfied: hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver) : false
     property color whenColorTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? ColorUtils.parseAnyColor(compiled.whenToken.args[1]) : Theme.accent
     property color whenColorFalse: hasWhenToken && compiled.whenToken.args.length > 2 ? ColorUtils.parseAnyColor(compiled.whenToken.args[2]) : baseColor
-    property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? (parseInt(compiled.whenToken.args[3]) || 150) : 150
+    property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
     readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4]) : LockExpressionEngine.resolveEasing("InOutQuad")
     readonly property color whenTargetColor: whenConditionSatisfied ? whenColorTrue : whenColorFalse
     property color whenAnimatedColor: whenTargetColor
@@ -191,7 +197,7 @@ Item {
     property bool toggleState: false
     property color toggleColorA: hasToggleToken && compiled.toggle.args.length > 0 ? ColorUtils.parseAnyColor(compiled.toggle.args[0]) : baseColor
     property color toggleColorB: hasToggleToken && compiled.toggle.args.length > 1 ? ColorUtils.parseAnyColor(compiled.toggle.args[1]) : Theme.accent
-    property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? (parseInt(compiled.toggle.args[2]) || 150) : 150
+    property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? Math.round(num(compiled.toggle.args[2], 150)) : 150
     readonly property var toggleResolvedEasing: hasToggleToken && compiled.toggle.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.toggle.args[3]) : LockExpressionEngine.resolveEasing("InOutQuad")
     readonly property color toggleTargetColor: toggleState ? toggleColorB : toggleColorA
     property color toggleAnimatedColor: toggleTargetColor
@@ -247,7 +253,7 @@ Item {
     readonly property bool hasPulseToken: compiled !== null && compiled.pulse !== null
     property color pulseColorA: hasPulseToken && compiled.pulse.args.length > 0 ? ColorUtils.parseAnyColor(compiled.pulse.args[0]) : baseColor
     property color pulseColorB: hasPulseToken && compiled.pulse.args.length > 1 ? ColorUtils.parseAnyColor(compiled.pulse.args[1]) : Theme.accent
-    property real pulsePeriodSec: hasPulseToken && compiled.pulse.args.length > 2 ? (parseFloat(compiled.pulse.args[2]) || 2.0) : 2.0
+    property real pulsePeriodSec: hasPulseToken && compiled.pulse.args.length > 2 ? num(compiled.pulse.args[2], 2.0) : 2.0
     readonly property var pulseResolvedEasing: hasPulseToken && compiled.pulse.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.pulse.args[3]) : LockExpressionEngine.resolveEasing("InOutSine")
     property color pulseColorVal: pulseColorA
 
