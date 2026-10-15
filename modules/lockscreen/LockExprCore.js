@@ -289,11 +289,44 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "hasBattery") return engineRef.hasBattery ? 1 : 0;
                 if (name === "isCapsLock") return engineRef.isCapsLock ? 1 : 0;
                 if (name === "isWrongPassword") return engineRef.isWrongPassword ? 1 : 0;
+                if (name === "t") return engineRef.t !== undefined ? engineRef.t : 0;
+                if (name === "mediaProgress") return engineRef.mediaProgress !== undefined ? engineRef.mediaProgress : 0;
+                if (name === "mediaPosition") return engineRef.mediaPosition !== undefined ? engineRef.mediaPosition : 0;
+                if (name === "mediaLength") return engineRef.mediaLength !== undefined ? engineRef.mediaLength : 0;
+                if (name === "isShuffle") return engineRef.isShuffle !== undefined ? engineRef.isShuffle : 0;
+                if (name === "isLoop") return engineRef.isLoop !== undefined ? engineRef.isLoop : 0;
+                if (name === "canNext") return engineRef.canNext ? 1 : 0;
+                if (name === "canPrev") return engineRef.canPrev ? 1 : 0;
+                if (name === "screenW") return engineRef.screenW !== undefined ? engineRef.screenW : 1920;
+                if (name === "screenH") return engineRef.screenH !== undefined ? engineRef.screenH : 1080;
+                if (name === "volume" || name === "audioVol") return engineRef.volume !== undefined ? engineRef.volume : 0.7;
+                if (name === "hour") return engineRef.hour !== undefined ? engineRef.hour : 0;
+                if (name === "minute") return engineRef.minute !== undefined ? engineRef.minute : 0;
+                if (name === "second") return engineRef.second !== undefined ? engineRef.second : 0;
 
                 // Resolución contra LockStateStore (T2.3)
                 if (engineRef.hasState && engineRef.hasState(name, scopeId)) {
                     return engineRef.getState(name, scopeId);
                 }
+            }
+            if (typeof LockEnv !== "undefined") {
+                if (name === "t") return LockEnv.t;
+                if (name === "mediaProgress") return LockEnv.mediaProgress;
+                if (name === "mediaPosition") return LockEnv.mediaPosition;
+                if (name === "mediaLength") return LockEnv.mediaLength;
+                if (name === "isShuffle") return LockEnv.isShuffle;
+                if (name === "isLoop") return LockEnv.isLoop;
+                if (name === "canNext") return LockEnv.canNext ? 1 : 0;
+                if (name === "canPrev") return LockEnv.canPrev ? 1 : 0;
+                if (name === "screenW") return LockEnv.screenW;
+                if (name === "screenH") return LockEnv.screenH;
+                if (name === "volume" || name === "audioVol") return LockEnv.volume;
+                if (name === "hour") return LockEnv.hour;
+                if (name === "minute") return LockEnv.minute;
+                if (name === "second") return LockEnv.second;
+            }
+            if (typeof LockClock !== "undefined" && name === "t") {
+                return LockClock.t;
             }
             if (c.hasState && typeof c.hasState === "function" && c.hasState(name, scopeId)) {
                 return c.getState(name, scopeId);
