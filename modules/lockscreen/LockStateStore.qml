@@ -30,6 +30,18 @@ Item {
         return (scopeId || "@") + "|" + name
     }
 
+    function has(name, scopeId) {
+        if (!name) return false
+        var s = scopeId || "@"
+        while (s) {
+            var k = s + "|" + name
+            if (values[k] !== undefined) return true
+            if (s === "@") break
+            s = scopeAncestors[s] || "@"
+        }
+        return false
+    }
+
     function get(name, scopeId) {
         if (!name) return 0
         var k = resolveKey(name, scopeId)

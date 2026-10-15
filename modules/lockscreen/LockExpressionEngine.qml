@@ -328,6 +328,14 @@ Item {
         return LockExprCore.evalNode(nodeOrStr, contextObj, engine)
     }
 
+    function hasState(name, scopeId) {
+        return (typeof LockStateStore !== "undefined") ? LockStateStore.has(name, scopeId) : false
+    }
+
+    function getState(name, scopeId) {
+        return (typeof LockStateStore !== "undefined") ? LockStateStore.get(name, scopeId) : 0
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // 2c. METADATOS DE PROPIEDADES (PropertyMeta - B5)
     // ─────────────────────────────────────────────────────────────────────────

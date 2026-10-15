@@ -271,7 +271,9 @@ function parse(str) {
  */
 function makeContext(rawCtx, engineRef) {
     var c = rawCtx || {};
+    var scopeId = c.scopeId || (c.wrapper ? c.wrapper.scopeId : "@");
     return {
+        scopeId: scopeId,
         get: function(name) {
             if (c[name] !== undefined) return c[name];
             if (c.get && typeof c.get === "function") {
@@ -287,6 +289,20 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "hasBattery") return engineRef.hasBattery ? 1 : 0;
                 if (name === "isCapsLock") return engineRef.isCapsLock ? 1 : 0;
                 if (name === "isWrongPassword") return engineRef.isWrongPassword ? 1 : 0;
+
+                // Resolución contra LockStateStore (T2.3)
+                if (engineRef.hasState && engineRef.hasState(name, scopeId)) {
+                    return engineRef.getState(name, scopeId);
+                }
+            }
+            if (c.hasState && typeof c.hasState === "function" && c.hasState(name, scopeId)) {
+                return c.getState(name, scopeId);
+            }
+            if (c.state && c.state[name] !== undefined) {
+                return c.state[name];
+            }
+            if (typeof LockStateStore !== "undefined" && LockStateStore.has && LockStateStore.has(name, scopeId)) {
+                return LockStateStore.get(name, scopeId);
             }
             if (name === "baseValue") return c.baseValue !== undefined ? c.baseValue : 0;
             if (name === "isHovered") return (c.isWidgetHovered ?? c.isHovered ?? false) ? 1 : 0;
