@@ -1,6 +1,7 @@
 import QtQuick
 import quickshell 1.0
 import ".."
+import "../LockFunctions.js" as LockFunctions
 
 Item {
     id: driver
@@ -476,20 +477,9 @@ Item {
     readonly property bool hasWiggleToken: compiled !== null && compiled.wiggle !== null
     property real wiggleFreq: hasWiggleToken && compiled.wiggle.args.length > 0 ? num(compiled.wiggle.args[0], 2.0) : 2.0
     property real wiggleAmp: hasWiggleToken && compiled.wiggle.args.length > 1 ? num(compiled.wiggle.args[1], 10.0) : 10.0
-    property real wigglePhase: 0
-    NumberAnimation {
-        id: wiggleAnim
-        target: driver
-        property: "wigglePhase"
-        from: 0
-        to: 360
-        duration: Math.max(50, Math.round(1000.0 / Math.max(0.1, driver.wiggleFreq)))
-        loops: Animation.Infinite
-        running: driver.hasWiggleToken && !LockEnv.gamemodeActive
-    }
     readonly property real wiggleVal: {
         if (!hasWiggleToken) return 0.0
-        var rad = wigglePhase * (Math.PI / 180.0)
+        var rad = LockEnv.t * Math.max(0.001, wiggleFreq) * 2.0 * Math.PI
         var s = Math.sin(rad) * 0.53 + Math.sin(rad * 1.414 + 1.2) * 0.31 + Math.cos(rad * 0.618 + 2.4) * 0.16
         return s * wiggleAmp
     }
@@ -505,17 +495,7 @@ Item {
     // Spin
     readonly property bool hasSpinToken: compiled !== null && compiled.spin !== null
     property real spinDegPerSec: hasSpinToken && compiled.spin.args.length > 0 ? num(compiled.spin.args[0], 45.0) : 45.0
-    property real spinAngle: 0
-    NumberAnimation {
-        id: spinAnim
-        target: driver
-        property: "spinAngle"
-        from: 0
-        to: (driver.spinDegPerSec >= 0 ? 360 : -360)
-        duration: Math.max(10, Math.round(360000 / Math.max(0.1, Math.abs(driver.spinDegPerSec))))
-        loops: Animation.Infinite
-        running: driver.hasSpinToken && !LockEnv.gamemodeActive
-    }
+    readonly property real spinAngle: hasSpinToken ? ((LockEnv.t * spinDegPerSec) % 360) : 0.0
 
     // Add (Interval Stepper): add(step, [intervalSec], [easing])
     readonly property bool hasAddToken: compiled !== null && compiled.add !== null
@@ -568,63 +548,32 @@ Item {
         }
     }
 
+    function calculatePingPong(t, minVal, maxVal, periodSec, easingStr, fallbackEase) {
+        var p = periodSec > 0 ? periodSec : 2.0
+        var u = (t % p) / p
+        if (u < 0) u += 1.0
+        var isReturn = (u >= 0.5)
+        var progress = isReturn ? (u - 0.5) * 2.0 : u * 2.0
+        var easeName = easingStr ? String(easingStr).trim().replace(/^["']|["']$/g, "") : fallbackEase
+        var eased = LockFunctions.evaluateEase(easeName, progress)
+        return isReturn ? (maxVal + eased * (minVal - maxVal)) : (minVal + eased * (maxVal - minVal))
+    }
+
     // Pulse (Ping-Pong)
     readonly property bool hasPulseToken: compiled !== null && compiled.pulse !== null
     property real pulseMin: hasPulseToken && compiled.pulse.args.length > 0 ? num(compiled.pulse.args[0], 0.9) : 0.9
     property real pulseMax: hasPulseToken && compiled.pulse.args.length > 1 ? num(compiled.pulse.args[1], 1.1) : 1.1
     property real pulsePeriodSec: hasPulseToken && compiled.pulse.args.length > 2 ? num(compiled.pulse.args[2], 2.0) : 2.0
-    readonly property var pulseResolvedEasing: hasPulseToken && compiled.pulse.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.pulse.args[3]) : LockExpressionEngine.resolveEasing("InOutSine")
-    property real pulseVal: pulseMin
-    SequentialAnimation {
-        id: pulseAnim
-        loops: Animation.Infinite
-        running: driver.hasPulseToken && !LockEnv.gamemodeActive
-        NumberAnimation {
-            target: driver
-            property: "pulseVal"
-            to: driver.pulseMax
-            duration: Math.max(20, Math.round(driver.pulsePeriodSec * 500))
-            easing.type: driver.pulseResolvedEasing.type
-            easing.bezierCurve: driver.pulseResolvedEasing.bezierCurve
-        }
-        NumberAnimation {
-            target: driver
-            property: "pulseVal"
-            to: driver.pulseMin
-            duration: Math.max(20, Math.round(driver.pulsePeriodSec * 500))
-            easing.type: driver.pulseResolvedEasing.type
-            easing.bezierCurve: driver.pulseResolvedEasing.bezierCurve
-        }
-    }
+    readonly property string pulseEasingName: hasPulseToken && compiled.pulse.args.length > 3 ? String(compiled.pulse.args[3]).trim().replace(/^["']|["']$/g, "") : "InOutSine"
+    readonly property real pulseVal: hasPulseToken ? calculatePingPong(LockEnv.t, pulseMin, pulseMax, pulsePeriodSec, pulseEasingName, "InOutSine") : pulseMin
 
     // Osc (Pendulum Swing)
     readonly property bool hasOscToken: compiled !== null && compiled.osc !== null
     property real oscMin: hasOscToken && compiled.osc.args.length > 0 ? num(compiled.osc.args[0], -15.0) : -15.0
     property real oscMax: hasOscToken && compiled.osc.args.length > 1 ? num(compiled.osc.args[1], 15.0) : 15.0
     property real oscPeriodSec: hasOscToken && compiled.osc.args.length > 2 ? num(compiled.osc.args[2], 3.0) : 3.0
-    readonly property var oscResolvedEasing: hasOscToken && compiled.osc.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.osc.args[3]) : LockExpressionEngine.resolveEasing("InOutQuad")
-    property real oscVal: oscMin
-    SequentialAnimation {
-        id: oscAnim
-        loops: Animation.Infinite
-        running: driver.hasOscToken && !LockEnv.gamemodeActive
-        NumberAnimation {
-            target: driver
-            property: "oscVal"
-            to: driver.oscMax
-            duration: Math.max(20, Math.round(driver.oscPeriodSec * 500))
-            easing.type: driver.oscResolvedEasing.type
-            easing.bezierCurve: driver.oscResolvedEasing.bezierCurve
-        }
-        NumberAnimation {
-            target: driver
-            property: "oscVal"
-            to: driver.oscMin
-            duration: Math.max(20, Math.round(driver.oscPeriodSec * 500))
-            easing.type: driver.oscResolvedEasing.type
-            easing.bezierCurve: driver.oscResolvedEasing.bezierCurve
-        }
-    }
+    readonly property string oscEasingName: hasOscToken && compiled.osc.args.length > 3 ? String(compiled.osc.args[3]).trim().replace(/^["']|["']$/g, "") : "InOutQuad"
+    readonly property real oscVal: hasOscToken ? calculatePingPong(LockEnv.t, oscMin, oscMax, oscPeriodSec, oscEasingName, "InOutQuad") : oscMin
 
     // Battery
     readonly property bool hasBatteryToken: compiled !== null && compiled.battery !== null
@@ -740,10 +689,10 @@ Item {
         if (hasStepToggleToken && stepAnimValue.running) return true
         if (hasRandomToken && randomResolvedEasing && randomAnimValue.running) return true
         if (hasAddToken && addResolvedEasing && addAnimValue.running) return true
-        if (hasWiggleToken && wiggleAnim.running) return true
-        if (hasSpinToken && spinAnim.running) return true
-        if (hasPulseToken && pulseAnim.running) return true
-        if (hasOscToken && oscAnim.running) return true
+        if (hasWiggleToken && LockEnv.animationsAllowed) return true
+        if (hasSpinToken && LockEnv.animationsAllowed) return true
+        if (hasPulseToken && LockEnv.animationsAllowed) return true
+        if (hasOscToken && LockEnv.animationsAllowed) return true
         return false
     }
 
