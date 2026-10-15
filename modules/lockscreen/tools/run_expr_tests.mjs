@@ -206,9 +206,10 @@ for (const c of cases) {
             } else if (c.type === "parse") {
                 const parsed = core.parse(c.expr);
                 const argsCount = parsed ? (parsed.args ? parsed.args.length : 0) : 0;
-                const lastArg = parsed && parsed.args && parsed.args.length > 0 ? parsed.args[parsed.args.length - 1] : null;
-                success = (argsCount === c.expectedArgsCount) && (!c.expectedLastArg || lastArg === c.expectedLastArg);
-                result = `argsCount=${argsCount}, lastArg=${lastArg}`;
+                let lastArg = parsed && parsed.args && parsed.args.length > 0 ? parsed.args[parsed.args.length - 1] : null;
+                let lastArgStr = lastArg ? (lastArg.type === "str" ? `"${lastArg.value}"` : String(lastArg.value ?? lastArg)) : null;
+                success = (argsCount === c.expectedArgsCount) && (!c.expectedLastArg || lastArgStr === c.expectedLastArg);
+                result = `argsCount=${argsCount}, lastArg=${lastArgStr}`;
             }
         } else {
             // Modo baseline legacy
