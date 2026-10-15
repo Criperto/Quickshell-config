@@ -204,6 +204,7 @@ Item {
         expression: wrapper.getExpr("scaleX")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -215,6 +216,7 @@ Item {
         expression: wrapper.getExpr("scaleY")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -226,6 +228,7 @@ Item {
         expression: wrapper.getExpr("uniformScale")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -237,6 +240,7 @@ Item {
         expression: wrapper.getExpr("rotation")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -248,6 +252,7 @@ Item {
         expression: wrapper.getExpr("elementOpacity")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -259,6 +264,7 @@ Item {
         expression: wrapper.getExpr("groupOffsetX") || (parentGroup ? wrapper.getExpr("posX") : "")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -270,6 +276,7 @@ Item {
         expression: wrapper.getExpr("groupOffsetY") || (parentGroup ? wrapper.getExpr("posY") : "")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -281,6 +288,7 @@ Item {
         expression: parentGroup ? "" : wrapper.getExpr("posX")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -292,6 +300,7 @@ Item {
         expression: parentGroup ? "" : wrapper.getExpr("posY")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -303,6 +312,7 @@ Item {
         expression: wrapper.getExpr("perspectiveX")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -314,6 +324,7 @@ Item {
         expression: wrapper.getExpr("perspectiveY")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -325,6 +336,7 @@ Item {
         expression: wrapper.getExpr("perspectiveDistance")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -336,6 +348,7 @@ Item {
         expression: wrapper.getExpr("parallaxFactor")
         player: wrapper.player
         scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
