@@ -255,5 +255,26 @@
     "expectedLastArg": "\"0.2, 0.0, 0.0, 1.0\"",
     "knownFail": true,
     "description": "B3: Comas dentro de strings entrecomillados parten los argumentos erróneamente en el motor anterior"
+  },
+  {
+    "id": "state_expanded_in_when",
+    "type": "node",
+    "expr": "when(expanded, 120, 0)",
+    "context": { "scopeId": "group_1", "state": { "expanded": 1 } },
+    "expected": 120
+  },
+  {
+    "id": "state_expanded_in_cond",
+    "type": "condition",
+    "expr": "hasMedia && expanded",
+    "context": { "hasMedia": true, "state": { "expanded": 1 } },
+    "expected": true
+  },
+  {
+    "id": "state_func_call",
+    "type": "node",
+    "expr": "state('expanded')",
+    "context": { "state": { "expanded": 42 } },
+    "expected": 42
   }
 ]
