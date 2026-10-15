@@ -11,6 +11,7 @@ Item {
     property bool isHovered: false
     property bool isPressed: false
     property var player: undefined
+    property string scopeId: "@"
 
     // ─────────────────────────────────────────────────────────────────────────
     // Parsing Reactivo & Compilación Memoizada de Expresiones de Color

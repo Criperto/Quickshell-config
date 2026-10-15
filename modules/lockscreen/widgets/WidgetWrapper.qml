@@ -44,6 +44,25 @@ Item {
         if (!effectiveData || !effectiveData.groupId || !wrapper.stateRef) return null
         return wrapper.stateRef.getObjectById(effectiveData.groupId)
     }
+
+    readonly property string scopeId: {
+        var _ = _objectsRef
+        if (!effectiveData || !wrapper.stateRef) return "@"
+        if (effectiveData.type === "group" && effectiveData.state && Object.keys(effectiveData.state).length > 0) {
+            return effectiveData.id || "@"
+        }
+        var curGid = effectiveData.groupId
+        while (curGid) {
+            var grp = wrapper.stateRef.getObjectById(curGid)
+            if (!grp) break
+            if (grp.state && Object.keys(grp.state).length > 0) {
+                return grp.id
+            }
+            curGid = grp.groupId
+        }
+        return "@"
+    }
+
     readonly property bool isParentGroupSelected: wrapper.stateRef && effectiveData && wrapper.stateRef.selectedObjectId === effectiveData.groupId
 
     // ── Bloqueo de Posición (heredado del grupo si aplica) ──
@@ -69,7 +88,7 @@ Item {
     property real effectiveParallaxScale: 1.0
     Binding { target: wrapper; property: "effectiveParallaxScale"; value: wrapper.targetParallaxScale }
     Behavior on effectiveParallaxScale {
-        enabled: !wrapper.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        enabled: !wrapper.isParallaxActive && LockEnv.animationsAllowed
         NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
@@ -184,6 +203,7 @@ Item {
         baseValue: (effectiveData ? (effectiveData.scaleX ?? 1.0) : 1.0) * effGroupScaleX
         expression: wrapper.getExpr("scaleX")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -194,6 +214,7 @@ Item {
         baseValue: (effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0) * effGroupScaleY
         expression: wrapper.getExpr("scaleY")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -204,6 +225,7 @@ Item {
         baseValue: effectiveData ? (effectiveData.uniformScale ?? 1.0) : 1.0
         expression: wrapper.getExpr("uniformScale")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -214,6 +236,7 @@ Item {
         baseValue: (effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0)
         expression: wrapper.getExpr("rotation")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -224,6 +247,7 @@ Item {
         baseValue: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
         expression: wrapper.getExpr("elementOpacity")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -234,6 +258,7 @@ Item {
         baseValue: effectiveData ? (effectiveData.groupOffsetX ?? 0) : 0
         expression: wrapper.getExpr("groupOffsetX") || (parentGroup ? wrapper.getExpr("posX") : "")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -244,6 +269,7 @@ Item {
         baseValue: effectiveData ? (effectiveData.groupOffsetY ?? 0) : 0
         expression: wrapper.getExpr("groupOffsetY") || (parentGroup ? wrapper.getExpr("posY") : "")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -254,6 +280,7 @@ Item {
         baseValue: basePosX
         expression: parentGroup ? "" : wrapper.getExpr("posX")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -264,6 +291,7 @@ Item {
         baseValue: basePosY
         expression: parentGroup ? "" : wrapper.getExpr("posY")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -274,6 +302,7 @@ Item {
         baseValue: (effectiveData ? (effectiveData.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0)
         expression: wrapper.getExpr("perspectiveX")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -284,6 +313,7 @@ Item {
         baseValue: (effectiveData ? (effectiveData.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0)
         expression: wrapper.getExpr("perspectiveY")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -294,6 +324,7 @@ Item {
         baseValue: parentGroup ? parentGroupPerspDist : (effectiveData ? (effectiveData.perspectiveDistance ?? 800.0) : 800.0)
         expression: wrapper.getExpr("perspectiveDistance")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -304,6 +335,7 @@ Item {
         baseValue: wrapper.baseParallaxFactor
         expression: wrapper.getExpr("parallaxFactor")
         player: wrapper.player
+        scopeId: wrapper.scopeId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -357,7 +389,7 @@ Item {
         value: wrapper.conditionTargetOpacity
     }
     Behavior on conditionAnimatedOpacity {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        enabled: LockEnv.animationsAllowed
         NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
     }
 

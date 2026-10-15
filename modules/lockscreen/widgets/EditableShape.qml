@@ -230,6 +230,7 @@ WidgetWrapper {
         propName: "fillColor"
         baseColor: root.objFillColor
         expression: root.getExpr("fillColor")
+        scopeId: root.scopeId
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
@@ -239,6 +240,7 @@ WidgetWrapper {
         propName: "strokeColor"
         baseColor: root.objStrokeColor
         expression: root.getExpr("strokeColor")
+        scopeId: root.scopeId
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
