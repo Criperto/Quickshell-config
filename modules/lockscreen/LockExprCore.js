@@ -539,6 +539,27 @@ function evalDefaultFunction(name, argNodes, ctx) {
         }
         return evaluateEase(easeName, tVal);
     }
+    if (fn === "prop") {
+        if (argNodes.length < 2) return 0;
+        var pAlias = argNodes[0].name || String(argNodes[0].value || evaluate(argNodes[0], ctx));
+        var pName = argNodes[1].name || String(argNodes[1].value || evaluate(argNodes[1], ctx));
+        if (typeof LockElementRegistry !== "undefined") {
+            return LockElementRegistry.readProp(pAlias, pName);
+        }
+        if (ctx && ctx.getProp && typeof ctx.getProp === "function") {
+            return ctx.getProp(pAlias, pName);
+        }
+        if (ctx && ctx.get && typeof ctx.get === "function") {
+            var eObj = ctx.get(pAlias);
+            if (eObj && typeof eObj === "object" && eObj[pName] !== undefined) {
+                return eObj[pName];
+            }
+        }
+        if (ctx && ctx[pAlias] && typeof ctx[pAlias] === "object" && ctx[pAlias][pName] !== undefined) {
+            return ctx[pAlias][pName];
+        }
+        return 0;
+    }
 
     // Si la función no es pura de cálculo instantáneo (ej. anim, follow, spin, toggle, hover)
     // devolver 0 o el primer argumento

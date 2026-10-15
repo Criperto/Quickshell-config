@@ -525,7 +525,33 @@ Item {
     onUnscaledContentHeightChanged: queueSyncDimensions()
     onIsSelectedChanged: queueSyncDimensions()
     onVisibleChanged: queueSyncDimensions()
-    Component.onCompleted: queueSyncDimensions()
+    Component.onCompleted: {
+        queueSyncDimensions()
+        if (typeof LockElementRegistry !== "undefined" && effectiveData) {
+            LockElementRegistry.register(effectiveData.id, effectiveData.alias, wrapper)
+        }
+    }
+
+    Component.onDestruction: {
+        if (typeof LockElementRegistry !== "undefined" && effectiveData) {
+            LockElementRegistry.unregister(effectiveData.id, effectiveData.alias)
+        }
+    }
+
+    function getEffectiveProp(pName) {
+        if (pName === "width") return contentWidth
+        if (pName === "height") return contentHeight
+        if (pName === "x") return driverPosX ? driverPosX.value : 0
+        if (pName === "y") return driverPosY ? driverPosY.value : 0
+        if (pName === "scaleX") return driverScaleX ? driverScaleX.value : 1.0
+        if (pName === "scaleY") return driverScaleY ? driverScaleY.value : 1.0
+        if (pName === "scale" || pName === "uniformScale") return driverUniformScale ? driverUniformScale.value : 1.0
+        if (pName === "rotation") return driverRotation ? driverRotation.value : 0
+        if (pName === "opacity" || pName === "elementOpacity") return driverOpacity ? driverOpacity.value : 1.0
+        if (pName === "groupOffsetX") return driverGroupOffsetX ? driverGroupOffsetX.value : 0
+        if (pName === "groupOffsetY") return driverGroupOffsetY ? driverGroupOffsetY.value : 0
+        return wrapper[pName] ?? 0
+    }
 
     // ── HITBOX & ACCIONES (Fase 3) ─────────────────────────────────────────────
     readonly property var hitboxData: effectiveData ? effectiveData.hitbox : null

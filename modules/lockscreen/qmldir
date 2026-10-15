@@ -46,3 +46,4 @@ AnimatedValue 1.0 widgets/AnimatedValue.qml
 AnimSlot 1.0 AnimSlot.qml
 singleton LockAnimSlots 1.0 LockAnimSlots.qml
 singleton LockClock 1.0 LockClock.qml
+singleton LockElementRegistry 1.0 LockElementRegistry.qml

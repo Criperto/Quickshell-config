@@ -458,5 +458,14 @@
     "expr": "ease(0.5, 'inQuad')",
     "context": {},
     "expected": 0.25
+  },
+  {
+    "id": "elem_prop_read",
+    "type": "node",
+    "expr": "prop('player_bg', 'width') + 10",
+    "context": {
+      "player_bg": { "width": 440 }
+    },
+    "expected": 450
   }
 ]
