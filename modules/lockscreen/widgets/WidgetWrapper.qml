@@ -24,8 +24,10 @@ Item {
     property bool isEditMode: false
     property var screen: null
 
-    property real contentWidth: 100
-    property real contentHeight: 100
+    property real baseContentWidth: effectiveData ? (effectiveData.baseWidth ?? effectiveData.width ?? 100) : 100
+    property real baseContentHeight: effectiveData ? (effectiveData.baseHeight ?? effectiveData.height ?? 100) : 100
+    property real contentWidth: driverWidth.value
+    property real contentHeight: driverHeight.value
     property real unscaledContentWidth: contentWidth
     property real unscaledContentHeight: contentHeight
 
@@ -382,6 +384,34 @@ Item {
         isPressed: wrapper.isWidgetPressed
     }
 
+    LockPropertyDriver {
+        id: driverWidth
+        propName: "width"
+        baseValue: wrapper.baseContentWidth
+        expression: wrapper.getExpr("width") || wrapper.getExpr("baseWidth")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverHeight
+        propName: "height"
+        baseValue: wrapper.baseContentHeight
+        expression: wrapper.getExpr("height") || wrapper.getExpr("baseHeight")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    readonly property alias driverWidth: driverWidth
+    readonly property alias driverHeight: driverHeight
+    readonly property bool isSizeAnimating: (driverWidth && driverWidth.isAnimating) || (driverHeight && driverHeight.isAnimating)
+
     readonly property real objPosX: driverPosX.value + effectiveParallaxX
     readonly property real objPosY: driverPosY.value + effectiveParallaxY
 
@@ -595,11 +625,13 @@ Item {
     property string objectDisplayName: (wrapper.objectData && wrapper.objectData.name) ? wrapper.objectData.name : "Elemento"
     property real touchWidth: {
         if (hitboxExplicitWidth !== null) return Math.max(1, hitboxExplicitWidth)
-        return Math.max(20, Math.round(wrapper.contentWidth)) + (hitboxPadding * 2)
+        var w = wrapper.contentWidth + (hitboxPadding * 2)
+        return Math.max(20, wrapper.isSizeAnimating ? w : Math.round(w))
     }
     property real touchHeight: {
         if (hitboxExplicitHeight !== null) return Math.max(1, hitboxExplicitHeight)
-        return Math.max(14, Math.round(wrapper.contentHeight)) + (hitboxPadding * 2)
+        var h = wrapper.contentHeight + (hitboxPadding * 2)
+        return Math.max(14, wrapper.isSizeAnimating ? h : Math.round(h))
     }
 
     // Slot de contenido hijo
