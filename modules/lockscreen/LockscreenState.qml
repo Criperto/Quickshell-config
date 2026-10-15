@@ -55,6 +55,57 @@ Item {
     property var selectedObjectIds: []
     readonly property var selectedObject: getObjectById(selectedObjectId)
 
+    // ── Propiedades de Selección y Compatibilidad 1:1 con EditorState ────────
+    property bool visible: true
+    property real posX: 0.0
+    property real posY: 0.0
+    property real posX_ratio: 0.5
+    property real posY_ratio: 0.5
+    property real baseWidth: 320.0
+    property real baseHeight: 130.0
+    property real scaleX: 1.0
+    property real scaleY: 1.0
+    property real uniformScale: 1.0
+    property real rotation: 0.0
+    property real elementOpacity: 1.0
+    property real groupOffsetX: 0.0
+    property real groupOffsetY: 0.0
+    property var expressions: ({})
+
+    // Geometría y formas
+    property string shapeType: "rectangle"
+    property real radiusUniform: 16.0
+    property bool radiusIndependent: false
+    property real radiusTopLeft: 16.0
+    property real radiusTopRight: 16.0
+    property real radiusBottomRight: 16.0
+    property real radiusBottomLeft: 16.0
+    property real circleStart: 0.0
+    property real circleSweep: 360.0
+    property real circleRatio: 0.0
+    property int polygonSides: 3
+    property real polygonRadius: 0.0
+    property int starPoints: 5
+    property real starRatio: 0.382
+    property real starRadius: 0.0
+
+    // Transformaciones 3D y Parallax
+    property real perspectiveX: 0.0
+    property real perspectiveY: 0.0
+    property real perspectiveDistance: 800.0
+    property bool parallaxFollow: false
+    property real parallaxFactor: 1.0
+
+    // Metadatos V2 (Estado, Hitbox, Acciones, Movimiento)
+    property string alias: ""
+    property var state: ({})
+    property var hitbox: ({})
+    property var actions: ({})
+    property var motion: ({})
+    property int fadeInMs: 150
+    property int fadeOutMs: 150
+    property int fadeDelayMs: 0
+
     // ── Modificadores de Teclado e Interacción ──────────────────────────────
     property bool isInteracting: false
     property bool isMoving: false
