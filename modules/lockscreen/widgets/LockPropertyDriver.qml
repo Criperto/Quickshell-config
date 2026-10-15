@@ -384,19 +384,52 @@ Item {
         }
     }
 
-    // Token Generativo: random(min, max, [intervalSec])
+    // Token Generativo: random(min, max, [intervalSec], [easing])
     readonly property bool hasRandomToken: compiled !== null && compiled.random !== null
     property real randomMin: hasRandomToken && compiled.random.args.length > 0 ? num(compiled.random.args[0], 0.0) : 0.0
     property real randomMax: hasRandomToken && compiled.random.args.length > 1 ? num(compiled.random.args[1], 1.0) : 1.0
-    property real randomIntervalSec: hasRandomToken && compiled.random.args.length > 2 ? num(compiled.random.args[2], 1.0) : 1.0
-    property real randomVal: (randomMin + randomMax) / 2.0
+    property real randomIntervalSec: {
+        if (!hasRandomToken) return 1.0
+        if (compiled.random.args.length > 2) {
+            var a2 = compiled.random.args[2]
+            var n = num(a2, -1)
+            if (n >= 0) return n
+        }
+        return 1.0
+    }
+    readonly property var randomResolvedEasing: {
+        if (!hasRandomToken) return null
+        var args = compiled.random.args
+        if (args.length > 3) {
+            return LockExpressionEngine.resolveEasing(args[3], driver.propName)
+        }
+        if (args.length > 2) {
+            var a2 = String(args[2]).trim()
+            if (isNaN(Number(a2))) {
+                return LockExpressionEngine.resolveEasing(a2, driver.propName)
+            }
+        }
+        return null
+    }
+
+    property real randomTargetVal: (randomMin + randomMax) / 2.0
+
+    AnimatedValue {
+        id: randomAnimValue
+        target: driver.randomTargetVal
+        motion: driver.randomResolvedEasing || ({ kind: "ease", duration: 150, type: Easing.InOutQuad, bezierCurve: [] })
+        animated: LockEnv.animationsAllowed && driver.hasRandomToken && (driver.randomResolvedEasing !== null)
+    }
+
+    readonly property real randomVal: (driver.hasRandomToken && driver.randomResolvedEasing !== null) ? randomAnimValue.value : driver.randomTargetVal
+
     Timer {
         id: randomTimer
         interval: Math.max(50, Math.round(driver.randomIntervalSec * 1000))
         repeat: true
         running: driver.hasRandomToken && !LockEnv.gamemodeActive
         onTriggered: {
-            driver.randomVal = LockExpressionEngine.randomRange(driver.randomMin, driver.randomMax)
+            driver.randomTargetVal = LockExpressionEngine.randomRange(driver.randomMin, driver.randomMax)
         }
     }
 
@@ -445,11 +478,44 @@ Item {
         running: driver.hasSpinToken && !LockEnv.gamemodeActive
     }
 
-    // Add (Interval Stepper)
+    // Add (Interval Stepper): add(step, [intervalSec], [easing])
     readonly property bool hasAddToken: compiled !== null && compiled.add !== null
     property real addStep: hasAddToken && compiled.add.args.length > 0 ? num(compiled.add.args[0], 1.0) : 1.0
-    property real addIntervalSec: hasAddToken && compiled.add.args.length > 1 ? num(compiled.add.args[1], 1.0) : 1.0
+    property real addIntervalSec: {
+        if (!hasAddToken) return 1.0
+        if (compiled.add.args.length > 1) {
+            var a1 = compiled.add.args[1]
+            var n = num(a1, -1)
+            if (n >= 0) return n
+        }
+        return 1.0
+    }
+    readonly property var addResolvedEasing: {
+        if (!hasAddToken) return null
+        var args = compiled.add.args
+        if (args.length > 2) {
+            return LockExpressionEngine.resolveEasing(args[2], driver.propName)
+        }
+        if (args.length > 1) {
+            var a1 = String(args[1]).trim()
+            if (isNaN(Number(a1))) {
+                return LockExpressionEngine.resolveEasing(a1, driver.propName)
+            }
+        }
+        return null
+    }
+
     property real addAccumulator: 0
+
+    AnimatedValue {
+        id: addAnimValue
+        target: driver.addAccumulator
+        motion: driver.addResolvedEasing || ({ kind: "ease", duration: 150, type: Easing.InOutQuad, bezierCurve: [] })
+        animated: LockEnv.animationsAllowed && driver.hasAddToken && (driver.addResolvedEasing !== null)
+    }
+
+    readonly property real addAnimatedVal: (driver.hasAddToken && driver.addResolvedEasing !== null) ? addAnimValue.value : addAccumulator
+
     Timer {
         id: addTimer
         interval: Math.max(50, Math.round(driver.addIntervalSec * 1000))
@@ -567,7 +633,7 @@ Item {
             if (fn0 === "battery") return batteryVal
             if (fn0 === "audiovol") return audioVolVal
             if (fn0 === "spin") return (propName === "rotation") ? (baseValue + spinAngle) : spinAngle
-            if (fn0 === "add") return LockExpressionEngine.isAdditiveProperty(propName) ? (baseValue + addAccumulator) : addAccumulator
+            if (fn0 === "add") return LockExpressionEngine.isAdditiveProperty(propName) ? (baseValue + addAnimatedVal) : addAnimatedVal
             if (fn0 === "timesecond") return timeSecondVal
             if (fn0 === "timeminute") return timeMinuteVal
             if (fn0 === "timehour") return timeHourVal
@@ -603,7 +669,7 @@ Item {
             } else if (fn === "spin") {
                 delta = spinAngle
             } else if (fn === "add") {
-                delta = addAccumulator
+                delta = addAnimatedVal
             } else if (fn === "osc") {
                 delta = oscVal
             } else if (fn === "pulse") {
