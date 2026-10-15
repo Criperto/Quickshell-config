@@ -12,6 +12,11 @@ Item {
     property bool isPressed: false
     property var player: undefined
     property string scopeId: "@"
+    property string objId: ""
+
+    readonly property string tgKey: "__tg|" + (objId || "anon") + "|" + propName
+    readonly property string cyKey: "__cy|" + (objId || "anon") + "|" + propName
+    readonly property string stKey: "__st|" + (objId || "anon") + "|" + propName
 
     // ─────────────────────────────────────────────────────────────────────────
     // Parsing Reactivo & Compilación Memoizada de Expresiones
@@ -142,9 +147,9 @@ Item {
         } else if (hasOnceToken) {
             onceVal = onceTo
         }
-        toggleState = false
-        cycleIndex = 0
-        stepAccumulator = 0
+        LockStateStore.set(tgKey, 0, "@")
+        LockStateStore.set(cyKey, 0, "@")
+        LockStateStore.set(stKey, 0, "@")
     }
 
     Component.onCompleted: {
@@ -232,7 +237,7 @@ Item {
 
     // Token interactivo Toggle: toggle(valA, valB, [duration], [easing])
     readonly property bool hasToggleToken: compiled !== null && compiled.toggle !== null
-    property bool toggleState: false
+    readonly property bool toggleState: Boolean(LockStateStore.get(tgKey, "@"))
     property real toggleValA: hasToggleToken && compiled.toggle.args.length > 0 ? num(compiled.toggle.args[0], baseValue) : baseValue
     property real toggleValB: hasToggleToken && compiled.toggle.args.length > 1 ? num(compiled.toggle.args[1], baseValue * 1.2) : (baseValue * 1.2)
     property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? Math.round(num(compiled.toggle.args[2], 150)) : 150
@@ -255,7 +260,7 @@ Item {
 
     // Token interactivo Cycle: cycle(v1, v2, v3, ...)
     readonly property bool hasCycleToken: compiled !== null && compiled.cycle !== null
-    property int cycleIndex: 0
+    readonly property int cycleIndex: Math.round(LockStateStore.get(cyKey, "@"))
     readonly property int cycleCount: hasCycleToken ? compiled.cycle.args.length : 1
     readonly property real cycleTargetVal: {
         if (!hasCycleToken || compiled.cycle.args.length === 0) return baseValue
@@ -276,7 +281,7 @@ Item {
 
     // Token interactivo StepToggle: steptoggle(step, max)
     readonly property bool hasStepToggleToken: compiled !== null && compiled.stepToggle !== null
-    property real stepAccumulator: 0
+    readonly property real stepAccumulator: LockStateStore.get(stKey, "@")
     property real stepAmount: hasStepToggleToken && compiled.stepToggle.args.length > 0 ? num(compiled.stepToggle.args[0], 15.0) : 15.0
     property real stepMax: hasStepToggleToken && compiled.stepToggle.args.length > 1 ? num(compiled.stepToggle.args[1], 360.0) : 360.0
     readonly property real stepTargetVal: baseValue + stepAccumulator
@@ -295,16 +300,17 @@ Item {
     onIsPressedChanged: {
         if (!isPressed) {
             if (hasToggleToken) {
-                toggleState = !toggleState
+                LockStateStore.flip(tgKey, "@")
             }
             if (hasCycleToken && cycleCount > 0) {
-                cycleIndex = (cycleIndex + 1) % cycleCount
+                LockStateStore.set(cyKey, (cycleIndex + 1) % cycleCount, "@")
             }
             if (hasStepToggleToken) {
-                stepAccumulator += stepAmount
-                if (stepAccumulator >= stepMax) {
-                    stepAccumulator = 0
+                var nextStep = stepAccumulator + stepAmount
+                if (stepMax > 0 && nextStep >= stepMax) {
+                    nextStep = 0
                 }
+                LockStateStore.set(stKey, nextStep, "@")
             }
         }
     }
