@@ -25,6 +25,21 @@ Item {
     readonly property bool isCapsLock: lockContext ? !!lockContext.capsLockActive : LockEnv.capsLockActive
     readonly property bool isWrongPassword: lockContext ? !!lockContext.showFailure : false
 
+    readonly property real t: LockEnv.t
+    readonly property real mediaProgress: LockEnv.mediaProgress
+    readonly property real mediaPosition: LockEnv.mediaPosition
+    readonly property real mediaLength: LockEnv.mediaLength
+    readonly property int isShuffle: LockEnv.isShuffle
+    readonly property int isLoop: LockEnv.isLoop
+    readonly property bool canNext: LockEnv.canNext
+    readonly property bool canPrev: LockEnv.canPrev
+    readonly property real screenW: LockEnv.screenW
+    readonly property real screenH: LockEnv.screenH
+    readonly property real volume: LockEnv.volume
+    readonly property int hour: LockEnv.hour
+    readonly property int minute: LockEnv.minute
+    readonly property int second: LockEnv.second
+
 
     // ─────────────────────────────────────────────────────────────────────────
     // 1. RESOLUCIÓN DE IDENTIDAD DE SISTEMA ($USER, $HOST)

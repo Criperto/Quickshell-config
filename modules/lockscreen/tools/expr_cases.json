@@ -304,5 +304,40 @@
     "expr": "lerp(56, 176, anim(expanded, spring(10, 0.65, 1, 0.5)))",
     "context": { "state": { "expanded": 0 } },
     "expected": 56
+  },
+  {
+    "id": "ctx_clock_t",
+    "type": "node",
+    "expr": "t * 2",
+    "context": { "t": 2.5 },
+    "expected": 5
+  },
+  {
+    "id": "ctx_screenW_screenH",
+    "type": "node",
+    "expr": "screenW / 2",
+    "context": { "screenW": 1920, "screenH": 1080 },
+    "expected": 960
+  },
+  {
+    "id": "ctx_hour_condition",
+    "type": "condition",
+    "expr": "hour >= 6 && hour < 22",
+    "context": { "hour": 14 },
+    "expected": true
+  },
+  {
+    "id": "ctx_volume_lerp",
+    "type": "node",
+    "expr": "lerp(0, 100, volume)",
+    "context": { "volume": 0.5 },
+    "expected": 50
+  },
+  {
+    "id": "ctx_mpris_flags",
+    "type": "condition",
+    "expr": "canNext && !isShuffle",
+    "context": { "canNext": 1, "isShuffle": 0 },
+    "expected": true
   }
 ]
