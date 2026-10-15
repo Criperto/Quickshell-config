@@ -114,6 +114,9 @@ Item {
                 }
             }
         }
+        if (obj.objects && Array.isArray(obj.objects)) {
+            LockAnimSlots.scanPreset(obj.objects)
+        }
         if (obj.objects && Array.isArray(obj.objects) && obj.objects.length > 0) {
             es.objects = sanitizeObjects(obj.objects)
         } else {
