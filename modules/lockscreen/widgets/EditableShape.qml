@@ -168,14 +168,17 @@ WidgetWrapper {
     }
     readonly property real starRadius: Math.max(0.0, driverStarRadius.value)
 
+    baseContentWidth: effectiveData ? (effectiveData.baseWidth ?? 240) : 240
+    baseContentHeight: effectiveData ? (effectiveData.baseHeight ?? 160) : 160
+
     // ── Dimensiones y Transformación ──
-    readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 240) : 240
-    readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 160) : 160
+    readonly property real baseW: driverWidth.value
+    readonly property real baseH: driverHeight.value
     readonly property real effScaleX: Math.max(0.01, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
     readonly property real effScaleY: Math.max(0.01, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
 
-    contentWidth: Math.max(10, Math.round(baseW * effScaleX))
-    contentHeight: Math.max(10, Math.round(baseH * effScaleY))
+    contentWidth: Math.max(10, (root.isPositionAnimating || root.isSizeAnimating) ? (baseW * effScaleX) : Math.round(baseW * effScaleX))
+    contentHeight: Math.max(10, (root.isPositionAnimating || root.isSizeAnimating) ? (baseH * effScaleY) : Math.round(baseH * effScaleY))
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
 
