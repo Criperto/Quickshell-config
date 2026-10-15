@@ -250,6 +250,32 @@ var registry = {
             return evaluateEase(easeName, tVal);
         }
     },
+    "prop": {
+        kind: "element",
+        minArgs: 2,
+        maxArgs: 2,
+        eval: function(argNodes, ctx, evaluateFn) {
+            if (!argNodes || argNodes.length < 2) return 0;
+            var alias = argNodes[0].name || String(argNodes[0].value || evaluateFn(argNodes[0], ctx));
+            var propName = argNodes[1].name || String(argNodes[1].value || evaluateFn(argNodes[1], ctx));
+            if (typeof LockElementRegistry !== "undefined") {
+                return LockElementRegistry.readProp(alias, propName);
+            }
+            if (ctx && ctx.getProp && typeof ctx.getProp === "function") {
+                return ctx.getProp(alias, propName);
+            }
+            if (ctx && ctx.get && typeof ctx.get === "function") {
+                var eObj = ctx.get(alias);
+                if (eObj && typeof eObj === "object" && eObj[propName] !== undefined) {
+                    return eObj[propName];
+                }
+            }
+            if (ctx && ctx[alias] && typeof ctx[alias] === "object" && ctx[alias][propName] !== undefined) {
+                return ctx[alias][propName];
+            }
+            return 0;
+        }
+    },
 
     // ── Funciones Dinámicas / Cinemáticas / Interactivas (gestionadas por drivers) ──
     "once": { kind: "intro", minArgs: 2, maxArgs: 5 },
