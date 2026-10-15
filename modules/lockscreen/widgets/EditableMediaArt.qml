@@ -24,8 +24,8 @@ WidgetWrapper {
 
     // Override para pruebas unitarias
     property var playerOverride: undefined
-    readonly property var player: playerOverride !== undefined ? playerOverride : (typeof MediaPrefs !== "undefined" ? MediaPrefs.pick(Mpris.players.values) : null)
-    readonly property bool hasPlayer: player !== null
+    readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
+    readonly property bool hasPlayer: Boolean(player)
     readonly property string coverUrl: (hasPlayer && player.trackArtUrl) ? player.trackArtUrl : ""
     readonly property bool hasCover: coverUrl !== ""
 
