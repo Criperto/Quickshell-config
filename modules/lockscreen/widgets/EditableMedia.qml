@@ -12,14 +12,17 @@ WidgetWrapper {
     property var mediaData: null
     objectData: mediaData
 
+    baseContentWidth: effectiveData ? (effectiveData.baseWidth ?? 380) : 380
+    baseContentHeight: effectiveData ? (effectiveData.baseHeight ?? 130) : 130
+
     // Dimensiones efectivas
-    readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 380) : 380
-    readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 130) : 130
+    readonly property real baseW: driverWidth.value
+    readonly property real baseH: driverHeight.value
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
 
-    contentWidth: Math.max(40, Math.round(baseW * effScaleX))
-    contentHeight: Math.max(30, Math.round(baseH * effScaleY))
+    contentWidth: Math.max(40, (root.isPositionAnimating || root.isSizeAnimating) ? (baseW * effScaleX) : Math.round(baseW * effScaleX))
+    contentHeight: Math.max(30, (root.isPositionAnimating || root.isSizeAnimating) ? (baseH * effScaleY) : Math.round(baseH * effScaleY))
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
 
@@ -55,8 +58,8 @@ WidgetWrapper {
 
     // ── Tarjeta Visual Multimedia ──
     Item {
-        x: Math.round(root.objPosX - root.contentWidth / 2)
-        y: Math.round(root.objPosY - root.contentHeight / 2)
+        x: (root.isPositionAnimating || root.isSizeAnimating) ? (root.objPosX - root.contentWidth / 2) : Math.round(root.objPosX - root.contentWidth / 2)
+        y: (root.isPositionAnimating || root.isSizeAnimating) ? (root.objPosY - root.contentHeight / 2) : Math.round(root.objPosY - root.contentHeight / 2)
         width: root.contentWidth
         height: root.contentHeight
         rotation: root.objRotation

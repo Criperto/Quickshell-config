@@ -232,39 +232,45 @@ WidgetWrapper {
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale)
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale)
     readonly property real baseRawFontSize: effectiveData ? (effectiveData.baseFontSize ?? ((objType === "date" || objType === "weather_temp") ? 32 : (root.isMediaTrackInfo ? (objType === "media_title" ? 13 : 11) : (root.isMediaText ? 18 : 110)))) : 110
-    readonly property string exprFontSize: root.getExpr("baseFontSize")
+    readonly property string exprFontSize: root.getExpr("fontSize") || root.getExpr("baseFontSize")
     LockPropertyDriver {
         id: driverFontSize
-        propName: "baseFontSize"
+        propName: "fontSize"
         baseValue: root.baseRawFontSize
         expression: root.exprFontSize
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
     readonly property real effBaseFontSize: root.exprFontSize !== "" ? driverFontSize.value : root.baseRawFontSize
-    readonly property int renderedFontSize: Math.max(8, Math.round(effBaseFontSize * effScaleY * effectiveMonitorScale))
+    readonly property real renderedFontSize: Math.max(8, root.isSizeAnimating ? (effBaseFontSize * effScaleY * effectiveMonitorScale) : Math.round(effBaseFontSize * effScaleY * effectiveMonitorScale))
 
     // ── Dimensiones del Contenido (Base Desacoplada & Renderizada) ──
-    readonly property real unscaledContentW: isViewportConstrainedText
-        ? Math.max(20, effectiveData ? (effectiveData.baseWidth ?? (objType === "date" ? 260 : (objType === "media_position" || objType === "media_duration" ? 60 : 218))) : (objType === "date" ? 260 : (objType === "media_position" || objType === "media_duration" ? 60 : 218)))
-        : Math.max(40, Math.ceil((timeText.implicitWidth / (effScaleY * effectiveMonitorScale)) + 24))
-    readonly property real unscaledContentH: isViewportConstrainedText
-        ? Math.max(14, effectiveData ? (effectiveData.baseHeight ?? (objType === "date" ? 36 : (objType === "media_artist" || objType === "media_position" || objType === "media_duration" ? 18 : 20))) : (objType === "date" ? 36 : (objType === "media_artist" || objType === "media_position" || objType === "media_duration" ? 18 : 20)))
-        : Math.max(20, Math.ceil((timeText.implicitHeight / (effScaleY * effectiveMonitorScale)) + 14))
+    readonly property real unscaledContentW: {
+        if (root.getExpr("width") !== "" || root.getExpr("baseWidth") !== "") return driverWidth.value
+        return isViewportConstrainedText
+            ? Math.max(20, effectiveData ? (effectiveData.baseWidth ?? (objType === "date" ? 260 : (objType === "media_position" || objType === "media_duration" ? 60 : 218))) : (objType === "date" ? 260 : (objType === "media_position" || objType === "media_duration" ? 60 : 218)))
+            : Math.max(40, Math.ceil((timeText.implicitWidth / (effScaleY * effectiveMonitorScale)) + 24))
+    }
+    readonly property real unscaledContentH: {
+        if (root.getExpr("height") !== "" || root.getExpr("baseHeight") !== "") return driverHeight.value
+        return isViewportConstrainedText
+            ? Math.max(14, effectiveData ? (effectiveData.baseHeight ?? (objType === "date" ? 36 : (objType === "media_artist" || objType === "media_position" || objType === "media_duration" ? 18 : 20))) : (objType === "date" ? 36 : (objType === "media_artist" || objType === "media_position" || objType === "media_duration" ? 18 : 20)))
+            : Math.max(20, Math.ceil((timeText.implicitHeight / (effScaleY * effectiveMonitorScale)) + 14))
+    }
 
     readonly property real contentW: isViewportConstrainedText
-        ? Math.max(20, Math.round(unscaledContentW * effScaleX * effectiveMonitorScale))
-        : Math.max(40, Math.ceil(timeText.implicitWidth + (24 * effScaleY * effectiveMonitorScale)))
+        ? Math.max(20, (root.isPositionAnimating || root.isSizeAnimating) ? (unscaledContentW * effScaleX * effectiveMonitorScale) : Math.round(unscaledContentW * effScaleX * effectiveMonitorScale))
+        : Math.max(40, (root.isPositionAnimating || root.isSizeAnimating) ? (timeText.implicitWidth + (24 * effScaleY * effectiveMonitorScale)) : Math.ceil(timeText.implicitWidth + (24 * effScaleY * effectiveMonitorScale)))
     readonly property real contentH: isViewportConstrainedText
-        ? Math.max(14, Math.round(unscaledContentH * effScaleY * effectiveMonitorScale))
-        : Math.max(20, Math.ceil(timeText.implicitHeight + (14 * effScaleY * effectiveMonitorScale)))
+        ? Math.max(14, (root.isPositionAnimating || root.isSizeAnimating) ? (unscaledContentH * effScaleY * effectiveMonitorScale) : Math.round(unscaledContentH * effScaleY * effectiveMonitorScale))
+        : Math.max(20, (root.isPositionAnimating || root.isSizeAnimating) ? (timeText.implicitHeight + (14 * effScaleY * effectiveMonitorScale)) : Math.ceil(timeText.implicitHeight + (14 * effScaleY * effectiveMonitorScale)))
 
     contentWidth: contentW
     contentHeight: contentH
     unscaledContentWidth: unscaledContentW
     unscaledContentHeight: unscaledContentH
-    touchWidth: Math.max(20, Math.round(root.isViewportConstrainedText ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))))
-    touchHeight: Math.max(14, Math.round(root.contentH))
+    touchWidth: Math.max(20, (root.isPositionAnimating || root.isSizeAnimating) ? (root.isViewportConstrainedText ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))) : Math.round(root.isViewportConstrainedText ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))))
+    touchHeight: Math.max(14, (root.isPositionAnimating || root.isSizeAnimating) ? root.contentH : Math.round(root.contentH))
     objectDisplayName: (root.clockData && root.clockData.name) ? root.clockData.name : (root.clockData ? (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : (root.clockData.type === "weather_temp" ? "Temperatura" : (root.clockData.type === "auth_feedback" ? "Mensaje de Autenticación" : (root.clockData.type === "media_title" ? "Título de Canción" : (root.clockData.type === "media_artist" ? "Artista" : (root.clockData.type === "media_position" ? "Tiempo Actual" : (root.clockData.type === "media_duration" ? "Duración" : "Reloj")))))))) : "Reloj")
 
 
