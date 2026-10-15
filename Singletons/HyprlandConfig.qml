@@ -432,7 +432,7 @@ Singleton {
     property string browser: "zen-browser"
     property string mail: 'zen-browser "example.com"'
     property string terminal: "kitty"
-    property string fileManager: "pcmanfm-qt"
+    property string fileManager: "dolphin"
     property string calculator: "gnome-calculator"
     property string tools: "sone"
     property string taskManager: "kitty --title btm btm"
