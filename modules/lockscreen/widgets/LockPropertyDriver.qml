@@ -104,12 +104,18 @@ Item {
         }
     }
 
+    function num(arg, fallback) {
+        if (arg === undefined || arg === null || arg === "") return fallback
+        var val = LockExpressionEngine.evalNode(arg, driver)
+        return (typeof val === "number" && isFinite(val)) ? val : fallback
+    }
+
     // Token de Transición Única / Intro (Once)
     readonly property bool hasOnceToken: compiled !== null && compiled.once !== null
-    property real onceFrom: hasOnceToken && compiled.once.args.length > 0 ? (parseFloat(compiled.once.args[0]) ?? baseValue) : baseValue
-    property real onceTo: hasOnceToken && compiled.once.args.length > 1 ? (parseFloat(compiled.once.args[1]) ?? baseValue) : baseValue
-    property int onceDuration: hasOnceToken && compiled.once.args.length > 2 ? (parseInt(compiled.once.args[2]) || 400) : 400
-    property int onceDelay: hasOnceToken && compiled.once.args.length > 3 ? (parseInt(compiled.once.args[3]) || 0) : 0
+    property real onceFrom: hasOnceToken && compiled.once.args.length > 0 ? num(compiled.once.args[0], baseValue) : baseValue
+    property real onceTo: hasOnceToken && compiled.once.args.length > 1 ? num(compiled.once.args[1], baseValue) : baseValue
+    property int onceDuration: hasOnceToken && compiled.once.args.length > 2 ? Math.round(num(compiled.once.args[2], 400)) : 400
+    property int onceDelay: hasOnceToken && compiled.once.args.length > 3 ? Math.round(num(compiled.once.args[3], 0)) : 0
     readonly property var onceResolvedEasing: hasOnceToken && compiled.once.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.once.args[4]) : LockExpressionEngine.resolveEasing("OutCubic")
     property real onceVal: hasOnceToken ? onceFrom : baseValue
 
@@ -150,9 +156,9 @@ Item {
 
     // Token interactivo Hover
     readonly property bool hasHoverToken: compiled !== null && compiled.hover !== null
-    property real hoverNormal: hasHoverToken && compiled.hover.args.length > 0 ? (parseFloat(compiled.hover.args[0]) ?? (hasOnceToken ? onceTo : baseValue)) : (hasOnceToken ? onceTo : baseValue)
-    property real hoverTarget: hasHoverToken && compiled.hover.args.length > 1 ? (parseFloat(compiled.hover.args[1]) ?? ((hasOnceToken ? onceTo : baseValue) * 1.15)) : ((hasOnceToken ? onceTo : baseValue) * 1.15)
-    property int hoverDuration: hasHoverToken && compiled.hover.args.length > 2 ? (parseInt(compiled.hover.args[2]) || 200) : 200
+    property real hoverNormal: hasHoverToken && compiled.hover.args.length > 0 ? num(compiled.hover.args[0], (hasOnceToken ? onceTo : baseValue)) : (hasOnceToken ? onceTo : baseValue)
+    property real hoverTarget: hasHoverToken && compiled.hover.args.length > 1 ? num(compiled.hover.args[1], ((hasOnceToken ? onceTo : baseValue) * 1.15)) : ((hasOnceToken ? onceTo : baseValue) * 1.15)
+    property int hoverDuration: hasHoverToken && compiled.hover.args.length > 2 ? Math.round(num(compiled.hover.args[2], 200)) : 200
     readonly property var hoverResolvedEasing: hasHoverToken && compiled.hover.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.hover.args[3]) : LockExpressionEngine.resolveEasing("OutCubic")
 
     // Token interactivo Press
@@ -160,16 +166,16 @@ Item {
     property real pressNormal: {
         if (!hasPressToken) return hasOnceToken ? onceTo : baseValue
         var args = compiled.press.args
-        if (args.length > 1) return (parseFloat(args[0]) ?? (hasOnceToken ? onceTo : baseValue))
+        if (args.length > 1) return num(args[0], (hasOnceToken ? onceTo : baseValue))
         return hasHoverToken ? hoverNormal : (hasOnceToken ? onceTo : baseValue)
     }
     property real pressTarget: {
         if (!hasPressToken) return (hasOnceToken ? onceTo : baseValue) * 0.88
         var args = compiled.press.args
-        if (args.length > 1) return (parseFloat(args[1]) ?? ((hasOnceToken ? onceTo : baseValue) * 0.88))
-        return (parseFloat(args[0]) ?? ((hasOnceToken ? onceTo : baseValue) * 0.88))
+        if (args.length > 1) return num(args[1], ((hasOnceToken ? onceTo : baseValue) * 0.88))
+        return num(args[0], ((hasOnceToken ? onceTo : baseValue) * 0.88))
     }
-    property int pressDuration: hasPressToken && compiled.press.args.length > 2 ? (parseInt(compiled.press.args[2]) || 80) : 80
+    property int pressDuration: hasPressToken && compiled.press.args.length > 2 ? Math.round(num(compiled.press.args[2], 80)) : 80
     readonly property var pressResolvedEasing: hasPressToken && compiled.press.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.press.args[3]) : LockExpressionEngine.resolveEasing("OutQuad")
 
     // Cascada de Estados Interactivos (Press tiene prioridad sobre Hover)
@@ -205,7 +211,7 @@ Item {
     readonly property bool whenConditionSatisfied: hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver) : false
     property real whenValTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver) : 1.0
     property real whenValFalse: hasWhenToken && compiled.whenToken.args.length > 2 ? LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver) : baseValue
-    property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? (parseInt(compiled.whenToken.args[3]) || 150) : 150
+    property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
     readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4]) : LockExpressionEngine.resolveEasing("InOutQuad")
     readonly property real whenTargetVal: whenConditionSatisfied ? whenValTrue : whenValFalse
     property real whenAnimatedVal: whenTargetVal
@@ -226,9 +232,9 @@ Item {
     // Token interactivo Toggle: toggle(valA, valB, [duration], [easing])
     readonly property bool hasToggleToken: compiled !== null && compiled.toggle !== null
     property bool toggleState: false
-    property real toggleValA: hasToggleToken && compiled.toggle.args.length > 0 ? (parseFloat(compiled.toggle.args[0]) ?? baseValue) : baseValue
-    property real toggleValB: hasToggleToken && compiled.toggle.args.length > 1 ? (parseFloat(compiled.toggle.args[1]) ?? (baseValue * 1.2)) : (baseValue * 1.2)
-    property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? (parseInt(compiled.toggle.args[2]) || 150) : 150
+    property real toggleValA: hasToggleToken && compiled.toggle.args.length > 0 ? num(compiled.toggle.args[0], baseValue) : baseValue
+    property real toggleValB: hasToggleToken && compiled.toggle.args.length > 1 ? num(compiled.toggle.args[1], baseValue * 1.2) : (baseValue * 1.2)
+    property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? Math.round(num(compiled.toggle.args[2], 150)) : 150
     readonly property var toggleResolvedEasing: hasToggleToken && compiled.toggle.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.toggle.args[3]) : LockExpressionEngine.resolveEasing("InOutQuad")
     readonly property real toggleTargetVal: toggleState ? toggleValB : toggleValA
     property real toggleAnimatedVal: toggleTargetVal
@@ -253,7 +259,7 @@ Item {
     readonly property real cycleTargetVal: {
         if (!hasCycleToken || compiled.cycle.args.length === 0) return baseValue
         var safeIdx = ((cycleIndex % cycleCount) + cycleCount) % cycleCount
-        var parsedVal = parseFloat(compiled.cycle.args[safeIdx])
+        var parsedVal = num(compiled.cycle.args[safeIdx], baseValue)
         return (!isNaN(parsedVal) && isFinite(parsedVal)) ? parsedVal : baseValue
     }
     property real cycleAnimatedVal: cycleTargetVal
@@ -270,8 +276,8 @@ Item {
     // Token interactivo StepToggle: steptoggle(step, max)
     readonly property bool hasStepToggleToken: compiled !== null && compiled.stepToggle !== null
     property real stepAccumulator: 0
-    property real stepAmount: hasStepToggleToken && compiled.stepToggle.args.length > 0 ? (parseFloat(compiled.stepToggle.args[0]) || 15.0) : 15.0
-    property real stepMax: hasStepToggleToken && compiled.stepToggle.args.length > 1 ? (parseFloat(compiled.stepToggle.args[1]) || 360.0) : 360.0
+    property real stepAmount: hasStepToggleToken && compiled.stepToggle.args.length > 0 ? num(compiled.stepToggle.args[0], 15.0) : 15.0
+    property real stepMax: hasStepToggleToken && compiled.stepToggle.args.length > 1 ? num(compiled.stepToggle.args[1], 360.0) : 360.0
     readonly property real stepTargetVal: baseValue + stepAccumulator
     property real stepAnimatedVal: stepTargetVal
     Binding {
@@ -304,9 +310,9 @@ Item {
 
     // Token Generativo: random(min, max, [intervalSec])
     readonly property bool hasRandomToken: compiled !== null && compiled.random !== null
-    property real randomMin: hasRandomToken && compiled.random.args.length > 0 ? (parseFloat(compiled.random.args[0]) ?? 0.0) : 0.0
-    property real randomMax: hasRandomToken && compiled.random.args.length > 1 ? (parseFloat(compiled.random.args[1]) ?? 1.0) : 1.0
-    property real randomIntervalSec: hasRandomToken && compiled.random.args.length > 2 ? (parseFloat(compiled.random.args[2]) || 1.0) : 1.0
+    property real randomMin: hasRandomToken && compiled.random.args.length > 0 ? num(compiled.random.args[0], 0.0) : 0.0
+    property real randomMax: hasRandomToken && compiled.random.args.length > 1 ? num(compiled.random.args[1], 1.0) : 1.0
+    property real randomIntervalSec: hasRandomToken && compiled.random.args.length > 2 ? num(compiled.random.args[2], 1.0) : 1.0
     property real randomVal: (randomMin + randomMax) / 2.0
     Timer {
         id: randomTimer
@@ -320,8 +326,8 @@ Item {
 
     // Token Cinemático Orgánico: wiggle(freq, amp)
     readonly property bool hasWiggleToken: compiled !== null && compiled.wiggle !== null
-    property real wiggleFreq: hasWiggleToken && compiled.wiggle.args.length > 0 ? (parseFloat(compiled.wiggle.args[0]) || 2.0) : 2.0
-    property real wiggleAmp: hasWiggleToken && compiled.wiggle.args.length > 1 ? (parseFloat(compiled.wiggle.args[1]) || 10.0) : 10.0
+    property real wiggleFreq: hasWiggleToken && compiled.wiggle.args.length > 0 ? num(compiled.wiggle.args[0], 2.0) : 2.0
+    property real wiggleAmp: hasWiggleToken && compiled.wiggle.args.length > 1 ? num(compiled.wiggle.args[1], 10.0) : 10.0
     property real wigglePhase: 0
     NumberAnimation {
         id: wiggleAnim
@@ -350,7 +356,7 @@ Item {
 
     // Spin
     readonly property bool hasSpinToken: compiled !== null && compiled.spin !== null
-    property real spinDegPerSec: hasSpinToken && compiled.spin.args.length > 0 ? (parseFloat(compiled.spin.args[0]) || 45.0) : 45.0
+    property real spinDegPerSec: hasSpinToken && compiled.spin.args.length > 0 ? num(compiled.spin.args[0], 45.0) : 45.0
     property real spinAngle: 0
     NumberAnimation {
         id: spinAnim
@@ -365,8 +371,8 @@ Item {
 
     // Add (Interval Stepper)
     readonly property bool hasAddToken: compiled !== null && compiled.add !== null
-    property real addStep: hasAddToken && compiled.add.args.length > 0 ? (parseFloat(compiled.add.args[0]) || 1.0) : 1.0
-    property real addIntervalSec: hasAddToken && compiled.add.args.length > 1 ? (parseFloat(compiled.add.args[1]) || 1.0) : 1.0
+    property real addStep: hasAddToken && compiled.add.args.length > 0 ? num(compiled.add.args[0], 1.0) : 1.0
+    property real addIntervalSec: hasAddToken && compiled.add.args.length > 1 ? num(compiled.add.args[1], 1.0) : 1.0
     property real addAccumulator: 0
     Timer {
         id: addTimer
@@ -383,9 +389,9 @@ Item {
 
     // Pulse (Ping-Pong)
     readonly property bool hasPulseToken: compiled !== null && compiled.pulse !== null
-    property real pulseMin: hasPulseToken && compiled.pulse.args.length > 0 ? (parseFloat(compiled.pulse.args[0]) ?? 0.9) : 0.9
-    property real pulseMax: hasPulseToken && compiled.pulse.args.length > 1 ? (parseFloat(compiled.pulse.args[1]) ?? 1.1) : 1.1
-    property real pulsePeriodSec: hasPulseToken && compiled.pulse.args.length > 2 ? (parseFloat(compiled.pulse.args[2]) || 2.0) : 2.0
+    property real pulseMin: hasPulseToken && compiled.pulse.args.length > 0 ? num(compiled.pulse.args[0], 0.9) : 0.9
+    property real pulseMax: hasPulseToken && compiled.pulse.args.length > 1 ? num(compiled.pulse.args[1], 1.1) : 1.1
+    property real pulsePeriodSec: hasPulseToken && compiled.pulse.args.length > 2 ? num(compiled.pulse.args[2], 2.0) : 2.0
     readonly property var pulseResolvedEasing: hasPulseToken && compiled.pulse.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.pulse.args[3]) : LockExpressionEngine.resolveEasing("InOutSine")
     property real pulseVal: pulseMin
     SequentialAnimation {
@@ -412,9 +418,9 @@ Item {
 
     // Osc (Pendulum Swing)
     readonly property bool hasOscToken: compiled !== null && compiled.osc !== null
-    property real oscMin: hasOscToken && compiled.osc.args.length > 0 ? (parseFloat(compiled.osc.args[0]) ?? -15.0) : -15.0
-    property real oscMax: hasOscToken && compiled.osc.args.length > 1 ? (parseFloat(compiled.osc.args[1]) ?? 15.0) : 15.0
-    property real oscPeriodSec: hasOscToken && compiled.osc.args.length > 2 ? (parseFloat(compiled.osc.args[2]) || 3.0) : 3.0
+    property real oscMin: hasOscToken && compiled.osc.args.length > 0 ? num(compiled.osc.args[0], -15.0) : -15.0
+    property real oscMax: hasOscToken && compiled.osc.args.length > 1 ? num(compiled.osc.args[1], 15.0) : 15.0
+    property real oscPeriodSec: hasOscToken && compiled.osc.args.length > 2 ? num(compiled.osc.args[2], 3.0) : 3.0
     readonly property var oscResolvedEasing: hasOscToken && compiled.osc.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.osc.args[3]) : LockExpressionEngine.resolveEasing("InOutQuad")
     property real oscVal: oscMin
     SequentialAnimation {
@@ -441,15 +447,15 @@ Item {
 
     // Battery
     readonly property bool hasBatteryToken: compiled !== null && compiled.battery !== null
-    property real batteryMin: hasBatteryToken && compiled.battery.args.length > 0 ? (parseFloat(compiled.battery.args[0]) ?? 0.0) : 0.0
-    property real batteryMax: hasBatteryToken && compiled.battery.args.length > 1 ? (parseFloat(compiled.battery.args[1]) ?? 100.0) : 100.0
+    property real batteryMin: hasBatteryToken && compiled.battery.args.length > 0 ? num(compiled.battery.args[0], 0.0) : 0.0
+    property real batteryMax: hasBatteryToken && compiled.battery.args.length > 1 ? num(compiled.battery.args[1], 100.0) : 100.0
     readonly property real batteryPct: (hasBatteryToken && typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? BatteryState.percentage : 85.0
     readonly property real batteryVal: batteryMin + (Math.max(0, Math.min(100, batteryPct)) / 100.0) * (batteryMax - batteryMin)
 
     // Audio Volume
     readonly property bool hasAudioVolToken: compiled !== null && compiled.audiovol !== null
-    property real audioVolMin: hasAudioVolToken && compiled.audiovol.args.length > 0 ? (parseFloat(compiled.audiovol.args[0]) ?? 0.0) : 0.0
-    property real audioVolMax: hasAudioVolToken && compiled.audiovol.args.length > 1 ? (parseFloat(compiled.audiovol.args[1]) ?? 1.0) : 1.0
+    property real audioVolMin: hasAudioVolToken && compiled.audiovol.args.length > 0 ? num(compiled.audiovol.args[0], 0.0) : 0.0
+    property real audioVolMax: hasAudioVolToken && compiled.audiovol.args.length > 1 ? num(compiled.audiovol.args[1], 1.0) : 1.0
     readonly property real curAudioVol: (hasAudioVolToken && typeof AudioConfig !== "undefined" && AudioConfig.masterVolume !== undefined) ? AudioConfig.masterVolume : 0.7
     readonly property real audioVolVal: audioVolMin + curAudioVol * (audioVolMax - audioVolMin)
 
@@ -478,14 +484,14 @@ Item {
             if (fn0 === "cycle") return cycleAnimatedVal
             if (fn0 === "steptoggle") return stepAnimatedVal
             if (fn0 === "random") return randomVal
-            if (fn0 === "wiggle") return (propName === "rotation" || propName === "posX" || propName === "posY") ? (baseValue + wiggleVal) : wiggleVal
+            if (fn0 === "wiggle") return LockExpressionEngine.isAdditiveProperty(propName) ? (baseValue + wiggleVal) : wiggleVal
             if (compiled.mathFunc) return mathFuncVal
             if (fn0 === "pulse") return pulseVal
-            if (fn0 === "osc") return (propName === "rotation" || propName === "posX" || propName === "posY") ? (baseValue + oscVal) : oscVal
+            if (fn0 === "osc") return LockExpressionEngine.isAdditiveProperty(propName) ? (baseValue + oscVal) : oscVal
             if (fn0 === "battery") return batteryVal
             if (fn0 === "audiovol") return audioVolVal
             if (fn0 === "spin") return (propName === "rotation") ? (baseValue + spinAngle) : spinAngle
-            if (fn0 === "add") return (propName === "rotation" || propName === "posX" || propName === "posY") ? (baseValue + addAccumulator) : addAccumulator
+            if (fn0 === "add") return LockExpressionEngine.isAdditiveProperty(propName) ? (baseValue + addAccumulator) : addAccumulator
             if (fn0 === "timesecond") return timeSecondVal
             if (fn0 === "timeminute") return timeMinuteVal
             if (fn0 === "timehour") return timeHourVal
@@ -493,7 +499,7 @@ Item {
                 var isPlaying = (typeof MediaPlayerState !== "undefined" && !!MediaPlayerState.isPlaying)
                 var sub = isPlaying ? (tok0.args[0] || "1") : (tok0.args.length > 1 ? tok0.args[1] : "0")
                 if (sub.indexOf("spin") !== -1) return (propName === "rotation") ? (baseValue + spinAngle) : spinAngle
-                var n = parseFloat(sub)
+                var n = num(sub, baseValue)
                 return isNaN(n) ? baseValue : n
             }
         }
