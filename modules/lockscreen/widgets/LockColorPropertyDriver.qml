@@ -34,6 +34,7 @@ Item {
         var pulse = null
         var battery = null
         var isAudioPlaying = null
+        var mix = null
         var parsedTokens = []
 
         for (var i = 0; i < rawTokens.length; i++) {
@@ -50,7 +51,8 @@ Item {
             var item = { fn: p.fn, args: p.args, op: tok.op, isDirect: false }
             parsedTokens.push(item)
 
-            if ((p.fn === "once" || p.fn === "intro") && !once) once = item
+            if (p.fn === "mix" && !mix) mix = item
+            else if ((p.fn === "once" || p.fn === "intro") && !once) once = item
             else if (p.fn === "hover" && !hover) hover = item
             else if (p.fn === "press" && !press) press = item
             else if ((p.fn === "when" || p.fn === "if") && !whenToken) whenToken = item
@@ -64,6 +66,7 @@ Item {
         return {
             tokens: parsedTokens,
             isSingle: (parsedTokens.length === 1 && !hover && !press),
+            mix: mix,
             once: once,
             hover: hover,
             press: press,
@@ -311,6 +314,13 @@ Item {
         return isAudioPlayingActive ? pCol : sCol
     }
 
+    // Token de Mezcla Dinámica de Color: mix(colorA, colorB, t)
+    readonly property bool hasMixToken: compiled !== null && compiled.mix !== null
+    property color mixColorA: hasMixToken && compiled.mix.args.length > 0 ? ColorUtils.parseAnyColor(compiled.mix.args[0]) : baseColor
+    property color mixColorB: hasMixToken && compiled.mix.args.length > 1 ? ColorUtils.parseAnyColor(compiled.mix.args[1]) : baseColor
+    readonly property real mixFactor: hasMixToken && compiled.mix.args.length > 2 ? num(compiled.mix.args[2], 0.0) : 0.0
+    readonly property color mixColorVal: hasMixToken ? ColorUtils.interpolateColor(mixColorA, mixColorB, mixFactor) : baseColor
+
     // ─────────────────────────────────────────────────────────────────────────
     // Resolución Final de Color
     // ─────────────────────────────────────────────────────────────────────────
@@ -321,6 +331,7 @@ Item {
             var tok0 = compiled.tokens[0]
             var fn0 = tok0.fn
             if (tok0.isDirect) return ColorUtils.parseAnyColor(fn0)
+            if (fn0 === "mix") return mixColorVal
             if (fn0 === "once" || fn0 === "intro") return onceColorVal
             if (fn0 === "when" || fn0 === "if") return whenAnimatedColor
             if (fn0 === "toggle") return toggleAnimatedColor
@@ -330,6 +341,7 @@ Item {
             if (fn0 === "isaudioplaying") return audioPlayingColorVal
         }
 
+        if (hasMixToken) return mixColorVal
         if (hasHoverToken || hasPressToken) return interactiveAnimatedColor
         if (hasToggleToken) return toggleAnimatedColor
         if (hasCycleToken) return cycleAnimatedColor
