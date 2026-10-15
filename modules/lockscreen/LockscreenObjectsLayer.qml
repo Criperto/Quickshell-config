@@ -10,6 +10,7 @@ import quickshell 1.0
 import "widgets"
 import "."
 import "LockGeometry.js" as LockGeometry
+import "LockExprAccess.js" as LockExprAccess
 
 Item {
     id: layerRoot
@@ -323,14 +324,7 @@ Item {
             readonly property var maskWorldPos: getMaskWorldPos()
 
             function getExpr(prop) {
-                if (!modelData) return ""
-                if (isMaskSelected && editorState && editorState.expressions && editorState.expressions[prop] !== undefined) {
-                    return editorState.expressions[prop]
-                }
-                if (modelData.expressions && modelData.expressions[prop] !== undefined) {
-                    return modelData.expressions[prop]
-                }
-                return ""
+                return LockExprAccess.getExpr(prop, modelData, editorState, isMaskSelected)
             }
 
             LockPropertyDriver {

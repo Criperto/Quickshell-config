@@ -4,6 +4,7 @@ import Quickshell.Services.Mpris
 import quickshell 1.0
 import ".."
 import "../LockGeometry.js" as LockGeometry
+import "../LockExprAccess.js" as LockExprAccess
 
 Item {
     id: wrapper
@@ -174,30 +175,12 @@ Item {
     // ── Expresiones Dinámicas (LockExpressionEngine) ──
     readonly property var objExpressions: effectiveData ? (effectiveData.expressions || null) : null
     function getExpr(key) {
-        if (wrapper.isSelected && wrapper.stateRef && wrapper.stateRef.expressions && wrapper.stateRef.expressions[key] !== undefined) {
-            return wrapper.stateRef.expressions[key] || ""
-        }
-        if (wrapper.objectData && wrapper.objectData.expressions && wrapper.objectData.expressions[key] !== undefined) {
-            return wrapper.objectData.expressions[key] || ""
-        }
-        if (objExpressions && objExpressions[key]) {
-            return objExpressions[key] || ""
-        }
-        return ""
+        return LockExprAccess.getExpr(key, wrapper.effectiveData || wrapper.objectData, wrapper.stateRef, wrapper.isSelected)
     }
 
     readonly property var objMotion: effectiveData ? (effectiveData.motion || null) : null
     function getMotion(key) {
-        if (wrapper.isSelected && wrapper.stateRef && wrapper.stateRef.motion && wrapper.stateRef.motion[key] !== undefined) {
-            return wrapper.stateRef.motion[key] || null
-        }
-        if (wrapper.objectData && wrapper.objectData.motion && wrapper.objectData.motion[key] !== undefined) {
-            return wrapper.objectData.motion[key] || null
-        }
-        if (objMotion && objMotion[key]) {
-            return objMotion[key] || null
-        }
-        return null
+        return LockExprAccess.getMotion(key, wrapper.effectiveData || wrapper.objectData, wrapper.stateRef, wrapper.isSelected)
     }
 
     property bool isInteractivelyHovered: false
