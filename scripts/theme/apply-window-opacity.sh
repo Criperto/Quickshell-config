@@ -78,6 +78,57 @@ if [[ -f "$TEMPLATE_KVCONFIG" ]]; then
         "$TEMPLATE_KVCONFIG"
 fi
 
+# C) Actualizar opacidad dinámica de subfondos de botones (píldoras de toolbar en Dolphin) y lineedits
+PILL_ALPHA=$(awk -v op="$OPACITY" 'BEGIN { a = (op / 100) * 0.40 + 0.05; printf "%.2f", (a > 0.60 ? 0.60 : (a < 0.12 ? 0.12 : a)) }')
+ACTIVE_SVG="$HOME/.cache/wal/pywal.svg"
+TEMPLATE_SVG="$SCRIPT_DIR/qt/pywal.svg"
+
+if [[ ! -f "$ACTIVE_SVG" ]] || grep -q '\{color' "$ACTIVE_SVG" 2>/dev/null; then
+    if [[ -f "$WAL_COLORS" && -f "$TEMPLATE_SVG" ]]; then
+        python3 -c '
+import pywal, json, os, sys
+colors_file = sys.argv[1]
+template_file = sys.argv[2]
+output_file = sys.argv[3]
+if os.path.isfile(colors_file) and os.path.isfile(template_file):
+    with open(colors_file) as f:
+        colors = json.load(f)
+    flat = pywal.export.flatten_colors(colors)
+    pywal.export.template(flat, template_file, output_file)
+' "$WAL_COLORS" "$TEMPLATE_SVG" "$ACTIVE_SVG" 2>/dev/null || true
+    fi
+fi
+
+python3 -c '
+import sys, re, os
+
+active_svg = sys.argv[1]
+template_svg = sys.argv[2]
+alpha = sys.argv[3]
+
+targets = ["rect1629", "rect1626", "rect1595", "path1592", "rect1607", "path1604", "rect43255", "rect43257", "rect43253", "rect43263"]
+target_re = re.compile(r"(<(?:rect|path)\b[^>]*\bid=[\x22\x27](?:" + "|".join(targets) + r")[\x22\x27][^>]*>)")
+
+def patch_tag(tag, alpha_val):
+    if "fill-opacity:" in tag:
+        return re.sub(r"fill-opacity:\s*[0-9.]+", f"fill-opacity:{alpha_val}", tag)
+    elif "style=\"" in tag:
+        return tag.replace("style=\"", f"style=\"fill-opacity:{alpha_val};")
+    return tag
+
+for path in [active_svg, template_svg]:
+    if not os.path.isfile(path): continue
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            content = f.read()
+        new_content = target_re.sub(lambda m: patch_tag(m.group(1), alpha), content)
+        if new_content != content:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(new_content)
+    except Exception:
+        pass
+' "$ACTIVE_SVG" "$TEMPLATE_SVG" "$PILL_ALPHA" 2>/dev/null || true
+
 # Notificar a Kvantum
 if command -v kvantummanager >/dev/null 2>&1; then
     kvantummanager --set pywal >/dev/null 2>&1 || true
