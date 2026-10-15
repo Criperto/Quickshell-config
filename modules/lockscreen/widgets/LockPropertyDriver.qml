@@ -727,6 +727,38 @@ Item {
         return result
     }
 
+    readonly property bool isAnimating: {
+        if (!hasTokens) return false
+        if (hasFollowToken && followAnimValue.running) return true
+        if (hasOnceToken && (isOnceSpring ? onceSpringAnim.running : onceAnim.running)) return true
+        if ((hasHoverToken || hasPressToken) && interactiveAnimValue.running) return true
+        if (hasWhenToken && whenAnimValue.running) return true
+        if (hasToggleToken && toggleAnimValue.running) return true
+        if (hasCycleToken && cycleAnimValue.running) return true
+        if (hasStepToggleToken && stepAnimValue.running) return true
+        if (hasRandomToken && randomResolvedEasing && randomAnimValue.running) return true
+        if (hasAddToken && addResolvedEasing && addAnimValue.running) return true
+        if (hasWiggleToken && wiggleAnim.running) return true
+        if (hasSpinToken && spinAnim.running) return true
+        if (hasPulseToken && pulseAnim.running) return true
+        if (hasOscToken && oscAnim.running) return true
+        return false
+    }
+
+    readonly property bool isSpringActive: {
+        if (!hasTokens) return false
+        if (hasFollowToken && followAnimValue.isSpring && followAnimValue.running) return true
+        if (hasOnceToken && isOnceSpring && onceSpringAnim.running) return true
+        if ((hasHoverToken || hasPressToken) && interactiveAnimValue.isSpring && interactiveAnimValue.running) return true
+        if (hasWhenToken && whenAnimValue.isSpring && whenAnimValue.running) return true
+        if (hasToggleToken && toggleAnimValue.isSpring && toggleAnimValue.running) return true
+        if (hasCycleToken && cycleAnimValue.isSpring && cycleAnimValue.running) return true
+        if (hasStepToggleToken && stepAnimValue.isSpring && stepAnimValue.running) return true
+        if (hasRandomToken && randomAnimValue.isSpring && randomAnimValue.running) return true
+        if (hasAddToken && addAnimValue.isSpring && addAnimValue.running) return true
+        return false
+    }
+
     readonly property bool hasExpression: compiled !== null && compiled.tokens.length > 0
     readonly property real value: (hasExpression && !LockEnv.gamemodeActive) ? calculatedValue : baseValue
 }
