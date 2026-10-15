@@ -194,8 +194,8 @@ Item {
 
     property bool isInteractivelyHovered: false
     property bool isInteractivelyPressed: false
-    readonly property bool isWidgetHovered: widgetHoverHandler.hovered || (touchMA.containsMouse && wrapper.isEditMode) || isInteractivelyHovered
-    readonly property bool isWidgetPressed: (touchMA.pressed && wrapper.isEditMode) || widgetTapHandler.pressed || isInteractivelyPressed
+    readonly property bool isWidgetHovered: widgetHoverHandler.hovered || (touchMA.containsMouse && wrapper.isEditMode) || (actionMouseArea.enabled && actionMouseArea.containsMouse) || isInteractivelyHovered
+    readonly property bool isWidgetPressed: (touchMA.pressed && wrapper.isEditMode) || (actionMouseArea.enabled && actionMouseArea.pressed) || widgetTapHandler.pressed || isInteractivelyPressed
 
     LockPropertyDriver {
         id: driverScaleX
@@ -435,9 +435,108 @@ Item {
     onVisibleChanged: queueSyncDimensions()
     Component.onCompleted: queueSyncDimensions()
 
+    // ── HITBOX & ACCIONES (Fase 3) ─────────────────────────────────────────────
+    readonly property var hitboxData: effectiveData ? effectiveData.hitbox : null
+    readonly property var actionsData: effectiveData ? effectiveData.actions : null
+    readonly property bool hasActions: {
+        if (!actionsData || typeof actionsData !== "object") return false
+        for (var k in actionsData) {
+            if (actionsData[k] && typeof actionsData[k] === "string" && actionsData[k].trim() !== "") return true
+        }
+        return false
+    }
+
+    readonly property bool hitboxEnabled: hitboxData ? (hitboxData.enabled !== false) : (hasActions ? true : true)
+    readonly property string hitboxMode: hitboxData && hitboxData.mode ? hitboxData.mode : "auto"
+    readonly property real hitboxPadding: hitboxData && hitboxData.padding !== undefined ? Number(hitboxData.padding) : 0
+    readonly property real hitboxOffsetX: hitboxData && hitboxData.offsetX !== undefined ? Number(hitboxData.offsetX) : 0
+    readonly property real hitboxOffsetY: hitboxData && hitboxData.offsetY !== undefined ? Number(hitboxData.offsetY) : 0
+    readonly property var hitboxExplicitWidth: (hitboxData && hitboxData.width !== null && hitboxData.width !== undefined) ? Number(hitboxData.width) : null
+    readonly property var hitboxExplicitHeight: (hitboxData && hitboxData.height !== null && hitboxData.height !== undefined) ? Number(hitboxData.height) : null
+    readonly property int hitboxCursorShape: (hitboxData && hitboxData.cursor === "pointer") || hasActions ? Qt.PointingHandCursor : Qt.ArrowCursor
+    readonly property bool hitboxConsume: hitboxData && hitboxData.consume !== undefined ? !!hitboxData.consume : (hasActions ? true : false)
+    readonly property string hitboxEnabledWhen: hitboxData && hitboxData.enabledWhen ? hitboxData.enabledWhen : ""
+
+    readonly property bool hitboxConditionSatisfied: {
+        if (!hitboxEnabledWhen || hitboxEnabledWhen.trim() === "") return true
+        return LockExpressionEngine.evalCondition(hitboxEnabledWhen, wrapper)
+    }
+
+    readonly property bool hitboxEffectiveEnabled: hitboxEnabled && (wrapper.isEditMode || (conditionSatisfied && objOpacity > 0.01 && hitboxConditionSatisfied))
+
+    signal tapped()
+    signal doubleTapped()
+    signal longPressed()
+    signal pressedAction()
+    signal releasedAction()
+    signal hoverEntered()
+    signal hoverExited()
+
+    function getAction(eventName) {
+        if (!actionsData || typeof actionsData !== "object") return ""
+        return actionsData[eventName] || ""
+    }
+
+    readonly property var wrapperCtx: ({
+        elementId: effectiveData ? (effectiveData.id || "") : "",
+        scopeId: wrapper.scopeId || "@",
+        depth: 0
+    })
+
+    onTapped: {
+        var act = getAction("onTap")
+        if (act) LockActions.run(act, Object.assign({ eventName: "onTap" }, wrapperCtx))
+    }
+    onDoubleTapped: {
+        var act = getAction("onDoubleTap")
+        if (act) LockActions.run(act, Object.assign({ eventName: "onDoubleTap" }, wrapperCtx))
+    }
+    onLongPressed: {
+        var act = getAction("onLongPress")
+        if (act) LockActions.run(act, Object.assign({ eventName: "onLongPress" }, wrapperCtx))
+    }
+    onPressedAction: {
+        var act = getAction("onPress")
+        if (act) LockActions.run(act, Object.assign({ eventName: "onPress" }, wrapperCtx))
+    }
+    onReleasedAction: {
+        var act = getAction("onRelease")
+        if (act) LockActions.run(act, Object.assign({ eventName: "onRelease" }, wrapperCtx))
+    }
+    onHoverEntered: {
+        var act = getAction("onHoverEnter")
+        if (act) LockActions.run(act, Object.assign({ eventName: "onHoverEnter" }, wrapperCtx))
+    }
+    onHoverExited: {
+        var act = getAction("onHoverExit")
+        if (act) LockActions.run(act, Object.assign({ eventName: "onHoverExit" }, wrapperCtx))
+    }
+
+    function containsPoint(gx, gy) {
+        if (!touchAreaItem) return false
+        var lp = touchAreaItem.mapFromItem(null, gx, gy)
+        var w = touchAreaItem.width
+        var h = touchAreaItem.height
+        if (w <= 0 || h <= 0) return false
+        if (wrapper.hitboxMode === "ellipse") {
+            var rx = w / 2
+            var ry = h / 2
+            var dx = (lp.x - rx) / rx
+            var dy = (lp.y - ry) / ry
+            return (dx * dx + dy * dy) <= 1.0
+        }
+        return lp.x >= 0 && lp.x <= w && lp.y >= 0 && lp.y <= h
+    }
+
     property string objectDisplayName: (wrapper.objectData && wrapper.objectData.name) ? wrapper.objectData.name : "Elemento"
-    property real touchWidth: Math.max(20, Math.round(wrapper.contentWidth))
-    property real touchHeight: Math.max(14, Math.round(wrapper.contentHeight))
+    property real touchWidth: {
+        if (hitboxExplicitWidth !== null) return Math.max(1, hitboxExplicitWidth)
+        return Math.max(20, Math.round(wrapper.contentWidth)) + (hitboxPadding * 2)
+    }
+    property real touchHeight: {
+        if (hitboxExplicitHeight !== null) return Math.max(1, hitboxExplicitHeight)
+        return Math.max(14, Math.round(wrapper.contentHeight)) + (hitboxPadding * 2)
+    }
 
     // Slot de contenido hijo
     default property alias content: innerContainer.data
@@ -447,11 +546,11 @@ Item {
         anchors.fill: parent
     }
 
-    // Área táctil local de selección en modo edición
+    // Área táctil local de selección en modo edición y runtime
     Item {
         id: touchAreaItem
-        x: Math.round(wrapper.objPosX - wrapper.touchWidth / 2)
-        y: Math.round(wrapper.objPosY - wrapper.touchHeight / 2)
+        x: Math.round(wrapper.objPosX + wrapper.hitboxOffsetX - wrapper.touchWidth / 2)
+        y: Math.round(wrapper.objPosY + wrapper.hitboxOffsetY - wrapper.touchHeight / 2)
         width: wrapper.touchWidth
         height: wrapper.touchHeight
         rotation: wrapper.objRotation
@@ -469,12 +568,92 @@ Item {
 
         HoverHandler {
             id: widgetHoverHandler
-            enabled: !GamemodeService.gamemodeActive
+            enabled: wrapper.hitboxEffectiveEnabled && !GamemodeService.gamemodeActive
         }
 
         TapHandler {
             id: widgetTapHandler
-            enabled: !wrapper.isEditMode && !GamemodeService.gamemodeActive
+            enabled: !wrapper.isEditMode && wrapper.hitboxEffectiveEnabled && !GamemodeService.gamemodeActive
+            onTapped: {
+                if (!actionMouseArea.enabled) {
+                    wrapper.tapped()
+                }
+            }
+        }
+
+        MouseArea {
+            id: actionMouseArea
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton
+            enabled: !wrapper.isEditMode && wrapper.hitboxEffectiveEnabled && wrapper.hasActions
+            cursorShape: wrapper.hitboxCursorShape
+
+            function checkHit(mx, my) {
+                if (wrapper.hitboxMode === "ellipse") {
+                    var rx = width / 2
+                    var ry = height / 2
+                    if (rx <= 0 || ry <= 0) return false
+                    var dx = (mx - rx) / rx
+                    var dy = (my - ry) / ry
+                    return (dx * dx + dy * dy) <= 1.0
+                }
+                return true
+            }
+
+            onPressed: mouse => {
+                if (!checkHit(mouse.x, mouse.y)) {
+                    mouse.accepted = false
+                    return
+                }
+                wrapper.pressedAction()
+                if (wrapper.hitboxConsume) {
+                    mouse.accepted = true
+                } else {
+                    mouse.accepted = false
+                }
+            }
+            onReleased: {
+                wrapper.releasedAction()
+            }
+            onClicked: mouse => {
+                if (!checkHit(mouse.x, mouse.y)) {
+                    mouse.accepted = false
+                    return
+                }
+                wrapper.tapped()
+                if (wrapper.hitboxConsume) {
+                    mouse.accepted = true
+                } else {
+                    mouse.accepted = false
+                }
+            }
+            onDoubleClicked: mouse => {
+                if (!checkHit(mouse.x, mouse.y)) {
+                    mouse.accepted = false
+                    return
+                }
+                wrapper.doubleTapped()
+                if (wrapper.hitboxConsume) {
+                    mouse.accepted = true
+                } else {
+                    mouse.accepted = false
+                }
+            }
+            onPressAndHold: mouse => {
+                if (!checkHit(mouse.x, mouse.y)) {
+                    mouse.accepted = false
+                    return
+                }
+                wrapper.longPressed()
+                if (wrapper.hitboxConsume) {
+                    mouse.accepted = true
+                } else {
+                    mouse.accepted = false
+                }
+            }
+            onEntered: wrapper.hoverEntered()
+            onExited: wrapper.hoverExited()
         }
 
         // Contorno sutil al pasar el cursor (Hover Figma Style)
