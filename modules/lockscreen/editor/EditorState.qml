@@ -155,7 +155,10 @@ Item {
     // SISTEMA DE OBJETOS Y CAPAS EXTENSIBLE (CLASES / TIPOS DE WIDGETS)
     // ═════════════════════════════════════════════════════════════════════════
     property var objects: []
-    onObjectsChanged: LockAnimSlots.scanPreset(root.objects)
+    onObjectsChanged: {
+        LockAnimSlots.scanPreset(root.objects)
+        LockEnv.scanForMediaProgress(root.objects)
+    }
     property string selectedObjectId: ""
     property var selectedObjectIds: []
 
@@ -3844,6 +3847,7 @@ Item {
         syncToSelectedObject(true)
         commitObjectsNow()
         LockAnimSlots.scanPreset(root.objects)
+        LockEnv.scanForMediaProgress(root.objects)
         pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Expresión")
     }
 

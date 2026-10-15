@@ -499,6 +499,7 @@ Item {
                         }
                     }
                     LockAnimSlots.scanPreset(parsed.objects)
+                    LockEnv.scanForMediaProgress(parsed.objects)
                     root.objects = root.sanitizeObjects(parsed.objects)
                     if (parsed.name) {
                         root.activePresetName = parsed.name
