@@ -7,6 +7,7 @@ InteractionSection 1.0 InteractionSection.qml
 MaskingSection 1.0 MaskingSection.qml
 MediaArtSection 1.0 MediaArtSection.qml
 MediaButtonSection 1.0 MediaButtonSection.qml
+MotionSection 1.0 MotionSection.qml
 PasswordGlyphAlignmentSection 1.0 PasswordGlyphAlignmentSection.qml
 PasswordShapesSection 1.0 PasswordShapesSection.qml
 PasswordSubmitSection 1.0 PasswordSubmitSection.qml

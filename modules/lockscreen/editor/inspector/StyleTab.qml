@@ -541,5 +541,11 @@ ColumnLayout {
             visible: root.stateRef.selectedObject !== null && root.stateRef.selectedObject.type !== "wallpaper_mask"
             stateRef: root.stateRef
         }
+
+        // ── 7. Movimiento Cinemático (Motion / Spring) ────────────
+        MotionSection {
+            visible: root.stateRef.selectedObject !== null && root.stateRef.selectedObject.type !== "wallpaper_mask"
+            stateRef: root.stateRef
+        }
     }
 }
