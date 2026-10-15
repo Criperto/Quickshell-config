@@ -193,6 +193,20 @@ Item {
         return ""
     }
 
+    readonly property var objMotion: effectiveData ? (effectiveData.motion || null) : null
+    function getMotion(key) {
+        if (wrapper.isSelected && wrapper.stateRef && wrapper.stateRef.motion && wrapper.stateRef.motion[key] !== undefined) {
+            return wrapper.stateRef.motion[key] || null
+        }
+        if (wrapper.objectData && wrapper.objectData.motion && wrapper.objectData.motion[key] !== undefined) {
+            return wrapper.objectData.motion[key] || null
+        }
+        if (objMotion && objMotion[key]) {
+            return objMotion[key] || null
+        }
+        return null
+    }
+
     property bool isInteractivelyHovered: false
     property bool isInteractivelyPressed: false
     readonly property bool isWidgetHovered: widgetHoverHandler.hovered || (touchMA.containsMouse && wrapper.isEditMode) || (actionMouseArea.enabled && actionMouseArea.containsMouse) || isInteractivelyHovered

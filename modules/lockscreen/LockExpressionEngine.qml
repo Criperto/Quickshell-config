@@ -400,10 +400,34 @@ Item {
         return t === "angle" || t === "offset"
     }
 
-    function resolveEasing(str, propName) {
-        if (!str || typeof str !== "string") {
+    function resolveEasing(strOrObj, propName, fallbackMotion) {
+        if (!strOrObj) {
+            if (fallbackMotion) return resolveEasing(fallbackMotion, propName)
             return { kind: "ease", type: Easing.OutCubic, bezierCurve: [] }
         }
+        var defaultEps = getDefaultEpsilon(propName)
+        if (typeof strOrObj === "object") {
+            var kind = (strOrObj.kind || strOrObj.type) === "spring" ? "spring" : "ease"
+            if (kind === "spring") {
+                return {
+                    kind: "spring",
+                    type: Easing.OutCubic,
+                    spring: strOrObj.spring !== undefined ? Number(strOrObj.spring) : 10.0,
+                    damping: strOrObj.damping !== undefined ? Number(strOrObj.damping) : 0.65,
+                    mass: strOrObj.mass !== undefined ? Number(strOrObj.mass) : 1.0,
+                    epsilon: strOrObj.epsilon !== undefined ? Number(strOrObj.epsilon) : defaultEps,
+                    modulus: strOrObj.modulus !== undefined ? Number(strOrObj.modulus) : 0
+                }
+            } else {
+                return {
+                    kind: "ease",
+                    type: strOrObj.type !== undefined ? strOrObj.type : Easing.OutCubic,
+                    duration: strOrObj.duration !== undefined ? Number(strOrObj.duration) : 150,
+                    bezierCurve: strOrObj.bezierCurve || []
+                }
+            }
+        }
+        var str = String(strOrObj)
         var s = str.trim()
         if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
             s = s.slice(1, -1).trim()
