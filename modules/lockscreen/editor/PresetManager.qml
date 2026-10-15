@@ -99,6 +99,21 @@ Item {
     function applyJsonObject(obj) {
         if (!obj || !root.editorState) return
         var es = root.editorState
+        LockStateStore.clearAll()
+        if (obj.state) {
+            LockStateStore.declare("@", obj.state)
+        }
+        if (obj.objects && Array.isArray(obj.objects)) {
+            for (var k = 0; k < obj.objects.length; k++) {
+                var itemObj = obj.objects[k]
+                if (itemObj.groupId) {
+                    LockStateStore.setScopeParent(itemObj.id, itemObj.groupId)
+                }
+                if (itemObj.type === "group" && itemObj.state) {
+                    LockStateStore.declare(itemObj.id, itemObj.state)
+                }
+            }
+        }
         if (obj.objects && Array.isArray(obj.objects) && obj.objects.length > 0) {
             es.objects = sanitizeObjects(obj.objects)
         } else {

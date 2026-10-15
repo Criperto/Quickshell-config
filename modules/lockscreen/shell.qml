@@ -24,6 +24,7 @@ ShellRoot {
 		// Respaldo de seguridad en caso de que locked requiera re-aserción
 		onReady: {
 			LockBenchmark.log("LockContext", "onReady signal received - isTest: " + root.isTest + " - lock.locked: " + lock.locked)
+			LockStateStore.reset()
 			if (!root.isTest && !lock.locked) {
 				lock.locked = true
 			}
