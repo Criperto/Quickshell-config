@@ -56,7 +56,7 @@ Item {
     readonly property var selectedObject: getObjectById(selectedObjectId)
 
     // ── Propiedades de Selección y Compatibilidad 1:1 con EditorState ────────
-    property bool visible: true
+    visible: true
     property real posX: 0.0
     property real posY: 0.0
     property real posX_ratio: 0.5

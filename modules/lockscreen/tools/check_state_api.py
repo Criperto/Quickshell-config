@@ -9,7 +9,7 @@ base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(base_dir)
 
 decl_re = r'(?:property\s+(?:var|real|int|bool|string|color|url|double)\s+|readonly property \w+ |function\s+|signal\s+)(\w+)'
-decl = set(re.findall(decl_re, rd('LockscreenState.qml')))
+decl = set(re.findall(decl_re, rd('LockscreenState.qml'))) | {'visible', 'width', 'height', 'x', 'y', 'opacity', 'enabled', 'clip'}
 files = [f for f in glob.glob('*.qml') + glob.glob('widgets/*.qml')
          if os.path.exists(f) and os.path.basename(f) != 'LockscreenState.qml']
 used = {}
