@@ -353,5 +353,110 @@
     "expr": "mediaPosition > 30 && mediaLength > 120",
     "context": { "mediaPosition": 45, "mediaLength": 210 },
     "expected": true
+  },
+  {
+    "id": "math_step_0",
+    "type": "node",
+    "expr": "step(50, 20)",
+    "context": {},
+    "expected": 0
+  },
+  {
+    "id": "math_step_1",
+    "type": "node",
+    "expr": "step(50, 70)",
+    "context": {},
+    "expected": 1
+  },
+  {
+    "id": "math_smoothstep_mid",
+    "type": "node",
+    "expr": "smoothstep(0, 10, 5)",
+    "context": {},
+    "expected": 0.5
+  },
+  {
+    "id": "math_smoothstep_low",
+    "type": "node",
+    "expr": "smoothstep(0, 10, -5)",
+    "context": {},
+    "expected": 0
+  },
+  {
+    "id": "math_smoothstep_high",
+    "type": "node",
+    "expr": "smoothstep(0, 10, 15)",
+    "context": {},
+    "expected": 1
+  },
+  {
+    "id": "math_mod",
+    "type": "node",
+    "expr": "mod(17, 5)",
+    "context": {},
+    "expected": 2
+  },
+  {
+    "id": "math_pow",
+    "type": "node",
+    "expr": "pow(2, 4)",
+    "context": {},
+    "expected": 16
+  },
+  {
+    "id": "math_sqrt",
+    "type": "node",
+    "expr": "sqrt(64)",
+    "context": {},
+    "expected": 8
+  },
+  {
+    "id": "math_floor",
+    "type": "node",
+    "expr": "floor(7.9)",
+    "context": {},
+    "expected": 7
+  },
+  {
+    "id": "math_ceil",
+    "type": "node",
+    "expr": "ceil(7.1)",
+    "context": {},
+    "expected": 8
+  },
+  {
+    "id": "math_sign_pos",
+    "type": "node",
+    "expr": "sign(42)",
+    "context": {},
+    "expected": 1
+  },
+  {
+    "id": "math_sign_neg",
+    "type": "node",
+    "expr": "sign(-15)",
+    "context": {},
+    "expected": -1
+  },
+  {
+    "id": "math_ease_inquad",
+    "type": "node",
+    "expr": "ease('inQuad', 0.5)",
+    "context": {},
+    "expected": 0.25
+  },
+  {
+    "id": "math_ease_linear",
+    "type": "node",
+    "expr": "ease('linear', 0.75)",
+    "context": {},
+    "expected": 0.75
+  },
+  {
+    "id": "math_ease_args_flipped",
+    "type": "node",
+    "expr": "ease(0.5, 'inQuad')",
+    "context": {},
+    "expected": 0.25
   }
 ]
