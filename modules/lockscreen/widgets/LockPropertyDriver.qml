@@ -47,6 +47,7 @@ Item {
         var timeMinute = false
         var timeHour = false
         var isAudioPlaying = null
+        var follow = null
         var parsedTokens = []
 
         for (var i = 0; i < rawTokens.length; i++) {
@@ -56,7 +57,8 @@ Item {
             var item = { fn: p.fn, args: p.args, op: tok.op }
             parsedTokens.push(item)
 
-            if ((p.fn === "once" || p.fn === "intro") && !once) once = item
+            if (p.fn === "follow" && !follow) follow = item
+            else if ((p.fn === "once" || p.fn === "intro") && !once) once = item
             else if (p.fn === "hover" && !hover) hover = item
             else if (p.fn === "press" && !press) press = item
             else if ((p.fn === "when" || p.fn === "if") && !whenToken) whenToken = item
@@ -87,6 +89,7 @@ Item {
         return {
             tokens: parsedTokens,
             isSingle: (parsedTokens.length === 1 && !hover && !press),
+            follow: follow,
             once: once,
             hover: hover,
             press: press,
@@ -115,6 +118,26 @@ Item {
         var val = LockExpressionEngine.evalNode(arg, driver)
         return (typeof val === "number" && isFinite(val)) ? val : fallback
     }
+
+    // Token Raíz: follow(expr, [motion])
+    readonly property bool hasFollowToken: compiled !== null && compiled.follow !== null
+    readonly property real followTargetVal: hasFollowToken && compiled.follow.args.length > 0 ? num(compiled.follow.args[0], baseValue) : baseValue
+    readonly property var followResolvedEasing: {
+        if (!hasFollowToken) return LockExpressionEngine.resolveEasing("spring", driver.propName)
+        if (compiled.follow.args.length > 1) {
+            return LockExpressionEngine.resolveEasing(compiled.follow.args[1], driver.propName)
+        }
+        return LockExpressionEngine.resolveEasing("spring", driver.propName)
+    }
+
+    AnimatedValue {
+        id: followAnimValue
+        target: driver.followTargetVal
+        motion: driver.followResolvedEasing
+        animated: LockEnv.animationsAllowed && driver.hasFollowToken
+    }
+
+    readonly property real followAnimatedVal: driver.hasFollowToken ? followAnimValue.value : driver.followTargetVal
 
     // Token de Transición Única / Intro (Once)
     readonly property bool hasOnceToken: compiled !== null && compiled.once !== null
@@ -613,6 +636,7 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     readonly property real calculatedValue: {
         if (!compiled || compiled.tokens.length === 0) return baseValue
+        if (hasFollowToken) return followAnimatedVal
 
         var base = (hasHoverToken || hasPressToken) ? interactiveAnimatedVal : (hasToggleToken ? toggleAnimatedVal : (hasOnceToken ? onceVal : baseValue))
 
