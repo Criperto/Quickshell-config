@@ -14,6 +14,7 @@ import QtQuick
 import QtQuick.Shapes
 import QtQuick.Effects
 import ".."
+import "../LockExprAccess.js" as LockExprAccess
 
 Item {
     id: root
@@ -39,13 +40,7 @@ Item {
     readonly property bool isShapeSelected: Boolean(stateRef && stateRef.selectedObjectId && shapeData && stateRef.selectedObjectId === shapeData.id)
 
     function getExpr(prop) {
-        if (isShapeSelected && stateRef && stateRef.expressions && stateRef.expressions[prop] !== undefined) {
-            return stateRef.expressions[prop]
-        }
-        if (shapeData && shapeData.expressions && shapeData.expressions[prop] !== undefined) {
-            return shapeData.expressions[prop]
-        }
-        return ""
+        return LockExprAccess.getExpr(prop, shapeData, stateRef, isShapeSelected)
     }
 
     readonly property string exprFillAlpha: root.getExpr("fillAlpha")
