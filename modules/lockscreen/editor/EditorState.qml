@@ -48,6 +48,8 @@ Item {
     property var expressions: ({})
     property string alias: ""
     property var state: ({})
+    property var hitbox: ({})
+    property var actions: ({})
     signal requestEditorFocus()
     signal requestRenameObject(string objId)
 
@@ -576,7 +578,9 @@ Item {
             glyphSpacing: 10,
             expressions: {},
             alias: "",
-            state: {}
+            state: {},
+            hitbox: {},
+            actions: {}
         }
     }
 
@@ -3335,6 +3339,8 @@ Item {
             expressions = ({})
             alias = ""
             state = ({})
+            hitbox = ({})
+            actions = ({})
             isSyncing = false
             return
         }
@@ -3515,6 +3521,14 @@ Item {
         var targetState = (obj.state && typeof obj.state === "object") ? obj.state : ({})
         if (JSON.stringify(state) !== JSON.stringify(targetState)) {
             state = Object.assign({}, targetState)
+        }
+        var targetHitbox = (obj.hitbox && typeof obj.hitbox === "object") ? obj.hitbox : ({})
+        if (JSON.stringify(hitbox) !== JSON.stringify(targetHitbox)) {
+            hitbox = Object.assign({}, targetHitbox)
+        }
+        var targetActions = (obj.actions && typeof obj.actions === "object") ? obj.actions : ({})
+        if (JSON.stringify(actions) !== JSON.stringify(targetActions)) {
+            actions = Object.assign({}, targetActions)
         }
         isSyncing = false
     }
@@ -3746,6 +3760,18 @@ Item {
             delete obj.state
         }
 
+        if (hitbox && Object.keys(hitbox).length > 0) {
+            obj.hitbox = Object.assign({}, hitbox)
+        } else {
+            delete obj.hitbox
+        }
+
+        if (actions && Object.keys(actions).length > 0) {
+            obj.actions = Object.assign({}, actions)
+        } else {
+            delete obj.actions
+        }
+
         if (immediate === true) {
             commitObjectsNow()
         } else if (!commitObjectsTimer.running) {
@@ -3810,8 +3836,39 @@ Item {
         setGroupState(key, undefined)
     }
 
+    function setHitboxProperty(key, val) {
+        if (!selectedObject || !key) return
+        var hb = hitbox ? Object.assign({}, hitbox) : ({})
+        if (val === undefined || val === null || val === "") {
+            delete hb[key]
+        } else {
+            hb[key] = val
+        }
+        hitbox = hb
+        syncToSelectedObject(true)
+        commitObjectsNow()
+        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Hitbox")
+    }
+
+    function setAction(eventName, actionString) {
+        if (!selectedObject || !eventName) return
+        var acts = actions ? Object.assign({}, actions) : ({})
+        var clean = (actionString !== undefined && actionString !== null) ? actionString.trim() : ""
+        if (clean === "") {
+            delete acts[eventName]
+        } else {
+            acts[eventName] = clean
+        }
+        actions = acts
+        syncToSelectedObject(true)
+        commitObjectsNow()
+        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Acción")
+    }
+
     onAliasChanged: syncToSelectedObject()
     onStateChanged: syncToSelectedObject()
+    onHitboxChanged: syncToSelectedObject()
+    onActionsChanged: syncToSelectedObject()
 
     onUseCustomShapesChanged: syncToSelectedObject()
     onGlyphGroupIdChanged: syncToSelectedObject()
