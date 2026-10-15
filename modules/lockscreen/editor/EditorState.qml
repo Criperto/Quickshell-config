@@ -3220,6 +3220,8 @@ Item {
     property string groupId: ""
     property real groupOffsetX: 0
     property real groupOffsetY: 0
+    property real groupWidth: 200
+    property real groupHeight: 200
     property string groupLayoutMode: "none"
     property int groupLayoutGap: 16
     property string groupLayoutAlign: "center"
@@ -3329,6 +3331,8 @@ Item {
             groupId = ""
             groupOffsetX = 0
             groupOffsetY = 0
+            groupWidth = 200
+            groupHeight = 200
             posX_ratio = 0.5
             posY_ratio = 0.38
             posX = Math.round(screenWidth / 2)
@@ -3454,6 +3458,8 @@ Item {
         groupLayoutMode = obj.layoutMode ?? "none"
         groupLayoutGap = obj.layoutGap !== undefined ? obj.layoutGap : 16
         groupLayoutAlign = obj.layoutAlign ?? "center"
+        groupWidth = obj.groupWidth ?? (obj.baseWidth ?? 200)
+        groupHeight = obj.groupHeight ?? (obj.baseHeight ?? 200)
 
         fontChoice = obj.fontChoice ?? 0
         useSystemFont = obj.useSystemFont ?? false
@@ -3697,6 +3703,8 @@ Item {
 
         obj.targetScreen = targetScreen
         if (obj.type === "group") {
+            obj.groupWidth = Math.round(groupWidth)
+            obj.groupHeight = Math.round(groupHeight)
             for (var c = 0; c < objects.length; c++) {
                 if (objects[c].groupId === obj.id) {
                     objects[c].targetScreen = targetScreen
@@ -3937,6 +3945,8 @@ Item {
     onFadeInMsChanged: syncToSelectedObject()
     onFadeOutMsChanged: syncToSelectedObject()
     onFadeDelayMsChanged: syncToSelectedObject()
+    onGroupWidthChanged: syncToSelectedObject()
+    onGroupHeightChanged: syncToSelectedObject()
 
     onUseCustomShapesChanged: syncToSelectedObject()
     onGlyphGroupIdChanged: syncToSelectedObject()

@@ -356,6 +356,8 @@ Item {
         "height": "size",
         "baseWidth": "size",
         "baseHeight": "size",
+        "groupWidth": "size",
+        "groupHeight": "size",
         "fontSize": "size",
         "baseFontSize": "size",
         "letterSpacing": "size",
