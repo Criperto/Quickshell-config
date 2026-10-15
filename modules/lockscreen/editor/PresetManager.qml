@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import quickshell 1.0
+import ".."
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PresetManager — Gestión de Presets JSON + config/lockscreen.conf

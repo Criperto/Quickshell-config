@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import quickshell 1.0
 
 Item {
     id: env
@@ -33,6 +34,7 @@ Item {
 
     // ─── MEDIA PLAYER (MPRIS & MediaPrefs) ──────────────────────────────────────
     readonly property var activePlayer: {
+        var _ = (typeof Mpris !== "undefined" && Mpris.players) ? Mpris.players.values : null
         if (typeof MediaPrefs !== "undefined" && typeof Mpris !== "undefined" && Mpris.players) {
             return MediaPrefs.pick(Mpris.players.values)
         }
@@ -41,6 +43,7 @@ Item {
         }
         return null
     }
+    readonly property alias player: env.activePlayer
 
     readonly property bool isAudioPlaying: {
         if (typeof MediaPlayerState !== "undefined" && !!MediaPlayerState.isPlaying) return true

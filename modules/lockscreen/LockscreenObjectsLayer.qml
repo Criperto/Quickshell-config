@@ -858,7 +858,7 @@ Item {
                 }
                 if (!p || p === "") {
                     try {
-                        if (layerRoot.screenName !== "") {
+                        if (layerRoot.screenName !== "" && typeof Quickshell.readFile === "function") {
                             var cachedM = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + layerRoot.screenName)
                             if (cachedM && cachedM.trim() !== "") p = cachedM.trim()
                         }
