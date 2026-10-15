@@ -9,6 +9,7 @@ import Quickshell.Hyprland
 import quickshell 1.0
 import "widgets"
 import "."
+import "LockGeometry.js" as LockGeometry
 
 Item {
     id: layerRoot
@@ -256,49 +257,11 @@ Item {
     }
 
     function getGroupWorldPos(grp) {
-        if (!grp) return { x: Math.round(sWidth * 0.5), y: Math.round(sHeight * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
-        var isGrpSel = editorState && editorState.selectedObjectId === grp.id
-        if (grp.groupId && editorState) {
-            var p = editorState.getObjectById(grp.groupId)
-            if (p) {
-                var pPos = getGroupWorldPos(p)
-                var offX = (isGrpSel ? editorState.groupOffsetX : (grp.groupOffsetX ?? 0)) * pPos.scaleX
-                var offY = (isGrpSel ? editorState.groupOffsetY : (grp.groupOffsetY ?? 0)) * pPos.scaleY
-                var rad = pPos.rot * (Math.PI / 180.0)
-                var wx = pPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
-                var wy = pPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
-                var myRot = pPos.rot + (isGrpSel ? (editorState.rotation ?? 0.0) : (grp.rotation ?? 0.0))
-                var mySx = pPos.scaleX * ((isGrpSel ? (editorState.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
-                var mySy = pPos.scaleY * ((isGrpSel ? (editorState.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
-                return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy }
-            }
-        }
-        var rx = isGrpSel ? editorState.posX_ratio : (grp.posX_ratio ?? 0.5)
-        var ry = isGrpSel ? editorState.posY_ratio : (grp.posY_ratio ?? 0.5)
-        var rot = isGrpSel ? (editorState.rotation ?? 0.0) : (grp.rotation ?? 0.0)
-        var sx = (isGrpSel ? (editorState.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
-        var sy = (isGrpSel ? (editorState.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
-        return { x: Math.round(rx * sWidth), y: Math.round(ry * sHeight), rot: rot, scaleX: sx, scaleY: sy }
+        return LockGeometry.getGroupWorldPos(grp, sWidth, sHeight, editorState, false)
     }
 
     function getObjectWorldPos(obj) {
-        if (!obj) return { x: Math.round(sWidth * 0.5), y: Math.round(sHeight * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
-        var isSel = editorState && editorState.selectedObjectId === obj.id
-        if (obj.groupId && editorState) {
-            var grp = editorState.getObjectById(obj.groupId)
-            if (grp) {
-                var grpPos = getGroupWorldPos(grp)
-                var offX = (isSel ? editorState.groupOffsetX : (obj.groupOffsetX ?? 0)) * grpPos.scaleX
-                var offY = (isSel ? editorState.groupOffsetY : (obj.groupOffsetY ?? 0)) * grpPos.scaleY
-                var rad = grpPos.rot * (Math.PI / 180.0)
-                var wx = grpPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
-                var wy = grpPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
-                return { x: wx, y: wy, rot: grpPos.rot, scaleX: grpPos.scaleX, scaleY: grpPos.scaleY }
-            }
-        }
-        var rx = isSel ? (editorState.posX / sWidth) : (obj.posX_ratio ?? 0.5)
-        var ry = isSel ? (editorState.posY / sHeight) : (obj.posY_ratio ?? 0.5)
-        return { x: Math.round(rx * sWidth), y: Math.round(ry * sHeight), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+        return LockGeometry.getObjectWorldPos(obj, sWidth, sHeight, editorState, false)
     }
 
     function getObjectWorldBounds(obj) {
