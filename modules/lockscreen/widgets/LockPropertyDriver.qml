@@ -135,7 +135,7 @@ Item {
     }
 
     function replayOnce() {
-        if (hasOnceToken && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+        if (hasOnceToken && LockEnv.animationsAllowed) {
             onceVal = onceFrom
             onceAnim.restart()
         } else if (hasOnceToken) {
@@ -194,7 +194,7 @@ Item {
         value: driver.interactiveTarget
     }
     Behavior on interactiveAnimatedVal {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (driver.hasHoverToken || driver.hasPressToken)
+        enabled: LockEnv.animationsAllowed && (driver.hasHoverToken || driver.hasPressToken)
         NumberAnimation {
             duration: (driver.hasPressToken && driver.isPressed) ? driver.pressDuration : (driver.hasHoverToken ? driver.hoverDuration : 200)
             easing.type: (driver.hasPressToken && driver.isPressed) ? driver.pressResolvedEasing.type : driver.hoverResolvedEasing.type
@@ -221,7 +221,7 @@ Item {
         value: driver.whenTargetVal
     }
     Behavior on whenAnimatedVal {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasWhenToken
+        enabled: LockEnv.animationsAllowed && driver.hasWhenToken
         NumberAnimation {
             duration: driver.whenDuration
             easing.type: driver.whenResolvedEasing.type
@@ -244,7 +244,7 @@ Item {
         value: driver.toggleTargetVal
     }
     Behavior on toggleAnimatedVal {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasToggleToken
+        enabled: LockEnv.animationsAllowed && driver.hasToggleToken
         NumberAnimation {
             duration: driver.toggleDuration
             easing.type: driver.toggleResolvedEasing.type
@@ -269,7 +269,7 @@ Item {
         value: driver.cycleTargetVal
     }
     Behavior on cycleAnimatedVal {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasCycleToken
+        enabled: LockEnv.animationsAllowed && driver.hasCycleToken
         NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
     }
 
@@ -286,7 +286,7 @@ Item {
         value: driver.stepTargetVal
     }
     Behavior on stepAnimatedVal {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && driver.hasStepToggleToken
+        enabled: LockEnv.animationsAllowed && driver.hasStepToggleToken
         NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
     }
 
@@ -318,7 +318,7 @@ Item {
         id: randomTimer
         interval: Math.max(50, Math.round(driver.randomIntervalSec * 1000))
         repeat: true
-        running: driver.hasRandomToken && !GamemodeService.gamemodeActive
+        running: driver.hasRandomToken && !LockEnv.gamemodeActive
         onTriggered: {
             driver.randomVal = LockExpressionEngine.randomRange(driver.randomMin, driver.randomMax)
         }
@@ -337,7 +337,7 @@ Item {
         to: 360
         duration: Math.max(50, Math.round(1000.0 / Math.max(0.1, driver.wiggleFreq)))
         loops: Animation.Infinite
-        running: driver.hasWiggleToken && !GamemodeService.gamemodeActive
+        running: driver.hasWiggleToken && !LockEnv.gamemodeActive
     }
     readonly property real wiggleVal: {
         if (!hasWiggleToken) return 0.0
@@ -366,7 +366,7 @@ Item {
         to: (driver.spinDegPerSec >= 0 ? 360 : -360)
         duration: Math.max(10, Math.round(360000 / Math.max(0.1, Math.abs(driver.spinDegPerSec))))
         loops: Animation.Infinite
-        running: driver.hasSpinToken && !GamemodeService.gamemodeActive
+        running: driver.hasSpinToken && !LockEnv.gamemodeActive
     }
 
     // Add (Interval Stepper)
@@ -378,7 +378,7 @@ Item {
         id: addTimer
         interval: Math.max(50, Math.round(driver.addIntervalSec * 1000))
         repeat: true
-        running: driver.hasAddToken && !GamemodeService.gamemodeActive
+        running: driver.hasAddToken && !LockEnv.gamemodeActive
         onTriggered: {
             driver.addAccumulator += driver.addStep
             if (driver.addAccumulator > 360000 || driver.addAccumulator < -360000) {
@@ -397,7 +397,7 @@ Item {
     SequentialAnimation {
         id: pulseAnim
         loops: Animation.Infinite
-        running: driver.hasPulseToken && !GamemodeService.gamemodeActive
+        running: driver.hasPulseToken && !LockEnv.gamemodeActive
         NumberAnimation {
             target: driver
             property: "pulseVal"
@@ -426,7 +426,7 @@ Item {
     SequentialAnimation {
         id: oscAnim
         loops: Animation.Infinite
-        running: driver.hasOscToken && !GamemodeService.gamemodeActive
+        running: driver.hasOscToken && !LockEnv.gamemodeActive
         NumberAnimation {
             target: driver
             property: "oscVal"
@@ -449,14 +449,14 @@ Item {
     readonly property bool hasBatteryToken: compiled !== null && compiled.battery !== null
     property real batteryMin: hasBatteryToken && compiled.battery.args.length > 0 ? num(compiled.battery.args[0], 0.0) : 0.0
     property real batteryMax: hasBatteryToken && compiled.battery.args.length > 1 ? num(compiled.battery.args[1], 100.0) : 100.0
-    readonly property real batteryPct: (hasBatteryToken && typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? BatteryState.percentage : 85.0
+    readonly property real batteryPct: LockEnv.batteryPercentage
     readonly property real batteryVal: batteryMin + (Math.max(0, Math.min(100, batteryPct)) / 100.0) * (batteryMax - batteryMin)
 
     // Audio Volume
     readonly property bool hasAudioVolToken: compiled !== null && compiled.audiovol !== null
     property real audioVolMin: hasAudioVolToken && compiled.audiovol.args.length > 0 ? num(compiled.audiovol.args[0], 0.0) : 0.0
     property real audioVolMax: hasAudioVolToken && compiled.audiovol.args.length > 1 ? num(compiled.audiovol.args[1], 1.0) : 1.0
-    readonly property real curAudioVol: (hasAudioVolToken && typeof AudioConfig !== "undefined" && AudioConfig.masterVolume !== undefined) ? AudioConfig.masterVolume : 0.7
+    readonly property real curAudioVol: LockEnv.masterVolume
     readonly property real audioVolVal: audioVolMin + curAudioVol * (audioVolMax - audioVolMin)
 
     // Time Hands
@@ -496,7 +496,7 @@ Item {
             if (fn0 === "timeminute") return timeMinuteVal
             if (fn0 === "timehour") return timeHourVal
             if (fn0 === "isaudioplaying") {
-                var isPlaying = (typeof MediaPlayerState !== "undefined" && !!MediaPlayerState.isPlaying)
+                var isPlaying = LockEnv.isAudioPlaying
                 var sub = isPlaying ? (tok0.args[0] || "1") : (tok0.args.length > 1 ? tok0.args[1] : "0")
                 if (sub.indexOf("spin") !== -1) return (propName === "rotation") ? (baseValue + spinAngle) : spinAngle
                 var n = num(sub, baseValue)
@@ -548,5 +548,5 @@ Item {
     }
 
     readonly property bool hasExpression: compiled !== null && compiled.tokens.length > 0
-    readonly property real value: (hasExpression && !GamemodeService.gamemodeActive) ? calculatedValue : baseValue
+    readonly property real value: (hasExpression && !LockEnv.gamemodeActive) ? calculatedValue : baseValue
 }

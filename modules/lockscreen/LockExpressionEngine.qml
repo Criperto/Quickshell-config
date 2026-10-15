@@ -14,15 +14,15 @@ Item {
     // 0. ESTADO MULTIMEDIA Y SISTEMA PARA EXPRESIONES CONDICIONALES
     // ─────────────────────────────────────────────────────────────────────────
 
-    readonly property var activePlayer: (typeof MediaPrefs !== "undefined" ? MediaPrefs.pick(Mpris.players.values) : null)
-    readonly property bool isAudioPlaying: activePlayer !== null && (activePlayer.playbackState === 1 || (typeof MprisPlaybackState !== "undefined" && activePlayer.playbackState === MprisPlaybackState.Playing))
-    readonly property bool hasMedia: activePlayer !== null && !!activePlayer.trackTitle
-    readonly property bool hasCover: activePlayer !== null && !!activePlayer.trackArtUrl
-    readonly property bool hasBattery: (typeof BatteryState !== "undefined" && !!BatteryState.hasBattery)
-    readonly property bool isCharging: (typeof BatteryState !== "undefined" && !!BatteryState.isCharging)
-    readonly property real batteryLevel: (typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? BatteryState.percentage : 85.0
+    readonly property var activePlayer: LockEnv.activePlayer
+    readonly property bool isAudioPlaying: LockEnv.isAudioPlaying
+    readonly property bool hasMedia: LockEnv.hasMedia
+    readonly property bool hasCover: LockEnv.hasCover
+    readonly property bool hasBattery: LockEnv.hasBattery
+    readonly property bool isCharging: LockEnv.isCharging
+    readonly property real batteryLevel: LockEnv.batteryPercentage
     property var lockContext: null
-    readonly property bool isCapsLock: lockContext ? !!lockContext.capsLockActive : false
+    readonly property bool isCapsLock: lockContext ? !!lockContext.capsLockActive : LockEnv.capsLockActive
     readonly property bool isWrongPassword: lockContext ? !!lockContext.showFailure : false
 
 
@@ -517,13 +517,13 @@ Item {
         if (fn === "battery") {
             var min = args.length > 0 ? parseFloat(args[0]) : 0
             var max = args.length > 1 ? parseFloat(args[1]) : 100
-            var pct = (typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? BatteryState.percentage : 85
+            var pct = LockEnv.batteryPercentage
             return min + (pct / 100.0) * (max - min)
         }
         if (fn === "audiovol") {
             var min = args.length > 0 ? parseFloat(args[0]) : 0
             var max = args.length > 1 ? parseFloat(args[1]) : 1
-            var vol = (typeof AudioConfig !== "undefined" && AudioConfig.masterVolume !== undefined) ? AudioConfig.masterVolume : 0.7
+            var vol = LockEnv.masterVolume
             return min + vol * (max - min)
         }
         if (fn === "isaudioplaying") {
@@ -593,19 +593,19 @@ Item {
             out = out.split("$HOST").join(engine.resolvedHostname)
         }
         if (out.indexOf("$BATTERY") !== -1) {
-            var b = (typeof BatteryState !== "undefined" && BatteryState.hasBattery) ? (Math.round(BatteryState.percentage) + "%") : (Math.round(engine.batteryLevel) + "%")
+            var b = Math.round(LockEnv.batteryPercentage) + "%"
             out = out.split("$BATTERY").join(b)
         }
         if (out.indexOf("$TRACK") !== -1) {
-            var tr = (engine.activePlayer && engine.activePlayer.trackTitle) ? engine.activePlayer.trackTitle : "No Media"
+            var tr = LockEnv.mediaTitle ? LockEnv.mediaTitle : "No Media"
             out = out.split("$TRACK").join(tr)
         }
         if (out.indexOf("$ARTIST") !== -1) {
-            var ar = (engine.activePlayer && engine.activePlayer.trackArtist) ? engine.activePlayer.trackArtist : ""
+            var ar = LockEnv.mediaArtist
             out = out.split("$ARTIST").join(ar)
         }
         if (out.indexOf("$WEATHER_TEMP") !== -1) {
-            var wt = (typeof WeatherService !== "undefined" && WeatherService.currentTemperature) ? (WeatherService.currentTemperature + "°") : "--°"
+            var wt = LockEnv.currentTemperature ? (LockEnv.currentTemperature + "°") : "--°"
             out = out.split("$WEATHER_TEMP").join(wt)
         }
         if (out.indexOf("$DATETIME") !== -1) {
@@ -634,7 +634,7 @@ Item {
     function unregisterSurface() {
         if (activeSurfaces > 0) activeSurfaces--
     }
-    property bool allowCommands: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.allowCommands !== undefined) ? LockscreenConfig.allowCommands : false
+    property bool allowCommands: LockEnv.allowCommands
     property var allowedCommandBinaries: ["date", "uptime", "cat", "uname", "whoami", "hostname", "echo", "printf", "cut", "head", "tail", "wc", "free", "df", "sensors", "playerctl"]
     readonly property var allowedCatPrefixes: [
         "/sys/class/power_supply/",
@@ -722,8 +722,7 @@ Item {
     }
 
     function processNextCmd() {
-        var gmActive = (typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
-        if (!engine.active || gmActive) return
+        if (!engine.active || LockEnv.gamemodeActive) return
         if (cmdRunner.running) return
         if (pendingCmds.length === 0) return
 
@@ -737,8 +736,7 @@ Item {
     }
 
     function requestCommand(cmd) {
-        var gmActive = (typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
-        if (!engine.active || gmActive || !engine.allowCommands) return
+        if (!engine.active || LockEnv.gamemodeActive || !engine.allowCommands) return
         if (!isCommandAllowed(cmd)) return
         if (cmdCache[cmd] !== undefined) return
         if (cmdRunner.activeCmd === cmd) return
@@ -756,7 +754,7 @@ Item {
         id: cmdRefreshTimer
         interval: 6000
         repeat: true
-        running: engine.active && engine.allowCommands && Object.keys(engine.cmdCache).length > 0 && !(typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
+        running: engine.active && engine.allowCommands && Object.keys(engine.cmdCache).length > 0 && !LockEnv.gamemodeActive
         onTriggered: {
             var now = Date.now()
             var newCache = Object.assign({}, engine.cmdCache)
