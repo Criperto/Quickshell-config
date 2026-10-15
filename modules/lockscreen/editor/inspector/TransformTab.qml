@@ -19,6 +19,40 @@ ColumnLayout {
     enabled: !root.isCurrentLocked
     opacity: root.isCurrentLocked ? 0.45 : 1.0
 
+    SectionDivider { label: "Identificación" }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Text {
+                text: "Alias (ID simbólico)"
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+            }
+            Text {
+                text: "Para referencias y acciones (ej: player_bg)"
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 9 }
+            }
+        }
+
+        Rule9TextInput {
+            text: root.stateRef ? (root.stateRef.alias ?? "") : ""
+            placeholder: "ej: player_bg, musica..."
+            showClearBtn: true
+            onTextModified: newText => {
+                if (root.stateRef) {
+                    root.stateRef.setAlias(newText)
+                }
+            }
+        }
+    }
+
     SectionDivider { label: "Pantalla y Visibilidad" }
 
     // Selector de Pantalla Destino (targetScreen)
