@@ -45,7 +45,23 @@ Item {
     }
     readonly property alias player: env.activePlayer
 
+    property int _playerMetaTick: 0
+
+    Connections {
+        target: env.activePlayer
+        ignoreUnknownSignals: true
+        function onTrackArtUrlChanged() { env._playerMetaTick++ }
+        function onTrackTitleChanged() { env._playerMetaTick++ }
+        function onTrackArtistChanged() { env._playerMetaTick++ }
+        function onPlaybackStateChanged() { env._playerMetaTick++ }
+        function onShuffleChanged() { env._playerMetaTick++ }
+        function onLoopStatusChanged() { env._playerMetaTick++ }
+        function onCanGoNextChanged() { env._playerMetaTick++ }
+        function onCanGoPreviousChanged() { env._playerMetaTick++ }
+    }
+
     readonly property bool isAudioPlaying: {
+        var _ = env._playerMetaTick
         if (typeof MediaPlayerState !== "undefined" && !!MediaPlayerState.isPlaying) return true
         if (activePlayer) {
             return activePlayer.playbackState === 1 || (typeof MprisPlaybackState !== "undefined" && activePlayer.playbackState === MprisPlaybackState.Playing)
@@ -53,17 +69,45 @@ Item {
         return false
     }
 
-    readonly property bool hasMedia: activePlayer !== null && activePlayer !== undefined && !!activePlayer.trackTitle
-    readonly property bool hasCover: activePlayer !== null && activePlayer !== undefined && !!activePlayer.trackArtUrl
-    readonly property string mediaTitle: activePlayer ? (activePlayer.trackTitle || "") : ""
-    readonly property string mediaArtist: activePlayer ? (activePlayer.trackArtist || "") : ""
-    readonly property string mediaAlbum: activePlayer ? (activePlayer.trackAlbum || "") : ""
-    readonly property string mediaArtUrl: activePlayer ? (activePlayer.trackArtUrl || "") : ""
+    readonly property bool hasMedia: {
+        var _ = env._playerMetaTick
+        return activePlayer !== null && activePlayer !== undefined && !!activePlayer.trackTitle
+    }
+    readonly property bool hasCover: {
+        var _ = env._playerMetaTick
+        return activePlayer !== null && activePlayer !== undefined && !!activePlayer.trackArtUrl
+    }
+    readonly property string mediaTitle: {
+        var _ = env._playerMetaTick
+        return activePlayer ? (activePlayer.trackTitle || "") : ""
+    }
+    readonly property string mediaArtist: {
+        var _ = env._playerMetaTick
+        return activePlayer ? (activePlayer.trackArtist || "") : ""
+    }
+    readonly property string mediaAlbum: {
+        var _ = env._playerMetaTick
+        return activePlayer ? (activePlayer.trackAlbum || "") : ""
+    }
+    readonly property string mediaArtUrl: {
+        var _ = env._playerMetaTick
+        return activePlayer ? (activePlayer.trackArtUrl || "") : ""
+    }
 
-    readonly property bool canNext: activePlayer ? !!activePlayer.canGoNext : false
-    readonly property bool canPrev: activePlayer ? !!activePlayer.canGoPrevious : false
-    readonly property int isShuffle: (activePlayer && activePlayer.shuffle) ? 1 : 0
+    readonly property bool canNext: {
+        var _ = env._playerMetaTick
+        return activePlayer ? !!activePlayer.canGoNext : false
+    }
+    readonly property bool canPrev: {
+        var _ = env._playerMetaTick
+        return activePlayer ? !!activePlayer.canGoPrevious : false
+    }
+    readonly property int isShuffle: {
+        var _ = env._playerMetaTick
+        return (activePlayer && activePlayer.shuffle) ? 1 : 0
+    }
     readonly property int isLoop: {
+        var _ = env._playerMetaTick
         if (!activePlayer) return 0
         if (activePlayer.loopState !== undefined) {
             return (activePlayer.loopState !== 0 && (typeof MprisLoopState === "undefined" || activePlayer.loopState !== MprisLoopState.None)) ? 1 : 0
@@ -134,14 +178,14 @@ Item {
         var _ = _mediaPollTick
         if (!activePlayer) return 0.0
         var pos = activePlayer.position
-        if (typeof pos !== "number" || isNaN(pos) || !isFinite(pos) || pos < 0) return 0.0
+        if (pos === undefined || typeof pos !== "number" || isNaN(pos) || !isFinite(pos) || pos < 0) return 0.0
         return pos
     }
 
     readonly property real mediaLength: {
         if (!activePlayer) return 0.0
         var len = activePlayer.length
-        if (typeof len !== "number" || isNaN(len) || !isFinite(len) || len <= 0) return 0.0
+        if (len === undefined || typeof len !== "number" || isNaN(len) || !isFinite(len) || len <= 0) return 0.0
         return len
     }
 

@@ -285,7 +285,10 @@ Item {
 
     // Token Condicional Dinámico: when(cond, valTrue, valFalse, [duration], [easing]) / if(...)
     readonly property bool hasWhenToken: compiled !== null && compiled.whenToken !== null
-    readonly property bool whenConditionSatisfied: hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver) : false
+    readonly property bool whenConditionSatisfied: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        return hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver) : false
+    }
     property real whenValTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver) : 1.0
     property real whenValFalse: hasWhenToken && compiled.whenToken.args.length > 2 ? LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver) : baseValue
     property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
@@ -486,7 +489,10 @@ Item {
 
     // Token Matemático Anidable: clamp, lerp, map, sin, cos, min, max, etc.
     readonly property bool hasMathFuncToken: compiled !== null && compiled.mathFunc !== null
-    readonly property real mathFuncVal: hasMathFuncToken ? LockExpressionEngine.evalNode(expression, driver) : baseValue
+    readonly property real mathFuncVal: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        return hasMathFuncToken ? LockExpressionEngine.evalNode(expression, driver) : baseValue
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Tokens Cinemáticos y Sensores de Hardware
