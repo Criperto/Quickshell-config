@@ -359,7 +359,7 @@ WidgetWrapper {
     // ─────────────────────────────────────────────────────────────────────────
     Item {
         anchors.fill: parent
-        visible: !root.isMask && root.objShadowEnabled
+        visible: !root.isMask && root.objShadowEnabled && (root.isEditMode || root.objOpacity > 0.001)
 
         Item {
             id: shadowInnerContainer
@@ -692,6 +692,7 @@ WidgetWrapper {
     Item {
         anchors.fill: parent
         opacity: root.objOpacity
+        visible: root.visible && (root.isEditMode || root.objOpacity > 0.001)
 
         Item {
             id: shapeContainer

@@ -456,6 +456,7 @@ WidgetWrapper {
             rotation: root.objRotation
             transformOrigin: Item.Center
             opacity: root.objOpacity
+            visible: root.visible && (root.isEditMode || root.objOpacity > 0.001)
             clip: root.isViewportConstrainedText
 
             Item {
@@ -652,6 +653,7 @@ WidgetWrapper {
     Item {
         anchors.fill: parent
         opacity: root.objOpacity
+        visible: root.visible && (root.isEditMode || root.objOpacity > 0.001)
 
         Item {
             id: timeTextOuter

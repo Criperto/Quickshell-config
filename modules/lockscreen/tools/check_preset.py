@@ -39,7 +39,9 @@ VALID_EXPR_KEYS = {
     "polygonSides", "polygonRadius",
     "starPoints", "starRatio", "starRadius",
     # Glifos de contraseña
-    "glyphOffsetX", "glyphOffsetY", "glyphSize", "glyphSpacing"
+    "glyphOffsetX", "glyphOffsetY", "glyphSize", "glyphSpacing",
+    # Hitbox dinámico
+    "hitboxOffsetX", "hitboxOffsetY", "hitboxWidth", "hitboxHeight"
 }
 
 RECOGNIZED_BUILTINS = {

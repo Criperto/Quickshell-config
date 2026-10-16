@@ -105,7 +105,8 @@
       "passwordInputId": "",
       "depthCutoutMode": "limit_50",
       "depthCutoutThreshold": 30,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "date_1788905010726",
@@ -213,7 +214,8 @@
       "passwordInputId": "",
       "depthCutoutMode": "limit_50",
       "depthCutoutThreshold": 30,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "weather_temp_1",
@@ -326,7 +328,8 @@
       "mediaAction": "play_pause",
       "hideWhenNoCover": false,
       "hideWhenNoMedia": false,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "weather_icon_1",
@@ -439,7 +442,8 @@
       "mediaAction": "play_pause",
       "hideWhenNoCover": false,
       "hideWhenNoMedia": false,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "group_1789524839599",
@@ -557,7 +561,8 @@
       "mediaAction": "play_pause",
       "hideWhenNoCover": false,
       "hideWhenNoMedia": false,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "shape_1789525385539",
@@ -654,7 +659,8 @@
       "groupOffsetX": 0,
       "groupOffsetY": -20,
       "textAlign": "center",
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "group_1789525473872",
@@ -769,7 +775,8 @@
       "glyphSpacing": 10,
       "isPasswordShapesGroup": false,
       "passwordInputId": "",
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "shape_1789590848700",
@@ -866,7 +873,8 @@
       "groupOffsetX": -27.6,
       "groupOffsetY": -20,
       "textAlign": "center",
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "password_input_1789525424531",
@@ -972,7 +980,8 @@
       "passwordInputId": "",
       "glyphOffsetY": 0,
       "glyphOffsetX": 0,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "shape_1789612990362",
@@ -1069,7 +1078,8 @@
       "groupOffsetX": 200.4,
       "groupOffsetY": -20,
       "textAlign": "center",
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "password_submit_1789525917095",
@@ -1166,7 +1176,8 @@
       "groupOffsetX": 200.4,
       "groupOffsetY": -20,
       "textAlign": "center",
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "group_pwd_shapes_1789616830868",
@@ -1282,7 +1293,8 @@
       "depthCutoutThreshold": 50,
       "hoverPressEffects": true,
       "powerAction": "shutdown",
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "shape_1789659074821",
@@ -1390,7 +1402,8 @@
       "glyphOffsetX": 0,
       "depthCutoutMode": "normal",
       "depthCutoutThreshold": 50,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "shape_1789771095548_0",
@@ -1498,7 +1511,8 @@
       "glyphOffsetX": 0,
       "depthCutoutMode": "normal",
       "depthCutoutThreshold": 50,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "group_1789771198313",
@@ -1542,7 +1556,8 @@
       "targetScreen": "primary",
       "responsiveScale": true,
       "focusMode": "always",
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "shape_1789659047738",
@@ -1655,7 +1670,8 @@
       "mediaAction": "play_pause",
       "hideWhenNoCover": false,
       "hideWhenNoMedia": false,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "shape_1789659028612",
@@ -1763,7 +1779,8 @@
       "glyphOffsetX": 0,
       "depthCutoutMode": "normal",
       "depthCutoutThreshold": 50,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "wallpaper_mask_1789668678990",
@@ -1878,7 +1895,8 @@
       },
       "wallpaperModels": {
               },
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "shape_1789835060102",
@@ -1988,7 +2006,8 @@
       "maskMode": "cutout",
       "groupOffsetX": 0,
       "groupOffsetY": 0,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "power_shutdown_1789839356775",
@@ -2098,7 +2117,8 @@
       "maskMode": "cutout",
       "groupOffsetX": 0,
       "groupOffsetY": 0,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "group_1789839512806",
@@ -2142,7 +2162,8 @@
       "targetScreen": "all",
       "responsiveScale": false,
       "focusMode": "focused_only",
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "group_1789840188417_0",
@@ -2257,7 +2278,8 @@
       "glyphSpacing": 10,
       "isPasswordShapesGroup": false,
       "passwordInputId": "",
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "shape_1789840188417_1",
@@ -2367,7 +2389,8 @@
       "maskMode": "cutout",
       "groupOffsetX": 0,
       "groupOffsetY": 0,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "power_shutdown_1789840188417_2",
@@ -2477,7 +2500,8 @@
       "maskMode": "cutout",
       "groupOffsetX": 0,
       "groupOffsetY": 0,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "group_1789840925168_0",
@@ -2592,7 +2616,8 @@
       "glyphSpacing": 10,
       "isPasswordShapesGroup": false,
       "passwordInputId": "",
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "shape_1789840925168_1",
@@ -2702,7 +2727,8 @@
       "maskMode": "cutout",
       "groupOffsetX": 0,
       "groupOffsetY": 0,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "power_shutdown_1789840925168_2",
@@ -2812,7 +2838,8 @@
       "maskMode": "cutout",
       "groupOffsetX": 0,
       "groupOffsetY": 0,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "group_1789840925168_3",
@@ -2927,7 +2954,8 @@
       "glyphSpacing": 10,
       "isPasswordShapesGroup": false,
       "passwordInputId": "",
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "group_1789844927690",
@@ -3044,7 +3072,8 @@
       "glyphSpacing": 10,
       "isPasswordShapesGroup": false,
       "passwordInputId": "",
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "shape_1789840925168_4",
@@ -3154,7 +3183,8 @@
       "maskMode": "cutout",
       "groupOffsetX": 0,
       "groupOffsetY": 0,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "power_shutdown_1789840925168_5",
@@ -3264,7 +3294,8 @@
       "maskMode": "cutout",
       "groupOffsetX": 0,
       "groupOffsetY": 0,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "auth_feedback_1790185680575",
@@ -3404,7 +3435,8 @@
       "maskMode": "cutout",
       "groupOffsetX": 0,
       "groupOffsetY": 32,
-      "visibleCondition": ""
+      "visibleCondition": "",
+      "expressions": {}
     },
     {
       "id": "shape_media_bg_1790273313628",
@@ -3521,7 +3553,9 @@
         "width": "lerp(402, 440, anim(expanded, spring(10, 0.65, 1, 0.5)))",
         "height": "lerp(56, 176, anim(expanded, spring(10, 0.65, 1, 0.5)))",
         "groupOffsetY": "lerp(0, -60, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "radiusUniform": "lerp(20, 28, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+        "radiusUniform": "lerp(20, 28, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+        "hitboxWidth": "lerp(280, 440, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+        "hitboxOffsetX": "lerp(-60, 0, anim(expanded, spring(10, 0.65, 1, 0.5)))"
       }
     },
     {
@@ -3845,9 +3879,9 @@
       "groupOffsetY": -10,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "lerp(lerp(-82, -32, anim(hasCover, spring(10, 0.65, 1, 0.5))), 56, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+        "groupOffsetX": "lerp(lerp(-82, -32, anim(hasCover, spring(10, 0.65, 1, 0.5))), lerp(0, 56, anim(hasCover, spring(10, 0.65, 1, 0.5))), anim(expanded, spring(10, 0.65, 1, 0.5)))",
         "groupOffsetY": "lerp(-10, -122, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "width": "lerp(218, 300, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+        "width": "lerp(218, lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))), anim(expanded, spring(10, 0.65, 1, 0.5)))",
         "fontSize": "lerp(13, 15, anim(expanded, spring(10, 0.65, 1, 0.5)))"
       }
     },
@@ -4008,9 +4042,9 @@
       "groupOffsetY": 10,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "lerp(lerp(-139, -89, anim(hasCover, spring(10, 0.65, 1, 0.5))), 56, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+        "groupOffsetX": "lerp(lerp(-139, -89, anim(hasCover, spring(10, 0.65, 1, 0.5))), lerp(0, 56, anim(hasCover, spring(10, 0.65, 1, 0.5))), anim(expanded, spring(10, 0.65, 1, 0.5)))",
         "groupOffsetY": "lerp(10, -100, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "width": "lerp(104, 300, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+        "width": "lerp(104, lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))), anim(expanded, spring(10, 0.65, 1, 0.5)))"
       }
     },
     {
@@ -4170,9 +4204,9 @@
       "groupOffsetY": 10,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "lerp(25, 56, anim(expanded, spring(10, 0.65, 1, 0.5)))",
+        "groupOffsetX": "lerp(25, lerp(0, 56, anim(hasCover, spring(10, 0.65, 1, 0.5))) + (lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))) / 2) - 52, anim(expanded, spring(10, 0.65, 1, 0.5)))",
         "groupOffsetY": "lerp(10, -56, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "width": "lerp(104, 300, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+        "width": "lerp(104, lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))), anim(expanded, spring(10, 0.65, 1, 0.5)))"
       }
     },
     {
@@ -4574,7 +4608,8 @@
       "alias": "musica",
       "state": {
         "expanded": 0
-      }
+      },
+      "expressions": {}
     },
     {
       "id": "media_shuffle_1790274100010",
@@ -4674,8 +4709,10 @@
       "mediaAction": "shuffle",
       "hoverPressEffects": true,
       "hideWhenNoMedia": true,
-      "visibleCondition": "hasMedia && expanded",
-      "expressions": {},
+      "visibleCondition": "hasMedia",
+      "expressions": {
+        "elementOpacity": "anim(expanded, spring(10, 0.65, 1, 0.5))"
+      },
       "fadeInMs": 180,
       "fadeOutMs": 100,
       "fadeDelayMs": 60,
@@ -4788,8 +4825,10 @@
       "mediaAction": "loop",
       "hoverPressEffects": true,
       "hideWhenNoMedia": true,
-      "visibleCondition": "hasMedia && expanded",
-      "expressions": {},
+      "visibleCondition": "hasMedia",
+      "expressions": {
+        "elementOpacity": "anim(expanded, spring(10, 0.65, 1, 0.5))"
+      },
       "fadeInMs": 180,
       "fadeOutMs": 100,
       "fadeDelayMs": 140,
@@ -4900,8 +4939,12 @@
       "groupOffsetY": -76,
       "textAlign": "center",
       "hideWhenNoMedia": true,
-      "visibleCondition": "hasMedia && expanded",
-      "expressions": {},
+      "visibleCondition": "hasMedia",
+      "expressions": {
+        "groupOffsetX": "lerp(0, 56, anim(hasCover, spring(10, 0.65, 1, 0.5)))",
+        "width": "lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5)))",
+        "elementOpacity": "anim(expanded, spring(10, 0.65, 1, 0.5))"
+      },
       "fadeInMs": 180,
       "fadeOutMs": 100,
       "fadeDelayMs": 80
@@ -5002,10 +5045,11 @@
       "groupOffsetY": -76,
       "textAlign": "center",
       "hideWhenNoMedia": true,
-      "visibleCondition": "hasMedia && expanded",
+      "visibleCondition": "hasMedia",
       "expressions": {
-        "width": "300 * mediaProgress",
-        "groupOffsetX": "56 - 150 + (300 * mediaProgress) / 2"
+        "width": "lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))) * mediaProgress",
+        "groupOffsetX": "lerp(0, 56, anim(hasCover, spring(10, 0.65, 1, 0.5))) - (lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))) / 2) + (lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))) * mediaProgress) / 2",
+        "elementOpacity": "anim(expanded, spring(10, 0.65, 1, 0.5))"
       },
       "fadeInMs": 180,
       "fadeOutMs": 100,
@@ -5166,8 +5210,11 @@
       "maskMode": "cutout",
       "groupOffsetX": -64,
       "groupOffsetY": -56,
-      "visibleCondition": "hasMedia && expanded",
-      "expressions": {},
+      "visibleCondition": "hasMedia",
+      "expressions": {
+        "groupOffsetX": "lerp(0, 56, anim(hasCover, spring(10, 0.65, 1, 0.5))) - (lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))) / 2) + 30",
+        "elementOpacity": "anim(expanded, spring(10, 0.65, 1, 0.5))"
+      },
       "fadeInMs": 180,
       "fadeOutMs": 100,
       "fadeDelayMs": 100
