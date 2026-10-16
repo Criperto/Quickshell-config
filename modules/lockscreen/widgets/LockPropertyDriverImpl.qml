@@ -70,7 +70,13 @@ Item {
         for (var i = 0; i < rawTokens.length; i++) {
             var tok = rawTokens[i]
             var p = LockExpressionEngine.parse(tok.expr)
-            if (!p) continue
+            if (!p) {
+                if (!mathFunc) {
+                    mathFunc = { fn: "mathFunc", args: [], op: tok.op }
+                    parsedTokens.push(mathFunc)
+                }
+                continue
+            }
             var item = { fn: p.fn, args: p.args, op: tok.op }
             parsedTokens.push(item)
 
@@ -84,7 +90,7 @@ Item {
             else if (p.fn === "steptoggle" && !stepToggle) stepToggle = item
             else if (p.fn === "random" && !random) random = item
             else if (p.fn === "wiggle" && !wiggle) wiggle = item
-            else if ((p.fn === "clamp" || p.fn === "lerp" || p.fn === "map" || p.fn === "min" || p.fn === "max" || p.fn === "abs" || p.fn === "round" || p.fn === "sin" || p.fn === "cos") && !mathFunc) mathFunc = item
+            else if ((p.fn === "anim" || p.fn === "clamp" || p.fn === "lerp" || p.fn === "map" || p.fn === "min" || p.fn === "max" || p.fn === "abs" || p.fn === "round" || p.fn === "floor" || p.fn === "ceil" || p.fn === "sign" || p.fn === "sqrt" || p.fn === "pow" || p.fn === "mod" || p.fn === "sin" || p.fn === "cos" || p.fn === "step" || p.fn === "smoothstep" || p.fn === "ease" || p.fn === "prop" || p.fn === "state") && !mathFunc) mathFunc = item
             else if (p.fn === "spin" && !spin) spin = item
             else if (p.fn === "add" && !add) add = item
             else if (p.fn === "pulse" && !pulse) pulse = item
@@ -491,6 +497,7 @@ Item {
     readonly property bool hasMathFuncToken: compiled !== null && compiled.mathFunc !== null
     readonly property real mathFuncVal: {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return hasMathFuncToken ? LockExpressionEngine.evalNode(expression, driver) : baseValue
     }
 
@@ -642,6 +649,10 @@ Item {
         }
 
         // Caso 2: Composición multi-función (+, - o estados interactivos combinados)
+        if (compiled.mathFunc && !hasWiggleToken && !hasSpinToken && !hasPulseToken && !hasOscToken && !hasAddToken && !hasWhenToken && !hasCycleToken && !hasStepToggleToken && !hasRandomToken) {
+            return mathFuncVal
+        }
+
         var result = base
         var toks = compiled.tokens
         for (var i = 0; i < toks.length; i++) {
@@ -686,6 +697,7 @@ Item {
 
     readonly property bool isAnimating: {
         if (!hasTokens) return false
+        if (hasMathFuncToken && typeof LockAnimSlots !== "undefined" && LockAnimSlots.hasActiveAnimations) return true
         if (hasFollowToken && followAnimValue.running) return true
         if (hasOnceToken && (isOnceSpring ? onceSpringAnim.running : onceAnim.running)) return true
         if ((hasHoverToken || hasPressToken) && interactiveAnimValue.running) return true
@@ -704,6 +716,7 @@ Item {
 
     readonly property bool isSpringActive: {
         if (!hasTokens) return false
+        if (hasMathFuncToken && typeof LockAnimSlots !== "undefined" && LockAnimSlots.hasActiveAnimations) return true
         if (hasFollowToken && followAnimValue.isSpring && followAnimValue.running) return true
         if (hasOnceToken && isOnceSpring && onceSpringAnim.running) return true
         if ((hasHoverToken || hasPressToken) && interactiveAnimValue.isSpring && interactiveAnimValue.running) return true

@@ -171,7 +171,7 @@ WidgetWrapper {
         return Text.AlignHCenter
     }
 
-    readonly property real effectiveOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
+    readonly property real effectiveOpacity: root.objOpacity
 
     // ── Sombras ──
     readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
@@ -195,6 +195,7 @@ WidgetWrapper {
         rotation: root.objRotation
         transformOrigin: Item.Center
         opacity: root.effectiveOpacity
+        visible: root.visible && (root.isEditMode || root.effectiveOpacity > 0.001)
 
         transform: [
             PerspectiveTransform {

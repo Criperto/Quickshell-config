@@ -12,6 +12,10 @@ Item {
     // List of unique descriptors: [ { key, cond, motion, delayMs, scopeId }, ... ]
     property var descriptors: []
 
+    property int animTick: 0
+    property int runningCount: 0
+    readonly property bool hasActiveAnimations: runningCount > 0
+
     Repeater {
         model: animSlots.descriptors
         delegate: AnimSlot {

@@ -525,13 +525,45 @@ Item {
         return false
     }
 
-    readonly property bool hitboxEnabled: hitboxData ? (hitboxData.enabled !== false) : (hasActions ? true : true)
+    readonly property bool hitboxEnabled: hitboxData ? (hitboxData.enabled !== false) : (wrapper.isEditMode ? true : hasActions)
     readonly property string hitboxMode: hitboxData && hitboxData.mode ? hitboxData.mode : "auto"
     readonly property real hitboxPadding: hitboxData && hitboxData.padding !== undefined ? Number(hitboxData.padding) : 0
-    readonly property real hitboxOffsetX: hitboxData && hitboxData.offsetX !== undefined ? Number(hitboxData.offsetX) : 0
-    readonly property real hitboxOffsetY: hitboxData && hitboxData.offsetY !== undefined ? Number(hitboxData.offsetY) : 0
-    readonly property var hitboxExplicitWidth: (hitboxData && hitboxData.width !== null && hitboxData.width !== undefined) ? Number(hitboxData.width) : null
-    readonly property var hitboxExplicitHeight: (hitboxData && hitboxData.height !== null && hitboxData.height !== undefined) ? Number(hitboxData.height) : null
+    readonly property real effHitboxOffsetX: {
+        var expr = wrapper.getExpr("hitboxOffsetX")
+        if (expr && expr.trim() !== "" && typeof LockExpressionEngine !== "undefined") {
+            var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+            return LockExpressionEngine.evalNode(expr, wrapper)
+        }
+        return hitboxData && hitboxData.offsetX !== undefined ? Number(hitboxData.offsetX) : 0
+    }
+    readonly property real effHitboxOffsetY: {
+        var expr = wrapper.getExpr("hitboxOffsetY")
+        if (expr && expr.trim() !== "" && typeof LockExpressionEngine !== "undefined") {
+            var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+            return LockExpressionEngine.evalNode(expr, wrapper)
+        }
+        return hitboxData && hitboxData.offsetY !== undefined ? Number(hitboxData.offsetY) : 0
+    }
+    readonly property var effHitboxExplicitWidth: {
+        var expr = wrapper.getExpr("hitboxWidth")
+        if (expr && expr.trim() !== "" && typeof LockExpressionEngine !== "undefined") {
+            var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+            return LockExpressionEngine.evalNode(expr, wrapper)
+        }
+        return (hitboxData && hitboxData.width !== null && hitboxData.width !== undefined) ? Number(hitboxData.width) : null
+    }
+    readonly property var effHitboxExplicitHeight: {
+        var expr = wrapper.getExpr("hitboxHeight")
+        if (expr && expr.trim() !== "" && typeof LockExpressionEngine !== "undefined") {
+            var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+            return LockExpressionEngine.evalNode(expr, wrapper)
+        }
+        return (hitboxData && hitboxData.height !== null && hitboxData.height !== undefined) ? Number(hitboxData.height) : null
+    }
+    readonly property real hitboxOffsetX: effHitboxOffsetX
+    readonly property real hitboxOffsetY: effHitboxOffsetY
+    readonly property var hitboxExplicitWidth: effHitboxExplicitWidth
+    readonly property var hitboxExplicitHeight: effHitboxExplicitHeight
     readonly property int hitboxCursorShape: (hitboxData && hitboxData.cursor === "pointer") || hasActions ? Qt.PointingHandCursor : Qt.ArrowCursor
     readonly property bool hitboxConsume: hitboxData && hitboxData.consume !== undefined ? !!hitboxData.consume : (hasActions ? true : false)
     readonly property string hitboxEnabledWhen: hitboxData && hitboxData.enabledWhen ? hitboxData.enabledWhen : ""
@@ -657,7 +689,7 @@ Item {
 
         TapHandler {
             id: widgetTapHandler
-            enabled: !wrapper.isEditMode && wrapper.hitboxEffectiveEnabled && !LockEnv.gamemodeActive
+            enabled: !wrapper.isEditMode && wrapper.hitboxEffectiveEnabled && wrapper.hasActions && !LockEnv.gamemodeActive
             onTapped: {
                 if (!actionMouseArea.enabled) {
                     wrapper.tapped()

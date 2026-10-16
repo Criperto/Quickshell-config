@@ -41,7 +41,26 @@ Item {
         target: slot.activeTarget
         motion: slot.motion || ({ kind: "ease", duration: 150, type: Easing.InOutQuad, bezierCurve: [] })
         animated: LockEnv.animationsAllowed
+
+        onRunningChanged: {
+            if (typeof LockAnimSlots !== "undefined") {
+                if (animVal.running) LockAnimSlots.runningCount++
+                else LockAnimSlots.runningCount = Math.max(0, LockAnimSlots.runningCount - 1)
+            }
+        }
+        onValueChanged: {
+            if (typeof LockAnimSlots !== "undefined") {
+                LockAnimSlots.animTick++
+            }
+        }
+    }
+
+    Component.onDestruction: {
+        if (animVal.running && typeof LockAnimSlots !== "undefined") {
+            LockAnimSlots.runningCount = Math.max(0, LockAnimSlots.runningCount - 1)
+        }
     }
 
     readonly property alias value: animVal.value
+    readonly property alias running: animVal.running
 }

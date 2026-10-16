@@ -84,7 +84,7 @@ WidgetWrapper {
     }
 
     readonly property real effectiveOpacity: {
-        var baseOp = effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
+        var baseOp = root.objOpacity
         if (!root.isEditMode && hasPlayer) {
             if (mediaAction === "prev" && player.canGoPrevious === false) return baseOp * 0.40
             if (mediaAction === "next" && player.canGoNext === false) return baseOp * 0.40
@@ -152,6 +152,7 @@ WidgetWrapper {
         rotation: root.objRotation
         transformOrigin: Item.Center
         opacity: root.effectiveOpacity
+        visible: root.visible && (root.isEditMode || root.effectiveOpacity > 0.001)
 
         transform: PerspectiveTransform {
             originX: root.contentWidth / 2
@@ -201,7 +202,7 @@ WidgetWrapper {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                enabled: !root.isEditMode
+                enabled: !root.isEditMode && root.hitboxEffectiveEnabled && root.effectiveOpacity > 0.01
 
                 onClicked: root.triggerAction()
             }
