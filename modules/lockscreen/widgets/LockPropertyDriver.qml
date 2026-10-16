@@ -9,9 +9,9 @@ Item {
     property string expression: ""
     property bool isHovered: false
     property bool isPressed: false
-    property var player: undefined
-    property string scopeId: "@"
-    property string objId: ""
+    property var player: (parent && parent.player !== undefined) ? parent.player : undefined
+    property string scopeId: (parent && parent.scopeId !== undefined) ? parent.scopeId : "@"
+    property string objId: (parent && parent.effectiveData && parent.effectiveData.id) ? parent.effectiveData.id : ""
     property var motionConfig: null
     property var tapSource: parent
 

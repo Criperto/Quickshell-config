@@ -27,6 +27,10 @@ Item {
             if (s === "@") break
             s = scopeAncestors[s] || "@"
         }
+        for (var key in values) {
+            var pipe = key.indexOf("|")
+            if (pipe !== -1 && key.slice(pipe + 1) === name) return key
+        }
         return (scopeId || "@") + "|" + name
     }
 
@@ -38,6 +42,10 @@ Item {
             if (values[k] !== undefined) return true
             if (s === "@") break
             s = scopeAncestors[s] || "@"
+        }
+        for (var key in values) {
+            var pipe = key.indexOf("|")
+            if (pipe !== -1 && key.slice(pipe + 1) === name) return true
         }
         return false
     }

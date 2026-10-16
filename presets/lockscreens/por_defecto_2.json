@@ -4277,6 +4277,16 @@
       "expressions": {
         "groupOffsetX": "lerp(103, -45, anim(expanded, spring(10, 0.65, 1, 0.5)))",
         "groupOffsetY": "lerp(0, -8, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+      },
+      "hitbox": {
+        "enabled": true,
+        "mode": "rect",
+        "cursor": "pointer",
+        "consume": true,
+        "enabledWhen": "hasMedia"
+      },
+      "actions": {
+        "onTap": "media(prev)"
       }
     },
     {
@@ -4382,6 +4392,16 @@
         "groupOffsetX": "lerp(139, 0, anim(expanded, spring(10, 0.65, 1, 0.5)))",
         "groupOffsetY": "lerp(0, -8, anim(expanded, spring(10, 0.65, 1, 0.5)))",
         "uniformScale": "lerp(1, 1.375, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+      },
+      "hitbox": {
+        "enabled": true,
+        "mode": "rect",
+        "cursor": "pointer",
+        "consume": true,
+        "enabledWhen": "hasMedia"
+      },
+      "actions": {
+        "onTap": "media(play_pause)"
       }
     },
     {
@@ -4486,6 +4506,16 @@
       "expressions": {
         "groupOffsetX": "lerp(175, 45, anim(expanded, spring(10, 0.65, 1, 0.5)))",
         "groupOffsetY": "lerp(0, -8, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+      },
+      "hitbox": {
+        "enabled": true,
+        "mode": "rect",
+        "cursor": "pointer",
+        "consume": true,
+        "enabledWhen": "hasMedia"
+      },
+      "actions": {
+        "onTap": "media(next)"
       }
     },
     {
@@ -4648,7 +4678,17 @@
       "expressions": {},
       "fadeInMs": 180,
       "fadeOutMs": 100,
-      "fadeDelayMs": 60
+      "fadeDelayMs": 60,
+      "hitbox": {
+        "enabled": true,
+        "mode": "rect",
+        "cursor": "pointer",
+        "consume": true,
+        "enabledWhen": "hasMedia && expanded"
+      },
+      "actions": {
+        "onTap": "media(shuffle)"
+      }
     },
     {
       "id": "media_loop_1790274100011",
@@ -4752,7 +4792,17 @@
       "expressions": {},
       "fadeInMs": 180,
       "fadeOutMs": 100,
-      "fadeDelayMs": 140
+      "fadeDelayMs": 140,
+      "hitbox": {
+        "enabled": true,
+        "mode": "rect",
+        "cursor": "pointer",
+        "consume": true,
+        "enabledWhen": "hasMedia && expanded"
+      },
+      "actions": {
+        "onTap": "media(loop)"
+      }
     },
     {
       "id": "shape_progress_track_1790274100012",
@@ -4788,12 +4838,12 @@
       "perspectiveDistance": 800,
       "elementOpacity": 1,
       "shapeType": "rectangle",
-      "radiusUniform": 2,
+      "radiusUniform": 99,
       "radiusIndependent": false,
-      "radiusTopLeft": 2,
-      "radiusTopRight": 2,
-      "radiusBottomRight": 2,
-      "radiusBottomLeft": 2,
+      "radiusTopLeft": 99,
+      "radiusTopRight": 99,
+      "radiusBottomRight": 99,
+      "radiusBottomLeft": 99,
       "fillAlpha": 0.25,
       "polygonSides": 3,
       "polygonRadius": 0,
@@ -4890,12 +4940,12 @@
       "perspectiveDistance": 800,
       "elementOpacity": 1,
       "shapeType": "rectangle",
-      "radiusUniform": 2,
+      "radiusUniform": 99,
       "radiusIndependent": false,
-      "radiusTopLeft": 2,
-      "radiusTopRight": 2,
-      "radiusBottomRight": 2,
-      "radiusBottomLeft": 2,
+      "radiusTopLeft": 99,
+      "radiusTopRight": 99,
+      "radiusBottomRight": 99,
+      "radiusBottomLeft": 99,
       "fillAlpha": 1.0,
       "polygonSides": 3,
       "polygonRadius": 0,

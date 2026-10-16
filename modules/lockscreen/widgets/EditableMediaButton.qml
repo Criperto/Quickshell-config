@@ -139,6 +139,9 @@ WidgetWrapper {
         }
     }
 
+    onTapped: root.triggerAction()
+    onDriverTapRequested: root.triggerAction()
+
     // ── Visual Container ──
     Item {
         id: visualContainer
