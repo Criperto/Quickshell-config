@@ -177,8 +177,8 @@ WidgetWrapper {
     readonly property real effScaleX: Math.max(0.01, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
     readonly property real effScaleY: Math.max(0.01, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
 
-    contentWidth: Math.max(10, (root.isPositionAnimating || root.isSizeAnimating) ? (baseW * effScaleX) : Math.round(baseW * effScaleX))
-    contentHeight: Math.max(10, (root.isPositionAnimating || root.isSizeAnimating) ? (baseH * effScaleY) : Math.round(baseH * effScaleY))
+    contentWidth: Math.max(0, (root.isPositionAnimating || root.isSizeAnimating) ? (baseW * effScaleX) : Math.round(baseW * effScaleX))
+    contentHeight: Math.max(0, (root.isPositionAnimating || root.isSizeAnimating) ? (baseH * effScaleY) : Math.round(baseH * effScaleY))
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
 

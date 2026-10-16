@@ -145,18 +145,9 @@ Item {
         enabled: !layerRoot.isEditMode
         propagateComposedEvents: true
         onClicked: mouse => {
-            layerRoot.dispatchTapOutside(mouse.x, mouse.y)
+            var winPt = mapToItem(null, mouse.x, mouse.y)
+            layerRoot.dispatchTapOutside(winPt.x, winPt.y)
             mouse.accepted = false
-        }
-    }
-
-    TapHandler {
-        id: tapOutsideHandler
-        enabled: !layerRoot.isEditMode
-        gesturePolicy: TapHandler.ReleaseWithinBounds
-        onTapped: (eventPoint) => {
-            var pos = eventPoint.position
-            layerRoot.dispatchTapOutside(pos.x, pos.y)
         }
     }
 
