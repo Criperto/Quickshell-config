@@ -107,9 +107,12 @@ PanelWindow {
     }
 
     property MprisPlayer _overridePlayer: null
-    readonly property MprisPlayer player: _overridePlayer !== null
-        ? _overridePlayer
-        : MediaPrefs.pick(Mpris.players.values)
+    readonly property MprisPlayer player: {
+        if (_overridePlayer !== null && MediaPrefs.isValidPlayer(_overridePlayer)) {
+            return _overridePlayer
+        }
+        return MediaPrefs.pick(Mpris.players.values)
+    }
     property bool selectorOpen: false
 
     property bool hasPlayer: player !== null
@@ -151,7 +154,7 @@ PanelWindow {
         target: Mpris.players
         function onValuesChanged() {
             if (win._overridePlayer !== null
-                    && Mpris.players.values.indexOf(win._overridePlayer) === -1)
+                    && MediaPrefs.validPlayers(Mpris.players.values).indexOf(win._overridePlayer) === -1)
                 win._overridePlayer = null
         }
     }
@@ -444,6 +447,7 @@ PanelWindow {
 
                     AppIcon {
                         width: 42; height: 42
+                        visible: win.hasPlayer
                         appClass: {
                             if (!win.hasPlayer) return ""
                             var _ = win.player.desktopEntry
@@ -492,7 +496,7 @@ PanelWindow {
                         Text {
                             id: popupTitleA
                             x:    popupTitleClip.overflows ? popupTitleClip.offset : 0
-                            text: win.hasPlayer ? (win.player.trackTitle || I18n.t("common.states.untitled")) : ""
+                            text: win.hasPlayer ? (win.player.trackTitle || I18n.t("common.states.untitled")) : I18n.t("gameoverlay.multimedia.no_player", "Sin reproductor activo")
                             color: Theme.text
                             font  { pixelSize: 14; bold: true; family: Theme.fontFamilyRounded }
                             onTextChanged: popupTitleClip.offset = 0
@@ -514,6 +518,7 @@ PanelWindow {
                         width: 38; height: 38
                         readonly property bool isPlaying: win.player && win.player.playbackState === MprisPlaybackState.Playing
                         radius: isPlaying ? 7 : 14
+                        opacity: (win.hasPlayer && win.player.canTogglePlaying) ? 1.0 : (win.hasPlayer ? 0.7 : 0.4)
                         Behavior on radius {
                             enabled: Theme.animationsEnabled
                             NumberAnimation { duration: 300; easing.type: Easing.InOutQuad }
@@ -554,6 +559,7 @@ PanelWindow {
                             cursorShape:     Qt.PointingHandCursor
                         }
                         TapHandler {
+                            enabled: win.hasPlayer && win.player.canTogglePlaying
                             onTapped: if (win.player && win.player.canTogglePlaying)
                                           win.player.togglePlaying()
                         }
@@ -959,9 +965,10 @@ PanelWindow {
     Item {
         id: chipOverlay
         z: 10
-        opacity: MediaPlayerState.isExpanded ? 1.0 : 0.0
+        opacity: (MediaPlayerState.isExpanded && win.hasPlayer) ? 1.0 : 0.0
 
-        readonly property bool showChevron: Mpris.players.values.length > 1
+        readonly property var validPlayers: MediaPrefs.validPlayers(Mpris.players.values)
+        readonly property bool showChevron: validPlayers.length > 1
         readonly property color chipColor: win.hasCover
             ? MediaColors.accentColor
             : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation,
@@ -969,12 +976,12 @@ PanelWindow {
         readonly property color textColor: MediaColors.textOn(chipColor)
         readonly property int chipH: 26
         readonly property int rowH: 28
-        readonly property int listRows: Math.min(Mpris.players.values.length, 4)
+        readonly property int listRows: Math.min(validPlayers.length, 4)
         readonly property int listH: listRows * rowH + (listRows + 1) * 4
 
         Repeater {
             id: nameMeasurer
-            model: Mpris.players.values
+            model: chipOverlay.validPlayers
             Text {
                 visible: false
                 text: modelData.identity || modelData.dbusName || "?"
@@ -1096,7 +1103,7 @@ PanelWindow {
             spacing: 4
 
             Repeater {
-                model: Mpris.players.values
+                model: chipOverlay.validPlayers
                 delegate: Rectangle {
                     required property var modelData
                     width: parent.width

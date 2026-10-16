@@ -170,7 +170,7 @@ Item {
                     var t = mediaRef.player ? (mediaRef.player.trackTitle  || "") : ""
                     var a = mediaRef.player ? (mediaRef.player.trackArtist || "") : ""
                     if (t && a) return t + ": " + a
-                    return t || a
+                    return t || a || (mediaRef.player ? (mediaRef.player.identity || "") : "")
                 }
                 color: Theme.text
                 font  { pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0))); family: Theme.fontFamilyRounded }

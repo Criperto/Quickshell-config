@@ -76,9 +76,6 @@ Item {
         if (typeof MediaPrefs !== "undefined" && typeof Mpris !== "undefined" && Mpris.players) {
             return MediaPrefs.pick(Mpris.players.values)
         }
-        if (typeof Mpris !== "undefined" && Mpris.players && Mpris.players.values && Mpris.players.values.length > 0) {
-            return Mpris.players.values[0]
-        }
         return null
     }
     readonly property alias player: env.activePlayer
