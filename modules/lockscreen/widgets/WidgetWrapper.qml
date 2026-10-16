@@ -371,6 +371,7 @@ Item {
     readonly property alias driverWidth: driverWidth
     readonly property alias driverHeight: driverHeight
     readonly property bool isSizeAnimating: (driverWidth && driverWidth.isAnimating) || (driverHeight && driverHeight.isAnimating)
+    readonly property bool isAnyTransformAnimating: isPositionAnimating || isSizeAnimating || (driverUniformScale && driverUniformScale.isAnimating) || (driverScaleX && driverScaleX.isAnimating) || (driverScaleY && driverScaleY.isAnimating) || (driverRotation && driverRotation.isAnimating) || (typeof LockAnimSlots !== "undefined" && LockAnimSlots.hasActiveAnimations)
 
     readonly property real objPosX: driverPosX.value + effectiveParallaxX
     readonly property real objPosY: driverPosY.value + effectiveParallaxY

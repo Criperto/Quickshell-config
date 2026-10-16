@@ -166,8 +166,8 @@ WidgetWrapper {
     // ── Contenedor Visual Principal ──
     Item {
         id: visualContainer
-        x: (root.isPositionAnimating || root.isSizeAnimating) ? (root.objPosX - root.contentWidth / 2) : Math.round(root.objPosX - root.contentWidth / 2)
-        y: (root.isPositionAnimating || root.isSizeAnimating) ? (root.objPosY - root.contentHeight / 2) : Math.round(root.objPosY - root.contentHeight / 2)
+        x: root.isAnyTransformAnimating ? (root.objPosX - root.contentWidth / 2) : Math.round(root.objPosX - root.contentWidth / 2)
+        y: root.isAnyTransformAnimating ? (root.objPosY - root.contentHeight / 2) : Math.round(root.objPosY - root.contentHeight / 2)
         width: root.contentWidth
         height: root.contentHeight
         rotation: root.objRotation

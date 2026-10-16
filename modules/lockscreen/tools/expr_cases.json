@@ -467,5 +467,26 @@
       "player_bg": { "width": 440 }
     },
     "expected": 450
+  },
+  {
+    "id": "morph_basic_true",
+    "type": "node",
+    "expr": "morph(expanded, 56, 176, 'springsmooth')",
+    "context": { "expanded": 1 },
+    "expected": 176
+  },
+  {
+    "id": "morph_basic_false",
+    "type": "node",
+    "expr": "morph(expanded, 56, 176, 'springsmooth')",
+    "context": { "expanded": 0 },
+    "expected": 56
+  },
+  {
+    "id": "morph_default_motion",
+    "type": "node",
+    "expr": "morph(expanded, 10, 20)",
+    "context": { "expanded": 1 },
+    "expected": 20
   }
 ]

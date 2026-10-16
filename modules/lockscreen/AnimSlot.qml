@@ -39,7 +39,13 @@ Item {
     AnimatedValue {
         id: animVal
         target: slot.activeTarget
-        motion: slot.motion || ({ kind: "ease", duration: 150, type: Easing.InOutQuad, bezierCurve: [] })
+        motion: {
+            var m = slot.motion || ({ kind: "ease", duration: 150, type: Easing.InOutQuad, bezierCurve: [] })
+            if (m && m.kind === "spring") {
+                return Object.assign({}, m, { epsilon: Math.min(0.0015, m.epsilon || 0.0015) })
+            }
+            return m
+        }
         animated: LockEnv.animationsAllowed
 
         onRunningChanged: {

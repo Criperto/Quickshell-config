@@ -39,18 +39,58 @@ Item {
         }
     }
 
-    function extractAnimCalls(str) {
+    function getOrCreateValue(scopeId, condStr, rawMotion, delayMs) {
+        var normMotion = (rawMotion || "spring").trim()
+        if ((normMotion.startsWith('"') && normMotion.endsWith('"')) || (normMotion.startsWith("'") && normMotion.endsWith("'"))) {
+            normMotion = normMotion.slice(1, -1).trim()
+        }
+        normMotion = normMotion.replace(/\s+/g, "")
+        var normCond = (condStr || "").trim()
+        var d = parseInt(delayMs) || 0
+        var sId = scopeId || "@"
+        var slotKey = sId + "|" + normCond + "|" + normMotion + "|" + d
+
+        var slot = slotsByKey[slotKey]
+        if (slot) {
+            return slot.value
+        }
+
+        for (var i = 0; i < animSlots.descriptors.length; i++) {
+            if (animSlots.descriptors[i].key === slotKey) {
+                return undefined
+            }
+        }
+
+        var resolvedMotion = LockExpressionEngine.resolveEasing(normMotion, "anim")
+        if (resolvedMotion && resolvedMotion.kind === "spring") {
+            resolvedMotion.epsilon = Math.min(0.0015, resolvedMotion.epsilon || 0.0015)
+        }
+        var newDesc = {
+            key: slotKey,
+            cond: normCond,
+            motion: resolvedMotion,
+            delayMs: d,
+            scopeId: sId
+        }
+        var copy = animSlots.descriptors.slice()
+        copy.push(newDesc)
+        animSlots.descriptors = copy
+        return undefined
+    }
+
+    function extractFnCalls(str, fnName) {
         if (!str || typeof str !== "string") return []
+        var prefix = fnName + "("
         var calls = []
         var idx = 0
         while (idx < str.length) {
-            var matchIdx = str.indexOf("anim(", idx)
+            var matchIdx = str.indexOf(prefix, idx)
             if (matchIdx === -1) break
             if (matchIdx > 0 && /[a-zA-Z0-9_]/.test(str[matchIdx - 1])) {
-                idx = matchIdx + 5
+                idx = matchIdx + prefix.length
                 continue
             }
-            var start = matchIdx + 5
+            var start = matchIdx + prefix.length
             var depth = 1
             var inQuote = null
             var end = -1
@@ -79,6 +119,14 @@ Item {
             }
         }
         return calls
+    }
+
+    function extractAnimCalls(str) {
+        return extractFnCalls(str, "anim")
+    }
+
+    function extractMorphCalls(str) {
+        return extractFnCalls(str, "morph")
     }
 
     function splitTopLevelArgs(inner) {
@@ -170,7 +218,10 @@ Item {
             }
 
             for (var k = 0; k < exprStrings.length; k++) {
-                var calls = extractAnimCalls(exprStrings[k])
+                var sExpr = exprStrings[k]
+
+                // anim(...)
+                var calls = extractAnimCalls(sExpr)
                 for (var c = 0; c < calls.length; c++) {
                     var parsedArgs = splitTopLevelArgs(calls[c])
                     if (parsedArgs.length === 0) continue
@@ -179,16 +230,49 @@ Item {
                     if ((rawMotion.startsWith('"') && rawMotion.endsWith('"')) || (rawMotion.startsWith("'") && rawMotion.endsWith("'"))) {
                         rawMotion = rawMotion.slice(1, -1).trim()
                     }
+                    var normMotion = rawMotion.replace(/\s+/g, "")
                     var delayMsVal = parsedArgs.length > 2 ? (parseInt(parsedArgs[2].trim()) || 0) : 0
-                    var slotKey = scopeId + "|" + condNorm + "|" + rawMotion + "|" + delayMsVal
+                    var slotKey = scopeId + "|" + condNorm + "|" + normMotion + "|" + delayMsVal
 
                     if (!foundMap[slotKey]) {
-                        var resolvedMotion = LockExpressionEngine.resolveEasing(rawMotion, "anim")
+                        var resolvedMotion = LockExpressionEngine.resolveEasing(normMotion, "anim")
+                        if (resolvedMotion && resolvedMotion.kind === "spring") {
+                            resolvedMotion.epsilon = Math.min(0.0015, resolvedMotion.epsilon || 0.0015)
+                        }
                         foundMap[slotKey] = {
                             key: slotKey,
                             cond: condNorm,
                             motion: resolvedMotion,
                             delayMs: delayMsVal,
+                            scopeId: scopeId
+                        }
+                    }
+                }
+
+                // morph(cond, fromVal, toVal, [motion], [delay])
+                var morphCalls = extractMorphCalls(sExpr)
+                for (var mc = 0; mc < morphCalls.length; mc++) {
+                    var mArgs = splitTopLevelArgs(morphCalls[mc])
+                    if (mArgs.length < 3) continue
+                    var mCondNorm = mArgs[0].trim()
+                    var mRawMotion = mArgs.length > 3 ? mArgs[3].trim() : "spring"
+                    if ((mRawMotion.startsWith('"') && mRawMotion.endsWith('"')) || (mRawMotion.startsWith("'") && mRawMotion.endsWith("'"))) {
+                        mRawMotion = mRawMotion.slice(1, -1).trim()
+                    }
+                    var mNormMotion = mRawMotion.replace(/\s+/g, "")
+                    var mDelayMsVal = mArgs.length > 4 ? (parseInt(mArgs[4].trim()) || 0) : 0
+                    var mSlotKey = scopeId + "|" + mCondNorm + "|" + mNormMotion + "|" + mDelayMsVal
+
+                    if (!foundMap[mSlotKey]) {
+                        var mResolvedMotion = LockExpressionEngine.resolveEasing(mNormMotion, "anim")
+                        if (mResolvedMotion && mResolvedMotion.kind === "spring") {
+                            mResolvedMotion.epsilon = Math.min(0.0015, mResolvedMotion.epsilon || 0.0015)
+                        }
+                        foundMap[mSlotKey] = {
+                            key: mSlotKey,
+                            cond: mCondNorm,
+                            motion: mResolvedMotion,
+                            delayMs: mDelayMsVal,
                             scopeId: scopeId
                         }
                     }
