@@ -409,6 +409,7 @@ Item {
     }
 
     readonly property bool conditionSatisfied: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         if (!visibleCondition || visibleCondition.trim() === "") return true
         return LockExpressionEngine.evalCondition(visibleCondition, wrapper)
     }
@@ -536,6 +537,7 @@ Item {
     readonly property string hitboxEnabledWhen: hitboxData && hitboxData.enabledWhen ? hitboxData.enabledWhen : ""
 
     readonly property bool hitboxConditionSatisfied: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         if (!hitboxEnabledWhen || hitboxEnabledWhen.trim() === "") return true
         return LockExpressionEngine.evalCondition(hitboxEnabledWhen, wrapper)
     }

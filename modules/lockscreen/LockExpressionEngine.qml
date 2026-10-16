@@ -38,9 +38,22 @@ Item {
     readonly property real volume: LockEnv.volume
     readonly property int hour: LockEnv.hour
     readonly property int minute: LockEnv.minute
-    readonly property int second: LockEnv.second
+    readonly property real second: LockEnv.second
 
-
+    property int contextRevision: 0
+    onHasCoverChanged: contextRevision++
+    onHasMediaChanged: contextRevision++
+    onIsAudioPlayingChanged: contextRevision++
+    onHasBatteryChanged: contextRevision++
+    onIsChargingChanged: contextRevision++
+    onBatteryLevelChanged: contextRevision++
+    onIsCapsLockChanged: contextRevision++
+    onIsWrongPasswordChanged: contextRevision++
+    onActivePlayerChanged: contextRevision++
+    onCanNextChanged: contextRevision++
+    onCanPrevChanged: contextRevision++
+    onIsShuffleChanged: contextRevision++
+    onIsLoopChanged: contextRevision++
     // ─────────────────────────────────────────────────────────────────────────
     // 1. RESOLUCIÓN DE IDENTIDAD DE SISTEMA ($USER, $HOST)
     // ─────────────────────────────────────────────────────────────────────────

@@ -13,6 +13,7 @@ Item {
 
     readonly property bool immediateCond: {
         var _ = (typeof LockStateStore !== "undefined") ? LockStateStore.values : null
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         return LockExpressionEngine.evalCondition(cond, { scopeId: scopeId })
     }
 

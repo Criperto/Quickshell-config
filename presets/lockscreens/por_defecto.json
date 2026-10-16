@@ -3818,7 +3818,7 @@
       "groupOffsetY": -10,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "when(hasCover, -32, -82, 350, \"material\")"
+        "groupOffsetX": "lerp(-82, -32, anim(hasCover, spring(10, 0.65, 1, 0.5)))"
       }
     },
     {
@@ -3978,7 +3978,7 @@
       "groupOffsetY": 10,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "when(hasCover, -89, -139, 350, \"material\")"
+        "groupOffsetX": "lerp(-139, -89, anim(hasCover, spring(10, 0.65, 1, 0.5)))"
       }
     },
     {
