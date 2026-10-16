@@ -46,6 +46,7 @@ ShellRoot {
 	LockscreenState {
 		id: normalState
 		activeScreen: lockContext.activeScreen
+		enabled: !root.isEdit
 	}
 
 	Loader {
@@ -68,7 +69,7 @@ ShellRoot {
 		when: root.isEdit && root.editPreset !== "" && editorStateLoader.status === Loader.Ready
 	}
 
-	readonly property var sharedEditorState: (root.isEdit && editorStateLoader.item) ? editorStateLoader.item : normalState
+	readonly property var sharedEditorState: root.isEdit ? (editorStateLoader.item || null) : normalState
 
 	// ── MODO PRODUCCIÓN: WlSessionLock (Bloqueo real a nivel de compositor Wayland) ──
 	WlSessionLock {

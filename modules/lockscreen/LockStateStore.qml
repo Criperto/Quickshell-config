@@ -149,6 +149,46 @@ Item {
         values = nextVals
     }
 
+    function replaceAll(rootState, objectsList) {
+        var nextDefs = {}
+        var nextVals = {}
+        var nextAncestors = {}
+
+        if (rootState && typeof rootState === "object") {
+            for (var rName in rootState) {
+                if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(rName) && !reservedBuiltins[rName]) {
+                    var rVal = Number(rootState[rName]) || 0
+                    nextDefs["@|" + rName] = rVal
+                    nextVals["@|" + rName] = rVal
+                }
+            }
+        }
+
+        if (Array.isArray(objectsList)) {
+            for (var g = 0; g < objectsList.length; g++) {
+                var item = objectsList[g]
+                if (!item) continue
+                if (item.groupId) {
+                    nextAncestors[item.id] = item.groupId
+                }
+                if (item.type === "group" && item.state && typeof item.state === "object") {
+                    var s = item.id
+                    for (var gName in item.state) {
+                        if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(gName) && !reservedBuiltins[gName]) {
+                            var gVal = Number(item.state[gName]) || 0
+                            nextDefs[s + "|" + gName] = gVal
+                            nextVals[s + "|" + gName] = gVal
+                        }
+                    }
+                }
+            }
+        }
+
+        scopeAncestors = nextAncestors
+        declaredDefaults = nextDefs
+        values = nextVals
+    }
+
     function clearAll() {
         values = ({})
         declaredDefaults = ({})

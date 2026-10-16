@@ -20,6 +20,38 @@ Item {
         return srcItem.mapToItem(canvasContainer ? canvasContainer : null, mx, my)
     }
 
+    function findChildAt(canvasX, canvasY, groupId) {
+        if (!root.stateRef || !root.stateRef.objects || !groupId) return null
+        var screenX = canvasX
+        var screenY = canvasY
+        if (root.canvasContainer) {
+            var sp = root.canvasContainer.mapToItem(null, canvasX, canvasY)
+            screenX = sp.x
+            screenY = sp.y
+        }
+        for (var i = root.stateRef.objects.length - 1; i >= 0; i--) {
+            var obj = root.stateRef.objects[i]
+            if (obj.groupId !== groupId || obj.visible === false) continue
+            var objPos = LockGeometry.getObjectWorldPos(obj, root.screenWidth, root.screenHeight, root.stateRef, false)
+            var objW = (obj.width ?? 100) * (obj.scaleX ?? 1.0) * (obj.uniformScale ?? 1.0) * (objPos.scaleX ?? 1.0)
+            var objH = (obj.height ?? 100) * (obj.scaleY ?? 1.0) * (obj.uniformScale ?? 1.0) * (objPos.scaleY ?? 1.0)
+            var pad = (obj.hitboxPadding ?? 0)
+            var halfW = Math.max(12, (objW / 2) + pad)
+            var halfH = Math.max(12, (objH / 2) + pad)
+
+            var dx = screenX - objPos.x
+            var dy = screenY - objPos.y
+            var rotRad = -(objPos.rot ?? 0.0) * (Math.PI / 180.0)
+            var lx = dx * Math.cos(rotRad) - dy * Math.sin(rotRad)
+            var ly = dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+
+            if (Math.abs(lx) <= halfW && Math.abs(ly) <= halfH) {
+                return obj
+            }
+        }
+        return null
+    }
+
     readonly property real zoomLevel: (root.stateRef && root.stateRef.canvasZoom > 0.001) ? root.stateRef.canvasZoom : 1.0
     // Factor de escala inverso para que los controles visuales del gizmo mantengan su tamaño constante e intuitivo en pantalla
     readonly property real gizmoScale: Math.max(0.15, Math.min(1.25, 1.0 / zoomLevel))
@@ -81,9 +113,9 @@ Item {
         return true
     }
 
-    enabled: !root.isWallpaperMaskSelected && (root.isObjectVisibleHere || root.isDragging) && !(root.stateRef && root.stateRef.spacePressed)
-    visible: !root.isWallpaperMaskSelected && root.stateRef && root.stateRef.hudVisible && root.stateRef.selectedObject !== null && (root.stateRef.objects ? root.stateRef.objects.length > 0 : false) && (root.isObjectVisibleHere || root.isDragging)
-    opacity: (visible && root.isObjectVisibleHere && !root.isWallpaperMaskSelected) ? 1.0 : 0.0
+    enabled: !root.isWallpaperMaskSelected && (root.isObjectVisibleHere || root.isDragging) && !(root.stateRef && root.stateRef.spacePressed) && !(root.stateRef && root.stateRef.passwordTestingActive)
+    visible: !root.isWallpaperMaskSelected && root.stateRef && root.stateRef.hudVisible && !root.stateRef.passwordTestingActive && root.stateRef.selectedObject !== null && (root.stateRef.objects ? root.stateRef.objects.length > 0 : false) && (root.isObjectVisibleHere || root.isDragging)
+    opacity: (visible && root.isObjectVisibleHere && !root.isWallpaperMaskSelected && !(root.stateRef && root.stateRef.passwordTestingActive)) ? 1.0 : 0.0
 
     Behavior on opacity {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -819,8 +851,10 @@ Item {
         property real startPosX: 0
         property real startPosY: 0
         property var startPositions: ({})
+        property bool hasDragged: false
 
         onPressed: mouse => {
+            hasDragged = false
             if (root.stateRef) root.stateRef.requestEditorFocus()
             if (mouse.button === Qt.MiddleButton || (root.stateRef && root.stateRef.spacePressed)) {
                 mouse.accepted = false
@@ -873,6 +907,11 @@ Item {
                 var gp = root.mapToCanvas(dragBody, mouse.x, mouse.y)
                 var dx = gp.x - startMouseX
                 var dy = gp.y - startMouseY
+                if (!hasDragged && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
+                    hasDragged = true
+                }
+                if (!hasDragged) return
+
                 var rawX = startPosX + dx
                 var rawY = startPosY + dy
 
@@ -1012,6 +1051,22 @@ Item {
         }
 
         onReleased: {
+            if (!hasDragged && root.isGroupSelected && root.stateRef && root.stateRef.selectedObject) {
+                var clickedChild = root.findChildAt(startMouseX, startMouseY, root.stateRef.selectedObject.id)
+                if (clickedChild) {
+                    root.stateRef.isInteracting = false
+                    root.stateRef.activeInteractionType = ""
+                    root.clearSnapFlags()
+                    root.stateRef.dragSpacingInfo = []
+                    startPositions = {}
+                    hasDragged = false
+                    root.stateRef.cancelTransaction()
+                    root.stateRef.selectObject(clickedChild.id, false)
+                    root.stateRef.requestEditorFocus()
+                    return
+                }
+            }
+            hasDragged = false
             root.stateRef.isInteracting = false
             root.stateRef.activeInteractionType = ""
             root.clearSnapFlags()

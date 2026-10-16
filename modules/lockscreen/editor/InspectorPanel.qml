@@ -36,8 +36,8 @@ Item {
     onVisibleChanged: if (!visible) activeTooltipVisible = false
 
 
-    width: Math.min(285, Math.max(218, Math.round(root.screenWidth * 0.21)))
-    height: Math.min(630, Math.max(210, Math.round((root.screenHeight - 116) * 0.75)))
+    width: Math.min(340, Math.max(296, Math.round(root.screenWidth * 0.22)))
+    height: Math.min(760, Math.max(440, Math.round((root.screenHeight - 96) * 0.85)))
 
     visible: root.stateRef ? (root.stateRef.panelVisible && root.stateRef.hudVisible) : false
 
@@ -117,6 +117,61 @@ Item {
                         text: "+" + ((root.stateRef.selectedObjectIds ? root.stateRef.selectedObjectIds.length : 1) - 1) + " más"
                         color: Theme.accent
                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                    }
+                }
+
+                // Botón Modo Preview [F8]
+                Rectangle {
+                    height: 20; radius: 5
+                    implicitWidth: prevBtnRow.implicitWidth + 10
+                    color: (root.stateRef && root.stateRef.passwordTestingActive) ? Theme.accent : (prevBtnHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12))
+                    border.color: Theme.accent
+                    border.width: 1
+
+                    RowLayout {
+                        id: prevBtnRow
+                        anchors.centerIn: parent
+                        spacing: 4
+                        Image {
+                            width: 10; height: 10
+                            source: Theme.iconsPath + "play.svg"
+                            sourceSize: Qt.size(10, 10)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: (root.stateRef && root.stateRef.passwordTestingActive) ? Theme.surface : Theme.accent
+                            }
+                        }
+                        Text {
+                            text: (root.stateRef && root.stateRef.passwordTestingActive) ? "Preview" : "Preview"
+                            color: (root.stateRef && root.stateRef.passwordTestingActive) ? Theme.surface : Theme.accent
+                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                        }
+                    }
+
+                    HoverHandler {
+                        id: prevBtnHov
+                        onHoveredChanged: {
+                            if (hovered) {
+                                var p = prevBtnRow.mapToItem(root, prevBtnRow.width / 2, 0)
+                                root.activeTooltipGlobalX = p.x
+                                root.activeTooltipGlobalY = p.y
+                                root.activeTooltipText = (root.stateRef && root.stateRef.passwordTestingActive) ? "Desactivar Preview [F8]" : "Activar Modo Preview [F8] (Interactivo)"
+                                root.activeTooltipVisible = true
+                            } else {
+                                root.activeTooltipVisible = false
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.stateRef) {
+                                root.stateRef.passwordTestingActive = !root.stateRef.passwordTestingActive
+                            }
+                        }
                     }
                 }
 
@@ -348,6 +403,7 @@ Item {
                     { label: "Presets", icon: "folder.svg" },
                     { label: "Transform", icon: "center-focus.svg" },
                     { label: "Estilo", icon: "adjust.svg" },
+                    { label: "Estados", icon: "activity.svg" },
                     { label: "Guías", icon: "table.svg" }
                 ]
 
@@ -358,7 +414,7 @@ Item {
                     y: 2
                     height: 24
                     radius: 5
-                    width: tabNavContainer.width > 4 ? (tabNavContainer.width - 4) / 4 : 60
+                    width: tabNavContainer.width > 4 ? (tabNavContainer.width - 4) / tabNavContainer.tabs.length : 50
                     x: 2 + (root.stateRef ? root.stateRef.activeTab : 0) * width
                     color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
                     border.color: Theme.accent
@@ -498,43 +554,60 @@ Item {
                     width: parent.width
                     spacing: 8
 
-                    // ═════════════════════════════════════════════════════════
-                    // TAB 0: PRESETS
-                    // ═════════════════════════════════════════════════════════
-                    PresetsTab {
-                        visible: root.stateRef ? (root.stateRef.activeTab === 0) : false
-                        stateRef: root.stateRef
+                    Loader {
+                        id: activeTabLoader
+                        Layout.fillWidth: true
+                        sourceComponent: {
+                            var tab = root.stateRef ? root.stateRef.activeTab : 1
+                            if (tab === 0) return compPresetsTab
+                            if (tab === 1) return compTransformTab
+                            if (tab === 2) return compStyleTab
+                            if (tab === 3) return compStateSimTab
+                            if (tab === 4) return compGuidesTab
+                            return compTransformTab
+                        }
                     }
 
-                    // ═════════════════════════════════════════════════════════
-                    // TAB 1: TRANSFORM
-                    // ═════════════════════════════════════════════════════════
-                    TransformTab {
-                        visible: root.stateRef ? (root.stateRef.activeTab === 1) : false
-                        stateRef: root.stateRef
-                        screenWidth: root.screenWidth
-                        screenHeight: root.screenHeight
-                        isCurrentLocked: root.isCurrentLocked
+                    Component {
+                        id: compPresetsTab
+                        PresetsTab {
+                            stateRef: root.stateRef
+                        }
                     }
 
-                    // ═════════════════════════════════════════════════════════
-                    // TAB 2: ESTILO / GRUPO
-                    // ═════════════════════════════════════════════════════════
-                    StyleTab {
-                        visible: root.stateRef ? (root.stateRef.activeTab === 2) : false
-                        stateRef: root.stateRef
-                        isCurrentLocked: root.isCurrentLocked
-                        isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
-                        screenName: root.screenName
-                        wallpaperPath: root.wallpaperPath
+                    Component {
+                        id: compTransformTab
+                        TransformTab {
+                            stateRef: root.stateRef
+                            screenWidth: root.screenWidth
+                            screenHeight: root.screenHeight
+                            isCurrentLocked: root.isCurrentLocked
+                        }
                     }
 
-                    // ═════════════════════════════════════════════════════════
-                    // TAB 3: GUÍAS DE CÁMARA & COMPOSICIÓN
-                    // ═════════════════════════════════════════════════════════
-                    GuidesTab {
-                        visible: root.stateRef ? (root.stateRef.activeTab === 3) : false
-                        stateRef: root.stateRef
+                    Component {
+                        id: compStyleTab
+                        StyleTab {
+                            stateRef: root.stateRef
+                            isCurrentLocked: root.isCurrentLocked
+                            isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
+                            screenName: root.screenName
+                            wallpaperPath: root.wallpaperPath
+                        }
+                    }
+
+                    Component {
+                        id: compStateSimTab
+                        StateSimTab {
+                            stateRef: root.stateRef
+                        }
+                    }
+
+                    Component {
+                        id: compGuidesTab
+                        GuidesTab {
+                            stateRef: root.stateRef
+                        }
                     }
                 }
             }

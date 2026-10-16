@@ -100,27 +100,26 @@ Item {
     function applyJsonObject(obj) {
         if (!obj || !root.editorState) return
         var es = root.editorState
-        LockStateStore.clearAll()
-        if (obj.state) {
-            LockStateStore.declare("@", obj.state)
-        }
-        if (obj.objects && Array.isArray(obj.objects)) {
-            for (var k = 0; k < obj.objects.length; k++) {
-                var itemObj = obj.objects[k]
-                if (itemObj.groupId) {
-                    LockStateStore.setScopeParent(itemObj.id, itemObj.groupId)
-                }
-                if (itemObj.type === "group" && itemObj.state) {
-                    LockStateStore.declare(itemObj.id, itemObj.state)
-                }
-            }
-        }
+        LockStateStore.replaceAll(obj.state, obj.objects)
         if (obj.objects && Array.isArray(obj.objects)) {
             LockAnimSlots.scanPreset(obj.objects)
             LockEnv.scanForMediaProgress(obj.objects)
         }
         if (obj.objects && Array.isArray(obj.objects) && obj.objects.length > 0) {
-            es.objects = sanitizeObjects(obj.objects)
+            var sanitized = sanitizeObjects(obj.objects)
+            if (es.objects && es.objects.length === sanitized.length) {
+                var identical = true
+                for (var si = 0; si < sanitized.length; si++) {
+                    if (!es.objects[si] || es.objects[si].id !== sanitized[si].id) {
+                        identical = false
+                        break
+                    }
+                }
+                if (identical && es.objects.length > 0) {
+                    return
+                }
+            }
+            es.objects = sanitized
         } else {
             var single = es.createObjectByType("clock", "clock_1", "Reloj Principal", 1)
             var fields = ["posX_ratio","posY_ratio","baseWidth","baseHeight","scaleX","scaleY",
@@ -184,7 +183,9 @@ Item {
         }
         var newPath = root.presetsDir + "/" + pName + ".json"
         if (presetFileView.path === newPath) {
-            presetFileView.reload()
+            if (!root.editorState || !root.editorState.objects || root.editorState.objects.length === 0) {
+                presetFileView.reload()
+            }
         } else {
             presetFileView.path = newPath
         }

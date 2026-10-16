@@ -31,6 +31,9 @@ Item {
         return Boolean(LockEnv.capsLockActive)
     }
     readonly property bool isWrongPassword: {
+        if (LockEnv.hasSimOverride("isWrongPassword")) {
+            return Boolean(LockEnv.simOverrides.isWrongPassword)
+        }
         try {
             if (lockContext && lockContext.showFailure !== undefined) {
                 return Boolean(lockContext.showFailure)
@@ -68,6 +71,12 @@ Item {
     onCanPrevChanged: contextRevision++
     onIsShuffleChanged: contextRevision++
     onIsLoopChanged: contextRevision++
+    onMediaProgressChanged: contextRevision++
+
+    Connections {
+        target: LockEnv
+        function onSimOverridesChanged() { engine.contextRevision++ }
+    }
     // ─────────────────────────────────────────────────────────────────────────
     // 1. RESOLUCIÓN DE IDENTIDAD DE SISTEMA ($USER, $HOST)
     // ─────────────────────────────────────────────────────────────────────────

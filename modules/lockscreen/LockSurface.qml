@@ -102,6 +102,9 @@ Item {
 
     onIsEditModeChanged: {
         root.updateFocus()
+        if (!root.isEditMode && typeof LockEnv !== "undefined") {
+            LockEnv.clearAllSimOverrides()
+        }
     }
 
     onActiveFocusChanged: {
@@ -1235,9 +1238,9 @@ Item {
     Loader {
         id: editorLoader
         anchors.fill: parent
-        active: root.isEditMode
+        active: root.isEditMode && root.editorState !== null
         z: 1000
-        source: root.isEditMode ? Qt.resolvedUrl("editor/EditorOverlay.qml") : ""
+        source: (root.isEditMode && root.editorState !== null) ? Qt.resolvedUrl("editor/EditorOverlay.qml") : ""
 
         Binding {
             target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null

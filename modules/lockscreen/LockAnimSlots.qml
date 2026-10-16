@@ -9,34 +9,28 @@ Item {
     // Map: key -> AnimSlot item
     property var slotsByKey: ({})
 
-    // List of unique descriptors: [ { key, cond, motion, delayMs, scopeId }, ... ]
-    property var descriptors: []
-
     property int animTick: 0
     property int runningCount: 0
     readonly property bool hasActiveAnimations: runningCount > 0
 
-    Repeater {
-        model: animSlots.descriptors
-        delegate: AnimSlot {
-            required property var modelData
-            key: modelData.key
-            cond: modelData.cond
-            motion: modelData.motion
-            delayMs: modelData.delayMs
-            scopeId: modelData.scopeId
+    Component {
+        id: animSlotComponent
+        AnimSlot {}
+    }
 
-            Component.onCompleted: {
-                var copy = Object.assign({}, animSlots.slotsByKey)
-                copy[key] = this
-                animSlots.slotsByKey = copy
-            }
-            Component.onDestruction: {
-                var copy = Object.assign({}, animSlots.slotsByKey)
-                delete copy[key]
-                animSlots.slotsByKey = copy
-            }
+    function createSlot(slotKey, normCond, resolvedMotion, delayMsVal, scopeId) {
+        if (animSlots.slotsByKey[slotKey]) return animSlots.slotsByKey[slotKey]
+        var slot = animSlotComponent.createObject(animSlots, {
+            key: slotKey,
+            cond: normCond,
+            motion: resolvedMotion,
+            delayMs: delayMsVal,
+            scopeId: scopeId
+        })
+        if (slot) {
+            animSlots.slotsByKey[slotKey] = slot
         }
+        return slot
     }
 
     function getOrCreateValue(scopeId, condStr, rawMotion, delayMs) {
@@ -50,32 +44,17 @@ Item {
         var sId = scopeId || "@"
         var slotKey = sId + "|" + normCond + "|" + normMotion + "|" + d
 
-        var slot = slotsByKey[slotKey]
+        var slot = animSlots.slotsByKey[slotKey]
         if (slot) {
             return slot.value
-        }
-
-        for (var i = 0; i < animSlots.descriptors.length; i++) {
-            if (animSlots.descriptors[i].key === slotKey) {
-                return undefined
-            }
         }
 
         var resolvedMotion = LockExpressionEngine.resolveEasing(normMotion, "anim")
         if (resolvedMotion && resolvedMotion.kind === "spring") {
             resolvedMotion.epsilon = Math.min(0.0015, resolvedMotion.epsilon || 0.0015)
         }
-        var newDesc = {
-            key: slotKey,
-            cond: normCond,
-            motion: resolvedMotion,
-            delayMs: d,
-            scopeId: sId
-        }
-        var copy = animSlots.descriptors.slice()
-        copy.push(newDesc)
-        animSlots.descriptors = copy
-        return undefined
+        slot = createSlot(slotKey, normCond, resolvedMotion, d, sId)
+        return slot ? slot.value : 0.0
     }
 
     function extractFnCalls(str, fnName) {
@@ -113,6 +92,10 @@ Item {
             if (end !== -1) {
                 var inner = str.slice(start, end).trim()
                 calls.push(inner)
+                var nested = extractFnCalls(inner, fnName)
+                for (var n = 0; n < nested.length; n++) {
+                    calls.push(nested[n])
+                }
                 idx = end + 1
             } else {
                 break
@@ -280,11 +263,10 @@ Item {
             }
         }
 
-        var newDescriptors = []
         for (var kKey in foundMap) {
-            newDescriptors.push(foundMap[kKey])
+            var desc = foundMap[kKey]
+            createSlot(desc.key, desc.cond, desc.motion, desc.delayMs, desc.scopeId)
         }
-        animSlots.descriptors = newDescriptors
     }
 
     Component.onCompleted: {

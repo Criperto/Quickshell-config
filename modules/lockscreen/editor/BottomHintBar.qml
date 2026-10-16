@@ -384,8 +384,8 @@ Item {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.stateRef.passwordTestingActive
-                                ? (I18n.t("lockscreen.editor.testing_password") || "Probando...")
-                                : (I18n.t("lockscreen.editor.test_password") || "Probar Input")
+                                ? (I18n.t("lockscreen.editor.testing_password") || "Preview Activo")
+                                : (I18n.t("lockscreen.editor.test_password") || "Modo Preview")
                             color: root.stateRef.passwordTestingActive ? Theme.surface : Theme.text
                             font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.passwordTestingActive }
                         }

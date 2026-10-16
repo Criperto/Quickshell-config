@@ -86,11 +86,14 @@ ColumnLayout {
             text: slRoot.label
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-            Layout.fillWidth: true
+            Layout.fillWidth: !slRoot.isEditing
+            elide: Text.ElideRight
+            visible: !slRoot.isEditing || slRoot.label === ""
         }
 
         Item {
-            implicitWidth: slRoot.isEditing ? Math.max(90, inlineInput.contentWidth + 20) : valDisplayRow.implicitWidth
+            Layout.fillWidth: slRoot.isEditing
+            implicitWidth: slRoot.isEditing ? 120 : valDisplayRow.implicitWidth
             implicitHeight: 20
 
             RowLayout {
@@ -177,12 +180,13 @@ ColumnLayout {
                 TextInput {
                     id: inlineInput
                     anchors.fill: parent
-                    anchors.margins: 2
+                    anchors.leftMargin: 6
+                    anchors.rightMargin: 6
                     color: Theme.text
                     selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                     selectedTextColor: Theme.text
                     font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                    horizontalAlignment: TextInput.AlignRight
+                    horizontalAlignment: TextInput.AlignLeft
                     verticalAlignment: TextInput.AlignVCenter
                     selectByMouse: true
                     clip: true

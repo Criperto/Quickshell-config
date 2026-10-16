@@ -167,9 +167,9 @@ Scope {
 	}
 
 	function startScreenshot() {
-		if (isSuspendLock) {
+		if (isSuspendLock || root.testMode) {
 			root._shotDone = true
-			root._emitReadyOnce("suspend")
+			root._emitReadyOnce(isSuspendLock ? "suspend" : "testMode")
 			return
 		}
 		readyWatchdog.start()

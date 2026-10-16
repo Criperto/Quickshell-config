@@ -69,8 +69,22 @@ Item {
     readonly property string presetsDir: root._configDir + "/quickshell/presets/lockscreens"
     readonly property string lockscreenConfPath: root._configDir + "/quickshell/config/lockscreen.conf"
     property var availablePresets: []
-    property string activePresetName: LockscreenConfig.activePreset || ""
     property string initialPresetOverride: (Quickshell.env("QS_LOCK_EDIT") === "1" || Quickshell.env("LOCK_EDIT") === "1") ? (Quickshell.env("QS_LOCK_PRESET") || Quickshell.env("LOCK_PRESET") || "") : ""
+    property string activePresetName: {
+        if (initialPresetOverride !== "") return initialPresetOverride
+        var txt = ""
+        try {
+            txt = lockscreenConfFile.text()
+        } catch(e) {}
+        if (txt && txt.trim() !== "") {
+            var m = txt.match(/^activePreset\s*=\s*([^\r\n#]+)/m)
+            if (m && m[1]) {
+                var act = m[1].trim().replace(/^['"]|['"]$/g, "")
+                if (act !== "") return act
+            }
+        }
+        return (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset) ? LockscreenConfig.activePreset : "default"
+    }
 
     onInitialPresetOverrideChanged: {
         if (initialPresetOverride !== "" && initialPresetOverride !== activePresetName) {
@@ -4724,8 +4738,10 @@ Item {
     // ── Carga Inicial al Completar el Componente ──
     Component.onCompleted: {
         if (root.initialPresetOverride !== "") {
-            root.activePresetName = root.initialPresetOverride
-            loadPreset(root.initialPresetOverride)
+            if (!root.objects || root.objects.length === 0) {
+                root.activePresetName = root.initialPresetOverride
+                loadPreset(root.initialPresetOverride)
+            }
         } else {
             var txt = ""
             try {
@@ -4740,9 +4756,11 @@ Item {
             }
             var initial = confAct || LockscreenConfig.activePreset || ""
             if (initial !== "") {
-                root.activePresetName = initial
-                loadPreset(initial)
-            } else {
+                if (root.activePresetName !== initial || !root.objects || root.objects.length === 0) {
+                    root.activePresetName = initial
+                    loadPreset(initial)
+                }
+            } else if (!root.objects || root.objects.length === 0) {
                 loadPreset("default")
             }
         }

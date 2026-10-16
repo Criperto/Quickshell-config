@@ -50,12 +50,16 @@ Item {
 
         onRunningChanged: {
             if (typeof LockAnimSlots !== "undefined") {
-                if (animVal.running) LockAnimSlots.runningCount++
-                else LockAnimSlots.runningCount = Math.max(0, LockAnimSlots.runningCount - 1)
+                if (animVal.running) {
+                    LockAnimSlots.runningCount++
+                } else {
+                    LockAnimSlots.runningCount = Math.max(0, LockAnimSlots.runningCount - 1)
+                    LockAnimSlots.animTick++
+                }
             }
         }
         onValueChanged: {
-            if (typeof LockAnimSlots !== "undefined") {
+            if (typeof LockAnimSlots !== "undefined" && animVal.running) {
                 LockAnimSlots.animTick++
             }
         }

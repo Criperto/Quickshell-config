@@ -138,11 +138,13 @@ Item {
         }
     }
 
+    readonly property bool isInteractivePreview: layerRoot.isEditMode && layerRoot.editorState !== null && (layerRoot.editorState.passwordTestingActive || !layerRoot.editorState.hudVisible)
+
     MouseArea {
         id: tapOutsideCatcher
         anchors.fill: parent
         z: -99999
-        enabled: !layerRoot.isEditMode
+        enabled: !layerRoot.isEditMode || layerRoot.isInteractivePreview
         propagateComposedEvents: true
         onClicked: mouse => {
             var winPt = mapToItem(null, mouse.x, mouse.y)
