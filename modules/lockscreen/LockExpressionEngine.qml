@@ -22,8 +22,22 @@ Item {
     readonly property bool isCharging: LockEnv.isCharging
     readonly property real batteryLevel: LockEnv.batteryPercentage
     property var lockContext: null
-    readonly property bool isCapsLock: Boolean(lockContext && lockContext.capsLockActive !== undefined ? lockContext.capsLockActive : LockEnv.capsLockActive)
-    readonly property bool isWrongPassword: Boolean(lockContext && lockContext.showFailure !== undefined ? lockContext.showFailure : false)
+    readonly property bool isCapsLock: {
+        try {
+            if (lockContext && lockContext.capsLockActive !== undefined) {
+                return Boolean(lockContext.capsLockActive)
+            }
+        } catch(e) {}
+        return Boolean(LockEnv.capsLockActive)
+    }
+    readonly property bool isWrongPassword: {
+        try {
+            if (lockContext && lockContext.showFailure !== undefined) {
+                return Boolean(lockContext.showFailure)
+            }
+        } catch(e) {}
+        return false
+    }
 
     readonly property real t: LockEnv.t
     readonly property real mediaProgress: LockEnv.mediaProgress

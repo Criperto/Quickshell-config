@@ -146,6 +146,9 @@ Item {
     Component.onDestruction: {
         if (typeof LockExpressionEngine !== "undefined") {
             LockExpressionEngine.unregisterSurface()
+            if (LockExpressionEngine.lockContext === root.context) {
+                LockExpressionEngine.lockContext = null
+            }
         }
     }
 
