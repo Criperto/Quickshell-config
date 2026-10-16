@@ -25,8 +25,8 @@ WidgetWrapper {
     // Override para pruebas unitarias
     property var playerOverride: undefined
     readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
-    readonly property bool hasPlayer: Boolean(player)
-    readonly property bool isPlaying: hasPlayer && (player.playbackState === 1 || player.playbackState === MprisPlaybackState.Playing)
+    readonly property bool hasPlayer: Boolean(player) || (LockEnv.hasMedia)
+    readonly property bool isPlaying: hasPlayer && (player ? (player.playbackState === 1 || player.playbackState === MprisPlaybackState.Playing) : LockEnv.isAudioPlaying)
     readonly property bool hideWhenNoMedia: effectiveData ? (effectiveData.hideWhenNoMedia ?? false) : false
 
     signal actionTriggered(string action)
@@ -67,8 +67,8 @@ WidgetWrapper {
 
     readonly property bool isActive: {
         if (!hasPlayer) return false
-        if (mediaAction === "shuffle") return player.shuffle === true
-        if (mediaAction === "loop") return (player.loopState !== 0 && player.loopState !== MprisLoopState.None)
+        if (mediaAction === "shuffle") return player ? player.shuffle === true : (LockEnv.isShuffle === 1)
+        if (mediaAction === "loop") return player ? (player.loopState !== 0 && player.loopState !== MprisLoopState.None) : (LockEnv.isLoop > 0)
         return false
     }
 
@@ -108,33 +108,41 @@ WidgetWrapper {
 
     function triggerAction() {
         root.actionTriggered(root.mediaAction)
-        if (!hasPlayer) return
-
-        if (mediaAction === "play_pause") {
-            if (player.canTogglePlaying !== false && typeof player.togglePlaying === "function") {
-                player.togglePlaying()
-            }
-        } else if (mediaAction === "prev") {
-            if (player.canGoPrevious !== false && typeof player.previous === "function") {
-                player.previous()
-            }
-        } else if (mediaAction === "next") {
-            if (player.canGoNext !== false && typeof player.next === "function") {
-                player.next()
-            }
-        } else if (mediaAction === "shuffle") {
-            if (player.shuffleSupported !== false) {
-                player.shuffle = !player.shuffle
-            }
-        } else if (mediaAction === "loop") {
-            if (player.loopSupported !== false) {
-                if (player.loopState === 0 || player.loopState === MprisLoopState.None) {
-                    player.loopState = (typeof MprisLoopState !== "undefined" ? MprisLoopState.Playlist : 1)
-                } else if (player.loopState === 1 || player.loopState === MprisLoopState.Playlist) {
-                    player.loopState = (typeof MprisLoopState !== "undefined" ? MprisLoopState.Track : 2)
-                } else {
-                    player.loopState = (typeof MprisLoopState !== "undefined" ? MprisLoopState.None : 0)
+        if (player) {
+            if (mediaAction === "play_pause") {
+                if (player.canTogglePlaying !== false && typeof player.togglePlaying === "function") {
+                    player.togglePlaying()
                 }
+            } else if (mediaAction === "prev") {
+                if (player.canGoPrevious !== false && typeof player.previous === "function") {
+                    player.previous()
+                }
+            } else if (mediaAction === "next") {
+                if (player.canGoNext !== false && typeof player.next === "function") {
+                    player.next()
+                }
+            } else if (mediaAction === "shuffle") {
+                if (player.shuffleSupported !== false) {
+                    player.shuffle = !player.shuffle
+                }
+            } else if (mediaAction === "loop") {
+                if (player.loopSupported !== false) {
+                    if (player.loopState === 0 || player.loopState === MprisLoopState.None) {
+                        player.loopState = (typeof MprisLoopState !== "undefined" ? MprisLoopState.Playlist : 1)
+                    } else if (player.loopState === 1 || player.loopState === MprisLoopState.Playlist) {
+                        player.loopState = (typeof MprisLoopState !== "undefined" ? MprisLoopState.Track : 2)
+                    } else {
+                        player.loopState = (typeof MprisLoopState !== "undefined" ? MprisLoopState.None : 0)
+                    }
+                }
+            }
+        } else if (root.isInteractivePreview) {
+            if (mediaAction === "play_pause") {
+                LockEnv.setSimOverride("isPlaying", !LockEnv.isAudioPlaying)
+            } else if (mediaAction === "shuffle") {
+                LockEnv.setSimOverride("isShuffle", LockEnv.isShuffle === 1 ? 0 : 1)
+            } else if (mediaAction === "loop") {
+                LockEnv.setSimOverride("isLoop", (LockEnv.isLoop + 1) % 3)
             }
         }
     }
@@ -175,7 +183,7 @@ WidgetWrapper {
             id: buttonBody
             anchors.fill: parent
 
-            scale: (root.hoverPressEffects && btnMouse.pressed && !root.isEditMode) ? 0.90 : ((root.hoverPressEffects && btnMouse.containsMouse && !root.isEditMode) ? 1.08 : 1.0)
+            scale: (root.hoverPressEffects && btnMouse.pressed && root.isRuntimeInteractive) ? 0.90 : ((root.hoverPressEffects && btnMouse.containsMouse && root.isRuntimeInteractive) ? 1.08 : 1.0)
             Behavior on scale {
                 enabled: LockEnv.animationsAllowed
                 NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
@@ -202,7 +210,7 @@ WidgetWrapper {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                enabled: !root.isEditMode && root.hitboxEffectiveEnabled && root.effectiveOpacity > 0.01
+                enabled: root.isRuntimeInteractive && root.hitboxEffectiveEnabled && root.effectiveOpacity > 0.01
 
                 onClicked: root.triggerAction()
             }

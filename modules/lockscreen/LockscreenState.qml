@@ -469,9 +469,10 @@ Item {
         presetFileView.path = list[root._loadStage]
     }
 
+    property bool enabled: true
     FileView {
         id: presetFileView
-        path: root.activePresetSymlink
+        path: root.enabled ? root.activePresetSymlink : ""
         preload: true
         watchChanges: false
         printErrors: false
@@ -485,19 +486,7 @@ Item {
                 var parsed = JSON.parse(txt)
                 if (parsed && Array.isArray(parsed.objects)) {
                     root._loadStage = 0
-                    LockStateStore.clearAll()
-                    if (parsed.state) {
-                        LockStateStore.declare("@", parsed.state)
-                    }
-                    for (var i = 0; i < parsed.objects.length; i++) {
-                        var obj = parsed.objects[i]
-                        if (obj.groupId) {
-                            LockStateStore.setScopeParent(obj.id, obj.groupId)
-                        }
-                        if (obj.type === "group" && obj.state) {
-                            LockStateStore.declare(obj.id, obj.state)
-                        }
-                    }
+                    LockStateStore.replaceAll(parsed.state, parsed.objects)
                     LockAnimSlots.scanPreset(parsed.objects)
                     LockEnv.scanForMediaProgress(parsed.objects)
                     root.objects = root.sanitizeObjects(parsed.objects)

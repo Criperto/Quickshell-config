@@ -144,7 +144,7 @@ WidgetWrapper {
 
                 scale: {
                     if (root.isActionPending) return 1.15
-                    if (!root.isEditMode && !root.hasUniformScaleExpr) {
+                    if (root.isRuntimeInteractive && !root.hasUniformScaleExpr) {
                         return btnArea.pressed ? 0.90 : (btnArea.containsMouse ? 1.08 : 1.0)
                     }
                     return 1.0
@@ -160,7 +160,7 @@ WidgetWrapper {
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: root.effectiveColor
-                    brightness: root.isActionPending ? 0.25 : ((!root.isEditMode && root.hoverPressEffects && btnArea.containsMouse) ? 0.15 : 0.0)
+                    brightness: root.isActionPending ? 0.25 : ((root.isRuntimeInteractive && root.hoverPressEffects && btnArea.containsMouse) ? 0.15 : 0.0)
                 }
             }
         }
@@ -168,8 +168,8 @@ WidgetWrapper {
         MouseArea {
             id: btnArea
             anchors.fill: parent
-            enabled: !root.isEditMode
-            hoverEnabled: !root.isEditMode && (root.hoverPressEffects || root.isActionPending)
+            enabled: root.isRuntimeInteractive
+            hoverEnabled: root.isRuntimeInteractive && (root.hoverPressEffects || root.isActionPending)
             cursorShape: Qt.PointingHandCursor
             onClicked: {
                 root.triggerAction()

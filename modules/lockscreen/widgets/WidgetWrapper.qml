@@ -24,6 +24,8 @@ Item {
     property real wallpaperZoomFactor: 1.0
     property bool parallaxEnabled: true
     property bool isEditMode: false
+    readonly property bool isInteractivePreview: wrapper.isEditMode && wrapper.stateRef !== null && (wrapper.stateRef.passwordTestingActive || !wrapper.stateRef.hudVisible)
+    readonly property bool isRuntimeInteractive: !wrapper.isEditMode || wrapper.isInteractivePreview
     property var screen: null
 
     property real baseContentWidth: effectiveData ? (effectiveData.baseWidth ?? effectiveData.width ?? 100) : 100
@@ -466,14 +468,14 @@ Item {
 
     readonly property real rawObjOpacity: driverOpacity.value
     readonly property real baseCalculatedOpacity: rawObjOpacity > 1.0 ? Math.min(1.0, Math.max(0.0, rawObjOpacity / 100.0)) : Math.min(1.0, Math.max(0.0, rawObjOpacity))
-    readonly property real objOpacity: baseCalculatedOpacity * (wrapper.isEditMode ? (conditionSatisfied ? 1.0 : 0.35) : conditionAnimatedOpacity)
+    readonly property real objOpacity: baseCalculatedOpacity * ((wrapper.isEditMode && !wrapper.isInteractivePreview) ? (conditionSatisfied ? 1.0 : 0.35) : conditionAnimatedOpacity)
 
     function syncDimensionsToState() {
         if (wrapper.isSelected && wrapper.visible && wrapper.stateRef) {
-            if (wrapper.stateRef.activeContentWidth !== wrapper.unscaledContentWidth) {
+            if ("activeContentWidth" in wrapper.stateRef && wrapper.stateRef.activeContentWidth !== wrapper.unscaledContentWidth) {
                 wrapper.stateRef.activeContentWidth = wrapper.unscaledContentWidth
             }
-            if (wrapper.stateRef.activeContentHeight !== wrapper.unscaledContentHeight) {
+            if ("activeContentHeight" in wrapper.stateRef && wrapper.stateRef.activeContentHeight !== wrapper.unscaledContentHeight) {
                 wrapper.stateRef.activeContentHeight = wrapper.unscaledContentHeight
             }
         }
@@ -575,7 +577,7 @@ Item {
         return LockExpressionEngine.evalCondition(hitboxEnabledWhen, wrapper)
     }
 
-    readonly property bool hitboxEffectiveEnabled: hitboxEnabled && (wrapper.isEditMode || (conditionSatisfied && objOpacity > 0.01 && hitboxConditionSatisfied))
+    readonly property bool hitboxEffectiveEnabled: hitboxEnabled && ((wrapper.isEditMode && !wrapper.isInteractivePreview) || (conditionSatisfied && objOpacity > 0.01 && hitboxConditionSatisfied))
 
     signal tapped()
     signal doubleTapped()
@@ -690,7 +692,7 @@ Item {
 
         TapHandler {
             id: widgetTapHandler
-            enabled: !wrapper.isEditMode && wrapper.hitboxEffectiveEnabled && wrapper.hasActions && !LockEnv.gamemodeActive
+            enabled: wrapper.isRuntimeInteractive && wrapper.hitboxEffectiveEnabled && wrapper.hasActions && !LockEnv.gamemodeActive
             onTapped: {
                 if (!actionMouseArea.enabled) {
                     wrapper.tapped()
@@ -703,7 +705,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton
-            enabled: !wrapper.isEditMode && wrapper.hitboxEffectiveEnabled && wrapper.hasActions
+            enabled: wrapper.isRuntimeInteractive && wrapper.hitboxEffectiveEnabled && wrapper.hasActions
             cursorShape: wrapper.hitboxCursorShape
 
             function checkHit(mx, my) {
@@ -855,7 +857,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            enabled: wrapper.isEditMode && wrapper.objectData !== null && wrapper.stateRef && wrapper.stateRef.hudVisible && !wrapper.isEffectivelyLocked && !(wrapper.stateRef && wrapper.stateRef.spacePressed)
+            enabled: wrapper.isEditMode && !wrapper.isInteractivePreview && wrapper.objectData !== null && wrapper.stateRef && wrapper.stateRef.hudVisible && !wrapper.isEffectivelyLocked && !(wrapper.stateRef && wrapper.stateRef.spacePressed)
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
                 if (wrapper.screen && wrapper.stateRef) {

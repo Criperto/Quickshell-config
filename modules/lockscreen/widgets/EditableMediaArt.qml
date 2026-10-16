@@ -25,9 +25,9 @@ WidgetWrapper {
     // Override para pruebas unitarias
     property var playerOverride: undefined
     readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
-    readonly property bool hasPlayer: Boolean(player)
-    readonly property string coverUrl: (hasPlayer && player.trackArtUrl) ? player.trackArtUrl : ""
-    readonly property bool hasCover: coverUrl !== ""
+    readonly property bool hasPlayer: Boolean(player) || (LockEnv.hasMedia)
+    readonly property string coverUrl: (player && player.trackArtUrl) ? player.trackArtUrl : LockEnv.mediaArtUrl
+    readonly property bool hasCover: coverUrl !== "" || (playerOverride === undefined && LockEnv.hasCover)
 
     readonly property bool hideWhenNoCover: effectiveData ? (effectiveData.hideWhenNoCover ?? false) : false
     readonly property bool hideWhenNoMedia: effectiveData ? (effectiveData.hideWhenNoMedia ?? false) : false

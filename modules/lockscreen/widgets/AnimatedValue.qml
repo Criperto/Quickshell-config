@@ -9,18 +9,28 @@ Item {
     property var motion: ({ kind: "ease", duration: 150, type: Easing.InOutQuad, bezierCurve: [] })
     property bool animated: LockEnv.animationsAllowed
 
+    property bool _initialized: false
+    Component.onCompleted: {
+        Qt.callLater(function() {
+            av._initialized = true
+        })
+    }
+
+    property real safeTarget: (typeof target === "number" && !isNaN(target)) ? target : 0.0
+
     readonly property bool isSpring: motion && motion.kind === "spring"
-    property real easeVal: target
-    property real springVal: target
-    readonly property real value: isSpring ? springVal : easeVal
+    property real easeVal: safeTarget
+    property real springVal: safeTarget
+    readonly property var value: {
+        var v = isSpring ? springVal : easeVal
+        return (typeof v === "number" && !isNaN(v)) ? v : 0.0
+    }
 
     readonly property bool running: isSpring ? animSpring.running : animEase.running
 
-    Binding { target: av; property: "easeVal";   value: av.target }
-    Binding { target: av; property: "springVal"; value: av.target }
 
     Behavior on easeVal {
-        enabled: av.animated && !av.isSpring
+        enabled: av._initialized && av.animated && !av.isSpring
         NumberAnimation {
             id: animEase
             duration: (av.motion && av.motion.duration !== undefined) ? av.motion.duration : 150
@@ -30,7 +40,7 @@ Item {
     }
 
     Behavior on springVal {
-        enabled: av.animated && av.isSpring
+        enabled: av._initialized && av.animated && av.isSpring
         SpringAnimation {
             id: animSpring
             spring: (av.motion && av.motion.spring !== undefined) ? av.motion.spring : 10.0
@@ -41,3 +51,4 @@ Item {
         }
     }
 }
+

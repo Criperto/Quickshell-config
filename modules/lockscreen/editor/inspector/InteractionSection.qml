@@ -53,6 +53,7 @@ ColumnLayout {
                     readonly property bool isCur: (root.currentHitbox.mode || "auto") === modeId
 
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 0
                     height: 26
                     radius: 6
                     color: isCur ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
@@ -61,9 +62,12 @@ ColumnLayout {
 
                     Text {
                         anchors.centerIn: parent
+                        width: parent.width - 6
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
                         text: mc.label
                         color: mc.isCur ? Theme.accent : Theme.text
-                        font { family: Theme.fontFamily; pixelSize: 10; bold: mc.isCur }
+                        font { family: Theme.fontFamily; pixelSize: 9; bold: mc.isCur }
                     }
 
                     MouseArea {
@@ -75,7 +79,7 @@ ColumnLayout {
                     }
                 }
 
-                ModeChip { modeId: "auto"; label: "Auto (Visual)" }
+                ModeChip { modeId: "auto"; label: "Auto" }
                 ModeChip { modeId: "rect"; label: "Rectángulo" }
                 ModeChip { modeId: "ellipse"; label: "Elipse" }
             }
@@ -113,6 +117,7 @@ ColumnLayout {
                     readonly property bool isCur: (root.currentHitbox.cursor || "default") === cursorId
 
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 0
                     height: 26
                     radius: 6
                     color: isCur ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
@@ -121,9 +126,12 @@ ColumnLayout {
 
                     Text {
                         anchors.centerIn: parent
+                        width: parent.width - 6
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
                         text: cc.label
                         color: cc.isCur ? Theme.accent : Theme.text
-                        font { family: Theme.fontFamily; pixelSize: 10; bold: cc.isCur }
+                        font { family: Theme.fontFamily; pixelSize: 9; bold: cc.isCur }
                     }
 
                     MouseArea {
@@ -135,8 +143,8 @@ ColumnLayout {
                     }
                 }
 
-                CursorChip { cursorId: "default"; label: "Flecha Normal" }
-                CursorChip { cursorId: "pointer"; label: "Mano (Puntero)" }
+                CursorChip { cursorId: "default"; label: "Normal" }
+                CursorChip { cursorId: "pointer"; label: "Puntero" }
             }
         }
 
@@ -182,6 +190,7 @@ ColumnLayout {
     }
 
     ColumnLayout {
+        id: actionsCol
         Layout.fillWidth: true
         spacing: 8
 
@@ -210,13 +219,55 @@ ColumnLayout {
             }
         }
 
+        property bool showExtraEvents: false
+        readonly property bool hasConfiguredExtraEvents: {
+            if (!root.currentActions) return false
+            var evs = ["onDoubleTap", "onLongPress", "onPress", "onRelease", "onHoverEnter", "onHoverExit"]
+            for (var i = 0; i < evs.length; i++) {
+                if (root.currentActions[evs[i]]) return true
+            }
+            return false
+        }
+
         EventActionRow { eventName: "onTap"; eventLabel: "Al hacer Clic / Tap (onTap)"; placeholderStr: "ej: flip(expanded)" }
-        EventActionRow { eventName: "onDoubleTap"; eventLabel: "Al hacer Doble Clic (onDoubleTap)"; placeholderStr: "ej: set(expanded, 1)" }
-        EventActionRow { eventName: "onLongPress"; eventLabel: "Al mantener presionado (onLongPress)"; placeholderStr: "ej: reset()" }
-        EventActionRow { eventName: "onPress"; eventLabel: "Al presionar (onPress)"; placeholderStr: "ej: set(active, 1)" }
-        EventActionRow { eventName: "onRelease"; eventLabel: "Al soltar (onRelease)"; placeholderStr: "ej: set(active, 0)" }
-        EventActionRow { eventName: "onHoverEnter"; eventLabel: "Al entrar cursor (onHoverEnter)"; placeholderStr: "ej: cancel()" }
-        EventActionRow { eventName: "onHoverExit"; eventLabel: "Al salir cursor (onHoverExit)"; placeholderStr: "ej: delay(5000, set(expanded, 0))" }
         EventActionRow { eventName: "onTapOutside"; eventLabel: "Al hacer Clic Fuera (onTapOutside)"; placeholderStr: "ej: set(expanded, 0)" }
+
+        Rectangle {
+            Layout.fillWidth: true
+            height: 24
+            radius: 5
+            color: extraHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+            border.width: 1
+
+            HoverHandler { id: extraHov }
+            RowLayout {
+                anchors.centerIn: parent
+                spacing: 6
+                Text {
+                    text: (actionsCol.showExtraEvents || actionsCol.hasConfiguredExtraEvents) ? "▲ Ocultar eventos secundarios" : "▼ Más eventos (Doble clic, hover, mantener...)"
+                    color: Theme.accent
+                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: actionsCol.showExtraEvents = !actionsCol.showExtraEvents
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            visible: actionsCol.showExtraEvents || actionsCol.hasConfiguredExtraEvents
+
+            EventActionRow { eventName: "onDoubleTap"; eventLabel: "Al hacer Doble Clic (onDoubleTap)"; placeholderStr: "ej: set(expanded, 1)" }
+            EventActionRow { eventName: "onLongPress"; eventLabel: "Al mantener presionado (onLongPress)"; placeholderStr: "ej: reset()" }
+            EventActionRow { eventName: "onPress"; eventLabel: "Al presionar (onPress)"; placeholderStr: "ej: set(active, 1)" }
+            EventActionRow { eventName: "onRelease"; eventLabel: "Al soltar (onRelease)"; placeholderStr: "ej: set(active, 0)" }
+            EventActionRow { eventName: "onHoverEnter"; eventLabel: "Al entrar cursor (onHoverEnter)"; placeholderStr: "ej: cancel()" }
+            EventActionRow { eventName: "onHoverExit"; eventLabel: "Al salir cursor (onHoverExit)"; placeholderStr: "ej: delay(5000, set(expanded, 0))" }
+        }
     }
 }

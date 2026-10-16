@@ -17,6 +17,8 @@ RowLayout {
         text: label
         color: Theme.muted
         font { pixelSize: 9; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 1.8; bold: true }
+        elide: Text.ElideRight
+        Layout.maximumWidth: 200
     }
     Rectangle {
         Layout.fillWidth: true; height: 1

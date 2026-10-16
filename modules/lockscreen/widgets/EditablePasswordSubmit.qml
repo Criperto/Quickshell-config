@@ -109,7 +109,7 @@ WidgetWrapper {
                 smooth: true
                 mipmap: true
 
-                scale: (!root.isEditMode && root.hoverPressEffects)
+                scale: (root.isRuntimeInteractive && root.hoverPressEffects)
                     ? (btnArea.pressed ? 0.90 : (btnArea.containsMouse ? 1.08 : 1.0))
                     : 1.0
                 Behavior on scale {
@@ -123,7 +123,7 @@ WidgetWrapper {
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: root.effectiveColor
-                    brightness: (!root.isEditMode && root.hoverPressEffects && btnArea.containsMouse) ? 0.15 : 0.0
+                    brightness: (root.isRuntimeInteractive && root.hoverPressEffects && btnArea.containsMouse) ? 0.15 : 0.0
                 }
             }
         }
@@ -131,8 +131,8 @@ WidgetWrapper {
         MouseArea {
             id: btnArea
             anchors.fill: parent
-            enabled: !root.isEditMode
-            hoverEnabled: !root.isEditMode && root.hoverPressEffects
+            enabled: root.isRuntimeInteractive
+            hoverEnabled: root.isRuntimeInteractive && root.hoverPressEffects
             cursorShape: Qt.PointingHandCursor
             onClicked: {
                 root.submitClicked()

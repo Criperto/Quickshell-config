@@ -25,9 +25,9 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 2
 
             Text {
                 text: "Alias (ID simbólico)"
@@ -167,13 +167,14 @@ ColumnLayout {
     // Toggle de Escalado Responsivo (responsiveScale)
     Rectangle {
         Layout.fillWidth: true
-        height: 38
+        implicitHeight: respRow.implicitHeight + 14
         radius: 8
         color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
         border.width: 1
 
         RowLayout {
+            id: respRow
             anchors.fill: parent
             anchors.leftMargin: 10
             anchors.rightMargin: 10
@@ -506,6 +507,7 @@ ColumnLayout {
             property string label: ""
             signal triggered()
             Layout.fillWidth: true
+            Layout.preferredWidth: 0
             height: 28
             radius: 6
             color: abHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
@@ -513,7 +515,15 @@ ColumnLayout {
             border.width: 1
 
             HoverHandler { id: abHover }
-            Text { anchors.centerIn: parent; text: ab.label; color: Theme.text; font { family: Theme.fontFamily; pixelSize: 10 } }
+            Text {
+                anchors.centerIn: parent
+                width: parent.width - 4
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                text: ab.label
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: 9 }
+            }
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor

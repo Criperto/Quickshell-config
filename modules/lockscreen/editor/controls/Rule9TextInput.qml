@@ -62,6 +62,8 @@ Rectangle {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                elide: Text.ElideRight
                 text: r9Root.placeholder
                 color: Theme.muted
                 opacity: 0.65
