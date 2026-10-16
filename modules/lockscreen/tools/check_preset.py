@@ -57,7 +57,7 @@ RECOGNIZED_BUILTINS = {
     "insine", "outsine", "inoutsine", "inexpo", "outexpo", "inoutexpo",
     "incirc", "outcirc", "inoutcirc", "inback", "outback", "inoutback",
     "inbounce", "outbounce", "inoutbounce", "material", "standard",
-    "spring", "springsoft", "springsnappy", "springbouncy"
+    "spring", "springsoft", "springsnappy", "springbouncy", "springsmooth", "morph"
 }
 
 RE_ALIAS = re.compile(r"^[a-z0-9_]+$")

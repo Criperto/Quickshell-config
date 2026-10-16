@@ -274,6 +274,8 @@ function makeContext(rawCtx, engineRef) {
     var scopeId = c.scopeId || (c.wrapper ? c.wrapper.scopeId : "@");
     return {
         scopeId: scopeId,
+        engineRef: engineRef || c.engineRef || null,
+        rawCtx: c,
         get: function(name) {
             if (c[name] !== undefined) return c[name];
             if (c.get && typeof c.get === "function") {
@@ -396,15 +398,59 @@ function evalDefaultFunction(name, argNodes, ctx) {
         }
         var delayMs = argNodes.length > 2 ? Math.round(evaluate(argNodes[2], ctx)) : 0;
         var scopeId = ctx.scopeId || "@";
-        var key = scopeId + "|" + condStr + "|" + motionStr + "|" + delayMs;
+        var normMotion = motionStr.replace(/\s+/g, "");
+        var key = scopeId + "|" + condStr + "|" + normMotion + "|" + delayMs;
 
-        if (typeof LockAnimSlots !== "undefined" && LockAnimSlots.slotsByKey && LockAnimSlots.slotsByKey[key]) {
-            return LockAnimSlots.slotsByKey[key].value;
+        if (ctx && ctx.engineRef && typeof ctx.engineRef.getAnimSlotValue === "function") {
+            var liveVal = ctx.engineRef.getAnimSlotValue(scopeId, condStr, normMotion, delayMs);
+            if (liveVal !== undefined) return liveVal;
+        }
+
+        if (typeof LockAnimSlots !== "undefined" && LockAnimSlots.slotsByKey) {
+            if (LockAnimSlots.slotsByKey[key]) return LockAnimSlots.slotsByKey[key].value;
+            var unnormKey = scopeId + "|" + condStr + "|" + motionStr + "|" + delayMs;
+            if (LockAnimSlots.slotsByKey[unnormKey]) return LockAnimSlots.slotsByKey[unnormKey].value;
         }
 
         // Si el slot no existe todavía (primer frame o runner unitario sin QML), devuelve el valor instantáneo de la condición (0/1)
         var condVal = Boolean(evaluate(condNode, ctx));
         return condVal ? 1.0 : 0.0;
+    }
+
+    // Interpolación física o suavizada directa: morph(cond, fromVal, toVal, [motion], [delayMs])
+    if (fn === "morph") {
+        if (argNodes.length < 3) return 0;
+        var mCondNode = argNodes[0];
+        var mCondStr = nodeToString(mCondNode).trim();
+        var mMotionStr = argNodes.length > 3 ? nodeToString(argNodes[3]).trim() : "spring";
+        if ((mMotionStr.startsWith('"') && mMotionStr.endsWith('"')) || (mMotionStr.startsWith("'") && mMotionStr.endsWith("'"))) {
+            mMotionStr = mMotionStr.slice(1, -1).trim();
+        }
+        var mDelayMs = argNodes.length > 4 ? Math.round(evaluate(argNodes[4], ctx)) : 0;
+        var mScopeId = ctx.scopeId || "@";
+        var mNormMotion = mMotionStr.replace(/\s+/g, "");
+        var mKey = mScopeId + "|" + mCondStr + "|" + mNormMotion + "|" + mDelayMs;
+
+        var tVal = undefined;
+        if (ctx && ctx.engineRef && typeof ctx.engineRef.getAnimSlotValue === "function") {
+            tVal = ctx.engineRef.getAnimSlotValue(mScopeId, mCondStr, mNormMotion, mDelayMs);
+        }
+        if (tVal === undefined && typeof LockAnimSlots !== "undefined" && LockAnimSlots.slotsByKey) {
+            if (LockAnimSlots.slotsByKey[mKey]) {
+                tVal = LockAnimSlots.slotsByKey[mKey].value;
+            } else {
+                var mUnnormKey = mScopeId + "|" + mCondStr + "|" + mMotionStr + "|" + mDelayMs;
+                if (LockAnimSlots.slotsByKey[mUnnormKey]) tVal = LockAnimSlots.slotsByKey[mUnnormKey].value;
+            }
+        }
+        if (tVal === undefined) {
+            var mCondVal = Boolean(evaluate(mCondNode, ctx));
+            tVal = mCondVal ? 1.0 : 0.0;
+        }
+
+        var fromVal = evaluate(argNodes[1], ctx);
+        var toVal = evaluate(argNodes[2], ctx);
+        return fromVal + (toVal - fromVal) * tVal;
     }
 
     // Condicionales lazy: solo evalúan la rama requerida
@@ -543,6 +589,10 @@ function evalDefaultFunction(name, argNodes, ctx) {
         if (argNodes.length < 2) return 0;
         var pAlias = argNodes[0].name || String(argNodes[0].value || evaluate(argNodes[0], ctx));
         var pName = argNodes[1].name || String(argNodes[1].value || evaluate(argNodes[1], ctx));
+        if (ctx && ctx.engineRef && typeof ctx.engineRef.readElementProp === "function") {
+            var liveProp = ctx.engineRef.readElementProp(pAlias, pName);
+            if (liveProp !== undefined) return liveProp;
+        }
         if (typeof LockElementRegistry !== "undefined") {
             return LockElementRegistry.readProp(pAlias, pName);
         }

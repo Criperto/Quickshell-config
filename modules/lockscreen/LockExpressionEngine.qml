@@ -378,6 +378,20 @@ Item {
         return (typeof LockStateStore !== "undefined") ? LockStateStore.get(name, scopeId) : 0
     }
 
+    function getAnimSlotValue(scopeId, condStr, motionStr, delayMs) {
+        if (typeof LockAnimSlots !== "undefined" && typeof LockAnimSlots.getOrCreateValue === "function") {
+            return LockAnimSlots.getOrCreateValue(scopeId, condStr, motionStr, delayMs)
+        }
+        return undefined
+    }
+
+    function readElementProp(alias, propName) {
+        if (typeof LockElementRegistry !== "undefined" && typeof LockElementRegistry.readProp === "function") {
+            return LockElementRegistry.readProp(alias, propName)
+        }
+        return undefined
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // 2c. METADATOS DE PROPIEDADES (PropertyMeta - B5)
     // ─────────────────────────────────────────────────────────────────────────
@@ -481,6 +495,9 @@ Item {
         // 0. Spring tokens y presets
         var defaultEps = getDefaultEpsilon(propName)
 
+        if (lower === "springsmooth") {
+            return { kind: "spring", type: Easing.OutCubic, spring: 7.5, damping: 0.92, mass: 1.0, epsilon: defaultEps, modulus: 0 }
+        }
         if (lower === "springsoft") {
             return { kind: "spring", type: Easing.OutCubic, spring: 6.0, damping: 0.8, mass: 1.0, epsilon: defaultEps, modulus: 0 }
         }
@@ -494,11 +511,12 @@ Item {
             return { kind: "spring", type: Easing.OutCubic, spring: 10.0, damping: 0.65, mass: 1.0, epsilon: defaultEps, modulus: 0 }
         }
 
-        var springMatch = s.match(/^(?:spring|springsoft|springsnappy|springbouncy)\s*\((.*)\)$/i)
+        var springMatch = s.match(/^(?:spring|springsmooth|springsoft|springsnappy|springbouncy)\s*\((.*)\)$/i)
         if (springMatch) {
             var prefix = s.match(/^[a-zA-Z]+/)[0].toLowerCase()
             var baseK = 10.0, baseD = 0.65, baseM = 1.0
-            if (prefix === "springsoft") { baseK = 6.0; baseD = 0.8; }
+            if (prefix === "springsmooth") { baseK = 7.5; baseD = 0.92; }
+            else if (prefix === "springsoft") { baseK = 6.0; baseD = 0.8; }
             else if (prefix === "springsnappy") { baseK = 14.0; baseD = 0.7; }
             else if (prefix === "springbouncy") { baseK = 10.0; baseD = 0.35; }
 

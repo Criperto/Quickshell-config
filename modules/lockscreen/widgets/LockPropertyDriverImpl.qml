@@ -90,7 +90,7 @@ Item {
             else if (p.fn === "steptoggle" && !stepToggle) stepToggle = item
             else if (p.fn === "random" && !random) random = item
             else if (p.fn === "wiggle" && !wiggle) wiggle = item
-            else if ((p.fn === "anim" || p.fn === "clamp" || p.fn === "lerp" || p.fn === "map" || p.fn === "min" || p.fn === "max" || p.fn === "abs" || p.fn === "round" || p.fn === "floor" || p.fn === "ceil" || p.fn === "sign" || p.fn === "sqrt" || p.fn === "pow" || p.fn === "mod" || p.fn === "sin" || p.fn === "cos" || p.fn === "step" || p.fn === "smoothstep" || p.fn === "ease" || p.fn === "prop" || p.fn === "state") && !mathFunc) mathFunc = item
+            else if ((p.fn === "morph" || p.fn === "anim" || p.fn === "clamp" || p.fn === "lerp" || p.fn === "map" || p.fn === "min" || p.fn === "max" || p.fn === "abs" || p.fn === "round" || p.fn === "floor" || p.fn === "ceil" || p.fn === "sign" || p.fn === "sqrt" || p.fn === "pow" || p.fn === "mod" || p.fn === "sin" || p.fn === "cos" || p.fn === "step" || p.fn === "smoothstep" || p.fn === "ease" || p.fn === "prop" || p.fn === "state") && !mathFunc) mathFunc = item
             else if (p.fn === "spin" && !spin) spin = item
             else if (p.fn === "add" && !add) add = item
             else if (p.fn === "pulse" && !pulse) pulse = item

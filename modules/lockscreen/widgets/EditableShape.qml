@@ -363,8 +363,8 @@ WidgetWrapper {
 
         Item {
             id: shadowInnerContainer
-            x: Math.round(root.objPosX + root.objShadowOffsetX - root.contentW / 2)
-            y: Math.round(root.objPosY + root.objShadowOffsetY - root.contentH / 2)
+            x: root.isAnyTransformAnimating ? (root.objPosX + root.objShadowOffsetX - root.contentW / 2) : Math.round(root.objPosX + root.objShadowOffsetX - root.contentW / 2)
+            y: root.isAnyTransformAnimating ? (root.objPosY + root.objShadowOffsetY - root.contentH / 2) : Math.round(root.objPosY + root.objShadowOffsetY - root.contentH / 2)
             width: root.contentW
             height: root.contentH
             rotation: root.objRotation
@@ -565,8 +565,8 @@ WidgetWrapper {
 
                 Item {
                     id: stencilInnerContainer
-                    x: Math.round(root.objPosX - root.contentW / 2)
-                    y: Math.round(root.objPosY - root.contentH / 2)
+                    x: root.isAnyTransformAnimating ? (root.objPosX - root.contentW / 2) : Math.round(root.objPosX - root.contentW / 2)
+                    y: root.isAnyTransformAnimating ? (root.objPosY - root.contentH / 2) : Math.round(root.objPosY - root.contentH / 2)
                     width: root.contentW
                     height: root.contentH
                     rotation: root.objRotation
@@ -696,8 +696,8 @@ WidgetWrapper {
 
         Item {
             id: shapeContainer
-            x: Math.round(root.objPosX - root.contentW / 2)
-            y: Math.round(root.objPosY - root.contentH / 2)
+            x: root.isAnyTransformAnimating ? (root.objPosX - root.contentW / 2) : Math.round(root.objPosX - root.contentW / 2)
+            y: root.isAnyTransformAnimating ? (root.objPosY - root.contentH / 2) : Math.round(root.objPosY - root.contentH / 2)
             width: root.contentW
             height: root.contentH
             rotation: root.objRotation

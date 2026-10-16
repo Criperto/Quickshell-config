@@ -145,8 +145,8 @@ WidgetWrapper {
     // ── Visual Container ──
     Item {
         id: visualContainer
-        x: Math.round(root.objPosX - root.contentWidth / 2)
-        y: Math.round(root.objPosY - root.contentHeight / 2)
+        x: root.isAnyTransformAnimating ? (root.objPosX - root.contentWidth / 2) : Math.round(root.objPosX - root.contentWidth / 2)
+        y: root.isAnyTransformAnimating ? (root.objPosY - root.contentHeight / 2) : Math.round(root.objPosY - root.contentHeight / 2)
         width: root.contentWidth
         height: root.contentHeight
         rotation: root.objRotation
@@ -187,7 +187,7 @@ WidgetWrapper {
                 width: root.visualGraphicWidth
                 height: root.visualGraphicHeight
                 source: Theme.iconsPath + root.currentIconName
-                sourceSize: Qt.size(width, height)
+                sourceSize: Qt.size(64, 64)
                 fillMode: Image.PreserveAspectFit
 
                 layer.enabled: root.visible

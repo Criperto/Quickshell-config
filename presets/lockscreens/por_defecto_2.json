@@ -3550,12 +3550,12 @@
         "onHoverEnter": "cancel()"
       },
       "expressions": {
-        "width": "lerp(402, 440, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "height": "lerp(56, 176, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "groupOffsetY": "lerp(0, -60, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "radiusUniform": "lerp(20, 28, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "hitboxWidth": "lerp(280, 440, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "hitboxOffsetX": "lerp(-60, 0, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+        "width": "morph(expanded, 402, 440, springsmooth)",
+        "height": "morph(expanded, 56, 176, springsmooth)",
+        "groupOffsetY": "morph(expanded, 0, -60, springsmooth)",
+        "radiusUniform": "morph(expanded, 20, 28, springsmooth)",
+        "hitboxWidth": "morph(expanded, 280, 440, springsmooth)",
+        "hitboxOffsetX": "morph(expanded, -60, 0, springsmooth)"
       }
     },
     {
@@ -3715,11 +3715,11 @@
       "groupOffsetY": 0,
       "visibleCondition": "hasCover",
       "expressions": {
-        "groupOffsetX": "lerp(-171, -158, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "groupOffsetY": "lerp(0, -86, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "width": "lerp(40, 96, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "height": "lerp(40, 96, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "radiusUniform": "lerp(10, 16, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+        "groupOffsetX": "morph(expanded, -171, -158, springsmooth)",
+        "groupOffsetY": "morph(expanded, 0, -86, springsmooth)",
+        "width": "morph(expanded, 40, 96, springsmooth)",
+        "height": "morph(expanded, 40, 96, springsmooth)",
+        "radiusUniform": "morph(expanded, 10, 16, springsmooth)"
       }
     },
     {
@@ -3879,10 +3879,10 @@
       "groupOffsetY": -10,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "lerp(lerp(-82, -32, anim(hasCover, spring(10, 0.65, 1, 0.5))), lerp(0, 56, anim(hasCover, spring(10, 0.65, 1, 0.5))), anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "groupOffsetY": "lerp(-10, -122, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "width": "lerp(218, lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))), anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "fontSize": "lerp(13, 15, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+        "groupOffsetX": "morph(expanded, morph(hasCover, -82, -32, springsmooth), morph(hasCover, 0, 56, springsmooth), springsmooth)",
+        "groupOffsetY": "morph(expanded, -10, -122, springsmooth)",
+        "width": "morph(expanded, 218, morph(hasCover, 380, 300, springsmooth), springsmooth)",
+        "fontSize": "morph(expanded, 13, 15, springsmooth)"
       }
     },
     {
@@ -4042,9 +4042,9 @@
       "groupOffsetY": 10,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "lerp(lerp(-139, -89, anim(hasCover, spring(10, 0.65, 1, 0.5))), lerp(0, 56, anim(hasCover, spring(10, 0.65, 1, 0.5))), anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "groupOffsetY": "lerp(10, -100, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "width": "lerp(104, lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))), anim(expanded, spring(10, 0.65, 1, 0.5)))"
+        "groupOffsetX": "morph(expanded, morph(hasCover, -139, -89, springsmooth), morph(hasCover, 0, 56, springsmooth), springsmooth)",
+        "groupOffsetY": "morph(expanded, 10, -100, springsmooth)",
+        "width": "morph(expanded, 104, morph(hasCover, 380, 300, springsmooth), springsmooth)"
       }
     },
     {
@@ -4204,9 +4204,9 @@
       "groupOffsetY": 10,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "lerp(25, lerp(0, 56, anim(hasCover, spring(10, 0.65, 1, 0.5))) + (lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))) / 2) - 52, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "groupOffsetY": "lerp(10, -56, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "width": "lerp(104, lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))), anim(expanded, spring(10, 0.65, 1, 0.5)))"
+        "groupOffsetX": "morph(expanded, 25, morph(hasCover, 0, 56, springsmooth) + (morph(hasCover, 380, 300, springsmooth) / 2) - 52, springsmooth)",
+        "groupOffsetY": "morph(expanded, 10, -56, springsmooth)",
+        "width": "morph(expanded, 104, 104, springsmooth)"
       }
     },
     {
@@ -4309,8 +4309,8 @@
       "hideWhenNoMedia": true,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "lerp(103, -45, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "groupOffsetY": "lerp(0, -8, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+        "groupOffsetX": "morph(expanded, 103, -45, springsmooth)",
+        "groupOffsetY": "morph(expanded, 0, -8, springsmooth)"
       },
       "hitbox": {
         "enabled": true,
@@ -4423,9 +4423,9 @@
       "hideWhenNoMedia": true,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "lerp(139, 0, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "groupOffsetY": "lerp(0, -8, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "uniformScale": "lerp(1, 1.375, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+        "groupOffsetX": "morph(expanded, 139, 0, springsmooth)",
+        "groupOffsetY": "morph(expanded, 0, -8, springsmooth)",
+        "uniformScale": "morph(expanded, 1, 1.375, springsmooth)"
       },
       "hitbox": {
         "enabled": true,
@@ -4538,8 +4538,8 @@
       "hideWhenNoMedia": true,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "lerp(175, 45, anim(expanded, spring(10, 0.65, 1, 0.5)))",
-        "groupOffsetY": "lerp(0, -8, anim(expanded, spring(10, 0.65, 1, 0.5)))"
+        "groupOffsetX": "morph(expanded, 175, 45, springsmooth)",
+        "groupOffsetY": "morph(expanded, 0, -8, springsmooth)"
       },
       "hitbox": {
         "enabled": true,
@@ -4711,7 +4711,10 @@
       "hideWhenNoMedia": true,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "elementOpacity": "anim(expanded, spring(10, 0.65, 1, 0.5))"
+        "groupOffsetX": "morph(expanded, -45, -90, springsmooth)",
+        "groupOffsetY": "morph(expanded, 0, -8, springsmooth)",
+        "uniformScale": "morph(expanded, 0.7, 1.0, springsmooth)",
+        "elementOpacity": "morph(expanded, 0, 1.0, springsmooth)"
       },
       "fadeInMs": 180,
       "fadeOutMs": 100,
@@ -4827,7 +4830,10 @@
       "hideWhenNoMedia": true,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "elementOpacity": "anim(expanded, spring(10, 0.65, 1, 0.5))"
+        "groupOffsetX": "morph(expanded, 45, 90, springsmooth)",
+        "groupOffsetY": "morph(expanded, 0, -8, springsmooth)",
+        "uniformScale": "morph(expanded, 0.7, 1.0, springsmooth)",
+        "elementOpacity": "morph(expanded, 0, 1.0, springsmooth)"
       },
       "fadeInMs": 180,
       "fadeOutMs": 100,
@@ -4941,9 +4947,11 @@
       "hideWhenNoMedia": true,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "lerp(0, 56, anim(hasCover, spring(10, 0.65, 1, 0.5)))",
-        "width": "lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5)))",
-        "elementOpacity": "anim(expanded, spring(10, 0.65, 1, 0.5))"
+        "groupOffsetX": "morph(hasCover, 0, 56, springsmooth)",
+        "groupOffsetY": "morph(expanded, 0, -76, springsmooth)",
+        "width": "morph(hasCover, 380, 300, springsmooth)",
+        "uniformScale": "morph(expanded, 0.8, 1.0, springsmooth)",
+        "elementOpacity": "morph(expanded, 0, 1.0, springsmooth)"
       },
       "fadeInMs": 180,
       "fadeOutMs": 100,
@@ -5047,9 +5055,11 @@
       "hideWhenNoMedia": true,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "width": "lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))) * mediaProgress",
-        "groupOffsetX": "lerp(0, 56, anim(hasCover, spring(10, 0.65, 1, 0.5))) - (lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))) / 2) + (lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))) * mediaProgress) / 2",
-        "elementOpacity": "anim(expanded, spring(10, 0.65, 1, 0.5))"
+        "width": "morph(hasCover, 380, 300, springsmooth) * mediaProgress",
+        "groupOffsetX": "morph(hasCover, 0, 56, springsmooth) - (morph(hasCover, 380, 300, springsmooth) / 2) + (morph(hasCover, 380, 300, springsmooth) * mediaProgress) / 2",
+        "groupOffsetY": "morph(expanded, 0, -76, springsmooth)",
+        "uniformScale": "morph(expanded, 0.8, 1.0, springsmooth)",
+        "elementOpacity": "morph(expanded, 0, 1.0, springsmooth)"
       },
       "fadeInMs": 180,
       "fadeOutMs": 100,
@@ -5212,8 +5222,10 @@
       "groupOffsetY": -56,
       "visibleCondition": "hasMedia",
       "expressions": {
-        "groupOffsetX": "lerp(0, 56, anim(hasCover, spring(10, 0.65, 1, 0.5))) - (lerp(380, 300, anim(hasCover, spring(10, 0.65, 1, 0.5))) / 2) + 30",
-        "elementOpacity": "anim(expanded, spring(10, 0.65, 1, 0.5))"
+        "groupOffsetX": "morph(hasCover, 0, 56, springsmooth) - (morph(hasCover, 380, 300, springsmooth) / 2) + 30",
+        "groupOffsetY": "morph(expanded, 0, -56, springsmooth)",
+        "uniformScale": "morph(expanded, 0.8, 1.0, springsmooth)",
+        "elementOpacity": "morph(expanded, 0, 0.75, springsmooth)"
       },
       "fadeInMs": 180,
       "fadeOutMs": 100,
