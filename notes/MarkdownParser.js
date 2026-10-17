@@ -303,7 +303,9 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
     }
 
     // Previsualización limpia para la tarjeta (sin etiquetas de imagen para evitar advertencias de carga)
-    var cleanBodyForPreview = body.replace(/!\[.*?\]\(.*?\)/g, "").trim();
+    // Acotamos a los primeros 2000 caracteres para no correr regex pesados sobre archivos enormes
+    var bodySlice = (body.length > 2000) ? body.substring(0, 2000) : body;
+    var cleanBodyForPreview = bodySlice.replace(/!\[.*?\]\(.*?\)/g, "").trim();
     var firstH1Match = cleanBodyForPreview.match(/^#+\s*(.+)\r?\n+/);
     if (firstH1Match) {
         var h1Text = firstH1Match[1].trim().toLowerCase();
@@ -324,6 +326,18 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
     var tagsStr = (meta.tags && Array.isArray(meta.tags)) ? meta.tags.join(" ") : "";
     var searchBlob = normalizeSearchText((meta.title || "") + " " + (meta.subtitle || "") + " " + tagsStr + " " + body);
 
+    var firstPreviewImg = "";
+    if (assets.length > 0) {
+        for (var aIdx = 0; aIdx < assets.length; aIdx++) {
+            var cand = assets[aIdx];
+            var candLow = (typeof cand === "string") ? cand.toLowerCase() : "";
+            if (candLow.indexOf("shields.io") === -1 && candLow.indexOf("/badge/") === -1 && candLow.indexOf("/actions/workflows/") === -1) {
+                firstPreviewImg = cand;
+                break;
+            }
+        }
+    }
+
     return {
         id: slug,
         slug: slug,
@@ -343,6 +357,7 @@ function parseNote(fileName, filePath, fileIsDir, rawContent) {
         content: content,
         body: body,
         preview: cleanPreview,
+        previewImage: firstPreviewImg,
         searchBlob: searchBlob,
         hasImages: assets.length > 0,
         assets: assets

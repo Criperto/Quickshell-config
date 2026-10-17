@@ -599,3 +599,72 @@ function cursorAfterAutoformat(auto, cursor) {
     var plen = (auto.prefix || "").length;
     return Math.max(0, (cursor || 0) - plen);
 }
+
+// Estima en O(1) la altura de un bloque no montado (en píxeles) para reservar espacio en el scroll
+function estimateBlockHeight(type, raw, pageW) {
+    var pw = (typeof pageW === "number" && pageW > 100) ? pageW : 700;
+    var str = (typeof raw === "string") ? raw : "";
+    var charsPerLine = Math.max(20, Math.floor(pw / 8.5));
+
+    switch (type) {
+        case "heading": {
+            var levelMatch = str.match(/^[ \t]*(#{1,6})/);
+            var lvl = levelMatch ? levelMatch[1].length : 1;
+            var hBase = 46;
+            if (lvl === 1) hBase = 52;
+            else if (lvl === 2) hBase = 44;
+            else if (lvl === 3) hBase = 38;
+            else if (lvl >= 4) hBase = 32;
+            var textLines = Math.max(1, Math.ceil(str.length / Math.max(15, Math.floor(pw / 12))));
+            return hBase + (textLines - 1) * (hBase - 12);
+        }
+        case "paragraph": {
+            if (!str) return 34;
+            var pLines = str.split(/\r?\n/);
+            var totalPVisualLines = 0;
+            for (var i = 0; i < pLines.length; i++) {
+                totalPVisualLines += Math.max(1, Math.ceil(pLines[i].length / charsPerLine));
+            }
+            return Math.max(30, totalPVisualLines * 22 + 10);
+        }
+        case "list": {
+            if (!str) return 32;
+            var lLines = str.split(/\r?\n/);
+            var totalLVisualLines = 0;
+            for (var j = 0; j < lLines.length; j++) {
+                totalLVisualLines += Math.max(1, Math.ceil(lLines[j].length / (charsPerLine - 4)));
+            }
+            return Math.max(30, totalLVisualLines * 26 + 8);
+        }
+        case "quote": {
+            if (!str) return 38;
+            var qLines = str.split(/\r?\n/);
+            var totalQVisualLines = 0;
+            for (var k = 0; k < qLines.length; k++) {
+                totalQVisualLines += Math.max(1, Math.ceil(qLines[k].length / (charsPerLine - 6)));
+            }
+            return Math.max(36, totalQVisualLines * 24 + 14);
+        }
+        case "code": {
+            if (!str) return 70;
+            var cLines = str.split(/\r?\n/).length;
+            return Math.max(64, 32 + cLines * 20 + 24);
+        }
+        case "table": {
+            if (!str) return 90;
+            var tRows = str.split(/\r?\n/).length;
+            return Math.max(64, tRows * 34 + 20);
+        }
+        case "image": {
+            return 240;
+        }
+        case "hr": {
+            return 24;
+        }
+        default: {
+            var rLines = str ? str.split(/\r?\n/).length : 1;
+            return Math.max(28, rLines * 22 + 10);
+        }
+    }
+}
+

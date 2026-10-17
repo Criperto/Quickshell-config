@@ -131,22 +131,36 @@ Item {
 
     onVisibleChanged: {
         if (!visible && root.loadedSlug) {
+            var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
+            var hasPending = root.dirty || (blockEditor && blockEditor.hasPendingChanges) || (newTitle !== root._originalTitle);
+            if (!hasPending) return;
+
             if (root.isSourceMode) {
                 root._currentBody = sourceCodeEditor ? sourceCodeEditor.text : root._currentBody;
             } else {
-                if (blockEditor.activeBlockBid !== -1) {
+                if (blockEditor && blockEditor.activeBlockBid !== -1) {
                     blockEditor.confirmActiveBlock();
                 }
-                root._currentBody = blockEditor.getMarkdown();
+                root._currentBody = blockEditor ? blockEditor.getMarkdown() : root._currentBody;
             }
             if (root.hasConflict) {
                 root.resolveConflictKeepBoth();
                 return;
             }
-            var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
             if (root.dirty || root._currentBody !== root._originalBody || newTitle !== root._originalTitle) {
                 root.performSave();
             }
+        }
+    }
+
+    function clearClosedNote() {
+        root.loadedSlug = "";
+        root._originalBody = "";
+        root._originalTitle = "";
+        root._currentBody = "";
+        root.dirty = false;
+        if (blockEditor) {
+            blockEditor.clearEditor();
         }
     }
 
@@ -300,18 +314,25 @@ Item {
             return;
         }
 
+        var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
+        var tagsNow = (root.editTags || []).join("\n");
+        var tagsOrig = (root._originalTags || []).join("\n");
+        var metaChanged = (newTitle !== root._originalTitle || root.isPinned !== root._originalPinned || tagsNow !== tagsOrig);
+
+        // Si no hay cambios forzados ni pendientes y los metadatos son iguales, salir en O(1)
+        if (!force && !root.dirty && !metaChanged && (!blockEditor || !blockEditor.hasPendingChanges)) {
+            if (typeof callback === "function") callback();
+            return;
+        }
+
         if (root.isSourceMode) {
             root._currentBody = sourceCodeEditor ? sourceCodeEditor.text : root._currentBody;
         } else {
             root._currentBody = blockEditor ? blockEditor.getMarkdown() : root._currentBody;
         }
 
-        var newTitle = titleInput.text.trim() || I18n.t("notes.card.untitled", "Sin título");
         var bodyText = root._currentBody;
-
-        var tagsNow = (root.editTags || []).join("\n");
-        var tagsOrig = (root._originalTags || []).join("\n");
-        var hasChanges = (bodyText !== root._originalBody || newTitle !== root._originalTitle || root.isPinned !== root._originalPinned || tagsNow !== tagsOrig);
+        var hasChanges = (bodyText !== root._originalBody || metaChanged);
         if (!force && !hasChanges) {
             root.dirty = false;
             if (typeof callback === "function") callback();
@@ -2667,6 +2688,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: !root.isSourceMode
+                freezeLayout: !root.isExpanded || !root.morphReady
                 searchQuery: root.isFindActive ? root.findQuery : ""
                 activeMatchBid: (root.isFindActive && !root.isSourceMode && root._findMatchesList.length > 0 && root._findMatchesList[root.findMatchIndex])
                     ? root._findMatchesList[root.findMatchIndex].bid : -1

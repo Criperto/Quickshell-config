@@ -56,7 +56,7 @@ Item {
     }
 
     onBlockDataChanged: {
-        if (!root.isEditing) {
+        if (root.isEditing || root.isSelected) {
             _syncTextFromModel();
         }
     }
