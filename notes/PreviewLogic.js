@@ -108,27 +108,29 @@ function isBadgeLike(url, alt) {
 }
 
 /**
- * Obtiene la primera imagen candidata válida (no badge) para la preview de una nota.
+ * Obtiene todas las imágenes candidatas válidas (no badge) para la preview de una nota,
+ * en orden de aparición en el documento (arriba hacia abajo).
  * @param {Object} noteData
- * @returns {string} url o ""
+ * @returns {Array<string>}
  */
-function getPreviewImage(noteData) {
-    if (!noteData) return "";
+function getPreviewImages(noteData) {
+    if (!noteData) return [];
+    var result = [];
 
-    // 1. O(1) vía previewImage precalculado al parsear
-    if (typeof noteData.previewImage === "string" && noteData.previewImage !== "") {
-        return noteData.previewImage;
-    }
-
-    // 2. Si ya tiene assets analizados, usar solo la lista (O(assets))
+    // 1. O(assets) vía assets ya extraídos (si ya se analizó, no tocar body)
     if (Array.isArray(noteData.assets)) {
         for (var i = 0; i < noteData.assets.length; i++) {
             var a = noteData.assets[i];
             if (!isBadgeLike(a, "")) {
-                return a;
+                result.push(a);
             }
         }
-        return "";
+        return result;
+    }
+
+    // 2. Si solo tiene previewImage precalculado
+    if (typeof noteData.previewImage === "string" && noteData.previewImage !== "") {
+        return [noteData.previewImage];
     }
 
     // 3. Fallback solo si es un objeto crudo sin parsear: chequeo rápido antes de regex
@@ -136,12 +138,23 @@ function getPreviewImage(noteData) {
         var images = extractImages(noteData.body);
         for (var j = 0; j < images.length; j++) {
             if (!isBadgeLike(images[j].url, images[j].alt)) {
-                return images[j].url;
+                result.push(images[j].url);
             }
         }
     }
 
-    return "";
+    return result;
+}
+
+/**
+ * Obtiene la primera imagen candidata válida (no badge) para la preview de una nota.
+ * @param {Object} noteData
+ * @returns {string} url o ""
+ */
+function getPreviewImage(noteData) {
+    if (!noteData) return "";
+    var list = getPreviewImages(noteData);
+    return list.length > 0 ? list[0] : "";
 }
 
 /**
@@ -316,7 +329,9 @@ function estimateCardHeight(noteData) {
         textH = lines * 18 + 8;
     }
 
-    var hasImg = !!getPreviewImage(noteData);
+    var showImg = (typeof NotesConfig !== "undefined" && NotesConfig.showImagePreviews !== undefined)
+        ? NotesConfig.showImagePreviews : true;
+    var hasImg = showImg && !!getPreviewImage(noteData);
     var imgH = hasImg ? 120 : 0;
 
     var total = baseH + textH + imgH;

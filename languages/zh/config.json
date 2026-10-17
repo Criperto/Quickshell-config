@@ -1213,15 +1213,15 @@
   "notes": {
     "dir": "笔记文件夹",
     "dir_comment": "存储 Markdown (.md) 笔记的目录。支持 $XDG_DOCUMENTS_DIR 和 $HOME 等变量。",
-    "default_type": "默认笔记类型",
-    "default_type_comment": "新建笔记文件时的初始格式。",
-    "type_text": "富文本",
-    "type_list": "待办清单",
     "cards_per_row": "每行卡片数",
     "cards_per_row_comment": "笔记网格中的首选列数。",
     "import_mode": "On drag and drop",
     "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
     "import_mode_copy": "Copy",
-    "import_mode_move": "Move"
+    "import_mode_move": "Move",
+    "show_image_previews": "预览图片",
+    "show_image_previews_comment": "在笔记卡片上显示图片缩略图。",
+    "cycle_preview_images": "轮播预览图片",
+    "cycle_preview_images_comment": "每3秒平滑切换笔记中的图片，而不是仅显示第一张。"
   }
 }

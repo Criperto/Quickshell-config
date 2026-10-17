@@ -1053,6 +1053,34 @@ runTest('F28: PreviewLogic.getPreviewImage y estimateCardHeight operan en O(1)',
     assert.strictEqual(bodyAccessedForHeight, false, "estimateCardHeight no debe tocar body si preview existe");
 });
 
+runTest('F29: PreviewLogic.getPreviewImages devuelve todas las imágenes en orden excluyendo badges', () => {
+    assert.strictEqual(typeof PV.getPreviewImages, "function");
+    const note = {
+        assets: [
+            "https://img.shields.io/badge/test-badge-blue",
+            "/path/to/img1.png",
+            "assets/photo2.webp",
+            "https://github.com/user/repo/workflows/ci/badge.svg",
+            "/images/final.jpg"
+        ]
+    };
+    const images = PV.getPreviewImages(note);
+    assert.strictEqual(images.length, 3);
+    assert.strictEqual(images[0], "/path/to/img1.png");
+    assert.strictEqual(images[1], "assets/photo2.webp");
+    assert.strictEqual(images[2], "/images/final.jpg");
+
+    // getPreviewImage devuelve la primera imagen
+    assert.strictEqual(PV.getPreviewImage(note), "/path/to/img1.png");
+});
+
+runTest('F29: NotesConfig schema tiene showImagePreviews y cyclePreviewImages y no tiene defaultNoteType', () => {
+    const qml = fs.readFileSync(path.resolve(__dirname, '../../Singletons/NotesConfig.qml'), 'utf8');
+    assert.ok(qml.indexOf('key: "showImagePreviews"') !== -1, "showImagePreviews debe estar en el schema");
+    assert.ok(qml.indexOf('key: "cyclePreviewImages"') !== -1, "cyclePreviewImages debe estar en el schema");
+    assert.ok(qml.indexOf('key: "defaultNoteType"') === -1, "defaultNoteType debe haber sido eliminado del schema");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

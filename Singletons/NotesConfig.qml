@@ -16,16 +16,19 @@ Singleton {
             comment: I18n.t("config.notes.dir_comment", "Directorio donde se almacenarán las notas en formato Markdown (.md). Soporta variables como $XDG_DOCUMENTS_DIR y $HOME.")
         },
         {
-            key: "defaultNoteType",
-            type: "enum",
-            default: "text",
-            values: ["text", "list"],
-            labels: [
-                I18n.t("config.notes.type_text", "Texto enriquecido"),
-                I18n.t("config.notes.type_list", "Lista de tareas")
-            ],
-            label: I18n.t("config.notes.default_type", "Tipo de nota por defecto"),
-            comment: I18n.t("config.notes.default_type_comment", "Formato inicial de la nota al crear un nuevo archivo.")
+            key: "showImagePreviews",
+            type: "bool",
+            default: true,
+            label: I18n.t("config.notes.show_image_previews", "Previsualizar imágenes"),
+            comment: I18n.t("config.notes.show_image_previews_comment", "Muestra miniaturas de imágenes en las tarjetas de notas.")
+        },
+        {
+            key: "cyclePreviewImages",
+            type: "bool",
+            default: true,
+            disabledWhen: { key: "showImagePreviews", equals: false },
+            label: I18n.t("config.notes.cycle_preview_images", "Alternar imágenes de preview"),
+            comment: I18n.t("config.notes.cycle_preview_images_comment", "Cambia suavemente cada 3 segundos entre las imágenes de la nota en vez de mostrar solo la primera.")
         },
         {
             key: "cardsPerRow",
@@ -51,7 +54,8 @@ Singleton {
     ]
 
     property string notesDir: "$XDG_DOCUMENTS_DIR/notes"
-    property string defaultNoteType: "text"
+    property bool   showImagePreviews: true
+    property bool   cyclePreviewImages: true
     property int    cardsPerRow: 3
     property string importMode: "copy"
 

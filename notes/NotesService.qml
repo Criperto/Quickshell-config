@@ -1458,16 +1458,11 @@ Singleton {
     }
 
     function createNote(type, initialTitle) {
-        var t = type || NotesConfig.defaultNoteType || "text";
-        var defaultListTitle = root._t("notes.new_checklist", "Nueva lista de tareas");
+        var t = type || "text";
         var defaultTextTitle = root._t("notes.new_note", "Nueva nota");
-        var title = initialTitle || (t === "list" ? defaultListTitle : defaultTextTitle);
+        var title = initialTitle || defaultTextTitle;
         var subtitle = "";
-        var content = t === "list"
-            ? "- [ ] " + root._t("notes.task1", "Primera tarea")
-              + "\n- [ ] " + root._t("notes.task2", "Segunda tarea")
-              + "\n- [ ] " + root._t("notes.task3", "Tercera tarea")
-            : "";
+        var content = "";
 
         var baseSlug = MD.slugify(title);
         var slug = _uniqueSlug(baseSlug, null, "md");

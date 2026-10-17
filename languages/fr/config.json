@@ -1213,15 +1213,15 @@
   "notes": {
     "dir": "Dossier de notes",
     "dir_comment": "Répertoire où seront enregistrées les notes Markdown (.md). Prend en charge des variables comme $XDG_DOCUMENTS_DIR et $HOME.",
-    "default_type": "Type de note par défaut",
-    "default_type_comment": "Format initial lors de la création d'un nouveau fichier de note.",
-    "type_text": "Texte enrichi",
-    "type_list": "Liste de tâches",
     "cards_per_row": "Cartes par ligne",
     "cards_per_row_comment": "Nombre préféré de colonnes dans la grille de notes.",
     "import_mode": "On drag and drop",
     "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
     "import_mode_copy": "Copy",
-    "import_mode_move": "Move"
+    "import_mode_move": "Move",
+    "show_image_previews": "Aperçu des images",
+    "show_image_previews_comment": "Affiche des vignettes d'images sur les cartes de notes.",
+    "cycle_preview_images": "Faire défiler les images d'aperçu",
+    "cycle_preview_images_comment": "Alterne en douceur toutes les 3 secondes entre les images de la note au lieu d'afficher uniquement la première."
   }
 }
