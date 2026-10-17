@@ -1,4 +1,6 @@
 #!/usr/bin/env -S python3 -B
+from __future__ import annotations
+
 import sys
 sys.dont_write_bytecode = True
 
@@ -53,8 +55,6 @@ EJEMPLOS desde QML
 
 Debug: tail -f /tmp/qs-portal-debug.log
 """
-
-from __future__ import annotations
 
 import argparse
 import os
