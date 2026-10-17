@@ -29,7 +29,7 @@ if [ "$OPACITY" -lt 10 ]; then OPACITY=10; fi
 ALPHA=$(awk -v op="$OPACITY" 'BEGIN { printf "%.2f", op / 100 }')
 ALPHA_HEADER=$(awk -v a="$ALPHA" 'BEGIN { h = a + 0.10; printf "%.2f", (h > 1.0 ? 1.0 : h) }')
 ALPHA_CARD=$(awk -v a="$ALPHA" 'BEGIN { c = a + 0.08; printf "%.2f", (c > 1.0 ? 1.0 : c) }')
-ALPHA_POPOVER=$(awk -v a="$ALPHA" 'BEGIN { p = a + 0.25; if (p < 0.85) p = 0.85; printf "%.2f", (p > 1.0 ? 1.0 : p) }')
+ALPHA_POPOVER=$(awk -v a="$ALPHA" 'BEGIN { p = a + 0.08; if (p > 0.90) p = 0.90; if (p < 0.20) p = 0.20; printf "%.2f", p }')
 
 # Leer colores de pywal
 C0=$(sed -n '1p' ~/.cache/wal/colors 2>/dev/null || echo "#181818")   # background oscuro
@@ -185,6 +185,10 @@ window.popup {
 window.background.popup menu,
 window.background.popup .menu,
 window.background.popup .context-menu,
+window.popup.menu,
+window.popup.context-menu,
+window.popup > menu,
+window.popup > .menu,
 menu,
 .menu,
 .context-menu {
@@ -193,6 +197,227 @@ menu,
     border: 1px solid rgba(255, 255, 255, 0.12);
     box-shadow: none;
     margin: 0;
+}
+
+/* --- Thunar File Manager (GTK3): Transparencia Uniforme & Opción B Minimalista --- */
+.thunar,
+window.thunar,
+window.thunar.background,
+window.background.csd.thunar {
+    background-color: @window_bg_color;
+}
+
+/* Contenedores estructurales transparentes */
+.thunar > grid,
+.thunar > grid.horizontal,
+.thunar paned,
+.thunar paned.horizontal,
+.thunar notebook,
+.thunar notebook stack,
+.thunar .view-box {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+}
+
+/* Barra de menús superior */
+.thunar menubar,
+.thunar .menubar {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+
+.thunar menubar > menuitem {
+    background-color: transparent;
+    color: @theme_fg_color;
+}
+
+.thunar menubar > menuitem:hover {
+    background-color: alpha(currentColor, 0.08);
+    color: white;
+}
+
+/* Barra de herramientas / ubicación */
+.thunar toolbar#location-toolbar,
+.thunar #location-toolbar,
+.thunar toolbar {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Opción B: Botones de barra de herramientas completamente transparentes en reposo (minimalista plano) */
+.thunar #location-toolbar toolbutton button,
+.thunar #location-toolbar button,
+.thunar toolbar button,
+.thunar .path-bar-button,
+.thunar .location-button {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    color: @theme_fg_color;
+}
+
+.thunar #location-toolbar toolbutton button:hover,
+.thunar #location-toolbar button:hover,
+.thunar toolbar button:hover,
+.thunar .path-bar-button:hover,
+.thunar .location-button:hover {
+    background-color: alpha(currentColor, 0.08);
+    box-shadow: none;
+    color: white;
+}
+
+.thunar #location-toolbar toolbutton button:active,
+.thunar #location-toolbar toolbutton button:checked,
+.thunar #location-toolbar button:active,
+.thunar #location-toolbar button:checked,
+.thunar toolbar button:active,
+.thunar toolbar button:checked,
+.thunar .path-bar-button:active,
+.thunar .path-bar-button:checked,
+.thunar .location-button:active,
+.thunar .location-button:checked {
+    background-color: alpha(@accent_color, 0.35);
+    box-shadow: none;
+    color: white;
+}
+
+/* Barra de ruta / campo de texto de ubicación (Opción B: transparente, sutil y minimalista plano) */
+.thunar entry,
+window.thunar entry,
+.thunar toolbar entry,
+.thunar toolbar toolitem entry,
+.thunar .path-bar entry,
+.thunar .path-bar,
+.thunar #location-toolbar entry,
+.thunar entry:backdrop,
+.thunar toolbar entry:backdrop {
+    background-color: transparent;
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 8px;
+    box-shadow: none;
+    color: @theme_text_color;
+}
+
+.thunar entry:focus,
+window.thunar entry:focus,
+.thunar toolbar entry:focus,
+.thunar toolbar toolitem entry:focus,
+.thunar .path-bar entry:focus,
+.thunar #location-toolbar entry:focus {
+    background-color: alpha(currentColor, 0.06);
+    border: 1px solid alpha(@accent_color, 0.50);
+    box-shadow: none;
+    color: @theme_text_color;
+}
+
+.thunar entry image,
+.thunar toolbar entry image {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+/* Panel lateral (sidebar / shortcuts pane) */
+.thunar .sidebar,
+.thunar .shortcuts-pane,
+.thunar scrolledwindow.shortcuts-pane,
+.thunar scrolledwindow.shortcuts-pane viewport,
+.thunar scrolledwindow.sidebar,
+.thunar scrolledwindow.sidebar viewport,
+.thunar .sidebar treeview,
+.thunar .sidebar treeview.view,
+.thunar .shortcuts-pane treeview,
+.thunar .shortcuts-pane treeview.view {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border-color: transparent;
+}
+
+.thunar paned > .shortcuts-pane,
+.thunar paned > box:first-child,
+.thunar .sidebar {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.thunar .shortcuts-pane treeview.view:hover,
+.thunar .sidebar treeview.view:hover {
+    background-color: transparent;
+}
+
+.thunar .shortcuts-pane treeview.view row:hover,
+.thunar .shortcuts-pane treeview.view:hover row,
+.thunar .sidebar treeview.view row:hover {
+    background-color: alpha(currentColor, 0.06);
+}
+
+.thunar .shortcuts-pane treeview.view:selected,
+.thunar .sidebar treeview.view:selected {
+    background-color: alpha(@accent_color, 0.35);
+    color: @theme_selected_fg_color;
+}
+
+/* Vista principal de archivos (iconos, lista detallada, vista compacta) */
+.thunar .standard-view,
+.thunar .standard-view.frame,
+.thunar scrolledwindow.standard-view,
+.thunar scrolledwindow.standard-view viewport,
+.thunar .standard-view .view,
+.thunar .standard-view view,
+.thunar .standard-view iconview,
+.thunar .standard-view treeview,
+.thunar .standard-view treeview.view,
+.thunar .standard-view ExoIconView,
+.thunar .standard-view.frame scrolledwindow,
+.thunar .standard-view.frame scrolledwindow viewport {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+}
+
+.thunar .standard-view .view:hover,
+.thunar .standard-view view:hover,
+.thunar .standard-view iconview:hover {
+    background-color: transparent;
+}
+
+.thunar .standard-view .view:selected,
+.thunar .standard-view view:selected,
+.thunar .standard-view iconview:selected {
+    background-color: alpha(@accent_color, 0.35);
+    color: @theme_selected_fg_color;
+}
+
+/* Panel de vista previa y vista dividida */
+.thunar .preview-pane,
+.thunar .preview-pane scrolledwindow,
+.thunar .preview-pane scrolledwindow viewport,
+.thunar .split-view-inactive-pane {
+    background-color: transparent;
+    background-image: none;
+}
+
+/* Barra de estado inferior */
+.thunar statusbar,
+.thunar statusbar frame,
+.thunar statusbar frame > border,
+.thunar statusbar label {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+
+.thunar statusbar {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 EOF
 
