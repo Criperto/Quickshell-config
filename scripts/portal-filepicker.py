@@ -1,4 +1,9 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
+from __future__ import annotations
+
+import sys
+sys.dont_write_bytecode = True
+
 """portal-filepicker.py — abre el FileChooser de xdg-desktop-portal y devuelve
 por stdout el/los path(s) absoluto(s) del archivo elegido (o vacío si se canceló).
 
@@ -50,8 +55,6 @@ EJEMPLOS desde QML
 
 Debug: tail -f /tmp/qs-portal-debug.log
 """
-
-from __future__ import annotations
 
 import argparse
 import os
