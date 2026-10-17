@@ -24,6 +24,17 @@ Item {
     function deleteSelectedText() {}
 
     readonly property bool isRawActive: root.showRawSource || root.imagesList.length === 0
+    readonly property bool isLayoutReady: {
+        if (isRawActive || imagesList.length === 0) return true;
+        for (var i = 0; i < imagesList.length; i++) {
+            var src = imagesList[i].src;
+            var cachedDim = (root.editor && root.editor._imageDimensions) ? root.editor._imageDimensions[src] : null;
+            if (cachedDim && cachedDim.w > 0 && cachedDim.h > 0) continue;
+            var card = imagesRepeater ? imagesRepeater.itemAt(i) : null;
+            if (!card || !card.isCardReady) return false;
+        }
+        return true;
+    }
 
     onIsEditingChanged: {
         if (!root.isEditing) {
@@ -154,17 +165,25 @@ Item {
         spacing: 10
 
         Repeater {
+            id: imagesRepeater
             model: root.imagesList
 
-                delegate: Item {
-                    id: imgCard
-                    // No se setea source hasta saber que existe (o remota).
-                    // imageStateFor lee imageProbeReady/_imageExists: re-evalúa solo.
-                    readonly property bool loadable: {
-                        var st = NotesService.imageStateFor(modelData.src, root.imgBaseDir);
-                        return st === "yes" || st === "remote";
-                    }
-                    readonly property real availW: imagesFlow.width > 0 ? imagesFlow.width : 400
+            delegate: Item {
+                id: imgCard
+                // No se setea source hasta saber que existe (o remota).
+                // imageStateFor lee imageProbeReady/_imageExists: re-evalúa solo.
+                readonly property bool loadable: {
+                    var st = NotesService.imageStateFor(modelData.src, root.imgBaseDir);
+                    return st === "yes" || st === "remote";
+                }
+                readonly property bool isCardReady: {
+                    if (!loadable) return true;
+                    if (imgItem.status === Image.Ready || imgItem.status === Image.Error) return true;
+                    var cachedDim = (root.editor && root.editor._imageDimensions) ? root.editor._imageDimensions[modelData.src] : null;
+                    if (cachedDim && cachedDim.w > 0 && cachedDim.h > 0) return true;
+                    return false;
+                }
+                readonly property real availW: imagesFlow.width > 0 ? imagesFlow.width : 400
                 readonly property real targetW: {
                     if (root.imagesList.length > 1) {
                         return Math.min((availW - 10) / 2, (imgItem.implicitWidth > 0 ? imgItem.implicitWidth : availW / 2));
@@ -174,6 +193,10 @@ Item {
                 readonly property real targetH: {
                     if (imgItem.implicitWidth > 0 && imgItem.implicitHeight > 0) {
                         return Math.round(targetW * (imgItem.implicitHeight / imgItem.implicitWidth));
+                    }
+                    var cachedDim = (root.editor && root.editor._imageDimensions) ? root.editor._imageDimensions[modelData.src] : null;
+                    if (cachedDim && cachedDim.w > 0 && cachedDim.h > 0) {
+                        return Math.round(targetW * (cachedDim.h / cachedDim.w));
                     }
                     return 240;
                 }
@@ -196,7 +219,16 @@ Item {
                         anchors.fill: parent
                         asynchronous: true
                         fillMode: Image.PreserveAspectFit
+                        sourceSize: Qt.size(1400, 0)
                         source: imgCard.loadable ? root.resolveSource(modelData.src) : ""
+
+                        onStatusChanged: {
+                            if (status === Image.Ready && implicitWidth > 0 && implicitHeight > 0) {
+                                if (root.editor && typeof root.editor._storeImageDimension === "function") {
+                                    root.editor._storeImageDimension(modelData.src, implicitWidth, implicitHeight);
+                                }
+                            }
+                        }
                     }
 
                     // Estado de error si la imagen no existe o falla (F7: con
