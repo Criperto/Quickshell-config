@@ -1213,15 +1213,15 @@
   "notes": {
     "dir": "Папка заметок",
     "dir_comment": "Каталог для хранения заметок Markdown (.md). Поддерживает переменные $XDG_DOCUMENTS_DIR и $HOME.",
-    "default_type": "Тип заметки по умолчанию",
-    "default_type_comment": "Начальный формат при создании нового файла заметки.",
-    "type_text": "Форматированный текст",
-    "type_list": "Список задач",
     "cards_per_row": "Карточек в строке",
     "cards_per_row_comment": "Предпочтительное количество столбцов в сетке заметок.",
     "import_mode": "On drag and drop",
     "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
     "import_mode_copy": "Copy",
-    "import_mode_move": "Move"
+    "import_mode_move": "Move",
+    "show_image_previews": "Предпросмотр изображений",
+    "show_image_previews_comment": "Отображает миниатюры изображений на карточках заметок.",
+    "cycle_preview_images": "Сменять изображения предпросмотра",
+    "cycle_preview_images_comment": "Плавно переключает изображения заметки каждые 3 секунды вместо показа только первого."
   }
 }

@@ -1,6 +1,7 @@
 // NoteCard.qml — Tarjeta de nota con altura dinámica y preview de bloques/imágenes (Fase 9)
 import "."
 import quickshell 1.0
+import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -121,9 +122,49 @@ Rectangle {
     implicitHeight: Math.min(316, Math.max(110, cardCol.implicitHeight + 28))
     height: implicitHeight
 
-    // ── Resolución y validación de imagen de preview (Fase 9) ───────────────
-    readonly property string previewImgUrl: PreviewLogic.getPreviewImage(root.noteData)
+    // ── Resolución y validación de imagen de preview (carrusel / estática) ───
+    readonly property var candidateImageUrls: (NotesConfig.showImagePreviews) ? PreviewLogic.getPreviewImages(root.noteData) : []
+    readonly property int candidateCount: candidateImageUrls.length
+    readonly property string previewImgUrl: candidateCount > 0 ? candidateImageUrls[0] : ""
     property bool previewImgValid: false
+
+    property int currentImageIdx: 0
+    property bool isLayerATop: true
+
+    onCandidateImageUrlsChanged: {
+        currentImageIdx = 0;
+        isLayerATop = true;
+        previewImgValid = false;
+        if (candidateCount > 0 && imgLayerA) {
+            imgLayerA.source = root.resolveImgSource(candidateImageUrls[0]);
+            imgLayerB.source = "";
+        }
+    }
+
+    onPreviewImgValidChanged: {
+        if (previewImgValid && candidateCount > 0 && imgLayerA) {
+            imgLayerA.source = root.resolveImgSource(candidateImageUrls[0]);
+        }
+    }
+
+    Timer {
+        id: cycleTimer
+        interval: 3000
+        repeat: true
+        running: NotesConfig.showImagePreviews && NotesConfig.cyclePreviewImages && root.candidateCount > 1 && !root.isMorphing && root.previewImgValid
+        onTriggered: {
+            var nextIdx = (root.currentImageIdx + 1) % root.candidateCount;
+            root.currentImageIdx = nextIdx;
+            var nextSrc = root.resolveImgSource(root.candidateImageUrls[nextIdx]);
+            if (root.isLayerATop) {
+                imgLayerB.source = nextSrc;
+                root.isLayerATop = false;
+            } else {
+                imgLayerA.source = nextSrc;
+                root.isLayerATop = true;
+            }
+        }
+    }
 
     readonly property var visibleTags: {
         if (!root.noteData || !root.noteData.tags || !Array.isArray(root.noteData.tags)) return [];
@@ -171,7 +212,7 @@ Rectangle {
         // y no hay warning "Cannot open". imageStateFor re-evalúa al completar
         // el probe (imageProbeReady/_imageExists).
         source: {
-            if (!root.previewImgUrl) return "";
+            if (!NotesConfig.showImagePreviews || !root.previewImgUrl) return "";
             var base = (root.noteData && root.noteData.baseFolder) ? root.noteData.baseFolder : NotesService.notesDir;
             var st = NotesService.imageStateFor(root.previewImgUrl, base);
             return (st === "yes" || st === "remote") ? root.resolveImgSource(root.previewImgUrl) : "";
@@ -381,24 +422,45 @@ Rectangle {
         // Espaciador si hay imagen válida
         Item {
             Layout.preferredHeight: 8
-            visible: root.previewImgValid
+            visible: NotesConfig.showImagePreviews && root.previewImgValid
         }
 
-        // ── Previsualización de imagen válida (Debajo del texto) ───────────
-        Rectangle {
+        // ── Previsualización de imagen válida (Debajo del texto con ClippingRectangle y Fade) ───────────
+        ClippingRectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 120
             radius: 8
             clip: true
-            visible: root.previewImgValid
+            visible: NotesConfig.showImagePreviews && root.previewImgValid
             color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
 
             Image {
+                id: imgLayerA
                 anchors.fill: parent
-                source: root.previewImgValid ? root.resolveImgSource(root.previewImgUrl) : ""
+                source: (root.candidateCount > 0 && root.previewImgValid) ? root.resolveImgSource(root.candidateImageUrls[0]) : ""
                 sourceSize.width: 600
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                opacity: root.isLayerATop ? 1.0 : 0.0
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 400; easing.type: Easing.InOutQuad }
+                }
+            }
+
+            Image {
+                id: imgLayerB
+                anchors.fill: parent
+                sourceSize.width: 600
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                opacity: root.isLayerATop ? 0.0 : 1.0
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 400; easing.type: Easing.InOutQuad }
+                }
             }
         }
 

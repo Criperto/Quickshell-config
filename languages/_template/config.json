@@ -1150,15 +1150,15 @@
   "notes": {
     "dir": "Notes Folder",
     "dir_comment": "Directory where Markdown (.md) notes will be stored. Supports variables like $XDG_DOCUMENTS_DIR and $HOME.",
-    "default_type": "Default Note Type",
-    "default_type_comment": "Initial format when creating a new note file.",
-    "type_text": "Rich Text",
-    "type_list": "Checklist",
     "cards_per_row": "Cards per Row",
     "cards_per_row_comment": "Preferred number of columns in the notes grid.",
     "import_mode": "On drag and drop",
     "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
     "import_mode_copy": "Copy",
-    "import_mode_move": "Move"
+    "import_mode_move": "Move",
+    "show_image_previews": "Preview images",
+    "show_image_previews_comment": "Shows image thumbnails on note cards.",
+    "cycle_preview_images": "Cycle preview images",
+    "cycle_preview_images_comment": "Smoothly transitions between note images every 3 seconds instead of showing only the first."
   }
 }
