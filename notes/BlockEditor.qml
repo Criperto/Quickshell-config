@@ -38,9 +38,30 @@ Flickable {
 
     // ── Caché de alturas y ventana deslizante (viewport + overscan) ──
     property var _measuredHeights: ({})
-    readonly property real overscanPx: 700
+    property var _imageDimensions: ({})
+    readonly property real overscanPx: 1200
     property int visibleChunkStart: 0
     property int visibleChunkEnd: 30
+
+    function _storeImageDimension(src, w, h) {
+        if (!src || w <= 0 || h <= 0) return;
+        if (!_imageDimensions) _imageDimensions = ({});
+        if (!_imageDimensions[src]) {
+            _imageDimensions[src] = { w: w, h: h };
+        }
+    }
+
+    function compensateScroll(delta) {
+        if (delta === 0 || !root) return;
+        if (scrollAnim && scrollAnim.running) {
+            scrollAnim.to = Math.max(0, scrollAnim.to + delta);
+        }
+        var maxScroll = Math.max(0, (blocksColumn.implicitHeight + 120) - root.height);
+        var targetY = Math.max(0, Math.min(root.contentY + delta, maxScroll));
+        if (root.contentY !== targetY) {
+            root.contentY = targetY;
+        }
+    }
 
     Timer {
         id: chunkWindowTimer
@@ -102,12 +123,12 @@ Flickable {
             if (!ldr) continue;
             var ldrBottom = blocksColumn.y + ldr.y + ldr.height;
             if (!foundStart && ldrBottom >= topY) {
-                startIdx = Math.max(0, i - 4);
+                startIdx = Math.max(0, i - 6);
                 foundStart = true;
             }
             var ldrTop = blocksColumn.y + ldr.y;
             if (foundStart && ldrTop > bottomY) {
-                endIdx = Math.min(total - 1, i + 4);
+                endIdx = Math.min(total - 1, i + 6);
                 break;
             }
         }
@@ -861,6 +882,7 @@ Flickable {
         root.documentLead = res.lead;
         blocksModel.clear();
         root._measuredHeights = ({});
+        root._imageDimensions = ({});
         for (var i = 0; i < res.blocks.length; i++) {
             blocksModel.append(res.blocks[i]);
         }
@@ -893,6 +915,7 @@ Flickable {
         root.clearBlockSelection();
         blocksModel.clear();
         root._measuredHeights = ({});
+        root._imageDimensions = ({});
         root.visibleChunkStart = 0;
         root.visibleChunkEnd = 30;
         root.markdown = "";
@@ -2475,10 +2498,28 @@ Flickable {
                 // Intersección con la ventana visible por rango de índices desacoplado (sin binding loop)
                 readonly property bool inViewportChunk: (blocksModel.count <= 35) || (index >= root.visibleChunkStart && index <= root.visibleChunkEnd)
 
-                active: inViewportChunk || blockIsEditing || isSelected || isSearchTarget
+                property bool _everActivated: false
+                readonly property bool shouldBeActive: inViewportChunk ||
+                                                       (blocksModel.count <= 150 && _everActivated) ||
+                                                       (model.type === "image" && _everActivated) ||
+                                                       blockIsEditing || isSelected || isSearchTarget
+
+                active: shouldBeActive
+
+                onActiveChanged: {
+                    if (active && !_everActivated) {
+                        _everActivated = true;
+                    }
+                }
 
                 height: {
-                    if (item && item.implicitHeight > 0) return item.implicitHeight;
+                    if (item && item.implicitHeight > 0) {
+                        if (model.type === "image" && item.isLayoutReady === false) {
+                            var cachedImg = root._measuredHeights ? root._measuredHeights[model.bid] : 0;
+                            if (cachedImg && cachedImg > 0) return cachedImg;
+                        }
+                        return item.implicitHeight;
+                    }
                     var cached = root._measuredHeights ? root._measuredHeights[model.bid] : 0;
                     if (cached && cached > 0) return cached;
                     return BlockModel.estimateBlockHeight(model.type, model.raw, blocksColumn.width);
@@ -2487,8 +2528,30 @@ Flickable {
                 property real _liveHeight: (item && item.implicitHeight > 0) ? item.implicitHeight : 0
                 on_LiveHeightChanged: {
                     if (_liveHeight > 0 && root._measuredHeights) {
+                        if (model.type === "image" && item && item.isLayoutReady === false) {
+                            return;
+                        }
                         root._measuredHeights[model.bid] = _liveHeight;
                     }
+                }
+
+                // Scroll Anchoring: Si la altura cambia en un bloque estrictamente superior al viewport,
+                // compensar root.contentY para que los elementos en pantalla no salten ni se desplacen.
+                property real _lastReportedHeight: 0
+                Component.onCompleted: {
+                    _lastReportedHeight = height;
+                }
+                onHeightChanged: {
+                    if (_lastReportedHeight > 0 && height > 0) {
+                        var delta = height - _lastReportedHeight;
+                        if (delta !== 0) {
+                            var blockTopInFlickable = blocksColumn.y + y;
+                            if (blockTopInFlickable + _lastReportedHeight <= root.contentY) {
+                                root.compensateScroll(delta);
+                            }
+                        }
+                    }
+                    _lastReportedHeight = height;
                 }
 
                 onLoaded: {
