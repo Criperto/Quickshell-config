@@ -1,8 +1,11 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 """
 parse_xdg_desktop.py
 Escanea y parsea archivos .desktop en XDG data dirs para Quickshell AppService.
 """
+import sys
+sys.dont_write_bytecode = True
+
 import os
 import sys
 import json

@@ -1,10 +1,13 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 """
 rembg_runner.py — Motor CLI de recorte de fondos para Quickshell.
 
 Maneja inferencia de rembg, caché persistente con SHA-256, inversión de máscara
 y auto-ejecución transparente en el venv aislado ~/.local/share/quickshell/rembg_venv/.
 """
+
+import sys
+sys.dont_write_bytecode = True
 
 import os
 import sys

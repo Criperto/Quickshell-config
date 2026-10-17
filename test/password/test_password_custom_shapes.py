@@ -1,4 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
+import sys
+sys.dont_write_bytecode = True
+
 import sys
 import subprocess
 import os

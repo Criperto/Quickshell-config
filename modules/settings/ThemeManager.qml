@@ -81,7 +81,7 @@ Item {
 
         property var tempBackendsList: []
 
-        command: ["python3", "-c", "import subprocess, pywal.colors; print('\\n'.join([b for b in pywal.colors.list_backends() if subprocess.run(['python3', '-c', f'import pywal.backends.{b}'], capture_output=True).returncode == 0]))"]
+        command: ["python3", "-B", "-c", "import subprocess, pywal.colors; print('\\n'.join([b for b in pywal.colors.list_backends() if subprocess.run(['python3', '-B', '-c', f'import pywal.backends.{b}'], capture_output=True).returncode == 0]))"]
         running: false
         onRunningChanged: {
             if (!running && listBackendsProc.tempBackendsList.length > 0) {

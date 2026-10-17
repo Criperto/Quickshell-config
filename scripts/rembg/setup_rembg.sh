@@ -12,7 +12,7 @@ VENV_PIP="$VENV_DIR/bin/pip"
 mkdir -p "$(dirname "$VENV_DIR")"
 
 check_venv() {
-    if [ -x "$VENV_PYTHON" ] && "$VENV_PYTHON" -c "import rembg, onnxruntime" 2>/dev/null; then
+    if [ -x "$VENV_PYTHON" ] && "$VENV_PYTHON" -B -c "import rembg, onnxruntime" 2>/dev/null; then
         return 0
     fi
     return 1

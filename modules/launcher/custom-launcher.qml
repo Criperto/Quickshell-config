@@ -863,7 +863,7 @@ ShellRoot {
     Process {
         id: ipcForwarder
         command: ["/bin/sh", "-c",
-            "JSON_DATA=\$(python3 -c 'import json, os; print(json.dumps({k: v for k, v in os.environ.items() if k.startswith(\"CUSTOM_\")}))'); " +
+            "JSON_DATA=\$(python3 -B -c 'import json, os; print(json.dumps({k: v for k, v in os.environ.items() if k.startswith(\"CUSTOM_\")}))'); " +
             "qs ipc -p \"" + _launcherPath + "\" call custom-launcher refresh \"\$JSON_DATA\""]
         running: false
         onExited: (code, status) => { Qt.quit() }

@@ -246,7 +246,7 @@ Singleton {
         id: saveMonitorKeyProc
         property string keyToSave: ""
         property string valToSave: ""
-        command: ["python3", "-c", "import os, sys, re\n" +
+        command: ["python3", "-B", "-c", "import os, sys, re\n" +
             "conf = os.path.expanduser('~/.config/quickshell/config/wallpaper.conf')\n" +
             "if len(sys.argv) >= 3 and os.path.exists(conf):\n" +
             "    k = sys.argv[1]\n    v = sys.argv[2]\n" +

@@ -57,7 +57,7 @@ _log_timer_end() {
 
 refresh_or_run() {
     if qs ipc -p "$QS_LAUNCHER" show &>/dev/null; then
-        JSON_DATA=$(python3 -c '
+        JSON_DATA=$(python3 -B -c '
 import json, os
 custom_env = {k: v for k, v in os.environ.items() if k.startswith("CUSTOM_")}
 print(json.dumps(custom_env))

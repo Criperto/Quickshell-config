@@ -419,7 +419,7 @@ Singleton {
         }
         var script = Quickshell.env("HOME") + "/.config/quickshell/scripts/portal-filepicker.py"
         console.log("[UsersState] openFilePicker invoking:", script)
-        pickerProc.command = ["python3", script, "Seleccionar imagen"]
+        pickerProc.command = ["python3", "-B", script, "Seleccionar imagen"]
         pickerProc.running = true
     }
 

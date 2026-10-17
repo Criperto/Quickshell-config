@@ -45,7 +45,7 @@ WAL_COLORS="$HOME/.cache/wal/colors.json"
 # regenerarlo desde la plantilla evaluando los colores reales de Pywal
 if [[ ! -f "$ACTIVE_KVCONFIG" ]] || grep -q '\{color' "$ACTIVE_KVCONFIG" 2>/dev/null; then
     if [[ -f "$WAL_COLORS" && -f "$TEMPLATE_KVCONFIG" ]]; then
-        python3 -c '
+        python3 -B -c '
 import pywal, json, os, sys
 colors_file = sys.argv[1]
 template_file = sys.argv[2]
@@ -85,7 +85,7 @@ TEMPLATE_SVG="$SCRIPT_DIR/qt/pywal.svg"
 
 if [[ ! -f "$ACTIVE_SVG" ]] || grep -q '\{color' "$ACTIVE_SVG" 2>/dev/null; then
     if [[ -f "$WAL_COLORS" && -f "$TEMPLATE_SVG" ]]; then
-        python3 -c '
+        python3 -B -c '
 import pywal, json, os, sys
 colors_file = sys.argv[1]
 template_file = sys.argv[2]
@@ -99,7 +99,7 @@ if os.path.isfile(colors_file) and os.path.isfile(template_file):
     fi
 fi
 
-python3 -c '
+python3 -B -c '
 import sys, re, os
 
 active_svg = sys.argv[1]

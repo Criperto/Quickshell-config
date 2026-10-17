@@ -1,7 +1,10 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 # ─────────────────────────────────────────────────────────────────────────────
 # bluetooth-status.py — Extractor y controlador de estado Bluetooth para Quickshell
 # ─────────────────────────────────────────────────────────────────────────────
+import sys
+sys.dont_write_bytecode = True
+
 import sys
 import subprocess
 import json

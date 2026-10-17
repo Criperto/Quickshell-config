@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 """
 find-existing-icons.py — indexa iconos existentes en disco para IconResolver.
 
@@ -18,6 +18,9 @@ status, emblems, preferences, animations, emotes. (apps es la más común
 para .desktop; las demás cubren íconos que algunos .desktop referencian
 sin prefijo de categoría.)
 """
+
+import sys
+sys.dont_write_bytecode = True
 
 import os
 import sys

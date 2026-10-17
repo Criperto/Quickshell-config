@@ -211,7 +211,7 @@ done
                 _tmpMeta    = ({})
             }
         }
-        command: ["python3", Quickshell.shellDir.toString().replace("file://", "") + "/scripts/parse_xdg_desktop.py", root.currentDesktop]
+        command: ["python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/scripts/parse_xdg_desktop.py", root.currentDesktop]
         running: false
         stdout: SplitParser {
             onRead: (line) => {
@@ -389,7 +389,7 @@ done
             "os.makedirs('" + cacheDir + "', exist_ok=True); " +
             "p='" + item.path + "'; " +
             "(not os.path.exists(p)) and urllib.request.urlretrieve('https://www.google.com/s2/favicons?domain=" + item.domain + "&sz=64', p)"
-        bangIconFetchProc.command = ["python3", "-c", script]
+        bangIconFetchProc.command = ["python3", "-B", "-c", script]
         bangIconFetchProc.running = false
         bangIconFetchProc.running = true
     }

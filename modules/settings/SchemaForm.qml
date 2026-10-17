@@ -106,7 +106,7 @@ Item {
         property string activeFilter: ""
 
         command: {
-            var cmd = ["python3", Quickshell.shellDir.toString().replace("file://", "") + "/scripts/portal-filepicker.py"];
+            var cmd = ["python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/scripts/portal-filepicker.py"];
             if (isDirectoryMode)
                 cmd.push("--directory");
 
