@@ -282,11 +282,6 @@ Item {
     Keys.onPressed: (event) => {
         if (morphContainer.isExpanded || NotesService.isEditing || editorModal.visible || root.activeMorphSlug !== "") {
             if (event.key === Qt.Key_Escape) {
-                if (editorModal.blockEditor && editorModal.blockEditor.activeBlockBid !== -1) {
-                    editorModal.blockEditor.confirmActiveBlock();
-                }
-                editorModal.performSave();
-                NotesService.flushPendingSave();
                 root.closeNoteWithMorph();
                 event.accepted = true;
             }
@@ -2559,6 +2554,7 @@ Item {
             root.activeMorphSlug = "";
             root.morphingNoteData = null;
             root.isCardMorph = false;
+            editorModal.clearClosedNote();
             NotesService.closeNote();
         }
     }

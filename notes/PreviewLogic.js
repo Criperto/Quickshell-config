@@ -114,24 +114,30 @@ function isBadgeLike(url, alt) {
  */
 function getPreviewImage(noteData) {
     if (!noteData) return "";
-    var images = [];
 
-    if (Array.isArray(noteData.assets) && noteData.assets.length > 0) {
+    // 1. O(1) vía previewImage precalculado al parsear
+    if (typeof noteData.previewImage === "string" && noteData.previewImage !== "") {
+        return noteData.previewImage;
+    }
+
+    // 2. Si ya tiene assets analizados, usar solo la lista (O(assets))
+    if (Array.isArray(noteData.assets)) {
         for (var i = 0; i < noteData.assets.length; i++) {
             var a = noteData.assets[i];
             if (!isBadgeLike(a, "")) {
                 return a;
             }
         }
+        return "";
     }
 
-    if (noteData.body) {
-        images = extractImages(noteData.body);
-    }
-
-    for (var j = 0; j < images.length; j++) {
-        if (!isBadgeLike(images[j].url, images[j].alt)) {
-            return images[j].url;
+    // 3. Fallback solo si es un objeto crudo sin parsear: chequeo rápido antes de regex
+    if (typeof noteData.body === "string" && (noteData.body.indexOf("![") !== -1 || noteData.body.indexOf("<img") !== -1)) {
+        var images = extractImages(noteData.body);
+        for (var j = 0; j < images.length; j++) {
+            if (!isBadgeLike(images[j].url, images[j].alt)) {
+                return images[j].url;
+            }
         }
     }
 
@@ -299,7 +305,9 @@ function estimateCardHeight(noteData) {
     if (noteData.subtitle) baseH += 18;
     if (Array.isArray(noteData.tags) && noteData.tags.length > 0) baseH += 22;
 
-    var preview = (noteData.preview || noteData.body) ? (noteData.preview || noteData.body) : "";
+    var preview = (typeof noteData.preview === "string" && noteData.preview !== "")
+        ? noteData.preview
+        : ((typeof noteData.body === "string" && noteData.body !== "") ? noteData.body.substring(0, 500) : "");
     var textH = 0;
     if (preview.length > 0) {
         var nlCount = (preview.match(/\n/g) || []).length;

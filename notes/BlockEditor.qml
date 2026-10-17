@@ -20,6 +20,29 @@ Flickable {
     signal markdownEdited(string md)
     signal contentModified()
 
+    property bool isDirty: false
+    readonly property bool hasPendingChanges: isDirty || (activeBlockBid !== -1 && _activeBlockDirty)
+    onContentModified: root.isDirty = true
+    onMarkdownEdited: (newMd) => root.isDirty = true
+
+    // ── Congelamiento de layout para cierre fluido ──────────────
+    property bool freezeLayout: false
+    property real _frozenColumnWidth: 0
+    onFreezeLayoutChanged: {
+        if (freezeLayout && blocksColumn.width > 0) {
+            _frozenColumnWidth = blocksColumn.width;
+        } else if (!freezeLayout) {
+            _frozenColumnWidth = 0;
+        }
+    }
+
+    // ── Caché de alturas y ventana deslizante (viewport + overscan) ──
+    property var _measuredHeights: ({})
+    readonly property real overscanPx: 700
+    readonly property real _quantizedContentY: Math.floor(root.contentY / 100) * 100
+    readonly property real chunkWindowTop: Math.max(0, _quantizedContentY - overscanPx)
+    readonly property real chunkWindowBottom: _quantizedContentY + Math.max(root.height, 400) + overscanPx
+
     property var contextMenu: null
     property int activeBlockBid: -1
     property string documentLead: ""
@@ -149,6 +172,12 @@ Flickable {
                     charPos = (typeof loader.item.getTextLength === "function") ? loader.item.getTextLength() : 0;
                 } else if (typeof loader.item.getCharPosAt === "function") {
                     charPos = loader.item.getCharPosAt(lx, ly);
+                }
+            } else if (loader) {
+                var bidx = _findBlockIndex(bid);
+                if (bidx !== -1) {
+                    var bdata = blocksModel.get(bidx);
+                    charPos = (y > blocksColumn.y + loader.y + loader.height / 2) ? (bdata.raw || "").length : 0;
                 }
             }
         }
@@ -743,6 +772,7 @@ Flickable {
         var res = BlockModel.splitBlocks(md);
         root.documentLead = res.lead;
         blocksModel.clear();
+        root._measuredHeights = ({});
         for (var i = 0; i < res.blocks.length; i++) {
             blocksModel.append(res.blocks[i]);
         }
@@ -757,9 +787,28 @@ Flickable {
         root.docHistory = History.createHistory(md);
         root.activeBlockBid = -1;
         root._activeBlockDirty = false;
+        root.isDirty = false;
+    }
+
+    function clearEditor() {
+        if (root.activeBlockBid !== -1) {
+            root.confirmActiveBlock();
+        }
+        root.activeBlockBid = -1;
+        root._activeBlockDirty = false;
+        root.isDirty = false;
+        root.clearBlockSelection();
+        blocksModel.clear();
+        root._measuredHeights = ({});
+        root.markdown = "";
+        root.documentLead = "";
+        root._frozenColumnWidth = 0;
     }
 
     function getMarkdown() {
+        if (!root.hasPendingChanges && typeof root.markdown === "string" && root.markdown !== "") {
+            return root.markdown;
+        }
         var activeRaw = null;
         var activeIdx = -1;
         if (root.activeBlockBid !== -1) {
@@ -2299,11 +2348,12 @@ Flickable {
         }
     }
 
-    // ── Renderizado en columna no virtualizada ──────────────────────────────
+    // ── Renderizado en columna virtualizada por chunks ────────────────────────
     Column {
         id: blocksColumn
         readonly property real pageMaxWidth: EditorMetrics.pageWidth
-        readonly property real pageW: Math.min(root.width - 24, pageMaxWidth)
+        readonly property real naturalPageW: Math.min(root.width - 24, pageMaxWidth)
+        readonly property real pageW: (root.freezeLayout && root._frozenColumnWidth > 0) ? root._frozenColumnWidth : naturalPageW
         width: pageW
         x: Math.round((root.width - pageW) / 2)
         y: 12
@@ -2320,6 +2370,34 @@ Flickable {
                 readonly property var blockItemData: model
                 readonly property bool blockIsEditing: root.activeBlockBid === model.bid
                 readonly property bool isSelected: !!(root.selectedBids && root.selectedBids[model.bid] === true)
+                readonly property bool isSearchTarget: root.activeMatchBid === model.bid
+
+                // Intersección con la ventana visible + overscan
+                readonly property real absTop: blocksColumn.y + y
+                readonly property real absBottom: absTop + height
+                readonly property bool inViewportChunk: (absBottom >= root.chunkWindowTop) && (absTop <= root.chunkWindowBottom)
+
+                active: inViewportChunk || blockIsEditing || isSelected || isSearchTarget
+
+                height: {
+                    if (item && item.implicitHeight > 0) return item.implicitHeight;
+                    var cached = root._measuredHeights ? root._measuredHeights[model.bid] : 0;
+                    if (cached && cached > 0) return cached;
+                    return BlockModel.estimateBlockHeight(model.type, model.raw, blocksColumn.width);
+                }
+
+                property real _liveHeight: (item && item.implicitHeight > 0) ? item.implicitHeight : 0
+                on_LiveHeightChanged: {
+                    if (_liveHeight > 0 && root._measuredHeights) {
+                        root._measuredHeights[model.bid] = _liveHeight;
+                    }
+                }
+
+                onLoaded: {
+                    if (blockIsEditing && item && typeof item.focusInput === "function") {
+                        item.focusInput();
+                    }
+                }
 
                 sourceComponent: {
                     switch (model.type) {
@@ -2339,24 +2417,28 @@ Flickable {
                     target: blockLoader.item
                     property: "blockData"
                     value: blockLoader.blockItemData
+                    when: blockLoader.status === Loader.Ready
                 }
 
                 Binding {
                     target: blockLoader.item
                     property: "isEditing"
                     value: blockLoader.blockIsEditing
+                    when: blockLoader.status === Loader.Ready
                 }
 
                 Binding {
                     target: blockLoader.item
                     property: "editor"
                     value: root
+                    when: blockLoader.status === Loader.Ready
                 }
 
                 Binding {
                     target: blockLoader.item
                     property: "isSelected"
                     value: blockLoader.isSelected
+                    when: blockLoader.status === Loader.Ready
                 }
             }
         }

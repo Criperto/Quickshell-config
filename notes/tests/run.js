@@ -992,6 +992,67 @@ runTest('baseFolder nunca apunta al archivo .md en notas-carpeta', () => {
     assert.strictEqual(p2.baseFolder, "/tmp/notes");
 });
 
+runTest('F28: estimateBlockHeight calcula alturas deterministas >= 24px', () => {
+    assert.strictEqual(typeof BlockModel.estimateBlockHeight, "function");
+    const hHeading = BlockModel.estimateBlockHeight("heading", "# Titulo H1", 700);
+    assert.ok(hHeading >= 40, "Heading H1 debe ser >= 40px: " + hHeading);
+
+    const hP1 = BlockModel.estimateBlockHeight("paragraph", "Linea corta", 700);
+    const hP2 = BlockModel.estimateBlockHeight("paragraph", "Linea 1\nLinea 2\nLinea 3\nLinea 4", 700);
+    assert.ok(hP1 >= 30, "Parrafo debe ser >= 30px: " + hP1);
+    assert.ok(hP2 > hP1, "Parrafo de varias lineas debe ser mas alto que de 1 linea");
+
+    const hCode = BlockModel.estimateBlockHeight("code", "```js\nconsole.log(1);\nconsole.log(2);\n```", 700);
+    assert.ok(hCode >= 64, "Code block debe ser >= 64px: " + hCode);
+
+    const hHr = BlockModel.estimateBlockHeight("hr", "---", 700);
+    assert.strictEqual(hHr, 24);
+
+    const hTable = BlockModel.estimateBlockHeight("table", "| a | b |\n|---|---|\n| 1 | 2 |", 700);
+    assert.ok(hTable >= 80, "Tabla debe ser >= 80px: " + hTable);
+});
+
+runTest('F28: MarkdownParser.parseNote asigna previewImage y acota bodySlice en notas grandes', () => {
+    const hugeBody = "# Gran Nota\n\n![Foto](img.png)\n\n" + "Texto largo ".repeat(1000);
+    const parsed = MD.parseNote("grande.md", "/tmp/grande.md", false, hugeBody);
+    assert.strictEqual(parsed.previewImage, "img.png");
+    assert.ok(parsed.preview.length <= 505);
+    assert.ok(parsed.preview.indexOf("Gran Nota") === -1, "H1 igual al titulo no debe duplicarse en preview");
+});
+
+runTest('F28: PreviewLogic.getPreviewImage y estimateCardHeight operan en O(1)', () => {
+    // 1. Con previewImage precalculado
+    const noteWithPreview = { previewImage: "/path/img.png", assets: ["/path/img.png"], preview: "Hola" };
+    assert.strictEqual(PV.getPreviewImage(noteWithPreview), "/path/img.png");
+
+    // 2. Nota sin imagenes pero con assets=[] vacio (no debe escanear body)
+    let bodyAccessed = false;
+    const noteNoImg = {
+        assets: [],
+        preview: "Nota de texto plano",
+        get body() {
+            bodyAccessed = true;
+            return "Texto con body pero sin imagenes";
+        }
+    };
+    assert.strictEqual(PV.getPreviewImage(noteNoImg), "");
+    assert.strictEqual(bodyAccessed, false, "getPreviewImage no debe tocar body si assets es un array");
+
+    // 3. estimateCardHeight usa preview y no body
+    let bodyAccessedForHeight = false;
+    const noteForHeight = {
+        preview: "Linea de vista previa",
+        assets: [],
+        get body() {
+            bodyAccessedForHeight = true;
+            return "Cuerpo enorme";
+        }
+    };
+    const cardH = PV.estimateCardHeight(noteForHeight);
+    assert.ok(cardH >= 80);
+    assert.strictEqual(bodyAccessedForHeight, false, "estimateCardHeight no debe tocar body si preview existe");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
