@@ -1806,7 +1806,7 @@ Singleton {
             '  (wl-paste -t "$MIME" </dev/null > "$IMG.tmp" || wl-paste </dev/null > "$IMG.tmp") && [ -s "$IMG.tmp" ] && mv "$IMG.tmp" "$IMG" && echo "$3$2.$EXT" || { rm -f "$IMG.tmp"; exit 1; }; ' +
             'elif printf "%s\\n" "$TYPES" | grep -q "^text/uri-list$"; then ' +
             '  URI=$(wl-paste -t text/uri-list 2>/dev/null | tr -d "\\r" | head -n1); ' +
-            '  FILE_PATH=$(python3 -c "import sys, urllib.parse; u=sys.argv[1]; print(urllib.parse.unquote(u[7:]) if u.startswith(\\"file://\\") else u)" "$URI" 2>/dev/null); ' +
+            '  FILE_PATH=$(python3 -B -c "import sys; sys.dont_write_bytecode=True; import urllib.parse; u=sys.argv[1]; print(urllib.parse.unquote(u[7:]) if u.startswith(\\"file://\\") else u)" "$URI" 2>/dev/null); ' +
             '  EXT="${FILE_PATH##*.}"; EXT="${EXT,,}"; ' +
             '  case "$EXT" in png|jpg|jpeg|webp|gif|svg|bmp) ' +
             '    IMG="$1/$2.$EXT"; cp -- "$FILE_PATH" "$IMG" && [ -s "$IMG" ] && echo "$3$2.$EXT" || exit 1 ;; ' +
@@ -2889,6 +2889,169 @@ Singleton {
         if (typeof cb === "function") cb(newKey, true);
     }
 
+    // ── Chequeo y gestión de dependencias ──────────────────────────────
+    property bool depsChecked: false
+    property bool docxDepsOk: false
+    property var missingDeps: []
+    property bool depsInstalling: false
+    property string depsInstallError: ""
+    signal depsCheckedFinished(bool ok)
+    signal depsInstalled(bool success)
+
+    Process {
+        id: depsCheckProc
+        running: false
+        property string outText: ""
+        command: [
+            "python3", "-B", "-c",
+            "import sys; sys.dont_write_bytecode=True; missing=[];\n" +
+            "try:\n    import docx\nexcept Exception:\n    missing.append('python-docx')\n" +
+            "print('MISSING:' + ','.join(missing))"
+        ]
+        stdout: SplitParser {
+            onRead: (line) => {
+                var l = line.trim();
+                if (l.startsWith("MISSING:")) {
+                    depsCheckProc.outText = l.substring(8).trim();
+                }
+            }
+        }
+        onExited: (exitCode) => {
+            root.depsChecked = true;
+            if (exitCode !== 0) {
+                root.docxDepsOk = false;
+                root.missingDeps = ["python-docx"];
+            } else {
+                var miss = depsCheckProc.outText ? depsCheckProc.outText.split(",") : [];
+                root.missingDeps = miss.filter(function(x) { return x.trim() !== ""; });
+                root.docxDepsOk = (root.missingDeps.length === 0);
+            }
+            root.depsCheckedFinished(root.docxDepsOk);
+        }
+        Component.onDestruction: { running = false; }
+    }
+
+    function checkDeps() {
+        if (depsCheckProc.running) return;
+        depsCheckProc.outText = "";
+        depsCheckProc.running = true;
+    }
+
+    Process {
+        id: depsInstallProc
+        running: false
+        onExited: (exitCode) => {
+            root.depsInstalling = false;
+            if (exitCode === 0) {
+                root.depsInstallError = "";
+                root.checkDeps();
+                root.depsInstalled(true);
+            } else {
+                root.depsInstallError = "Falló la instalación (código " + exitCode + ")";
+                root.depsInstalled(false);
+            }
+        }
+        Component.onDestruction: { running = false; }
+    }
+
+    function installMissingDeps() {
+        if (root.depsInstalling) return;
+        root.depsInstalling = true;
+        root.depsInstallError = "";
+        var pkArgs = ["pkexec", "pacman", "-S", "--needed", "--noconfirm", "python-docx"];
+        depsInstallProc.command = pkArgs;
+        depsInstallProc.running = true;
+    }
+
+    // ── Conversor de .docx a .md ───────────────────────────────────────
+    property bool docxConverting: false
+    property real docxConversionProgress: 0.0
+    property string docxCurrentFile: ""
+    property string _docxLastResult: ""
+    property var _docxQueue: []
+    property var _docxCurrentItem: null
+    property var _docxCallback: null
+    property string _docxMode: "copy"
+    signal docxConverted(string filePath, bool success)
+
+    function _resolveDocxScriptPath() {
+        var sd = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : "";
+        if (sd.endsWith("/notes")) return sd + "/scripts/docx-to-md.py";
+        if (sd !== "") return sd + "/notes/scripts/docx-to-md.py";
+        return (Quickshell.env("HOME") || "") + "/.config/quickshell/notes/scripts/docx-to-md.py";
+    }
+
+    Process {
+        id: docxConvertProc
+        running: false
+        stdout: SplitParser {
+            onRead: (line) => {
+                var l = line.trim();
+                if (l.startsWith("PROGRESS:")) {
+                    var p = parseFloat(l.substring(9));
+                    if (!isNaN(p)) root.docxConversionProgress = Math.max(0, Math.min(1, p));
+                } else if (l.startsWith("RESULT:")) {
+                    root._docxLastResult = l.substring(7).trim();
+                }
+            }
+        }
+        onExited: (exitCode) => {
+            var res = root._docxLastResult;
+            var cb = root._docxCallback;
+            var ok = (exitCode === 0 && res !== "");
+
+            if (ok) {
+                root.registerImagePath("");
+                if (!fileScannerProc.running) fileScannerProc.running = true;
+                root.docxConverted(res, true);
+            } else {
+                console.warn("[NotesService] Conversión de .docx falló con código:", exitCode);
+                root.docxConverted("", false);
+            }
+
+            if (root._docxQueue.length > 0) {
+                root._processNextDocx();
+            } else {
+                root.docxConverting = false;
+                root.docxConversionProgress = 1.0;
+                root.docxCurrentFile = "";
+                root._docxCurrentItem = null;
+                root._docxCallback = null;
+                if (typeof cb === "function") cb(res, ok);
+            }
+        }
+        Component.onDestruction: { running = false; }
+    }
+
+    function convertDocx(docxItems, mode, callback) {
+        if (!docxItems || docxItems.length === 0) return;
+        root._docxMode = mode || NotesConfig.effectiveImportMode();
+        root._docxQueue = docxItems.slice(0);
+        root._docxCallback = (typeof callback === "function") ? callback : null;
+        root.docxConverting = true;
+        root.docxConversionProgress = 0.0;
+        root._processNextDocx();
+    }
+
+    function _processNextDocx() {
+        if (root._docxQueue.length === 0) return;
+        var item = root._docxQueue.shift();
+        root._docxCurrentItem = item;
+        root._docxLastResult = "";
+        root.docxConversionProgress = 0.0;
+        root.docxCurrentFile = ImportLogic.baseName(item.localPath);
+
+        var args = [
+            "python3", "-B",
+            root._resolveDocxScriptPath(),
+            "--input", item.localPath,
+            "--notes-dir", root.notesDir,
+            "--mode", root._docxMode
+        ];
+        docxConvertProc.command = args;
+        docxConvertProc.running = true;
+    }
+
     // ── Conexión reactiva a configuración ─────────────────────────────────
     Connections {
         target: NotesConfig
@@ -2902,6 +3065,7 @@ Singleton {
         stateDirProc.command = ["mkdir", "-p", root.statePath.substring(0, root.statePath.lastIndexOf("/"))];
         stateDirProc.running = true;
         imageProbeDebounce.restart();
+        root.checkDeps();
     }
 
     Component.onDestruction: {

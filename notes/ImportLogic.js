@@ -6,6 +6,7 @@
 // Testeable con node (tests/run.js).
 
 var MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+var MAX_DOCX_IMPORT_BYTES = 50 * 1024 * 1024;
 
 // Decodifica una URL de drop ("file:///home/u/Mi%20nota%20ñ.md") a ruta local.
 // Devuelve "" si no es un archivo local válido.
@@ -34,6 +35,34 @@ function getExtension(filePath) {
     var dot = base.lastIndexOf(".");
     if (dot <= 0 || dot === base.length - 1) return "";
     return base.substring(dot + 1).toLowerCase();
+}
+
+function isDocx(filePath) {
+    return getExtension(filePath) === "docx";
+}
+
+function isImportable(filePath) {
+    var ext = getExtension(filePath);
+    return ext === "md" || ext === "txt" || ext === "docx";
+}
+
+// Separa un array de URLs en notas normales (.md/.txt) y documentos .docx
+function partitionDroppedUrls(urls) {
+    var normal = [];
+    var docx = [];
+    var list = urls || [];
+    for (var i = 0; i < list.length; i++) {
+        var raw = (list[i] && list[i].toString) ? list[i].toString() : String(list[i]);
+        var local = decodeDropUrl(raw);
+        if (!local) continue;
+        var ext = getExtension(local);
+        if (ext === "docx") {
+            docx.push({ url: list[i], localPath: local });
+        } else if (ext === "md" || ext === "txt") {
+            normal.push(list[i]);
+        }
+    }
+    return { normalUrls: normal, docxItems: docx };
 }
 
 function baseName(filePath) {
@@ -67,10 +96,11 @@ function uniqueFileName(desired, existingLower) {
 
 // Valida tamaño y tipo antes de importar. Recibe lo que reporta `stat`
 // (con LC_ALL=C, %F da "regular file"). Devuelve {ok} o {ok:false, reason}.
-function validateImport(fileKind, fileSize) {
+function validateImport(fileKind, fileSize, ext) {
     if (fileKind !== "regular file" && fileKind !== "regular") return { ok: false, reason: "type" };
     if (typeof fileSize !== "number" || !(fileSize >= 0)) return { ok: false, reason: "size" };
-    if (fileSize > MAX_IMPORT_BYTES) return { ok: false, reason: "size" };
+    var maxAllowed = (ext === "docx") ? MAX_DOCX_IMPORT_BYTES : MAX_IMPORT_BYTES;
+    if (fileSize > maxAllowed) return { ok: false, reason: "size" };
     return { ok: true };
 }
 

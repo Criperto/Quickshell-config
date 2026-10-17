@@ -94,9 +94,24 @@
     "kept_source": "Original was kept",
     "drop_title": "Drop to add",
     "drop_copy": "It will be copied to your notes folder",
-    "drop_move": "It will be moved to your notes folder"
+    "drop_move": "It will be moved to your notes folder",
+    "docx_confirm_title": "この文書をMarkdownに変換しますか？",
+    "docx_confirm_sub_copy": "書式と画像が新しいノートに抽出されます",
+    "docx_confirm_sub_move": "画像付きでMarkdownに変換し、元の.docxを削除します",
+    "docx_convert": "変換",
+    "docx_copy_convert": "コピーして変換",
+    "docx_converting": "文書を変換中…"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
+  },
+  "deps": {
+    "missing_title": "ノートの依存パッケージが不足しています",
+    "missing_desc": "画像付きの.docx文書を変換するには以下をインストールする必要があります：",
+    "docx_rejected_title": ".docxファイルを変換できません",
+    "install_btn": "依存関係をインストール",
+    "installing": "依存関係をインストール中…",
+    "install_error": "依存関係のインストールに失敗しました",
+    "later": "後で"
   }
 }

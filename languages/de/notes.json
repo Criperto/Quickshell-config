@@ -94,9 +94,24 @@
     "kept_source": "Original was kept",
     "drop_title": "Drop to add",
     "drop_copy": "It will be copied to your notes folder",
-    "drop_move": "It will be moved to your notes folder"
+    "drop_move": "It will be moved to your notes folder",
+    "docx_confirm_title": "Möchten Sie dieses Dokument in Markdown konvertieren?",
+    "docx_confirm_sub_copy": "Formatierung und Bilder werden in eine neue Notiz extrahiert",
+    "docx_confirm_sub_move": "Wird mit Bildern in Markdown konvertiert und die originale .docx-Datei entfernt",
+    "docx_convert": "Konvertieren",
+    "docx_copy_convert": "Kopieren & konvertieren",
+    "docx_converting": "Dokument wird konvertiert…"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
+  },
+  "deps": {
+    "missing_title": "Fehlende Abhängigkeiten für Notizen",
+    "missing_desc": "Um .docx-Dokumente mit Bildern zu konvertieren, muss Folgendes installiert werden: ",
+    "docx_rejected_title": ".docx-Datei kann nicht konvertiert werden",
+    "install_btn": "Abhängigkeiten installieren",
+    "installing": "Abhängigkeiten werden installiert…",
+    "install_error": "Abhängigkeiten konnten nicht installiert werden",
+    "later": "Nicht jetzt"
   }
 }

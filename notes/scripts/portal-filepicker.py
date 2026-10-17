@@ -1,4 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
+import sys
+sys.dont_write_bytecode = True
+
 """portal-filepicker.py — abre el FileChooser de xdg-desktop-portal y devuelve
 por stdout el/los path(s) absoluto(s) del archivo elegido (o vacío si se canceló).
 

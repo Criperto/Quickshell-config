@@ -94,9 +94,24 @@
     "kept_source": "Original was kept",
     "drop_title": "Drop to add",
     "drop_copy": "It will be copied to your notes folder",
-    "drop_move": "It will be moved to your notes folder"
+    "drop_move": "It will be moved to your notes folder",
+    "docx_confirm_title": "Конвертировать этот документ в Markdown?",
+    "docx_confirm_sub_copy": "Форматирование и изображения будут извлечены в новую заметку",
+    "docx_confirm_sub_move": "Будет конвертирован в Markdown с изображениями, а исходный .docx удалён",
+    "docx_convert": "Конвертировать",
+    "docx_copy_convert": "Копировать и конвертировать",
+    "docx_converting": "Конвертация документа…"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
+  },
+  "deps": {
+    "missing_title": "Отсутствуют зависимости для Заметок",
+    "missing_desc": "Для конвертации документов .docx с изображениями необходимо установить: ",
+    "docx_rejected_title": "Не удается конвертировать файл .docx",
+    "install_btn": "Установить зависимости",
+    "installing": "Установка зависимостей…",
+    "install_error": "Не удалось установить зависимости",
+    "later": "Не сейчас"
   }
 }

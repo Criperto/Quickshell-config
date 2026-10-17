@@ -94,9 +94,24 @@
     "kept_source": "Original was kept",
     "drop_title": "Drop to add",
     "drop_copy": "It will be copied to your notes folder",
-    "drop_move": "It will be moved to your notes folder"
+    "drop_move": "It will be moved to your notes folder",
+    "docx_confirm_title": "Deseja converter este documento para Markdown?",
+    "docx_confirm_sub_copy": "A formatação e as imagens serão extraídas para uma nova nota",
+    "docx_confirm_sub_move": "Será convertido para Markdown com imagens e o .docx original será removido",
+    "docx_convert": "Converter",
+    "docx_copy_convert": "Copiar e converter",
+    "docx_converting": "Convertendo documento…"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
+  },
+  "deps": {
+    "missing_title": "Dependências ausentes para Notas",
+    "missing_desc": "Para converter documentos .docx com imagens, você precisa instalar: ",
+    "docx_rejected_title": "Não é possível converter o arquivo .docx",
+    "install_btn": "Instalar dependências",
+    "installing": "Instalando dependências…",
+    "install_error": "Não foi possível instalar as dependências",
+    "later": "Agora não"
   }
 }

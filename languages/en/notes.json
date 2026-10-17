@@ -94,9 +94,24 @@
     "kept_source": "Original was kept",
     "drop_title": "Drop to add",
     "drop_copy": "It will be copied to your notes folder",
-    "drop_move": "It will be moved to your notes folder"
+    "drop_move": "It will be moved to your notes folder",
+    "docx_confirm_title": "Convert this document to Markdown?",
+    "docx_confirm_sub_copy": "Formatting and images will be extracted into a new note",
+    "docx_confirm_sub_move": "Will convert to Markdown with images and remove the original .docx",
+    "docx_convert": "Convert",
+    "docx_copy_convert": "Copy and convert",
+    "docx_converting": "Converting document…"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
+  },
+  "deps": {
+    "missing_title": "Missing dependencies for Notes",
+    "missing_desc": "To convert .docx documents with images, you need to install: ",
+    "docx_rejected_title": "Cannot convert .docx file",
+    "install_btn": "Install dependencies",
+    "installing": "Installing dependencies…",
+    "install_error": "Could not install dependencies",
+    "later": "Not now"
   }
 }
