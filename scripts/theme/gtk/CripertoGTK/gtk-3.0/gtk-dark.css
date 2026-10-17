@@ -2082,10 +2082,10 @@ menu,
 .context-menu {
   margin: 0;
   padding: 6px;
-  background-color: @theme_bg_color;
+  background-color: @popover_bg_color;
   background-clip: border-box;
   border-radius: 12px;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .csd menu, .csd .menu, .csd .context-menu {
@@ -7991,34 +7991,210 @@ XfdesktopIconView.view .rubberband {
 /**********
  * Thunar *
  **********/
-.thunar #location-toolbar {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.thunar .standard-view.frame {
-  border-style: none;
-}
-
-.thunar .sidebar .view:not(:selected) {
+.thunar,
+window.thunar,
+window.thunar.background,
+window.background.csd.thunar {
   background-color: transparent;
+}
+
+.thunar > grid,
+.thunar > grid.horizontal,
+.thunar paned,
+.thunar paned.horizontal,
+.thunar notebook,
+.thunar notebook stack,
+.thunar .view-box {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  border: none;
+}
+
+.thunar menubar,
+.thunar .menubar {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+
+.thunar menubar > menuitem {
+  background-color: transparent;
+}
+
+.thunar menubar > menuitem:hover {
+  background-color: alpha(currentColor, 0.08);
+}
+
+.thunar #location-toolbar,
+.thunar toolbar#location-toolbar,
+.thunar toolbar {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.thunar #location-toolbar toolbutton button,
+.thunar #location-toolbar button,
+.thunar toolbar button,
+.thunar .path-bar-button,
+.thunar .location-button {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+
+.thunar #location-toolbar toolbutton button:hover,
+.thunar #location-toolbar button:hover,
+.thunar toolbar button:hover,
+.thunar .path-bar-button:hover,
+.thunar .location-button:hover {
+  background-color: alpha(currentColor, 0.08);
+  box-shadow: none;
+}
+
+.thunar #location-toolbar toolbutton button:active,
+.thunar #location-toolbar toolbutton button:checked,
+.thunar #location-toolbar button:active,
+.thunar #location-toolbar button:checked,
+.thunar toolbar button:active,
+.thunar toolbar button:checked,
+.thunar .path-bar-button:active,
+.thunar .path-bar-button:checked,
+.thunar .location-button:active,
+.thunar .location-button:checked {
+  background-color: alpha(@accent_color, 0.35);
+  box-shadow: none;
+}
+
+.thunar entry,
+window.thunar entry,
+.thunar toolbar entry,
+.thunar toolbar toolitem entry,
+.thunar .path-bar entry,
+.thunar .path-bar,
+.thunar #location-toolbar entry,
+.thunar entry:backdrop,
+.thunar toolbar entry:backdrop {
+  background-color: transparent;
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 8px;
+  box-shadow: none;
+  color: @theme_text_color;
+}
+
+.thunar entry:focus,
+window.thunar entry:focus,
+.thunar toolbar entry:focus,
+.thunar toolbar toolitem entry:focus,
+.thunar .path-bar entry:focus,
+.thunar #location-toolbar entry:focus {
+  background-color: alpha(currentColor, 0.06);
+  border: 1px solid alpha(@accent_color, 0.50);
+  box-shadow: none;
+  color: @theme_text_color;
+}
+
+.thunar entry image,
+.thunar toolbar entry image {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.thunar .sidebar,
+.thunar .shortcuts-pane,
+.thunar scrolledwindow.shortcuts-pane,
+.thunar scrolledwindow.shortcuts-pane viewport,
+.thunar scrolledwindow.sidebar,
+.thunar scrolledwindow.sidebar viewport,
+.thunar .sidebar treeview,
+.thunar .sidebar treeview.view,
+.thunar .shortcuts-pane treeview,
+.thunar .shortcuts-pane treeview.view {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  border-color: transparent;
+}
+
+.thunar paned > .shortcuts-pane,
+.thunar paned > box:first-child,
+.thunar .sidebar {
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.thunar .shortcuts-pane treeview.view:hover,
+.thunar .sidebar treeview.view:hover {
+  background-color: transparent;
+}
+
+.thunar .shortcuts-pane treeview.view row:hover,
+.thunar .shortcuts-pane treeview.view:hover row,
+.thunar .sidebar treeview.view row:hover {
+  background-color: alpha(currentColor, 0.06);
+}
+
+.thunar .shortcuts-pane treeview.view:selected,
+.thunar .sidebar treeview.view:selected {
+  background-color: alpha(@accent_color, 0.35);
+  color: @theme_selected_fg_color;
+}
+
+.thunar .standard-view,
+.thunar .standard-view.frame,
+.thunar scrolledwindow.standard-view,
+.thunar scrolledwindow.standard-view viewport,
+.thunar .standard-view .view,
+.thunar .standard-view view,
+.thunar .standard-view iconview,
+.thunar .standard-view treeview,
+.thunar .standard-view treeview.view,
+.thunar .standard-view ExoIconView,
+.thunar .standard-view.frame scrolledwindow,
+.thunar .standard-view.frame scrolledwindow viewport {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  border: none;
+}
+
+.thunar .standard-view .view:hover,
+.thunar .standard-view view:hover,
+.thunar .standard-view iconview:hover {
+  background-color: transparent;
+}
+
+.thunar .standard-view .view:selected,
+.thunar .standard-view view:selected,
+.thunar .standard-view iconview:selected {
+  background-color: alpha(@accent_color, 0.35);
+  color: @theme_selected_fg_color;
+}
+
+.thunar .preview-pane,
+.thunar .preview-pane scrolledwindow,
+.thunar .preview-pane scrolledwindow viewport,
+.thunar .split-view-inactive-pane {
+  background-color: transparent;
+  background-image: none;
+}
+
+.thunar statusbar,
+.thunar statusbar frame,
+.thunar statusbar frame > border,
+.thunar statusbar label {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
 }
 
 .thunar statusbar {
-  margin: 0 -10px;
-  padding: 0 4px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane {
-  border-top: none;
-}
-
-window.background.csd.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane {
-  border-bottom-left-radius: 12px;
-}
-
-window.background.csd.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane treeview.view:not(:hover):not(:selected) {
-  background-color: transparent;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /************************
@@ -9064,15 +9240,19 @@ radio:indeterminate {
 window.background.popup menu,
 window.background.popup .menu,
 window.background.popup .context-menu,
+window.popup.menu,
+window.popup.context-menu,
+window.popup > menu,
+window.popup > .menu,
 menu,
 .menu,
 .context-menu {
-    background-color: @theme_bg_color;
+    background-color: @popover_bg_color;
     border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    box-shadow: none;
     padding: 6px;
-    margin: 10px; /* Espacio para la sombra de CSS */
+    margin: 0;
 }
 
 window.background.popup menu menuitem,
