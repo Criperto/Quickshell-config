@@ -1,5 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 # -*- coding: utf-8 -*-
+
+import sys
+sys.dont_write_bytecode = True
 
 import os
 import json

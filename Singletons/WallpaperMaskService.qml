@@ -399,7 +399,7 @@ Singleton {
         // Primero ejecutar --hash-only de forma rápida para ver si ya existe en disco
         if (!task.force) {
             var hashCmd = [
-                "python3",
+                "python3", "-B",
                 runnerScript,
                 "--image", task.imagePath,
                 "--model", task.model,
@@ -419,7 +419,7 @@ Singleton {
     function _runFullInference(task) {
         var cmd = [
             "nice", "-n", "15",
-            "python3",
+            "python3", "-B",
             runnerScript,
             "--image", task.imagePath,
             "--model", task.model,

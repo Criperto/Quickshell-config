@@ -52,7 +52,7 @@ Singleton {
         // (señal de DesktopEntries) o cuando se llamó explícitamente.
         // Cambio de tema no necesita --no-cache: el caché lleva el
         // nombre del tema y al cambiar hay miss natural.
-        var args = ["python3", findIconsScript, root.gtkIconTheme,
+        var args = ["python3", "-B", findIconsScript, root.gtkIconTheme,
                     "--cache-path", root.cachePath]
         if (forceRefresh === true) args.push("--no-cache")
         findIconsProc.command = args

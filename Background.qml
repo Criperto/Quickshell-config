@@ -119,7 +119,7 @@ Scope {
 
     Process {
         id: syncCacheProc
-        command: ["python3", "-c", "import sys; open(sys.argv[1], 'w').write(sys.argv[2] + '\\n')", targetFile, targetContent]
+        command: ["python3", "-B", "-c", "import sys; open(sys.argv[1], 'w').write(sys.argv[2] + '\\n')", targetFile, targetContent]
         property string targetFile: ""
         property string targetContent: ""
         running: false

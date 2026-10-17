@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 """
 gamepad_overlay.py — Traduce entradas de gamepad a teclado mientras el game overlay esté abierto.
 
@@ -17,6 +17,9 @@ Permisos necesarios:
   echo 'KERNEL=="uinput", GROUP="uinput", MODE="0660"' | sudo tee /etc/udev/rules.d/99-uinput.rules
   sudo udevadm control --reload-rules && sudo udevadm trigger
 """
+
+import sys
+sys.dont_write_bytecode = True
 
 import os
 import sys

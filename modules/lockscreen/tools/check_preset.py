@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 """
 check_preset.py — Validador estático de integridad de presets para el Lockscreen V2.
 
@@ -12,6 +12,9 @@ Verificaciones:
 7. Acciones pertenecen exclusivamente a la lista cerrada:
    set, flip, inc, cyclestate, reset, delay, cancel, media, fire.
 """
+
+import sys
+sys.dont_write_bytecode = True
 
 import sys
 import os

@@ -1,10 +1,13 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 """extract-cursor-previews.py THEME NAME1 NAME2 ...
 
 Extrae imágenes de cursores X11 (formato Xcursor) a /tmp/qs-cursor-preview/THEME/.
 Salida: name|/tmp/path.png  (o name| si no se encontró)
 Sin dependencias externas — pura stdlib Python3.
 """
+import sys
+sys.dont_write_bytecode = True
+
 import struct, zlib, os, sys
 
 MAGIC = b'Xcur'

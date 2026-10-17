@@ -1030,7 +1030,7 @@ Item {
                 property string currentKey: ""
                 running: false
                 command: [
-                    "python3",
+                    "python3", "-B",
                     Quickshell.shellDir.toString().replace("file://", "")
                     + "/scripts/portal-filepicker.py",
                     "--directory",

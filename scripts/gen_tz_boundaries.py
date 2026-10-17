@@ -1,8 +1,11 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 """
 Descarga y simplifica los polígonos de zonas horarias desde timezone-boundary-builder.
 Salida: ~/.config/quickshell/assets/tz-boundaries.json
 """
+import sys
+sys.dont_write_bytecode = True
+
 import json, math, os, sys, urllib.request, zipfile, io
 
 def perp_dist(p, a, b):

@@ -53,7 +53,7 @@ Scope {
     // ── Proceso de Consulta de Estado ─────────────────────────────────────────
     Process {
         id: queryProc
-        command: ["python3", monitor.scriptPath, "--status"]
+        command: ["python3", "-B", monitor.scriptPath, "--status"]
         running: false
 
         stdout: SplitParser {
@@ -77,7 +77,7 @@ Scope {
     Process {
         id: actionProc
         property var pendingArgs: []
-        command: ["python3", monitor.scriptPath].concat(pendingArgs)
+        command: ["python3", "-B", monitor.scriptPath].concat(pendingArgs)
         running: false
 
         stdout: SplitParser {
@@ -104,7 +104,7 @@ Scope {
     function runAction(args) {
         if (actionProc.running) return
         actionProc.pendingArgs = args || []
-        actionProc.command = ["python3", monitor.scriptPath].concat(actionProc.pendingArgs)
+        actionProc.command = ["python3", "-B", monitor.scriptPath].concat(actionProc.pendingArgs)
         actionProc.running = true
     }
 
