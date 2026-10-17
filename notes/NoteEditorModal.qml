@@ -2953,13 +2953,20 @@ Item {
         id: editorContextMenu
     }
 
+    function _resolvePortalPickerPath() {
+        var base = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : "";
+        if (base.endsWith("/notes")) base = base.substring(0, base.length - 6);
+        if (base !== "") return base + "/scripts/portal-filepicker.py";
+        return (Quickshell.env("HOME") || "") + "/.config/quickshell/scripts/portal-filepicker.py";
+    }
+
     // Proceso para seleccionar imagen vía xdg-desktop-portal
     Process {
         id: imagePickerProc
         command: [
             "python3",
             "-B",
-            Quickshell.shellDir ? (Quickshell.shellDir.toString().replace("file://", "") + "/scripts/portal-filepicker.py") : (Quickshell.env("HOME") + "/.config/quickshell/scripts/portal-filepicker.py"),
+            root._resolvePortalPickerPath(),
             "--title", "Seleccionar imagen",
             "--filter", "Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.gif:*.bmp:*.svg"
         ]
