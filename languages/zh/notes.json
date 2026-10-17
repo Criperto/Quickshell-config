@@ -94,9 +94,24 @@
     "kept_source": "Original was kept",
     "drop_title": "Drop to add",
     "drop_copy": "It will be copied to your notes folder",
-    "drop_move": "It will be moved to your notes folder"
+    "drop_move": "It will be moved to your notes folder",
+    "docx_confirm_title": "是否将此文档转换为 Markdown？",
+    "docx_confirm_sub_copy": "格式和图像将提取到新笔记中",
+    "docx_confirm_sub_move": "将转换为包含图像的 Markdown 并删除原始 .docx",
+    "docx_convert": "转换",
+    "docx_copy_convert": "复制并转换",
+    "docx_converting": "正在转换文档…"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
+  },
+  "deps": {
+    "missing_title": "便签缺少依赖项",
+    "missing_desc": "要转换带图像的 .docx 文档，需要安装：",
+    "docx_rejected_title": "无法转换 .docx 文件",
+    "install_btn": "安装依赖",
+    "installing": "正在安装依赖…",
+    "install_error": "无法安装依赖项",
+    "later": "以后再说"
   }
 }

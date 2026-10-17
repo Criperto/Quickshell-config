@@ -24,6 +24,8 @@ depends=(
   'jq'
   'bc'
   'python'
+  'python-docx'
+  'python-gobject'
   'python-evdev'
   'pam'
   'hypridle'

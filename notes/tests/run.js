@@ -342,6 +342,29 @@ runTest('F5: validateImport rechaza no-regulares y enormes', () => {
     assert.strictEqual(ImportLogic.validateImport('fichero regular', 100).ok, false);
     assert.strictEqual(ImportLogic.validateImport('regular file', 6 * 1024 * 1024).reason, 'size');
     assert.strictEqual(ImportLogic.validateImport('regular file', 5 * 1024 * 1024).ok, true);
+    // docx permite hasta 50MB
+    assert.strictEqual(ImportLogic.validateImport('regular file', 15 * 1024 * 1024, 'docx').ok, true);
+    assert.strictEqual(ImportLogic.validateImport('regular file', 51 * 1024 * 1024, 'docx').reason, 'size');
+});
+
+runTest('F5: docx helpers e importación particionada', () => {
+    assert.strictEqual(ImportLogic.isDocx('/path/doc.docx'), true);
+    assert.strictEqual(ImportLogic.isDocx('/path/doc.DOCX'), true);
+    assert.strictEqual(ImportLogic.isDocx('/path/doc.md'), false);
+    assert.strictEqual(ImportLogic.isImportable('file.docx'), true);
+    assert.strictEqual(ImportLogic.isImportable('file.md'), true);
+    assert.strictEqual(ImportLogic.isImportable('file.txt'), true);
+    assert.strictEqual(ImportLogic.isImportable('file.pdf'), false);
+
+    const parts = ImportLogic.partitionDroppedUrls([
+        'file:///home/u/a.md',
+        'file:///home/u/doc.docx',
+        'file:///home/u/b.txt',
+        'file:///home/u/other.pdf'
+    ]);
+    assert.strictEqual(parts.normalUrls.length, 2);
+    assert.strictEqual(parts.docxItems.length, 1);
+    assert.strictEqual(parts.docxItems[0].localPath, '/home/u/doc.docx');
 });
 
 runTest('F5: summarizeImport cuenta un solo resumen por lote', () => {

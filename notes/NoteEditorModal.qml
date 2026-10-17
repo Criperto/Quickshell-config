@@ -2958,6 +2958,7 @@ Item {
         id: imagePickerProc
         command: [
             "python3",
+            "-B",
             Quickshell.shellDir ? (Quickshell.shellDir.toString().replace("file://", "") + "/scripts/portal-filepicker.py") : (Quickshell.env("HOME") + "/.config/quickshell/scripts/portal-filepicker.py"),
             "--title", "Seleccionar imagen",
             "--filter", "Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.gif:*.bmp:*.svg"

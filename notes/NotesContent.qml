@@ -23,6 +23,12 @@ Item {
     property string keyboardSelectedSlug: ""
     property bool keyboardNavActive: false
 
+    // Estado del menú/modal de importación y dependencias
+    property string importCardState: "hidden" // "hidden" | "drop_hint" | "docx_confirm" | "docx_converting" | "docx_missing_deps" | "deps_installing"
+    property var pendingDocxItems: []
+    property string pendingDocxName: ""
+    property bool startupDepsDialogVisible: false
+
     // F18: cierre por borrado (hacia el toast, sin relayout)
     readonly property int deleteAnimMs: 320
     property bool _deleteAnimActive: false
@@ -1400,29 +1406,57 @@ Item {
         anchors.fill: parent
         property bool hasImportable: false
 
-        onEntered: (drag) => { importDropArea.hasImportable = root._dropHasImportable(drag); }
-        onExited: importDropArea.hasImportable = false
+        onEntered: (drag) => {
+            var canImport = root._dropHasImportable(drag);
+            importDropArea.hasImportable = canImport;
+            if (canImport && root.importCardState === "hidden") {
+                root.importCardState = "drop_hint";
+            }
+        }
+        onExited: {
+            importDropArea.hasImportable = false;
+            if (root.importCardState === "drop_hint") {
+                root.importCardState = "hidden";
+            }
+        }
         onDropped: (drop) => {
             importDropArea.hasImportable = false;
-            if (!drop.hasUrls || !drop.urls || drop.urls.length === 0) return;
-            var urls = [];
-            for (var u = 0; u < drop.urls.length; u++) {
-                var raw = (drop.urls[u] && drop.urls[u].toString) ? drop.urls[u].toString() : String(drop.urls[u]);
-                var local = ImportLogic.decodeDropUrl(raw);
-                if (!local) continue;
-                var lext = ImportLogic.getExtension(local);
-                if (lext === "md" || lext === "txt") urls.push(drop.urls[u]);
+            if (!drop.hasUrls || !drop.urls || drop.urls.length === 0) {
+                if (root.importCardState === "drop_hint") root.importCardState = "hidden";
+                return;
             }
-            if (urls.length > 0) {
-                NotesService.importDroppedUrls(urls);
+            var rawUrls = [];
+            for (var u = 0; u < drop.urls.length; u++) rawUrls.push(drop.urls[u]);
+            var partitioned = ImportLogic.partitionDroppedUrls(rawUrls);
+
+            if (partitioned.normalUrls.length > 0) {
+                NotesService.importDroppedUrls(partitioned.normalUrls);
+            }
+
+            if (partitioned.docxItems.length > 0) {
+                root.pendingDocxItems = partitioned.docxItems;
+                var bName = ImportLogic.baseName(partitioned.docxItems[0].localPath);
+                if (partitioned.docxItems.length > 1) {
+                    bName += " (+" + (partitioned.docxItems.length - 1) + ")";
+                }
+                root.pendingDocxName = bName;
+
+                if (!NotesService.docxDepsOk) {
+                    root.importCardState = "docx_missing_deps";
+                } else {
+                    root.importCardState = "docx_confirm";
+                }
                 drop.acceptProposedAction();
+            } else if (partitioned.normalUrls.length > 0) {
+                root.importCardState = "hidden";
+                drop.acceptProposedAction();
+            } else {
+                root.importCardState = "hidden";
             }
         }
     }
 
-    // ── Aviso "soltá para importar": solo en lista, con blur ────────
-    // Atenuación (siempre, también sin blur o en gamemode) + tarjeta centrada.
-    // No intercepta clics (sin MouseArea). Debajo de toasts (z 1000).
+    // ── Aviso y Diálogo de importación con morfismo SpringAnimation ──────────
     Rectangle {
         id: importDim
         anchors.fill: parent
@@ -1436,20 +1470,53 @@ Item {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
         }
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.importCardState === "docx_confirm" || root.importCardState === "docx_missing_deps"
+            onClicked: {
+                root.importCardState = "hidden";
+                root.pendingDocxItems = [];
+            }
+        }
     }
 
     Rectangle {
         id: importHint
         anchors.centerIn: parent
         z: 500
-        width: Math.min(340, parent.width - 48)
-        height: importHintCol.implicitHeight + 32
-        radius: 16
+
+        readonly property real targetWidth: {
+            if (root.importCardState === "docx_confirm") return Math.min(460, parent.width - 48);
+            if (root.importCardState === "docx_converting") return Math.min(400, parent.width - 48);
+            if (root.importCardState === "docx_missing_deps" || root.importCardState === "deps_installing") return Math.min(440, parent.width - 48);
+            return Math.min(340, parent.width - 48);
+        }
+
+        readonly property real targetHeight: {
+            if (root.importCardState === "docx_confirm") return docxConfirmCol.implicitHeight + 36;
+            if (root.importCardState === "docx_converting") return docxConvertingCol.implicitHeight + 36;
+            if (root.importCardState === "docx_missing_deps") return docxMissingDepsCol.implicitHeight + 36;
+            if (root.importCardState === "deps_installing") return depsInstallingCol.implicitHeight + 36;
+            return importHintCol.implicitHeight + 32;
+        }
+
+        readonly property real targetRadius: {
+            if (root.importCardState === "hidden" || root.importCardState === "drop_hint") return 16;
+            return 18;
+        }
+
+        width: targetWidth
+        height: targetHeight
+        radius: targetRadius
+
         color: Qt.hsva(Theme.surface.hsvHue,
                        Math.min(1, Theme.surface.hsvSaturation),
                        Math.min(1, Theme.surface.hsvValue + 0.05),
                        0.96)
-        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
+        border.color: (root.importCardState === "docx_missing_deps")
+            ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.6)
+            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
         border.width: 1
 
         opacity: root.importHintActive ? 1.0 : 0.0
@@ -1460,6 +1527,19 @@ Item {
             NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
         }
 
+        Behavior on width {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75; epsilon: 0.25 }
+        }
+        Behavior on height {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75; epsilon: 0.25 }
+        }
+        Behavior on radius {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75; epsilon: 0.25 }
+        }
+
         layer.enabled: true
         layer.effect: MultiEffect {
             shadowEnabled: true
@@ -1468,14 +1548,23 @@ Item {
             shadowVerticalOffset: 6
         }
 
+        // 1. Vista Drag Drop estándar
         ColumnLayout {
             id: importHintCol
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: 20
-            anchors.rightMargin: 20
+            anchors {
+                left: parent.left
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin: 20
+                rightMargin: 20
+            }
             spacing: 8
+            visible: opacity > 0.0
+            opacity: (root.importCardState === "drop_hint" || root.importCardState === "hidden") ? 1.0 : 0.0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+            }
 
             Image {
                 Layout.alignment: Qt.AlignHCenter
@@ -1511,6 +1600,613 @@ Item {
                 color: Theme.muted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeCaption
+            }
+        }
+
+        // 2. Vista Confirmación Conversión .docx
+        ColumnLayout {
+            id: docxConfirmCol
+            anchors {
+                left: parent.left
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin: 20
+                rightMargin: 20
+            }
+            spacing: 12
+            visible: opacity > 0.0
+            opacity: root.importCardState === "docx_confirm" ? 1.0 : 0.0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+            }
+
+            RowLayout {
+                spacing: 10
+                Image {
+                    width: 26; height: 26
+                    source: Theme.iconsPath + "download.svg"
+                    sourceSize: Qt.size(26, 26)
+                    smooth: true
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: Theme.accent
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        Layout.fillWidth: true
+                        text: I18n.t("notes.import.docx_confirm_title", "¿Querés convertir este documento a Markdown?")
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeBody + 1
+                        font.bold: true
+                        wrapMode: Text.Wrap
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.pendingDocxName
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeCaption
+                        font.bold: true
+                        elide: Text.ElideMiddle
+                    }
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: NotesConfig.effectiveImportMode() === "move"
+                    ? I18n.t("notes.import.docx_confirm_sub_move", "Se convertirá a Markdown con sus imágenes y se quitará el .docx original")
+                    : I18n.t("notes.import.docx_confirm_sub_copy", "Se extraerán el formato y las imágenes en una nota nueva")
+                color: Theme.muted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeCaption
+                wrapMode: Text.Wrap
+            }
+
+            // Fila de botones según configuración
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Layout.topMargin: 4
+
+                // Botón Cancelar (Secundario Outline)
+                Rectangle {
+                    implicitWidth: docxCancelLbl.implicitWidth + 24
+                    implicitHeight: 32
+                    radius: 8
+                    color: docxCancelHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10) : "transparent"
+                    border.color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
+                    border.width: 1
+                    HoverHandler { id: docxCancelHov }
+                    Text {
+                        id: docxCancelLbl
+                        anchors.centerIn: parent
+                        text: I18n.t("common.actions.cancel", "Cancelar")
+                        color: docxCancelHov.containsMouse ? Theme.text : Theme.muted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.importCardState = "hidden";
+                            root.pendingDocxItems = [];
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                // Botón "Copiar y convertir" (solo en modo mover)
+                Rectangle {
+                    visible: NotesConfig.effectiveImportMode() === "move"
+                    implicitWidth: copyConvLbl.implicitWidth + 20
+                    implicitHeight: 32
+                    radius: 8
+                    scale: copyConvMa.pressed ? 0.94 : 1
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                    }
+                    color: copyConvMa.pressed
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.50)
+                        : (copyConvHov.containsMouse
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12))
+                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+                    border.width: 1
+                    HoverHandler { id: copyConvHov }
+                    Text {
+                        id: copyConvLbl
+                        anchors.centerIn: parent
+                        text: I18n.t("notes.import.docx_copy_convert", "Copiar y convertir")
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                    }
+                    MouseArea {
+                        id: copyConvMa
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.importCardState = "docx_converting";
+                            NotesService.convertDocx(root.pendingDocxItems, "copy");
+                        }
+                    }
+                }
+
+                // Botón Convertir (Primario)
+                Rectangle {
+                    implicitWidth: docxConvLbl.implicitWidth + 24
+                    implicitHeight: 32
+                    radius: 8
+                    scale: docxConvMa.pressed ? 0.94 : 1
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                    }
+                    color: docxConvMa.pressed
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                        : (docxConvHov.containsMouse
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28))
+                    border.color: Theme.accent
+                    HoverHandler { id: docxConvHov }
+                    Text {
+                        id: docxConvLbl
+                        anchors.centerIn: parent
+                        text: I18n.t("notes.import.docx_convert", "Convertir")
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+                    MouseArea {
+                        id: docxConvMa
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            var m = NotesConfig.effectiveImportMode();
+                            root.importCardState = "docx_converting";
+                            NotesService.convertDocx(root.pendingDocxItems, m);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Vista Convirtiendo con Barra de Progreso (estilo Designs)
+        ColumnLayout {
+            id: docxConvertingCol
+            anchors {
+                left: parent.left
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin: 20
+                rightMargin: 20
+            }
+            spacing: 12
+            visible: opacity > 0.0
+            opacity: root.importCardState === "docx_converting" ? 1.0 : 0.0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+            }
+
+            RowLayout {
+                spacing: 10
+                Image {
+                    width: 24; height: 24
+                    source: Theme.iconsPath + "download.svg"
+                    sourceSize: Qt.size(24, 24)
+                    layer.enabled: true
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        Layout.fillWidth: true
+                        text: I18n.t("notes.import.docx_converting", "Convirtiendo documento…")
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeBody
+                        font.bold: true
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: NotesService.docxCurrentFile || root.pendingDocxName
+                        color: Theme.muted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeCaption
+                        elide: Text.ElideMiddle
+                    }
+                }
+            }
+
+            // Barra de progreso determinada con gradiente horizontal (sin números)
+            Rectangle {
+                Layout.fillWidth: true
+                height: 6
+                radius: 3
+                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.20)
+                Rectangle {
+                    width: Math.max(6, parent.width * Math.max(0.04, NotesService.docxConversionProgress))
+                    height: parent.height
+                    radius: 3
+                    Behavior on width {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                    }
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Theme.accent }
+                        GradientStop { position: 1.0; color: Theme.success }
+                    }
+                }
+            }
+        }
+
+        // 4. Vista Faltan Dependencias
+        ColumnLayout {
+            id: docxMissingDepsCol
+            anchors {
+                left: parent.left
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin: 20
+                rightMargin: 20
+            }
+            spacing: 12
+            visible: opacity > 0.0
+            opacity: root.importCardState === "docx_missing_deps" ? 1.0 : 0.0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+            }
+
+            RowLayout {
+                spacing: 10
+                Image {
+                    width: 24; height: 24
+                    source: Theme.iconsPath + "alert.svg"
+                    sourceSize: Qt.size(24, 24)
+                    layer.enabled: true
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("notes.deps.docx_rejected_title", "No se puede convertir el archivo .docx")
+                    color: Theme.warning
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeBody
+                    font.bold: true
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: I18n.t("notes.deps.missing_desc", "Para convertir documentos .docx con imágenes se requiere instalar: ") + (NotesService.missingDeps.join(", ") || "python-docx")
+                color: Theme.muted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeCaption
+                wrapMode: Text.Wrap
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Layout.topMargin: 4
+
+                Rectangle {
+                    implicitWidth: depsCancelLbl.implicitWidth + 24
+                    implicitHeight: 32
+                    radius: 8
+                    color: depsCancelHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10) : "transparent"
+                    border.color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
+                    border.width: 1
+                    HoverHandler { id: depsCancelHov }
+                    Text {
+                        id: depsCancelLbl
+                        anchors.centerIn: parent
+                        text: I18n.t("common.actions.cancel", "Cancelar")
+                        color: depsCancelHov.containsMouse ? Theme.text : Theme.muted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.importCardState = "hidden";
+                            root.pendingDocxItems = [];
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Rectangle {
+                    implicitWidth: depsInstallLbl.implicitWidth + 24
+                    implicitHeight: 32
+                    radius: 8
+                    scale: depsInstallMa.pressed ? 0.94 : 1
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                    }
+                    color: depsInstallMa.pressed
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                        : (depsInstallHov.containsMouse
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28))
+                    border.color: Theme.accent
+                    HoverHandler { id: depsInstallHov }
+                    Text {
+                        id: depsInstallLbl
+                        anchors.centerIn: parent
+                        text: I18n.t("notes.deps.install_btn", "Instalar dependencias")
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+                    MouseArea {
+                        id: depsInstallMa
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.importCardState = "deps_installing";
+                            NotesService.installMissingDeps();
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Vista Instalando dependencias
+        ColumnLayout {
+            id: depsInstallingCol
+            anchors {
+                left: parent.left
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin: 20
+                rightMargin: 20
+            }
+            spacing: 12
+            visible: opacity > 0.0
+            opacity: root.importCardState === "deps_installing" ? 1.0 : 0.0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+            }
+
+            RowLayout {
+                spacing: 10
+                Image {
+                    width: 24; height: 24
+                    source: Theme.iconsPath + "download.svg"
+                    sourceSize: Qt.size(24, 24)
+                    layer.enabled: true
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("notes.deps.installing", "Instalando dependencias…")
+                    color: Theme.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeBody
+                    font.bold: true
+                }
+            }
+
+            ClippingRectangle {
+                Layout.fillWidth: true
+                height: 6
+                radius: 3
+                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.20)
+                Rectangle {
+                    id: indBar
+                    height: parent.height
+                    width: parent.width * 0.35
+                    radius: 3
+                    color: Theme.accent
+                    x: -width
+                    SequentialAnimation on x {
+                        loops: (root.importCardState === "deps_installing" && !GamemodeService.gamemodeActive) ? Animation.Infinite : 0
+                        running: root.importCardState === "deps_installing"
+                        NumberAnimation { to: indBar.parent.width; duration: 1400; easing.type: Easing.InOutCubic }
+                        NumberAnimation { to: -indBar.width; duration: 0 }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Popup estilizado al abrir la app si faltan dependencias ─────────
+    Rectangle {
+        id: startupDepsDim
+        anchors.fill: parent
+        radius: 20
+        color: "#000000"
+        z: 600
+        opacity: root.startupDepsDialogVisible ? 0.45 : 0.0
+        visible: opacity > 0.0
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+        }
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.startupDepsDialogVisible && !NotesService.depsInstalling
+            onClicked: root.startupDepsDialogVisible = false
+        }
+    }
+
+    Rectangle {
+        id: startupDepsModal
+        anchors.centerIn: parent
+        z: 650
+        width: Math.min(420, parent.width - 48)
+        implicitHeight: startupDepsCol.implicitHeight + 36
+        radius: 18
+        color: Qt.hsva(Theme.surface.hsvHue,
+                       Math.min(1, Theme.surface.hsvSaturation),
+                       Math.min(1, Theme.surface.hsvValue + 0.05),
+                       0.96)
+        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+        border.width: 1
+        opacity: root.startupDepsDialogVisible ? 1.0 : 0.0
+        visible: opacity > 0.0
+
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
+
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: "#80000000"
+            shadowBlur: 0.6
+            shadowVerticalOffset: 6
+        }
+
+        ColumnLayout {
+            id: startupDepsCol
+            anchors {
+                left: parent.left
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin: 20
+                rightMargin: 20
+            }
+            spacing: 12
+
+            RowLayout {
+                spacing: 10
+                Image {
+                    width: 24; height: 24
+                    source: Theme.iconsPath + "alert.svg"
+                    sourceSize: Qt.size(24, 24)
+                    layer.enabled: true
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("notes.deps.missing_title", "Faltan dependencias para Notas")
+                    color: Theme.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeBody + 1
+                    font.bold: true
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: I18n.t("notes.deps.missing_desc", "Para convertir documentos .docx con imágenes se requiere instalar: ") + (NotesService.missingDeps.join(", ") || "python-docx")
+                color: Theme.muted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeCaption
+                wrapMode: Text.Wrap
+            }
+
+            ClippingRectangle {
+                Layout.fillWidth: true
+                height: 6
+                radius: 3
+                visible: NotesService.depsInstalling
+                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.20)
+                Rectangle {
+                    id: startupIndBar
+                    height: parent.height
+                    width: parent.width * 0.35
+                    radius: 3
+                    color: Theme.accent
+                    x: -width
+                    SequentialAnimation on x {
+                        loops: (NotesService.depsInstalling && !GamemodeService.gamemodeActive) ? Animation.Infinite : 0
+                        running: NotesService.depsInstalling
+                        NumberAnimation { to: startupIndBar.parent.width; duration: 1400; easing.type: Easing.InOutCubic }
+                        NumberAnimation { to: -startupIndBar.width; duration: 0 }
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Layout.topMargin: 4
+
+                Item { Layout.fillWidth: true }
+
+                Rectangle {
+                    implicitWidth: laterLbl.implicitWidth + 24
+                    implicitHeight: 32
+                    radius: 8
+                    enabled: !NotesService.depsInstalling
+                    opacity: enabled ? 1.0 : 0.4
+                    color: laterHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10) : "transparent"
+                    border.color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
+                    border.width: 1
+                    HoverHandler { id: laterHov }
+                    Text {
+                        id: laterLbl
+                        anchors.centerIn: parent
+                        text: I18n.t("notes.deps.later", "Ahora no")
+                        color: laterHov.containsMouse ? Theme.text : Theme.muted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.startupDepsDialogVisible = false
+                    }
+                }
+
+                Rectangle {
+                    implicitWidth: installLbl.implicitWidth + 24
+                    implicitHeight: 32
+                    radius: 8
+                    enabled: !NotesService.depsInstalling
+                    opacity: enabled ? 1.0 : 0.6
+                    scale: installMa.pressed ? 0.94 : 1
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                    }
+                    color: installMa.pressed
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                        : (installHov.containsMouse
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28))
+                    border.color: Theme.accent
+                    HoverHandler { id: installHov }
+                    Text {
+                        id: installLbl
+                        anchors.centerIn: parent
+                        text: NotesService.depsInstalling ? I18n.t("notes.deps.installing", "Instalando dependencias…") : I18n.t("notes.deps.install_btn", "Instalar dependencias")
+                        color: Theme.accent
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+                    MouseArea {
+                        id: installMa
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: NotesService.installMissingDeps()
+                    }
+                }
             }
         }
     }
@@ -1575,6 +2271,40 @@ Item {
         function onImportFinished(summary) { root._showImportSummary(summary); }
         function onDeletePartial(slug) {
             importToast.showText(I18n.t("notes.toast.kept_folder", "Carpeta conservada: tiene otros archivos"));
+        }
+        function onDepsCheckedFinished(ok) {
+            if (!ok && NotesService.activeNote === null) {
+                root.startupDepsDialogVisible = true;
+            }
+        }
+        function onDocxConverted(filePath, success) {
+            if (root.importCardState === "docx_converting") {
+                root.importCardState = "hidden";
+                root.pendingDocxItems = [];
+                if (success) {
+                    importToast.showText(I18n.t("notes.import.imported", "Nota importada"));
+                } else {
+                    importToast.showText(I18n.t("notes.import.failed", "No se pudo importar"));
+                }
+            }
+        }
+        function onDepsInstalled(success) {
+            if (success) {
+                if (root.importCardState === "deps_installing") {
+                    if (root.pendingDocxItems.length > 0) {
+                        root.importCardState = "docx_confirm";
+                    } else {
+                        root.importCardState = "hidden";
+                    }
+                }
+                root.startupDepsDialogVisible = false;
+                importToast.showText(I18n.t("common.states.active", "Activo") + ": dependencias listas");
+            } else {
+                if (root.importCardState === "deps_installing") {
+                    root.importCardState = "docx_missing_deps";
+                }
+                importToast.showText(I18n.t("notes.deps.install_error", "No se pudieron instalar las dependencias"));
+            }
         }
     }
 
@@ -1773,10 +2503,8 @@ Item {
         for (var u = 0; u < drag.urls.length; u++) {
             var raw = (drag.urls[u] && drag.urls[u].toString) ? drag.urls[u].toString() : String(drag.urls[u]);
             var local = ImportLogic.decodeDropUrl(raw);
-            // .md y .txt (imágenes las maneja el editor)
             if (!local) continue;
-            var e = ImportLogic.getExtension(local);
-            if (e === "md" || e === "txt") return true;
+            if (ImportLogic.isImportable(local)) return true;
         }
         return false;
     }
@@ -1803,7 +2531,7 @@ Item {
     }
 
     // Aviso de importación solo sin nota abierta (con blur+atenuación)
-    readonly property bool importHintActive: importDropArea.hasImportable && NotesService.activeNote === null
+    readonly property bool importHintActive: (root.importCardState !== "hidden" || (importDropArea.hasImportable && NotesService.activeNote === null)) && NotesService.activeNote === null
 
     // Busca la posición actual de la card con el slug dado en las columnas de masonry
     // Retorna { x, y, width, height } relativo a clippingRoot, o null si no se encuentra.
