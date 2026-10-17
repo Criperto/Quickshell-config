@@ -39,9 +39,88 @@ Flickable {
     // ── Caché de alturas y ventana deslizante (viewport + overscan) ──
     property var _measuredHeights: ({})
     readonly property real overscanPx: 700
-    readonly property real _quantizedContentY: Math.floor(root.contentY / 100) * 100
-    readonly property real chunkWindowTop: Math.max(0, _quantizedContentY - overscanPx)
-    readonly property real chunkWindowBottom: _quantizedContentY + Math.max(root.height, 400) + overscanPx
+    property int visibleChunkStart: 0
+    property int visibleChunkEnd: 30
+
+    Timer {
+        id: chunkWindowTimer
+        interval: 32
+        repeat: false
+        onTriggered: root._recalcChunkWindow()
+    }
+
+    onContentYChanged: {
+        if (blocksModel.count > 35) {
+            if (!chunkWindowTimer.running) {
+                chunkWindowTimer.start();
+            }
+        }
+    }
+
+    onHeightChanged: {
+        if (blocksModel.count > 35) {
+            if (!chunkWindowTimer.running) {
+                chunkWindowTimer.start();
+            }
+        }
+    }
+
+    onMovementEnded: {
+        if (blocksModel.count > 35) {
+            root._recalcChunkWindow();
+        }
+    }
+
+    onFlickEnded: {
+        if (blocksModel.count > 35) {
+            root._recalcChunkWindow();
+        }
+    }
+
+    function _recalcChunkWindow() {
+        var total = blocksModel.count;
+        if (total === 0) {
+            if (root.visibleChunkStart !== 0) root.visibleChunkStart = 0;
+            if (root.visibleChunkEnd !== 0) root.visibleChunkEnd = 0;
+            return;
+        }
+        if (total <= 35) {
+            if (root.visibleChunkStart !== 0) root.visibleChunkStart = 0;
+            if (root.visibleChunkEnd !== total - 1) root.visibleChunkEnd = total - 1;
+            return;
+        }
+
+        var topY = Math.max(0, root.contentY - root.overscanPx);
+        var bottomY = root.contentY + Math.max(root.height, 600) + root.overscanPx;
+
+        var startIdx = 0;
+        var endIdx = total - 1;
+        var foundStart = false;
+
+        for (var i = 0; i < total; i++) {
+            var ldr = blocksRepeater.itemAt(i);
+            if (!ldr) continue;
+            var ldrBottom = blocksColumn.y + ldr.y + ldr.height;
+            if (!foundStart && ldrBottom >= topY) {
+                startIdx = Math.max(0, i - 4);
+                foundStart = true;
+            }
+            var ldrTop = blocksColumn.y + ldr.y;
+            if (foundStart && ldrTop > bottomY) {
+                endIdx = Math.min(total - 1, i + 4);
+                break;
+            }
+        }
+
+        if (!foundStart) {
+            startIdx = 0;
+            endIdx = Math.min(total - 1, 30);
+        }
+
+        if (root.visibleChunkStart !== startIdx) root.visibleChunkStart = startIdx;
+        if (root.visibleChunkEnd !== endIdx) root.visibleChunkEnd = endIdx;
+    }
+
 
     property var contextMenu: null
     property int activeBlockBid: -1
@@ -628,6 +707,15 @@ Flickable {
 
     ListModel {
         id: blocksModel
+        onCountChanged: {
+            if (count > 35) {
+                if (!chunkWindowTimer.running) chunkWindowTimer.start();
+            } else {
+                if (root.visibleChunkStart !== 0) root.visibleChunkStart = 0;
+                var last = Math.max(0, count - 1);
+                if (root.visibleChunkEnd !== last) root.visibleChunkEnd = last;
+            }
+        }
     }
 
     readonly property int blocksCount: blocksModel.count
@@ -784,6 +872,11 @@ Flickable {
                 sep: "\n\n"
             });
         }
+        root.visibleChunkStart = 0;
+        root.visibleChunkEnd = Math.min(Math.max(0, blocksModel.count - 1), 30);
+        if (blocksModel.count > 35) {
+            chunkWindowTimer.restart();
+        }
         root.docHistory = History.createHistory(md);
         root.activeBlockBid = -1;
         root._activeBlockDirty = false;
@@ -800,6 +893,8 @@ Flickable {
         root.clearBlockSelection();
         blocksModel.clear();
         root._measuredHeights = ({});
+        root.visibleChunkStart = 0;
+        root.visibleChunkEnd = 30;
         root.markdown = "";
         root.documentLead = "";
         root._frozenColumnWidth = 0;
@@ -2215,6 +2310,11 @@ Flickable {
         target: root
         property: "contentY"
         easing.type: Easing.InOutCubic
+        onFinished: {
+            if (blocksModel.count > 35) {
+                root._recalcChunkWindow();
+            }
+        }
     }
 
     function focusEnd() {
@@ -2372,10 +2472,8 @@ Flickable {
                 readonly property bool isSelected: !!(root.selectedBids && root.selectedBids[model.bid] === true)
                 readonly property bool isSearchTarget: root.activeMatchBid === model.bid
 
-                // Intersección con la ventana visible + overscan
-                readonly property real absTop: blocksColumn.y + y
-                readonly property real absBottom: absTop + height
-                readonly property bool inViewportChunk: (absBottom >= root.chunkWindowTop) && (absTop <= root.chunkWindowBottom)
+                // Intersección con la ventana visible por rango de índices desacoplado (sin binding loop)
+                readonly property bool inViewportChunk: (blocksModel.count <= 35) || (index >= root.visibleChunkStart && index <= root.visibleChunkEnd)
 
                 active: inViewportChunk || blockIsEditing || isSelected || isSearchTarget
 
