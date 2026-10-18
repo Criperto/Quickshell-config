@@ -23,11 +23,9 @@
     "yesterday": "昨日"
   },
   "fab": {
-    "create_new": "新規ノート",
-    "checklist": "リスト",
-    "checklist_desc": "インタラクティブなチェックリスト",
-    "text": "テキスト",
-    "text_desc": "リッチMarkdown"
+    "create_new": "新しいメモ",
+    "new_note": "新しいメモ",
+    "import_notes": "メモをインポート"
   },
   "editor": {
     "title_placeholder": "ノートのタイトル...",
@@ -100,7 +98,9 @@
     "docx_confirm_sub_move": "画像付きでMarkdownに変換し、元の.docxを削除します",
     "docx_convert": "変換",
     "docx_copy_convert": "コピーして変換",
-    "docx_converting": "文書を変換中…"
+    "docx_converting": "文書を変換中…",
+    "picker_title": "メモをインポート",
+    "picker_filter": "メモとドキュメント:*.md:*.txt:*.docx"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"

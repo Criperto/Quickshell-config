@@ -24,10 +24,8 @@
   },
   "fab": {
     "create_new": "Neue Notiz",
-    "checklist": "Liste",
-    "checklist_desc": "Interaktive Checkliste",
-    "text": "Text",
-    "text_desc": "Formatiertes Markdown"
+    "new_note": "Neue Notiz",
+    "import_notes": "Notizen importieren"
   },
   "editor": {
     "title_placeholder": "Titel der Notiz...",
@@ -100,7 +98,9 @@
     "docx_confirm_sub_move": "Wird mit Bildern in Markdown konvertiert und die originale .docx-Datei entfernt",
     "docx_convert": "Konvertieren",
     "docx_copy_convert": "Kopieren & konvertieren",
-    "docx_converting": "Dokument wird konvertiert…"
+    "docx_converting": "Dokument wird konvertiert…",
+    "picker_title": "Notizen importieren",
+    "picker_filter": "Notizen und Dokumente:*.md:*.txt:*.docx"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"

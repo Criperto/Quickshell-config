@@ -16,6 +16,7 @@ function decodeDropUrl(url) {
     s = s.trim();
     if (s.startsWith("file://localhost/")) s = s.substring("file://localhost".length);
     else if (s.startsWith("file://")) s = s.substring("file://".length);
+    else if (s.startsWith("/")) return (s.indexOf("\0") === -1) ? s : "";
     else return "";
     try {
         if (typeof decodeURIComponent === "function") s = decodeURIComponent(s);

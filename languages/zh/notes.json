@@ -23,11 +23,9 @@
     "yesterday": "昨天"
   },
   "fab": {
-    "create_new": "新建便签",
-    "checklist": "清单",
-    "checklist_desc": "交互式清单",
-    "text": "文本",
-    "text_desc": "富文本 Markdown"
+    "create_new": "新建笔记",
+    "new_note": "新建笔记",
+    "import_notes": "导入笔记"
   },
   "editor": {
     "title_placeholder": "便签标题...",
@@ -100,7 +98,9 @@
     "docx_confirm_sub_move": "将转换为包含图像的 Markdown 并删除原始 .docx",
     "docx_convert": "转换",
     "docx_copy_convert": "复制并转换",
-    "docx_converting": "正在转换文档…"
+    "docx_converting": "正在转换文档…",
+    "picker_title": "导入笔记",
+    "picker_filter": "笔记与文档:*.md:*.txt:*.docx"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
