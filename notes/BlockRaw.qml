@@ -120,7 +120,7 @@ Item {
         cursorVisible: activeFocus && root.isEditing
         width: parent.width
         textFormat: TextEdit.PlainText
-        text: root.blockData ? root.blockData.raw : ""
+        text: (root.blockData && typeof root.blockData.raw === "string") ? root.blockData.raw : ""
         color: Theme.text
         font.family: "monospace"
         font.pixelSize: EditorMetrics.body
