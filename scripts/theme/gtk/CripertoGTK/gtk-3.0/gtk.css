@@ -8139,9 +8139,45 @@ window.thunar entry:focus,
 }
 
 .thunar .shortcuts-pane treeview.view:selected,
-.thunar .sidebar treeview.view:selected {
-  background-color: alpha(@accent_color, 0.35);
-  color: @theme_selected_fg_color;
+.thunar .shortcuts-pane treeview:selected,
+.thunar .shortcuts-pane treeview.view row:selected,
+.thunar .shortcuts-pane treeview row:selected,
+.thunar .sidebar treeview.view:selected,
+.thunar .sidebar treeview:selected,
+.thunar .sidebar treeview.view row:selected,
+.thunar .sidebar treeview row:selected,
+.thunar .shortcuts-pane treeview.view:selected:focus,
+.thunar .sidebar treeview.view:selected:focus,
+.thunar .shortcuts-pane treeview.view:selected:backdrop,
+.thunar .sidebar treeview.view:selected:backdrop {
+  background-color: alpha(@accent_color, 0.16);
+  color: @accent_color;
+  font-weight: 600;
+}
+
+.thunar .shortcuts-pane treeview.view:selected:hover,
+.thunar .shortcuts-pane treeview.view row:selected:hover,
+.thunar .sidebar treeview.view:selected:hover,
+.thunar .sidebar treeview.view row:selected:hover {
+  background-color: alpha(@accent_color, 0.22);
+  color: @accent_color;
+}
+
+.thunar .shortcuts-pane treeview.view:selected label,
+.thunar .shortcuts-pane treeview.view row:selected label,
+.thunar .sidebar treeview.view:selected label,
+.thunar .sidebar treeview.view row:selected label,
+.thunar .shortcuts-pane treeview.view:selected cell,
+.thunar .sidebar treeview.view:selected cell,
+.thunar .shortcuts-pane treeview.view:selected image,
+.thunar .shortcuts-pane treeview.view row:selected image,
+.thunar .sidebar treeview.view:selected image,
+.thunar .sidebar treeview.view row:selected image,
+.thunar .shortcuts-pane treeview.view:selected:backdrop label,
+.thunar .sidebar treeview.view:selected:backdrop label,
+.thunar .shortcuts-pane treeview.view:selected:backdrop image,
+.thunar .sidebar treeview.view:selected:backdrop image {
+  color: @accent_color;
 }
 
 .thunar .standard-view,
