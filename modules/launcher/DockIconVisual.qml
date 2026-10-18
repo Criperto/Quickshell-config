@@ -234,11 +234,11 @@ Item {
         height: root.height
         radius: Math.round(12 * root.renderScale)
 
-        color: root.isPressed
+        color: (root.isPressed && !DockConfig.macosAnimation)
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
             : "transparent"
         Behavior on color {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !DockConfig.macosAnimation
             ColorAnimation { duration: DockConfig.animDragHoverDuration }
         }
 
