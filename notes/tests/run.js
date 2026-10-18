@@ -1081,6 +1081,19 @@ runTest('F29: NotesConfig schema tiene showImagePreviews y cyclePreviewImages y 
     assert.ok(qml.indexOf('key: "defaultNoteType"') === -1, "defaultNoteType debe haber sido eliminado del schema");
 });
 
+runTest('F30: ListParser sangría de sub-listas y serialización round-trip', () => {
+    const raw = "1. Item 1\n  1. Subitem 1\n  2. Subitem 2\n2. Item 2\n  - Viñeta sub 1\n  - Viñeta sub 2";
+    const parsed = ListParser.parseList(raw);
+    assert.strictEqual(parsed.length, 6);
+    assert.strictEqual(parsed[0].indent, "");
+    assert.strictEqual(parsed[1].indent, "  ");
+    assert.strictEqual(parsed[2].indent, "  ");
+    assert.strictEqual(parsed[3].indent, "");
+    assert.strictEqual(parsed[4].indent, "  ");
+    assert.strictEqual(parsed[5].indent, "  ");
+    assert.strictEqual(ListParser.serializeList(parsed), raw);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
