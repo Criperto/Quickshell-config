@@ -2620,6 +2620,24 @@ Item {
                     }
                 }
 
+                // Click en cualquier área vacía enfoca el editor de código fuente al final
+                MouseArea {
+                    anchors.fill: parent
+                    z: -1
+                    cursorShape: Qt.IBeamCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: (mouse) => {
+                        sourceCodeEditor.forceActiveFocus();
+                        if (mouse.button === Qt.RightButton) {
+                            if (editorContextMenu) {
+                                editorContextMenu.open(sourceCodeEditor);
+                            }
+                        } else {
+                            sourceCodeEditor.cursorPosition = sourceCodeEditor.text.length;
+                        }
+                    }
+                }
+
                 TextEdit {
                     id: sourceCodeEditor
                     width: parent.width - 48
@@ -2631,12 +2649,38 @@ Item {
                     font.family: Theme.fontFamilyMonospace || "monospace"
                     font.pixelSize: EditorMetrics.body
                     selectByMouse: true
-                    selectionColor: Theme.accent
-                    selectedTextColor: Theme.surface
+                    selectedTextColor: Theme.text
+                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                     // La selección es el marcador de la coincidencia activa en
                     // modo fuente: debe seguir visible con el foco en el buscador
                     persistentSelection: true
                     cursorVisible: root.isSourceMode && activeFocus
+
+                    cursorDelegate: Component {
+                        Rectangle {
+                            visible: parent.cursorVisible && parent.activeFocus
+                            width: 2.5
+                            radius: 1.25
+                            color: Theme.accent
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton
+                        propagateComposedEvents: true
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.RightButton && editorContextMenu) {
+                                sourceCodeEditor.forceActiveFocus();
+                                var clickPos = sourceCodeEditor.positionAt(mouse.x, mouse.y);
+                                if (sourceCodeEditor.selectionStart === sourceCodeEditor.selectionEnd ||
+                                    clickPos < sourceCodeEditor.selectionStart || clickPos > sourceCodeEditor.selectionEnd) {
+                                    sourceCodeEditor.cursorPosition = clickPos;
+                                }
+                                editorContextMenu.open(sourceCodeEditor);
+                            }
+                        }
+                    }
 
                     onSelectionStartChanged: root.sourceFormatSeq++
                     onSelectionEndChanged: root.sourceFormatSeq++
