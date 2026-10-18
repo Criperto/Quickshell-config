@@ -647,7 +647,7 @@ Item {
                                     Layout.fillHeight: true
                                     verticalAlignment: TextInput.AlignVCenter
                                     horizontalAlignment: root._getAlignment(colIndex)
-                                    text: modelData
+                                    text: (typeof modelData === "string") ? modelData : ""
                                     color: Theme.text
                                     font.family: Theme.fontFamily
                                     font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
@@ -830,7 +830,7 @@ Item {
                                     anchors.rightMargin: 8
                                     verticalAlignment: TextInput.AlignVCenter
                                     horizontalAlignment: root._getAlignment(colIndex)
-                                    text: modelData
+                                    text: (typeof modelData === "string") ? modelData : ""
                                     color: Theme.text
                                     font.family: Theme.fontFamily
                                     font.pixelSize: EditorMetrics.caption
@@ -989,7 +989,7 @@ Item {
         visible: root.parsedTable === null
         width: parent.width
         textFormat: TextEdit.PlainText
-        text: root.blockData ? root.blockData.raw : ""
+        text: (root.blockData && typeof root.blockData.raw === "string") ? root.blockData.raw : ""
         color: Theme.text
         font.family: Theme.fontFamilyMonospace || "monospace"
         font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)

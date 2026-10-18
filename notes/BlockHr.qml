@@ -65,7 +65,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         textFormat: TextEdit.PlainText
-        text: root.blockData ? root.blockData.raw : "---"
+        text: (root.blockData && typeof root.blockData.raw === "string") ? root.blockData.raw : "---"
         color: Theme.muted
         font.family: Theme.fontFamily
         font.pixelSize: EditorMetrics.caption
