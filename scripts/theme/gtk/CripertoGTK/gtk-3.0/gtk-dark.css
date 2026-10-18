@@ -2006,7 +2006,7 @@ treeview.view header button:not(:focus):not(:hover):not(:active) {
 }
 
 treeview.view header button, treeview.view header button:disabled {
-  background-color: #313744;
+  background-color: transparent;
 }
 
 treeview.view button.dnd,
@@ -2017,7 +2017,7 @@ treeview.view header.button.dnd {
   border-color: rgba(255, 255, 255, 0.12);
   border-radius: 0;
   box-shadow: none;
-  background-color: #313744;
+  background-color: transparent;
   background-clip: border-box;
   color: #dbdee5;
 }
@@ -8182,6 +8182,40 @@ window.thunar entry:focus,
 .thunar .split-view-inactive-pane {
   background-color: transparent;
   background-image: none;
+}
+
+.thunar treeview header,
+.thunar treeview.view header,
+.thunar treeview header button,
+.thunar treeview.view header button,
+.thunar treeview header button:disabled,
+.thunar treeview.view header button:disabled,
+.thunar .standard-view treeview header,
+.thunar .standard-view treeview.view header,
+.thunar .standard-view treeview header button,
+.thunar .standard-view treeview.view header button {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.thunar treeview header button:hover,
+.thunar treeview.view header button:hover,
+.thunar .standard-view treeview header button:hover,
+.thunar .standard-view treeview.view header button:hover {
+  background-color: alpha(currentColor, 0.06);
+  box-shadow: none;
+}
+
+.thunar treeview header button:active,
+.thunar treeview.view header button:active,
+.thunar .standard-view treeview header button:active,
+.thunar .standard-view treeview.view header button:active {
+  background-color: alpha(@accent_color, 0.25);
+  box-shadow: none;
 }
 
 .thunar statusbar,

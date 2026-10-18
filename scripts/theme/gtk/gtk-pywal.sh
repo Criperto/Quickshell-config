@@ -397,6 +397,53 @@ window.thunar entry:focus,
     color: @theme_selected_fg_color;
 }
 
+/* Encabezados de columna en vista de lista detallada (Nombre, Fecha, Tamaño, Tipo) */
+treeview header,
+treeview.view header,
+treeview header button,
+treeview.view header button,
+treeview header button:disabled,
+treeview.view header button:disabled,
+treeview.view header.button.dnd,
+treeview.view button.dnd,
+.thunar treeview header,
+.thunar treeview.view header,
+.thunar treeview header button,
+.thunar treeview.view header button,
+.thunar treeview header button:disabled,
+.thunar treeview.view header button:disabled,
+.thunar .standard-view treeview header,
+.thunar .standard-view treeview.view header,
+.thunar .standard-view treeview header button,
+.thunar .standard-view treeview.view header button {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border-radius: 0;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+treeview header button:hover,
+treeview.view header button:hover,
+.thunar treeview header button:hover,
+.thunar treeview.view header button:hover,
+.thunar .standard-view treeview header button:hover,
+.thunar .standard-view treeview.view header button:hover {
+    background-color: alpha(currentColor, 0.06);
+    box-shadow: none;
+}
+
+treeview header button:active,
+treeview.view header button:active,
+.thunar treeview header button:active,
+.thunar treeview.view header button:active,
+.thunar .standard-view treeview header button:active,
+.thunar .standard-view treeview.view header button:active {
+    background-color: alpha(@accent_color, 0.25);
+    box-shadow: none;
+}
+
 /* Panel de vista previa y vista dividida */
 .thunar .preview-pane,
 .thunar .preview-pane scrolledwindow,
