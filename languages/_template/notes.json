@@ -23,11 +23,9 @@
     "yesterday": "Yesterday"
   },
   "fab": {
-    "create_new": "New note",
-    "checklist": "List",
-    "checklist_desc": "Interactive checklist",
-    "text": "Text",
-    "text_desc": "Rich Markdown"
+    "create_new": "",
+    "new_note": "",
+    "import_notes": ""
   },
   "editor": {
     "title_placeholder": "Note title...",
@@ -100,7 +98,9 @@
     "docx_confirm_sub_move": "Will convert to Markdown with images and remove the original .docx",
     "docx_convert": "Convert",
     "docx_copy_convert": "Copy and convert",
-    "docx_converting": "Converting document…"
+    "docx_converting": "Converting document…",
+    "picker_title": "",
+    "picker_filter": ""
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"

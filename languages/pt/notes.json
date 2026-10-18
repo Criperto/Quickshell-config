@@ -24,10 +24,8 @@
   },
   "fab": {
     "create_new": "Nova nota",
-    "checklist": "Lista",
-    "checklist_desc": "Lista de verificação interativa",
-    "text": "Texto",
-    "text_desc": "Markdown enriquecido"
+    "new_note": "Nova nota",
+    "import_notes": "Importar notas"
   },
   "editor": {
     "title_placeholder": "Título da nota...",
@@ -100,7 +98,9 @@
     "docx_confirm_sub_move": "Será convertido para Markdown com imagens e o .docx original será removido",
     "docx_convert": "Converter",
     "docx_copy_convert": "Copiar e converter",
-    "docx_converting": "Convertendo documento…"
+    "docx_converting": "Convertendo documento…",
+    "picker_title": "Importar notas",
+    "picker_filter": "Notas e documentos:*.md:*.txt:*.docx"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"

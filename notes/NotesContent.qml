@@ -1,6 +1,8 @@
 // NotesContent.qml — Vista principal de la aplicación de notas
 import "."
 import quickshell 1.0
+import Quickshell
+import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -285,6 +287,12 @@ Item {
                 root.closeNoteWithMorph();
                 event.accepted = true;
             }
+            return;
+        }
+
+        if (fab.expanded && event.key === Qt.Key_Escape) {
+            fab.expanded = false;
+            event.accepted = true;
             return;
         }
 
@@ -1085,7 +1093,18 @@ Item {
                         }
                     }
 
-                    // FAB con acción directa
+                    // Backdrop transparente para cerrar el FAB si está expandido al hacer clic afuera
+                    MouseArea {
+                        id: fabBackdrop
+                        anchors.fill: parent
+                        z: 9
+                        visible: fab.expanded
+                        onClicked: {
+                            fab.expanded = false;
+                        }
+                    }
+
+                    // FAB expandible con opciones "Importar notas" y "Nueva nota"
                     MorphingFab {
                         id: fab
                         anchors.right: parent.right
@@ -1093,6 +1112,7 @@ Item {
                         anchors.margins: 24
                         z: 10
                         onNewNoteRequested: root.requestNewNote()
+                        onImportNotesRequested: root.openImportFilePicker()
                     }
                 }
 
@@ -1422,32 +1442,8 @@ Item {
             }
             var rawUrls = [];
             for (var u = 0; u < drop.urls.length; u++) rawUrls.push(drop.urls[u]);
-            var partitioned = ImportLogic.partitionDroppedUrls(rawUrls);
-
-            if (partitioned.normalUrls.length > 0) {
-                NotesService.importDroppedUrls(partitioned.normalUrls);
-            }
-
-            if (partitioned.docxItems.length > 0) {
-                root.pendingDocxItems = partitioned.docxItems;
-                var bName = ImportLogic.baseName(partitioned.docxItems[0].localPath);
-                if (partitioned.docxItems.length > 1) {
-                    bName += " (+" + (partitioned.docxItems.length - 1) + ")";
-                }
-                root.pendingDocxName = bName;
-
-                if (!NotesService.docxDepsOk) {
-                    root.importCardState = "docx_missing_deps";
-                } else {
-                    root.importCardState = "docx_confirm";
-                }
-                drop.acceptProposedAction();
-            } else if (partitioned.normalUrls.length > 0) {
-                root.importCardState = "hidden";
-                drop.acceptProposedAction();
-            } else {
-                root.importCardState = "hidden";
-            }
+            root.importFilesFromUrls(rawUrls);
+            drop.acceptProposedAction();
         }
     }
 
@@ -2411,6 +2407,55 @@ Item {
         root.createNoteWithMorph("text", origin);
     }
 
+    property var _pickedImportPaths: []
+
+    function _resolvePortalPickerPath() {
+        var base = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : "";
+        if (base.endsWith("/notes")) base = base.substring(0, base.length - 6);
+        if (base !== "") return base + "/scripts/portal-filepicker.py";
+        return (Quickshell.env("HOME") || "") + "/.config/quickshell/scripts/portal-filepicker.py";
+    }
+
+    function openImportFilePicker() {
+        if (importFilePickerProc.running) return;
+        root._pickedImportPaths = [];
+        importFilePickerProc.command = [
+            "python3",
+            "-B",
+            root._resolvePortalPickerPath(),
+            "--title", I18n.t("notes.import.picker_title", "Importar notas"),
+            "--filter", I18n.t("notes.import.picker_filter", "Notas y documentos:*.md:*.txt:*.docx"),
+            "--multiple"
+        ];
+        importFilePickerProc.running = true;
+    }
+
+    function importFilesFromUrls(urls) {
+        if (!urls || urls.length === 0) return;
+        var partitioned = ImportLogic.partitionDroppedUrls(urls);
+
+        if (partitioned.normalUrls.length > 0) {
+            NotesService.importDroppedUrls(partitioned.normalUrls);
+        }
+
+        if (partitioned.docxItems.length > 0) {
+            root.pendingDocxItems = partitioned.docxItems;
+            var bName = ImportLogic.baseName(partitioned.docxItems[0].localPath);
+            if (partitioned.docxItems.length > 1) {
+                bName += " (+" + (partitioned.docxItems.length - 1) + ")";
+            }
+            root.pendingDocxName = bName;
+
+            if (!NotesService.docxDepsOk) {
+                root.importCardState = "docx_missing_deps";
+            } else {
+                root.importCardState = "docx_confirm";
+            }
+        } else {
+            root.importCardState = "hidden";
+        }
+    }
+
     function closeNoteWithMorph() {
         if (root._deleteAnimActive) return; // F18: el borrado maneja su cierre
         if (NotesService.debug) console.log("[NotesContent - morph] Cerrando nota con contracción de morfismo");
@@ -2616,6 +2661,30 @@ Item {
         }
         function onNotesRefreshed() {
             if (root._flipArmed) flipSettleTimer.restart();
+        }
+    }
+
+    // Proceso para seleccionar archivos vía xdg-desktop-portal (portal-filepicker.py)
+    Process {
+        id: importFilePickerProc
+        stdout: SplitParser {
+            onRead: (line) => {
+                var p = line.trim();
+                if (p !== "") {
+                    root._pickedImportPaths.push(p);
+                }
+            }
+        }
+
+        onExited: exitCode => {
+            if (exitCode === 0 && root._pickedImportPaths.length > 0) {
+                root.importFilesFromUrls(root._pickedImportPaths);
+            }
+            root._pickedImportPaths = [];
+        }
+
+        Component.onDestruction: {
+            running = false;
         }
     }
 

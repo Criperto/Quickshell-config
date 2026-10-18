@@ -24,10 +24,8 @@
   },
   "fab": {
     "create_new": "Новая заметка",
-    "checklist": "Список",
-    "checklist_desc": "Интерактивный список дел",
-    "text": "Текст",
-    "text_desc": "Форматированный Markdown"
+    "new_note": "Новая заметка",
+    "import_notes": "Импортировать заметки"
   },
   "editor": {
     "title_placeholder": "Заголовок заметки...",
@@ -100,7 +98,9 @@
     "docx_confirm_sub_move": "Будет конвертирован в Markdown с изображениями, а исходный .docx удалён",
     "docx_convert": "Конвертировать",
     "docx_copy_convert": "Копировать и конвертировать",
-    "docx_converting": "Конвертация документа…"
+    "docx_converting": "Конвертация документа…",
+    "picker_title": "Импортировать заметки",
+    "picker_filter": "Заметки и документы:*.md:*.txt:*.docx"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"

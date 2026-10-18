@@ -312,6 +312,8 @@ runTest('F2: inlineToHtml propaga ordinal activo y es retrocompatible', () => {
 runTest('F5: decodeDropUrl decodifica espacios, tildes y ñ', () => {
     assert.strictEqual(ImportLogic.decodeDropUrl('file:///home/u/Mi%20nota%20%C3%B1and%C3%BA.md'), '/home/u/Mi nota ñandú.md');
     assert.strictEqual(ImportLogic.decodeDropUrl('file://localhost/home/u/a.md'), '/home/u/a.md');
+    assert.strictEqual(ImportLogic.decodeDropUrl('/home/u/nota con espacios.md'), '/home/u/nota con espacios.md');
+    assert.strictEqual(ImportLogic.decodeDropUrl('/home/u/doc\0bad.md'), '');
     assert.strictEqual(ImportLogic.decodeDropUrl('https://example.com/a.md'), '');
     assert.strictEqual(ImportLogic.decodeDropUrl(''), '');
     assert.strictEqual(ImportLogic.decodeDropUrl(null), '');
