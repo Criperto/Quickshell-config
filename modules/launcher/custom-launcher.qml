@@ -1064,7 +1064,7 @@ ShellRoot {
 
                 layer.enabled: true
                 layer.effect: MultiEffect {
-                    shadowEnabled:          effectiveBgOpacity > 0.49
+                    shadowEnabled:          false
                     shadowColor:            "#B0000000"
                     shadowBlur:             0.7
                     shadowVerticalOffset:   10

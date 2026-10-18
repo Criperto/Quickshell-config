@@ -1808,7 +1808,7 @@ done
                 }
 
                 layer.effect: MultiEffect {
-                    shadowEnabled: AppService.effectiveBgOpacity > 0.49
+                    shadowEnabled: false
                     shadowColor: "#B0000000"
                     shadowBlur: 0.7
                     shadowVerticalOffset: 10
@@ -1885,7 +1885,7 @@ done
             border.width: 1
             layer.enabled: root._windowVisible && clipMode && clipPreviewImagePath !== "" && opacity > 0.001
             layer.effect: MultiEffect {
-                shadowEnabled: AppService.effectiveBgOpacity > 0.49; shadowColor: "#C0000000"
+                shadowEnabled: false; shadowColor: "#C0000000"
                 shadowBlur: 0.75; shadowVerticalOffset: 10; shadowHorizontalOffset: 0
             }
             Image {
