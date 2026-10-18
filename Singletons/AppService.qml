@@ -97,7 +97,7 @@ done
             var modified = false
             var map = Object.assign({}, root._launchingApps)
             for (var key in map) {
-                if (now - map[key].time > 10000) {
+                if (now - map[key].time > 4500) {
                     delete map[key]
                     modified = true
                 }
