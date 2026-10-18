@@ -2871,12 +2871,15 @@ Singleton {
             // Solo identidad: el cuerpo del editor se conserva tal cual (el .txt
             // puede empezar con "---" y el parse md lo recortaría de la vista).
             // El dict ya tiene la entrada parseada para grilla/búsqueda.
-            root.activeNote.key = newKey;
-            root.activeNote.slug = newSlug;
-            root.activeNote.id = newSlug;
-            root.activeNote.format = "md";
-            root.activeNote.fileName = newFileName;
-            root.activeNote.filePath = newPath;
+            var updatedActive = Object.assign({}, root.activeNote);
+            updatedActive.key = newKey;
+            updatedActive.slug = newSlug;
+            updatedActive.id = newSlug;
+            updatedActive.format = "md";
+            updatedActive.fileName = newFileName;
+            updatedActive.filePath = newPath;
+            root.activeNote = updatedActive;
+            root._notesDict[newKey] = updatedActive;
         }
         root.filesVersion++;
         if (!fileScannerProc.running) fileScannerProc.running = true;
