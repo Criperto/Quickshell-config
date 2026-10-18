@@ -70,6 +70,7 @@ Item {
     property bool _matchEverNavigated: false
 
     signal closeRequested()
+    signal noteKeyChanged(string oldKey, string newKey)
     signal saveRequested(var data, var callback)
     signal deleteRequested(string slug)
     signal pasteImageRequested(string slug, var callback)
@@ -291,8 +292,10 @@ Item {
 
         NotesService.renameNote(root.loadedSlug, newTitle, function(newSlug, success) {
             if (success) {
+                var oldK = root.loadedSlug;
                 root.loadedSlug = newSlug;
                 root._originalTitle = newTitle;
+                root.noteKeyChanged(oldK, newSlug);
             } else {
                 titleInput.text = root._originalTitle;
                 console.warn("[NoteEditorModal] Falló renombrado; restaurando título:", root._originalTitle);
@@ -351,8 +354,10 @@ Item {
         if (newTitle !== root._originalTitle && root.loadedSlug && !root.isLoading) {
             NotesService.renameNote(root.loadedSlug, newTitle, function(newSlug, success) {
                 if (success) {
+                    var oldKey = root.loadedSlug;
                     root.loadedSlug = newSlug;
                     root._originalTitle = newTitle;
+                    root.noteKeyChanged(oldKey, newSlug);
                     NotesService.queueSave(newSlug, currentData);
                     NotesService.flushPendingSave();
                 } else {
@@ -507,9 +512,11 @@ Item {
                     root.showToast(I18n.t("notes.import.failed", "No se pudo importar"));
                     return;
                 }
+                var oldKey = root.loadedSlug;
                 root.loadedSlug = newKey;
                 root.isTxt = false;
                 root._originalBody = root._currentBody;
+                root.noteKeyChanged(oldKey, newKey);
                 // Entrar a bloques con mapa de cursor/scroll (toggleSourceMode)
                 root.toggleSourceMode();
             });
