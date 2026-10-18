@@ -36,12 +36,10 @@ Rectangle {
     radius: 16
     color: cardBgColor
 
-    border.color: (root.noteData && root.noteData.pinned)
-        ? Theme.accent
-        : (isCurrent
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08))
-    border.width: (root.noteData && root.noteData.pinned) ? 1.5 : (root.isCurrent ? 1.5 : 1)
+    border.color: isCurrent
+        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+    border.width: root.isCurrent ? 1.5 : 1
     clip: true
 
     // ── F26 (FLIP): desplazamiento de reacomodo. No toca x/y/width/height bindeados

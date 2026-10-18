@@ -956,14 +956,14 @@ Item {
                             spacing: 16
 
                             // ── Sección Fijadas ─────────────────────────
-                            RowLayout {
-                                width: parent.width
+                            Row {
                                 spacing: 6
                                 visible: root.pinnedNotesList.length > 0
 
                                 Image {
-                                    Layout.preferredWidth: 14
-                                    Layout.preferredHeight: 14
+                                    width: 14
+                                    height: 14
+                                    anchors.verticalCenter: parent.verticalCenter
                                     source: Theme.iconsPath + "push-pin.svg"
                                     sourceSize: Qt.size(14, 14)
                                     layer.enabled: true
@@ -974,6 +974,7 @@ Item {
                                 }
 
                                 Text {
+                                    anchors.verticalCenter: parent.verticalCenter
                                     text: I18n.t("notes.section.pinned", "FIJADAS") + " (" + root.pinnedNotesList.length + ")"
                                     color: Theme.accent
                                     font.family: Theme.fontFamily
@@ -1044,8 +1045,7 @@ Item {
                             }
 
                             // ── Sección Otras / General ─────────────────
-                            RowLayout {
-                                width: parent.width
+                            Row {
                                 spacing: 6
                                 visible: root.pinnedNotesList.length > 0 && root.otherNotesList.length > 0
 
@@ -2358,10 +2358,8 @@ Item {
         morphContainer.startH = orig.height;
         morphContainer.startRadius = orig.radius !== undefined ? orig.radius : 16;
         morphContainer.startColor = root.cardBaseColor;
-        morphContainer.startBorderColor = (noteData && noteData.pinned)
-            ? Theme.accent
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08);
-        morphContainer.startBorderWidth = (noteData && noteData.pinned) ? 1.5 : 1;
+        morphContainer.startBorderColor = Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08);
+        morphContainer.startBorderWidth = 1;
         morphContainer.isVisible = true;
 
         // Estado limpio del morph (por si un borrado anterior dejó transform)
