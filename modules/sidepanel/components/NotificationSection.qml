@@ -695,11 +695,12 @@ ColumnLayout {
                         NumberAnimation { duration: 120 }
                     }
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: cardRect.bottom
-                    anchors.topMargin: -3
+                    anchors.top: cardRect.top
+                    anchors.topMargin: 3
+                    anchors.bottom: cardRect.bottom
+                    anchors.bottomMargin: -3
                     width: parent.width - 16
-                    height: 6
-                    radius: 6
+                    radius: cardRect.radius
                     color: Qt.rgba(
                         BarStyleConfig.appletBgColor.r,
                         BarStyleConfig.appletBgColor.g,
@@ -717,11 +718,12 @@ ColumnLayout {
                         NumberAnimation { duration: 120 }
                     }
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: cardRect.bottom
-                    anchors.topMargin: 0
+                    anchors.top: cardRect.top
+                    anchors.topMargin: 6
+                    anchors.bottom: cardRect.bottom
+                    anchors.bottomMargin: -6
                     width: parent.width - 32
-                    height: 6
-                    radius: 6
+                    radius: cardRect.radius
                     color: Qt.rgba(
                         BarStyleConfig.appletBgColor.r,
                         BarStyleConfig.appletBgColor.g,
