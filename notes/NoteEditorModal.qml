@@ -2621,10 +2621,20 @@ Item {
                 ScrollBar.vertical: NotesScrollBar {}
 
                 WheelHandler {
-                    acceptedModifiers: Qt.ControlModifier
+                    target: null
+                    acceptedModifiers: Qt.KeyboardModifierMask
+                    grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.CanTakeOverFromHandlersOfDifferentType | PointerHandler.ApprovesTakeOverByAnything
                     onWheel: (event) => {
-                        if (event.angleDelta.y > 0) EditorMetrics.zoomIn();
-                        else if (event.angleDelta.y < 0) EditorMetrics.zoomOut();
+                        if (event.modifiers & Qt.ControlModifier) {
+                            var delta = event.angleDelta ? event.angleDelta.y : 0;
+                            if (delta > 0) {
+                                EditorMetrics.zoomIn();
+                                event.accepted = true;
+                            } else if (delta < 0) {
+                                EditorMetrics.zoomOut();
+                                event.accepted = true;
+                            }
+                        }
                     }
                 }
 
@@ -3071,17 +3081,16 @@ Item {
         }
     }
 
-    // Indicador flotante de nivel de zoom (cuadrado con esquinas redondeadas semi-transparente abajo a la izquierda)
+    // Indicador flotante de nivel de zoom (rectángulo con esquinas redondeadas semi-transparente abajo a la derecha)
     Rectangle {
         id: zoomPill
-        anchors.left: parent.left
+        anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: 24
         z: 900
-        readonly property real squareSize: Math.max(48, Math.round(zoomPillText.implicitWidth + 16))
-        width: squareSize
-        height: squareSize
-        radius: 12
+        width: Math.max(64, Math.round(zoomPillText.implicitWidth + 24))
+        height: 32
+        radius: 10
         color: zoomMa.containsMouse
             ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.85)
             : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.65)
@@ -3232,5 +3241,24 @@ Item {
     // Capa única no recortada de tooltips para botones de barra y encabezado (Fase 1)
     EditorTooltipLayer {
         id: tooltipLayer
+    }
+
+    // Atajo global de zoom en todo el modal con Ctrl + Rueda del ratón
+    WheelHandler {
+        target: null
+        acceptedModifiers: Qt.KeyboardModifierMask
+        grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.CanTakeOverFromHandlersOfDifferentType | PointerHandler.ApprovesTakeOverByAnything
+        onWheel: (event) => {
+            if (event.modifiers & Qt.ControlModifier) {
+                var delta = event.angleDelta ? event.angleDelta.y : 0;
+                if (delta > 0) {
+                    EditorMetrics.zoomIn();
+                    event.accepted = true;
+                } else if (delta < 0) {
+                    EditorMetrics.zoomOut();
+                    event.accepted = true;
+                }
+            }
+        }
     }
 }
