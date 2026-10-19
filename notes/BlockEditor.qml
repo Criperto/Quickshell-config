@@ -720,6 +720,7 @@ Flickable {
 
     WheelHandler {
         target: null
+        acceptedDevices: PointerDevice.AllDevices
         acceptedModifiers: Qt.KeyboardModifierMask
         grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.CanTakeOverFromHandlersOfDifferentType | PointerHandler.ApprovesTakeOverByAnything
         onWheel: (event) => {

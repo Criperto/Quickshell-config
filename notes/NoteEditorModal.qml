@@ -2622,6 +2622,7 @@ Item {
 
                 WheelHandler {
                     target: null
+                    acceptedDevices: PointerDevice.AllDevices
                     acceptedModifiers: Qt.KeyboardModifierMask
                     grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.CanTakeOverFromHandlersOfDifferentType | PointerHandler.ApprovesTakeOverByAnything
                     onWheel: (event) => {
@@ -3243,9 +3244,32 @@ Item {
         id: tooltipLayer
     }
 
-    // Atajo global de zoom en todo el modal con Ctrl + Rueda del ratón
+    // Atajo global de zoom en todo el modal con Ctrl + Rueda del ratón (MouseArea universal sin captura de clics)
+    MouseArea {
+        id: zoomWheelMouseArea
+        anchors.fill: parent
+        z: 99999
+        acceptedButtons: Qt.NoButton
+        onWheel: (wheel) => {
+            if (wheel.modifiers & Qt.ControlModifier) {
+                var delta = wheel.angleDelta ? wheel.angleDelta.y : 0;
+                if (delta > 0) {
+                    EditorMetrics.zoomIn();
+                    wheel.accepted = true;
+                } else if (delta < 0) {
+                    EditorMetrics.zoomOut();
+                    wheel.accepted = true;
+                }
+            } else {
+                wheel.accepted = false;
+            }
+        }
+    }
+
+    // WheelHandler complementario para dispositivos con soporte nativo de pointer handler
     WheelHandler {
         target: null
+        acceptedDevices: PointerDevice.AllDevices
         acceptedModifiers: Qt.KeyboardModifierMask
         grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.CanTakeOverFromHandlersOfDifferentType | PointerHandler.ApprovesTakeOverByAnything
         onWheel: (event) => {
