@@ -1222,6 +1222,8 @@
     "show_image_previews": "Previsualizar imágenes",
     "show_image_previews_comment": "Muestra miniaturas de imágenes en las tarjetas de notas.",
     "cycle_preview_images": "Alternar imágenes de preview",
-    "cycle_preview_images_comment": "Cambia suavemente cada 3 segundos entre las imágenes de la nota en vez de mostrar solo la primera."
+    "cycle_preview_images_comment": "Cambia suavemente cada 3 segundos entre las imágenes de la nota en vez de mostrar solo la primera.",
+    "editor_zoom": "Zoom del editor",
+    "editor_zoom_comment": "Nivel de zoom predeterminado para el editor de notas (en porcentaje)."
   }
 }

@@ -7,7 +7,7 @@ import "Inline.js" as Inline
 Singleton {
     id: root
 
-    property real zoom: 1.0
+    property real zoom: (typeof NotesConfig !== "undefined" && NotesConfig.editorZoom) ? (NotesConfig.editorZoom / 100) : 1.0
     readonly property real minZoom: 0.5
     readonly property real maxZoom: 3.0
     readonly property real zoomStep: 0.1
@@ -45,8 +45,47 @@ Singleton {
         }
     }
 
-    function setZoom(z)  { root.zoom = Math.max(minZoom, Math.min(maxZoom, Math.round(z * 100) / 100)); }
+    function setZoom(z) {
+        var target = Math.max(minZoom, Math.min(maxZoom, Math.round(z * 100) / 100));
+        if (Math.abs(root.zoom - target) > 0.001) {
+            root.zoom = target;
+        }
+    }
     function zoomIn()    { setZoom(root.zoom + zoomStep); }
     function zoomOut()   { setZoom(root.zoom - zoomStep); }
     function zoomReset() { setZoom(1.0); }
+
+    Timer {
+        id: saveZoomTimer
+        interval: 350
+        repeat: false
+        onTriggered: root.flushZoom()
+    }
+
+    onZoomChanged: {
+        saveZoomTimer.restart();
+    }
+
+    function flushZoom() {
+        saveZoomTimer.stop();
+        if (typeof NotesConfig === "undefined") return;
+        var pct = Math.round(root.zoom * 100);
+        if (NotesConfig.editorZoom !== pct) {
+            NotesConfig.editorZoom = pct;
+        }
+    }
+
+    Connections {
+        target: (typeof NotesConfig !== "undefined") ? NotesConfig : null
+        function onEditorZoomChanged() {
+            var targetZoom = Math.max(root.minZoom, Math.min(root.maxZoom, NotesConfig.editorZoom / 100));
+            if (Math.abs(root.zoom - targetZoom) > 0.001) {
+                root.setZoom(targetZoom);
+            }
+        }
+    }
+
+    Component.onDestruction: {
+        root.flushZoom();
+    }
 }

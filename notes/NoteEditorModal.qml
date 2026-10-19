@@ -407,6 +407,7 @@ Item {
     }
 
     function requestClose() {
+        EditorMetrics.flushZoom();
         autoSaveTimer.stop();
         if (root.isSourceMode) {
             root._currentBody = sourceCodeEditor ? sourceCodeEditor.text : root._currentBody;
@@ -3070,21 +3071,29 @@ Item {
         }
     }
 
-    // Indicador flotante de nivel de zoom
+    // Indicador flotante de nivel de zoom (cuadrado con esquinas redondeadas semi-transparente abajo a la izquierda)
     Rectangle {
         id: zoomPill
-        anchors.right: parent.right
+        anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.margins: 24
         z: 900
-        width: zoomPillText.implicitWidth + 24
-        height: 32
-        radius: 16
-        color: Theme.color0
+        readonly property real squareSize: Math.max(48, Math.round(zoomPillText.implicitWidth + 16))
+        width: squareSize
+        height: squareSize
+        radius: 12
+        color: zoomMa.containsMouse
+            ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.85)
+            : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.65)
         border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
         border.width: 1
-        opacity: zoomPillTimer.running ? 1.0 : 0.0
+        opacity: (zoomPillTimer.running || zoomMa.containsMouse) ? 1.0 : 0.0
         visible: opacity > 0.0
+
+        Behavior on color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 150 }
+        }
 
         Behavior on opacity {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -3102,10 +3111,16 @@ Item {
         }
 
         MouseArea {
+            id: zoomMa
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             hoverEnabled: true
-            onClicked: EditorMetrics.zoomReset()
+            onEntered: tooltipLayer.showTooltip(parent, I18n.t("notes.editor.reset_zoom", "Restablecer zoom"), "Ctrl+0")
+            onExited: tooltipLayer.hideTooltip()
+            onClicked: {
+                tooltipLayer.hideTooltip();
+                EditorMetrics.zoomReset();
+            }
         }
     }
 

@@ -50,6 +50,16 @@ Singleton {
             ],
             label: I18n.t("config.notes.import_mode", "Al arrastrar un archivo"),
             comment: I18n.t("config.notes.import_mode_comment", "Si los .md arrastrados se copian o se mueven a la carpeta de notas.")
+        },
+        {
+            key: "editorZoom",
+            type: "int",
+            min: 50,
+            max: 300,
+            default: 100,
+            suffix: " %",
+            label: I18n.t("config.notes.editor_zoom", "Zoom del editor"),
+            comment: I18n.t("config.notes.editor_zoom_comment", "Nivel de zoom predeterminado para el editor de notas (en porcentaje).")
         }
     ]
 
@@ -58,6 +68,17 @@ Singleton {
     property bool   cyclePreviewImages: true
     property int    cardsPerRow: 3
     property string importMode: "copy"
+    property int    editorZoom: 100
+
+    function postApply(raw) {
+        if (!raw) return;
+        if (raw.zoom !== undefined && raw.editorZoom === undefined) {
+            var z = parseInt(raw.zoom, 10);
+            if (!isNaN(z) && z >= 50 && z <= 300 && root.editorZoom !== z) {
+                root.editorZoom = z;
+            }
+        }
+    }
 
     // Modo efectivo: solo "move" mueve; cualquier otro valor (conf corrupto) copia
     function effectiveImportMode() {
