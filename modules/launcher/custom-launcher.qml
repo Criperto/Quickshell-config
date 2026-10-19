@@ -1501,6 +1501,14 @@ ShellRoot {
                         model:   prevItems
                         interactive: false
 
+                        ScrollBar.vertical: CustomScrollBar {
+                            id: prevResultsSb
+                            thickness: 3
+                            gap: 3
+                            thumbOpacity: 0.65
+                            interactive: false
+                        }
+
                         delegate: Rectangle {
                             required property var modelData
                             required property int index
@@ -1509,7 +1517,7 @@ ShellRoot {
                             readonly property bool isMarked: false
                             readonly property bool isImage:  modelData.isImage === true
 
-                            width:  prevResultsList.width - (!Theme.hideScrollbars && prevResultsList.contentHeight > prevResultsList.height ? 6 : 0)
+                            width:  prevResultsList.width - prevResultsSb.reservedSpace
                             height: isImage ? card.rowImageH : card.itemH
                             radius: 10
                             color:  "transparent"
@@ -1591,7 +1599,7 @@ ShellRoot {
                         readonly property real targetH: itemH
                         readonly property real maxTargetY: Math.max(0, resultsClipping.height - targetH)
                         readonly property real targetY: Math.max(0, Math.min(maxTargetY, itemTop - resultsList.targetContentY))
-                        readonly property real targetW: resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
+                        readonly property real targetW: resultsList.width - resultsSb.reservedSpace
 
                         readonly property real distY: Math.abs(targetY - y)
                         readonly property real maxAnimatedDist: card.itemH * 8
@@ -1814,18 +1822,12 @@ ShellRoot {
                             }
                         }
 
-                        ScrollBar.vertical: ScrollBar {
-                            visible: !Theme.hideScrollbars
-                            policy: (resultsList.contentHeight > resultsList.height) ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                        ScrollBar.vertical: CustomScrollBar {
+                            id: resultsSb
+                            thickness: 3
+                            gap: 3
+                            thumbOpacity: 0.65
                             interactive: false
-                            contentItem: Rectangle {
-                                implicitWidth:  3
-                                implicitHeight: 40
-                                radius:         1.5
-                                color: Qt.hsva(Theme.accent.hsvHue,
-                                               Theme.accent.hsvSaturation,
-                                               Theme.accent.hsvValue, 0.65)
-                            }
                         }
 
                         MouseArea {
@@ -1910,7 +1912,7 @@ ShellRoot {
 
                             readonly property bool isLastItem: index === resultsList.count - 1
 
-                            width:  resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
+                            width:  resultsList.width - resultsSb.reservedSpace
                             height: isImage ? card.rowImageH : card.itemH
                             topLeftRadius: root.effectiveHighlightRadius
                             topRightRadius: root.effectiveHighlightRadius

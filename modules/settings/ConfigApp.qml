@@ -1480,7 +1480,7 @@ Scope {
                                     Flickable {
                                         id: catFlickable
                                         anchors.fill: parent
-                                        anchors.leftMargin: 12
+                                        anchors.leftMargin: sidebarScrollBar.isShowing ? 12 : 6
                                         contentHeight: catColumn.implicitHeight
                                         flickableDirection: Flickable.VerticalFlick
                                         clip: true
@@ -1489,7 +1489,7 @@ Scope {
                                         Rectangle {
                                             id: sidebarHighlight
                                             x: 0
-                                            width: parent.width - 6
+                                            width: parent.width - (sidebarScrollBar.isShowing ? 6 : 0)
                                             height: 32
                                             radius: 8
                                             z: 0
@@ -1515,7 +1515,7 @@ Scope {
 
                                         ColumnLayout {
                                             id: catColumn
-                                            width: parent.width - 6
+                                            width: parent.width - (sidebarScrollBar.isShowing ? 6 : 0)
                                             spacing: 4
                                             z: 1
 
@@ -1655,30 +1655,13 @@ Scope {
                                         }
                                     }
 
-                                    ScrollBar {
+                                    CustomScrollBar {
                                         id: sidebarScrollBar
+                                        flickable: catFlickable
                                         anchors.left: parent.left
                                         anchors.top: parent.top
                                         anchors.bottom: parent.bottom
                                         z: 10
-                                        policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
-                                        visible: !Theme.hideScrollbars && (size < 1.0)
-                                        active: catFlickable.moving || catFlickable.flicking
-                                        orientation: Qt.Vertical
-
-                                        size: catFlickable.visibleArea.heightRatio
-                                        position: catFlickable.visibleArea.yPosition
-
-                                        onPositionChanged: {
-                                            if (pressed) {
-                                                catFlickable.contentY = position * catFlickable.contentHeight
-                                            }
-                                        }
-
-                                        contentItem: Rectangle {
-                                            implicitWidth: 4; radius: 2
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                                        }
                                     }
                                 }
 
@@ -1701,7 +1684,7 @@ Scope {
                                     Flickable {
                                         id: submenuFlickable
                                         anchors.fill: parent
-                                        anchors.leftMargin: 8
+                                        anchors.leftMargin: submenuScrollBar.isShowing ? 8 : 4
                                         contentHeight: submenuColumn.implicitHeight
                                         flickableDirection: Flickable.VerticalFlick
                                         clip: true
@@ -1711,7 +1694,7 @@ Scope {
                                         Rectangle {
                                             id: submenuHighlight
                                             x: 0
-                                            width: parent.width - 6
+                                            width: parent.width - (submenuScrollBar.isShowing ? 6 : 0)
                                             height: 34
                                             radius: 8
                                             z: 0
@@ -1732,7 +1715,7 @@ Scope {
 
                                         ColumnLayout {
                                             id: submenuColumn
-                                            width: parent.width - 6
+                                            width: parent.width - (submenuScrollBar.isShowing ? 6 : 0)
                                             spacing: 4
                                             z: 1
 
@@ -1837,30 +1820,13 @@ Scope {
                                         }
                                     }
 
-                                    ScrollBar {
+                                    CustomScrollBar {
                                         id: submenuScrollBar
+                                        flickable: submenuFlickable
                                         anchors.left: parent.left
                                         anchors.top: parent.top
                                         anchors.bottom: parent.bottom
                                         z: 10
-                                        policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
-                                        visible: !Theme.hideScrollbars && (size < 1.0)
-                                        active: submenuFlickable.moving || submenuFlickable.flicking
-                                        orientation: Qt.Vertical
-
-                                        size: submenuFlickable.visibleArea.heightRatio
-                                        position: submenuFlickable.visibleArea.yPosition
-
-                                        onPositionChanged: {
-                                            if (pressed) {
-                                                submenuFlickable.contentY = position * submenuFlickable.contentHeight
-                                            }
-                                        }
-
-                                        contentItem: Rectangle {
-                                            implicitWidth: 4; radius: 2
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                                        }
                                     }
                                 }
                             }

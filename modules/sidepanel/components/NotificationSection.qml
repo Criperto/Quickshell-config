@@ -556,21 +556,13 @@ ColumnLayout {
             model: notifSection.groupedNotifModel
             spacing: 8
             clip: true
-            readonly property bool _sbVis: !GeneralConfig.hideScrollbars && (typeof notifSb !== "undefined" && notifSb.size < 1.0)
+            readonly property bool _sbVis: notifSb.isShowing
             readonly property int firstVisibleIndex: indexAt(2, contentY + 2)
 
-            ScrollBar.vertical: ScrollBar {
+            ScrollBar.vertical: CustomScrollBar {
                 id: notifSb
-                policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
-                visible: !GeneralConfig.hideScrollbars && (size < 1.0)
-                width: 4
                 anchors.right: parent.right
                 anchors.rightMargin: 16
-                contentItem: Rectangle {
-                    implicitWidth: 4
-                    radius: 2
-                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
-                }
             }
 
             add: Transition {

@@ -312,7 +312,7 @@ Item {
 
                         // Highlight deslizante y animado
                         highlight: Rectangle {
-                            width: usersListView.width
+                            width: usersListView.width - usersSb.reservedSpace
                             height: 48
                             radius: 8
                             color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
@@ -339,17 +339,7 @@ Item {
                             }
 
                         }
-        ScrollBar.vertical: ScrollBar {
-                            policy: ScrollBar.AsNeeded
-                            visible: !Theme.hideScrollbars && (size < 1)
-
-                            contentItem: Rectangle {
-                                implicitWidth: 3
-                                radius: 1.5
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                            }
-
-                        }
+                        ScrollBar.vertical: CustomScrollBar { id: usersSb; thickness: 3 }
 
                         delegate: Rectangle {
                             id: userItem
@@ -358,7 +348,7 @@ Item {
                             readonly property bool selected: UsersState.selectedUsername === modelData.username && !UsersState.createMode
                             readonly property bool hovered: itemMA.containsMouse
 
-                            width: ListView.view.width
+                            width: ListView.view.width - usersSb.reservedSpace
                             implicitHeight: 48
                             radius: 8
                             // El fondo seleccionado es ahora manejado por el Highlight del ListView

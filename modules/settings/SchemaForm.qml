@@ -141,12 +141,13 @@ Item {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: !root.isDragging
+        ScrollBar.vertical: CustomScrollBar { id: vbar }
 
         ColumnLayout {
             id: col
 
             x: 10
-            width: scroll.width - 22
+            width: scroll.width - 20 - vbar.reservedSpace
             spacing: 14
 
             // ── Título del módulo ────────────────────────────────────────
@@ -379,17 +380,7 @@ Item {
             }
 
         }
-        ScrollBar.vertical: ScrollBar {
-            policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
-            visible: !Theme.hideScrollbars && (size < 1)
 
-            contentItem: Rectangle {
-                implicitWidth: 4
-                radius: 2
-                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-            }
-
-        }
 
     }
 
@@ -1771,12 +1762,13 @@ Item {
                     clip: true
                     contentHeight: listContent.implicitHeight
                     boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: CustomScrollBar { id: dropSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
 
                     ColumnLayout {
                         id: listContent
 
                         x: 10
-                        width: parent.width - 22
+                        width: parent.width - 16 - dropSb.reservedSpace
                         spacing: 0
 
                         Repeater {
@@ -1866,17 +1858,7 @@ Item {
                         }
 
                     }
-        ScrollBar.vertical: ScrollBar {
-                        policy: ScrollBar.AlwaysOn
-                        visible: !Theme.hideScrollbars && (size < 1)
 
-                        contentItem: Rectangle {
-                            implicitWidth: 6
-                            radius: 3
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                        }
-
-                    }
 
                 }
 

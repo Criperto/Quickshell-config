@@ -469,7 +469,7 @@ Item {
                 clip: true
 
                 ColumnLayout {
-                    width: parent.width
+                    width: parent.width - sidePanelWifiSb.reservedSpace
                     spacing: 8
 
                     Repeater {
@@ -630,23 +630,9 @@ Item {
 
                 }
 
-                ScrollBar.vertical: ScrollBar {
+                ScrollBar.vertical: CustomScrollBar {
                     id: sidePanelWifiSb
-
-                    policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
-                    visible: !GeneralConfig.hideScrollbars && (size < 1)
-                    width: 4
-                    anchors.right: parent.right
-                    anchors.rightMargin: 0
-
-                    contentItem: Rectangle {
-                        implicitWidth: 4
-                        radius: 2
-                        color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.4)
-                    }
-
                 }
-
             }
 
         }

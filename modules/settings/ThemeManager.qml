@@ -758,12 +758,13 @@ Item {
         contentHeight: mainCol.implicitHeight + 24
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: CustomScrollBar { id: vbar }
 
         ColumnLayout {
             id: mainCol
 
             x: 10
-            width: parent.width - 22
+            width: parent.width - 20 - vbar.reservedSpace
             spacing: 14
 
             // ── Header ────────────────────────────────────────────────────
@@ -1911,17 +1912,7 @@ Item {
             }
 
         }
-        ScrollBar.vertical: ScrollBar {
-            policy: ScrollBar.AsNeeded
-            visible: !Theme.hideScrollbars && (size < 1)
 
-            contentItem: Rectangle {
-                implicitWidth: 4
-                radius: 2
-                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-            }
-
-        }
 
     }
 

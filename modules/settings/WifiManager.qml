@@ -696,10 +696,12 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         layer.enabled: root.qrVisible
 
+        ScrollBar.vertical: CustomScrollBar { id: vbar }
+
         ColumnLayout {
             id: mainCol
             x: 10
-            width: parent.width - 22
+            width: parent.width - 20 - vbar.reservedSpace
             spacing: 10
 
             // ── Encabezado Principal ───────────────────────────────────────
@@ -1799,16 +1801,6 @@ Item {
             blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
             blur: 0.65
             blurMax: HyprlandConfig.quickshellBlurMax
-        }
-
-        ScrollBar.vertical: ScrollBar {
-            policy: ScrollBar.AsNeeded
-            visible: !Theme.hideScrollbars && (size < 1)
-            contentItem: Rectangle {
-                implicitWidth: 4
-                radius: 2
-                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-            }
         }
     }
 

@@ -1322,18 +1322,10 @@ Item {
                 implicitHeight: Math.min(listCol.implicitHeight, 212)
                 contentHeight: listCol.implicitHeight
                 clip: true
-                boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar {
-                    policy: ScrollBar.AsNeeded
-                    visible: !Theme.hideScrollbars && (size < 1.0)
-                    contentItem: Rectangle {
-                        implicitWidth: 3; radius: 1.5
-                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                    }
-                }
+                ScrollBar.vertical: CustomScrollBar { id: vbar; thickness: 3 }
                 ColumnLayout {
                     id: listCol
-                    width: parent.width
+                    width: parent.width - vbar.reservedSpace
                     spacing: 1
                     Repeater {
                         model: dd.model

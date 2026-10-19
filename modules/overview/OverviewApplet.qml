@@ -238,18 +238,13 @@ Scope {
                         WorkspaceGrid {
                             id: grid
                             targetScreen: overviewWindow.screen
-                            width: gridScroll.width
+                            width: gridScroll.width - vbar.reservedSpace
                             height: implicitHeight
                         }
-        ScrollBar.vertical: ScrollBar {
-                            visible: !Theme.hideScrollbars
-                            policy: gridScroll.contentHeight > gridScroll.height
-                                ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
-                            width: 8
-                            contentItem: Rectangle {
-                                radius: 4
-                                color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.45)
-                            }
+
+                        ScrollBar.vertical: CustomScrollBar {
+                            id: vbar
+                            thickness: 6
                         }
                     }
                 }

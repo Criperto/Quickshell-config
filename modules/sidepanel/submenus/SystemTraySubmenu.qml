@@ -17,7 +17,7 @@ Item {
     property var navStack: []
     property bool slideForward: true
 
-    readonly property bool isScrollbarActive: !Theme.hideScrollbars && menuColumn.implicitHeight > menuScrollView.height
+    readonly property bool isScrollbarActive: customSb ? customSb.isShowing : false
 
     function pushApp(app) {
         slideForward = true
@@ -300,20 +300,13 @@ Item {
                 }
 
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-                ScrollBar.vertical: ScrollBar {
+                ScrollBar.vertical: CustomScrollBar {
                     id: customSb
-                    policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
-                    visible: !Theme.hideScrollbars && (size < 1.0)
-                    contentItem: Rectangle {
-                        implicitWidth: 4
-                        radius: 2
-                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.30)
-                    }
                 }
 
                 Column {
                     id: menuColumn
-                    width: menuScrollView.width - (root.isScrollbarActive ? 8 : 0)
+                    width: menuScrollView.width - customSb.reservedSpace
                     spacing: 4
 
                     // Animación de entrada/salida lateral de contenido al navegar submenús

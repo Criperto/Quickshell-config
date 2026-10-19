@@ -629,14 +629,8 @@ ShellRoot {
                     boundsBehavior: Flickable.StopAtBounds
 
                     // ScrollBar horizontal premium
-                    ScrollBar.horizontal: ScrollBar {
+                    ScrollBar.horizontal: CustomScrollBar {
                         id: hScrollBar
-                        policy: ScrollBar.AsNeeded
-                        visible: !Theme.hideScrollbars && (size < 1.0)
-                        contentItem: Rectangle {
-                            implicitHeight: 4; radius: 2
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                        }
                     }
 
                     delegate: categoryCardDelegate

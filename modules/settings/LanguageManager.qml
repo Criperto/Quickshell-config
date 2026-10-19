@@ -457,19 +457,12 @@ Item {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: !variantPopup.visible && kbdListContainer.draggingIndex === -1
-        ScrollBar.vertical: ScrollBar {
-            policy: ScrollBar.AsNeeded
-            visible: !Theme.hideScrollbars && (size < 1.0)
-            contentItem: Rectangle {
-                implicitWidth: 4; radius: 2
-                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-            }
-        }
+        ScrollBar.vertical: CustomScrollBar { id: vbar }
 
         ColumnLayout {
             id: mainCol
             x: 10
-            width: scroll.width - 22
+            width: scroll.width - 20 - vbar.reservedSpace
             spacing: 14
 
             // Cabecera Principal
@@ -604,19 +597,12 @@ Item {
                                 contentHeight: uiLangDropInner.implicitHeight
                                 boundsBehavior: Flickable.StopAtBounds
 
-                                ScrollBar.vertical: ScrollBar {
-                                    policy: ScrollBar.AlwaysOn
-                                    visible: !Theme.hideScrollbars && (size < 1.0)
-                                    contentItem: Rectangle {
-                                        implicitWidth: 6; radius: 3
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                                    }
-                                }
+                                ScrollBar.vertical: CustomScrollBar { id: uiDropSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
 
                                 ColumnLayout {
                                     id: uiLangDropInner
                                     x: 10
-                                    width: parent.width - 22
+                                    width: parent.width - 16 - uiDropSb.reservedSpace
                                     spacing: 0
 
                                     Repeater {
@@ -872,19 +858,12 @@ Item {
                                 contentHeight: sysLangDropInner.implicitHeight
                                 boundsBehavior: Flickable.StopAtBounds
 
-                                ScrollBar.vertical: ScrollBar {
-                                    policy: ScrollBar.AlwaysOn
-                                    visible: !Theme.hideScrollbars && (size < 1.0)
-                                    contentItem: Rectangle {
-                                        implicitWidth: 6; radius: 3
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                                    }
-                                }
+                                ScrollBar.vertical: CustomScrollBar { id: sysDropSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
 
                                 ColumnLayout {
                                     id: sysLangDropInner
                                     x: 10
-                                    width: parent.width - 22
+                                    width: parent.width - 16 - sysDropSb.reservedSpace
                                     spacing: 0
 
                                     Repeater {
@@ -1419,19 +1398,12 @@ Item {
                                 contentHeight: commonKbdListInner.implicitHeight
                                 boundsBehavior: Flickable.StopAtBounds
 
-                                ScrollBar.vertical: ScrollBar {
-                                    policy: ScrollBar.AlwaysOn
-                                    visible: !Theme.hideScrollbars && (size < 1.0)
-                                    contentItem: Rectangle {
-                                        implicitWidth: 6; radius: 3
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                                    }
-                                }
+                                ScrollBar.vertical: CustomScrollBar { id: kbdDropSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
 
                                 ColumnLayout {
                                     id: commonKbdListInner
                                     x: 10
-                                    width: parent.width - 22
+                                    width: parent.width - 16 - kbdDropSb.reservedSpace
                                     spacing: 0
 
                                     Repeater {
@@ -1630,19 +1602,12 @@ Item {
                                 contentHeight: kbdModelDropInner.implicitHeight
                                 boundsBehavior: Flickable.StopAtBounds
 
-                                ScrollBar.vertical: ScrollBar {
-                                    policy: ScrollBar.AlwaysOn
-                                    visible: !Theme.hideScrollbars && (size < 1.0)
-                                    contentItem: Rectangle {
-                                        implicitWidth: 6; radius: 3
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                                    }
-                                }
+                                ScrollBar.vertical: CustomScrollBar { id: modelDropSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
 
                                 ColumnLayout {
                                     id: kbdModelDropInner
                                     x: 10
-                                    width: parent.width - 22
+                                    width: parent.width - 16 - modelDropSb.reservedSpace
                                     spacing: 0
 
                                     // Option for default (empty string)
@@ -1935,18 +1900,11 @@ Item {
             contentHeight: variantsColumn.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
 
-            ScrollBar.vertical: ScrollBar {
-                policy: ScrollBar.AlwaysOn
-                visible: !Theme.hideScrollbars && (size < 1.0)
-                contentItem: Rectangle {
-                    implicitWidth: 4; radius: 2
-                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                }
-            }
+            ScrollBar.vertical: CustomScrollBar { id: varSb; alwaysOn: true; thumbOpacity: 0.6 }
 
             ColumnLayout {
                 id: variantsColumn
-                width: parent.width - 8
+                width: parent.width - (varSb.isShowing ? 8 : 0)
                 spacing: 0
 
                 Repeater {
