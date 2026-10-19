@@ -80,9 +80,6 @@ Singleton {
                 if (s.lastOpenedMap && typeof s.lastOpenedMap === "object") {
                     root.lastOpenedMap = s.lastOpenedMap;
                 }
-                if (typeof s.zoom === "number" && s.zoom >= 0.5 && s.zoom <= 3.0) {
-                    EditorMetrics.setZoom(s.zoom);
-                }
             } catch (e) { /* ignorar parse error */ }
         }
     }
@@ -92,13 +89,6 @@ Singleton {
         interval: 400
         repeat: false
         onTriggered: root._persistState()
-    }
-
-    Connections {
-        target: EditorMetrics
-        function onZoomChanged() {
-            stateDebounceTimer.restart();
-        }
     }
 
     // Escritor nativo del estado: sin sh -c ni escapado manual.
@@ -119,8 +109,7 @@ Singleton {
     function _persistState() {
         var payload = JSON.stringify({
             sortBy: root.sortBy,
-            lastOpenedMap: root.lastOpenedMap || {},
-            zoom: EditorMetrics.zoom
+            lastOpenedMap: root.lastOpenedMap || {}
         });
         stateWriter.setText(payload);
     }

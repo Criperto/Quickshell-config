@@ -1222,6 +1222,8 @@
     "show_image_previews": "Preview images",
     "show_image_previews_comment": "Shows image thumbnails on note cards.",
     "cycle_preview_images": "Cycle preview images",
-    "cycle_preview_images_comment": "Smoothly transitions between note images every 3 seconds instead of showing only the first."
+    "cycle_preview_images_comment": "Smoothly transitions between note images every 3 seconds instead of showing only the first.",
+    "editor_zoom": "Editor zoom",
+    "editor_zoom_comment": "Default zoom level for the note editor (in percentage)."
   }
 }

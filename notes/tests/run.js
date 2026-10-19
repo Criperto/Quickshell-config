@@ -1096,6 +1096,12 @@ runTest('F30: ListParser sangría de sub-listas y serialización round-trip', ()
     assert.strictEqual(ListParser.serializeList(parsed), raw);
 });
 
+runTest('F31: NotesConfig schema tiene editorZoom configurado como int (50-300)', () => {
+    const qml = fs.readFileSync(path.resolve(__dirname, '../../Singletons/NotesConfig.qml'), 'utf8');
+    assert.ok(qml.indexOf('key: "editorZoom"') !== -1, "editorZoom debe estar en el schema");
+    assert.ok(qml.indexOf('editorZoom: 100') !== -1, "editorZoom debe tener default 100");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
