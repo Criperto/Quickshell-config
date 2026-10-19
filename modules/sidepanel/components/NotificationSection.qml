@@ -591,7 +591,7 @@ ColumnLayout {
             }
 
             // DELEGATE DE TARJETA CON AGRUPACIÓN Y ARRASTRE
-            delegate: Rectangle {
+            delegate: Item {
                 id: notifDel
                 transform: Translate { x: baseCenter + dragX + adjX }
 
@@ -659,38 +659,51 @@ ColumnLayout {
                 property int    itemProgress:  (model && model.progressValue !== undefined) ? model.progressValue : -1
 
                 width:  ListView.view.width - 32 - (ListView.view._sbVis ? 8 : 0)
-                height: notifItemCol.implicitHeight + 16 + (notifDel.itemIsGroup && !notifDel.isExpanded ? (notifDel.itemCount >= 3 ? 8 : 5) : 0)
+
+                property bool ready: false
+                Component.onCompleted: ready = true
+
+                readonly property real headerH: Math.max(22, (typeof headerRow !== "undefined" && headerRow.implicitHeight > 0) ? headerRow.implicitHeight : 24)
+                readonly property real chromeHeight: 8 + headerH + 6 + 8
+                readonly property real cardCollapsedHeight: chromeHeight + ((typeof collapsedContentCol !== "undefined" && collapsedContentCol.implicitHeight > 0) ? collapsedContentCol.implicitHeight : 0)
+                readonly property real cardExpandedHeight: chromeHeight + ((typeof expandedContentCol !== "undefined" && expandedContentCol.implicitHeight > 0) ? expandedContentCol.implicitHeight : 0)
+
+                readonly property real targetDeckHeight: (itemIsGroup && !isExpanded) ? (itemCount >= 3 ? 6 : 4) : 0
+                property real deckHeight: targetDeckHeight
+                Behavior on deckHeight {
+                    enabled: notifDel.ready && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                }
+
+                readonly property real targetHeight: isExpanded
+                    ? cardExpandedHeight
+                    : (cardCollapsedHeight + targetDeckHeight)
+
+                height: targetHeight
 
                 Behavior on height {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    enabled: notifDel.ready && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 7.5
-                        damping: 0.85
-                        mass: 0.50
-                        epsilon: 0.25
+                        spring:  10.00
+                        damping: 0.65
+                        mass:    1.00
+                        epsilon: 2.00
                     }
                 }
 
                 opacity: Math.max(0, 1 - (Math.abs(notifDel.dragX) / (notifDel.width * 0.85)))
 
-                radius: 12
-                color: Qt.rgba(
-                    BarStyleConfig.appletBgColor.r,
-                    BarStyleConfig.appletBgColor.g,
-                    BarStyleConfig.appletBgColor.b,
-                    Math.min(1.0, BarStyleConfig.effectiveAppletOpacity + 0.10))
-
-                border.color: itemUrgency === 2
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7)
-                    : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                border.width: 1
-
                 // ── Indicadores visuales de tarjetas apiladas debajo (Deck) ──
                 Rectangle {
                     z: -1
-                    visible: notifDel.itemIsGroup && !notifDel.isExpanded
+                    visible: notifDel.itemIsGroup && opacity > 0.001
+                    opacity: notifDel.deckHeight > 1.0 ? 1.0 : (notifDel.deckHeight / 1.0)
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 120 }
+                    }
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.bottom
+                    anchors.top: cardRect.bottom
                     anchors.topMargin: -3
                     width: parent.width - 16
                     height: 6
@@ -705,9 +718,14 @@ ColumnLayout {
                 }
                 Rectangle {
                     z: -2
-                    visible: notifDel.itemIsGroup && !notifDel.isExpanded && notifDel.itemCount >= 3
+                    visible: notifDel.itemIsGroup && notifDel.itemCount >= 3 && opacity > 0.001
+                    opacity: notifDel.deckHeight > 3.0 ? 1.0 : Math.max(0, (notifDel.deckHeight - 1.0) / 2.0)
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 120 }
+                    }
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.bottom
+                    anchors.top: cardRect.bottom
                     anchors.topMargin: 0
                     width: parent.width - 32
                     height: 6
@@ -790,400 +808,354 @@ ColumnLayout {
                     }
                 }
 
-                Column {
-                    id: notifItemCol
-                    opacity: Math.max(0, 1 - (Math.abs(notifDel.dragX) / (notifDel.width * 0.70)))
-                    anchors {
-                        left:  parent.left;  leftMargin:  10
-                        right: parent.right; rightMargin: 10
-                        top:   parent.top;   topMargin:   8
-                    }
-                    spacing: 6
+                // ── Tarjeta principal con recorte de bordes (clip: true) ─────
+                Rectangle {
+                    id: cardRect
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: Math.max(0, notifDel.height - notifDel.deckHeight)
+                    radius: 12
+                    clip: true
+                    color: Qt.rgba(
+                        BarStyleConfig.appletBgColor.r,
+                        BarStyleConfig.appletBgColor.g,
+                        BarStyleConfig.appletBgColor.b,
+                        Math.min(1.0, BarStyleConfig.effectiveAppletOpacity + 0.10))
 
-                    // Cabecera: Icono + Nombre + Píldora Grupo [ N ⌄ ] + Badge Urgencia + Timestamp + X
+                    border.color: itemUrgency === 2
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7)
+                        : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                    border.width: 1
+
+                    // Cabecera fija: Icono + Nombre + Badge Urgencia + Timestamp + X
                     RowLayout {
-                        width:   parent.width
+                        id: headerRow
+                        anchors {
+                            left:  parent.left;  leftMargin:  10
+                            right: parent.right; rightMargin: 10
+                            top:   parent.top;   topMargin:   8
+                        }
                         spacing: 6
+                        opacity: Math.max(0, 1 - (Math.abs(notifDel.dragX) / (notifDel.width * 0.70)))
 
-                        Item {
-                            readonly property bool bothPresent: notifDel.itemImgSrc !== "" && notifDel.itemAppIcon !== ""
-                            Layout.preferredWidth:  bothPresent ? 30 : 22
-                            Layout.preferredHeight: bothPresent ? 30 : 22
-                            Layout.alignment: Qt.AlignVCenter
-                            visible: notifDel.itemImgSrc !== "" || notifDel.itemAppIcon !== ""
+                            Item {
+                                readonly property bool bothPresent: notifDel.itemImgSrc !== "" && notifDel.itemAppIcon !== ""
+                                Layout.preferredWidth:  bothPresent ? 30 : 22
+                                Layout.preferredHeight: bothPresent ? 30 : 22
+                                Layout.alignment: Qt.AlignVCenter
+                                visible: notifDel.itemImgSrc !== "" || notifDel.itemAppIcon !== ""
 
-                            ClippingRectangle {
-                                width: 22; height: 22
-                                x: 0; y: 0
-                                radius: 6; color: "transparent"
-                                Image {
-                                    anchors.fill: parent
-                                    source: {
-                                        var s = notifDel.itemImgSrc
-                                        if (s !== "") {
-                                            if (s.startsWith("/")) return "file://" + s
-                                            return s
+                                ClippingRectangle {
+                                    width: 22; height: 22
+                                    x: 0; y: 0
+                                    radius: 6; color: "transparent"
+                                    Image {
+                                        anchors.fill: parent
+                                        source: {
+                                            var s = notifDel.itemImgSrc
+                                            if (s !== "") {
+                                                if (s.startsWith("/")) return "file://" + s
+                                                return s
+                                            }
+                                            var ic = notifDel.itemAppIcon
+                                            if (!ic || ic === "") return ""
+                                            return NotificationStore.resolveIconUrl(ic)
                                         }
-                                        var ic = notifDel.itemAppIcon
-                                        if (!ic || ic === "") return ""
-                                        return NotificationStore.resolveIconUrl(ic)
+                                        sourceSize: Qt.size(22, 22)
+                                        fillMode: Image.PreserveAspectCrop
+                                        smooth: true
                                     }
-                                    sourceSize: Qt.size(22, 22)
-                                    fillMode: Image.PreserveAspectCrop
-                                    smooth: true
+                                }
+
+                                Rectangle {
+                                    visible: parent.bothPresent
+                                    width: 16; height: 16
+                                    anchors.right:  parent.right
+                                    anchors.bottom: parent.bottom
+                                    radius: 4; clip: true
+                                    color: Theme.surface
+                                    border.color: Qt.rgba(0, 0, 0, 0.35)
+                                    border.width: 1
+                                    Image {
+                                        anchors.fill: parent
+                                        anchors.margins: 1
+                                        source: {
+                                            var ic = notifDel.itemAppIcon
+                                            if (!ic || ic === "") return ""
+                                            return NotificationStore.resolveIconUrl(ic)
+                                        }
+                                        sourceSize: Qt.size(16, 16)
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                    }
                                 }
                             }
 
+                            Text {
+                                Layout.fillWidth: true
+                                text:  notifDel.itemAppName
+                                color: Theme.text
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody }
+                                elide: Text.ElideRight
+                            }
+
+                            // Badge de Urgencia
                             Rectangle {
-                                visible: parent.bothPresent
-                                width: 16; height: 16
-                                anchors.right:  parent.right
-                                anchors.bottom: parent.bottom
-                                radius: 4; clip: true
-                                color: Theme.surface
-                                border.color: Qt.rgba(0, 0, 0, 0.35)
+                                visible: notifDel.itemUrgency === 2 || notifDel.itemUrgency === 0
+                                height: 18
+                                width:  urgText.implicitWidth + 12
+                                radius: 6
+
+                                color: notifDel.itemUrgency === 2
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                                    : (notifDel.itemUrgency === 1
+                                        ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                                        : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.15))
+
+                                border.color: notifDel.itemUrgency === 2
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.50)
+                                    : (notifDel.itemUrgency === 1
+                                        ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.25)
+                                        : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.30))
                                 border.width: 1
-                                Image {
-                                    anchors.fill: parent
-                                    anchors.margins: 1
-                                    source: {
-                                        var ic = notifDel.itemAppIcon
-                                        if (!ic || ic === "") return ""
-                                        return NotificationStore.resolveIconUrl(ic)
-                                    }
-                                    sourceSize: Qt.size(16, 16)
-                                    fillMode: Image.PreserveAspectFit
-                                    smooth: true
-                                }
-                            }
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text:  notifDel.itemAppName
-                            color: Theme.text
-                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody }
-                            elide: Text.ElideRight
-                        }
-
-                        // Píldora interactiva refinada [ N  ⌄ ] (visible en grupos)
-                        Rectangle {
-                            id: groupPillBtn
-                            visible: notifDel.itemIsGroup
-                            height: 22
-                            implicitWidth: groupPillRow.implicitWidth + 14
-                            radius: 11
-                            scale: groupPillMa.pressed ? 0.94 : 1.0
-                            Behavior on scale {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
-                            }
-                            color: groupPillMa.pressed
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.50)
-                                : (groupPillHov.containsMouse || notifDel.isExpanded
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.32)
-                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20))
-                            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                            border.width: 1
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                ColorAnimation { duration: 80 }
-                            }
-
-                            Row {
-                                id: groupPillRow
-                                anchors.centerIn: parent
-                                spacing: 4
 
                                 Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: notifDel.itemCount.toString()
-                                    color: Theme.accent
+                                    id: urgText
+                                    anchors.centerIn: parent
+                                    text: notifDel.itemUrgency === 2
+                                        ? I18n.t("applets.notifications.urgent")
+                                        : (notifDel.itemUrgency === 1
+                                            ? I18n.t("osd.urgency_normal")
+                                            : I18n.t("osd.urgency_low"))
+                                    color: notifDel.itemUrgency === 2
+                                        ? Theme.accent
+                                        : (notifDel.itemUrgency === 1 ? Theme.text : Theme.muted)
                                     font { family: Theme.fontFamily; pixelSize: Theme.fontSizeCaption; bold: true }
                                 }
-
-                                Image {
-                                    id: chevIcon
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 12; height: 12
-                                    source: Theme.iconsPath + "chevron-down.svg"
-                                    sourceSize: Qt.size(12, 12)
-                                    rotation: notifDel.isExpanded ? 180 : 0
-                                    Behavior on rotation {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-                                    }
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect {
-                                        colorization: 1.0
-                                        colorizationColor: Theme.accent
-                                    }
-                                }
                             }
-
-                            HoverHandler { id: groupPillHov }
-                            MouseArea {
-                                id: groupPillMa
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: notifSection.toggleGroupExpanded(notifDel.itemGroupKey)
-                            }
-                        }
-
-                        // Badge de Urgencia
-                        Rectangle {
-                            visible: notifDel.itemUrgency === 2 || notifDel.itemUrgency === 0
-                            height: 18
-                            width:  urgText.implicitWidth + 12
-                            radius: 6
-
-                            color: notifDel.itemUrgency === 2
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                                : (notifDel.itemUrgency === 1
-                                    ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-                                    : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.15))
-
-                            border.color: notifDel.itemUrgency === 2
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.50)
-                                : (notifDel.itemUrgency === 1
-                                    ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.25)
-                                    : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.30))
-                            border.width: 1
 
                             Text {
-                                id: urgText
-                                anchors.centerIn: parent
-                                text: notifDel.itemUrgency === 2
-                                    ? I18n.t("applets.notifications.urgent")
-                                    : (notifDel.itemUrgency === 1
-                                        ? I18n.t("osd.urgency_normal")
-                                        : I18n.t("osd.urgency_low"))
-                                color: notifDel.itemUrgency === 2
-                                    ? Theme.accent
-                                    : (notifDel.itemUrgency === 1 ? Theme.text : Theme.muted)
-                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeCaption; bold: true }
+                                text:    notifDel.itemTimestamp
+                                color:   Theme.text
+                                opacity: 0.65
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
                             }
-                        }
 
-                        Text {
-                            text:    notifDel.itemTimestamp
-                            color:   Theme.text
-                            opacity: 0.65
-                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
-                        }
-
-                        // Botón X de descarte (descarta grupo completo o item individual)
-                        Rectangle {
-                            width: 20; height: 20; radius: 10
-                            color: xHov.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : "transparent"
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                ColorAnimation { duration: 80 }
-                            }
-                            Text {
-                                anchors.centerIn: parent
-                                text: "×"; font.pixelSize: Math.round(15 * Theme.fontSizeScale)
-                                font.family: Theme.fontFamily
-                                color: xHov.containsMouse ? Theme.text : Theme.muted
+                            // Botón X de descarte
+                            Rectangle {
+                                width: 20; height: 20; radius: 10
+                                color: xHov.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : "transparent"
                                 Behavior on color {
                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 80 }
                                 }
-                            }
-                            HoverHandler { id: xHov }
-                            MouseArea {
-                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (notifDel.itemIsGroup) {
-                                        NotificationStore.dismissGroup(notifDel.itemNidList)
-                                    } else {
-                                        var nidToDismiss = (model && model.notifId !== undefined) ? model.notifId : notifDel.itemId
-                                        NotificationStore.dismissNotif(nidToDismiss)
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "×"; font.pixelSize: Math.round(15 * Theme.fontSizeScale)
+                                    font.family: Theme.fontFamily
+                                    color: xHov.containsMouse ? Theme.text : Theme.muted
+                                    Behavior on color {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                        ColorAnimation { duration: 80 }
+                                    }
+                                }
+                                HoverHandler { id: xHov }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (notifDel.itemIsGroup) {
+                                            NotificationStore.dismissGroup(notifDel.itemNidList)
+                                        } else {
+                                            var nidToDismiss = (model && model.notifId !== undefined) ? model.notifId : notifDel.itemId
+                                            NotificationStore.dismissNotif(nidToDismiss)
+                                        }
                                     }
                                 }
                             }
+                    }
+
+                    // ── CONTENEDOR DE CONTENIDO DINÁMICO (Clipped) ───────────
+                    Item {
+                        id: contentArea
+                        clip: true
+                        anchors {
+                            left: parent.left; leftMargin: 10
+                            right: parent.right; rightMargin: 10
+                            top: headerRow.bottom; topMargin: 6
+                            bottom: parent.bottom; bottomMargin: 8
                         }
-                    }
+                        opacity: Math.max(0, 1 - (Math.abs(notifDel.dragX) / (notifDel.width * 0.70)))
 
-                    // ── CONTENIDO COLAPSADO (Notificación líder) ─────────
-                    Text {
-                        width:   parent.width
-                        visible: !notifDel.isExpanded && notifDel.itemSummary !== ""
-                        text:    notifDel.itemSummary
-                        color:   Theme.text
-                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: true }
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 2
-                        elide:   Text.ElideRight
-                    }
+                        // ── CONTENIDO COLAPSADO (Notificación líder) ─────────
+                        Column {
+                            id: collapsedContentCol
+                            width: parent.width
+                            anchors.top: parent.top
+                            spacing: 6
+                            opacity: notifDel.isExpanded ? 0.0 : 1.0
+                            visible: opacity > 0.001
+                            enabled: !notifDel.isExpanded
 
-                    Text {
-                        width:   parent.width
-                        visible: !notifDel.isExpanded && notifDel.itemBody !== ""
-                        text:    notifDel.itemBody
-                        color:   Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.72)
-                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 3
-                        elide:   Text.ElideRight
-                    }
-
-                    RowLayout {
-                        visible: !notifDel.isExpanded && notifDel.itemProgress >= 0
-                        width:   parent.width
-                        height:  14
-                        spacing: 6
-                        Item {
-                            Layout.fillWidth: true
-                            height: 6
-                            Layout.alignment: Qt.AlignVCenter
-                            Rectangle {
-                                anchors.fill: parent; radius: 3
-                                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
-                                Rectangle {
-                                    width: parent.width * Math.max(0, Math.min(100, notifDel.itemProgress)) / 100
-                                    height: parent.height; radius: parent.radius
-                                    gradient: Gradient {
-                                        orientation: Gradient.Horizontal
-                                        GradientStop { position: 0.0; color: Theme.accent }
-                                        GradientStop { position: 1.0; color: Theme.success }
-                                    }
-                                    Behavior on width {
-                                        enabled: Theme.animationsEnabled
-                                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-                                    }
-                                }
+                            Behavior on opacity {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
                             }
-                        }
-                        Text {
-                            text:  notifDel.itemProgress + "%"
-                            color: Theme.success
-                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                        }
-                    }
 
-                    Flow {
-                        width:   parent.width
-                        spacing: 8
-                        visible: !notifDel.isExpanded && (notifDel.itemBtns.length > 0 || notifDel.itemDefId !== "")
-
-                        Rectangle {
-                            visible: notifDel.itemDefId !== ""
-                            height:  24
-                            width:   openLabel.implicitWidth + 18
-                            radius:  8
-                            scale: openMa.pressed ? 0.94 : 1.0
-                            Behavior on scale {
-                                enabled: Theme.animationsEnabled
-                                NumberAnimation { duration: 250; easing.type: Easing.OutBack }
-                            }
-                            color: openMa.pressed
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
-                                : openHov.containsMouse
-                                  ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                                  : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                ColorAnimation { duration: 100 }
-                            }
-                            Rectangle { id: openFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
-                            SequentialAnimation {
-                                id: openFlashAnim
-                                NumberAnimation { target: openFlash; property: "opacity"; to: 0.35; duration: 60 }
-                                NumberAnimation { target: openFlash; property: "opacity"; to: 0; duration: 200 }
-                            }
+                            // Resumen
                             Text {
-                                id: openLabel; anchors.centerIn: parent
-                                text: I18n.t("common.actions.open"); color: Theme.accent
-                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
+                                width:   parent.width
+                                visible: notifDel.itemSummary !== ""
+                                text:    notifDel.itemSummary
+                                color:   Theme.text
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: true }
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
+                                elide:   Text.ElideRight
                             }
-                            HoverHandler { id: openHov }
-                            MouseArea {
-                                id: openMa
-                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (Theme.animationsEnabled) openFlashAnim.restart()
-                                    NotificationStore.invokeAction(notifDel.itemId, notifDel.itemDefId)
+
+                            // Cuerpo
+                            Text {
+                                width:   parent.width
+                                visible: notifDel.itemBody !== ""
+                                text:    notifDel.itemBody
+                                color:   Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.72)
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 3
+                                elide:   Text.ElideRight
+                            }
+
+                            // Progreso (si aplica)
+                            RowLayout {
+                                visible: notifDel.itemProgress >= 0
+                                width:   parent.width
+                                height:  14
+                                spacing: 6
+                                Item {
+                                    Layout.fillWidth: true
+                                    height: 6
+                                    Layout.alignment: Qt.AlignVCenter
+                                    Rectangle {
+                                        anchors.fill: parent; radius: 3
+                                        color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
+                                        Rectangle {
+                                            width: parent.width * Math.max(0, Math.min(100, notifDel.itemProgress)) / 100
+                                            height: parent.height; radius: parent.radius
+                                            gradient: Gradient {
+                                                orientation: Gradient.Horizontal
+                                                GradientStop { position: 0.0; color: Theme.accent }
+                                                GradientStop { position: 1.0; color: Theme.success }
+                                            }
+                                            Behavior on width {
+                                                enabled: Theme.animationsEnabled
+                                                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                            }
+                                        }
+                                    }
+                                }
+                                Text {
+                                    text:  notifDel.itemProgress + "%"
+                                    color: Theme.success
+                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
                                 }
                             }
-                        }
 
-                        Repeater {
-                            model: notifDel.itemBtns
-                            delegate: Rectangle {
+                            // Botones de acción
+                            Flow {
+                                width:   parent.width
+                                spacing: 8
+                                visible: notifDel.itemBtns.length > 0 || notifDel.itemDefId !== ""
+
+                            Rectangle {
+                                visible: notifDel.itemDefId !== ""
                                 height:  24
-                                width:   extraLabel.implicitWidth + 18
+                                width:   openLabel.implicitWidth + 18
                                 radius:  8
-                                scale: extraMa.pressed ? 0.94 : 1.0
+                                scale: openMa.pressed ? 0.94 : 1.0
                                 Behavior on scale {
                                     enabled: Theme.animationsEnabled
                                     NumberAnimation { duration: 250; easing.type: Easing.OutBack }
                                 }
-                                color: extraMa.pressed
+                                color: openMa.pressed
                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
-                                    : extraHov.containsMouse
+                                    : openHov.containsMouse
                                       ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
                                       : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
                                 Behavior on color {
                                     enabled: Theme.animationsEnabled
                                     ColorAnimation { duration: 100 }
                                 }
-                                Rectangle { id: extraFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
+                                Rectangle { id: openFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
                                 SequentialAnimation {
-                                    id: extraFlashAnim
-                                    NumberAnimation { target: extraFlash; property: "opacity"; to: 0.35; duration: 60 }
-                                    NumberAnimation { target: extraFlash; property: "opacity"; to: 0; duration: 200 }
+                                    id: openFlashAnim
+                                    NumberAnimation { target: openFlash; property: "opacity"; to: 0.35; duration: 60 }
+                                    NumberAnimation { target: openFlash; property: "opacity"; to: 0; duration: 200 }
                                 }
                                 Text {
-                                    id: extraLabel; anchors.centerIn: parent
-                                    text:  modelData.text || ""
-                                    color: Theme.accent
+                                    id: openLabel; anchors.centerIn: parent
+                                    text: I18n.t("common.actions.open"); color: Theme.accent
                                     font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
                                 }
-                                HoverHandler { id: extraHov }
+                                HoverHandler { id: openHov }
                                 MouseArea {
-                                    id: extraMa
+                                    id: openMa
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        if (Theme.animationsEnabled) extraFlashAnim.restart()
-                                        NotificationStore.invokeAction(notifDel.itemId, modelData.identifier)
+                                        if (Theme.animationsEnabled) openFlashAnim.restart()
+                                        NotificationStore.invokeAction(notifDel.itemId, notifDel.itemDefId)
+                                    }
+                                }
+                            }
+
+                            Repeater {
+                                model: notifDel.itemBtns
+                                delegate: Rectangle {
+                                    height:  24
+                                    width:   extraLabel.implicitWidth + 18
+                                    radius:  8
+                                    scale: extraMa.pressed ? 0.94 : 1.0
+                                    Behavior on scale {
+                                        enabled: Theme.animationsEnabled
+                                        NumberAnimation { duration: 250; easing.type: Easing.OutBack }
+                                    }
+                                    color: extraMa.pressed
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
+                                        : extraHov.containsMouse
+                                          ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                          : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
+                                    Behavior on color {
+                                        enabled: Theme.animationsEnabled
+                                        ColorAnimation { duration: 100 }
+                                    }
+                                    Rectangle { id: extraFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
+                                    SequentialAnimation {
+                                        id: extraFlashAnim
+                                        NumberAnimation { target: extraFlash; property: "opacity"; to: 0.35; duration: 60 }
+                                        NumberAnimation { target: extraFlash; property: "opacity"; to: 0; duration: 200 }
+                                    }
+                                    Text {
+                                        id: extraLabel; anchors.centerIn: parent
+                                        text:  modelData.text || ""
+                                        color: Theme.accent
+                                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
+                                    }
+                                    HoverHandler { id: extraHov }
+                                    MouseArea {
+                                        id: extraMa
+                                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (Theme.animationsEnabled) extraFlashAnim.restart()
+                                            NotificationStore.invokeAction(notifDel.itemId, modelData.identifier)
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    // ── FOOTER ELEGANTE DE GRUPO COLAPSADO (Con SpringAnimation) ────
-                    Item {
-                        id: collapsedFooterContainer
-                        visible: notifDel.itemIsGroup && (height > 0.5 || opacity > 0.01)
-                        width: parent.width
-                        clip: true
-                        height: notifDel.isExpanded ? 0 : collapsedFooterCol.implicitHeight
-
-                        Behavior on height {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            SpringAnimation {
-                                spring: 7.5
-                                damping: 0.85
-                                mass: 0.50
-                                epsilon: 0.25
-                            }
-                        }
-
-                        opacity: notifDel.isExpanded ? 0.0 : 1.0
-                        Behavior on opacity {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-                        }
-
-                        Column {
-                            id: collapsedFooterCol
-                            width: parent.width
-                            spacing: 4
-
-                            // Botón refinado estilo capsule bar: "+N notificaciones similares · Ver todas ⌄"
+                            // Botón cápsula: "+N notificaciones similares · Ver todas ⌄"
                             Rectangle {
+                                visible: notifDel.itemIsGroup
                                 width: parent.width
                                 height: 28
                                 radius: 8
@@ -1240,6 +1212,11 @@ ColumnLayout {
                                         width: 12; height: 12
                                         source: Theme.iconsPath + "chevron-down.svg"
                                         sourceSize: Qt.size(12, 12)
+                                        rotation: notifDel.isExpanded ? 180 : 0
+                                        Behavior on rotation {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                        }
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
@@ -1256,214 +1233,168 @@ ColumnLayout {
                                 }
                             }
                         }
-                    }
 
-                    // ── CONTENEDOR EXPANDIDO CON SPRINGANIMATION ─────────────────
-                    Item {
-                        id: expandClipContainer
-                        width: parent.width
-                        clip: true
-                        height: notifDel.isExpanded ? expandedContentCol.implicitHeight : 0
-                        visible: height > 0.5 || opacity > 0.01
-
-                        Behavior on height {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            SpringAnimation {
-                                spring: 7.5
-                                damping: 0.85
-                                mass: 0.50
-                                epsilon: 0.25
-                            }
-                        }
-
-                        opacity: notifDel.isExpanded ? 1.0 : 0.0
-                        Behavior on opacity {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
-                        }
-
+                        // ── CONTENIDO EXPANDIDO (Sub-tarjetas individuales) ──
                         Column {
                             id: expandedContentCol
+                            visible: notifDel.itemIsGroup
                             width: parent.width
+                            anchors.top: parent.top
                             spacing: 6
                             topPadding: 2
+                            opacity: notifDel.isExpanded ? 1.0 : 0.0
+                            enabled: notifDel.isExpanded
 
-                            // Lista de todas las sub-tarjetas individuales del grupo
-                            Repeater {
-                                model: notifDel.groupItems
-                                delegate: Rectangle {
-                                    id: childCard
-                                    width: expandedContentCol.width
-                                    height: childCol.implicitHeight + 16
-                                    radius: 10
-                                    color: childCardHov.containsMouse
-                                        ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.065)
-                                        : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.035)
-                                    border.color: modelData.urgency === 2
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                                        : (childCardHov.containsMouse
-                                            ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
-                                            : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08))
-                                    border.width: 1
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        ColorAnimation { duration: 80 }
-                                    }
-                                    Behavior on border.color {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        ColorAnimation { duration: 80 }
-                                    }
+                            Behavior on opacity {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                            }
 
-                                    HoverHandler { id: childCardHov }
-
-                                    readonly property var childBtns: {
-                                        try { return JSON.parse(modelData.actionButtons || "[]") } catch(e) { return [] }
-                                    }
-
-                                    Column {
-                                        id: childCol
-                                        anchors {
-                                            left: parent.left; leftMargin: 10
-                                            right: parent.right; rightMargin: 10
-                                            top: parent.top; topMargin: 8
+                                // Lista de todas las sub-tarjetas individuales del grupo
+                                Repeater {
+                                    model: notifDel.groupItems
+                                    delegate: Rectangle {
+                                        id: childCard
+                                        width: expandedContentCol.width
+                                        height: childCol.implicitHeight + 16
+                                        radius: 10
+                                        color: childCardHov.containsMouse
+                                            ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.065)
+                                            : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.035)
+                                        border.color: modelData.urgency === 2
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                                            : (childCardHov.containsMouse
+                                                ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                                                : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08))
+                                        border.width: 1
+                                        Behavior on color {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                            ColorAnimation { duration: 80 }
                                         }
-                                        spacing: 5
+                                        Behavior on border.color {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                            ColorAnimation { duration: 80 }
+                                        }
 
-                                        // Cabecera del hijo: Título + Timestamp + Botón X
-                                        RowLayout {
-                                            width: parent.width
-                                            spacing: 6
+                                        HoverHandler { id: childCardHov }
 
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: modelData.summary || ""
-                                                color: Theme.text
-                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: true }
-                                                elide: Text.ElideRight
-                                                visible: (modelData.summary || "") !== ""
+                                        readonly property var childBtns: {
+                                            try { return JSON.parse(modelData.actionButtons || "[]") } catch(e) { return [] }
+                                        }
+
+                                        Column {
+                                            id: childCol
+                                            anchors {
+                                                left: parent.left; leftMargin: 10
+                                                right: parent.right; rightMargin: 10
+                                                top: parent.top; topMargin: 8
                                             }
+                                            spacing: 5
 
-                                            Text {
-                                                text: modelData.timestamp || ""
-                                                color: Theme.muted
-                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
-                                            }
+                                            // Cabecera del hijo: Título + Timestamp + Botón X
+                                            RowLayout {
+                                                width: parent.width
+                                                spacing: 6
 
-                                            Rectangle {
-                                                width: 20; height: 20; radius: 10
-                                                color: childXHov.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
-                                                Behavior on color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 80 }
-                                                }
                                                 Text {
-                                                    anchors.centerIn: parent
-                                                    text: "×"
-                                                    font.pixelSize: Math.round(14 * Theme.fontSizeScale)
-                                                    font.family: Theme.fontFamily
-                                                    color: childXHov.containsMouse ? Theme.text : Theme.muted
+                                                    Layout.fillWidth: true
+                                                    text: modelData.summary || ""
+                                                    color: Theme.text
+                                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: true }
+                                                    elide: Text.ElideRight
+                                                    visible: (modelData.summary || "") !== ""
+                                                }
+
+                                                Text {
+                                                    text: modelData.timestamp || ""
+                                                    color: Theme.muted
+                                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                                                }
+
+                                                Rectangle {
+                                                    width: 20; height: 20; radius: 10
+                                                    color: childXHov.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
                                                     Behavior on color {
                                                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                         ColorAnimation { duration: 80 }
                                                     }
-                                                }
-                                                HoverHandler { id: childXHov }
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: NotificationStore.dismissNotif(modelData.notifId)
-                                                }
-                                            }
-                                        }
-
-                                        // Cuerpo individual
-                                        Text {
-                                            width: parent.width
-                                            visible: (modelData.bodyPlain || "") !== ""
-                                            text: modelData.bodyPlain || ""
-                                            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.78)
-                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
-                                            wrapMode: Text.WordWrap
-                                            maximumLineCount: 3
-                                            elide: Text.ElideRight
-                                        }
-
-                                        // Barra de progreso individual
-                                        RowLayout {
-                                            visible: modelData.progressValue !== undefined && modelData.progressValue >= 0
-                                            width: parent.width
-                                            height: 12
-                                            spacing: 6
-                                            Item {
-                                                Layout.fillWidth: true
-                                                height: 5
-                                                Layout.alignment: Qt.AlignVCenter
-                                                Rectangle {
-                                                    anchors.fill: parent; radius: 2.5
-                                                    color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
-                                                    Rectangle {
-                                                        width: parent.width * Math.max(0, Math.min(100, modelData.progressValue || 0)) / 100
-                                                        height: parent.height; radius: parent.radius
-                                                        gradient: Gradient {
-                                                            orientation: Gradient.Horizontal
-                                                            GradientStop { position: 0.0; color: Theme.accent }
-                                                            GradientStop { position: 1.0; color: Theme.success }
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: "×"
+                                                        font.pixelSize: Math.round(14 * Theme.fontSizeScale)
+                                                        font.family: Theme.fontFamily
+                                                        color: childXHov.containsMouse ? Theme.text : Theme.muted
+                                                        Behavior on color {
+                                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                            ColorAnimation { duration: 80 }
                                                         }
+                                                    }
+                                                    HoverHandler { id: childXHov }
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: NotificationStore.dismissNotif(modelData.notifId)
                                                     }
                                                 }
                                             }
+
+                                            // Cuerpo individual
                                             Text {
-                                                text: (modelData.progressValue || 0) + "%"
-                                                color: Theme.success
-                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                                                width: parent.width
+                                                visible: (modelData.bodyPlain || "") !== ""
+                                                text: modelData.bodyPlain || ""
+                                                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.78)
+                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
+                                                wrapMode: Text.WordWrap
+                                                maximumLineCount: 3
+                                                elide: Text.ElideRight
                                             }
-                                        }
 
-                                        // Botones de acción individuales
-                                        Flow {
-                                            width: parent.width
-                                            spacing: 6
-                                            visible: (childCard.childBtns.length > 0) || (modelData.defaultIdentifier && modelData.defaultIdentifier !== "")
-
-                                            Rectangle {
-                                                visible: modelData.defaultIdentifier && modelData.defaultIdentifier !== ""
-                                                height: 22
-                                                width: childOpenLabel.implicitWidth + 14
-                                                radius: 6
-                                                color: childOpenMa.pressed
-                                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
-                                                    : (childOpenHov.containsMouse
-                                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                                                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24))
-                                                Behavior on color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 100 }
+                                            // Barra de progreso individual
+                                            RowLayout {
+                                                visible: modelData.progressValue !== undefined && modelData.progressValue >= 0
+                                                width: parent.width
+                                                height: 12
+                                                spacing: 6
+                                                Item {
+                                                    Layout.fillWidth: true
+                                                    height: 5
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    Rectangle {
+                                                        anchors.fill: parent; radius: 2.5
+                                                        color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
+                                                        Rectangle {
+                                                            width: parent.width * Math.max(0, Math.min(100, modelData.progressValue || 0)) / 100
+                                                            height: parent.height; radius: parent.radius
+                                                            gradient: Gradient {
+                                                                orientation: Gradient.Horizontal
+                                                                GradientStop { position: 0.0; color: Theme.accent }
+                                                                GradientStop { position: 1.0; color: Theme.success }
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                                 Text {
-                                                    id: childOpenLabel
-                                                    anchors.centerIn: parent
-                                                    text: I18n.t("common.actions.open")
-                                                    color: Theme.accent
+                                                    text: (modelData.progressValue || 0) + "%"
+                                                    color: Theme.success
                                                     font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                                                }
-                                                HoverHandler { id: childOpenHov }
-                                                MouseArea {
-                                                    id: childOpenMa
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: NotificationStore.invokeAction(modelData.notifId, modelData.defaultIdentifier)
                                                 }
                                             }
 
-                                            Repeater {
-                                                model: childCard.childBtns
-                                                delegate: Rectangle {
+                                            // Botones de acción individuales
+                                            Flow {
+                                                width: parent.width
+                                                spacing: 6
+                                                visible: (childCard.childBtns.length > 0) || (modelData.defaultIdentifier && modelData.defaultIdentifier !== "")
+
+                                                Rectangle {
+                                                    visible: modelData.defaultIdentifier && modelData.defaultIdentifier !== ""
                                                     height: 22
-                                                    width: childExtraLabel.implicitWidth + 14
+                                                    width: childOpenLabel.implicitWidth + 14
                                                     radius: 6
-                                                    color: childExtraMa.pressed
+                                                    color: childOpenMa.pressed
                                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
-                                                        : (childExtraHov.containsMouse
+                                                        : (childOpenHov.containsMouse
                                                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
                                                             : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24))
                                                     Behavior on color {
@@ -1471,62 +1402,94 @@ ColumnLayout {
                                                         ColorAnimation { duration: 100 }
                                                     }
                                                     Text {
-                                                        id: childExtraLabel
+                                                        id: childOpenLabel
                                                         anchors.centerIn: parent
-                                                        text: modelData.text || ""
+                                                        text: I18n.t("common.actions.open")
                                                         color: Theme.accent
                                                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
                                                     }
-                                                    HoverHandler { id: childExtraHov }
+                                                    HoverHandler { id: childOpenHov }
                                                     MouseArea {
-                                                        id: childExtraMa
+                                                        id: childOpenMa
                                                         anchors.fill: parent
                                                         cursorShape: Qt.PointingHandCursor
-                                                        onClicked: NotificationStore.invokeAction(modelData.notifId, modelData.identifier)
+                                                        onClicked: NotificationStore.invokeAction(modelData.notifId, modelData.defaultIdentifier)
+                                                    }
+                                                }
+
+                                                Repeater {
+                                                    model: childCard.childBtns
+                                                    delegate: Rectangle {
+                                                        height: 22
+                                                        width: childExtraLabel.implicitWidth + 14
+                                                        radius: 6
+                                                        color: childExtraMa.pressed
+                                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
+                                                            : (childExtraHov.containsMouse
+                                                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                                                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24))
+                                                        Behavior on color {
+                                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                            ColorAnimation { duration: 100 }
+                                                        }
+                                                        Text {
+                                                            id: childExtraLabel
+                                                            anchors.centerIn: parent
+                                                            text: modelData.text || ""
+                                                            color: Theme.accent
+                                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                                                        }
+                                                        HoverHandler { id: childExtraHov }
+                                                        MouseArea {
+                                                            id: childExtraMa
+                                                            anchors.fill: parent
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: NotificationStore.invokeAction(modelData.notifId, modelData.identifier)
+                                                        }
                                                     }
                                                 }
                                             }
                                         }
                                     }
                                 }
-                            }
 
-                            // Botón inferior para contraer grupo
-                            Rectangle {
-                                width: parent.width
-                                height: 24
-                                radius: 6
-                                color: collapseHov.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent"
-                                Behavior on color {
-                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    ColorAnimation { duration: 80 }
-                                }
-                                Row {
-                                    anchors.centerIn: parent
-                                    spacing: 6
-                                    Text {
-                                        text: I18n.t("applets.notifications.collapse", "Contraer grupo")
-                                        color: Theme.muted
-                                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                                // Botón inferior para contraer grupo
+                                Rectangle {
+                                    width: parent.width
+                                    height: 24
+                                    radius: 6
+                                    color: collapseHov.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent"
+                                    Behavior on color {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                        ColorAnimation { duration: 80 }
                                     }
-                                    Image {
-                                        width: 12; height: 12
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        source: Theme.iconsPath + "chevron-down.svg"
-                                        sourceSize: Qt.size(12, 12)
-                                        rotation: 180
-                                        layer.enabled: true
-                                        layer.effect: MultiEffect {
-                                            colorization: 1.0
-                                            colorizationColor: Theme.muted
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: 6
+                                        Text {
+                                            text: I18n.t("applets.notifications.collapse", "Contraer grupo")
+                                            color: Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                                        }
+                                        Image {
+                                            width: 12; height: 12
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            source: Theme.iconsPath + "chevron-down.svg"
+                                            sourceSize: Qt.size(12, 12)
+                                            rotation: 180
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: Theme.muted
+                                            }
                                         }
                                     }
-                                }
-                                HoverHandler { id: collapseHov }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: notifSection.toggleGroupExpanded(notifDel.itemGroupKey)
+                                    HoverHandler { id: collapseHov }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: notifSection.toggleGroupExpanded(notifDel.itemGroupKey)
+                                    }
                                 }
                             }
                         }
@@ -1535,4 +1498,3 @@ ColumnLayout {
             }
         }
     }
-}
