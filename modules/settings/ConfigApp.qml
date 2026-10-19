@@ -961,10 +961,10 @@ Scope {
                                     width: 34
                                     height: 34
                                     radius: 8
-                                    color: menuBtnHover.containsMouse
+                                    color: menuBtnHover.hovered
                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                                         : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 0.35)
-                                    border.color: menuBtnHover.containsMouse
+                                    border.color: menuBtnHover.hovered
                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                                         : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                     border.width: 1
@@ -980,7 +980,7 @@ Scope {
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
-                                            colorizationColor: menuBtnHover.containsMouse ? Theme.accent : Theme.text
+                                            colorizationColor: menuBtnHover.hovered ? Theme.accent : Theme.text
                                         }
                                     }
 
@@ -1283,10 +1283,10 @@ Scope {
 
                                     Rectangle {
                                         width: 32; height: 32; radius: 8
-                                        color: backHover.containsMouse
+                                        color: backHover.hovered
                                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
                                             : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), 0.35)
-                                        border.color: backHover.containsMouse
+                                        border.color: backHover.hovered
                                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
                                             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                                         border.width: 1
@@ -1301,7 +1301,7 @@ Scope {
                                             layer.enabled: true
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
-                                                colorizationColor: backHover.containsMouse ? Theme.accent : Theme.text
+                                                colorizationColor: backHover.hovered ? Theme.accent : Theme.text
                                             }
                                         }
 
@@ -1426,7 +1426,7 @@ Scope {
                                     Rectangle {
                                         visible: searchInput.text !== ""
                                         width: 18; height: 18; radius: 9
-                                        color: searchClearHover.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
+                                        color: searchClearHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
                                         HoverHandler { id: searchClearHover }
                                         Text {
                                             font.family: Theme.fontFamily
@@ -1581,7 +1581,7 @@ Scope {
                                                             Layout.fillWidth: true
                                                             implicitHeight: 32
                                                             radius: 8
-                                                            color: !modItem.sel && modHover.containsMouse
+                                                            color: !modItem.sel && modHover.hovered
                                                                 ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
                                                                 : "transparent"
                                                             Behavior on color {
@@ -1627,7 +1627,7 @@ Scope {
                                                                     width: 10; height: 10
                                                                     sourceSize: Qt.size(10,10)
                                                                     source: Theme.iconsPath + "chevron-right.svg"
-                                                                    opacity: modItem.sel || modHover.containsMouse ? 0.55 : 0
+                                                                    opacity: modItem.sel || modHover.hovered ? 0.55 : 0
                                                                     Behavior on opacity {
                                                                         enabled: Theme.animationsEnabled
                                                                         NumberAnimation { duration: 120 }
@@ -1749,7 +1749,7 @@ Scope {
                                                     Layout.fillWidth: true
                                                     implicitHeight: 34
                                                     radius: 8
-                                                    color: !secItem.isCurrent && secHover.containsMouse
+                                                    color: !secItem.isCurrent && secHover.hovered
                                                         ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                                                         : "transparent"
 
@@ -1775,11 +1775,11 @@ Scope {
                                                         Text {
                                                             Layout.fillWidth: true
                                                             text: secItem.modelData.title
-                                                            color: (secItem.isCurrent || secHover.containsMouse) ? Theme.accent : Theme.text
+                                                            color: (secItem.isCurrent || secHover.hovered) ? Theme.accent : Theme.text
                                                             elide: Text.ElideRight
                                                             font {
                                                                 pixelSize: Theme.fontSizeBody
-                                                                bold: secItem.isCurrent || secHover.containsMouse
+                                                                bold: Boolean(secItem.isCurrent || secHover.hovered)
                                                                 family: Theme.fontFamily
                                                             }
                                                             Behavior on color { ColorAnimation { duration: 100 } }
@@ -1789,7 +1789,7 @@ Scope {
                                                             width: 10; height: 10
                                                             sourceSize: Qt.size(10, 10)
                                                             source: Theme.iconsPath + "chevron-right.svg"
-                                                            opacity: (secItem.isCurrent || secHover.containsMouse) ? 0.6 : 0.0
+                                                            opacity: (secItem.isCurrent || secHover.hovered) ? 0.6 : 0.0
                                                             Behavior on opacity { NumberAnimation { duration: 100 } }
                                                             layer.enabled: true
                                                             layer.effect: MultiEffect {
