@@ -195,6 +195,26 @@ ShellRoot {
     property real _popOpacity: 0.0
     property bool _isClosing:  false
 
+    // ── Cooldown del scrollbar en la animación inicial de apertura/expansión ──
+    property bool _scrollbarReady: false
+
+    Timer {
+        id: scrollbarCooldownTimer
+        interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 350 : 0
+        repeat: false
+        onTriggered: {
+            if (!cardHeightAnim.running) {
+                root._scrollbarReady = true
+            }
+        }
+    }
+
+    onResultsHeightChanged: {
+        if (resultsHeight > 0 && !root._scrollbarReady) {
+            scrollbarCooldownTimer.restart()
+        }
+    }
+
     // Fase 1
     property int    customLines:    8
     property string initialQuery:   Quickshell.env("CUSTOM_INITIAL_QUERY") || ""
@@ -301,6 +321,7 @@ ShellRoot {
 
     // ── Component.onCompleted ────────────────────────────────────────────────
     Component.onCompleted: {
+        scrollbarCooldownTimer.start()
         // Read format
         var rawFormat = (Quickshell.env("CUSTOM_FORMAT") || "s").trim()
         if (rawFormat.charAt(0) === "f") {
@@ -1036,10 +1057,16 @@ ShellRoot {
                 Behavior on height {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
+                        id: cardHeightAnim
                         spring: 10.00
                         damping: 0.65
                         mass: 1.00
                         epsilon: 2.00
+                        onRunningChanged: {
+                            if (!running && !scrollbarCooldownTimer.running) {
+                                root._scrollbarReady = true
+                            }
+                        }
                     }
                 }
 
@@ -1507,6 +1534,7 @@ ShellRoot {
                             gap: 3
                             thumbOpacity: 0.65
                             interactive: false
+                            suppressed: !root._scrollbarReady
                         }
 
                         delegate: Rectangle {
@@ -1828,6 +1856,7 @@ ShellRoot {
                             gap: 3
                             thumbOpacity: 0.65
                             interactive: false
+                            suppressed: !root._scrollbarReady
                         }
 
                         MouseArea {
@@ -2155,6 +2184,9 @@ ShellRoot {
             if (root.isDifferentMonitor(focused)) {
                 root.migrateToMonitor(focused);
             }
+
+            root._scrollbarReady = false;
+            scrollbarCooldownTimer.restart();
 
             // 1. Capturar el estado actual como "previo"
             prevItems = filteredItems
