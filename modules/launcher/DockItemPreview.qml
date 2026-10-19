@@ -756,26 +756,22 @@ Scope {
                 }
             }
 
-            Rectangle {
-                id: scrollbarTrack
-                visible: previewRow.showScrollbar && previewRow.isHorizontal && root.mode === "preview"
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 3
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width - 24
-                height: 4
-                radius: 2
-                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
+            CustomScrollBar {
+                id: previewSb
+                orientation: previewRow.isHorizontal ? Qt.Horizontal : Qt.Vertical
+                flickable: tilesFlickable
+                visible: previewRow.showScrollbar && root.mode === "preview"
                 z: 5
 
-                Rectangle {
-                    id: scrollbarThumb
-                    height: parent.height
-                    radius: 2
-                    color: Theme.accent
-                    width: Math.max(24, parent.width * (tilesFlickable.width / Math.max(1, tilesFlickable.contentWidth)))
-                    x: Math.max(0, Math.min(parent.width - width, (tilesFlickable.contentX / Math.max(1, tilesFlickable.contentWidth - tilesFlickable.width)) * (parent.width - width)))
-                }
+                anchors.bottom: previewRow.isHorizontal ? parent.bottom : undefined
+                anchors.bottomMargin: previewRow.isHorizontal ? 3 : 0
+                anchors.horizontalCenter: previewRow.isHorizontal ? parent.horizontalCenter : undefined
+                width: previewRow.isHorizontal ? parent.width - 24 : thickness
+
+                anchors.right: !previewRow.isHorizontal ? parent.right : undefined
+                anchors.rightMargin: !previewRow.isHorizontal ? 3 : 0
+                anchors.verticalCenter: !previewRow.isHorizontal ? parent.verticalCenter : undefined
+                height: !previewRow.isHorizontal ? parent.height - 24 : thickness
             }
 
             // ── Menú contextual (modo Menu) ─────────────────────────────────

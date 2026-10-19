@@ -906,12 +906,7 @@ ShellRoot {
                         easing.type: Easing.OutCubic
                     }
 
-                    // ScrollBar de QtQuick.Controls (fix del error original)
-        ScrollBar.vertical: ScrollBar {
-                        policy: ScrollBar.AsNeeded
-                        visible: !Theme.hideScrollbars
-                        width:  4
-                    }
+                    ScrollBar.vertical: CustomScrollBar {}
 
                     // Estado vacío
                     Text {

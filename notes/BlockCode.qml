@@ -241,7 +241,7 @@ Rectangle {
 
         // Scroll horizontal visible para líneas largas.
         // Copiar usa pureCodeText completo igual (no depende de la vista).
-        ScrollBar.horizontal: NotesScrollBar {}
+        ScrollBar.horizontal: CustomScrollBar {}
 
         Text {
             id: viewText

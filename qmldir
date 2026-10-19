@@ -94,6 +94,7 @@ AppIcon              1.0 Services/AppIcon.qml
 WaveProgressBar      1.0 Services/WaveProgressBar.qml
 
 ContextMenu          1.0 Services/ContextMenu.qml
+CustomScrollBar      1.0 Services/CustomScrollBar.qml
 BarOverlapController 1.0 modules/bar/BarOverlapController.qml
 PrivacyDotWindow     1.0 modules/bar/PrivacyDotWindow.qml
 WorkspacesWidget     1.0 modules/bar/widgets/WorkspacesWidget.qml

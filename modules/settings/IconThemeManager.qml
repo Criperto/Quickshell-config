@@ -158,16 +158,7 @@ Item {
                         clip: true
                         model: root.currentList
                         spacing: 2
-                        boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar {
-                            policy: ScrollBar.AsNeeded
-                            visible: !Theme.hideScrollbars && (size < 1.0)
-                            contentItem: Rectangle {
-                                implicitWidth: 4
-                                radius: 2
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                            }
-                        }
+                        ScrollBar.vertical: CustomScrollBar { id: iconListSb }
 
                         delegate: Rectangle {
                             id: rowItem
@@ -177,7 +168,7 @@ Item {
                             readonly property bool isApplied:  modelData.name === root.currentSystemSelection
 
                             anchors.left: parent ? parent.left : undefined
-                            width: ListView.view.width - 10
+                            width: ListView.view.width - (iconListSb.isShowing ? 10 : 4)
                             height: 32
                             radius: 8
                             color: (isSelected && root._userInteracted)
@@ -276,10 +267,11 @@ Item {
                         contentHeight: previewGrid.implicitHeight
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: CustomScrollBar { id: previewSb }
 
                         GridLayout {
                             id: previewGrid
-                            width: parent.width
+                            width: parent.width - previewSb.reservedSpace
                             columns: 4
                             rowSpacing: 14
                             columnSpacing: 12

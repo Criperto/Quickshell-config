@@ -168,22 +168,12 @@ Item {
                 visible: root.btEnabled && root.btAvailable
                 clip: true
 
-                ScrollBar.vertical: ScrollBar {
+                ScrollBar.vertical: CustomScrollBar {
                     id: sidePanelBtSb
-                    policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
-                    visible: !GeneralConfig.hideScrollbars && (size < 1.0)
-                    width: 4
-                    anchors.right: parent.right
-                    anchors.rightMargin: 0
-                    contentItem: Rectangle {
-                        implicitWidth: 4
-                        radius: 2
-                        color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.4)
-                    }
                 }
 
                 ColumnLayout {
-                    width: parent.width
+                    width: parent.width - sidePanelBtSb.reservedSpace
                     spacing: 8
 
                     Repeater {

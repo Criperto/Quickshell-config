@@ -349,12 +349,13 @@ Item {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: !root._isDraggingMonitor && !root._isPanning
+        ScrollBar.vertical: CustomScrollBar { id: vbar }
 
         ColumnLayout {
             id: mainCol
 
             x: 10
-            width: parent.width - 22
+            width: parent.width - 20 - vbar.reservedSpace
             spacing: 8
 
             // ── Header ────────────────────────────────────────────────────
@@ -3109,17 +3110,7 @@ Item {
 
         }
 
-        ScrollBar.vertical: ScrollBar {
-            policy: ScrollBar.AsNeeded
-            visible: !Theme.hideScrollbars && (size < 1)
 
-            contentItem: Rectangle {
-                implicitWidth: 4
-                radius: 2
-                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-            }
-
-        }
 
     }
 
@@ -3599,12 +3590,13 @@ Item {
                         clip: true
                         contentHeight: modeListCol.implicitHeight
                         boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: CustomScrollBar { id: dropSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
 
                         ColumnLayout {
                             id: modeListCol
 
                             x: 10
-                            width: parent.width - 22
+                            width: parent.width - 16 - dropSb.reservedSpace
                             spacing: 0
 
                             Repeater {
@@ -3695,17 +3687,7 @@ Item {
 
                         }
 
-                        ScrollBar.vertical: ScrollBar {
-                            policy: ScrollBar.AlwaysOn
-                            visible: !Theme.hideScrollbars && (size < 1)
 
-                            contentItem: Rectangle {
-                                implicitWidth: 6
-                                radius: 3
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                            }
-
-                        }
 
                     }
 

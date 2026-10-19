@@ -317,11 +317,12 @@ Item {
         contentHeight: mainCol.implicitHeight + 24
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: CustomScrollBar { id: vbar }
 
         ColumnLayout {
             id: mainCol
             x: 10
-            width: scroll.width - 20
+            width: scroll.width - 20 - vbar.reservedSpace
             spacing: 14
 
             // ── TÍTULO Y SUBTÍTULO (Copiado exacto de SchemaForm / DateTimeManager) ──
@@ -683,10 +684,11 @@ Item {
                             anchors.fill: parent
                             anchors.margins: 4
                             clip: true
+                            ScrollBar.vertical: CustomScrollBar { id: searchSb; thickness: 3 }
 
                             ColumnLayout {
                                 id: resultsCol
-                                width: parent.width
+                                width: parent.width - searchSb.reservedSpace
                                 spacing: 2
 
                                 Repeater {

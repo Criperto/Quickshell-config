@@ -716,7 +716,7 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
 
     // Barra de scroll vertical con el estilo global
-    ScrollBar.vertical: NotesScrollBar {}
+    ScrollBar.vertical: CustomScrollBar {}
 
     WheelHandler {
         target: null

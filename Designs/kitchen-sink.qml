@@ -269,25 +269,15 @@ ShellRoot {
                         }
                     }
 
-                // REGLA — ScrollBar custom: contentItem Rectangle, implicitWidth 4px,
-                // radius 2, color accent 45% opacidad. Sin fondo visible.
-                // visible: size < 1 oculta la bar cuando contenido cabe en viewport.
-                ScrollBar.vertical: ScrollBar {
+                // REGLA — ScrollBar unificada: CustomScrollBar unifica el diseño,
+                // respeta Theme.hideScrollbars y libera el espacio cuando está oculta.
+                ScrollBar.vertical: CustomScrollBar {
                     id: ksScrollBar
-                    policy: ScrollBar.AsNeeded
-                    visible: size < 1.0
-                    contentItem: Rectangle {
-                        implicitWidth: 4; radius: 2
-                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                    }
                 }
 
                 ColumnLayout {
                     id: flickContent
-                    // REGLA — width: parent.width - 12 para dejar gap entre contenido
-                    // y scrollbar. El scrollbar flota sobre el Flickable; sin este margen
-                    // el contenido quedaría tapado por la barra.
-                    width: parent.width - 12
+                    width: parent.width - (ksScrollBar.isShowing ? 12 : 0)
                     spacing: 6
 
                     Component.onCompleted: Qt.callLater(function() { root.forceActiveFocus() })

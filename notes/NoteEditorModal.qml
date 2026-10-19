@@ -2618,7 +2618,7 @@ Item {
                 contentHeight: Math.max(height, sourceCodeEditor.implicitHeight + 48)
 
                 // Barra de scroll vertical con el estilo global
-                ScrollBar.vertical: NotesScrollBar {}
+                ScrollBar.vertical: CustomScrollBar {}
 
                 WheelHandler {
                     target: null

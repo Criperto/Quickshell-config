@@ -945,7 +945,7 @@ Item {
                         enabled: !morphContainer.isVisible && !morphContainer.isExpanded
 
                         // Barra de scroll vertical con el estilo global
-                        ScrollBar.vertical: NotesScrollBar {}
+                        ScrollBar.vertical: CustomScrollBar {}
 
                         readonly property int cols: Math.max(2, Math.min(NotesConfig.cardsPerRow || 3, Math.floor(width / 260)))
                         readonly property real colWidth: Math.floor((width - (cols - 1) * 14) / cols)

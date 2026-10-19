@@ -1038,7 +1038,7 @@ done
                         readonly property real targetH: rowH
                         readonly property real maxTargetY: Math.max(0, resultsContainer.height - targetH)
                         readonly property real targetY: Math.max(0, Math.min(maxTargetY, itemTop - resultsList.targetContentY))
-                        readonly property real targetW: resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
+                        readonly property real targetW: resultsList.width - launcherSb.reservedSpace
 
                         readonly property real distY: Math.abs(targetY - y)
                         readonly property real maxAnimatedDist: rowH * 8
@@ -1368,14 +1368,12 @@ done
                         }
                         onClicked: (mouse) => { return mouse.accepted = false }
                     }
-                    ScrollBar.vertical: ScrollBar {
-                        visible: !Theme.hideScrollbars
-                        policy: card.activeLen > (clipMode ? card.clipMaxVisible : card.maxVisible) ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                    ScrollBar.vertical: CustomScrollBar {
+                        id: launcherSb
+                        thickness: 3
+                        gap: 3
+                        thumbOpacity: 0.65
                         interactive: false
-                        contentItem: Rectangle {
-                            implicitWidth: 3; implicitHeight: 40; radius: 1.5
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                        }
                     }
 
                     delegate: Rectangle {
@@ -1383,7 +1381,7 @@ done
                         required property int index
                         readonly property bool isSel: clipMode ? (index === clipSelectedIndex) : (index === selectedIndex)
                         readonly property bool isLastItem: index === resultsList.count - 1
-                        width: resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
+                        width: resultsList.width - launcherSb.reservedSpace
                         height: clipMode ? clipRowH : card.itemH
                         topLeftRadius: AppService.effectiveHighlightRadius
                         topRightRadius: AppService.effectiveHighlightRadius
