@@ -13,16 +13,17 @@ ScrollBar {
     property real thumbOpacity: 0.45
     property color thumbColor: Qt.hsva(baseColor.hsvHue, baseColor.hsvSaturation, baseColor.hsvValue, thumbOpacity)
     property bool alwaysOn: false
+    property bool suppressed: false
 
     // Soporte opcional para vinculación standalone (ej. sidebars o vistas separadas)
     property Flickable flickable: null
 
     // ── Estado reactivo y cálculo de espacio reservado ───────────────────────
     readonly property bool isNeeded: size > 0 && size < 1.0
-    readonly property bool isShowing: !Theme.hideScrollbars && isNeeded && policy !== ScrollBar.AlwaysOff
+    readonly property bool isShowing: !Theme.hideScrollbars && !suppressed && isNeeded && policy !== ScrollBar.AlwaysOff
     readonly property real reservedSpace: isShowing ? (thickness + gap) : 0
 
-    policy: Theme.hideScrollbars
+    policy: (Theme.hideScrollbars || suppressed)
         ? ScrollBar.AlwaysOff
         : (alwaysOn ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded)
     visible: isShowing

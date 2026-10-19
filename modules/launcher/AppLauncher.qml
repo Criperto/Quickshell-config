@@ -136,6 +136,31 @@ Scope {
     property real _popScale:   0.75
     property real _popOpacity: 0.0
     property bool _isClosing:  false
+
+    // ── Cooldown del scrollbar en la animación inicial de apertura/expansión ──
+    property bool _scrollbarReady: false
+
+    Timer {
+        id: scrollbarCooldownTimer
+        interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 350 : 0
+        repeat: false
+        onTriggered: {
+            if (!cardHeightAnim.running) {
+                root._scrollbarReady = true;
+            }
+        }
+    }
+
+    onActiveChanged: {
+        if (active) {
+            root._scrollbarReady = false;
+            scrollbarCooldownTimer.restart();
+        } else {
+            root._scrollbarReady = false;
+            scrollbarCooldownTimer.stop();
+        }
+    }
+
     // ── Lockfiles para exclusión mutua con otros launchers ────────────────────
     readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
     readonly property string lockFile: _xdgDir + "/qs-app-launcher.lock"
@@ -1374,6 +1399,7 @@ done
                         gap: 3
                         thumbOpacity: 0.65
                         interactive: false
+                        suppressed: !root._scrollbarReady
                     }
 
                     delegate: Rectangle {
@@ -1788,10 +1814,16 @@ done
                 Behavior on height {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
+                        id: cardHeightAnim
                         spring: 10.00
                         damping: 0.65
                         mass: 1.00
                         epsilon: 2.00
+                        onRunningChanged: {
+                            if (!running && !scrollbarCooldownTimer.running) {
+                                root._scrollbarReady = true;
+                            }
+                        }
                     }
                 }
 

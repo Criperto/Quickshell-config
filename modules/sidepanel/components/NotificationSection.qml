@@ -279,6 +279,40 @@ ColumnLayout {
             }
         }
 
+        // Si solo se eliminaron elementos, remover con groupedNotifModel.remove() para permitir animación removeDisplaced
+        if (groupedNotifModel.count > newEntries.length && newEntries.length > 0) {
+            var newKeyMap = {}
+            for (var m = 0; m < newEntries.length; m++) {
+                newKeyMap[newEntries[m].groupKey] = true
+            }
+            for (var r = groupedNotifModel.count - 1; r >= 0; r--) {
+                if (!newKeyMap[groupedNotifModel.get(r).groupKey]) {
+                    groupedNotifModel.remove(r, 1)
+                }
+            }
+            if (groupedNotifModel.count === newEntries.length) {
+                var keysMatchAfterRemove = true
+                for (var k2 = 0; k2 < newEntries.length; k2++) {
+                    if (groupedNotifModel.get(k2).groupKey !== newEntries[k2].groupKey) {
+                        keysMatchAfterRemove = false
+                        break
+                    }
+                }
+                if (keysMatchAfterRemove) {
+                    for (var j2 = 0; j2 < newEntries.length; j2++) {
+                        var cur2 = groupedNotifModel.get(j2)
+                        var nxt2 = newEntries[j2]
+                        for (var key2 in nxt2) {
+                            if (cur2[key2] !== nxt2[key2]) {
+                                groupedNotifModel.setProperty(j2, key2, nxt2[key2])
+                            }
+                        }
+                    }
+                    return
+                }
+            }
+        }
+
         groupedNotifModel.clear()
         for (var k = 0; k < newEntries.length; k++) {
             groupedNotifModel.append(newEntries[k])
@@ -288,12 +322,18 @@ ColumnLayout {
     Connections {
         target: NotificationStore.model
         function onCountChanged() {
+            if (NotificationStore.isBatchDismissing) return
             notifSection.rebuildGroupedModel()
         }
     }
 
     Connections {
         target: NotificationStore
+        function onIsBatchDismissingChanged() {
+            if (!NotificationStore.isBatchDismissing) {
+                notifSection.rebuildGroupedModel()
+            }
+        }
         function onLiveObjectsChanged() {
             syncDebounceTimer.restart()
         }
@@ -606,7 +646,7 @@ ColumnLayout {
                     SpringAnimation { spring: 7.0; damping: 0.80; mass: 1.0; epsilon: 0.25 }
                 }
                 Behavior on dragX {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (typeof dragHandler !== "undefined" && !dragHandler.active)
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (typeof dragHandler !== "undefined" && !dragHandler.active) && !dismissSwipeAnim.running
                     SpringAnimation { spring: 7.0; damping: 0.80; mass: 1.0; epsilon: 0.25 }
                 }
 
@@ -626,7 +666,7 @@ ColumnLayout {
                 readonly property bool   isExpanded:    itemIsGroup && Boolean(notifSection.expandedGroups[itemGroupKey])
 
                 onItemIdChanged: {
-                    if (typeof notifDel !== "undefined") {
+                    if (typeof notifDel !== "undefined" && !dismissSwipeAnim.running) {
                         notifDel.dragX = 0
                     }
                 }
@@ -685,52 +725,63 @@ ColumnLayout {
 
                 opacity: Math.max(0, 1 - (Math.abs(notifDel.dragX) / (notifDel.width * 0.85)))
 
-                // ── Indicadores visuales de tarjetas apiladas debajo (Deck) ──
-                Rectangle {
+                // ── Indicadores visuales de tarjetas apiladas debajo (Deck con Scissor Cutout) ──
+                Item {
+                    id: deckArea
                     z: -1
-                    visible: notifDel.itemIsGroup && opacity > 0.001
-                    opacity: notifDel.deckHeight > 1.0 ? 1.0 : (notifDel.deckHeight / 1.0)
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 120 }
-                    }
+                    visible: notifDel.itemIsGroup && notifDel.deckHeight > 0.01
+                    anchors.top: cardRect.bottom
+                    anchors.topMargin: -1
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: cardRect.top
-                    anchors.topMargin: 3
-                    anchors.bottom: cardRect.bottom
-                    anchors.bottomMargin: -3
-                    width: parent.width - 16
-                    radius: cardRect.radius
-                    color: Qt.rgba(
-                        BarStyleConfig.appletBgColor.r,
-                        BarStyleConfig.appletBgColor.g,
-                        BarStyleConfig.appletBgColor.b,
-                        Math.min(1.0, BarStyleConfig.effectiveAppletOpacity + 0.06))
-                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-                    border.width: 1
-                }
-                Rectangle {
-                    z: -2
-                    visible: notifDel.itemIsGroup && notifDel.itemCount >= 3 && opacity > 0.001
-                    opacity: notifDel.deckHeight > 3.0 ? 1.0 : Math.max(0, (notifDel.deckHeight - 1.0) / 2.0)
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 120 }
+                    width: parent.width
+                    height: Math.ceil(notifDel.deckHeight) + 1
+                    clip: true
+
+                    // Tarjeta Deck 1 (inmediatamente debajo de cardRect)
+                    Rectangle {
+                        z: -1
+                        visible: opacity > 0.001
+                        opacity: notifDel.deckHeight > 1.0 ? 1.0 : (notifDel.deckHeight / 1.0)
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 120 }
+                        }
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: parent.width - 16
+                        height: 24
+                        y: 3 - height
+                        radius: cardRect.radius
+                        color: Qt.rgba(
+                            BarStyleConfig.appletBgColor.r,
+                            BarStyleConfig.appletBgColor.g,
+                            BarStyleConfig.appletBgColor.b,
+                            Math.min(1.0, BarStyleConfig.effectiveAppletOpacity + 0.06))
+                        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                        border.width: 1
                     }
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: cardRect.top
-                    anchors.topMargin: 6
-                    anchors.bottom: cardRect.bottom
-                    anchors.bottomMargin: -6
-                    width: parent.width - 32
-                    radius: cardRect.radius
-                    color: Qt.rgba(
-                        BarStyleConfig.appletBgColor.r,
-                        BarStyleConfig.appletBgColor.g,
-                        BarStyleConfig.appletBgColor.b,
-                        Math.min(1.0, BarStyleConfig.effectiveAppletOpacity + 0.03))
-                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.09)
-                    border.width: 1
+
+                    // Tarjeta Deck 2 (segunda tarjeta más profunda, para grupos >= 3)
+                    Rectangle {
+                        z: -2
+                        visible: notifDel.itemCount >= 3 && opacity > 0.001
+                        opacity: notifDel.deckHeight > 3.0 ? 1.0 : Math.max(0, (notifDel.deckHeight - 1.0) / 2.0)
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 120 }
+                        }
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: parent.width - 32
+                        height: 24
+                        y: 6 - height
+                        radius: cardRect.radius
+                        color: Qt.rgba(
+                            BarStyleConfig.appletBgColor.r,
+                            BarStyleConfig.appletBgColor.g,
+                            BarStyleConfig.appletBgColor.b,
+                            Math.min(1.0, BarStyleConfig.effectiveAppletOpacity + 0.03))
+                        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.09)
+                        border.width: 1
+                    }
                 }
 
                 DragHandler {
@@ -958,12 +1009,18 @@ ColumnLayout {
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        if (notifDel.itemIsGroup) {
-                                            NotificationStore.dismissGroup(notifDel.itemNidList)
-                                        } else {
-                                            var nidToDismiss = (model && model.notifId !== undefined) ? model.notifId : notifDel.itemId
-                                            NotificationStore.dismissNotif(nidToDismiss)
+                                        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                                            if (notifDel.itemIsGroup) {
+                                                NotificationStore.dismissGroup(notifDel.itemNidList)
+                                            } else {
+                                                var nid = (model && model.notifId !== undefined) ? model.notifId : notifDel.itemId
+                                                NotificationStore.dismissNotif(nid)
+                                            }
+                                            return
                                         }
+                                        var outDir = notifDel.isSidepanelLeft ? -1 : 1
+                                        dismissSwipeAnim.to = outDir * notifDel.dismissDistance
+                                        dismissSwipeAnim.restart()
                                     }
                                 }
                             }

@@ -224,6 +224,7 @@ Singleton {
     // desde el popup aunque el OSD ya haya expirado.
     property var liveObjects: ({})   // nid (int) → Notification C++ object
     property var liveConns:   ({})   // nid (int) → Connections (listener onClosed)
+    property bool isBatchDismissing: false
 
     // Cache de notificaciones descartadas para evitar flood con replace-id
     property var _dismissedTracked: ({})
@@ -634,8 +635,29 @@ Singleton {
     // ── Descartar grupo de notificaciones en lote ─────────────────────────────
     function dismissGroup(nids) {
         if (!nids || !Array.isArray(nids) || nids.length === 0) return
-        for (var i = 0; i < nids.length; i++) {
-            dismissNotif(nids[i])
+        root.isBatchDismissing = true
+        try {
+            for (var i = 0; i < nids.length; i++) {
+                var nid = nids[i]
+                if (nid === undefined || nid === null || nid === -1 || nid === "-1") continue
+                var targetId = parseInt(nid) || nid
+                _addDismissed(targetId, false)
+
+                var conn = liveConns[targetId] || liveConns[nid]
+                if (conn) conn._dismissing = true
+
+                var notifObj = liveObjects[targetId] || liveObjects[nid]
+                if (notifObj && notifObj.tracked) {
+                    try { notifObj.dismiss() } catch(e) {}
+                }
+
+                _removeInternal(targetId, false)
+                removeFromOsd(targetId)
+                osdItemRemoved(targetId)
+            }
+            root._saveTs()
+        } finally {
+            root.isBatchDismissing = false
         }
     }
 
