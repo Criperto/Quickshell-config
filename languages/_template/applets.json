@@ -46,7 +46,10 @@
     "urgent": "",
     "dnd_disabled_title": "",
     "dnd_disabled_body_singular": "",
-    "dnd_disabled_body_plural": ""
+    "dnd_disabled_body_plural": "",
+    "similar_count": "",
+    "expand": "",
+    "collapse": ""
   },
   "quicksettings": {
     "title": "",

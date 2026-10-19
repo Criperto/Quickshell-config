@@ -631,6 +631,14 @@ Singleton {
         removeFromOsd(targetId)
     }
 
+    // ── Descartar grupo de notificaciones en lote ─────────────────────────────
+    function dismissGroup(nids) {
+        if (!nids || !Array.isArray(nids) || nids.length === 0) return
+        for (var i = 0; i < nids.length; i++) {
+            dismissNotif(nids[i])
+        }
+    }
+
     // ── Limpiar todas las notificaciones ──────────────────────────────────────
     function clearAll() {
         // Marcar _dismissing en TODOS los listeners para evitar reentrancia

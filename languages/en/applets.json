@@ -46,7 +46,10 @@
     "urgent": "urgent",
     "dnd_disabled_title": "DND deactivated",
     "dnd_disabled_body_singular": "1 notification arrived while DND was active.",
-    "dnd_disabled_body_plural": "%1 notifications arrived while DND was active."
+    "dnd_disabled_body_plural": "%1 notifications arrived while DND was active.",
+    "similar_count": "similar notifications",
+    "expand": "View all",
+    "collapse": "Collapse group"
   },
   "quicksettings": {
     "title": "Quick Settings",
