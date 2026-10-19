@@ -721,7 +721,7 @@ Flickable {
     WheelHandler {
         target: null
         acceptedDevices: PointerDevice.AllDevices
-        acceptedModifiers: Qt.KeyboardModifierMask
+        acceptedModifiers: Qt.ControlModifier
         grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.CanTakeOverFromHandlersOfDifferentType | PointerHandler.ApprovesTakeOverByAnything
         onWheel: (event) => {
             if (event.modifiers & Qt.ControlModifier) {
@@ -732,7 +732,11 @@ Flickable {
                 } else if (delta < 0) {
                     EditorMetrics.zoomOut();
                     event.accepted = true;
+                } else {
+                    event.accepted = false;
                 }
+            } else {
+                event.accepted = false;
             }
         }
     }
