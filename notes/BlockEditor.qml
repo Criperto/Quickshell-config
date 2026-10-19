@@ -719,10 +719,20 @@ Flickable {
     ScrollBar.vertical: NotesScrollBar {}
 
     WheelHandler {
-        acceptedModifiers: Qt.ControlModifier
+        target: null
+        acceptedModifiers: Qt.KeyboardModifierMask
+        grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.CanTakeOverFromHandlersOfDifferentType | PointerHandler.ApprovesTakeOverByAnything
         onWheel: (event) => {
-            if (event.angleDelta.y > 0) EditorMetrics.zoomIn();
-            else if (event.angleDelta.y < 0) EditorMetrics.zoomOut();
+            if (event.modifiers & Qt.ControlModifier) {
+                var delta = event.angleDelta ? event.angleDelta.y : 0;
+                if (delta > 0) {
+                    EditorMetrics.zoomIn();
+                    event.accepted = true;
+                } else if (delta < 0) {
+                    EditorMetrics.zoomOut();
+                    event.accepted = true;
+                }
+            }
         }
     }
 
