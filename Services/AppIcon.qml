@@ -91,7 +91,7 @@ Item {
         Image {
             id: img
             anchors.fill: parent
-            sourceSize: (root.renderScale > 1.0 || root.width > 64) ? Qt.size(256, 256) : Qt.size(64, 64)
+            sourceSize: root.renderScale > 1.0 ? Qt.size(256, 256) : Qt.size(64, 64)
             fillMode: Image.PreserveAspectFit
             smooth: true
             mipmap: root.renderScale > 1.0
