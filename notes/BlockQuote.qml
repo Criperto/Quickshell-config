@@ -460,8 +460,10 @@ Item {
             if (!isCrossDragging && Math.abs(mouse.x - startX) < 3 && Math.abs(mouse.y - startY) < 3) return;
 
             // Detectar si el arrastre se salió verticalmente de este bloque
-            if (mouse.y < -4 || mouse.y > height + 4) {
-                isCrossDragging = true;
+            if (mouse.y < -4 || mouse.y > height + 4 || isCrossDragging) {
+                if (!isCrossDragging) {
+                    isCrossDragging = true;
+                }
                 if (root.editor && typeof root.editor.handleCrossBlockDrag === "function") {
                     var ptInContent = mapToItem(root.editor.contentItem, mouse.x, mouse.y);
                     root.editor.handleCrossBlockDrag(root.blockData.bid, ptInContent.y, ptInContent.x);
@@ -469,13 +471,6 @@ Item {
                 }
             }
 
-            // Si está dentro del bloque
-            if (isCrossDragging) {
-                isCrossDragging = false;
-                if (root.editor && root.editor.hasBlockSelection) {
-                    root.editor.clearBlockSelection();
-                }
-            }
             var ptEdit = mapToItem(editInput, mouse.x, mouse.y);
             editInput.select(anchorPos, editInput.positionAt(ptEdit.x, ptEdit.y));
         }
@@ -592,7 +587,7 @@ Item {
             onPointChanged: {
                 if (!active) return;
                 var py = point.position.y;
-                if (py < -4 || py > editInput.height + 4) {
+                if (py < -4 || py > editInput.height + 4 || isCrossDragging) {
                     if (!isCrossDragging) {
                         isCrossDragging = true;
                         if (root.editor && typeof root.editor.startCrossBlockDrag === "function") {
@@ -603,14 +598,6 @@ Item {
                     if (root.editor && typeof root.editor.handleCrossBlockDrag === "function") {
                         var ptInContent = editInput.mapToItem(root.editor.contentItem, point.position.x, point.position.y);
                         root.editor.handleCrossBlockDrag(root.blockData.bid, ptInContent.y, ptInContent.x);
-                    }
-                } else if (isCrossDragging) {
-                    isCrossDragging = false;
-                    if (root.editor && root.editor.hasBlockSelection) {
-                        root.editor.clearBlockSelection();
-                    }
-                    if (root.editor && root.blockData && typeof root.editor.clearSelectionExcept === "function") {
-                        root.editor.clearSelectionExcept(root.blockData.bid);
                     }
                 }
             }
