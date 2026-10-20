@@ -18,16 +18,19 @@ ColumnLayout {
     property bool clearingAll: false
 
     property var _indexCache: ({})
-    property var expandedGroups: ({})
+    property string activeExpandedGroupKey: ""
 
     ListModel { id: groupedNotifModel }
     readonly property alias groupedNotifModel: groupedNotifModel
 
     function toggleGroupExpanded(key) {
         if (!key) return
-        var map = Object.assign({}, notifSection.expandedGroups)
-        map[key] = !map[key]
-        notifSection.expandedGroups = map
+        var k = String(key)
+        if (notifSection.activeExpandedGroupKey === k) {
+            notifSection.activeExpandedGroupKey = ""
+        } else {
+            notifSection.activeExpandedGroupKey = k
+        }
     }
 
     function _normalizeText(str) {
@@ -156,6 +159,7 @@ ColumnLayout {
         if (rawCount === 0) {
             if (groupedNotifModel.count > 0) groupedNotifModel.clear()
             notifSection._indexCache = ({})
+            notifSection.activeExpandedGroupKey = ""
             return
         }
 
@@ -245,6 +249,20 @@ ColumnLayout {
                 "itemsJson": JSON.stringify(serializedItems),
                 "nidListJson": JSON.stringify(nidList)
             })
+        }
+
+        // Si el grupo activo se quedó sin elementos o con solo 1 elemento (ya no es grupo), resetear la clave
+        if (notifSection.activeExpandedGroupKey !== "") {
+            var groupStillExists = false
+            for (var e = 0; e < newEntries.length; e++) {
+                if (newEntries[e].groupKey === notifSection.activeExpandedGroupKey && newEntries[e].count > 1) {
+                    groupStillExists = true
+                    break
+                }
+            }
+            if (!groupStillExists) {
+                notifSection.activeExpandedGroupKey = ""
+            }
         }
 
         notifSection._indexCache = newIndexCache
@@ -376,6 +394,7 @@ ColumnLayout {
         onTriggered: {
             NotificationStore.clearAll()
             notifSection.clearingAll = false
+            notifSection.activeExpandedGroupKey = ""
         }
     }
 
@@ -663,7 +682,7 @@ ColumnLayout {
                     var raw = (model && model.itemsJson) ? model.itemsJson : "[]"
                     try { return JSON.parse(raw) } catch(e) { return [] }
                 }
-                readonly property bool   isExpanded:    itemIsGroup && Boolean(notifSection.expandedGroups[itemGroupKey])
+                readonly property bool   isExpanded:    itemIsGroup && (notifSection.activeExpandedGroupKey === itemGroupKey)
 
                 onItemIdChanged: {
                     if (typeof notifDel !== "undefined" && !dismissSwipeAnim.running) {
@@ -786,6 +805,7 @@ ColumnLayout {
 
                 DragHandler {
                     id: dragHandler
+                    enabled: !notifDel.isExpanded
                     target: null
                     xAxis.enabled: true
                     yAxis.enabled: false
@@ -1333,6 +1353,55 @@ ColumnLayout {
                                             try { return JSON.parse(modelData.actionButtons || "[]") } catch(e) { return [] }
                                         }
 
+                                        readonly property int childNotifId: (modelData && modelData.notifId !== undefined) ? modelData.notifId : -1
+
+                                        property real dragX: 0
+                                        transform: Translate { x: childCard.dragX }
+                                        opacity: Math.max(0, 1 - (Math.abs(childCard.dragX) / (childCard.width * 0.85)))
+
+                                        Behavior on dragX {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (typeof childDragHandler !== "undefined" && !childDragHandler.active) && !childDismissAnim.running
+                                            SpringAnimation { spring: 7.0; damping: 0.80; mass: 1.0; epsilon: 0.25 }
+                                        }
+
+                                        DragHandler {
+                                            id: childDragHandler
+                                            target: null
+                                            xAxis.enabled: true
+                                            yAxis.enabled: false
+
+                                            onTranslationChanged: {
+                                                var tx = translation.x
+                                                var maxDrag = childCard.width * 1.5
+                                                if (tx > maxDrag) tx = maxDrag
+                                                if (tx < -maxDrag) tx = -maxDrag
+                                                childCard.dragX = tx
+                                            }
+
+                                            onActiveChanged: {
+                                                if (!active) {
+                                                    if (Math.abs(childCard.dragX) > childCard.width / 8) {
+                                                        var dir = childCard.dragX > 0 ? 1 : -1
+                                                        childDismissAnim.to = dir * (childCard.width * 1.35 + 80)
+                                                        childDismissAnim.restart()
+                                                    } else {
+                                                        childCard.dragX = 0
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        NumberAnimation {
+                                            id: childDismissAnim
+                                            target: childCard
+                                            property: "dragX"
+                                            duration: 250
+                                            easing.type: Easing.OutCubic
+                                            onFinished: {
+                                                NotificationStore.dismissNotif(childCard.childNotifId)
+                                            }
+                                        }
+
                                         Column {
                                             id: childCol
                                             anchors {
@@ -1384,7 +1453,15 @@ ColumnLayout {
                                                     MouseArea {
                                                         anchors.fill: parent
                                                         cursorShape: Qt.PointingHandCursor
-                                                        onClicked: NotificationStore.dismissNotif(modelData.notifId)
+                                                        onClicked: {
+                                                            if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                                                                NotificationStore.dismissNotif(childCard.childNotifId)
+                                                                return
+                                                            }
+                                                            var outDir = notifDel.isSidepanelLeft ? -1 : 1
+                                                            childDismissAnim.to = outDir * (childCard.width * 1.35 + 80)
+                                                            childDismissAnim.restart()
+                                                        }
                                                     }
                                                 }
                                             }
