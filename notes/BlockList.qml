@@ -498,6 +498,7 @@ Item {
     function selectRange(start, end) {
         var s = Math.min(start, end);
         var e = Math.max(start, end);
+        var isForward = (start <= end);
         var offset = 0;
         for (var i = 0; i < itemsRepeater.count; i++) {
             var del = itemsRepeater.itemAt(i);
@@ -514,7 +515,13 @@ Item {
             } else {
                 var localS = Math.max(0, s - itemStart);
                 var localE = Math.min(len, e - itemStart);
-                if (typeof del.selectRange === "function") del.selectRange(localS, localE);
+                if (typeof del.selectRange === "function") {
+                    if (isForward) {
+                        del.selectRange(localS, localE);
+                    } else {
+                        del.selectRange(localE, localS);
+                    }
+                }
             }
         }
     }
@@ -682,22 +689,63 @@ Item {
         return { from: active, to: active };
     }
 
-    function getCharPosAt(lx, ly) {
+    function getItemStartOffset(itemIdx) {
         var offset = 0;
-        for (var i = 0; i < itemsRepeater.count; i++) {
+        for (var i = 0; i < itemIdx && i < itemsRepeater.count; i++) {
+            var del = itemsRepeater.itemAt(i);
+            if (del) {
+                var len = (typeof del.getTextLength === "function") ? del.getTextLength() : 0;
+                offset += len + 1;
+            }
+        }
+        return offset;
+    }
+
+    function getCharPosAt(lx, ly) {
+        var n = itemsRepeater.count;
+        if (n === 0) return 0;
+
+        var firstDel = itemsRepeater.itemAt(0);
+        if (firstDel && ly < firstDel.y) {
+            return 0;
+        }
+
+        var offset = 0;
+        for (var i = 0; i < n; i++) {
             var del = itemsRepeater.itemAt(i);
             if (!del) continue;
             var len = (typeof del.getTextLength === "function") ? del.getTextLength() : 0;
-            if (ly >= del.y && ly <= del.y + del.height) {
-                var localPos = (typeof del.getCharPosAt === "function") ? del.getCharPosAt(lx, ly - del.y) : 0;
+            var itemTop = del.y;
+            var itemBottom = del.y + del.height;
+
+            if (ly >= itemTop && ly <= itemBottom) {
+                var localPos = (typeof del.getCharPosAt === "function") ? del.getCharPosAt(lx, ly - itemTop) : 0;
                 return offset + localPos;
             }
-            if (i === itemsRepeater.count - 1 && ly > del.y + del.height) {
-                return offset + len;
+
+            if (i === n - 1) {
+                if (ly > itemBottom) {
+                    return offset + len;
+                }
+            } else {
+                var nextDel = itemsRepeater.itemAt(i + 1);
+                if (nextDel) {
+                    var nextTop = nextDel.y;
+                    if (ly > itemBottom && ly < nextTop) {
+                        var midY = (itemBottom + nextTop) / 2;
+                        if (ly < midY) {
+                            return offset + len;
+                        } else {
+                            return offset + len + 1;
+                        }
+                    }
+                }
             }
+
             offset += len + 1;
         }
-        return 0;
+
+        return offset > 0 ? (offset - 1) : 0;
     }
 
     function getTextLength() {
@@ -871,10 +919,8 @@ Item {
                 function selectRange(start, end) {
                     if (!lineEdit) return;
                     var pLen = itemRow.rawPrefixLen();
-                    var rs = Math.min(start, end) - pLen;
-                    var re = Math.max(start, end) - pLen;
-                    var s = Math.max(0, Math.min(lineEdit.length, rs));
-                    var e = Math.max(0, Math.min(lineEdit.length, re));
+                    var s = Math.max(0, Math.min(lineEdit.length, start - pLen));
+                    var e = Math.max(0, Math.min(lineEdit.length, end - pLen));
                     lineEdit.select(s, e);
                 }
 
@@ -1112,27 +1158,18 @@ Item {
                         onPointChanged: {
                             if (!active) return;
                             var py = point.position.y;
-                            if (py < -4 || py > lineEdit.height + 4) {
+                            if (py < -2 || py > lineEdit.height + 2 || isCrossDragging) {
                                 if (!isCrossDragging) {
                                     isCrossDragging = true;
                                     if (root.editor && typeof root.editor.startCrossBlockDrag === "function") {
-                                        var ptRoot = lineEdit.mapToItem(root, point.position.x, point.position.y);
-                                        var globalAnchor = root.getCharPosAt(ptRoot.x, ptRoot.y);
+                                        var localAnchor = (lineEdit.selectionStart !== lineEdit.cursorPosition) ? lineEdit.selectionStart : lineEdit.selectionEnd;
+                                        var globalAnchor = root.getItemStartOffset(itemRow.index) + itemRow.rawPrefixLen() + localAnchor;
                                         root.editor.startCrossBlockDrag(root.blockData.bid, globalAnchor);
                                     }
                                 }
                                 if (root.editor && typeof root.editor.handleCrossBlockDrag === "function") {
                                     var ptInContent = lineEdit.mapToItem(root.editor.contentItem, point.position.x, point.position.y);
                                     root.editor.handleCrossBlockDrag(root.blockData.bid, ptInContent.y, ptInContent.x);
-                                }
-                            } else if (isCrossDragging) {
-                                isCrossDragging = false;
-                                if (root.editor && root.editor.hasBlockSelection) {
-                                    root.editor.clearBlockSelection();
-                                }
-                                root.clearOtherItemsSelection(itemRow.index);
-                                if (root.editor && root.blockData && typeof root.editor.clearSelectionExcept === "function") {
-                                    root.editor.clearSelectionExcept(root.blockData.bid, itemRow.index);
                                 }
                             }
                         }
@@ -1646,8 +1683,7 @@ Item {
                         var ptEdit = mapToItem(lineEdit, mouse.x, mouse.y);
                         if (lineEdit) anchorPos = lineEdit.positionAt(ptEdit.x, ptEdit.y);
                         itemRow.focusInput({ x: ptEdit.x, y: ptEdit.y });
-                        var ptRoot = mapToItem(root, mouse.x, mouse.y);
-                        var globalAnchor = root.getCharPosAt(ptRoot.x, ptRoot.y);
+                        var globalAnchor = r.getItemStartOffset(itemRow.index) + itemRow.rawPrefixLen() + (anchorPos >= 0 ? anchorPos : 0);
                         if (r.editor && r.blockData && typeof r.editor.startCrossBlockDrag === "function") {
                             r.editor.startCrossBlockDrag(r.blockData.bid, globalAnchor);
                         }
@@ -1658,8 +1694,10 @@ Item {
                         if (!r || !dragging || anchorPos < 0) return;
                         if (!isCrossDragging && Math.abs(mouse.x - startX) < 3 && Math.abs(mouse.y - startY) < 3) return;
 
-                        if (mouse.y < -4 || mouse.y > height + 4) {
-                            isCrossDragging = true;
+                        if (mouse.y < -2 || mouse.y > height + 2 || isCrossDragging) {
+                            if (!isCrossDragging) {
+                                isCrossDragging = true;
+                            }
                             if (r.editor && typeof r.editor.handleCrossBlockDrag === "function") {
                                 var ptInContent = mapToItem(r.editor.contentItem, mouse.x, mouse.y);
                                 r.editor.handleCrossBlockDrag(r.blockData ? r.blockData.bid : -1, ptInContent.y, ptInContent.x);
@@ -1667,16 +1705,6 @@ Item {
                             }
                         }
 
-                        if (isCrossDragging) {
-                            isCrossDragging = false;
-                            if (r.editor && r.editor.hasBlockSelection) {
-                                r.editor.clearBlockSelection();
-                            }
-                            r.clearOtherItemsSelection(itemRow.index);
-                            if (r.editor && r.blockData && typeof r.editor.clearSelectionExcept === "function") {
-                                r.editor.clearSelectionExcept(r.blockData.bid, itemRow.index);
-                            }
-                        }
                         var ptEdit = mapToItem(lineEdit, mouse.x, mouse.y);
                         if (lineEdit) lineEdit.select(anchorPos, lineEdit.positionAt(ptEdit.x, ptEdit.y));
                     }
