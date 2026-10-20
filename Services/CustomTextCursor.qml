@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import quickshell 1.0
 
 Rectangle {
@@ -18,7 +19,10 @@ Rectangle {
     property bool dualSelectionCursor: true
     property bool _liveTouchDetected: false
     property bool touchHandlesEnabled: Theme.hasTouchscreen || _liveTouchDetected
-    property real handleSize: 11
+    property real handleSize: 16
+    property real hitboxSize: 38
+    property real extraMargin: 38
+    property real extraBottom: 48
 
     // Detecta si se usa como delegado directo (`cursorDelegate: CustomTextCursor {}`)
     // o como helper hijo (`CustomTextCursor {}`)
@@ -35,6 +39,16 @@ Rectangle {
         && targetInput.selectionStart !== targetInput.selectionEnd
 
     readonly property bool isInputFocused: targetInput !== null && targetInput.activeFocus === true
+
+    readonly property bool showTouchHandles: !root.actingAsCursor
+        && root.touchHandlesEnabled
+        && root.hasSelection
+        && root.isInputFocused
+        && root.targetInput !== null
+        && root.targetInput.Window.window !== null
+        && root.targetInput.Window.window.visible
+        && root.startRect.height > 0
+        && root.endRect.height > 0
 
     // Cálculo reactivo de rectángulos para selectionStart y selectionEnd
     readonly property rect startRect: {
@@ -132,97 +146,131 @@ Rectangle {
         color: root.cursorColor
     }
 
-    // ── 3. Gota táctil Android inicial (debajo de selectionStart) ───────────
-    Item {
-        id: startTeardrop
-        visible: !root.actingAsCursor
-            && root.touchHandlesEnabled
-            && root.hasSelection
-            && root.isInputFocused
-            && root.startRect.height > 0
-        x: root.startRect.x + (root.cursorWidth / 2) - root.handleSize
-        y: root.startRect.y + root.startRect.height + 1
-        width: root.handleSize
-        height: root.handleSize
+    // ── 3. Gotas táctiles Android en capa Wayland independiente (PopupWindow) ──
+    // Renderizado en superficie Wayland separada para escapar 100% de cualquier clip:true
+    Loader {
+        id: touchHandlesLoader
+        active: root.showTouchHandles
+        sourceComponent: Component {
+            PopupWindow {
+                id: handlePopup
+                anchor.item: root.targetInput
+                anchor.rect.x: -root.extraMargin
+                anchor.rect.y: 0
+                anchor.rect.width: Math.max(1, (root.targetInput ? root.targetInput.width : 1) + (root.extraMargin * 2))
+                anchor.rect.height: Math.max(1, (root.targetInput ? root.targetInput.height : 1) + root.extraBottom)
+                anchor.edges: Edges.Top | Edges.Left
+                anchor.gravity: Edges.Bottom | Edges.Right
+                implicitWidth: anchor.rect.width
+                implicitHeight: anchor.rect.height
+                color: "transparent"
+                visible: true
 
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: root.cursorColor
-        }
-        Rectangle {
-            width: Math.ceil(parent.width / 2)
-            height: Math.ceil(parent.height / 2)
-            anchors.top: parent.top
-            anchors.right: parent.right
-            radius: 1
-            color: root.cursorColor
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            anchors.margins: -6
-            preventStealing: true
-            onPositionChanged: function(mouse) {
-                if (!pressed || !root.targetInput || typeof root.targetInput.positionAt !== "function") return
-                var pt = mapToItem(root.targetInput, mouse.x, mouse.y)
-                var rCur = root.targetInput.positionToRectangle(root.targetInput.cursorPosition)
-                var dx = root.targetInput.cursorRectangle.x - rCur.x
-                var dy = root.targetInput.cursorRectangle.y - rCur.y
-                var sampleX = pt.x - dx + (root.handleSize / 2)
-                var sampleY = pt.y - dy - (root.startRect.height / 2) - (root.handleSize / 2)
-                var newPos = root.targetInput.positionAt(sampleX, sampleY)
-                var endPos = root.targetInput.selectionEnd
-                if (newPos !== root.targetInput.selectionStart && newPos <= endPos) {
-                    root.targetInput.select(newPos, endPos)
+                // Máscara de click-through: solo las hitboxes de las 2 gotas reciben eventos,
+                // todo el resto del espacio transparente permite hacer click al contenido subyacente.
+                mask: Region {
+                    Region { item: startHitbox }
+                    Region { item: endHitbox }
                 }
-            }
-        }
-    }
 
-    // ── 4. Gota táctil Android final (debajo de selectionEnd) ───────────────
-    Item {
-        id: endTeardrop
-        visible: !root.actingAsCursor
-            && root.touchHandlesEnabled
-            && root.hasSelection
-            && root.isInputFocused
-            && root.endRect.height > 0
-        x: root.endRect.x + (root.cursorWidth / 2)
-        y: root.endRect.y + root.endRect.height + 1
-        width: root.handleSize
-        height: root.handleSize
+                // ── Gota táctil Android inicial (debajo de selectionStart) ───────────
+                Item {
+                    id: startHitbox
+                    x: root.extraMargin + root.startRect.x + (root.cursorWidth / 2) - root.handleSize - ((root.hitboxSize - root.handleSize) / 2)
+                    y: root.startRect.y + root.startRect.height - ((root.hitboxSize - root.handleSize) / 2) + 1
+                    width: root.hitboxSize
+                    height: root.hitboxSize
 
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: root.cursorColor
-        }
-        Rectangle {
-            width: Math.ceil(parent.width / 2)
-            height: Math.ceil(parent.height / 2)
-            anchors.top: parent.top
-            anchors.left: parent.left
-            radius: 1
-            color: root.cursorColor
-        }
+                    Item {
+                        id: startVisual
+                        anchors.centerIn: parent
+                        width: root.handleSize
+                        height: root.handleSize
 
-        MouseArea {
-            anchors.fill: parent
-            anchors.margins: -6
-            preventStealing: true
-            onPositionChanged: function(mouse) {
-                if (!pressed || !root.targetInput || typeof root.targetInput.positionAt !== "function") return
-                var pt = mapToItem(root.targetInput, mouse.x, mouse.y)
-                var rCur = root.targetInput.positionToRectangle(root.targetInput.cursorPosition)
-                var dx = root.targetInput.cursorRectangle.x - rCur.x
-                var dy = root.targetInput.cursorRectangle.y - rCur.y
-                var sampleX = pt.x - dx - (root.handleSize / 2)
-                var sampleY = pt.y - dy - (root.endRect.height / 2) - (root.handleSize / 2)
-                var newPos = root.targetInput.positionAt(sampleX, sampleY)
-                var startPos = root.targetInput.selectionStart
-                if (newPos !== root.targetInput.selectionEnd && newPos >= startPos) {
-                    root.targetInput.select(startPos, newPos)
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: root.cursorColor
+                        }
+                        Rectangle {
+                            width: Math.ceil(parent.width / 2)
+                            height: Math.ceil(parent.height / 2)
+                            anchors.top: parent.top
+                            anchors.right: parent.right
+                            radius: 1
+                            color: root.cursorColor
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        preventStealing: true
+                        cursorShape: Qt.PointingHandCursor
+                        onPositionChanged: function(mouse) {
+                            if (!pressed || !root.targetInput || typeof root.targetInput.positionAt !== "function") return
+                            var pt = mapToItem(null, mouse.x, mouse.y)
+                            var rCur = root.targetInput.positionToRectangle(root.targetInput.cursorPosition)
+                            var dx = root.targetInput.cursorRectangle.x - rCur.x
+                            var dy = root.targetInput.cursorRectangle.y - rCur.y
+                            var sampleX = (pt.x - root.extraMargin) - dx + (root.handleSize / 2)
+                            var sampleY = pt.y - dy - (root.startRect.height / 2)
+                            var newPos = root.targetInput.positionAt(sampleX, sampleY)
+                            var endPos = root.targetInput.selectionEnd
+                            if (newPos !== root.targetInput.selectionStart && newPos <= endPos) {
+                                root.targetInput.select(newPos, endPos)
+                            }
+                        }
+                    }
+                }
+
+                // ── Gota táctil Android final (debajo de selectionEnd) ─────────────
+                Item {
+                    id: endHitbox
+                    x: root.extraMargin + root.endRect.x + (root.cursorWidth / 2) - ((root.hitboxSize - root.handleSize) / 2)
+                    y: root.endRect.y + root.endRect.height - ((root.hitboxSize - root.handleSize) / 2) + 1
+                    width: root.hitboxSize
+                    height: root.hitboxSize
+
+                    Item {
+                        id: endVisual
+                        anchors.centerIn: parent
+                        width: root.handleSize
+                        height: root.handleSize
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: root.cursorColor
+                        }
+                        Rectangle {
+                            width: Math.ceil(parent.width / 2)
+                            height: Math.ceil(parent.height / 2)
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            radius: 1
+                            color: root.cursorColor
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        preventStealing: true
+                        cursorShape: Qt.PointingHandCursor
+                        onPositionChanged: function(mouse) {
+                            if (!pressed || !root.targetInput || typeof root.targetInput.positionAt !== "function") return
+                            var pt = mapToItem(null, mouse.x, mouse.y)
+                            var rCur = root.targetInput.positionToRectangle(root.targetInput.cursorPosition)
+                            var dx = root.targetInput.cursorRectangle.x - rCur.x
+                            var dy = root.targetInput.cursorRectangle.y - rCur.y
+                            var sampleX = (pt.x - root.extraMargin) - dx - (root.handleSize / 2)
+                            var sampleY = pt.y - dy - (root.endRect.height / 2)
+                            var newPos = root.targetInput.positionAt(sampleX, sampleY)
+                            var startPos = root.targetInput.selectionStart
+                            if (newPos !== root.targetInput.selectionEnd && newPos >= startPos) {
+                                root.targetInput.select(startPos, newPos)
+                            }
+                        }
+                    }
                 }
             }
         }
