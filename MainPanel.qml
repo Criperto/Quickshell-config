@@ -156,10 +156,13 @@ Scope {
     }
 
     // ── Ventana Modular del Punto de Privacidad ───────────────────────────
-    PrivacyDotWindow {
-        screenScopeData: screenScope.modelData
-        barShown: screenScope._barShown
-        hasFullscreenWindow: screenScope._hasFullscreenWindow
+    LazyLoader {
+        active: BarStyleConfig.privacyDot && (PrivacyState.iconCount > 0)
+        PrivacyDotWindow {
+            screenScopeData: screenScope.modelData
+            barShown: screenScope._barShown
+            hasFullscreenWindow: screenScope._hasFullscreenWindow
+        }
     }
 
 Component {
@@ -1113,7 +1116,7 @@ PanelWindow {
                     height:     privacyPill.iconSize
                     source:     Theme.iconsPath + "camera.svg"
                     sourceSize: Qt.size(width, height)
-                    layer.enabled: true
+                    layer.enabled: visible
                     layer.effect: MultiEffect {
                         colorization:      1.0
                         colorizationColor: "#000000"
@@ -1127,7 +1130,7 @@ PanelWindow {
                     height:     13
                     source:     Theme.iconsPath + "microphone.svg"
                     sourceSize: Qt.size(13, 13)
-                    layer.enabled: true
+                    layer.enabled: visible
                     layer.effect: MultiEffect {
                         colorization:      1.0
                         colorizationColor: "#000000"
@@ -1141,7 +1144,7 @@ PanelWindow {
                     height:     13
                     source:     Theme.iconsPath + "cast.svg"
                     sourceSize: Qt.size(13, 13)
-                    layer.enabled: true
+                    layer.enabled: visible
                     layer.effect: MultiEffect {
                         colorization:      1.0
                         colorizationColor: "#000000"
@@ -1155,7 +1158,7 @@ PanelWindow {
                     height:     13
                     source:     Theme.iconsPath + "terminal.svg"
                     sourceSize: Qt.size(13, 13)
-                    layer.enabled: true
+                    layer.enabled: visible
                     layer.effect: MultiEffect {
                         colorization:      1.0
                         colorizationColor: "#000000"

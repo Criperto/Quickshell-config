@@ -544,7 +544,7 @@ PanelWindow {
                                     : Theme.iconsPath + "play.svg"
                             width:      18; height: 18
                             sourceSize: Qt.size(36, 36)
-                            layer.enabled: true
+                            layer.enabled: win.visible
                             layer.effect: MultiEffect {
                                 colorization:      1
                                 colorizationColor: playPauseBtn.iconColor
@@ -594,7 +594,7 @@ PanelWindow {
                             source:     Theme.iconsPath + "skip-back.svg"
                             width:      16; height: 16
                             sourceSize: Qt.size(32, 32)
-                            layer.enabled: true
+                            layer.enabled: win.visible
                             layer.effect: MultiEffect {
                                 colorization:      1
                                 colorizationColor: Theme.text
@@ -844,7 +844,7 @@ PanelWindow {
                             source:     Theme.iconsPath + "skip-forward.svg"
                             width:      16; height: 16
                             sourceSize: Qt.size(32, 32)
-                            layer.enabled: true
+                            layer.enabled: win.visible
                             layer.effect: MultiEffect {
                                 colorization:      1
                                 colorizationColor: Theme.text
@@ -883,7 +883,7 @@ PanelWindow {
                             source:     Theme.iconsPath + "shuffle.svg"
                             width:      16; height: 16
                             sourceSize: Qt.size(32, 32)
-                            layer.enabled: true
+                            layer.enabled: win.visible
                             layer.effect: MultiEffect {
                                 colorization:      1
                                 colorizationColor: shuffleBtn.active
@@ -929,7 +929,7 @@ PanelWindow {
                                     : Theme.iconsPath + "repeat.svg"
                             width:      16; height: 16
                             sourceSize: Qt.size(32, 32)
-                            layer.enabled: true
+                            layer.enabled: win.visible
                             layer.effect: MultiEffect {
                                 colorization:      1
                                 colorizationColor: repeatBtn.active
@@ -1066,7 +1066,7 @@ PanelWindow {
                         enabled: Theme.animationsEnabled
                         SpringAnimation { spring: 9.7; damping: 0.6; mass: 0.9; epsilon: 0.4 }
                     }
-                    layer.enabled: true
+                    layer.enabled: win.visible
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: chipOverlay.textColor
