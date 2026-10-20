@@ -413,6 +413,12 @@ Scope {
             ? parent.parent.height
             : (bgScope.modelData ? bgScope.modelData.height : 1080)
 
+        readonly property real _headroom: bgScope.isParallaxEnabled ? 1.35 : 1.0
+        readonly property real _targetW: Math.ceil(_screenW * _headroom)
+        readonly property real _targetH: Math.ceil(_screenH * _headroom)
+        readonly property real _imgAspect: (_imgW > 0 && _imgH > 0) ? (_imgW / _imgH) : (_screenW / Math.max(1, _screenH))
+        readonly property real _screenAspect: _screenW / Math.max(1, _screenH)
+
         readonly property real _minScale: {
             if (_imgW <= 0 || _imgH <= 0) return 1
             return Math.max(_screenW / _imgW, _screenH / _imgH)
@@ -422,10 +428,16 @@ Scope {
         readonly property real _parallaxFactor: bgScope.isParallaxEnabled ? 1.1 : 1.0
         readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
 
-        sourceSize: Qt.size(
-            Math.ceil(_screenW * _zoomMul * _parallaxFactor),
-            Math.ceil(_screenH * _zoomMul * _parallaxFactor)
-        )
+        // Escalar manteniendo aspect ratio sin degradar calidad en wallpapers verticales ni ultrawide:
+        // En PreserveAspectCrop:
+        // - Si la imagen es más vertical que la pantalla (aspect < screenAspect), el ancho llena el viewport y el alto se recorta.
+        //   Por ende el ancho decodificado debe ser al menos _targetW, y el alto _targetW / aspect (> _targetH).
+        // - Si la imagen es más ancha que la pantalla (aspect >= screenAspect), el alto llena el viewport y el ancho se recorta.
+        //   Por ende el alto decodificado debe ser al menos _targetH, y el ancho _targetH * aspect (> _targetW).
+        // Además, _headroom es fijo (1.35 con parallax) para no volver a decodificar la imagen al deslizar zoomPercent en vivo.
+        sourceSize: (_imgAspect < _screenAspect)
+            ? Qt.size(_targetW, Math.ceil(_targetW / Math.max(0.01, _imgAspect)))
+            : Qt.size(Math.ceil(_targetH * _imgAspect), _targetH)
 
         width:  _imgW > 0 ? Math.ceil(_imgW * _finalScale) : _screenW * 1.1
         height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : _screenH * 1.1
