@@ -314,7 +314,7 @@ Item {
         id: btPollTimer
         interval: 5000
         repeat:   true
-        running:  true
+        running:  powerMenu.visible && (powerMenu.Window.window ? powerMenu.Window.window.visible : false)
         onTriggered: { if (!btListProc.running) btListProc.running = true }
     }
 
@@ -388,7 +388,7 @@ Item {
         id: tdpPollTimer
         interval: 5000
         repeat:   true
-        running:  true
+        running:  powerMenu.visible && (powerMenu.Window.window ? powerMenu.Window.window.visible : false)
         onTriggered: {
             if (tdpReadProc.running)       return
             if (tdpWriteProc.running)      return
@@ -1297,5 +1297,16 @@ Item {
             font.family:    Theme.fontFamily
             font.pointSize: 9
         }
+    }
+
+    Component.onDestruction: {
+        btPollTimer.stop()
+        tdpPollTimer.stop()
+        if (btListProc.running)   btListProc.running   = false
+        if (tdpReadProc.running)  tdpReadProc.running  = false
+        if (tdpWriteProc.running) tdpWriteProc.running = false
+        if (govCheckProc.running) govCheckProc.running = false
+        if (eppCheckProc.running) eppCheckProc.running = false
+        if (gpuCheckProc.running) gpuCheckProc.running = false
     }
 }

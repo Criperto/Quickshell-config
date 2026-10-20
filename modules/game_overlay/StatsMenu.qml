@@ -267,11 +267,16 @@ Item {
     // ── Proceso único: corre de fondo continuamente con intervalo dinámico ────
     Process {
         id: statsProc
-        running: true
+        running: statsMenu.visible && (statsMenu.Window.window ? statsMenu.Window.window.visible : false)
+        Component.onDestruction: running = false
         command: statsMenu.statsCommand.concat([statsMenu.currentInterval.toString()])
         stdout: SplitParser {
             onRead: line => statsMenu.parseLine(line)
         }
+    }
+
+    Component.onDestruction: {
+        if (statsProc.running) statsProc.running = false
     }
 
     // ── Helper para formatear "used / total" ────

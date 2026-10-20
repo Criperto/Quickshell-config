@@ -364,14 +364,6 @@ PanelWindow {
         visible: w.isTargetScreen
         anchors.fill: parent
 
-        // ── Extractor de color de portada (SIEMPRE VISIBLE) ────
-        // Vive fuera de los Loaders de menú (que pueden estar invisibles y
-        // entonces no pintan). Escribe MediaColors.accentColor que los menús
-        // consumen vía singleton.
-        MediaColorSource {
-            id: mediaColorSource
-        }
-
         // ── Reloj y Fecha (pegado al lado opuesto al sidebar, arriba) ────
         Item {
             id: clockBox
@@ -396,7 +388,7 @@ PanelWindow {
             Timer {
                 interval: 1000
                 repeat: true
-                running: true
+                running: w.visible && w.isTargetScreen
                 triggeredOnStart: true
                 onTriggered: clockBox.updateTime()
             }
@@ -732,7 +724,7 @@ PanelWindow {
                 // Precarga todos los .qml de menú; solo cambia visibilidad al navegar
                 Repeater {
                     id: menuPreloader
-                    model: w.menuItems
+                    model: w.isTargetScreen ? w.menuItems : []
                     delegate: Loader {
                         id: menuLoader
                         anchors.fill: parent
