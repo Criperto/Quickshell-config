@@ -71,17 +71,7 @@ Item {
         font.pixelSize: EditorMetrics.caption
         wrapMode: TextEdit.NoWrap
         selectByMouse: true
-        selectedTextColor: Theme.text
-        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-
-        cursorDelegate: Component {
-            Rectangle {
-                visible: parent.cursorVisible && parent.activeFocus
-                width: 2.5
-                radius: 1.25
-                color: Theme.accent
-            }
-        }
+        CustomTextCursor {}
 
         onTextChanged: {
             if (root.isEditing && root.editor && root.blockData) {

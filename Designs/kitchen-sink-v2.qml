@@ -1195,8 +1195,6 @@ ShellRoot {
                                                             }
                                                         }
                                                     }
-                                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                                    selectedTextColor: Theme.text
                                                     id: searchF
                                                     anchors.fill: parent
                                                     verticalAlignment: TextInput.AlignVCenter
@@ -1204,12 +1202,7 @@ ShellRoot {
                                                     font { pixelSize: 12; family: Theme.fontFamily }
                                                     clip: true
                                                     Keys.onEscapePressed: text = ""
-                                                    cursorDelegate: Component {
-                                                        Rectangle {
-                                                            width: 2.5; radius: 1.25
-                                                            color: Theme.accent
-                                                        }
-                                                    }
+                                                    CustomTextCursor {}
                                                 }
                                             }
                                             // Botón X Clear
@@ -1268,11 +1261,7 @@ ShellRoot {
                                                 color: Theme.text; text: I18n.t("designs.inputs.name_sample", "Tomas")
                                                 font { pixelSize: 12; family: Theme.fontFamily }
                                                 clip: true
-                                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                                selectedTextColor: Theme.text
-                                                cursorDelegate: Component {
-                                                    Rectangle { width: 2.5; radius: 1.25; color: Theme.accent }
-                                                }
+                                                CustomTextCursor {}
                                             }
                                         }
                                     }

@@ -190,11 +190,10 @@ ColumnLayout {
                 Layout.fillHeight: true
                 verticalAlignment: TextInput.AlignVCenter
                 color: root.hasExpression ? Theme.accent : Theme.text
-                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                selectedTextColor: Theme.text
                 font { family: Theme.fontFamily; pixelSize: 10; bold: root.hasExpression }
                 selectByMouse: true
                 clip: true
+                CustomTextCursor {}
 
                 text: root.hasExpression ? root.currentExpression : ""
 

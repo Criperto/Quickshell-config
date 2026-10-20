@@ -772,8 +772,6 @@ Item {
                                 }
                                 id: gecosField
 
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                selectedTextColor: Theme.text
                                 anchors.fill: parent
                                 leftPadding: 10
                                 rightPadding: 10
@@ -784,16 +782,8 @@ Item {
                                 placeholderTextColor: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.55)
                                 text: root._localGecos
                                 background: null
+                                CustomTextCursor {}
                                 onTextEdited: root._localGecos = text
-
-                                cursorDelegate: Component {
-                                    Rectangle {
-                                        width: 3
-                                        radius: 1.5
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                    }
-
-                                }
 
                             }
 
@@ -845,8 +835,6 @@ Item {
                                 }
                                 id: usernameField
 
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                selectedTextColor: Theme.text
                                 anchors.fill: parent
                                 leftPadding: 10
                                 rightPadding: 10
@@ -858,16 +846,8 @@ Item {
                                 placeholderTextColor: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.55)
                                 text: root._localUsername
                                 background: null
+                                CustomTextCursor {}
                                 onTextEdited: root._localUsername = text
-
-                                cursorDelegate: Component {
-                                    Rectangle {
-                                        width: 3
-                                        radius: 1.5
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                    }
-
-                                }
 
                             }
 
@@ -1252,8 +1232,6 @@ Item {
                                         }
                                         id: pwField
 
-                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                        selectedTextColor: Theme.text
                                         anchors.fill: parent
                                         leftPadding: 10
                                         rightPadding: 10
@@ -1263,16 +1241,8 @@ Item {
                                         font.pixelSize: 13
                                         text: root._localPassword
                                         background: null
+                                        CustomTextCursor {}
                                         onTextEdited: root._localPassword = text
-
-                                        cursorDelegate: Component {
-                                            Rectangle {
-                                                width: 3
-                                                radius: 1.5
-                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                            }
-
-                                        }
 
                                     }
 
@@ -1322,8 +1292,6 @@ Item {
                                         }
                                         id: pwConfirmField
 
-                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                        selectedTextColor: Theme.text
                                         anchors.fill: parent
                                         leftPadding: 10
                                         rightPadding: 10
@@ -1333,16 +1301,8 @@ Item {
                                         font.pixelSize: 13
                                         text: root._localPasswordConfirm
                                         background: null
+                                        CustomTextCursor {}
                                         onTextEdited: root._localPasswordConfirm = text
-
-                                        cursorDelegate: Component {
-                                            Rectangle {
-                                                width: 3
-                                                radius: 1.5
-                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                            }
-
-                                        }
 
                                     }
 

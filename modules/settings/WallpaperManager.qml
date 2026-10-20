@@ -740,8 +740,7 @@ Item {
                     text: fi.value
                     font { pixelSize: 12; family: Theme.fontFamily }
                     clip: true
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                    selectedTextColor: Theme.text
+                    CustomTextCursor {}
                     onTextEdited: fi.valChanged(text)
                     onEditingFinished: fi.valChanged(text)
 
@@ -749,13 +748,6 @@ Item {
                         target: fi
                         function onValueChanged() {
                             input.text = fi.value
-                        }
-                    }
-
-                    cursorDelegate: Component {
-                        Rectangle {
-                            width: 2.5; radius: 1.25
-                            color: Theme.accent
                         }
                     }
                 }
@@ -916,8 +908,7 @@ Item {
                         font { pixelSize: 12; family: Theme.fontFamilyMonospace }
                         clip: true
                         readOnly: !sb.active
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                        selectedTextColor: Theme.text
+                        CustomTextCursor {}
 
                         onEditingFinished: {
                             if (!sb.active) return
@@ -928,12 +919,6 @@ Item {
                             }
                             var clamped = Math.max(sb.minVal, Math.min(sb.maxVal, parsed))
                             sb.valChanged(clamped)
-                        }
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 2.5; radius: 1.25
-                                color: Theme.accent
-                            }
                         }
                     }
 

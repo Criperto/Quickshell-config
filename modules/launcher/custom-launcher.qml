@@ -1198,12 +1198,11 @@ ShellRoot {
                         }
                         clip:              true   // recortar overflow horizontal
                         color:             Theme.text
-                        selectionColor:    Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                        selectedTextColor: Theme.text
                         font               { pixelSize: 15; family: Theme.fontFamily }
                         verticalAlignment: TextInput.AlignVCenter
                         selectByMouse:     true
                         focus:             true
+                        CustomTextCursor {}
 
                         // En password mode: invisible pero recibe foco; los dots animados de abajo lo reemplazan visualmente
                         opacity:           (passwordMode ? 0 : 1) * root.activeOpacity
@@ -1347,14 +1346,6 @@ ShellRoot {
                                     event.accepted = true
                                 }
                                 return
-                            }
-                        }
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 3
-                                radius: 1.5
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
                             }
                         }
                     }

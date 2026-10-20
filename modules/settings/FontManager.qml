@@ -304,11 +304,7 @@ Item {
                                 color: Theme.text
                                 font.pixelSize: Theme.fontSizeBody
                                 font.family: Theme.fontFamily
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                selectedTextColor: Theme.text
-                                cursorDelegate: Component {
-                                    Rectangle { width: 2; color: Theme.accent }
-                                }
+                                CustomTextCursor {}
                                 text: root.searchText
                                 onTextChanged: root.searchText = text
 
@@ -618,11 +614,7 @@ Item {
                                 font.family: Theme.fontFamily
                                 validator: IntValidator { bottom: 70; top: 140 }
                                 selectByMouse: true
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                selectedTextColor: Theme.text
-                                cursorDelegate: Component {
-                                    Rectangle { width: 2; color: Theme.accent }
-                                }
+                                CustomTextCursor {}
                                 text: String(Math.round(root.pendingSizeScale * 100))
                                 onEditingFinished: {
                                     var v = parseInt(text, 10);
@@ -704,11 +696,7 @@ Item {
                                 font.family: Theme.fontFamily
                                 validator: IntValidator { bottom: 6; top: 32 }
                                 selectByMouse: true
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                selectedTextColor: Theme.text
-                                cursorDelegate: Component {
-                                    Rectangle { width: 2; color: Theme.accent }
-                                }
+                                CustomTextCursor {}
                                 text: String(root.activeSlot === 0 ? root.pendingSystemSize : root.pendingSystemMonoSize)
                                 onEditingFinished: {
                                     var v = parseInt(text, 10);

@@ -1507,13 +1507,8 @@ Item {
                                 selectByMouse: stationContainer.stationPinned
                                 activeFocusOnPress: stationContainer.stationPinned
                                 wrapMode: TextEdit.NoWrap
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                selectedTextColor: Theme.accent
                                 font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay }
-
-                                cursorDelegate: Component {
-                                    Rectangle { width: 2; radius: 1; color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) }
-                                }
+                                CustomTextCursor { selectedTextColor: Theme.accent }
 
                                 MouseArea {
                                     anchors.fill: parent
@@ -1564,13 +1559,8 @@ Item {
                                         selectByMouse: stationContainer.stationPinned
                                         activeFocusOnPress: stationContainer.stationPinned
                                         wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                        selectedTextColor: Theme.text
                                         font { pixelSize: 10; family: Theme.fontFamilyMonospace }
-
-                                        cursorDelegate: Component {
-                                            Rectangle { width: 2; radius: 1; color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) }
-                                        }
+                                        CustomTextCursor {}
 
                                         MouseArea {
                                             anchors.fill: parent

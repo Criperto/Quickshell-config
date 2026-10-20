@@ -1478,16 +1478,7 @@ Item {
                         font.pixelSize: Theme.fontSizeTitleLarge
                         font.bold: true
                         selectByMouse: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                        selectedTextColor: Theme.text
-                        cursorDelegate: Component {
-                            Rectangle {
-                                visible: parent.cursorVisible && parent.activeFocus
-                                width: 2.5
-                                radius: 1.25
-                                color: Theme.accent
-                            }
-                        }
+                        CustomTextCursor {}
 
                         Text {
                             anchors.left: parent.left
@@ -1787,19 +1778,9 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeCaption
                         selectByMouse: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                        selectedTextColor: Theme.text
                         maximumLength: 44
                         clip: true
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                visible: parent.cursorVisible && parent.activeFocus
-                                width: 2.5
-                                radius: 1.25
-                                color: Theme.accent
-                            }
-                        }
+                        CustomTextCursor {}
 
                         Text {
                             anchors.fill: parent
@@ -2312,8 +2293,7 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeBody
                         selectByMouse: true
-                        selectionColor: Theme.accent
-                        selectedTextColor: Theme.surface
+                        CustomTextCursor {}
 
                         Text {
                             anchors.fill: parent
@@ -2438,18 +2418,8 @@ Item {
                         font.pixelSize: Theme.fontSizeBody - 1
                         color: Theme.text
                         selectByMouse: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                        selectedTextColor: Theme.text
                         clip: true
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                visible: parent.cursorVisible && parent.activeFocus
-                                width: 2.5
-                                radius: 1.25
-                                color: Theme.accent
-                            }
-                        }
+                        CustomTextCursor {}
 
                         Text {
                             anchors.fill: parent
@@ -2672,21 +2642,11 @@ Item {
                     font.family: Theme.fontFamilyMonospace || "monospace"
                     font.pixelSize: EditorMetrics.body
                     selectByMouse: true
-                    selectedTextColor: Theme.text
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                     // La selección es el marcador de la coincidencia activa en
                     // modo fuente: debe seguir visible con el foco en el buscador
                     persistentSelection: true
                     cursorVisible: root.isSourceMode && activeFocus
-
-                    cursorDelegate: Component {
-                        Rectangle {
-                            visible: parent.cursorVisible && parent.activeFocus
-                            width: 2.5
-                            radius: 1.25
-                            color: Theme.accent
-                        }
-                    }
+                    CustomTextCursor {}
 
                     MouseArea {
                         anchors.fill: parent

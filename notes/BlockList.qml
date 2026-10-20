@@ -920,8 +920,7 @@ Item {
                     font.pixelSize: EditorMetrics.body
                     wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
                     selectByMouse: true
-                    selectedTextColor: Theme.text
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                    CustomTextCursor {}
                     opacity: (itemRow.isTask && itemRow.checked) ? 0.55 : 1.0
                     font.strikeout: (itemRow.isTask && itemRow.checked)
                     activeFocusOnTab: false
@@ -993,15 +992,6 @@ Item {
                         Behavior on opacity {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
-                        }
-                    }
-
-                    cursorDelegate: Component {
-                        Rectangle {
-                            visible: parent.cursorVisible && parent.activeFocus
-                            width: 2.5
-                            radius: 1.25
-                            color: Theme.accent
                         }
                     }
 

@@ -653,18 +653,8 @@ Item {
                                     font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
                                     font.bold: true
                                     selectByMouse: true
-                                    selectedTextColor: Theme.text
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                                     activeFocusOnTab: false
-
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            visible: parent.cursorVisible && parent.activeFocus
-                                            width: 2.5
-                                            radius: 1.25
-                                            color: Theme.accent
-                                        }
-                                    }
+                                    CustomTextCursor {}
 
                                     onActiveFocusChanged: {
                                         if (activeFocus) {
@@ -835,18 +825,8 @@ Item {
                                     font.family: Theme.fontFamily
                                     font.pixelSize: EditorMetrics.caption
                                     selectByMouse: true
-                                    selectedTextColor: Theme.text
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                                     activeFocusOnTab: false
-
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            visible: parent.cursorVisible && parent.activeFocus
-                                            width: 2.5
-                                            radius: 1.25
-                                            color: Theme.accent
-                                        }
-                                    }
+                                    CustomTextCursor {}
 
                                     onActiveFocusChanged: {
                                         if (activeFocus) {
@@ -995,18 +975,8 @@ Item {
         font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
         wrapMode: TextEdit.NoWrap
         selectByMouse: true
-        selectedTextColor: Theme.text
-        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
         activeFocusOnTab: false
-
-        cursorDelegate: Component {
-            Rectangle {
-                visible: parent.cursorVisible && parent.activeFocus
-                width: 2.5
-                radius: 1.25
-                color: Theme.accent
-            }
-        }
+        CustomTextCursor {}
 
         onTextChanged: {
             if (root.isEditing && root.editor && root.blockData) {

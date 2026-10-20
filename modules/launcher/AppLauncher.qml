@@ -893,8 +893,6 @@ done
                         id: searchInput
                         clip: true
                         color: Theme.text
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                        selectedTextColor: Theme.text
                         verticalAlignment: TextInput.AlignVCenter
                         selectByMouse: true
                         focus: true
@@ -904,9 +902,7 @@ done
                             verticalCenter: parent.verticalCenter
                         }
                         font { pixelSize: 15; family: Theme.fontFamily }
-                        cursorDelegate: Component {
-                            Rectangle { width: 3; radius: 1.5; color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) }
-                        }
+                        CustomTextCursor {}
 
                         onTextChanged: {
                             if (text.startsWith(":")) {

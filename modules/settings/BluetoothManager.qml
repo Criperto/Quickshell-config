@@ -527,8 +527,6 @@ Item {
                                 verticalAlignment: TextInput.AlignVCenter
                                 text: root.btAlias
                                 color: Theme.text
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                selectedTextColor: Theme.text
                                 clip: true
                                 onActiveFocusChanged: root.aliasEditing = activeFocus
                                 onAccepted: {
@@ -544,13 +542,7 @@ Item {
                                     pixelSize: 12
                                     family: Theme.fontFamily
                                 }
-                                cursorDelegate: Component {
-                                    Rectangle {
-                                        width: 3
-                                        radius: 1.5
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                    }
-                                }
+                                CustomTextCursor {}
 
                                 MouseArea {
                                     anchors.fill: parent
@@ -1252,8 +1244,6 @@ Item {
                     verticalAlignment: TextInput.AlignVCenter
                     horizontalAlignment: TextInput.AlignHCenter
                     color: Theme.accent
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                    selectedTextColor: Theme.text
                     inputMethodHints: Qt.ImhDigitsOnly
                     onAccepted: root.pairRespondPin(text)
 
@@ -1264,15 +1254,7 @@ Item {
                         letterSpacing: 6
                     }
 
-                    cursorDelegate: Component {
-                        Rectangle {
-                            width: 3
-                            radius: 1.5
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                        }
-
-                    }
-
+                    CustomTextCursor {}
                 }
 
                 Behavior on border.color {
