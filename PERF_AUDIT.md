@@ -54,7 +54,7 @@
 | **3** | Imágenes y caches (Wallpapers sourceSize, MPRIS portadas, AppIcon, ListView) | sourceSize acotado y cache: false en wallpapers/MPRIS; AppIcon 64x64 estable; reuseItems en ListView | 0.0% | **Completado** |
 | **4** | Ventanas y LazyLoader (NotificationOsd unmap, PrivacyDotWindow, MediaPlayer) | Superficie notif_osd desmapeada 100% en reposo; PrivacyDotWindow lazy; dialog FBOs gateados | 0.0% | **Completado** |
 | **5** | Dock doble instanciación de iconos (DockIconVisual en clásico y macOS) | Loader condicional evita crear doble árbol de DockIconVisual + FBOs | 0.0% | **Completado** |
-| **6** | ContextMenu Lazy delegates y subpaneles FBO | Gating estricto de FBO layers ya activo; verificación de compatibilidad | 0.0% | **Completado** |
+| **6** | ContextMenu Lazy delegates y subpaneles FBO | Conservado por diseño (posicionamiento de coordenadas relativo a target requiere ventana instanciada; FBOs protegidos por visibilidad) | 0.0% | **Conservado por diseño** |
 
 ---
 
@@ -76,8 +76,19 @@
 --------------------------------------------------------------------------------
 ```
 
-**Conclusiones:**
-1. **0 fugas de memoria** tras ciclos continuos de apertura/cierre en AppLauncher y ConfigApp (la memoria baja de hecho tras la recolección de basura).
-2. **0 despertares de CPU** continuos por `sleep 0.2` en reposo (proceso `bash` con descriptor anónimo integrado).
+**Conclusiones y Notas de Retención:**
+1. **0 fugas de memoria** tras ciclos continuos de apertura/cierre en AppLauncher y ConfigApp (la memoria desciende tras la recolección de basura).
+2. **0 despertares de CPU** continuos por `sleep 0.2` en reposo (proceso `bash` con descriptor anónimo integrado en kernel epoll).
 3. **Superficie overlay de notificaciones eliminada de Hyprland** en reposo: `hyprctl layers` muestra 0 capas overlay mapeadas mientras no haya notificaciones activas.
 4. **9 subprocesos reducidos a 8**, eliminando el monitor gdbus duplicado.
+5. **Comportamiento de timers de descarga (Linger):** Módulos como `SidePanel` (30s) y `GameOverlay` (5m) mantienen deliberadamente sus árboles QML cargados durante breves intervalos para evitar tartamudeos ante re-aperturas consecutivas. Para auditorías prolongadas sin sesgo de retención temporal, se debe usar `scripts/qs-mem-watch.sh` monitoreando durante varias horas.
+
+---
+
+## 5. Refinamientos Posteriores (Revisión Externa)
+
+1. **`Background.qml` — Calidad 1:1 en Wallpapers Verticales y Ultrawide:**
+   - La caja de `sourceSize` ahora calcula las dimensiones manteniendo el ratio de aspecto nativo frente al viewport del monitor (`PreserveAspectCrop`). Si un fondo es vertical (aspecto menor al monitor), el ancho decodificado se ancla al ancho del viewport y la altura se expande proporcionalmente; si es ultrawide, la altura se ancla a la del viewport y el ancho se expande. Se elimina el pixelado/estiramiento bilinear.
+   - El margen de parallax para `sourceSize` se fijó en un factor estático (`1.35`), desacoplándolo del slider interactivo `zoomPercent` para impedir re-decodificaciones constantes en disco al mover el zoom en vivo.
+2. **`PrivacyDotWindow` — Animación de Salida y Linger Timer (350ms):**
+   - Se añadió un timer de persistencia de salida en `MainPanel.qml` (350ms) y propiedades de animación (`scale` y `opacity` a 0 vía `NumberAnimation`) en `PrivacyDotWindow.qml`, de modo que cuando `iconCount` pasa a 0 la píldora se contrae y desvanece suavemente antes de que `LazyLoader` desmonte la ventana y Wayland destruya la superficie.
