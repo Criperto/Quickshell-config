@@ -528,9 +528,8 @@ Item {
         font.italic: true
         wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
         selectByMouse: true
-        selectedTextColor: Theme.text
-        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
         activeFocusOnTab: false
+        CustomTextCursor {}
 
         onSelectionStartChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
         onSelectionEndChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
@@ -571,15 +570,6 @@ Item {
                         root.editor.clearBlockSelection();
                     }
                 }
-            }
-        }
-
-        cursorDelegate: Component {
-            Rectangle {
-                visible: parent.cursorVisible && parent.activeFocus
-                width: 2.5
-                radius: 1.25
-                color: Theme.accent
             }
         }
 

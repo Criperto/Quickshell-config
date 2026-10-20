@@ -155,18 +155,10 @@ RowLayout {
                     verticalAlignment: TextInput.AlignVCenter
                     horizontalAlignment: TextInput.AlignHCenter
                     color: Theme.text
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                    selectedTextColor: Theme.text
                     inputMethodHints: Qt.ImhDigitsOnly
                     validator: IntValidator { bottom: 1; top: 9999 }
                     font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-
-                    cursorDelegate: Component {
-                        Rectangle {
-                            width: 2.5; radius: 1.25
-                            color: Theme.accent
-                        }
-                    }
+                    CustomTextCursor {}
 
                     Keys.onReturnPressed: root._goTo(text)
                     Keys.onEnterPressed:  root._goTo(text)

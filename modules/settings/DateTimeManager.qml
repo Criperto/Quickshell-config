@@ -465,14 +465,7 @@ Item {
                                 color: Theme.text
                                 font { pixelSize: 12; family: Theme.fontFamily }
                                 clip: true
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                selectedTextColor: Theme.text
-                                cursorDelegate: Component {
-                                    Rectangle {
-                                        width: 3; radius: 1.5
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                    }
-                                }
+                                CustomTextCursor {}
                                 text: root.pendingMoment.getDate() + "/" + (root.pendingMoment.getMonth() + 1) + "/" + root.pendingMoment.getFullYear()
                                 onEditingFinished: {
                                     var m = text.match(/^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{2,4})\s*$/)
@@ -582,14 +575,7 @@ Item {
                                 color: Theme.text
                                 font { pixelSize: 13; family: Theme.fontFamily }
                                 clip: true
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                selectedTextColor: Theme.text
-                                cursorDelegate: Component {
-                                    Rectangle {
-                                        width: 3; radius: 1.5
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                    }
-                                }
+                                CustomTextCursor {}
                                 text: root.pad2(root.pendingMoment.getHours()) + ":" + root.pad2(root.pendingMoment.getMinutes())
                                 onEditingFinished: {
                                     var m = text.match(/^\s*(\d{1,2})\s*:\s*(\d{1,2})\s*$/)

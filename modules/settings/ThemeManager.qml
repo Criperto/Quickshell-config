@@ -367,22 +367,12 @@ Item {
                                 color: Theme.text
                                 verticalAlignment: TextInput.AlignVCenter
                                 selectByMouse: true
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                selectedTextColor: Theme.text
+                                CustomTextCursor {}
                                 onTextChanged: colorPickerPopup.updateFromHex(text)
 
                                 font {
                                     pixelSize: 12
                                     family: Theme.fontFamilyMonospace
-                                }
-
-                                cursorDelegate: Component {
-                                    Rectangle {
-                                        width: 3
-                                        radius: 1.5
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                    }
-
                                 }
 
                             }
@@ -1397,8 +1387,7 @@ Item {
                                     verticalAlignment: TextInput.AlignVCenter
                                     clip: true
                                     selectByMouse: true
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                    selectedTextColor: Theme.text
+                                    CustomTextCursor {}
                                     onEditingFinished: {
                                         var cleanText = text.trim();
                                         // Simple hex check
@@ -1514,15 +1503,6 @@ Item {
                                         target: ThemeConfig
                                     }
 
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            width: 3
-                                            radius: 1.5
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                        }
-
-                                    }
-
                                 }
 
                             }
@@ -1619,8 +1599,7 @@ Item {
                                     verticalAlignment: TextInput.AlignVCenter
                                     clip: true
                                     selectByMouse: true
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                    selectedTextColor: Theme.text
+                                    CustomTextCursor {}
 
                                     font {
                                         pixelSize: 12
@@ -1634,15 +1613,6 @@ Item {
                                         visible: parent.text.length === 0
                                         verticalAlignment: parent.verticalAlignment
                                         anchors.fill: parent
-                                    }
-
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            width: 3
-                                            radius: 1.5
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                        }
-
                                     }
 
                                 }

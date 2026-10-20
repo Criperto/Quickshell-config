@@ -1838,17 +1838,7 @@ Item {
                                         text: String(DisplaysState.sunsetStartHour)
                                         onEditingFinished: DisplaysState.sunsetStartHour = parseInt(text, 10) || 0
                                         selectByMouse: true
-                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                        selectedTextColor: Theme.text
-
-                                        cursorDelegate: Component {
-                                            Rectangle {
-                                                width: 3
-                                                radius: 1.5
-                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                            }
-
-                                        }
+                                        CustomTextCursor {}
 
                                         background: Item {
                                         }
@@ -1899,17 +1889,7 @@ Item {
                                         text: String(DisplaysState.sunsetStartMin).length < 2 ? "0" + String(DisplaysState.sunsetStartMin) : String(DisplaysState.sunsetStartMin)
                                         onEditingFinished: DisplaysState.sunsetStartMin = parseInt(text, 10) || 0
                                         selectByMouse: true
-                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                        selectedTextColor: Theme.text
-
-                                        cursorDelegate: Component {
-                                            Rectangle {
-                                                width: 3
-                                                radius: 1.5
-                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                            }
-
-                                        }
+                                        CustomTextCursor {}
 
                                         background: Item {
                                         }
@@ -1972,17 +1952,7 @@ Item {
                                         text: String(DisplaysState.sunsetEndHour)
                                         onEditingFinished: DisplaysState.sunsetEndHour = parseInt(text, 10) || 0
                                         selectByMouse: true
-                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                        selectedTextColor: Theme.text
-
-                                        cursorDelegate: Component {
-                                            Rectangle {
-                                                width: 3
-                                                radius: 1.5
-                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                            }
-
-                                        }
+                                        CustomTextCursor {}
 
                                         background: Item {
                                         }
@@ -2033,17 +2003,7 @@ Item {
                                         text: String(DisplaysState.sunsetEndMin).length < 2 ? "0" + String(DisplaysState.sunsetEndMin) : String(DisplaysState.sunsetEndMin)
                                         onEditingFinished: DisplaysState.sunsetEndMin = parseInt(text, 10) || 0
                                         selectByMouse: true
-                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                        selectedTextColor: Theme.text
-
-                                        cursorDelegate: Component {
-                                            Rectangle {
-                                                width: 3
-                                                radius: 1.5
-                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                            }
-
-                                        }
+                                        CustomTextCursor {}
 
                                         background: Item {
                                         }
@@ -2854,6 +2814,7 @@ Item {
                                                         font.family: Theme.fontFamily
                                                         color: Theme.text
                                                         text: wsDelegate.wsRule.defaultName || ""
+                                                        CustomTextCursor {}
                                                         onTextEdited: DisplaysState.setWorkspaceRule(wsDelegate.wsIndex, "defaultName", text)
                                                     }
                                                 }
@@ -2890,6 +2851,7 @@ Item {
                                                     font.family: Theme.fontFamily
                                                     color: Theme.text
                                                     text: wsDelegate.wsRule.onCreatedEmpty || ""
+                                                    CustomTextCursor {}
                                                     onTextEdited: DisplaysState.setWorkspaceRule(wsDelegate.wsIndex, "onCreatedEmpty", text)
                                                 }
                                             }
@@ -2988,6 +2950,7 @@ Item {
                                                         font.family: Theme.fontFamily
                                                         color: Theme.text
                                                         text: (wsDelegate.wsRule.gapsIn >= 0) ? String(wsDelegate.wsRule.gapsIn) : ""
+                                                        CustomTextCursor {}
                                                         onTextEdited: {
                                                             var n = text.trim() === "" ? -1 : parseInt(text, 10);
                                                             DisplaysState.setWorkspaceRule(wsDelegate.wsIndex, "gapsIn", isNaN(n) ? -1 : n);
@@ -3012,6 +2975,7 @@ Item {
                                                         font.family: Theme.fontFamily
                                                         color: Theme.text
                                                         text: (wsDelegate.wsRule.gapsOut >= 0) ? String(wsDelegate.wsRule.gapsOut) : ""
+                                                        CustomTextCursor {}
                                                         onTextEdited: {
                                                             var n = text.trim() === "" ? -1 : parseInt(text, 10);
                                                             DisplaysState.setWorkspaceRule(wsDelegate.wsIndex, "gapsOut", isNaN(n) ? -1 : n);
@@ -3883,17 +3847,7 @@ Item {
                                 _set("x", parseInt(text, 10) || 0);
                         }
                         selectByMouse: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                        selectedTextColor: Theme.text
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 2.5
-                                radius: 1.25
-                                color: Theme.accent
-                                visible: parent.activeFocus
-                            }
-                        }
+                        CustomTextCursor {}
 
                         background: Item {}
 
@@ -3953,17 +3907,7 @@ Item {
                                 _set("y", parseInt(text, 10) || 0);
                         }
                         selectByMouse: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                        selectedTextColor: Theme.text
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 2.5
-                                radius: 1.25
-                                color: Theme.accent
-                                visible: parent.activeFocus
-                            }
-                        }
+                        CustomTextCursor {}
 
                         background: Item {}
 

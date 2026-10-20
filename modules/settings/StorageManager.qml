@@ -812,12 +812,7 @@ Item {
                                     verticalAlignment: TextInput.AlignVCenter
                                     color: Theme.text
                                     clip: true
-                                    selectionColor: Qt.hsva(
-                                        Theme.accent.hsvHue,
-                                        Theme.accent.hsvSaturation,
-                                        Theme.accent.hsvValue,
-                                        0.35)
-                                    selectedTextColor: Theme.text
+                                    CustomTextCursor {}
                                     text: modelData.path
                                     font {
                                         pixelSize: 12
@@ -825,13 +820,6 @@ Item {
                                     }
                                     onEditingFinished: StorageInfo.setXdgDir(
                                         modelData.key, text)
-
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            width: 2.5; radius: 1.25
-                                            color: Theme.accent
-                                        }
-                                    }
 
                                     MouseArea {
                                         anchors.fill: parent

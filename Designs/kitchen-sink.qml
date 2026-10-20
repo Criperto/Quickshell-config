@@ -578,8 +578,6 @@ ShellRoot {
                                                 }
                                             }
                                         }
-                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                        selectedTextColor: Theme.text
                                         id: searchF
                                         anchors.fill: parent
                                         verticalAlignment: TextInput.AlignVCenter
@@ -587,12 +585,7 @@ ShellRoot {
                                         font { pixelSize: 12; family: Theme.fontFamily }
                                         clip: true
                                         Keys.onEscapePressed: text = ""
-                                        cursorDelegate: Component {
-                                            Rectangle {
-                                                width: 3; radius: 1.5
-                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                            }
-                                        }
+                                        CustomTextCursor {}
                                     }
                                 }
                                 // REGLA — Botón X para limpiar: aparece solo cuando hay texto.
@@ -653,14 +646,7 @@ ShellRoot {
                                     color: Theme.text; text: I18n.t("designs.inputs.name_sample")
                                     font { pixelSize: 12; family: Theme.fontFamily }
                                     clip: true
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                    selectedTextColor: Theme.text
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            width: 3; radius: 1.5
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                        }
-                                    }
+                                    CustomTextCursor {}
                                 }
                             }
                         }
@@ -690,19 +676,11 @@ ShellRoot {
                                             }
                                         }
                                     }
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                    selectedTextColor: Theme.text
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            width: 3
-                                            radius: 1.5
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                        }
-                                    }
                                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                                     verticalAlignment: TextInput.AlignVCenter
                                     color: Theme.muted; text: I18n.t("designs.inputs.readonly_sample"); readOnly: true
                                     font { pixelSize: 12; family: Theme.fontFamily }
+                                    CustomTextCursor {}
                                 }
                             }
                         }

@@ -1748,15 +1748,10 @@ Item {
                                                         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                                                         verticalAlignment: TextInput.AlignVCenter
                                                         color: Theme.text
-                                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                                        selectedTextColor: Theme.text
                                                         font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                                                         selectByMouse: true
                                                         clip: true
-
-                                                        cursorDelegate: Component {
-                                                            Rectangle { width: 2; radius: 1; color: Theme.accent }
-                                                        }
+                                                        CustomTextCursor {}
 
                                                         function commitRename() {
                                                             if (layerDelegate.isRenaming) {

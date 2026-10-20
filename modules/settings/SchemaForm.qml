@@ -448,8 +448,6 @@ Item {
                         verticalAlignment: TextInput.AlignVCenter
                         color: Theme.text
                         clip: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                        selectedTextColor: Theme.text
                         text: ff.val
                         onTextEdited: {
                             ConfigRegistry.setValue(ff.moduleId, ff.entry.key, text);
@@ -466,6 +464,8 @@ Item {
                             family: Theme.fontFamily
                         }
 
+                        CustomTextCursor {}
+
                         Connections {
                             function onValChanged() {
                                 pathInput.text = ff.val;
@@ -473,16 +473,6 @@ Item {
 
                             target: ff
                         }
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 2.5
-                                radius: 1.25
-                                color: Theme.accent
-                            }
-
-                        }
-
                     }
 
                     Text {
@@ -1197,8 +1187,7 @@ Item {
                             validator: nsf.isInt ? intVal : doubleVal
                             clip: true
                             readOnly: nsf.isDisabled
-                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                            selectedTextColor: Theme.text
+                            CustomTextCursor {}
                             onEditingFinished: {
                                 if (!nsf.entry || nsf.isDisabled)
                                     return ;
@@ -1233,15 +1222,6 @@ Item {
                                 top: nsf.maxV
                                 decimals: nsf.decimals
                                 locale: "C"
-                            }
-
-                            cursorDelegate: Component {
-                                Rectangle {
-                                    width: 2.5
-                                    radius: 1.25
-                                    color: Theme.accent
-                                }
-
                             }
 
                         }
@@ -1965,8 +1945,7 @@ Item {
                         text: sf.val
                         clip: true
                         selectByMouse: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                        selectedTextColor: Theme.text
+                        CustomTextCursor {}
                         onEditingFinished: {
                             if (sf.entry)
                                 ConfigRegistry.setValue(sf.moduleId, sf.entry.key, text);
@@ -1976,15 +1955,6 @@ Item {
                         font {
                             pixelSize: Theme.fontSizeBody
                             family: Theme.fontFamily
-                        }
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 2.5
-                                radius: 1.25
-                                color: Theme.accent
-                            }
-
                         }
 
                         MouseArea {
@@ -2149,8 +2119,7 @@ Item {
                         verticalAlignment: TextInput.AlignVCenter
                         color: Theme.text
                         clip: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                        selectedTextColor: Theme.text
+                        CustomTextCursor {}
                         onAccepted: lf.addItem()
 
                         anchors {
@@ -2162,15 +2131,6 @@ Item {
                         font {
                             pixelSize: Theme.fontSizeBody
                             family: Theme.fontFamily
-                        }
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 3
-                                radius: 1.5
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                            }
-
                         }
 
                     }
@@ -2723,22 +2683,12 @@ Item {
                                 color: Theme.text
                                 verticalAlignment: TextInput.AlignVCenter
                                 selectByMouse: true
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                selectedTextColor: Theme.text
+                                CustomTextCursor {}
                                 onTextChanged: colorPickerPopup.updateFromHex(text)
 
                                 font {
                                     pixelSize: Theme.fontSizeBody
                                     family: Theme.fontFamilyMonospace
-                                }
-
-                                cursorDelegate: Component {
-                                    Rectangle {
-                                        width: 3
-                                        radius: 1.5
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                    }
-
                                 }
 
                             }
@@ -3419,8 +3369,7 @@ Item {
                         text: pf.val
                         echoMode: pf.showPassword ? TextInput.Normal : TextInput.Password
                         clip: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                        selectedTextColor: Theme.text
+                        CustomTextCursor {}
                         onEditingFinished: {
                             if (pf.entry)
                                 ConfigRegistry.setValue(pf.moduleId, pf.entry.key, text);
@@ -3430,15 +3379,6 @@ Item {
                         font {
                             pixelSize: Theme.fontSizeBody
                             family: pf.showPassword ? Theme.fontFamily : Theme.fontFamilyMonospace
-                        }
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 2.5
-                                radius: 1.25
-                                color: Theme.accent
-                            }
-
                         }
 
                     }

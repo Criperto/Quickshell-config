@@ -616,22 +616,13 @@ Item {
                                     verticalAlignment: TextInput.AlignVCenter
                                     text: NotesService.searchQuery
                                     color: Theme.text
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                    selectedTextColor: Theme.text
                                     clip: true
                                     font {
                                         pixelSize: Theme.fontSizeBody
                                         family: Theme.fontFamily
                                     }
                                     selectByMouse: true
-
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            width: 2.5
-                                            radius: 1.25
-                                            color: Theme.accent
-                                        }
-                                    }
+                                    CustomTextCursor {}
 
                                     onTextChanged: NotesService.searchQuery = text
 

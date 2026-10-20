@@ -1196,8 +1196,7 @@ Item {
                                             echoMode: showInlinePw ? TextInput.Normal : TextInput.Password
                                             property bool showInlinePw: false
                                             color: Theme.text
-                                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                            selectedTextColor: Theme.text
+                                            CustomTextCursor {}
                                             clip: true
                                             font {
                                                 pixelSize: 12
@@ -1568,8 +1567,7 @@ Item {
                                 anchors.rightMargin: 10
                                 verticalAlignment: TextInput.AlignVCenter
                                 color: Theme.text
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                selectedTextColor: Theme.text
+                                CustomTextCursor {}
                                 clip: true
                                 Component.onCompleted: text = ConfigAppState.hotspotEditSsid
                                 onTextChanged: ConfigAppState.hotspotEditSsid = text
@@ -1642,8 +1640,7 @@ Item {
                                     verticalAlignment: TextInput.AlignVCenter
                                     color: Theme.text
                                     echoMode: hsPassWrapper.showPassword ? TextInput.Normal : TextInput.Password
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                    selectedTextColor: Theme.text
+                                    CustomTextCursor {}
                                     clip: true
                                     Component.onCompleted: text = ConfigAppState.hotspotEditPass
                                     onTextChanged: ConfigAppState.hotspotEditPass = text

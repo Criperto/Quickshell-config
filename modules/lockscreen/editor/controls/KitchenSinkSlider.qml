@@ -183,21 +183,12 @@ ColumnLayout {
                     anchors.leftMargin: 6
                     anchors.rightMargin: 6
                     color: Theme.text
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                    selectedTextColor: Theme.text
                     font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                     horizontalAlignment: TextInput.AlignLeft
                     verticalAlignment: TextInput.AlignVCenter
                     selectByMouse: true
                     clip: true
-
-                    cursorDelegate: Component {
-                        Rectangle {
-                            width: 2
-                            radius: 1
-                            color: Theme.accent
-                        }
-                    }
+                    CustomTextCursor {}
 
                     onAccepted: slRoot.commitDirectInput(text)
                     onActiveFocusChanged: {

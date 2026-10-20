@@ -98,6 +98,30 @@ Singleton {
     readonly property real panelOpacity:        GeneralConfig.panelOpacity / 100.0
     readonly property bool hideScrollbars:      GeneralConfig.hideScrollbars
 
+    // ── Detección de Pantalla Táctil (0 forks via /proc/bus/input/devices) ───
+    FileView {
+        id: inputDevicesFile
+        path: "/proc/bus/input/devices"
+        preload: true
+        watchChanges: false
+    }
+
+    readonly property bool hasTouchscreen: {
+        if (Quickshell.env("QS_TOUCH_MODE") === "1") return true
+        var raw = inputDevicesFile.text()
+        if (!raw) return false
+        var blocks = raw.split("\n\n")
+        for (var i = 0; i < blocks.length; i++) {
+            var b = blocks[i]
+            // INPUT_PROP_DIRECT (bit 1 = 0x2) identifica pantallas táctiles directas
+            var mProp = b.match(/B:\s*PROP=([0-9a-fA-F]+)/)
+            if (mProp && (parseInt(mProp[1], 16) & 0x2) !== 0) {
+                return true
+            }
+        }
+        return false
+    }
+
     // ── Helper functions for adaptive text color (WCAG Luminance) ─────────────
     // Converts sRGB component (0..1) to linear space.
     function _toLinear(c) {

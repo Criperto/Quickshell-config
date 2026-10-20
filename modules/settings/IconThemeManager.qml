@@ -398,15 +398,7 @@ Item {
                     font.family: Theme.fontFamily
                     validator: IntValidator { bottom: 8; top: 96 }
                     selectByMouse: true
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                    selectedTextColor: Theme.text
-                    cursorDelegate: Component {
-                        Rectangle {
-                            width: 3
-                            radius: 1.5
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                        }
-                    }
+                    CustomTextCursor {}
                     text: String(root.pendingSize)
                     onEditingFinished: {
                         var v = parseInt(text, 10)

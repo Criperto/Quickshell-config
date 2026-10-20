@@ -39,18 +39,6 @@ Item {
     }
     readonly property bool _bangCanSave: _bangPrefixValid && _bangUrlValid && _bangNameValid && _bangNoDuplicate
 
-    // Declaración del cursor de texto custom reutilizable
-    Component {
-        id: customCursor
-        Rectangle {
-            width: 2
-            height: parent ? parent.height - 8 : 14
-            radius: 1
-            color: Theme.accent
-            visible: parent ? parent.activeFocus : false
-        }
-    }
-
     // ── Componentes de Formulario Reutilizables (Estilo SchemaForm) ────────────────
     component FormSwitch: Rectangle {
         id: sw
@@ -1092,8 +1080,7 @@ Item {
                             font { pixelSize: 13; family: Theme.fontFamily }
                             verticalAlignment: TextInput.AlignVCenter
                             selectByMouse: true; clip: true
-                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                            selectedTextColor: Theme.text
+                            CustomTextCursor {}
                             onTextChanged: root.bangEditName = text
                             Text {
                                 text: I18n.t("config.applauncher.bang_name_placeholder")
@@ -1102,7 +1089,6 @@ Item {
                                 font: parent.font
                                 anchors.verticalCenter: parent.verticalCenter
                             }
-                            cursorDelegate: customCursor
                             MouseArea {
                                 anchors.fill: parent
                                 acceptedButtons: Qt.RightButton
@@ -1152,8 +1138,7 @@ Item {
                                 font { pixelSize: 13; family: Theme.fontFamilyMonospace }
                                 verticalAlignment: TextInput.AlignVCenter
                                 selectByMouse: true; clip: true
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                selectedTextColor: Theme.text
+                                CustomTextCursor {}
                                 onTextChanged: root.bangEditPrefix = text
                                 Text {
                                     text: "yt, ddg, gh..."
@@ -1162,7 +1147,6 @@ Item {
                                     font: parent.font
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
-                                cursorDelegate: customCursor
                                 MouseArea {
                                     anchors.fill: parent
                                     acceptedButtons: Qt.RightButton
@@ -1204,8 +1188,7 @@ Item {
                             font { pixelSize: 12; family: Theme.fontFamily }
                             verticalAlignment: TextInput.AlignVCenter
                             selectByMouse: true; clip: true
-                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                            selectedTextColor: Theme.text
+                            CustomTextCursor {}
                             onTextChanged: root.bangEditUrl = text
                             Text {
                                 text: I18n.t("config.applauncher.bang_url_placeholder")
@@ -1214,7 +1197,6 @@ Item {
                                 font: parent.font
                                 anchors.verticalCenter: parent.verticalCenter
                             }
-                            cursorDelegate: customCursor
                             MouseArea {
                                 anchors.fill: parent
                                 acceptedButtons: Qt.RightButton

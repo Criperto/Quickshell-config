@@ -124,21 +124,11 @@ Rectangle {
                             readOnly: true
                             selectByMouse: true
                             wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                            selectedTextColor: Theme.text
+                            CustomTextCursor {}
 
                             font {
                                 pixelSize: 12
                                 family: Theme.fontFamilyMonospace
-                            }
-
-                            cursorDelegate: Component {
-                                Rectangle {
-                                    width: 3
-                                    radius: 1.5
-                                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                }
-
                             }
 
                         }

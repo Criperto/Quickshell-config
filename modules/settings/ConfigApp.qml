@@ -1402,15 +1402,10 @@ Scope {
                                         verticalAlignment: TextInput.AlignVCenter
                                         color: Theme.text
                                         clip: true
-                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                        selectedTextColor: Theme.text
                                         font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily }
+                                        CustomTextCursor {}
 
                                         onTextChanged: ConfigAppState.searchQuery = text
-
-                                        cursorDelegate: Component {
-                                            Rectangle { width: 2.5; radius: 1.25; color: Theme.accent }
-                                        }
 
                                         Text {
                                             text: root.inSubmenuView ? I18n.t("config.schema.search_section_placeholder", "Buscar subopción...") : I18n.t("config.schema.search_placeholder")

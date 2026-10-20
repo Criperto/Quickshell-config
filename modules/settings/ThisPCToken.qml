@@ -700,19 +700,11 @@ Item {
                         selectByMouse: root.pinned
                         activeFocusOnPress: root.pinned
                         wrapMode: TextEdit.NoWrap
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                        selectedTextColor: Theme.accent
+                        CustomTextCursor { selectedTextColor: Theme.accent }
                         font {
                             pixelSize: 11
                             bold: true
                             family: Theme.fontFamilyDisplay
-                        }
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 2; radius: 1
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                            }
                         }
 
                         MouseArea {
@@ -764,19 +756,11 @@ Item {
                             selectByMouse: root.pinned
                             activeFocusOnPress: root.pinned
                             wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                            selectedTextColor: Theme.text
+                            CustomTextCursor {}
 
                             font {
                                 pixelSize: 10
                                 family: Theme.fontFamilyMonospace
-                            }
-
-                            cursorDelegate: Component {
-                                Rectangle {
-                                    width: 2; radius: 1
-                                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                }
                             }
 
                             MouseArea {

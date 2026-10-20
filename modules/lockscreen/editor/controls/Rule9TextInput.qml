@@ -36,11 +36,10 @@ Rectangle {
             Layout.fillHeight: true
             verticalAlignment: TextInput.AlignVCenter
             color: Theme.text
-            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-            selectedTextColor: Theme.text
             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody }
             selectByMouse: true
             clip: true
+            CustomTextCursor {}
             onTextEdited: r9Root.textModified(text)
             onAccepted: {
                 tInput.focus = false
@@ -49,14 +48,6 @@ Rectangle {
                 if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Escape) {
                     tInput.focus = false
                     event.accepted = true
-                }
-            }
-
-            cursorDelegate: Component {
-                Rectangle {
-                    width: 2.5
-                    radius: 1.25
-                    color: Theme.accent
                 }
             }
 

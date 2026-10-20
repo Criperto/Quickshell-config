@@ -380,15 +380,8 @@ Item {
                 text: pi.value
                 font { pixelSize: 12; family: Theme.fontFamily }
                 clip: true
-                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                selectedTextColor: Theme.text
+                CustomTextCursor {}
                 onEditingFinished: pi.commit(text)
-                cursorDelegate: Component {
-                    Rectangle {
-                        width: 3; radius: 1.5
-                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                    }
-                }
             }
         }
 

@@ -817,16 +817,8 @@ Item {
                                 font { family: Theme.fontFamily; pixelSize: 13 }
                                 clip: true
                                 selectByMouse: true
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                selectedTextColor: Theme.text
+                                CustomTextCursor {}
                                 onTextChanged: root.sysLangSearchText = text
-
-                                cursorDelegate: Component {
-                                    Rectangle {
-                                        width: 2.5; radius: 1.25
-                                        color: Theme.accent
-                                    }
-                                }
                             }
 
                             Text {
@@ -1304,15 +1296,7 @@ Item {
                                     font { family: Theme.fontFamily; pixelSize: 12 }
                                     clip: true
                                     selectByMouse: true
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                    selectedTextColor: Theme.text
-
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            width: 2.5; radius: 1.25
-                                            color: Theme.accent
-                                        }
-                                    }
+                                    CustomTextCursor {}
                                 }
 
                                 Text {
@@ -1562,16 +1546,8 @@ Item {
                                 font { family: Theme.fontFamily; pixelSize: 13 }
                                 clip: true
                                 selectByMouse: true
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                selectedTextColor: Theme.text
+                                CustomTextCursor {}
                                 onTextChanged: root.modelSearchText = text
-
-                                cursorDelegate: Component {
-                                    Rectangle {
-                                        width: 2.5; radius: 1.25
-                                        color: Theme.accent
-                                    }
-                                }
                             }
 
                             Text {

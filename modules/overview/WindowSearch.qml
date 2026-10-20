@@ -105,11 +105,10 @@ Rectangle {
             placeholderText: I18n.t("overview.search_placeholder")
             color: Theme.text
             placeholderTextColor: Theme.muted
-            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-            selectedTextColor: Theme.text
             background: null
             font { family: Theme.fontFamily; pixelSize: 13 }
             verticalAlignment: TextInput.AlignVCenter
+            CustomTextCursor {}
 
             // Gate: en modo Alt+Tab cycle, no robar focus salvo que el usuario
             // lo haya pedido explícito via searchAutoFocusInTabCycle.
@@ -125,14 +124,6 @@ Rectangle {
             onAccepted: root.focusFirstMatch()
 
             Keys.onEscapePressed: OverviewState.close()
-
-            cursorDelegate: Component {
-                Rectangle {
-                    width: 3
-                    radius: 1.5
-                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                }
-            }
 
             Component.onCompleted: {
                 if (_canAutoFocus) Qt.callLater(forceActiveFocus)

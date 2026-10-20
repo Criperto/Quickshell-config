@@ -709,11 +709,10 @@ ShellRoot {
                                     anchors.fill: parent
                                     verticalAlignment: TextInput.AlignVCenter
                                     color: Theme.text
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                    selectedTextColor: Theme.text
                                     selectByMouse: true
                                     font { pixelSize: 12; family: Theme.fontFamily }
                                     clip: true
+                                    CustomTextCursor {}
                                     onTextChanged: searchText = text
 
                                     Keys.onEscapePressed: {
@@ -736,14 +735,6 @@ ShellRoot {
                                         if (emojiGrid.currentIndex >= 0 && emojiGrid.currentIndex < emojiGrid.count) {
                                             copyEmoji(currentEmojis[emojiGrid.currentIndex])
                                             lockRemove.running = true
-                                        }
-                                    }
-
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            width: 3
-                                            radius: 1.5
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
                                         }
                                     }
                                 }

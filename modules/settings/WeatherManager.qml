@@ -584,22 +584,13 @@ Item {
                                 color: Theme.text
                                 clip: true
                                 selectByMouse: true
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                selectedTextColor: Theme.text
+                                CustomTextCursor {}
                                 onTextChanged: searchDebouncer.restart()
                                 onAccepted: searchDebouncer.restart()
 
                                 font {
                                     pixelSize: Theme.fontSizeBody
                                     family: Theme.fontFamily
-                                }
-
-                                cursorDelegate: Component {
-                                    Rectangle {
-                                        width: 2.5
-                                        radius: 1.25
-                                        color: Theme.accent
-                                    }
                                 }
 
                                 // Menú contextual custom (Regla 9 .instrucciones.md)

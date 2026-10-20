@@ -755,8 +755,7 @@ Item {
                         verticalAlignment: TextInput.AlignVCenter
                         selectByMouse: true
                         clip: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                        selectedTextColor: Theme.text
+                        CustomTextCursor {}
                         
                         onTextChanged: root.searchText = text.trim().toLowerCase()
 
@@ -772,15 +771,6 @@ Item {
                             anchors.fill: parent
                             cursorShape: Qt.IBeamCursor
                             acceptedButtons: Qt.NoButton
-                        }
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                visible: parent.cursorVisible
-                                width: 2.5
-                                radius: 1.25
-                                color: Theme.accent
-                            }
                         }
                     }
                 }
@@ -1364,23 +1354,13 @@ Item {
                                 verticalAlignment: TextInput.AlignVCenter
                                 selectByMouse: true
                                 clip: true
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                selectedTextColor: Theme.text
+                                CustomTextCursor {}
                                 onTextChanged: root.editAppName = text.trim()
 
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.IBeamCursor
                                     acceptedButtons: Qt.NoButton
-                                }
-
-                                cursorDelegate: Component {
-                                    Rectangle {
-                                        visible: parent.cursorVisible
-                                        width: 2.5
-                                        radius: 1.25
-                                        color: Theme.accent
-                                    }
                                 }
                             }
                         }
@@ -1414,23 +1394,13 @@ Item {
                                 verticalAlignment: TextInput.AlignVCenter
                                 selectByMouse: true
                                 clip: true
-                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                selectedTextColor: Theme.text
+                                CustomTextCursor {}
                                 onTextChanged: root.editAppCommand = text.trim()
 
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.IBeamCursor
                                     acceptedButtons: Qt.NoButton
-                                }
-
-                                cursorDelegate: Component {
-                                    Rectangle {
-                                        visible: parent.cursorVisible
-                                        width: 2.5
-                                        radius: 1.25
-                                        color: Theme.accent
-                                    }
                                 }
                             }
                         }
@@ -1470,8 +1440,7 @@ Item {
                             verticalAlignment: TextInput.AlignVCenter
                             selectByMouse: true
                             clip: true
-                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                            selectedTextColor: Theme.text
+                            CustomTextCursor {}
                             
                             onTextChanged: root.editShortcutInputText = text
 
@@ -1496,15 +1465,6 @@ Item {
                                 anchors.fill: parent
                                 cursorShape: Qt.IBeamCursor
                                 acceptedButtons: Qt.NoButton
-                            }
-
-                            cursorDelegate: Component {
-                                Rectangle {
-                                    visible: parent.cursorVisible
-                                    width: 2.5
-                                    radius: 1.25
-                                    color: Theme.accent
-                                }
                             }
                         }
                     }
@@ -1689,23 +1649,13 @@ Item {
                             verticalAlignment: TextInput.AlignVCenter
                             selectByMouse: true
                             clip: true
-                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                            selectedTextColor: Theme.text
+                            CustomTextCursor {}
                             onTextChanged: root.newAppName = text.trim()
 
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.IBeamCursor
                                 acceptedButtons: Qt.NoButton
-                            }
-
-                            cursorDelegate: Component {
-                                Rectangle {
-                                    visible: parent.cursorVisible
-                                    width: 2.5
-                                    radius: 1.25
-                                    color: Theme.accent
-                                }
                             }
                         }
                     }
@@ -1740,23 +1690,13 @@ Item {
                             verticalAlignment: TextInput.AlignVCenter
                             selectByMouse: true
                             clip: true
-                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                            selectedTextColor: Theme.text
+                            CustomTextCursor {}
                             onTextChanged: root.newAppCommand = text.trim()
 
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.IBeamCursor
                                 acceptedButtons: Qt.NoButton
-                            }
-
-                            cursorDelegate: Component {
-                                Rectangle {
-                                    visible: parent.cursorVisible
-                                    width: 2.5
-                                    radius: 1.25
-                                    color: Theme.accent
-                                }
                             }
                         }
                     }
@@ -1791,8 +1731,7 @@ Item {
                             verticalAlignment: TextInput.AlignVCenter
                             selectByMouse: true
                             clip: true
-                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                            selectedTextColor: Theme.text
+                            CustomTextCursor {}
                             onTextChanged: root.newAppShortcutText = text
 
                             Keys.onPressed: (event) => {
@@ -1816,15 +1755,6 @@ Item {
                                 anchors.fill: parent
                                 cursorShape: Qt.IBeamCursor
                                 acceptedButtons: Qt.NoButton
-                            }
-
-                            cursorDelegate: Component {
-                                Rectangle {
-                                    visible: parent.cursorVisible
-                                    width: 2.5
-                                    radius: 1.25
-                                    color: Theme.accent
-                                }
                             }
                         }
                     }

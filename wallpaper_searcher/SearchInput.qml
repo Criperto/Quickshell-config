@@ -94,17 +94,9 @@ Item {
                     anchors.fill: parent
                     verticalAlignment: TextInput.AlignVCenter
                     color: Theme.text
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                    selectedTextColor: Theme.text
                     clip: true
                     font { pixelSize: 12; family: Theme.fontFamily }
-
-                    cursorDelegate: Component {
-                        Rectangle {
-                            width: 2.5; radius: 1.25
-                            color: Theme.accent
-                        }
-                    }
+                    CustomTextCursor {}
 
                     onTextChanged: BooruService.triggerTagSearch(root._lastWord(text))
 
