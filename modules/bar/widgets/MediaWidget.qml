@@ -54,6 +54,8 @@ Item {
             fillMode:      Image.PreserveAspectCrop
             smooth:        true
             asynchronous:  true
+            cache:         false
+            sourceSize:    Qt.size(200, 200)
             visible:       mediaRef.hasCover
         }
 

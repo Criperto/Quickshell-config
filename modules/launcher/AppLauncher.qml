@@ -1138,6 +1138,7 @@ done
                         id: resultsList
                         anchors.fill: parent
                         clip: false
+                        reuseItems: true
                         model: clipMode ? clipFilteredItems : filteredApps
                         currentIndex: clipMode ? clipSelectedIndex : selectedIndex
                         interactive: false

@@ -794,9 +794,10 @@ Item {
             bottom:    parent.bottom
             topMargin: 8
         }
-        clip:     true
-        model:    recordMenu.videoModel
-        spacing:  2
+        clip:       true
+        reuseItems: true
+        model:      recordMenu.videoModel
+        spacing:    2
 
         delegate: Rectangle {
             width:  videoList.width
