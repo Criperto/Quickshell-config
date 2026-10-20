@@ -238,6 +238,7 @@ mkdir -p "$HOME/.config/gtk-3.0"
 # Vigilar los DIRECTORIOS. --format "%w%f %e" da el path completo del
 # archivo afectado + eventos, separados por TAB.
 exec inotifywait -m -q -e close_write,create,moved_to,delete \
+    --include '(qt6ct\.conf|qt5ct\.conf|kdeglobals|settings\.ini|qs-icon-theme\.txt)$' \
     "$HOME/.config/qt6ct/" \
     "$HOME/.config/qt5ct/" \
     "$HOME/.config/" \

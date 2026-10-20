@@ -42,6 +42,9 @@ Singleton {
                                    + (sshActive ? 1 : 0)
                                    + (castActive ? 1 : 0)
 
+    // Señal compartida del sistema (login1 PrepareForSleep) para evitar duplicar gdbus monitor
+    signal prepareForSleep(bool sleeping)
+
     // ── Historial / Auditoría de sesiones activas ────────────────────────────
     property var _activeSessions: ({})
 
@@ -400,6 +403,13 @@ Singleton {
         running: true
         stdout: SplitParser {
             onRead: line => {
+                if (line.indexOf("PrepareForSleep") !== -1) {
+                    if (line.indexOf("true") !== -1) {
+                        root.prepareForSleep(true)
+                    } else if (line.indexOf("false") !== -1) {
+                        root.prepareForSleep(false)
+                    }
+                }
                 if (line.indexOf("SessionNew") !== -1 || line.indexOf("SessionRemoved") !== -1) {
                     root._scheduleSshQuery()
                 }
