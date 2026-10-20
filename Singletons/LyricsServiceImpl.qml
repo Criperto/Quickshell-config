@@ -83,6 +83,14 @@ Item {
         return s.replace(/\s+/g, " ").trim()
     }
 
+    function _putCache(key, val) {
+        var keys = Object.keys(impl._cache)
+        if (keys.length >= 80 && !impl._cache[key]) {
+            delete impl._cache[keys[0]]
+        }
+        impl._cache[key] = val
+    }
+
     function _saveCache() {
         var toSave = {}
         for (var k in impl._cache) {
@@ -166,7 +174,7 @@ Item {
             var q = (artist + " " + (cleanTitle || title)).trim()
             url = "https://lrclib.net/api/search?q=" + encodeURIComponent(q)
         } else {
-            impl._cache[key] = { state: "notfound", lines: [] }
+            impl._putCache(key, { state: "notfound", lines: [] })
             impl.lines = []
             impl.state = "notfound"
             return
@@ -207,7 +215,7 @@ Item {
                         // Respuesta sin letras sincronizadas -> avanzar al siguiente paso
                         impl._fetchStep(key, step + 1, artist, title, album, length, cleanTitle)
                     } else {
-                        impl._cache[key] = { state: "ok", lines: parsed }
+                        impl._putCache(key, { state: "ok", lines: parsed })
                         impl.lines = parsed
                         impl.state = "ok"
                         impl._saveCache()

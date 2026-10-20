@@ -91,10 +91,10 @@ Item {
         Image {
             id: img
             anchors.fill: parent
-            sourceSize: Qt.size(256, 256)
+            sourceSize: (root.renderScale > 1.0 || root.width > 64) ? Qt.size(256, 256) : Qt.size(64, 64)
             fillMode: Image.PreserveAspectFit
             smooth: true
-            mipmap: true
+            mipmap: root.renderScale > 1.0
             asynchronous: true
             cache: true  // FIX: Cache ACTIVADO para compartir entre instancias
             visible: true

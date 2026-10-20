@@ -394,7 +394,7 @@ Scope {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true
-        cache: true
+        cache: false
         mipmap: false
 
         opacity: 1
@@ -421,6 +421,11 @@ Scope {
             ? (bgScope.zoomPercent / 100.0) : 1.0
         readonly property real _parallaxFactor: bgScope.isParallaxEnabled ? 1.1 : 1.0
         readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
+
+        sourceSize: Qt.size(
+            Math.ceil(_screenW * _zoomMul * _parallaxFactor),
+            Math.ceil(_screenH * _zoomMul * _parallaxFactor)
+        )
 
         width:  _imgW > 0 ? Math.ceil(_imgW * _finalScale) : _screenW * 1.1
         height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : _screenH * 1.1
@@ -502,8 +507,9 @@ Scope {
                 fillMode: Image.PreserveAspectCrop
                 source: ambientBlurLayer.visible ? (bgScope._newPath !== "" ? bgScope._newPath : bgScope.currentPath) : ""
                 asynchronous: true
-                cache: true
+                cache: false
                 smooth: true
+                sourceSize: Qt.size(Math.max(1, Math.round(parent.width * 0.5)), Math.max(1, Math.round(parent.height * 0.5)))
                 visible: ambientBlurLayer.visible
 
                 layer.enabled: ambientBlurLayer.visible && HyprlandConfig.blurEnabled

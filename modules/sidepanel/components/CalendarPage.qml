@@ -675,6 +675,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
+                    reuseItems: true
                     boundsBehavior: Flickable.StopAtBounds
                     model: WeatherService.dailyForecast
                     spacing: 4

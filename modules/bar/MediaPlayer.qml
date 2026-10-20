@@ -326,7 +326,8 @@ PanelWindow {
             source:       win.stableArtUrl
             fillMode:     Image.PreserveAspectCrop
             asynchronous: false
-            cache:        true
+            cache:        false
+            sourceSize:   Qt.size(400, 400)
         }
 
         // Dim overlay

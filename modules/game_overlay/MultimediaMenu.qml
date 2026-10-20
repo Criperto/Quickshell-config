@@ -494,7 +494,8 @@ Item {
                             source:       multimediaMenu.stableArtUrl
                             fillMode:     Image.PreserveAspectCrop
                             asynchronous: true
-                            cache:        true
+                            cache:        false
+                            sourceSize:   Qt.size(400, 400)
                         }
                         // Viñeta: oscurece bordes, centro transparente
                         Item {
