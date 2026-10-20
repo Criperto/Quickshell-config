@@ -1,6 +1,8 @@
 # Ignorar archivos de configuración autogenerados por la interfaz de usuario
 config/*.conf
+docs/
 .instrucciones.md
+PERF_AUDIT.md
 test/
 clima_iconos_guia.txt
 wallpaper_searcher/state.json
