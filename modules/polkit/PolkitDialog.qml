@@ -153,7 +153,7 @@ Item {
                 anchors.fill: parent
                 radius: 16
                 color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), GamemodeService.gamemodeActive ? 1.0 : 0.90)
-                layer.enabled: true
+                layer.enabled: polkitWin.visible && !GamemodeService.gamemodeActive
 
                 layer.effect: MultiEffect {
                     shadowEnabled: true
@@ -184,7 +184,7 @@ Item {
                         enabled: Theme.animationsEnabled
                         NumberAnimation { duration: 300 }
                     }
-                    layer.enabled: true
+                    layer.enabled: polkitWin.visible && !GamemodeService.gamemodeActive
                     layer.effect: MultiEffect {
                         blurEnabled: true
                         blur: 0.9

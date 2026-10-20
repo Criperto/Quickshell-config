@@ -156,8 +156,27 @@ Scope {
             // ─────────────────────────────────────────────────────────────────
             // VENTANA 2 — Pills (notificaciones visibles en el OSD)
             // ─────────────────────────────────────────────────────────────────
+            property bool _osdLinger: false
+            Timer {
+                id: osdLingerTimer
+                interval: 400
+                repeat: false
+                onTriggered: screenScope._osdLinger = false
+            }
+            Connections {
+                target: NotificationStore.osdModel
+                function onCountChanged() {
+                    if (NotificationStore.osdModel.count > 0) {
+                        osdLingerTimer.stop()
+                        screenScope._osdLinger = true
+                    } else {
+                        osdLingerTimer.restart()
+                    }
+                }
+            }
+
             LazyLoader {
-                active: screenScope.isTargetScreen
+                active: screenScope.isTargetScreen && (NotificationStore.osdModel.count > 0 || screenScope._osdLinger)
 
                 PanelWindow {
                     screen:                      screenScope.modelData

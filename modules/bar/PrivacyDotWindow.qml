@@ -95,7 +95,7 @@ PanelWindow {
                 height:     privacyDotWindow.iconSize
                 source:     Theme.iconsPath + "camera.svg"
                 sourceSize: Qt.size(width, height)
-                layer.enabled: true
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization:      1.0
                     colorizationColor: "#000000"
@@ -108,7 +108,7 @@ PanelWindow {
                 height:     privacyDotWindow.iconSize
                 source:     Theme.iconsPath + "microphone.svg"
                 sourceSize: Qt.size(width, height)
-                layer.enabled: true
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization:      1.0
                     colorizationColor: "#000000"
@@ -121,7 +121,7 @@ PanelWindow {
                 height:     privacyDotWindow.iconSize
                 source:     Theme.iconsPath + "cast.svg"
                 sourceSize: Qt.size(width, height)
-                layer.enabled: true
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization:      1.0
                     colorizationColor: "#000000"
@@ -134,7 +134,7 @@ PanelWindow {
                 height:     privacyDotWindow.iconSize
                 source:     Theme.iconsPath + "terminal.svg"
                 sourceSize: Qt.size(width, height)
-                layer.enabled: true
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization:      1.0
                     colorizationColor: "#000000"
