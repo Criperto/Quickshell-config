@@ -2059,19 +2059,21 @@ Scope {
                                                 }
                                             }
 
-                                            DockIconVisual {
-                                                visible: !dockItem.isSeparator && !DockConfig.macosAnimation
+                                            Loader {
                                                 anchors.centerIn: parent
-                                                item: dockItem.item
-                                                isLaunching: AppService.isAppLaunching(dockItem.item.appId, dockItem.fallbackIcon)
-                                                isPressed: itemMa.containsPress
-                                                closeScale: dockItem._closeScale
-                                                closeOpacity: dockItem._closeOpacity
-                                                fallbackIcon: dockItem.fallbackIcon
-                                                hovered: itemHov.hovered
-                                                showIndicators: true
-                                                effectivePosition: surfaceRoot.myPosition
-                                                isHorizontal: surfaceRoot.isHorizontal
+                                                active: !dockItem.isSeparator && !DockConfig.macosAnimation
+                                                sourceComponent: DockIconVisual {
+                                                    item: dockItem.item
+                                                    isLaunching: AppService.isAppLaunching(dockItem.item.appId, dockItem.fallbackIcon)
+                                                    isPressed: itemMa.containsPress
+                                                    closeScale: dockItem._closeScale
+                                                    closeOpacity: dockItem._closeOpacity
+                                                    fallbackIcon: dockItem.fallbackIcon
+                                                    hovered: itemHov.hovered
+                                                    showIndicators: true
+                                                    effectivePosition: surfaceRoot.myPosition
+                                                    isHorizontal: surfaceRoot.isHorizontal
+                                                }
                                             }
                                         }
                                     }
@@ -2126,7 +2128,7 @@ Scope {
                                 anchors.fill: parent
 
                                 Repeater {
-                                    model: screenScope.visibleItems
+                                    model: DockConfig.macosAnimation ? screenScope.visibleItems : []
 
                                     delegate: Item {
                                         id: overlayItem
