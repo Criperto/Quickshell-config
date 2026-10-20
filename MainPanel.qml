@@ -338,8 +338,6 @@ PanelWindow {
         }
     }
 
-    SystemClock { id: clock; precision: SystemClock.Seconds }
-
     readonly property var _btAdapter: Bluetooth.defaultAdapter
     readonly property bool _btAvailable: BluetoothState.available || (Bluetooth.defaultAdapter != null)
     readonly property bool _btEnabled: BluetoothState.enabled || (_btAdapter ? _btAdapter.enabled : false)

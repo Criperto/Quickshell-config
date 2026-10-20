@@ -108,17 +108,12 @@ Scope {
         actionProc.running = true
     }
 
-    // ── Monitor de Suspensión / Despertar vía org.freedesktop.login1 ───────────
-    Process {
-        id: sleepMonitorProc
-        command: ["sh", "-c", "exec gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null"]
-        running: true
-
-        stdout: SplitParser {
-            onRead: line => {
-                if (line.indexOf("PrepareForSleep") !== -1 && line.indexOf("false") !== -1) {
-                    wakeDebounceTimer.restart()
-                }
+    // ── Monitor de Suspensión / Despertar vía PrivacyState (reutiliza login1 monitor) ─
+    Connections {
+        target: PrivacyState
+        function onPrepareForSleep(sleeping) {
+            if (!sleeping) {
+                wakeDebounceTimer.restart()
             }
         }
     }
@@ -226,8 +221,7 @@ Scope {
     Component.onDestruction: {
         wakeDebounceTimer.stop()
         debounceTimer.stop()
-        if (queryProc.running)        queryProc.running        = false
-        if (actionProc.running)       actionProc.running       = false
-        if (sleepMonitorProc.running) sleepMonitorProc.running = false
+        if (queryProc.running)  queryProc.running  = false
+        if (actionProc.running) actionProc.running = false
     }
 }

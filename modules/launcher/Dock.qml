@@ -54,9 +54,6 @@ Scope {
         function onWindowChanged() {
             _refreshDebounce.restart()
         }
-        function onWorkspaceChanged() {
-            _refreshDebounce.restart()
-        }
     }
     Timer {
         id: _refreshDebounce

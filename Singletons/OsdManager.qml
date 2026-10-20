@@ -257,9 +257,8 @@ Singleton {
     // ── CapsLock Sysfs Polling ───────────────────────────────────────────────
     Process {
         id: capsWatcher
-        command: ["sh", "-c",
-            "exec sh -c '" +
-            "prev=\"\"; path=\"\"; " +
+        command: ["bash", "-c",
+            "exec {sleep_fd}<> <(:); prev=\"\"; path=\"\"; " +
             "while true; do " +
             "  if [ -z \"$path\" ] || [ ! -r \"$path\" ]; then " +
             "    path=\"\"; " +
@@ -274,9 +273,10 @@ Singleton {
             "      prev=\"$cur\"; " +
             "    fi; " +
             "  fi; " +
-            "  sleep 0.2; " +
-            "done'"]
+            "  read -t 0.2 -u $sleep_fd || :; " +
+            "done"]
         running: true
+        Component.onDestruction: running = false
         stdout: SplitParser {
             onRead: data => {
                 var val = data.trim()
