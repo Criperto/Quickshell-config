@@ -156,12 +156,38 @@ Scope {
     }
 
     // ── Ventana Modular del Punto de Privacidad ───────────────────────────
+    property bool _privacyActive: PrivacyState.iconCount > 0
+
+    Timer {
+        id: privacyLingerTimer
+        interval: 350
+        repeat: false
+        onTriggered: {
+            if (PrivacyState.iconCount === 0) {
+                screenScope._privacyActive = false
+            }
+        }
+    }
+
+    Connections {
+        target: PrivacyState
+        function onIconCountChanged() {
+            if (PrivacyState.iconCount > 0) {
+                privacyLingerTimer.stop()
+                screenScope._privacyActive = true
+            } else if (screenScope._privacyActive) {
+                privacyLingerTimer.restart()
+            }
+        }
+    }
+
     LazyLoader {
-        active: BarStyleConfig.privacyDot && (PrivacyState.iconCount > 0)
+        active: BarStyleConfig.privacyDot && screenScope._privacyActive
         PrivacyDotWindow {
             screenScopeData: screenScope.modelData
             barShown: screenScope._barShown
             hasFullscreenWindow: screenScope._hasFullscreenWindow
+            closing: PrivacyState.iconCount === 0
         }
     }
 
