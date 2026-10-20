@@ -70,6 +70,8 @@ Item {
     onIsSelectedChanged: {
         if (root.isSelected && !root.isEditing) {
             _syncTextFromModel();
+        } else if (!root.isSelected && !root.isEditing) {
+            clearTextSelection();
         }
     }
 
@@ -81,6 +83,7 @@ Item {
 
     function selectRange(start, end) {
         if (!editInput) return;
+        if (editInput.text === "") _syncTextFromModel();
         var s = Math.max(0, Math.min(editInput.length, Math.min(start, end)));
         var e = Math.max(0, Math.min(editInput.length, Math.max(start, end)));
         editInput.select(s, e);
@@ -88,6 +91,7 @@ Item {
 
     function selectAllText() {
         if (!editInput) return;
+        if (editInput.text === "") _syncTextFromModel();
         editInput.selectAll();
     }
 
@@ -174,6 +178,9 @@ Item {
             var link = viewText.linkAt(ptView.x, ptView.y);
             pressedOnLink = (link && link !== "");
             if (pressedOnLink) return;
+            if (root.editor && root.blockData && typeof root.editor.clearSelectionExcept === "function") {
+                root.editor.clearSelectionExcept(root.blockData.bid);
+            }
             dragging = true;
             isCrossDragging = false;
             startX = mouse.x;
@@ -231,6 +238,9 @@ Item {
         }
 
         onDoubleClicked: (mouse) => {
+            if (root.editor && root.blockData && typeof root.editor.clearSelectionExcept === "function") {
+                root.editor.clearSelectionExcept(root.blockData.bid);
+            }
             var ptEdit = mapToItem(editInput, mouse.x, mouse.y);
             var pos = editInput.positionAt(ptEdit.x, ptEdit.y);
             if (pos >= 0 && pos <= editInput.length) {
@@ -306,11 +316,41 @@ Item {
         wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
         selectByMouse: true
         activeFocusOnTab: false
-        CustomTextCursor {}
+        CustomTextCursor {
+            multiSelectionMode: root.editor ? root.editor.hasBlockSelection : false
+            showStartBoundary: !root.editor || !root.editor.hasBlockSelection || root.editor.isSelectionStartBlock(root.blockData ? root.blockData.bid : -1)
+            showEndBoundary: !root.editor || !root.editor.hasBlockSelection || root.editor.isSelectionEndBlock(root.blockData ? root.blockData.bid : -1)
+            externalHandleDragCallback: function(isStart, gx, gy) {
+                if (root.editor && typeof root.editor.handleTeardropDrag === "function") {
+                    root.editor.handleTeardropDrag(isStart, gx, gy);
+                }
+            }
+        }
 
-        onSelectionStartChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
-        onSelectionEndChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
-        onCursorPositionChanged: if (root.editor && !root.editor._syncingSelection && typeof root.editor.updateFormatState === "function") root.editor.updateFormatState()
+        onSelectionStartChanged: {
+            if (root.editor && !root.editor._syncingSelection) {
+                if (editInput.selectionStart !== editInput.selectionEnd && root.blockData && typeof root.editor.notifySingleInputSelection === "function") {
+                    root.editor.notifySingleInputSelection(root.blockData.bid);
+                }
+                if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
+            }
+        }
+        onSelectionEndChanged: {
+            if (root.editor && !root.editor._syncingSelection) {
+                if (editInput.selectionStart !== editInput.selectionEnd && root.blockData && typeof root.editor.notifySingleInputSelection === "function") {
+                    root.editor.notifySingleInputSelection(root.blockData.bid);
+                }
+                if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
+            }
+        }
+        onCursorPositionChanged: {
+            if (root.editor && !root.editor._syncingSelection) {
+                if (editInput.selectionStart === editInput.selectionEnd && root.blockData && typeof root.editor.notifySingleInputSelection === "function") {
+                    root.editor.notifySingleInputSelection(root.blockData.bid);
+                }
+                if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
+            }
+        }
 
         PointHandler {
             id: editPointHandler
@@ -345,6 +385,9 @@ Item {
                     isCrossDragging = false;
                     if (root.editor && root.editor.hasBlockSelection) {
                         root.editor.clearBlockSelection();
+                    }
+                    if (root.editor && root.blockData && typeof root.editor.clearSelectionExcept === "function") {
+                        root.editor.clearSelectionExcept(root.blockData.bid);
                     }
                 }
             }

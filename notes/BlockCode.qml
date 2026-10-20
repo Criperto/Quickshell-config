@@ -16,8 +16,13 @@ Rectangle {
     property bool isSelected: false
 
     onIsSelectedChanged: {
-        if (root.isSelected) _syncTextFromModel();
+        if (root.isSelected && !root.isEditing) {
+            _syncTextFromModel();
+        } else if (!root.isSelected && !root.isEditing) {
+            clearTextSelection();
+        }
     }
+
 
     readonly property string lang: {
         if (!blockData || !blockData.raw) return "";
@@ -117,6 +122,7 @@ Rectangle {
             _syncTextFromModel();
         }
     }
+
 
     Component.onCompleted: {
         if (root.isEditing) {
@@ -261,6 +267,9 @@ Rectangle {
                 anchors.fill: parent
                 cursorShape: Qt.IBeamCursor
                 onClicked: (mouse) => {
+                    if (root.editor && root.blockData && typeof root.editor.clearSelectionExcept === "function") {
+                        root.editor.clearSelectionExcept(root.blockData.bid);
+                    }
                     if (root.editor) {
                         root.editor.requestEditBlock(root.blockData.bid, { x: mouse.x, y: mouse.y });
                     }
@@ -285,7 +294,41 @@ Rectangle {
         wrapMode: TextEdit.NoWrap
         selectByMouse: true
         activeFocusOnTab: false
-        CustomTextCursor {}
+        CustomTextCursor {
+            multiSelectionMode: root.editor ? root.editor.hasBlockSelection : false
+            showStartBoundary: !root.editor || !root.editor.hasBlockSelection || root.editor.isSelectionStartBlock(root.blockData ? root.blockData.bid : -1)
+            showEndBoundary: !root.editor || !root.editor.hasBlockSelection || root.editor.isSelectionEndBlock(root.blockData ? root.blockData.bid : -1)
+            externalHandleDragCallback: function(isStart, gx, gy) {
+                if (root.editor && typeof root.editor.handleTeardropDrag === "function") {
+                    root.editor.handleTeardropDrag(isStart, gx, gy);
+                }
+            }
+        }
+
+        onSelectionStartChanged: {
+            if (root.editor && !root.editor._syncingSelection) {
+                if (editInput.selectionStart !== editInput.selectionEnd && root.blockData && typeof root.editor.notifySingleInputSelection === "function") {
+                    root.editor.notifySingleInputSelection(root.blockData.bid);
+                }
+                if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
+            }
+        }
+        onSelectionEndChanged: {
+            if (root.editor && !root.editor._syncingSelection) {
+                if (editInput.selectionStart !== editInput.selectionEnd && root.blockData && typeof root.editor.notifySingleInputSelection === "function") {
+                    root.editor.notifySingleInputSelection(root.blockData.bid);
+                }
+                if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
+            }
+        }
+        onCursorPositionChanged: {
+            if (root.editor && !root.editor._syncingSelection) {
+                if (editInput.selectionStart === editInput.selectionEnd && root.blockData && typeof root.editor.notifySingleInputSelection === "function") {
+                    root.editor.notifySingleInputSelection(root.blockData.bid);
+                }
+                if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
+            }
+        }
 
         onTextChanged: {
             if (root._syncingModel) return;

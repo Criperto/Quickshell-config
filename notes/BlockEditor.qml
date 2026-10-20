@@ -242,6 +242,74 @@ Flickable {
         root.updateFormatState();
     }
 
+    function clearAllSelections(exceptBid, exceptSubIdx) {
+        root._syncingSelection = true;
+        if (root.hasBlockSelection) {
+            root.selectedBids = ({});
+        }
+        for (var i = 0; i < blocksRepeater.count; i++) {
+            var ldr = blocksRepeater.itemAt(i);
+            if (!ldr || !ldr.item) continue;
+            var b = blocksModel.get(i);
+            var bBid = b ? b.bid : -1;
+            if (exceptBid !== undefined && bBid === exceptBid) {
+                if (typeof ldr.item.clearOtherItemsSelection === "function") {
+                    ldr.item.clearOtherItemsSelection(exceptSubIdx);
+                }
+            } else {
+                if (typeof ldr.item.clearTextSelection === "function") {
+                    ldr.item.clearTextSelection();
+                }
+            }
+        }
+        root._syncingSelection = false;
+        root.updateFormatState();
+    }
+
+    function clearSelectionExcept(keepBid, keepSubIdx) {
+        clearAllSelections(keepBid, keepSubIdx);
+    }
+
+    function notifySingleInputSelection(bid, subIdx) {
+        if (root._syncingSelection) return;
+        clearSelectionExcept(bid, subIdx);
+    }
+
+    function isSelectionStartBlock(bid) {
+        if (!root.hasBlockSelection) return true;
+        var anchorIdx = _findBlockIndex(root.selAnchorBid);
+        var curIdx = _findBlockIndex(root.selCurrentBid);
+        if (anchorIdx === -1 || curIdx === -1) return true;
+        var startIdx = Math.min(anchorIdx, curIdx);
+        var startB = blocksModel.get(startIdx);
+        return startB ? (startB.bid === bid) : false;
+    }
+
+    function isSelectionEndBlock(bid) {
+        if (!root.hasBlockSelection) return true;
+        var anchorIdx = _findBlockIndex(root.selAnchorBid);
+        var curIdx = _findBlockIndex(root.selCurrentBid);
+        if (anchorIdx === -1 || curIdx === -1) return true;
+        var endIdx = Math.max(anchorIdx, curIdx);
+        var endB = blocksModel.get(endIdx);
+        return endB ? (endB.bid === bid) : false;
+    }
+
+    function handleTeardropDrag(isStart, globalX, globalY) {
+        var ptInContent = contentItem.mapFromItem(null, globalX, globalY);
+        if (isStart) {
+            var curEndBid = (root.selAnchorBid !== -1 && root.selCurrentBid !== -1)
+                ? (root._findBlockIndex(root.selAnchorBid) > root._findBlockIndex(root.selCurrentBid) ? root.selAnchorBid : root.selCurrentBid)
+                : root.selCurrentBid;
+            root.handleCrossBlockDrag(curEndBid, ptInContent.y, ptInContent.x);
+        } else {
+            var curStartBid = (root.selAnchorBid !== -1 && root.selCurrentBid !== -1)
+                ? (root._findBlockIndex(root.selAnchorBid) < root._findBlockIndex(root.selCurrentBid) ? root.selAnchorBid : root.selCurrentBid)
+                : root.selAnchorBid;
+            root.handleCrossBlockDrag(curStartBid, ptInContent.y, ptInContent.x);
+        }
+    }
+
     function _setBlockSelection(bids) {
         selectedBids = Sel.toMap(bids);
         root.updateFormatState();
@@ -305,6 +373,14 @@ Flickable {
 
         root._syncingSelection = true;
         if (startIdx === endIdx) {
+            for (var k0 = 0; k0 < blocksRepeater.count; k0++) {
+                if (k0 !== startIdx) {
+                    var outLoader0 = blocksRepeater.itemAt(k0);
+                    if (outLoader0 && outLoader0.item && typeof outLoader0.item.clearTextSelection === "function") {
+                        outLoader0.item.clearTextSelection();
+                    }
+                }
+            }
             var sLoader = blocksRepeater.itemAt(startIdx);
             if (sLoader && sLoader.item && typeof sLoader.item.selectRange === "function") {
                 sLoader.item.selectRange(root.selAnchorPos, curPos);
@@ -510,7 +586,15 @@ Flickable {
     }
 
     function getSelectedText() {
-        if (!hasBlockSelection) return "";
+        if (!hasBlockSelection) {
+            if (root.activeBlockBid !== -1) {
+                var curLoader = _getDelegateItemForBid(root.activeBlockBid);
+                if (curLoader && curLoader.item && typeof curLoader.item.getSelectedText === "function") {
+                    return curLoader.item.getSelectedText();
+                }
+            }
+            return "";
+        }
         var list = _getBlockListSnapshot();
         if (root.selAnchorBid !== -1 && root.selCurrentBid !== -1 && root.selAnchorPos !== -1 && root.selCurrentPos !== -1) {
             var extracted = Sel.extractSelectedText(list, root.selAnchorBid, root.selAnchorPos, root.selCurrentBid, root.selCurrentPos);
@@ -673,10 +757,19 @@ Flickable {
         return false;
     }
 
-    function deleteSelectedBlocks() {
+    function deleteSelectedBlocks(replacementText) {
+        if (!hasBlockSelection) {
+            if (root.activeBlockBid !== -1) {
+                var curLoader = _getDelegateItemForBid(root.activeBlockBid);
+                if (curLoader && curLoader.item && typeof curLoader.item.deleteSelectedText === "function") {
+                    curLoader.item.deleteSelectedText();
+                }
+            }
+            return;
+        }
         var list = _getBlockListSnapshot();
         var res = Sel.removeSelected(list, selectedBids, function() {
-            return { bid: BlockModel.getNextBid(), type: "paragraph", raw: "", sep: "\n\n" };
+            return { bid: BlockModel.getNextBid(), type: "paragraph", raw: (typeof replacementText === "string" ? replacementText : ""), sep: "\n\n" };
         });
         blocksModel.clear();
         for (var k = 0; k < res.blocks.length; k++) {
@@ -694,7 +787,7 @@ Flickable {
         var f = blocksModel.get(Math.max(0, res.focusIndex));
         if (f) {
             root.activeBlockBid = f.bid;
-            root.safeFocusDelegate(f.bid, 0);
+            root.safeFocusDelegate(f.bid, (typeof replacementText === "string" ? replacementText.length : 0));
         }
     }
 
