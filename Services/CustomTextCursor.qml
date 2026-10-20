@@ -1,4 +1,5 @@
 import QtQuick
+import quickshell 1.0
 
 Rectangle {
     id: root
@@ -6,18 +7,17 @@ Rectangle {
     // ── Propiedades personalizables de estilo ────────────────────────────────
     property real cursorWidth: 2.5
     property real cursorRadius: cursorWidth / 2
-    property color baseColor: (typeof Theme !== "undefined" && Theme.accent) ? Theme.accent : "#3daee9"
-    property real cursorOpacity: 0.85
-    property color cursorColor: Qt.rgba(baseColor.r, baseColor.g, baseColor.b, cursorOpacity)
+    property color baseColor: Theme.accent
+    property color cursorColor: baseColor
 
     property real selectionAlpha: 0.35
-    property color selectionColor: Qt.rgba(baseColor.r, baseColor.g, baseColor.b, selectionAlpha)
-    property color selectedTextColor: (typeof Theme !== "undefined" && Theme.text) ? Theme.text : "#ffffff"
+    property color selectionColor: Qt.hsva(baseColor.hsvHue, baseColor.hsvSaturation, baseColor.hsvValue, selectionAlpha)
+    property color selectedTextColor: Theme.text
 
     // ── Doble cursor en selección y gotas táctiles estilo Android ────────────
     property bool dualSelectionCursor: true
     property bool _liveTouchDetected: false
-    property bool touchHandlesEnabled: (typeof Theme !== "undefined" && Theme.hasTouchscreen !== undefined ? Theme.hasTouchscreen : false) || _liveTouchDetected
+    property bool touchHandlesEnabled: Theme.hasTouchscreen || _liveTouchDetected
     property real handleSize: 11
 
     // Detecta si se usa como delegado directo (`cursorDelegate: CustomTextCursor {}`)
