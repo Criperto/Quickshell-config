@@ -24,6 +24,12 @@ Rectangle {
     property real extraMargin: 38
     property real extraBottom: 48
 
+    // ── Propiedades de selección coordinada multi-línea / multi-bloque ────────
+    property bool multiSelectionMode: false
+    property bool showStartBoundary: true
+    property bool showEndBoundary: true
+    property var externalHandleDragCallback: null
+
     // Detecta si se usa como delegado directo (`cursorDelegate: CustomTextCursor {}`)
     // o como helper hijo (`CustomTextCursor {}`)
     readonly property bool actingAsCursor: parent !== null
@@ -38,7 +44,8 @@ Rectangle {
         && targetInput.selectionEnd !== undefined
         && targetInput.selectionStart !== targetInput.selectionEnd
 
-    readonly property bool isInputFocused: targetInput !== null && targetInput.activeFocus === true
+    readonly property bool isInputFocused: (targetInput !== null && targetInput.activeFocus === true)
+        || (root.multiSelectionMode && root.hasSelection && targetInput !== null && targetInput.Window.window !== null && targetInput.Window.window.active)
 
     readonly property bool showTouchHandles: !root.actingAsCursor
         && root.touchHandlesEnabled
@@ -47,8 +54,8 @@ Rectangle {
         && root.targetInput !== null
         && root.targetInput.Window.window !== null
         && root.targetInput.Window.window.visible
-        && root.startRect.height > 0
-        && root.endRect.height > 0
+        && ((root.startRect.height > 0 && (!root.multiSelectionMode || root.showStartBoundary))
+            || (root.endRect.height > 0 && (!root.multiSelectionMode || root.showEndBoundary)))
 
     // Cálculo reactivo de rectángulos para selectionStart y selectionEnd
     readonly property rect startRect: {
@@ -125,7 +132,12 @@ Rectangle {
             radius: root.cursorRadius
             color: root.cursorColor
             visible: parent
-                ? (parent.activeFocus && (root.hasSelection || (parent.cursorVisible !== undefined ? parent.cursorVisible : true)))
+                ? (((parent.activeFocus || (root.multiSelectionMode && root.hasSelection))
+                    && (root.hasSelection
+                        ? (parent.cursorPosition === parent.selectionStart
+                            ? (!root.multiSelectionMode || root.showStartBoundary)
+                            : (!root.multiSelectionMode || root.showEndBoundary))
+                        : (parent.cursorVisible !== undefined ? parent.cursorVisible : true))))
                 : false
         }
     }
@@ -138,6 +150,9 @@ Rectangle {
             && root.hasSelection
             && root.isInputFocused
             && root.anchorInBounds
+            && (targetInput && targetInput.cursorPosition === targetInput.selectionStart
+                ? (!root.multiSelectionMode || root.showEndBoundary)
+                : (!root.multiSelectionMode || root.showStartBoundary))
         x: root.anchorRect.x
         y: root.anchorRect.y
         width: root.cursorWidth
@@ -169,13 +184,14 @@ Rectangle {
                 // Máscara de click-through: solo las hitboxes de las 2 gotas reciben eventos,
                 // todo el resto del espacio transparente permite hacer click al contenido subyacente.
                 mask: Region {
-                    Region { item: startHitbox }
-                    Region { item: endHitbox }
+                    Region { item: startHitbox.visible ? startHitbox : null }
+                    Region { item: endHitbox.visible ? endHitbox : null }
                 }
 
                 // ── Gota táctil Android inicial (debajo de selectionStart) ───────────
                 Item {
                     id: startHitbox
+                    visible: (!root.multiSelectionMode || root.showStartBoundary) && root.startRect.height > 0
                     x: root.extraMargin + root.startRect.x + (root.cursorWidth / 2) - root.handleSize - ((root.hitboxSize - root.handleSize) / 2)
                     y: root.startRect.y + root.startRect.height - ((root.hitboxSize - root.handleSize) / 2) + 1
                     width: root.hitboxSize
@@ -208,6 +224,11 @@ Rectangle {
                         cursorShape: Qt.PointingHandCursor
                         onPositionChanged: function(mouse) {
                             if (!pressed || !root.targetInput || typeof root.targetInput.positionAt !== "function") return
+                            if (typeof root.externalHandleDragCallback === "function") {
+                                var globalPt = mapToItem(null, mouse.x, mouse.y)
+                                root.externalHandleDragCallback(true, globalPt.x, globalPt.y)
+                                return
+                            }
                             var pt = mapToItem(null, mouse.x, mouse.y)
                             var rCur = root.targetInput.positionToRectangle(root.targetInput.cursorPosition)
                             var dx = root.targetInput.cursorRectangle.x - rCur.x
@@ -226,6 +247,7 @@ Rectangle {
                 // ── Gota táctil Android final (debajo de selectionEnd) ─────────────
                 Item {
                     id: endHitbox
+                    visible: (!root.multiSelectionMode || root.showEndBoundary) && root.endRect.height > 0
                     x: root.extraMargin + root.endRect.x + (root.cursorWidth / 2) - ((root.hitboxSize - root.handleSize) / 2)
                     y: root.endRect.y + root.endRect.height - ((root.hitboxSize - root.handleSize) / 2) + 1
                     width: root.hitboxSize
@@ -258,6 +280,11 @@ Rectangle {
                         cursorShape: Qt.PointingHandCursor
                         onPositionChanged: function(mouse) {
                             if (!pressed || !root.targetInput || typeof root.targetInput.positionAt !== "function") return
+                            if (typeof root.externalHandleDragCallback === "function") {
+                                var globalPt2 = mapToItem(null, mouse.x, mouse.y)
+                                root.externalHandleDragCallback(false, globalPt2.x, globalPt2.y)
+                                return
+                            }
                             var pt = mapToItem(null, mouse.x, mouse.y)
                             var rCur = root.targetInput.positionToRectangle(root.targetInput.cursorPosition)
                             var dx = root.targetInput.cursorRectangle.x - rCur.x
