@@ -11,9 +11,10 @@ PanelWindow {
     required property ShellScreen screenScopeData
     required property bool barShown
     required property bool hasFullscreenWindow
+    property bool closing: false
 
     screen: screenScopeData
-    visible: BarStyleConfig.privacyDot && (PrivacyState.iconCount > 0) && (!barShown || hasFullscreenWindow)
+    visible: BarStyleConfig.privacyDot && (!barShown || hasFullscreenWindow) && (PrivacyState.iconCount > 0 || closing)
 
     anchors.right:  true
     anchors.top:    BarStyleConfig.barPosition !== "bottom"
@@ -73,6 +74,11 @@ PanelWindow {
 
         color: PrivacyState.sshActive ? '#FF8C00' : '#3DDC84'
 
+        opacity: privacyDotWindow.closing ? 0.0 : 1.0
+        scale:   privacyDotWindow.closing ? 0.0 : 1.0
+
+        Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
+        Behavior on scale   { NumberAnimation { duration: 300; easing.type: Easing.InBack } }
         Behavior on width  { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
         Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
         Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
