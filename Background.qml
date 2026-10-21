@@ -24,6 +24,60 @@ Scope {
     id: bgRoot
 
     property bool _ready: false
+    property bool testZoomActive: false
+    signal pulseRequested()
+
+    // ── IPC: Control y testing de Zoom Hotplug ─────────────────────────────
+    // Uso:
+    //   qs ipc call wallpaper toggle    (alterna entre zoom-out y normal)
+    //   qs ipc call wallpaper pulse     (ejecuta la secuencia completa de hotplug)
+    //   qs ipc call wallpaper zoomOut   (fuerza zoom-out)
+    //   qs ipc call wallpaper zoomIn    (fuerza zoom-in)
+    //   qs ipc call wallpaper status    (reporta estado actual)
+    IpcHandler {
+        id: wallpaperIpc
+        target: "wallpaper"
+
+        function toggle(): string {
+            bgRoot.testZoomActive = !bgRoot.testZoomActive
+            return bgRoot.testZoomActive ? "zoom_out (scale: 0.92)" : "zoom_in (scale: 1.0)"
+        }
+
+        function toggleZoom(): string {
+            return toggle()
+        }
+
+        function zoomOut(): string {
+            bgRoot.testZoomActive = true
+            return "zoom_out"
+        }
+
+        function zoomIn(): string {
+            bgRoot.testZoomActive = false
+            return "zoom_in"
+        }
+
+        function pulse(): string {
+            bgRoot.testZoomActive = false
+            bgRoot.pulseRequested()
+            return "pulsing"
+        }
+
+        function status(): string {
+            return bgRoot.testZoomActive ? "zoomed_out" : "normal"
+        }
+    }
+
+    IpcHandler {
+        target: "background"
+
+        function toggle(): string { return wallpaperIpc.toggle() }
+        function toggleZoom(): string { return wallpaperIpc.toggleZoom() }
+        function zoomOut(): string { return wallpaperIpc.zoomOut() }
+        function zoomIn(): string { return wallpaperIpc.zoomIn() }
+        function pulse(): string { return wallpaperIpc.pulse() }
+        function status(): string { return wallpaperIpc.status() }
+    }
 
     // Timer de estabilización inicial (permite a Hyprland, Quickshell y WallpaperConfig asentar todos los monitores)
     Timer {
@@ -165,7 +219,7 @@ Scope {
     property bool _isFirstLoad: true
     property real _firstLoadOpacity: 0.0
     property real hotplugScale: 1.0
-    readonly property bool isHotplugAnimating: hotplugPulseAnim.running || (hotplugScale < 0.999)
+    readonly property bool isHotplugAnimating: hotplugPulseAnim.running || manualZoomAnim.running || (hotplugScale < 0.999)
 
     // Radio de esquinas sincronizado con HyprlandConfig.rounding
     readonly property real maxRounding: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding > 0) ? HyprlandConfig.rounding : 12
@@ -205,10 +259,72 @@ Scope {
         }
     }
 
+    property bool _pendingZoom: false
+    property bool _pendingPulse: false
+
+    function _startManualZoomOut() {
+        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+            bgScope.hotplugScale = 0.92
+        } else {
+            manualZoomAnim.stop()
+            manualZoomAnim.from = bgScope.hotplugScale
+            manualZoomAnim.to = 0.92
+            manualZoomAnim.start()
+        }
+    }
+
     Component.onCompleted: {
         var p = _resolvePath()
         if (p !== "" && p !== currentPath) {
             currentPath = p
+        }
+        if (bgRoot.testZoomActive) {
+            hotplugScale = 0.92
+        }
+    }
+
+    Connections {
+        target: bgRoot
+        function onPulseRequested() {
+            if (manualZoomAnim.running) manualZoomAnim.stop()
+            if (newWp.status === Image.Ready) {
+                hotplugPulseAnim.restart()
+            } else {
+                bgScope._pendingPulse = true
+            }
+        }
+        function onTestZoomActiveChanged() {
+            if (hotplugPulseAnim.running) hotplugPulseAnim.stop()
+            if (!bgRoot.testZoomActive) {
+                bgScope._pendingZoom = false
+                if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                    bgScope.hotplugScale = 1.0
+                } else {
+                    manualZoomAnim.stop()
+                    manualZoomAnim.from = bgScope.hotplugScale
+                    manualZoomAnim.to = 1.0
+                    manualZoomAnim.start()
+                }
+            } else {
+                if (newWp.status === Image.Ready) {
+                    bgScope._startManualZoomOut()
+                } else {
+                    bgScope._pendingZoom = true
+                }
+            }
+        }
+    }
+
+    NumberAnimation {
+        id: manualZoomAnim
+        target: bgScope
+        property: "hotplugScale"
+        duration: bgRoot.testZoomActive ? 240 : 340
+        easing.type: Easing.OutCubic
+        onFinished: {
+            if (!bgRoot.testZoomActive) {
+                bgScope.hotplugScale = 1.0
+            }
         }
     }
 
@@ -264,7 +380,11 @@ Scope {
         repeat: false
         onTriggered: {
             if (!bgScope._isFirstLoad && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
-                hotplugPulseAnim.restart()
+                if (newWp.status === Image.Ready) {
+                    hotplugPulseAnim.restart()
+                } else {
+                    bgScope._pendingPulse = true
+                }
             }
         }
     }
@@ -289,7 +409,7 @@ Scope {
             duration: 340
             easing.type: Easing.OutCubic
         }
-        onFinished: bgScope.hotplugScale = 1.0
+        onFinished: bgScope.hotplugScale = bgRoot.testZoomActive ? 0.92 : 1.0
     }
 
     // Animación de entrada para pantalla recién agregada (fade-in puro sin escala)
@@ -305,7 +425,7 @@ Scope {
         }
         onFinished: {
             bgScope._isFirstLoad = false
-            bgScope.hotplugScale = 1.0
+            bgScope.hotplugScale = bgRoot.testZoomActive ? 0.92 : 1.0
         }
     }
 
@@ -513,20 +633,28 @@ Scope {
             visible: bgScope.isHotplugAnimating && Theme.animationsEnabled && !GamemodeService.gamemodeActive
             opacity: visible ? 1.0 : 0.0
 
-            Image {
-                id: blurWallpaperImg
+            // Base de respaldo sólida (evita vacíos según directriz qml-fluid-animations)
+            Rectangle {
                 anchors.fill: parent
-                fillMode: Image.PreserveAspectCrop
-                source: ambientBlurLayer.visible ? (bgScope._newPath !== "" ? bgScope._newPath : bgScope.currentPath) : ""
-                asynchronous: true
-                cache: false
-                smooth: true
-                sourceSize: Qt.size(Math.max(1, Math.round(parent.width * 0.5)), Math.max(1, Math.round(parent.height * 0.5)))
-                visible: ambientBlurLayer.visible
+                color: Theme.surface
+            }
 
-                layer.enabled: ambientBlurLayer.visible && HyprlandConfig.blurEnabled
+            ShaderEffectSource {
+                id: ambientBlurSrc
+                anchors.fill: parent
+                sourceItem: newWrapper
+                textureSize: Qt.size(
+                    Math.max(1, Math.round((parent.width > 0 ? parent.width : (bgScope.modelData ? bgScope.modelData.width : 1920)) * 0.5)),
+                    Math.max(1, Math.round((parent.height > 0 ? parent.height : (bgScope.modelData ? bgScope.modelData.height : 1080)) * 0.5))
+                )
+                live: !bgScope.isHotplugAnimating && (newWp.status === Image.Ready)
+                hideSource: false
+                visible: newWp.status === Image.Ready
+
+                layer.enabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                layer.smooth: true
                 layer.effect: MultiEffect {
-                    blurEnabled: true
+                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     blur: 1.0
                     blurMax: HyprlandConfig.quickshellBlurMax
                 }
@@ -732,8 +860,24 @@ Scope {
                                 if (bgScope._isPrimary) {
                                     WallpaperConfig.effectiveAxis = useVertical ? "vertical" : "horizontal"
                                 }
+                                if (bgScope._pendingZoom) {
+                                    bgScope._pendingZoom = false
+                                    bgScope._startManualZoomOut()
+                                }
+                                if (bgScope._pendingPulse) {
+                                    bgScope._pendingPulse = false
+                                    hotplugPulseAnim.restart()
+                                }
                             } else if (status === Image.Error) {
                                 console.warn("[Background] ERROR: failed to load image:", source)
+                                if (bgScope._pendingZoom) {
+                                    bgScope._pendingZoom = false
+                                    bgScope._startManualZoomOut()
+                                }
+                                if (bgScope._pendingPulse) {
+                                    bgScope._pendingPulse = false
+                                    hotplugPulseAnim.restart()
+                                }
                             }
                         }
                     }
