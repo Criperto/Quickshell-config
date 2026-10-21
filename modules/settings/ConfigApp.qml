@@ -34,16 +34,24 @@ Scope {
     }
 
     function _findConfigToplevel() {
-        var tls = Hyprland.toplevels?.values ?? []
+        var tls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
         for (var i = 0; i < tls.length; i++) {
             if (tls[i].title === "qs-config") return tls[i]
         }
         return null
     }
 
+    function _curWorkspaceId() {
+        return (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id !== undefined) ? Hyprland.focusedWorkspace.id : -1
+    }
+
+    function _toplevelWorkspaceId(tl) {
+        return (tl && tl.workspace && tl.workspace.id !== undefined) ? tl.workspace.id : -1
+    }
+
     function _moveWindowToWorkspaceAndFocus(tl, targetWs) {
         if (!tl) return
-        var ws = targetWs !== undefined ? targetWs : (Hyprland.focusedWorkspace?.id ?? -1)
+        var ws = targetWs !== undefined ? targetWs : root._curWorkspaceId()
         if (ws === -1) return
         var addr = _normalizeAddress(tl.address)
         if (!addr) return
@@ -82,11 +90,11 @@ Scope {
             ConfigAppState.select("audio")
             return
         }
-        var curWs = Hyprland.focusedWorkspace?.id ?? -1
+        var curWs = root._curWorkspaceId()
         var tl = root._findConfigToplevel()
         if (tl) {
             ConfigAppState.select("audio")
-            var tlWs = tl.workspace?.id ?? -1
+            var tlWs = root._toplevelWorkspaceId(tl)
             if (tlWs !== curWs) {
                 root._moveWindowToWorkspaceAndFocus(tl, curWs)
             } else {
@@ -108,10 +116,10 @@ Scope {
                 ConfigAppState.open()
                 return
             }
-            var curWs = Hyprland.focusedWorkspace?.id ?? -1
+            var curWs = root._curWorkspaceId()
             var tl = root._findConfigToplevel()
             if (tl) {
-                var tlWs = tl.workspace?.id ?? -1
+                var tlWs = root._toplevelWorkspaceId(tl)
                 if (tlWs === curWs) {
                     ConfigAppState.close()
                     return
@@ -130,10 +138,10 @@ Scope {
                 ConfigAppState.open()
                 return
             }
-            var curWs = Hyprland.focusedWorkspace?.id ?? -1
+            var curWs = root._curWorkspaceId()
             var tl = root._findConfigToplevel()
             if (tl) {
-                var tlWs = tl.workspace?.id ?? -1
+                var tlWs = root._toplevelWorkspaceId(tl)
                 if (tlWs !== curWs) {
                     root._moveWindowToWorkspaceAndFocus(tl, curWs)
                 } else {
@@ -166,11 +174,11 @@ Scope {
                 ConfigAppState.select(moduleId)
                 return
             }
-            var curWs = Hyprland.focusedWorkspace?.id ?? -1
+            var curWs = root._curWorkspaceId()
             var tl = root._findConfigToplevel()
             if (tl) {
                 ConfigAppState.select(moduleId)
-                var tlWs = tl.workspace?.id ?? -1
+                var tlWs = root._toplevelWorkspaceId(tl)
                 if (tlWs !== curWs) {
                     root._moveWindowToWorkspaceAndFocus(tl, curWs)
                 } else {
@@ -188,11 +196,11 @@ Scope {
                 ConfigAppState.selectWifi(ssid, requiresPassword)
                 return
             }
-            var curWs = Hyprland.focusedWorkspace?.id ?? -1
+            var curWs = root._curWorkspaceId()
             var tl = root._findConfigToplevel()
             if (tl) {
                 ConfigAppState.selectWifi(ssid, requiresPassword)
-                var tlWs = tl.workspace?.id ?? -1
+                var tlWs = root._toplevelWorkspaceId(tl)
                 if (tlWs !== curWs) {
                     root._moveWindowToWorkspaceAndFocus(tl, curWs)
                 } else {
@@ -241,10 +249,17 @@ Scope {
         }
     }
 
+    onCurrentModuleSectionsChanged: {
+        var cp = (loader.item && loader.item.contentPanelRef) ? loader.item.contentPanelRef : null
+        if (cp && cp._invalidateSectionCache) cp._invalidateSectionCache()
+    }
+
     function openModuleSubmenu(moduleId) {
         root.currentModuleSections = root._resolveModuleSections(moduleId)
         root.activeSectionIndex = 0
         root.currentSectionTitle = (root.currentModuleSections.length > 0) ? root.currentModuleSections[0].title : ""
+        var cp = (loader.item && loader.item.contentPanelRef) ? loader.item.contentPanelRef : null
+        if (cp && cp._invalidateSectionCache) cp._invalidateSectionCache()
         root.inSubmenuView = true
     }
 
@@ -508,11 +523,11 @@ Scope {
         onTriggered: {
             _tries++
             if (_tries > 10) { running = false; return }
-            var curWs = Hyprland.focusedWorkspace?.id ?? -1
+            var curWs = root._curWorkspaceId()
             if (curWs === -1) return
             var tl = root._findConfigToplevel()
             if (tl) {
-                var tlWs = tl.workspace?.id ?? -1
+                var tlWs = root._toplevelWorkspaceId(tl)
                 if (tlWs !== curWs) {
                     root._moveWindowToWorkspaceAndFocus(tl, curWs)
                 }
@@ -718,8 +733,30 @@ Scope {
                                 }
                                 return list
                             }
-                            property int preloadCount: 1
                             property Item activeLoaderItem: null
+
+                            Component {
+                                id: searchHighlightComp
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: -4
+                                    anchors.rightMargin: -4
+                                    anchors.topMargin: -2
+                                    anchors.bottomMargin: -2
+                                    radius: 4
+                                    z: -1
+                                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30)
+                                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.60)
+                                    border.width: 1
+                                    opacity: 1
+                                    SequentialAnimation on opacity {
+                                        loops: 2
+                                        NumberAnimation { from: 0.2; to: 1.0; duration: 250; easing.type: Easing.InOutQuad }
+                                        NumberAnimation { from: 1.0; to: 0.2; duration: 250; easing.type: Easing.InOutQuad }
+                                        NumberAnimation { to: 1.0; duration: 150 }
+                                    }
+                                }
+                            }
 
                             // ── Funciones de Resaltado y Desplazamiento ───
                             function clearHighlights() {
@@ -775,24 +812,7 @@ Scope {
                                 for (var j = 0; j < matchedElements.length; j++) {
                                     var textEl = matchedElements[j];
                                     try {
-                                        var qmlStr = 'import QtQuick 2.0; Rectangle { ' +
-                                                     'anchors.fill: parent; ' +
-                                                     'anchors.leftMargin: -4; anchors.rightMargin: -4; ' +
-                                                     'anchors.topMargin: -2; anchors.bottomMargin: -2; ' +
-                                                     'radius: 4; ' +
-                                                     'z: -1; ' +
-                                                     'color: Qt.hsva(' + Theme.accent.hsvHue + ', ' + Theme.accent.hsvSaturation + ', ' + Theme.accent.hsvValue + ', 0.30); ' +
-                                                     'border.color: Qt.hsva(' + Theme.accent.hsvHue + ', ' + Theme.accent.hsvSaturation + ', ' + Theme.accent.hsvValue + ', 0.60); ' +
-                                                     'border.width: 1; ' +
-                                                     'opacity: 1; ' +
-                                                     'SequentialAnimation on opacity { ' +
-                                                     '    loops: 2; ' +
-                                                     '    NumberAnimation { from: 0.2; to: 1.0; duration: 250; easing.type: Easing.InOutQuad } ' +
-                                                     '    NumberAnimation { from: 1.0; to: 0.2; duration: 250; easing.type: Easing.InOutQuad } ' +
-                                                     '    NumberAnimation { to: 1.0; duration: 150 } ' +
-                                                     '} ' +
-                                                     '}';
-                                        var hlObj = Qt.createQmlObject(qmlStr, textEl, "searchHighlight");
+                                        var hlObj = searchHighlightComp.createObject(textEl);
                                         if (hlObj) {
                                             highlights.push(hlObj);
                                         }
@@ -866,6 +886,20 @@ Scope {
                             }
 
                             property Item currentModuleFlickable: null
+                            property var _cachedSectionItems: []
+                            property Item _cachedSectionActiveItem: null
+
+                            function _invalidateSectionCache() {
+                                _cachedSectionItems = []
+                                _cachedSectionActiveItem = null
+                            }
+
+                            Timer {
+                                id: scrollDetectThrottleTimer
+                                interval: 40
+                                repeat: false
+                                onTriggered: contentPanel._performDetectActiveSection()
+                            }
 
                             function updateCurrentFlickable() {
                                 if (!activeLoaderItem) {
@@ -892,46 +926,61 @@ Scope {
                                 target: contentPanel.currentModuleFlickable
                                 enabled: contentPanel.currentModuleFlickable !== null && root.inSubmenuView && !scrollAnimator.running
                                 function onContentYChanged() {
-                                    contentPanel.detectActiveSectionFromScroll()
+                                    scrollDetectThrottleTimer.restart()
                                 }
                             }
 
                             function detectActiveSectionFromScroll() {
-                                if (!currentModuleFlickable || root.currentModuleSections.length === 0) return
+                                scrollDetectThrottleTimer.restart()
+                            }
+
+                            function _performDetectActiveSection() {
+                                if (!currentModuleFlickable || root.currentModuleSections.length === 0 || !activeLoaderItem) return
                                 var flick = currentModuleFlickable
                                 var curY = flick.contentY
                                 var sections = root.currentModuleSections
-                                var bestIndex = 0
 
-                                for (var i = 0; i < sections.length; i++) {
-                                    var secKey = (sections[i].key || sections[i].title).toLowerCase().trim()
-                                    var matched = null
-                                    function traverse(item) {
-                                        if (!item || !item.visible || matched) return
-                                        var isText = (item.text !== undefined && (item.font !== undefined || item.lineCount !== undefined))
-                                        if (isText && item.text !== "") {
-                                            var val = item.text.toString().toLowerCase().trim()
-                                            if (val === secKey || val.indexOf(secKey) !== -1) {
-                                                matched = item
-                                                return
+                                if (_cachedSectionActiveItem !== activeLoaderItem || _cachedSectionItems.length !== sections.length) {
+                                    var cached = []
+                                    for (var sIdx = 0; sIdx < sections.length; sIdx++) {
+                                        var sKey = (sections[sIdx].key || sections[sIdx].title).toLowerCase().trim()
+                                        var found = null
+                                        function traverseFind(item) {
+                                            if (!item || !item.visible || found) return
+                                            var isText = (item.text !== undefined && (item.font !== undefined || item.lineCount !== undefined))
+                                            if (isText && item.text !== "") {
+                                                var val = item.text.toString().toLowerCase().trim()
+                                                if (val === sKey || val.indexOf(sKey) !== -1) {
+                                                    found = item
+                                                    return
+                                                }
+                                            }
+                                            if (item.item !== undefined && item.item !== null) traverseFind(item.item)
+                                            if (item.contentItem !== undefined && item.contentItem !== null) traverseFind(item.contentItem)
+                                            if (item.children) {
+                                                for (var c = 0; c < item.children.length; c++) {
+                                                    traverseFind(item.children[c])
+                                                    if (found) return
+                                                }
                                             }
                                         }
-                                        if (item.item !== undefined && item.item !== null) traverse(item.item)
-                                        if (item.contentItem !== undefined && item.contentItem !== null) traverse(item.contentItem)
-                                        if (item.children) {
-                                            for (var c = 0; c < item.children.length; c++) {
-                                                traverse(item.children[c])
-                                                if (matched) return
-                                            }
-                                        }
+                                        traverseFind(activeLoaderItem)
+                                        cached.push(found)
                                     }
-                                    traverse(activeLoaderItem)
+                                    _cachedSectionItems = cached
+                                    _cachedSectionActiveItem = activeLoaderItem
+                                }
 
+                                var bestIndex = 0
+                                for (var i = 0; i < sections.length; i++) {
+                                    var matched = _cachedSectionItems[i]
                                     if (matched) {
-                                        var mapped = matched.mapToItem(flick.contentItem, 0, 0)
-                                        if (mapped.y <= curY + 80) {
-                                            bestIndex = i
-                                        }
+                                        try {
+                                            var mapped = matched.mapToItem(flick.contentItem, 0, 0)
+                                            if (mapped && mapped.y <= curY + 80) {
+                                                bestIndex = i
+                                            }
+                                        } catch(e) {}
                                     }
                                 }
 
@@ -1071,6 +1120,7 @@ Scope {
                                         onIsActiveChanged: {
                                             if (isActive) {
                                                 contentPanel.activeLoaderItem = item
+                                                contentPanel._invalidateSectionCache()
                                                 contentPanel.updateCurrentFlickable()
                                                 if (item) {
                                                     Qt.callLater(function() {
@@ -1083,6 +1133,7 @@ Scope {
                                         onLoaded: {
                                             if (isActive && item) {
                                                 contentPanel.activeLoaderItem = item
+                                                contentPanel._invalidateSectionCache()
                                                 contentPanel.updateCurrentFlickable()
                                                 Qt.callLater(function() {
                                                     contentPanel.autoScrollAndHighlight(item)

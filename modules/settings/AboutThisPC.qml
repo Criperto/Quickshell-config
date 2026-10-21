@@ -29,21 +29,33 @@ Item {
     // los procesos de HardwareInfo solo corren al abrir esta sección).
     Component.onCompleted: HardwareInfo.load()
 
-    // ── Vista de Mesa Interactiva 2.5D (por defecto) ────────────────────────
-    ThisPCDesk {
+    // ── Loader de Vistas (Desk 2.5D vs Clásica) ─────────────────────────────
+    // Carga perezosa (Lazy): evita instanciar la compleja mesa interactiva
+    // (ThisPCDesk) y la lista de tarjetas Flickable en simultáneo.
+    Loader {
+        id: viewLoader
         anchors.fill: parent
-        visible: !GeneralConfig.effectiveClassicThisPc
+        sourceComponent: GeneralConfig.effectiveClassicThisPc ? classicViewComp : deskViewComp
     }
 
-    // ── Vista Clásica Suelta (con switch en General o Gamemode activo) ───────
-    Flickable {
-        id: scroll
-        anchors.fill: parent
-        visible: GeneralConfig.effectiveClassicThisPc
-        contentHeight: col.implicitHeight
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: CustomScrollBar { id: vbar }
+    // ── Componente: Vista de Mesa Interactiva 2.5D (por defecto) ────────────
+    Component {
+        id: deskViewComp
+        ThisPCDesk {
+            anchors.fill: parent
+        }
+    }
+
+    // ── Componente: Vista Clásica Suelta (con switch en General o Gamemode) ─
+    Component {
+        id: classicViewComp
+        Flickable {
+            id: scroll
+            anchors.fill: parent
+            contentHeight: col.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: CustomScrollBar { id: vbar }
 
         ColumnLayout {
             id: col
@@ -271,4 +283,5 @@ Item {
             }
         }
     }
+}
 }

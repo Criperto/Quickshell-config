@@ -73,10 +73,32 @@ Singleton {
 
     ConfigBinder { target: root; configName: "icontheme" }
 
-    // ── Escaneo de temas en disco ────────────────────────────────────────
+    property bool _initialized: false
+    function ensureLoaded() {
+        if (_initialized) return;
+        _initialized = true;
+        scanProc.running = true;
+        readIconProc.running = true;
+    }
+
+    Connections {
+        target: ConfigAppState
+        function onActiveModuleIdChanged() {
+            if (ConfigAppState.visible && ConfigAppState.activeModuleId === "icontheme") {
+                root.ensureLoaded();
+            }
+        }
+        function onVisibleChanged() {
+            if (ConfigAppState.visible && ConfigAppState.activeModuleId === "icontheme") {
+                root.ensureLoaded();
+            }
+        }
+    }
+
+    // ── Escaneo de temas en disco (bajo demanda) ─────────────────────────
     Process {
         id: scanProc
-        running: ConfigAppState.visible
+        running: false
         command: ["/bin/bash", "-c",
             "for D in /usr/share/icons $HOME/.local/share/icons $HOME/.icons; do " +
             "  [ -d \"$D\" ] || continue; " +
@@ -123,7 +145,7 @@ Singleton {
     // ── Lectura del estado actual del sistema ────────────────────────────
     Process {
         id: readIconProc
-        running: ConfigAppState.visible
+        running: false
         command: ["/bin/sh", "-c",
             "gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d \"'\""]
         stdout: StdioCollector {

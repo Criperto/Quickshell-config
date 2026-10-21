@@ -70,6 +70,7 @@ Item {
     }
 
     Component.onCompleted: {
+        IconThemeState.ensureLoaded()
         pendingSize = IconThemeState.cursorSize || 24
         _initSelectionForTab()
     }
