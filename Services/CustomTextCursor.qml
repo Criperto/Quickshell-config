@@ -36,14 +36,30 @@ Rectangle {
     property bool isComposingDeadKey: false
     property string composingChar: ""
     property int composePosition: -1
+    property int deadKeyDelayMs: 250
+    property string _pendingDeadKeyGlyph: ""
 
-    readonly property real deadKeySlotWidth: Math.max(8, Math.round(slotMetrics.width > 0 ? slotMetrics.width : ((targetInput && targetInput.cursorRectangle && targetInput.cursorRectangle.height > 0) ? targetInput.cursorRectangle.height * 0.55 : 10)))
+    Timer {
+        id: deadKeyDelayTimer
+        interval: root.deadKeyDelayMs
+        repeat: false
+        onTriggered: {
+            if (root._pendingDeadKeyGlyph !== "" && (root.isInputFocused || (root.targetInput && root.targetInput.focus))) {
+                if (!root.isComposingDeadKey) root.isComposingDeadKey = true;
+                if (root.composingChar !== root._pendingDeadKeyGlyph) root.composingChar = root._pendingDeadKeyGlyph;
+                var curPos = (root.targetInput && root.targetInput.cursorPosition !== undefined) ? root.targetInput.cursorPosition : -1;
+                if (root.composePosition !== curPos) root.composePosition = curPos;
+            }
+        }
+    }
 
     TextMetrics {
         id: slotMetrics
         font: (root.targetInput && root.targetInput.font) ? root.targetInput.font : undefined
         text: "o"
     }
+
+    readonly property real deadKeySlotWidth: Math.max(8, Math.round(slotMetrics.width > 0 ? slotMetrics.width : ((targetInput && targetInput.cursorRectangle && targetInput.cursorRectangle.height > 0) ? targetInput.cursorRectangle.height * 0.55 : 10)))
 
     function isModifierKey(key) {
         return key === Qt.Key_Shift || key === Qt.Key_Control ||
@@ -64,8 +80,16 @@ Rectangle {
         }
     }
 
+    function queueDeadKey(glyph) {
+        if (!root.deadKeyIndicatorEnabled || glyph === "") return;
+        root._pendingDeadKeyGlyph = glyph;
+        deadKeyDelayTimer.restart();
+    }
+
     function startDeadKeyCompose(glyph) {
         if (!root.deadKeyIndicatorEnabled || glyph === "") return;
+        deadKeyDelayTimer.stop();
+        if (root._pendingDeadKeyGlyph !== "") root._pendingDeadKeyGlyph = "";
         if (!root.isComposingDeadKey) root.isComposingDeadKey = true;
         if (root.composingChar !== glyph) root.composingChar = glyph;
         var curPos = (root.targetInput && root.targetInput.cursorPosition !== undefined) ? root.targetInput.cursorPosition : -1;
@@ -73,6 +97,8 @@ Rectangle {
     }
 
     function resetDeadKey() {
+        deadKeyDelayTimer.stop();
+        if (root._pendingDeadKeyGlyph !== "") root._pendingDeadKeyGlyph = "";
         if (root.isComposingDeadKey) root.isComposingDeadKey = false;
         if (root.composingChar !== "") root.composingChar = "";
         if (root.composePosition !== -1) root.composePosition = -1;
@@ -292,9 +318,20 @@ Rectangle {
 
             var glyph = root.getDeadKeyGlyph(event.key);
             if (glyph !== "") {
-                root.startDeadKeyCompose(glyph);
-            } else if (root.isComposingDeadKey) {
+                root.queueDeadKey(glyph);
+            } else {
                 root.resetDeadKey();
+            }
+        }
+        function onReleased(event) {
+            if (!root.deadKeyIndicatorEnabled || !root.targetInput) return;
+            if (root.isModifierKey(event.key)) return;
+
+            var glyph = root.getDeadKeyGlyph(event.key);
+            if (glyph !== "") {
+                if (!root.isComposingDeadKey && !deadKeyDelayTimer.running) {
+                    root.queueDeadKey(glyph);
+                }
             }
         }
     }
@@ -302,10 +339,10 @@ Rectangle {
     Connections {
         target: root.targetInput
         function onTextChanged() {
-            if (root.isComposingDeadKey) root.resetDeadKey();
+            root.resetDeadKey();
         }
         function onActiveFocusChanged() {
-            if (root.targetInput && !root.targetInput.activeFocus && root.isComposingDeadKey) {
+            if (root.targetInput && !root.targetInput.activeFocus) {
                 root.resetDeadKey();
             }
         }
@@ -322,7 +359,7 @@ Rectangle {
     on_TargetPreeditTextChanged: {
         if (!root.deadKeyIndicatorEnabled) return;
         if (_targetPreeditText.length > 0) {
-            root.startDeadKeyCompose(_targetPreeditText);
+            root.queueDeadKey(_targetPreeditText);
         } else if (root.isComposingDeadKey && root.targetInput && (root.targetInput.inputMethodComposing === false)) {
             root.resetDeadKey();
         }
