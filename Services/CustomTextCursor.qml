@@ -297,17 +297,6 @@ Rectangle {
                 root.resetDeadKey();
             }
         }
-        function onReleased(event) {
-            if (!root.deadKeyIndicatorEnabled || !root.targetInput) return;
-            if (root.isModifierKey(event.key)) return;
-
-            var glyph = root.getDeadKeyGlyph(event.key);
-            if (glyph !== "") {
-                if (!root.isComposingDeadKey) {
-                    root.startDeadKeyCompose(glyph);
-                }
-            }
-        }
     }
 
     Connections {
