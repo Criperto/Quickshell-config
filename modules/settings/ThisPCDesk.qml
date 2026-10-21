@@ -946,6 +946,23 @@ Item {
         root.applyWindowShakeImpulse(impX, impY)
     }
 
+    readonly property bool winTrackingEnabled: root.visible && ConfigAppState.visible && (ConfigAppState.activeModuleId === "thispc") && root.tokensReady && root.windowShakeEnabled
+    property bool winTrackingActive: false
+
+    onWinTrackingEnabledChanged: {
+        if (winTrackingEnabled) {
+            root.winIdleCount = 0
+            root.winTrackingActive = true
+            if (winTrackerProc.running) {
+                winTrackerProc.running = false
+            }
+            winTrackerProc.running = true
+        } else {
+            root.winTrackingActive = false
+            winTrackerProc.running = false
+        }
+    }
+
     Process {
         id: winTrackerProc
         command: ["hyprctl", "clients", "-j"]
@@ -962,8 +979,13 @@ Item {
         id: winTrackerTimer
         interval: (root.winIdleCount < 5) ? 33 : 140
         repeat: true
-        running: root.visible && ConfigAppState.visible && (ConfigAppState.activeModuleId === "thispc") && root.tokensReady && root.windowShakeEnabled
+        running: root.winTrackingActive && root.winTrackingEnabled
         onTriggered: {
+            // Suspender el sondeo cuando la ventana permanece inmóvil durante 10 ticks sucesivos
+            if (root.winIdleCount >= 10) {
+                root.winTrackingActive = false
+                return
+            }
             if (winTrackerProc.running) {
                 winTrackerProc.running = false
             }
@@ -974,8 +996,12 @@ Item {
     Connections {
         target: HyprlandEvents
         function onWindowChanged() {
-            if (winTrackerTimer.running) {
+            // Despertar el rastreador reactivamente si la ventana cambia de posición o estado
+            if (root.winTrackingEnabled) {
                 root.winIdleCount = 0
+                if (!root.winTrackingActive) {
+                    root.winTrackingActive = true
+                }
                 if (winTrackerProc.running) {
                     winTrackerProc.running = false
                 }
@@ -985,6 +1011,7 @@ Item {
     }
 
     Component.onDestruction: {
+        root.winTrackingActive = false
         winTrackerProc.running = false
     }
 

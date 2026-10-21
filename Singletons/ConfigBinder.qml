@@ -18,14 +18,20 @@ QtObject {
     // Ubicación absoluta del archivo de configuración
     readonly property string configPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/config/" + configName + ".conf"
     property bool _loading: true
-    property Timer reenableWatcherTimer
-
-    reenableWatcherTimer: Timer {
+    property Timer reenableWatcherTimer: Timer {
         interval: 250
         repeat: false
         onTriggered: {
             configFile.watchChanges = true;
         }
+    }
+
+    // Timer de debounce para consolidar ráfagas de cambios (ej: sliders a 60-144Hz)
+    // en una sola serialización y escritura a disco.
+    property Timer saveDebounceTimer: Timer {
+        interval: 150
+        repeat: false
+        onTriggered: binder._performSave()
     }
 
     property FileView configFile
@@ -42,23 +48,21 @@ QtObject {
         }
         onLoadFailed: function(error) {
             binder._loading = false;
-            binder.saveConfig();
+            binder._performSave();
         }
         onFileChanged: reload()
     }
 
     // Timer de seguridad: si después de 1 segundo sigue en estado de carga (ej: archivos vacíos),
     // forzar la desactivación de _loading y persistir los defaults.
-    property Timer safetyTimer
-
-    safetyTimer: Timer {
+    property Timer safetyTimer: Timer {
         interval: 1000
         running: true
         repeat: false
         onTriggered: {
             if (binder._loading) {
                 binder._loading = false;
-                binder.saveConfig();
+                binder._performSave();
             }
         }
     }
@@ -113,9 +117,25 @@ QtObject {
         if (_loading)
             return ;
 
+        saveDebounceTimer.restart();
+    }
+
+    function flushSave() {
+        if (saveDebounceTimer.running) {
+            saveDebounceTimer.stop();
+            _performSave();
+        }
+    }
+
+    function _performSave() {
+        if (_loading)
+            return ;
+
         // Desactivar temporalmente el watcher para evitar re-lectura redundante de nuestro propio cambio
         configFile.watchChanges = false;
         var schema = target.schema;
+        if (!schema)
+            return ;
         var values = {
         };
         for (var i = 0; i < schema.length; i++) {
@@ -136,6 +156,10 @@ QtObject {
         configFile.setText(ConfigIO.serializeIni(schema, values, header, configName));
         // Reactivar el watcher con un leve retraso para absorber eventos de inotify
         reenableWatcherTimer.restart();
+    }
+
+    Component.onDestruction: {
+        binder.flushSave();
     }
 
     // Inicialización y conexiones dinámicas a propiedades del schema

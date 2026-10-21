@@ -828,11 +828,70 @@ Singleton {
         }
     }
 
-    // ── Escritura y reemplazo Regex en archivos ──────────────────────────
+    // ── Timers de debounce y reactivación de FileView para escrituras ──────
+    property Timer writeThemeTimer: Timer {
+        interval: 180
+        repeat: false
+        onTriggered: root._performWriteTheme()
+    }
+
+    property Timer writeInputTimer: Timer {
+        interval: 180
+        repeat: false
+        onTriggered: root._performWriteInput()
+    }
+
+    property Timer writeWindowsTimer: Timer {
+        interval: 180
+        repeat: false
+        onTriggered: root._performWriteWindows()
+    }
+
+    property Timer reenableThemeWatcherTimer: Timer {
+        interval: 250
+        repeat: false
+        onTriggered: themeFile.watchChanges = true
+    }
+
+    property Timer reenableInputWatcherTimer: Timer {
+        interval: 250
+        repeat: false
+        onTriggered: inputFile.watchChanges = true
+    }
+
+    property Timer reenableWindowsWatcherTimer: Timer {
+        interval: 250
+        repeat: false
+        onTriggered: windowsFile.watchChanges = true
+    }
+
+    function flushAllWrites() {
+        if (writeThemeTimer.running) {
+            writeThemeTimer.stop()
+            _performWriteTheme()
+        }
+        if (writeInputTimer.running) {
+            writeInputTimer.stop()
+            _performWriteInput()
+        }
+        if (writeWindowsTimer.running) {
+            writeWindowsTimer.stop()
+            _performWriteWindows()
+        }
+    }
+
+    // ── Escritura y reemplazo Regex en archivos con debounce ─────────────
     function writeTheme() {
+        if (root._loading) return
+        writeThemeTimer.restart()
+    }
+
+    function _performWriteTheme() {
         if (root._loading) return
         var content = themeFile.text()
         if (!content) return
+
+        themeFile.watchChanges = false
 
         content = _setField(content, "general", "border_size", borderSize)
         content = _setField(content, "general", "gaps_in", gapsIn)
@@ -896,14 +955,21 @@ Singleton {
         content = _setSubTableField(content, "hl\\.config", "misc", "disable_hyprland_logo", disableHyprlandLogo)
 
         themeFile.setText(content)
+        reenableThemeWatcherTimer.restart()
         triggerReload()
     }
 
     function writeInput() {
         if (root._loading) return
+        writeInputTimer.restart()
+    }
+
+    function _performWriteInput() {
+        if (root._loading) return
         var content = inputFile.text()
         if (!content) return
 
+        inputFile.watchChanges = false
         content = _setField(content, "input", "follow_mouse", followMouse)
         content = _setField(content, "input", "sensitivity", sensitivity.toFixed(2))
         content = _setField(content, "input", "accel_profile", "\"" + accelProfile + "\"")
@@ -936,14 +1002,21 @@ Singleton {
         }
 
         inputFile.setText(content)
+        reenableInputWatcherTimer.restart()
         triggerReload()
     }
 
     function writeWindows() {
         if (root._loading) return
+        writeWindowsTimer.restart()
+    }
+
+    function _performWriteWindows() {
+        if (root._loading) return
         var content = windowsFile.text()
         if (!content) return
 
+        windowsFile.watchChanges = false
         content = _setSubTableField(content, "hl\\.config", "xwayland", "force_zero_scaling", xwaylandZeroScaling)
         content = _setSubTableField(content, "hl\\.config", "ecosystem", "no_update_news", noUpdateNews)
         content = _setSubTableField(content, "hl\\.config", "ecosystem", "no_donation_nag", noDonationNag)
@@ -956,6 +1029,7 @@ Singleton {
         content = _setSubTableField(content, "hl\\.config", "misc", "animate_mouse_windowdragging", animateMouseWindowdragging)
 
         windowsFile.setText(content)
+        reenableWindowsWatcherTimer.restart()
         triggerReload()
     }
 
@@ -1055,7 +1129,6 @@ Singleton {
 
     function writeThemeAndReload() {
         writeTheme()
-        triggerReload()
     }
 
     // ── Debounce de recarga de Hyprland ──────────────────────────────────
@@ -1069,5 +1142,9 @@ Singleton {
 
     function triggerReload() {
         reloadTimer.restart()
+    }
+
+    Component.onDestruction: {
+        root.flushAllWrites()
     }
 }

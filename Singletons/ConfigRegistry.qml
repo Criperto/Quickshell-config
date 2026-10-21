@@ -215,14 +215,22 @@ QtObject {
         return base;
     }
 
-    function findModule(moduleId) {
-        for (var i = 0; i < categories.length; i++) {
-            var mods = categories[i].modules;
-            for (var j = 0; j < mods.length; j++) if (mods[j].id === moduleId) {
-                return mods[j];
+    // Mapa indexado O(1) de módulos por ID, recomputado reactivamente al cambiar categories
+    readonly property var modulesById: {
+        var map = {};
+        var cats = categories;
+        for (var i = 0; i < cats.length; i++) {
+            var mods = cats[i].modules;
+            for (var j = 0; j < mods.length; j++) {
+                map[mods[j].id] = mods[j];
             }
         }
-        return null;
+        return map;
+    }
+
+    function findModule(moduleId) {
+        if (!moduleId) return null;
+        return modulesById[moduleId] || null;
     }
 
     // Devuelve el schema declarado por el singleton del módulo.
