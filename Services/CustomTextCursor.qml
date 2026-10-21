@@ -37,7 +37,10 @@ Rectangle {
     property string composingChar: ""
     property int composePosition: -1
     property int deadKeyDelayMs: 250
+    property int deadKeyRolloverGuardMs: 150
+    property double _lastTextChangeMs: 0
     property string _pendingDeadKeyGlyph: ""
+    readonly property bool hasNativePlaceholder: root.targetInput !== null && ("placeholderText" in root.targetInput)
 
     Timer {
         id: deadKeyDelayTimer
@@ -297,18 +300,6 @@ Rectangle {
         }
     }
 
-    Timer {
-        id: deadKeyTimeoutTimer
-        interval: 10000
-        repeat: false
-        running: root.isComposingDeadKey
-        onTriggered: {
-            if (root.isComposingDeadKey) {
-                root.resetDeadKey();
-            }
-        }
-    }
-
     // ── Conexión a eventos de teclado y cambios de estado en targetInput ─────
     Connections {
         target: root.targetInput ? root.targetInput.Keys : null
@@ -329,7 +320,8 @@ Rectangle {
 
             var glyph = root.getDeadKeyGlyph(event.key);
             if (glyph !== "") {
-                if (!root.isComposingDeadKey && !deadKeyDelayTimer.running) {
+                var elapsed = Date.now() - root._lastTextChangeMs;
+                if (!root.isComposingDeadKey && !deadKeyDelayTimer.running && elapsed > root.deadKeyRolloverGuardMs) {
                     root.queueDeadKey(glyph);
                 }
             }
@@ -339,6 +331,7 @@ Rectangle {
     Connections {
         target: root.targetInput
         function onTextChanged() {
+            root._lastTextChangeMs = Date.now();
             root.resetDeadKey();
         }
         function onActiveFocusChanged() {
@@ -529,6 +522,14 @@ Rectangle {
         property: "selectedTextColor"
         value: root.selectedTextColor
         when: root.targetInput !== null && root.targetInput.selectedTextColor !== undefined
+        restoreMode: Binding.RestoreBindingOrValue
+    }
+
+    Binding {
+        target: root.hasNativePlaceholder ? root.targetInput : null
+        property: "placeholderText"
+        value: ""
+        when: root.hasNativePlaceholder && (root.isComposingDeadKey || deadKeyDelayTimer.running)
         restoreMode: Binding.RestoreBindingOrValue
     }
 }
