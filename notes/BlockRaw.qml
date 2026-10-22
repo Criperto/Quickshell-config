@@ -76,6 +76,7 @@ Item {
     function focusInput(cursorPos) {
         if (editInput) {
             editInput.forceActiveFocus();
+            if (editInput.selectionStart !== editInput.selectionEnd) return;
             if (cursorPos !== undefined && cursorPos >= 0) {
                 editInput.cursorPosition = Math.min(editInput.text.length, cursorPos);
             } else {

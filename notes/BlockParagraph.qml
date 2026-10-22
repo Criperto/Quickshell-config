@@ -166,10 +166,28 @@ Item {
         if (!root.isEditing && root.editor && root.blockData) {
             root.editor.requestEditBlock(root.blockData.bid, range.start);
         }
+        if (root.editor && root.blockData && typeof root.editor.clearSelectionExcept === "function") {
+            root.editor.clearSelectionExcept(root.blockData.bid);
+        }
         editInput.forceActiveFocus();
         editInput.select(range.start, range.end);
         editInput.remove(range.start, range.end);
         editInput.insert(range.start, replacement);
+        var endPos = range.start + replacement.length;
+        var selectWordAction = function() {
+            if (!editInput) return;
+            editInput.forceActiveFocus();
+            editInput.cursorPosition = endPos;
+            editInput.select(range.start, endPos);
+            if (root.editor && root.blockData && typeof root.editor.notifySingleInputSelection === "function") {
+                root.editor.notifySingleInputSelection(root.blockData.bid);
+            }
+            if (root.editor && typeof root.editor.updateFormatState === "function") {
+                root.editor.updateFormatState();
+            }
+        };
+        selectWordAction();
+        Qt.callLater(selectWordAction);
         spellCheckTimer.restart();
     }
 
@@ -309,7 +327,7 @@ Item {
         if (editInput) {
             _syncTextFromModel();
             editInput.forceActiveFocus();
-            if (viewMa.dragging && editInput.selectionStart !== editInput.selectionEnd) return;
+            if (editInput.selectionStart !== editInput.selectionEnd) return;
             if (typeof cursorPos === "object" && cursorPos !== null && typeof cursorPos.x === "number") {
                 editInput.cursorPosition = editInput.positionAt(cursorPos.x, cursorPos.y);
             } else if (cursorPos === -1 || cursorPos === undefined || cursorPos > editInput.length) {
@@ -336,8 +354,10 @@ Item {
         property real startX: 0
         property real startY: 0
         property bool isCrossDragging: false
+        property bool _doubleClickedRecently: false
 
         onPressed: (mouse) => {
+            _doubleClickedRecently = false;
             if (mouse.button === Qt.RightButton) {
                 var ptEditR = mapToItem(editInput, mouse.x, mouse.y);
                 var posR = editInput.positionAt(ptEditR.x, ptEditR.y);
@@ -397,7 +417,9 @@ Item {
         }
 
         onReleased: (mouse) => {
-            if (!isCrossDragging && Math.abs(mouse.x - startX) < 4 && Math.abs(mouse.y - startY) < 4) {
+            if (_doubleClickedRecently || (editInput && editInput.selectionStart !== editInput.selectionEnd)) {
+                _doubleClickedRecently = false;
+            } else if (!isCrossDragging && Math.abs(mouse.x - startX) < 4 && Math.abs(mouse.y - startY) < 4) {
                 var ptEditRel = mapToItem(editInput, mouse.x, mouse.y);
                 var posRel = editInput.positionAt(ptEditRel.x, ptEditRel.y);
                 if (posRel >= 0 && posRel <= editInput.length) {
@@ -421,9 +443,14 @@ Item {
         }
 
         onDoubleClicked: (mouse) => {
+            _doubleClickedRecently = true;
             if (root.editor && root.blockData && typeof root.editor.clearSelectionExcept === "function") {
                 root.editor.clearSelectionExcept(root.blockData.bid);
             }
+            if (!root.isEditing && root.editor && root.blockData) {
+                root.editor.requestEditBlock(root.blockData.bid);
+            }
+            editInput.forceActiveFocus();
             var ptEdit = mapToItem(editInput, mouse.x, mouse.y);
             var pos = editInput.positionAt(ptEdit.x, ptEdit.y);
             if (pos >= 0 && pos <= editInput.length) {

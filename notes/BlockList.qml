@@ -994,10 +994,31 @@ Item {
                     if (r && !r.isEditing && r.editor && r.blockData) {
                         r.editor.requestEditBlock(r.blockData.bid);
                     }
+                    if (r) {
+                        r.clearOtherItemsSelection(itemRow.index);
+                        if (r.editor && r.blockData && typeof r.editor.clearSelectionExcept === "function") {
+                            r.editor.clearSelectionExcept(r.blockData.bid, itemRow.index);
+                        }
+                    }
                     lineEdit.forceActiveFocus();
                     lineEdit.select(range.start, range.end);
                     lineEdit.remove(range.start, range.end);
                     lineEdit.insert(range.start, replacement);
+                    var endPos = range.start + replacement.length;
+                    var selectWordAction = function() {
+                        if (!lineEdit) return;
+                        lineEdit.forceActiveFocus();
+                        lineEdit.cursorPosition = endPos;
+                        lineEdit.select(range.start, endPos);
+                        if (r && r.editor && r.blockData && typeof r.editor.notifySingleInputSelection === "function") {
+                            r.editor.notifySingleInputSelection(r.blockData.bid, itemRow.index);
+                        }
+                        if (r && r.editor && typeof r.editor.updateFormatState === "function") {
+                            r.editor.updateFormatState();
+                        }
+                    };
+                    selectWordAction();
+                    Qt.callLater(selectWordAction);
                     itemSpellCheckTimer.restart();
                 }
 
@@ -1010,6 +1031,7 @@ Item {
                     var applyFocus = () => {
                         if (!lineEdit) return;
                         lineEdit.forceActiveFocus();
+                        if (lineEdit.selectionStart !== lineEdit.selectionEnd) return;
                         if (pos === -1) {
                             lineEdit.cursorPosition = lineEdit.length;
                         } else if (typeof pos === "object" && pos !== null && typeof pos.x === "number") {
@@ -1851,8 +1873,10 @@ Item {
                     property real startX: 0
                     property real startY: 0
                     property bool isCrossDragging: false
+                    property bool _doubleClickedRecently: false
 
                     onPressed: (mouse) => {
+                        _doubleClickedRecently = false;
                         if (mouse.button === Qt.RightButton) {
                             if (!lineEdit) return;
                             var ptEditR = mapToItem(lineEdit, mouse.x, mouse.y);
@@ -1909,7 +1933,9 @@ Item {
 
                     onReleased: (mouse) => {
                         var r = itemRow.rootBlock || (typeof root !== "undefined" ? root : null);
-                        if (!isCrossDragging && Math.abs(mouse.x - startX) < 4 && Math.abs(mouse.y - startY) < 4 && lineEdit) {
+                        if (_doubleClickedRecently || (lineEdit && lineEdit.selectionStart !== lineEdit.selectionEnd)) {
+                            _doubleClickedRecently = false;
+                        } else if (!isCrossDragging && Math.abs(mouse.x - startX) < 4 && Math.abs(mouse.y - startY) < 4 && lineEdit) {
                             var ptEditRel = mapToItem(lineEdit, mouse.x, mouse.y);
                             var posRel = lineEdit.positionAt(ptEditRel.x, ptEditRel.y);
                             if (posRel >= 0 && posRel <= lineEdit.length) {
@@ -1933,6 +1959,7 @@ Item {
                     }
 
                     onDoubleClicked: (mouse) => {
+                        _doubleClickedRecently = true;
                         var r = itemRow.rootBlock || (typeof root !== "undefined" ? root : null);
                         if (r) {
                             r.clearOtherItemsSelection(itemRow.index);
