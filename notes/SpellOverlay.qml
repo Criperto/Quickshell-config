@@ -31,6 +31,23 @@ Item {
         onTriggered: root.requestUpdate()
     }
 
+    Connections {
+        target: root.textItem
+        ignoreUnknownSignals: true
+        function onPaintedWidthChanged() {
+            root.requestUpdate();
+            repaintDelayTimer.restart();
+        }
+        function onPaintedHeightChanged() {
+            root.requestUpdate();
+            repaintDelayTimer.restart();
+        }
+        function onTextChanged() {
+            root.requestUpdate();
+            repaintDelayTimer.restart();
+        }
+    }
+
     onVisibleChanged: {
         if (visible) {
             requestUpdate();
@@ -83,12 +100,8 @@ Item {
 
             ctx.save();
             ctx.strokeStyle = root.waveColor;
-            ctx.lineWidth = 1.35;
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
-
-            var step = 3.5;
-            var amp = 1.5;
 
             for (var i = 0; i < root.ranges.length; i++) {
                 var r = root.ranges[i];
@@ -99,21 +112,32 @@ Item {
                     var seg = segments[s];
                     if (!seg || seg.width <= 0) continue;
 
+                    var segH = seg.height || 18;
+                    // Adaptación multi-escala proporcional a la altura de línea (H1..H6 y zoom)
+                    var scale = Math.max(0.85, Math.min(2.5, segH / 18.0));
+                    var lineWidth = 1.35 * Math.min(scale, 1.8);
+                    var step = 3.6 * scale;
+                    var amp = 1.35 * scale;
+                    var baseLineY = seg.y - Math.max(1, Math.round(1.5 * scale));
+
+                    ctx.lineWidth = lineWidth;
+                    ctx.beginPath();
+                    ctx.moveTo(seg.x, baseLineY);
+
                     var startX = seg.x;
                     var endX = seg.x + seg.width;
-                    var baseLineY = seg.y - 1; // Un pixel sobre el fondo inferior del glifo
-
-                    ctx.beginPath();
-                    ctx.moveTo(startX, baseLineY);
-
                     var curX = startX;
                     var up = true;
+
+                    // Curva sinusoidal suave con bezier cuadrática sin picos verticales al final
                     while (curX < endX) {
                         var nextX = Math.min(endX, curX + step);
-                        var targetY = up ? (baseLineY - amp) : (baseLineY + amp);
-                        ctx.lineTo(nextX, targetY);
-                        curX = nextX;
+                        var midX = (curX + nextX) * 0.5;
+                        var ratio = (nextX - curX) / step;
+                        var ctrlY = baseLineY + (up ? -amp : amp) * ratio;
+                        ctx.quadraticCurveTo(midX, ctrlY, nextX, baseLineY);
                         up = !up;
+                        curX = nextX;
                     }
                     ctx.stroke();
                 }

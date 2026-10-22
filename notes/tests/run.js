@@ -1104,14 +1104,24 @@ runTest('F31: NotesConfig schema tiene editorZoom configurado como int (50-300)'
 });
 
 runTest('F32: SpellLogic tokeniza Unicode, filtra URLs/emails/dígitos y resuelve locales', () => {
-    const tokens = SpellLogic.tokenize("¡Hola mundo! Visita https://test.org con el modelo v2.");
+    const tokens = SpellLogic.tokenize("¡Hola mundo! Visita https://test.org con el modelo v2. Ejecutar `systemctl` en /var/log.");
     const words = tokens.map(t => t.word);
     assert.ok(words.includes("Hola"));
     assert.ok(words.includes("mundo"));
     assert.ok(!words.includes("https"));
     assert.ok(!words.includes("v2"));
+    assert.ok(!words.includes("systemctl"), "código inline debe filtrarse");
+    assert.ok(!words.includes("log"), "rutas unix deben filtrarse");
     assert.strictEqual(SpellLogic.normalizeLocale("es_AR.UTF-8"), "es_AR");
     assert.strictEqual(SpellLogic.matchCapitalization("Kasa", "casa"), "Casa");
+
+    const multi = SpellLogic.resolveEffectiveLanguages("es_AR.UTF-8", {}, ["es_AR", "en_US"]);
+    assert.strictEqual(multi.length, 2);
+    assert.strictEqual(multi[0], "es_AR");
+    assert.strictEqual(multi[1], "en_US");
+
+    const emptyWave = SpellLogic.calculateWaveSegments(() => ({ x: 0, y: 0, width: 0, height: 0 }), 0, 5);
+    assert.strictEqual(emptyWave.length, 0, "No debe dibujar puntos en (0,0) con layout vacío");
 });
 
 console.log(`\n========================================`);

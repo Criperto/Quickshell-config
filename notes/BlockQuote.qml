@@ -19,7 +19,7 @@ Item {
 
     implicitWidth: parent ? parent.width : 400
     // F24: misma altura en vista y edición (antes +16 vs +12 → salto de 4px).
-    implicitHeight: (isEditing || isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0)) ? (editInput.paintedHeight + 14) : (viewCol.implicitHeight + 14)
+    implicitHeight: ((isEditing || isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0)) && editInput.length > 0) ? (editInput.paintedHeight + 14) : (viewCol.implicitHeight + 14)
 
     readonly property string cleanQuoteText: {
         if (!blockData || !blockData.raw) return "";
@@ -63,8 +63,10 @@ Item {
     }
 
     onSpellRangesChanged: {
-        if (root.spellRanges && root.spellRanges.length > 0 && editInput && editInput.text === "") {
-            _syncTextFromModel();
+        if (root.spellRanges && root.spellRanges.length > 0 && editInput) {
+            if (editInput.length === 0 || !root.isEditing) {
+                _syncTextFromModel();
+            }
         }
         if (spellOverlay) spellOverlay.requestUpdate();
     }
@@ -105,8 +107,10 @@ Item {
                 }
             }
             root.spellRanges = badRanges;
-            if (badRanges.length > 0 && editInput && editInput.text === "") {
-                _syncTextFromModel();
+            if (badRanges.length > 0 && editInput) {
+                if (editInput.length === 0 || !root.isEditing) {
+                    _syncTextFromModel();
+                }
             }
             if (spellOverlay) spellOverlay.requestUpdate();
         });
@@ -349,7 +353,7 @@ Item {
     // Solo lectura; edición sin cambios y .md intacto (ver getRaw).
     Item {
         id: viewCol
-        visible: !root.isEditing && !root.isSelected && (!root.spellActive || !root.spellRanges || root.spellRanges.length === 0)
+        visible: !root.isEditing && !root.isSelected && (!root.spellActive || !root.spellRanges || root.spellRanges.length === 0 || editInput.length === 0)
         anchors.left: quoteBar.right
         anchors.right: parent.right
         anchors.leftMargin: 12
@@ -701,7 +705,7 @@ Item {
     // Vista de edición estilizada (sin prefijo '>' redundante y con RichText en vivo)
     TextEdit {
         id: editInput
-        visible: root.isEditing || root.isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0)
+        visible: root.isEditing || root.isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0 && editInput.length > 0)
         readOnly: !root.isEditing
         cursorVisible: activeFocus && root.isEditing
         anchors.left: quoteBar.right

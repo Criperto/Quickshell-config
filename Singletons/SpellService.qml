@@ -16,7 +16,7 @@ Singleton {
 
     readonly property string baseDir: {
         var p = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : "";
-        if (p.endsWith("/Singletons") || p.endsWith("/notes")) {
+        while (p.endsWith("/Singletons") || p.endsWith("/notes") || p.endsWith("/modules/settings") || p.endsWith("/modules")) {
             p = p.substring(0, p.lastIndexOf("/"));
         }
         return p || (Quickshell.env("HOME") + "/.config/quickshell");
@@ -35,7 +35,7 @@ Singleton {
     // ── Detección de diccionarios instalados ──────────────────────────────
     Process {
         id: listDictsProc
-        command: ["python3", root.dictScriptPath, "list"]
+        command: ["python3", "-B", root.dictScriptPath, "list"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
