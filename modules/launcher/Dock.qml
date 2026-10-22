@@ -836,6 +836,10 @@ Scope {
                 DockConfig.effectiveEdgeGap + 8 + Math.round((DockConfig.iconSize + 8) * _iconTargetScale)
             )
 
+            readonly property int _baselineMargin: Math.round((screenScope._baseThick - screenScope._itemH) / 2)
+            readonly property int _maxVisualIconReach: _baselineMargin + Math.round((DockConfig.iconSize + 8) * _iconTargetScale)
+            readonly property int _maxHitHeadroom: Math.max(0, _maxVisualIconReach - _baseThick)
+
             readonly property real _magHoverTarget: (DockConfig.macosAnimation && (_isHoveringDock || dragActive) && !previewMenu.isMenuMode) ? 1.0 : 0.0
             property real _magHoverProgress: _magHoverTarget
             Behavior on _magHoverProgress {
@@ -1446,7 +1450,7 @@ Scope {
                             anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : undefined
 
                             readonly property real _extraHitHeadroom: (DockConfig.macosAnimation && (screenScope._magHoverProgress > 0.01 || screenScope.dragActive))
-                                ? Math.round(screenScope._extraHeadroom * Math.max(screenScope._magHoverProgress, screenScope.dragActive ? 1.0 : 0.0))
+                                ? Math.round((screenScope._maxHitHeadroom + (screenScope.dragActive ? 18 : 0)) * Math.max(screenScope._magHoverProgress, screenScope.dragActive ? 1.0 : 0.0))
                                 : 0
 
                             width:  surfaceRoot.isHorizontal ? card.width : (card.width + _extraHitHeadroom)
@@ -1455,23 +1459,57 @@ Scope {
                             HoverHandler {
                                 id: dockHoverHandler
                                 onPointChanged: {
+                                    var perp = surfaceRoot.isHorizontal
+                                        ? (surfaceRoot.myPosition === "bottom" ? (dockHitArea.height - point.position.y) : point.position.y)
+                                        : (surfaceRoot.myPosition === "right"  ? (dockHitArea.width - point.position.x)  : point.position.x)
+
+                                    var maxAllowedReach = screenScope._maxVisualIconReach + (screenScope.dragActive ? 18 : 2)
+                                    if (DockConfig.macosAnimation && !screenScope.dragActive && perp > maxAllowedReach) {
+                                        if (screenScope._isHoveringDock) {
+                                            screenScope._isHoveringDock = false
+                                            screenScope.isDockHovered = false
+                                            if (!screenScope.isEdgeSensorHovered && !revealGuard.running && !previewMenu.active)
+                                                hideDebounce.restart()
+                                            if (previewMenu.active)
+                                                previewMenu.scheduleClose()
+                                        }
+                                        return
+                                    }
+
+                                    if (!screenScope._isHoveringDock) {
+                                        screenScope._isHoveringDock = true
+                                        screenScope.isDockHovered = true
+                                        hideDebounce.stop()
+                                    }
+
                                     screenScope._mouseCoordFromCenter = surfaceRoot.isHorizontal
                                         ? (point.position.x - dockHitArea.width / 2)
                                         : (point.position.y - dockHitArea.height / 2)
                                 }
                                 onHoveredChanged: {
-                                    screenScope.isDockHovered = hovered
                                     if (hovered) {
+                                        var perp = surfaceRoot.isHorizontal
+                                            ? (surfaceRoot.myPosition === "bottom" ? (dockHitArea.height - point.position.y) : point.position.y)
+                                            : (surfaceRoot.myPosition === "right"  ? (dockHitArea.width - point.position.x)  : point.position.x)
+                                        var maxAllowedReach = screenScope._maxVisualIconReach + (screenScope.dragActive ? 18 : 2)
+                                        if (DockConfig.macosAnimation && !screenScope.dragActive && perp > maxAllowedReach) {
+                                            screenScope._isHoveringDock = false
+                                            screenScope.isDockHovered = false
+                                            return
+                                        }
+
                                         edgeDwellTimer.stop()
                                         hideDebounce.stop()
                                         revealGuard.stop()
                                         screenScope._hovered = true
                                         screenScope._isHoveringDock = true
+                                        screenScope.isDockHovered = true
                                         screenScope._mouseCoordFromCenter = surfaceRoot.isHorizontal
                                             ? (point.position.x - dockHitArea.width / 2)
                                             : (point.position.y - dockHitArea.height / 2)
                                     } else {
                                         screenScope._isHoveringDock = false
+                                        screenScope.isDockHovered = false
                                         screenScope.pressedIndex = -1
                                         if (!screenScope.isEdgeSensorHovered && !revealGuard.running && !previewMenu.active)
                                             hideDebounce.restart()
