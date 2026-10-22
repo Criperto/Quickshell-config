@@ -15,6 +15,11 @@ emoji_picker/recent.txt
 presets/lockscreens/*
 !presets/lockscreens/default.json
 
+# Diccionarios ortográficos descargados dinámicamente (se preserva es_AR por defecto)
+languages/spellcheck/dicts/*
+!languages/spellcheck/dicts/es_AR.aff
+!languages/spellcheck/dicts/es_AR.dic
+
 
 
 # Agent configurations & skills

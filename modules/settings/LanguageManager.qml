@@ -2010,17 +2010,18 @@ Item {
                     }
                 }
 
-                // Barra de herramientas: Buscador de diccionarios + Importar archivo (kitchen-sink-v2.qml)
+                // Barra de herramientas: Buscador de diccionarios + Importar archivo
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
                     Layout.topMargin: 4
 
-                    // Buscador con CustomTextCursor y animación de borde en foco
+                    // Buscador con CustomTextCursor, foco visual y sharedContextMenu
                     Rectangle {
+                        id: dictSearchBox
                         Layout.fillWidth: true
                         Layout.preferredHeight: 36
-                        radius: 10
+                        radius: 8
                         color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue,
                                        Math.min(1, Theme.surface.hsvSaturation),
                                        Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
@@ -2029,96 +2030,122 @@ Item {
                             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                         border.width: 1
                         Behavior on border.color {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                             ColorAnimation { duration: 150 }
                         }
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
-                            spacing: 8
+                        Image {
+                            id: dictSearchIcon
+                            width: 14; height: 14
+                            anchors.left: parent.left
+                            anchors.leftMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            source: Theme.iconsPath + "search.svg"
+                            sourceSize: Qt.size(14, 14)
+                            opacity: 0.6
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
+                        }
 
-                            Image {
-                                width: 15; height: 15
-                                source: Theme.iconsPath + "search.svg"
-                                sourceSize: Qt.size(15, 15)
-                                opacity: 0.6
-                                layer.enabled: true
-                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
+                        TextInput {
+                            id: dictSearchInput
+                            anchors {
+                                left: dictSearchIcon.right
+                                leftMargin: 8
+                                right: dictClearBtn.visible ? dictClearBtn.left : parent.right
+                                rightMargin: dictClearBtn.visible ? 6 : 12
+                                top: parent.top
+                                bottom: parent.bottom
                             }
+                            verticalAlignment: TextInput.AlignVCenter
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 13 }
+                            clip: true
+                            selectByMouse: true
+                            CustomTextCursor {}
+                            onTextChanged: root.spellDictSearchText = text
 
-                            TextInput {
-                                id: dictSearchInput
-                                Layout.fillWidth: true
-                                verticalAlignment: TextInput.AlignVCenter
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 13 }
-                                clip: true
-                                selectByMouse: true
-                                CustomTextCursor {}
-                                onTextChanged: root.spellDictSearchText = text
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.RightButton) {
+                                        sharedContextMenu.open(parent)
+                                    }
+                                }
                             }
+                        }
 
-                            // Placeholder
+                        Text {
+                            text: I18n.t("config.language.spell_search_placeholder", "Buscar diccionario o código (ej. es_AR, en_US)...")
+                            color: Theme.muted
+                            font { family: Theme.fontFamily; pixelSize: 13; italic: true }
+                            anchors.fill: dictSearchInput
+                            verticalAlignment: Text.AlignVCenter
+                            visible: dictSearchInput.text === "" && !dictSearchInput.activeFocus
+                            enabled: false
+                        }
+
+                        Rectangle {
+                            id: dictClearBtn
+                            width: 20; height: 20; radius: 10
+                            anchors.right: parent.right
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: dictSearchInput.text !== ""
+                            color: dictClearMa.containsMouse
+                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                             Text {
-                                text: I18n.t("config.language.spell_search_placeholder", "Buscar diccionario o código (ej. es_AR, en_US)...")
+                                anchors.centerIn: parent
+                                text: "✕"
                                 color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 12; italic: true }
-                                visible: dictSearchInput.text === "" && !dictSearchInput.activeFocus
-                                Layout.fillWidth: true
+                                font { pixelSize: 10; bold: true }
                             }
+                            MouseArea {
+                                id: dictClearMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    dictSearchInput.text = "";
+                                    dictSearchInput.forceActiveFocus();
+                                }
+                            }
+                        }
 
-                            // Botón Limpiar
-                            Rectangle {
-                                width: 18; height: 18; radius: 9
-                                visible: dictSearchInput.text !== ""
-                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, clearMa.containsMouse ? 0.20 : 0.08)
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "✕"
-                                    color: Theme.muted
-                                    font { pixelSize: 10; bold: true }
-                                }
-                                MouseArea {
-                                    id: clearMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: dictSearchInput.text = ""
-                                }
-                            }
+                        MouseArea {
+                            anchors.fill: parent
+                            z: -1
+                            cursorShape: Qt.IBeamCursor
+                            onClicked: dictSearchInput.forceActiveFocus()
                         }
                     }
 
-                    // Botón Importar (.dic, .aff, .oxt, .zip) con Spring-Action Bounce
+                    // Botón Importar (.dic, .aff, .oxt, .zip) con mismo estilo que Aplicar
                     Rectangle {
                         id: btnImportDict
-                        Layout.preferredHeight: 36
-                        implicitWidth: btnImportRow.implicitWidth + 24
-                        radius: 10
+                        implicitWidth: btnImportTxt.implicitWidth + 36
+                        implicitHeight: 36
+                        radius: 8
                         color: maImport.pressed
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Math.min(1, Theme.accent.hsvValue + 0.10), 0.28)
-                            : hImport.containsMouse
-                              ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.18)
-                              : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.10)
-                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, hImport.containsMouse ? 0.40 : 0.20)
-                        border.width: 1
-
-                        scale: maImport.pressed ? 0.94 : (hImport.containsMouse ? 1.02 : 1.0)
-                        Behavior on scale {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            NumberAnimation { duration: 220; easing.type: Easing.OutBack }
-                        }
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                            : hImport.hovered
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                        scale: maImport.pressed ? 0.96 : 1.0
                         Behavior on color {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            ColorAnimation { duration: 100 }
+                            enabled: Theme.animationsEnabled
+                            ColorAnimation { duration: 80 }
+                        }
+                        Behavior on scale {
+                            enabled: Theme.animationsEnabled
+                            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
                         }
 
                         HoverHandler { id: hImport }
 
                         RowLayout {
-                            id: btnImportRow
                             anchors.centerIn: parent
                             spacing: 6
 
@@ -2131,9 +2158,10 @@ Item {
                             }
 
                             Text {
+                                id: btnImportTxt
                                 text: I18n.t("config.language.spell_import_btn", "Importar archivo")
                                 color: Theme.accent
-                                font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                                font { pixelSize: 13; bold: true; family: Theme.fontFamily }
                             }
                         }
 
@@ -2150,21 +2178,72 @@ Item {
                     }
                 }
 
+                // Subtítulo indicador si se muestran recomendados o búsqueda activa
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text {
+                        text: {
+                            var q = root.spellDictSearchText.trim();
+                            if (q !== "") {
+                                return I18n.t("config.language.spell_results", "Resultados de búsqueda:") + " (" + dictColumnContainer.filteredDicts.length + ")";
+                            }
+                            return I18n.t("config.language.spell_recommended_hint", "Idiomas instalados y recomendados (escribe en el buscador para ver más de 20 idiomas)");
+                        }
+                        color: Theme.muted
+                        font { pixelSize: 11; family: Theme.fontFamily; italic: (root.spellDictSearchText.trim() === "") }
+                        Layout.fillWidth: true
+                    }
+                }
+
                 // Lista de Diccionarios y Catálogo
                 ColumnLayout {
+                    id: dictColumnContainer
                     Layout.fillWidth: true
                     spacing: 6
 
-                    // Función de filtrado por búsqueda
+                    // Función de filtrado: si no hay búsqueda, muestra instalados + recomendados; al escribir, busca en todo el catálogo
                     readonly property var filteredDicts: {
                         var list = (typeof SpellService !== "undefined" && SpellService.installedDicts) ? SpellService.installedDicts : [];
                         var q = root.spellDictSearchText.trim().toLowerCase();
-                        if (!q) return list;
-                        return list.filter(function(d) {
-                            var n = (d.name || "").toLowerCase();
-                            var c = (d.code || "").toLowerCase();
-                            return n.indexOf(q) !== -1 || c.indexOf(q) !== -1;
-                        });
+                        if (q !== "") {
+                            return list.filter(function(d) {
+                                var n = (d.name || "").toLowerCase();
+                                var c = (d.code || "").toLowerCase();
+                                return n.indexOf(q) !== -1 || c.indexOf(q) !== -1;
+                            });
+                        }
+
+                        // Modo inicial: instalados + recomendados principales
+                        var sysCode = (typeof SpellConfig !== "undefined" && SpellConfig.systemLocale) ? SpellConfig.systemLocale : "es_AR";
+                        var sysBase = sysCode.split("_")[0].toLowerCase();
+                        var baseRec = ["es_AR", "es_ES", "en_US", "en_GB", "pt_BR", "fr_FR", "de_DE", "it_IT"];
+
+                        var result = [];
+                        var seen = {};
+
+                        // 1. Primero todos los instalados
+                        for (var i = 0; i < list.length; i++) {
+                            if (list[i].installed) {
+                                result.push(list[i]);
+                                seen[list[i].code] = true;
+                            }
+                        }
+
+                        // 2. Recomendados no instalados (hasta 4 adicionales)
+                        var added = 0;
+                        for (var j = 0; j < list.length; j++) {
+                            var item = list[j];
+                            if (seen[item.code]) continue;
+                            var code = item.code;
+                            var isRec = baseRec.indexOf(code) !== -1 || code.toLowerCase().startsWith(sysBase);
+                            if (isRec && added < 4) {
+                                result.push(item);
+                                seen[code] = true;
+                                added++;
+                            }
+                        }
+
+                        return result;
                     }
 
                     // Empty State cuando la búsqueda no coincide (kitchen-sink-v2.qml)
@@ -2208,11 +2287,12 @@ Item {
                     }
 
                     Repeater {
-                        model: parent.filteredDicts
+                        id: dictRepeater
+                        model: dictColumnContainer.filteredDicts
                         delegate: Rectangle {
                             id: dictRow
                             Layout.fillWidth: true
-                            implicitHeight: 48
+                            implicitHeight: 52
                             radius: 10
                             color: dictRowHov.hovered
                                 ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
@@ -2223,225 +2303,239 @@ Item {
                             border.width: 1
 
                             Behavior on color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                ColorAnimation { duration: 100 }
+                                enabled: Theme.animationsEnabled
+                                ColorAnimation { duration: 80 }
                             }
                             Behavior on border.color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                ColorAnimation { duration: 100 }
+                                enabled: Theme.animationsEnabled
+                                ColorAnimation { duration: 80 }
                             }
 
                             HoverHandler { id: dictRowHov }
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 14
-                                anchors.rightMargin: 14
-                                spacing: 10
+                                anchors.leftMargin: 16
+                                anchors.rightMargin: 16
+                                spacing: 12
 
                                 ColumnLayout {
                                     Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
                                     spacing: 2
+
                                     Text {
                                         text: modelData.name || modelData.code
                                         color: Theme.text
                                         font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                                        elide: Text.ElideRight
                                     }
                                     Text {
-                                        text: modelData.code + (modelData.source === "system" ? " · /usr/share/hunspell" : "")
+                                        text: modelData.code + (modelData.source === "system" ? " · " + I18n.t("config.language.spell_system", "Sistema") : "")
                                         color: Theme.muted
-                                        font { pixelSize: 10; family: Theme.fontFamily }
+                                        font { pixelSize: 11; family: Theme.fontFamily }
                                     }
                                 }
 
-                                // Si está instalado: Badge "Instalado" o "Sistema"
-                                Rectangle {
-                                    visible: modelData.installed
-                                    implicitWidth: pillInstTxt.implicitWidth + 16
-                                    implicitHeight: 22
-                                    radius: 11
-                                    color: Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.16)
-                                    border.color: Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.40)
-                                    border.width: 1
+                                // Contenedor de acciones estrictamente alineado a la derecha y centrado verticalmente
+                                RowLayout {
+                                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                    spacing: 8
 
-                                    Text {
-                                        id: pillInstTxt
-                                        anchors.centerIn: parent
-                                        text: modelData.source === "system" ? "✓ " + I18n.t("config.language.spell_system", "Sistema") : "✓ " + I18n.t("config.language.spell_installed", "Instalado")
-                                        color: Theme.success
-                                        font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-                                    }
-                                }
+                                    // Badge "Instalado" o "Sistema"
+                                    Rectangle {
+                                        id: pillInst
+                                        visible: modelData.installed
+                                        implicitWidth: pillInstTxt.implicitWidth + 20
+                                        implicitHeight: 32
+                                        radius: 8
+                                        color: Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.16)
+                                        border.color: Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.40)
+                                        border.width: 1
 
-                                // Si está instalado: Toggle Activo / Pausado para el motor multi-idioma
-                                Rectangle {
-                                    id: btnToggleActive
-                                    visible: modelData.installed
-                                    property bool isLangActive: (typeof SpellConfig !== "undefined") ? SpellConfig.isLanguageEnabled(modelData.code) : true
-                                    implicitWidth: lblToggleTxt.implicitWidth + 16
-                                    implicitHeight: 24
-                                    radius: 6
-                                    color: isLangActive
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
-                                        : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.12)
-                                    border.color: isLangActive ? Theme.accent : "transparent"
-                                    border.width: 1
-
-                                    scale: maToggle.pressed ? 0.94 : 1.0
-                                    Behavior on scale {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        NumberAnimation { duration: 150; easing.type: Easing.OutBack }
+                                        Text {
+                                            id: pillInstTxt
+                                            anchors.centerIn: parent
+                                            text: modelData.source === "system" ? "✓ " + I18n.t("config.language.spell_system", "Sistema") : "✓ " + I18n.t("config.language.spell_installed", "Instalado")
+                                            color: Theme.success
+                                            font { pixelSize: 11; bold: true; family: Theme.fontFamily }
+                                        }
                                     }
 
-                                    Text {
-                                        id: lblToggleTxt
-                                        anchors.centerIn: parent
-                                        text: btnToggleActive.isLangActive ? I18n.t("config.language.spell_active", "Activo") : I18n.t("config.language.spell_paused", "Pausado")
-                                        color: btnToggleActive.isLangActive ? Theme.accent : Theme.muted
-                                        font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-                                    }
+                                    // Toggle Activo / Pausado (con estilo idéntico al botón Aplicar)
+                                    Rectangle {
+                                        id: btnToggleActive
+                                        visible: modelData.installed
+                                        property bool isLangActive: (typeof SpellConfig !== "undefined") ? SpellConfig.isLanguageEnabled(modelData.code) : true
+                                        implicitWidth: lblToggleTxt.implicitWidth + 24
+                                        implicitHeight: 32
+                                        radius: 8
+                                        color: maToggle.pressed
+                                            ? (isLangActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.16))
+                                            : (hToggle.hovered
+                                                ? (isLangActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
+                                                : (isLangActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)))
+                                        scale: maToggle.pressed ? 0.96 : 1.0
 
-                                    MouseArea {
-                                        id: maToggle
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (typeof SpellConfig !== "undefined") {
-                                                SpellConfig.toggleLanguage(modelData.code);
+                                        Behavior on color {
+                                            enabled: Theme.animationsEnabled
+                                            ColorAnimation { duration: 80 }
+                                        }
+                                        Behavior on scale {
+                                            enabled: Theme.animationsEnabled
+                                            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                                        }
+
+                                        HoverHandler { id: hToggle }
+
+                                        Text {
+                                            id: lblToggleTxt
+                                            anchors.centerIn: parent
+                                            text: btnToggleActive.isLangActive ? I18n.t("config.language.spell_active", "Activo") : I18n.t("config.language.spell_paused", "Pausado")
+                                            color: btnToggleActive.isLangActive ? Theme.accent : Theme.muted
+                                            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                                        }
+
+                                        MouseArea {
+                                            id: maToggle
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (typeof SpellConfig !== "undefined") {
+                                                    SpellConfig.toggleLanguage(modelData.code);
+                                                }
                                             }
                                         }
                                     }
-                                }
 
-                                // Si está en proceso de instalación: BARRA DE PROGRESO ANIMADA EN TIEMPO REAL
-                                Rectangle {
-                                    id: installProgressBar
-                                    visible: !modelData.installed && (root.spellInstallingCode === modelData.code)
-                                    width: 120
-                                    height: 26
-                                    radius: 6
-                                    clip: true
-                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                                    border.width: 1
-
+                                    // Botón Quitar / Borrar (con estilo Aplicar usando Theme.color3)
                                     Rectangle {
-                                        id: progressFill
-                                        anchors.left: parent.left
-                                        anchors.top: parent.top
-                                        anchors.bottom: parent.bottom
-                                        width: Math.max(8, Math.round(parent.width * (Math.min(100, Math.max(0, root.spellInstallProgress)) / 100.0)))
-                                        radius: 6
+                                        id: btnRemove
+                                        visible: modelData.installed && modelData.source !== "system"
+                                        implicitWidth: lblRemTxt.implicitWidth + 28
+                                        implicitHeight: 32
+                                        radius: 8
+                                        color: maRem.pressed
+                                            ? Qt.hsva(Theme.color3.hsvHue, Theme.color3.hsvSaturation, Math.min(1, Theme.color3.hsvValue + 0.18), 0.65)
+                                            : hRem.hovered
+                                                ? Qt.hsva(Theme.color3.hsvHue, Theme.color3.hsvSaturation, Theme.color3.hsvValue, 0.42)
+                                                : Qt.hsva(Theme.color3.hsvHue, Theme.color3.hsvSaturation, Theme.color3.hsvValue, 0.28)
+                                        scale: maRem.pressed ? 0.96 : 1.0
 
-                                        gradient: Gradient {
-                                            orientation: Gradient.Horizontal
-                                            GradientStop { position: 0.0; color: Theme.accent }
-                                            GradientStop { position: 1.0; color: Theme.success }
+                                        Behavior on color {
+                                            enabled: Theme.animationsEnabled
+                                            ColorAnimation { duration: 80 }
+                                        }
+                                        Behavior on scale {
+                                            enabled: Theme.animationsEnabled
+                                            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
                                         }
 
-                                        Behavior on width {
-                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                                        HoverHandler { id: hRem }
+
+                                        Text {
+                                            id: lblRemTxt
+                                            anchors.centerIn: parent
+                                            text: I18n.t("config.language.spell_remove", "Quitar")
+                                            color: Theme.color3
+                                            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                                        }
+
+                                        MouseArea {
+                                            id: maRem
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                spellRemoveProc.command = ["python3", "-B", root.spellDictScriptPath, "remove", modelData.code];
+                                                spellRemoveProc.running = true;
+                                            }
                                         }
                                     }
 
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: root.spellInstallProgress + "%" + (root.spellInstallStage === "aff" ? " (reglas)" : " (vocabulario)")
-                                        color: Theme.text
-                                        font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-                                    }
-                                }
+                                    // Barra de progreso animada en tiempo real durante la instalación
+                                    Rectangle {
+                                        id: installProgressBar
+                                        visible: !modelData.installed && (root.spellInstallingCode === modelData.code)
+                                        width: 130
+                                        height: 32
+                                        radius: 8
+                                        clip: true
+                                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                        border.width: 1
 
-                                // Si NO está instalado y NO está descargando: Botón Primario "Instalar" con Spring-Action Bounce
-                                Rectangle {
-                                    id: btnInstall
-                                    visible: !modelData.installed && (root.spellInstallingCode !== modelData.code)
-                                    width: 82
-                                    height: 28
-                                    radius: 8
-                                    color: maInst.pressed
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.50)
-                                        : hInst.containsMouse
-                                          ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                          : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.60)
-                                    border.width: 1
+                                        Rectangle {
+                                            id: progressFill
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+                                            width: Math.max(8, Math.round(parent.width * (Math.min(100, Math.max(0, root.spellInstallProgress)) / 100.0)))
+                                            radius: 8
 
-                                    scale: maInst.pressed ? 0.92 : (hInst.containsMouse ? 1.03 : 1.0)
-                                    Behavior on scale {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        NumberAnimation { duration: 220; easing.type: Easing.OutBack }
-                                    }
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        ColorAnimation { duration: 100 }
-                                    }
+                                            gradient: Gradient {
+                                                orientation: Gradient.Horizontal
+                                                GradientStop { position: 0.0; color: Theme.accent }
+                                                GradientStop { position: 1.0; color: Theme.success }
+                                            }
 
-                                    HoverHandler { id: hInst }
+                                            Behavior on width {
+                                                enabled: Theme.animationsEnabled
+                                                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                                            }
+                                        }
 
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: I18n.t("config.language.spell_install", "Instalar")
-                                        color: Theme.accent
-                                        font { pixelSize: 11; bold: true; family: Theme.fontFamily }
-                                    }
-
-                                    MouseArea {
-                                        id: maInst
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            root.spellInstallingCode = modelData.code;
-                                            root.spellInstallProgress = 5;
-                                            root.spellInstallStage = "start";
-                                            spellInstallProc.command = ["python3", "-B", root.spellDictScriptPath, "install", modelData.code];
-                                            spellInstallProc.running = true;
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: root.spellInstallProgress + "%" + (root.spellInstallStage === "aff" ? " (reglas)" : " (vocabulario)")
+                                            color: Theme.text
+                                            font { pixelSize: 10; bold: true; family: Theme.fontFamily }
                                         }
                                     }
-                                }
 
-                                // Botón Quitar (para diccionarios locales no del sistema)
-                                Rectangle {
-                                    id: btnRemove
-                                    visible: modelData.installed && modelData.source !== "system"
-                                    width: 68
-                                    height: 26
-                                    radius: 6
-                                    color: maRem.pressed
-                                        ? Qt.hsva(Theme.error.hsvHue, Theme.error.hsvSaturation, Theme.error.hsvValue, 0.25)
-                                        : hRem.containsMouse
-                                          ? Qt.hsva(Theme.error.hsvHue, Theme.error.hsvSaturation, Theme.error.hsvValue, 0.18)
-                                          : Qt.hsva(Theme.error.hsvHue, Theme.error.hsvSaturation, Theme.error.hsvValue, 0.08)
-                                    border.color: Qt.hsva(Theme.error.hsvHue, Theme.error.hsvSaturation, Theme.error.hsvValue, 0.50)
-                                    border.width: 1
+                                    // Botón Instalar (con mismo estilo y dimensiones que Aplicar)
+                                    Rectangle {
+                                        id: btnInstall
+                                        visible: !modelData.installed && (root.spellInstallingCode !== modelData.code)
+                                        implicitWidth: lblInstTxt.implicitWidth + 28
+                                        implicitHeight: 32
+                                        radius: 8
+                                        color: maInst.pressed
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                                            : hInst.hovered
+                                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                                                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                                        scale: maInst.pressed ? 0.96 : 1.0
 
-                                    scale: maRem.pressed ? 0.94 : 1.0
-                                    Behavior on scale {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        NumberAnimation { duration: 150; easing.type: Easing.OutBack }
-                                    }
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        ColorAnimation { duration: 100 }
-                                    }
+                                        Behavior on color {
+                                            enabled: Theme.animationsEnabled
+                                            ColorAnimation { duration: 80 }
+                                        }
+                                        Behavior on scale {
+                                            enabled: Theme.animationsEnabled
+                                            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                                        }
 
-                                    HoverHandler { id: hRem }
+                                        HoverHandler { id: hInst }
 
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: I18n.t("config.language.spell_remove", "Quitar")
-                                        color: Theme.error
-                                        font { pixelSize: 11; bold: true; family: Theme.fontFamily }
-                                    }
+                                        Text {
+                                            id: lblInstTxt
+                                            anchors.centerIn: parent
+                                            text: I18n.t("config.language.spell_install", "Instalar")
+                                            color: Theme.accent
+                                            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                                        }
 
-                                    MouseArea {
-                                        id: maRem
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            spellRemoveProc.command = ["python3", "-B", root.spellDictScriptPath, "remove", modelData.code];
-                                            spellRemoveProc.running = true;
+                                        MouseArea {
+                                            id: maInst
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                root.spellInstallingCode = modelData.code;
+                                                root.spellInstallProgress = 5;
+                                                root.spellInstallStage = "start";
+                                                spellInstallProc.command = ["python3", "-B", root.spellDictScriptPath, "install", modelData.code];
+                                                spellInstallProc.running = true;
+                                            }
                                         }
                                     }
                                 }
