@@ -19,6 +19,7 @@ Item {
     property bool isSelected: false
     property bool inViewportChunk: true
     readonly property bool spellActive: (root.editor && root.editor.spellActive !== undefined) ? root.editor.spellActive : false
+    readonly property alias itemsRepeaterRef: itemsRepeater
 
     // Tamaños de encabezado (mismos que BlockHeading) para ítems tipo "* ## título"
     readonly property var headingSizes: ({

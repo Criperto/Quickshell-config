@@ -19,20 +19,52 @@ Item {
     enabled: false
 
     function requestUpdate() {
-        waveCanvas.requestPaint();
+        if (waveCanvas && waveCanvas.available) {
+            waveCanvas.requestPaint();
+        }
     }
 
-    onRangesChanged: requestUpdate()
+    Timer {
+        id: repaintDelayTimer
+        interval: 60
+        repeat: false
+        onTriggered: root.requestUpdate()
+    }
+
+    onVisibleChanged: {
+        if (visible) {
+            requestUpdate();
+            repaintDelayTimer.restart();
+        }
+    }
+
+    onRangesChanged: {
+        requestUpdate();
+        if (visible) repaintDelayTimer.restart();
+    }
     onActiveChanged: requestUpdate()
     onWaveColorChanged: requestUpdate()
-    onWidthChanged: requestUpdate()
-    onHeightChanged: requestUpdate()
+    onWidthChanged: {
+        requestUpdate();
+        if (visible) repaintDelayTimer.restart();
+    }
+    onHeightChanged: {
+        requestUpdate();
+        if (visible) repaintDelayTimer.restart();
+    }
 
     Canvas {
         id: waveCanvas
         anchors.fill: parent
         renderTarget: Canvas.Image
         antialiasing: true
+
+        onAvailableChanged: {
+            if (available && root.visible) {
+                root.requestUpdate();
+                repaintDelayTimer.restart();
+            }
+        }
 
         onPaint: {
             var ctx = getContext("2d");
