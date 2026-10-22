@@ -146,6 +146,7 @@ Rectangle {
         if (editInput) {
             _syncTextFromModel();
             editInput.forceActiveFocus();
+            if (editInput.selectionStart !== editInput.selectionEnd) return;
             if (typeof cursorPos === "object" && cursorPos !== null && typeof cursorPos.x === "number") {
                 editInput.cursorPosition = editInput.positionAt(cursorPos.x, cursorPos.y);
             } else if (cursorPos !== undefined && cursorPos >= 0) {
