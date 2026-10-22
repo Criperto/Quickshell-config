@@ -74,7 +74,9 @@ Singleton {
     // Lista de idiomas efectivos resueltos (multi-idioma automático simultáneo)
     readonly property var effectiveLanguages: {
         var sys = root.systemLocale || "es_AR";
-        var available = (typeof SpellService !== "undefined" && SpellService.installedLanguages) ? SpellService.installedLanguages : ["es_AR"];
+        var available = (typeof SpellService !== "undefined" && SpellService.installedLanguages && SpellService.installedLanguages.length > 0)
+            ? SpellService.installedLanguages
+            : ["es_AR"];
         return SpellLogic.resolveEffectiveLanguages(sys, {
             disabledLanguages: root.disabledLanguages
         }, available);

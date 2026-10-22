@@ -19,6 +19,7 @@ presets/lockscreens/*
 languages/spellcheck/dicts/*
 !languages/spellcheck/dicts/es_AR.aff
 !languages/spellcheck/dicts/es_AR.dic
+languages/spellcheck/.dicts_stamp
 
 
 

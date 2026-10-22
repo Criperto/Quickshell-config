@@ -17,6 +17,16 @@ import shutil
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DICTS_DIR = os.path.join(BASE_DIR, "languages", "spellcheck", "dicts")
 CATALOG_PATH = os.path.join(BASE_DIR, "languages", "spellcheck", "catalog.json")
+STAMP_PATH = os.path.join(BASE_DIR, "languages", "spellcheck", ".dicts_stamp")
+
+def notify_change():
+    """Actualiza la estampa de tiempo para que todos los procesos de Quickshell (Settings, Notas, etc.) sincronicen en vivo."""
+    try:
+        os.makedirs(os.path.dirname(STAMP_PATH), exist_ok=True)
+        with open(STAMP_PATH, "w", encoding="utf-8") as f:
+            f.write(str(int(os.path.getmtime(DICTS_DIR) if os.path.exists(DICTS_DIR) else 0) or 1))
+    except Exception:
+        pass
 
 SYSTEM_DICT_DIRS = [
     "/usr/share/hunspell",
@@ -164,6 +174,7 @@ def cmd_install(code):
         _download_stream(url_dic, dest_dic, 25, 95, "dic", code)
 
         if os.path.exists(dest_aff) and os.path.exists(dest_dic) and os.path.getsize(dest_dic) > 0:
+            notify_change()
             done_msg = {
                 "status": "installed",
                 "code": code,
@@ -208,6 +219,9 @@ def cmd_remove(code):
                 "message": "Es un diccionario del sistema (/usr/share/hunspell); solo se puede desactivar."
             }))
             return
+
+    if removed:
+        notify_change()
 
     print(json.dumps({"success": removed, "code": code}))
 
@@ -254,6 +268,7 @@ def cmd_import(filepath):
             raise ValueError(f"Extensión no soportada: '{ext}'. Use .dic, .aff, .oxt o .zip.")
 
         if imported_codes:
+            notify_change()
             print(json.dumps({"status": "imported", "codes": imported_codes}), flush=True)
         else:
             raise ValueError("No se encontraron pares .dic/.aff válidos dentro del archivo.")

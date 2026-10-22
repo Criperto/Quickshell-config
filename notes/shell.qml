@@ -103,6 +103,9 @@ ShellRoot {
                 if (visible) {
                     _wasShown = true;
                     NotesService.refresh();
+                    if (typeof SpellService !== "undefined") {
+                        SpellService.refreshDicts();
+                    }
                 } else if (_wasShown) {
                     NotesService.prepareToQuit();
                     lockRemove.running = true;
