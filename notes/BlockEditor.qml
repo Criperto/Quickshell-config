@@ -144,6 +144,19 @@ Flickable {
 
 
     property var contextMenu: null
+    property bool manualSpellActive: true
+    readonly property bool spellActive: {
+        if (typeof SpellConfig === "undefined" || !SpellConfig.enabled) return false;
+        var mode = (typeof NotesConfig !== "undefined" && NotesConfig.spellcheckMode) ? NotesConfig.spellcheckMode : "manual";
+        if (mode === "off") return false;
+        if (mode === "auto") return true;
+        return manualSpellActive;
+    }
+
+    function toggleSpellCheck() {
+        manualSpellActive = !manualSpellActive;
+    }
+
     property int activeBlockBid: -1
     property string documentLead: ""
     property var docHistory: null
@@ -2707,6 +2720,13 @@ Flickable {
                     target: blockLoader.item
                     property: "isSelected"
                     value: blockLoader.isSelected
+                    when: blockLoader.status === Loader.Ready
+                }
+
+                Binding {
+                    target: blockLoader.item
+                    property: "inViewportChunk"
+                    value: blockLoader.inViewportChunk
                     when: blockLoader.status === Loader.Ready
                 }
             }

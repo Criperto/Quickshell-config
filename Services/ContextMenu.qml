@@ -12,6 +12,8 @@ PanelWindow {
     color: "transparent"
 
     property var target: null
+    property var extraItems: []
+    signal extraItemTriggered(var item)
     property real menuX: 0
     property real menuY: 0
     property real anchorX: 0
@@ -49,10 +51,11 @@ PanelWindow {
         return resolveFocusedScreen();
     }
 
-    function open(targetInput) {
+    function open(targetInput, customItems) {
         closeTimer.stop()
         isClosing = false
         target = targetInput
+        extraItems = (customItems && Array.isArray(customItems)) ? customItems : []
         cursorposProc.running = false
         cursorposProc.running = true
     }
@@ -75,6 +78,7 @@ PanelWindow {
         visible = false
         target = null
         targetScreen = null
+        extraItems = []
     }
 
     Timer {
@@ -86,6 +90,7 @@ PanelWindow {
             menuWindow.target = null
             menuWindow.targetScreen = null
             menuWindow.isClosing = false
+            menuWindow.extraItems = []
         }
     }
 
@@ -334,6 +339,123 @@ PanelWindow {
                     anchors.right: parent.right
                     anchors.margins: 6
                     spacing: 0
+
+            // Elementos adicionales dinámicos (sin iconos, sugerencias, etc.)
+            Repeater {
+                model: menuWindow.extraItems
+                delegate: Item {
+                    id: extraDelegate
+                    readonly property var itemData: modelData
+                    readonly property bool isSeparator: itemData && itemData.kind === "separator"
+                    readonly property bool isHeader: itemData && itemData.kind === "header"
+                    readonly property bool isAction: !isSeparator && !isHeader
+                    readonly property bool isEnabled: itemData && itemData.enabled !== false
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: isSeparator ? 9 : (isHeader ? 26 : 34)
+                    visible: true
+
+                    // Separador
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.topMargin: 4
+                        anchors.bottomMargin: 4
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        visible: extraDelegate.isSeparator
+                    }
+
+                    // Encabezado
+                    Text {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
+                        verticalAlignment: Text.AlignVCenter
+                        text: (itemData && itemData.text) ? itemData.text : ""
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: Theme.muted
+                        elide: Text.ElideRight
+                        visible: extraDelegate.isHeader
+                    }
+
+                    // Ítem de acción
+                    Rectangle {
+                        radius: 6
+                        color: extraMA.containsMouse && extraDelegate.isEnabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                        border.color: extraMA.containsMouse && extraDelegate.isEnabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                        border.width: 1
+                        visible: extraDelegate.isAction
+
+                        anchors {
+                            fill: parent
+                            leftMargin: 4
+                            rightMargin: 4
+                            topMargin: 2
+                            bottomMargin: 2
+                        }
+
+                        Behavior on color { ColorAnimation { duration: 80 } }
+                        Behavior on border.color { ColorAnimation { duration: 80 } }
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
+                        spacing: 8
+                        visible: extraDelegate.isAction
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: (itemData && itemData.text) ? itemData.text : (typeof itemData === "string" ? itemData : "")
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
+                            font.bold: !!(itemData && itemData.bold)
+                            color: extraMA.containsMouse && extraDelegate.isEnabled ? Theme.accent : Theme.text
+                            elide: Text.ElideRight
+                            opacity: extraDelegate.isEnabled ? 1.0 : 0.4
+                        }
+
+                        Text {
+                            text: (itemData && itemData.shortcut) ? itemData.shortcut : ""
+                            color: extraMA.containsMouse && extraDelegate.isEnabled ? Theme.accent : Theme.muted
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 11
+                            visible: text !== ""
+                        }
+                    }
+
+                    MouseArea {
+                        id: extraMA
+                        anchors.fill: parent
+                        hoverEnabled: extraDelegate.isAction && extraDelegate.isEnabled
+                        cursorShape: (extraDelegate.isAction && extraDelegate.isEnabled) ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        enabled: extraDelegate.isAction && extraDelegate.isEnabled
+                        onClicked: {
+                            if (typeof itemData.onTriggered === "function") {
+                                itemData.onTriggered();
+                            }
+                            menuWindow.extraItemTriggered(itemData);
+                            menuWindow.close();
+                        }
+                    }
+                }
+            }
+
+            // Separador divisorio entre extras y opciones estándar
+            Rectangle {
+                Layout.fillWidth: true
+                height: 1
+                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                visible: menuWindow.extraItems && menuWindow.extraItems.length > 0
+                Layout.topMargin: 4
+                Layout.bottomMargin: 4
+                Layout.leftMargin: 12
+                Layout.rightMargin: 12
+            }
 
             // Deshacer
             Item {

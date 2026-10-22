@@ -2,6 +2,7 @@ import QtQuick
 import quickshell 1.0
 import "."
 import "Inline.js" as Inline
+import "SpellLogic.js" as SpellLogic
 
 Item {
     id: root
@@ -10,13 +11,158 @@ Item {
     property bool isEditing: false
     property var editor: null
     property bool isSelected: false
+    property bool inViewportChunk: true
+    readonly property bool spellActive: (root.editor && root.editor.spellActive !== undefined) ? root.editor.spellActive : false
+    property var spellRanges: []
 
     implicitWidth: parent ? parent.width : 400
     // F24: misma altura en vista y edición (antes +12 vs +8 → salto de 4px).
-    implicitHeight: (isEditing || isSelected) ? (editInput.paintedHeight + 10) : (viewText.paintedHeight + 10)
+    implicitHeight: (isEditing || isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0)) ? (editInput.paintedHeight + 10) : (viewText.paintedHeight + 10)
 
     property bool _syncingModel: false
     property bool liveFormattingEnabled: true
+
+    Timer {
+        id: spellCheckTimer
+        interval: 350
+        repeat: false
+        onTriggered: _runSpellCheck()
+    }
+
+    Connections {
+        target: (typeof SpellService !== "undefined") ? SpellService : null
+        function onCacheRevisionChanged() {
+            if (root.spellActive && (root.inViewportChunk || root.isEditing || root.isSelected)) {
+                spellCheckTimer.restart();
+            }
+        }
+    }
+
+    onSpellActiveChanged: {
+        if (spellActive && (root.inViewportChunk || root.isEditing || root.isSelected)) {
+            spellCheckTimer.restart();
+        } else if (!spellActive) {
+            root.spellRanges = [];
+            if (spellOverlay) spellOverlay.requestUpdate();
+        }
+    }
+
+    onInViewportChunkChanged: {
+        if (inViewportChunk && root.spellActive && (!root.spellRanges || root.spellRanges.length === 0)) {
+            spellCheckTimer.restart();
+        }
+    }
+
+    onSpellRangesChanged: {
+        if (root.spellRanges && root.spellRanges.length > 0 && editInput && editInput.text === "") {
+            _syncTextFromModel();
+        }
+        if (spellOverlay) spellOverlay.requestUpdate();
+    }
+
+    function _runSpellCheck() {
+        if (!root.spellActive || !root.blockData || !root.blockData.raw || typeof SpellService === "undefined" || !SpellService.available) {
+            if (root.spellRanges && root.spellRanges.length > 0) root.spellRanges = [];
+            return;
+        }
+        var plain = getRaw();
+        if (!plain || plain.trim() === "") {
+            if (root.spellRanges && root.spellRanges.length > 0) root.spellRanges = [];
+            return;
+        }
+        var tokens = SpellLogic.tokenize(plain, {
+            ignoreUppercase: (typeof SpellConfig !== "undefined") ? SpellConfig.ignoreUppercase : true,
+            ignoreWithDigits: (typeof SpellConfig !== "undefined") ? SpellConfig.ignoreWithDigits : true,
+            ignoreCamelCase: (typeof SpellConfig !== "undefined") ? SpellConfig.ignoreCamelCase : true,
+            ignoreSnakeCase: (typeof SpellConfig !== "undefined") ? SpellConfig.ignoreSnakeCase : true
+        });
+        if (tokens.length === 0) {
+            if (root.spellRanges && root.spellRanges.length > 0) root.spellRanges = [];
+            return;
+        }
+        var words = tokens.map(function(t) { return t.word; });
+        SpellService.checkWordsBatch(words, function(results) {
+            var badRanges = [];
+            for (var i = 0; i < tokens.length; i++) {
+                var t = tokens[i];
+                var res = results[t.word];
+                if (res && res.ok === false) {
+                    badRanges.push({
+                        start: t.start,
+                        end: t.end,
+                        word: t.word,
+                        suggestions: res.suggestions || []
+                    });
+                }
+            }
+            root.spellRanges = badRanges;
+            if (badRanges.length > 0 && editInput && editInput.text === "") {
+                _syncTextFromModel();
+            }
+            if (spellOverlay) spellOverlay.requestUpdate();
+        });
+    }
+
+    function _openContextMenuAt(targetItem, clickPos) {
+        if (!root.editor || !root.editor.contextMenu) return;
+        var pos = (clickPos !== undefined && clickPos >= 0) ? clickPos : (editInput ? editInput.cursorPosition : -1);
+        var err = SpellLogic.findRangeAt(root.spellRanges, pos);
+        var extras = [];
+        if (err) {
+            extras.push({
+                kind: "header",
+                text: (typeof I18n !== "undefined" ? I18n.t("notes.spell.suggestions", "Sugerencias") : "Sugerencias") + " (" + err.word + "):"
+            });
+            var sugs = err.suggestions || [];
+            if (sugs.length === 0) {
+                extras.push({
+                    text: typeof I18n !== "undefined" ? I18n.t("notes.spell.no_suggestions", "Sin sugerencias") : "Sin sugerencias",
+                    enabled: false
+                });
+            } else {
+                var maxSugs = Math.min(5, sugs.length);
+                for (var i = 0; i < maxSugs; i++) {
+                    (function(sug) {
+                        var formattedSug = SpellLogic.matchCapitalization(err.word, sug);
+                        extras.push({
+                            text: formattedSug,
+                            bold: true,
+                            onTriggered: function() {
+                                _replaceWordAtRange(err, formattedSug);
+                            }
+                        });
+                    })(sugs[i]);
+                }
+            }
+            extras.push({ kind: "separator" });
+            extras.push({
+                text: typeof I18n !== "undefined" ? I18n.t("notes.spell.ignore", "Ignorar palabra") : "Ignorar palabra",
+                onTriggered: function() {
+                    if (typeof SpellService !== "undefined") SpellService.ignoreWord(err.word);
+                }
+            });
+            extras.push({
+                text: typeof I18n !== "undefined" ? I18n.t("notes.spell.add_to_dict", "Agregar al diccionario") : "Agregar al diccionario",
+                onTriggered: function() {
+                    if (typeof SpellService !== "undefined") SpellService.addToDictionary(err.word);
+                }
+            });
+        }
+        root.editor.contextMenu.open(targetItem, extras);
+    }
+
+    function _replaceWordAtRange(range, replacement) {
+        if (!range || !replacement || !editInput) return;
+        if (editInput.text === "") _syncTextFromModel();
+        if (!root.isEditing && root.editor && root.blockData) {
+            root.editor.requestEditBlock(root.blockData.bid, range.start);
+        }
+        editInput.forceActiveFocus();
+        editInput.select(range.start, range.end);
+        editInput.remove(range.start, range.end);
+        editInput.insert(range.start, replacement);
+        spellCheckTimer.restart();
+    }
 
     Timer {
         id: liveFormatTimer
@@ -165,6 +311,7 @@ Item {
         anchors.fill: parent
         z: 5
         enabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: viewText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
         preventStealing: dragging
 
@@ -176,6 +323,12 @@ Item {
         property bool isCrossDragging: false
 
         onPressed: (mouse) => {
+            if (mouse.button === Qt.RightButton) {
+                var ptEditR = mapToItem(editInput, mouse.x, mouse.y);
+                var posR = editInput.positionAt(ptEditR.x, ptEditR.y);
+                _openContextMenuAt(editInput, posR);
+                return;
+            }
             var ptView = mapToItem(viewText, mouse.x, mouse.y);
             var link = viewText.linkAt(ptView.x, ptView.y);
             pressedOnLink = (link && link !== "");
@@ -264,7 +417,7 @@ Item {
     // Vista renderizada (no edición)
     Text {
         id: viewText
-        visible: !root.isEditing && !root.isSelected
+        visible: !root.isEditing && !root.isSelected && (!root.spellActive || !root.spellRanges || root.spellRanges.length === 0)
         width: parent.width
         textFormat: Text.RichText
         text: root.blockData ? Inline.inlineToHtml(root.blockData.raw, {
@@ -320,7 +473,7 @@ Item {
     // Vista de edición en vivo (estilo Typora)
     TextEdit {
         id: editInput
-        visible: root.isEditing || root.isSelected
+        visible: root.isEditing || root.isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0)
         readOnly: !root.isEditing
         cursorVisible: activeFocus && root.isEditing
         width: parent.width
@@ -410,6 +563,9 @@ Item {
                 }
                 if (root.liveFormattingEnabled && !editInput.inputMethodComposing && /[*_~=`]/.test(rawClean)) {
                     liveFormatTimer.restart();
+                }
+                if (root.spellActive) {
+                    spellCheckTimer.restart();
                 }
             }
         }
@@ -625,9 +781,18 @@ Item {
             onClicked: (mouse) => {
                 if (mouse.button === Qt.RightButton && root.editor && root.editor.contextMenu) {
                     editInput.forceActiveFocus();
-                    root.editor.contextMenu.open(editInput);
+                    var pos = editInput.positionAt(mouse.x, mouse.y);
+                    _openContextMenuAt(editInput, pos);
                 }
             }
         }
+    }
+
+    SpellOverlay {
+        id: spellOverlay
+        textItem: editInput
+        ranges: root.spellRanges
+        active: root.spellActive
+        waveColor: Theme.color3
     }
 }

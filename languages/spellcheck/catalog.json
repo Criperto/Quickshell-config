@@ -1,0 +1,52 @@
+{
+  "languages": [
+    {
+      "code": "es_AR",
+      "name": "Español (Argentina)",
+      "url_aff": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/es-AR/index.aff",
+      "url_dic": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/es-AR/index.dic"
+    },
+    {
+      "code": "es_ES",
+      "name": "Español (España)",
+      "url_aff": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/es/index.aff",
+      "url_dic": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/es/index.dic"
+    },
+    {
+      "code": "en_US",
+      "name": "English (United States)",
+      "url_aff": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/en-US/index.aff",
+      "url_dic": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/en-US/index.dic"
+    },
+    {
+      "code": "en_GB",
+      "name": "English (United Kingdom)",
+      "url_aff": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/en-GB/index.aff",
+      "url_dic": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/en-GB/index.dic"
+    },
+    {
+      "code": "pt_BR",
+      "name": "Português (Brasil)",
+      "url_aff": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/pt-BR/index.aff",
+      "url_dic": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/pt-BR/index.dic"
+    },
+    {
+      "code": "fr_FR",
+      "name": "Français (France)",
+      "url_aff": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/fr/index.aff",
+      "url_dic": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/fr/index.dic"
+    },
+    {
+      "code": "de_DE",
+      "name": "Deutsch (Deutschland)",
+      "url_aff": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/de/index.aff",
+      "url_dic": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/de/index.dic"
+    },
+    {
+      "code": "it_IT",
+      "name": "Italiano (Italia)",
+      "url_aff": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/it/index.aff",
+      "url_dic": "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/it/index.dic"
+    }
+  ]
+}

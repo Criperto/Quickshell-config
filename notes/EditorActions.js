@@ -181,6 +181,12 @@ var ACTIONS = {
         labelKey: "notes.editor.action.delete",
         fallbackLabel: "Eliminar nota",
         shortcut: ""
+    },
+    "spellcheck": {
+        id: "spellcheck",
+        labelKey: "notes.editor.action.spellcheck",
+        fallbackLabel: "Corrector ortográfico",
+        shortcut: "F7"
     }
 };
 

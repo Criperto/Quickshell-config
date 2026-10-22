@@ -1173,6 +1173,12 @@ Item {
         var isAlt = !!(event.modifiers & Qt.AltModifier);
 
         // Escape: Si el popup de imagen está abierto, lo cierra; si la barra de búsqueda está activa, la cierra; si hay bloque en edición, confirma; si no, cierra la nota
+        if (event.key === Qt.Key_F7) {
+            blockEditor.toggleSpellCheck();
+            event.accepted = true;
+            return;
+        }
+
         if (event.key === Qt.Key_Escape) {
             event.accepted = true;
             if (imageMenuPopup.isOpen) {
@@ -2189,6 +2195,15 @@ Item {
                             textLabel: "</>"
                             active: root.isSourceMode
                             onClicked: root.toggleSourceMode()
+                        }
+
+                        // 20. Corrector ortográfico (F7)
+                        ToolbarButton {
+                            actionId: "spellcheck"
+                            tooltipLayer: tooltipLayer
+                            iconSource: Theme.iconsPath + "spellcheck.svg"
+                            active: blockEditor.spellActive
+                            onClicked: blockEditor.toggleSpellCheck()
                         }
                     }
                 }

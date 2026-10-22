@@ -47,6 +47,32 @@ Item {
     property string statusMessage: ""
     property bool statusIsError: false
 
+    Process {
+        id: spellInstallProc
+        property string targetCode: ""
+        command: ["python3", (typeof SpellService !== "undefined" ? SpellService.dictScriptPath : ""), "install", targetCode]
+        running: false
+        onExited: (code) => {
+            if (code === 0 && typeof SpellService !== "undefined") {
+                SpellService.refreshDicts();
+                root.statusMessage = I18n.t("config.language.spell_installed", "Diccionario instalado");
+            }
+        }
+    }
+
+    Process {
+        id: spellRemoveProc
+        property string targetCode: ""
+        command: ["python3", (typeof SpellService !== "undefined" ? SpellService.dictScriptPath : ""), "remove", targetCode]
+        running: false
+        onExited: (code) => {
+            if (code === 0 && typeof SpellService !== "undefined") {
+                SpellService.refreshDicts();
+                root.statusMessage = "Diccionario quitado";
+            }
+        }
+    }
+
     onStatusMessageChanged: {
         if (statusMessage !== "") {
             statusText.opacity = 1
@@ -1724,6 +1750,297 @@ Item {
                             }
                         }
                     }
+
+            Separator {}
+
+            // ── Corrector Ortográfico ──────────────────────────────────────
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 12
+
+                RowLayout {
+                    spacing: 8
+                    Layout.fillWidth: true
+
+                    Image {
+                        width: 14
+                        height: 14
+                        source: Theme.iconsPath + "spellcheck.svg"
+                        sourceSize: Qt.size(14, 14)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: Theme.muted
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("config.language.spell_title", "Corrector ortográfico").toUpperCase()
+                        color: Theme.muted
+                        font {
+                            pixelSize: 10
+                            bold: true
+                            letterSpacing: 1.2
+                            family: Theme.fontFamily
+                        }
+                    }
+                }
+
+                Text {
+                    text: I18n.t("config.language.spell_subtitle", "Configuración global de verificación ortográfica y diccionarios")
+                    color: Theme.muted
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                }
+
+                // Switch Principal
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 48
+                    radius: 8
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.03)
+                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 10
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Text {
+                                text: I18n.t("config.language.spell_enabled", "Activar corrector ortográfico")
+                                color: Theme.text
+                                font { pixelSize: 13; family: Theme.fontFamily }
+                            }
+                            Text {
+                                text: I18n.t("config.language.spell_enabled_desc", "Habilita la revisión ortográfica y sugerencias en tiempo real")
+                                color: Theme.muted
+                                font { pixelSize: 11; family: Theme.fontFamily }
+                            }
+                        }
+
+                        Rectangle {
+                            width: 40
+                            height: 22
+                            radius: 11
+                            color: (typeof SpellConfig !== "undefined" && SpellConfig.enabled)
+                                ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.7)
+                                : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
+
+                            Rectangle {
+                                width: 14
+                                height: 14
+                                radius: 7
+                                color: Theme.text
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: (typeof SpellConfig !== "undefined" && SpellConfig.enabled) ? parent.width - width - 4 : 4
+                                Behavior on x { NumberAnimation { duration: 200 } }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (typeof SpellConfig !== "undefined") {
+                                        SpellConfig.enabled = !SpellConfig.enabled;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Selector de Origen de Idioma
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 64
+                    radius: 8
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.03)
+                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 10
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Text {
+                                text: I18n.t("config.language.spell_source", "Origen del idioma")
+                                color: Theme.text
+                                font { pixelSize: 13; family: Theme.fontFamily }
+                            }
+                            Text {
+                                text: (typeof SpellConfig !== "undefined" && SpellConfig.languageSource === "auto")
+                                    ? (I18n.t("config.language.spell_source_auto") + " (" + SpellConfig.systemLocale + ")")
+                                    : I18n.t("config.language.spell_source_custom")
+                                color: Theme.muted
+                                font { pixelSize: 11; family: Theme.fontFamily }
+                            }
+                        }
+
+                        // Toggle Auto / Custom
+                        RowLayout {
+                            spacing: 6
+                            Rectangle {
+                                width: 85
+                                height: 30
+                                radius: 6
+                                color: (typeof SpellConfig !== "undefined" && SpellConfig.languageSource === "auto")
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                                border.color: (typeof SpellConfig !== "undefined" && SpellConfig.languageSource === "auto")
+                                    ? Theme.accent : "transparent"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "Auto"
+                                    color: Theme.text
+                                    font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (typeof SpellConfig !== "undefined") {
+                                            SpellConfig.languageSource = "auto";
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                width: 85
+                                height: 30
+                                radius: 6
+                                color: (typeof SpellConfig !== "undefined" && SpellConfig.languageSource === "custom")
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                                border.color: (typeof SpellConfig !== "undefined" && SpellConfig.languageSource === "custom")
+                                    ? Theme.accent : "transparent"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "Manual"
+                                    color: Theme.text
+                                    font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (typeof SpellConfig !== "undefined") {
+                                            SpellConfig.languageSource = "custom";
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Lista de Diccionarios
+                Text {
+                    text: I18n.t("config.language.spell_dicts_title", "Diccionarios")
+                    color: Theme.text
+                    font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                    Layout.topMargin: 4
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Repeater {
+                        model: (typeof SpellService !== "undefined" && SpellService.installedDicts) ? SpellService.installedDicts : []
+                        delegate: Rectangle {
+                            id: dictRow
+                            Layout.fillWidth: true
+                            implicitHeight: 44
+                            radius: 8
+                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.03)
+                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
+                            border.width: 1
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 10
+
+                                Text {
+                                    text: modelData.name || modelData.code
+                                    color: Theme.text
+                                    font { pixelSize: 13; family: Theme.fontFamily }
+                                    Layout.fillWidth: true
+                                }
+
+                                Text {
+                                    text: modelData.code
+                                    color: Theme.muted
+                                    font { pixelSize: 11; family: Theme.fontFamily }
+                                }
+
+                                Rectangle {
+                                    width: 70
+                                    height: 24
+                                    radius: 12
+                                    color: modelData.installed
+                                        ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.15)
+                                        : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.12)
+                                    border.color: modelData.installed ? Theme.success : "transparent"
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData.installed ? I18n.t("config.language.spell_installed", "Instalado") : I18n.t("config.language.spell_not_installed", "Disponible")
+                                        color: modelData.installed ? Theme.success : Theme.muted
+                                        font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                                    }
+                                }
+
+                                // Botón Acción (Instalar o Eliminar)
+                                Rectangle {
+                                    width: 76
+                                    height: 26
+                                    radius: 6
+                                    color: modelData.installed
+                                        ? Qt.hsva(Theme.error.hsvHue, Theme.error.hsvSaturation, Theme.error.hsvValue, 0.15)
+                                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                                    border.color: modelData.installed ? Theme.error : Theme.accent
+                                    border.width: 1
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData.installed ? I18n.t("config.language.spell_remove", "Quitar") : I18n.t("config.language.spell_install", "Instalar")
+                                        color: modelData.installed ? Theme.error : Theme.accent
+                                        font { pixelSize: 11; bold: true; family: Theme.fontFamily }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (modelData.installed) {
+                                                spellRemoveProc.targetCode = modelData.code;
+                                                spellRemoveProc.running = true;
+                                            } else {
+                                                spellInstallProc.targetCode = modelData.code;
+                                                spellInstallProc.running = true;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
 
             Separator {}
 

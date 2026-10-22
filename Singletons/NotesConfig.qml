@@ -60,6 +60,19 @@ Singleton {
             suffix: " %",
             label: I18n.t("config.notes.editor_zoom", "Zoom del editor"),
             comment: I18n.t("config.notes.editor_zoom_comment", "Nivel de zoom predeterminado para el editor de notas (en porcentaje).")
+        },
+        {
+            key: "spellcheckMode",
+            type: "enum",
+            default: "manual",
+            values: ["off", "manual", "auto"],
+            labels: [
+                I18n.t("config.notes.spellcheck_off", "Desactivado"),
+                I18n.t("config.notes.spellcheck_manual", "Manual (F7 / Botón)"),
+                I18n.t("config.notes.spellcheck_auto", "Automático en tiempo real")
+            ],
+            label: I18n.t("config.notes.spellcheck_mode", "Corrector ortográfico"),
+            comment: I18n.t("config.notes.spellcheck_mode_comment", "Modo de verificación ortográfica para el editor de notas.")
         }
     ]
 
@@ -69,6 +82,7 @@ Singleton {
     property int    cardsPerRow: 3
     property string importMode: "copy"
     property int    editorZoom: 100
+    property string spellcheckMode: "manual"
 
     function postApply(raw) {
         if (!raw) return;
