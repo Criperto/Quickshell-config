@@ -22,3 +22,4 @@ BlockList          1.0 BlockList.qml
 BlockTable         1.0 BlockTable.qml
 BlockImage         1.0 BlockImage.qml
 BlockRaw           1.0 BlockRaw.qml
+SpellOverlay       1.0 SpellOverlay.qml

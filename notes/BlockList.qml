@@ -16,6 +16,7 @@ Item {
     property bool isEditing: false
     property var editor: null
     property bool isSelected: false
+    property bool inViewportChunk: true
 
     // Tamaños de encabezado (mismos que BlockHeading) para ítems tipo "* ## título"
     readonly property var headingSizes: ({

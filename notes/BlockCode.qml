@@ -14,6 +14,7 @@ Rectangle {
     property var editor: null
     property bool copiedRecently: false
     property bool isSelected: false
+    property bool inViewportChunk: true
 
     onIsSelectedChanged: {
         if (root.isSelected && !root.isEditing) {
