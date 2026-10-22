@@ -34,6 +34,12 @@ Scope {
     property real anchorY: 0
     property string dockPos: "bottom"
     property int dockOffset: 0
+    property int baseOffset: 0
+    property int hoverOffset: 0
+    property bool isHoveringIcons: false
+
+    readonly property int _effectiveBaseOffset: baseOffset > 0 ? baseOffset : dockOffset
+    readonly property int _effectiveHoverOffset: hoverOffset > 0 ? hoverOffset : (dockOffset > 0 ? dockOffset : _effectiveBaseOffset)
     property bool animateTransition: false
 
     readonly property bool isMenuMode: active && mode === "menu"
@@ -311,10 +317,10 @@ Scope {
         }
 
         // Aplicar márgenes del Layer Shell para evitar solapar el dock y respetar paneles/barras
-        WlrLayershell.margins.bottom: root.dockPos === "bottom" ? root.dockOffset : 0
-        WlrLayershell.margins.top:    root.dockPos === "top"    ? root.dockOffset : 0
-        WlrLayershell.margins.left:   root.dockPos === "left"   ? root.dockOffset : 0
-        WlrLayershell.margins.right:  root.dockPos === "right"  ? root.dockOffset : 0
+        WlrLayershell.margins.bottom: root.dockPos === "bottom" ? root._effectiveBaseOffset : 0
+        WlrLayershell.margins.top:    root.dockPos === "top"    ? root._effectiveBaseOffset : 0
+        WlrLayershell.margins.left:   root.dockPos === "left"   ? root._effectiveBaseOffset : 0
+        WlrLayershell.margins.right:  root.dockPos === "right"  ? root._effectiveBaseOffset : 0
 
         // ── Tarjeta Popup (Fondo y contenedor físico único) ─────────────────
         Item {
@@ -391,6 +397,10 @@ Scope {
             readonly property real _winW: win.width > 0 ? win.width : (root.currentScreen?.width ?? 1920)
             readonly property real _winH: win.height > 0 ? win.height : (root.currentScreen?.height ?? 1080)
 
+            readonly property real extraSeparation: (root.isHoveringIcons && root.mode !== "menu")
+                ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset)
+                : 0
+
             readonly property real targetX: {
                 if (root.dockPos === "bottom" || root.dockPos === "top") {
                     if (root.mode !== "menu" && isOverflowing) {
@@ -399,17 +409,17 @@ Scope {
                     var px = root.anchorX - targetWidth / 2
                     return Math.max(8, Math.min(_winW - targetWidth - 8, px))
                 } else if (root.dockPos === "left") {
-                    return 0
+                    return extraSeparation
                 } else { // right
-                    return _winW - targetWidth
+                    return _winW - targetWidth - extraSeparation
                 }
             }
 
             readonly property real targetY: {
                 if (root.dockPos === "bottom") {
-                    return _winH - targetHeight
+                    return _winH - targetHeight - extraSeparation
                 } else if (root.dockPos === "top") {
-                    return 0
+                    return extraSeparation
                 } else { // left | right
                     if (root.mode !== "menu" && isOverflowing) {
                         return (_winH - targetHeight) / 2
@@ -425,7 +435,7 @@ Scope {
             y: targetY
 
             Behavior on x {
-                enabled: Theme.animationsEnabled && root.animateTransition
+                enabled: Theme.animationsEnabled && (root.animateTransition || root._shown)
                 SpringAnimation {
                     spring: 10.00
                     damping: 0.65
@@ -434,7 +444,7 @@ Scope {
                 }
             }
             Behavior on y {
-                enabled: Theme.animationsEnabled && root.animateTransition
+                enabled: Theme.animationsEnabled && (root.animateTransition || root._shown)
                 SpringAnimation {
                     spring: 10.00
                     damping: 0.65
@@ -1100,11 +1110,11 @@ Scope {
 
             readonly property real excludeZoneY: {
                 if (root.dockPos === "bottom") return 0
-                else if (root.dockPos === "top") return parent.height - root.dockOffset
+                else if (root.dockPos === "top") return parent.height - root._effectiveBaseOffset
                 else if (root.dockPos === "left") return 0
                 else return 0
             }
-            readonly property real excludeZoneH: root.dockOffset
+            readonly property real excludeZoneH: root._effectiveBaseOffset
 
             function _isInExcludeZone(mx, my) {
                 return mx >= 0 && mx <= parent.width

@@ -25,7 +25,13 @@ Scope {
     property real anchorY: 0
     property string dockPos: "bottom"
     property int dockThick: 60
+    property int baseThick: 0
+    property int hoverThick: 0
+    property bool isHoveringIcons: false
     property var initialGeometry: null
+
+    readonly property int _effectiveBaseThick: baseThick > 0 ? baseThick : dockThick
+    readonly property int _effectiveHoverThick: hoverThick > 0 ? hoverThick : (dockThick > 0 ? dockThick : _effectiveBaseThick)
 
     // ── Parámetros de física de SpringAnimation ─────────────────────────
     readonly property real _menuSpringK: {
@@ -181,10 +187,10 @@ Scope {
         }
 
         // Aplicar márgenes del Layer Shell para evitar solapar el dock y respetar paneles/barras
-        WlrLayershell.margins.bottom: root.dockPos === "bottom" ? root.dockThick : 0
-        WlrLayershell.margins.top:    root.dockPos === "top"    ? root.dockThick : 0
-        WlrLayershell.margins.left:   root.dockPos === "left"   ? root.dockThick : 0
-        WlrLayershell.margins.right:  root.dockPos === "right"  ? root.dockThick : 0
+        WlrLayershell.margins.bottom: root.dockPos === "bottom" ? root._effectiveBaseThick : 0
+        WlrLayershell.margins.top:    root.dockPos === "top"    ? root._effectiveBaseThick : 0
+        WlrLayershell.margins.left:   root.dockPos === "left"   ? root._effectiveBaseThick : 0
+        WlrLayershell.margins.right:  root.dockPos === "right"  ? root._effectiveBaseThick : 0
 
         // Cierra por proximidad: si el cursor se aleja más del 8% de la pantalla
         // del borde del menú, se cierra. Un click fuera también cierra.
@@ -257,21 +263,25 @@ Scope {
             readonly property real targetWidth: Math.min(320, Math.max(220, longestTxt.implicitWidth + 36))
             readonly property real targetHeight: rowCount * itemH + 32
 
+            readonly property real extraSeparation: (root.isHoveringIcons)
+                ? Math.max(0, root._effectiveHoverThick - root._effectiveBaseThick)
+                : 0
+
             readonly property real targetX: {
                 if (root.dockPos === "bottom" || root.dockPos === "top") {
                     var px = root.anchorX - targetWidth / 2
                     return Math.max(8, Math.min(_winW - targetWidth - 8, px))
                 } else if (root.dockPos === "left") {
-                    return 0
+                    return extraSeparation
                 } else { // right
-                    return _winW - targetWidth
+                    return _winW - targetWidth - extraSeparation
                 }
             }
             readonly property real targetY: {
                 if (root.dockPos === "bottom") {
-                    return _winH - targetHeight
+                    return _winH - targetHeight - extraSeparation
                 } else if (root.dockPos === "top") {
-                    return 0
+                    return extraSeparation
                 } else { // left | right
                     var py = root.anchorY - targetHeight / 2
                     return Math.max(8, Math.min(_winH - targetHeight - 8, py))

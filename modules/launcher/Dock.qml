@@ -205,6 +205,9 @@ Scope {
             DockItemPreview {
                 id: previewMenu
                 clientsMap: root._clientsMap
+                isHoveringIcons: screenScope._isHoveringDock
+                baseOffset: screenScope._previewBaseOffset
+                hoverOffset: screenScope._previewHoverOffset
             }
 
             // ── Workspace activo de este monitor ──────────────────────────
@@ -831,14 +834,18 @@ Scope {
             readonly property int _extraHeadroom: Math.round((DockConfig.iconSize + 8) * (DockConfig.macosScale - 1.0)) + 48
             readonly property int _thick: _baseThick + (DockConfig.macosAnimation ? screenScope._extraHeadroom : 0)
             readonly property real _iconTargetScale: DockConfig.macosAnimation ? Math.max(1.0, DockConfig.macosScale) : 1.0
-            readonly property int _previewOffset: Math.max(
-                DockConfig.effectiveEdgeGap + screenScope._baseThick + 5,
-                DockConfig.effectiveEdgeGap + 8 + Math.round((DockConfig.iconSize + 8) * _iconTargetScale)
-            )
-
             readonly property int _baselineMargin: Math.round((screenScope._baseThick - screenScope._itemH) / 2)
             readonly property int _maxVisualIconReach: _baselineMargin + Math.round((DockConfig.iconSize + 8) * _iconTargetScale)
             readonly property int _maxHitHeadroom: Math.max(0, _maxVisualIconReach - _baseThick)
+
+            readonly property int _previewBaseOffset: DockConfig.effectiveEdgeGap + screenScope._baseThick + 6
+            readonly property int _previewHoverOffset: Math.max(
+                _previewBaseOffset,
+                DockConfig.effectiveEdgeGap + _baselineMargin + Math.round((DockConfig.iconSize + 8) * _iconTargetScale) + 6
+            )
+            readonly property int _previewOffset: (DockConfig.macosAnimation && screenScope._isHoveringDock && !previewMenu.isMenuMode)
+                ? _previewHoverOffset
+                : _previewBaseOffset
 
             readonly property real _magHoverTarget: (DockConfig.macosAnimation && (_isHoveringDock || dragActive) && !previewMenu.isMenuMode) ? 1.0 : 0.0
             property real _magHoverProgress: _magHoverTarget
