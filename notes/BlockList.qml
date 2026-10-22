@@ -1907,8 +1907,15 @@ Item {
                         if (lineEdit) lineEdit.select(anchorPos, lineEdit.positionAt(ptEdit.x, ptEdit.y));
                     }
 
-                    onReleased: {
+                    onReleased: (mouse) => {
                         var r = itemRow.rootBlock || (typeof root !== "undefined" ? root : null);
+                        if (!isCrossDragging && Math.abs(mouse.x - startX) < 4 && Math.abs(mouse.y - startY) < 4 && lineEdit) {
+                            var ptEditRel = mapToItem(lineEdit, mouse.x, mouse.y);
+                            var posRel = lineEdit.positionAt(ptEditRel.x, ptEditRel.y);
+                            if (posRel >= 0 && posRel <= lineEdit.length) {
+                                lineEdit.cursorPosition = posRel;
+                            }
+                        }
                         dragging = false;
                         anchorPos = -1;
                         if (isCrossDragging) {
@@ -1934,8 +1941,10 @@ Item {
                             }
                         }
                         if (!lineEdit) return;
-                        var pos = lineEdit.positionAt(mouse.x, mouse.y);
+                        var ptEdit = mapToItem(lineEdit, mouse.x, mouse.y);
+                        var pos = lineEdit.positionAt(ptEdit.x, ptEdit.y);
                         if (pos >= 0 && pos <= lineEdit.length) {
+                            lineEdit.forceActiveFocus();
                             lineEdit.cursorPosition = pos;
                             lineEdit.selectWord();
                         }
