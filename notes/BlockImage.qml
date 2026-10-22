@@ -13,6 +13,7 @@ Item {
     property var editor: null
     property bool showRawSource: false
     property bool isSelected: false
+    property bool inViewportChunk: true
 
     function selectRange(start, end) {}
     function selectAllText() {}

@@ -10,6 +10,7 @@ Item {
     property bool isEditing: false
     property var editor: null
     property bool isSelected: false
+    property bool inViewportChunk: true
 
     implicitWidth: parent ? parent.width : 400
     // F24: misma altura en vista y edición.
