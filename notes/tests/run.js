@@ -41,6 +41,7 @@ const PV = loadModule('PreviewLogic.js');
 const Hist = loadModule('History.js');
 const QP = loadModule('QuoteParser.js');
 const LH = loadModule('ListHeading.js');
+const SpellLogic = loadModule('SpellLogic.js');
 
 let passed = 0;
 let failed = 0;
@@ -1100,6 +1101,17 @@ runTest('F31: NotesConfig schema tiene editorZoom configurado como int (50-300)'
     const qml = fs.readFileSync(path.resolve(__dirname, '../../Singletons/NotesConfig.qml'), 'utf8');
     assert.ok(qml.indexOf('key: "editorZoom"') !== -1, "editorZoom debe estar en el schema");
     assert.ok(qml.indexOf('editorZoom: 100') !== -1, "editorZoom debe tener default 100");
+});
+
+runTest('F32: SpellLogic tokeniza Unicode, filtra URLs/emails/dígitos y resuelve locales', () => {
+    const tokens = SpellLogic.tokenize("¡Hola mundo! Visita https://test.org con el modelo v2.");
+    const words = tokens.map(t => t.word);
+    assert.ok(words.includes("Hola"));
+    assert.ok(words.includes("mundo"));
+    assert.ok(!words.includes("https"));
+    assert.ok(!words.includes("v2"));
+    assert.strictEqual(SpellLogic.normalizeLocale("es_AR.UTF-8"), "es_AR");
+    assert.strictEqual(SpellLogic.matchCapitalization("Kasa", "casa"), "Casa");
 });
 
 console.log(`\n========================================`);

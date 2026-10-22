@@ -4,6 +4,7 @@ import quickshell 1.0
 import "."
 import "Inline.js" as Inline
 import "QuoteParser.js" as QP
+import "SpellLogic.js" as SpellLogic
 
 Item {
     id: root
@@ -12,14 +13,159 @@ Item {
     property bool isEditing: false
     property var editor: null
     property bool isSelected: false
+    property bool inViewportChunk: true
+    readonly property bool spellActive: (root.editor && root.editor.spellActive !== undefined) ? root.editor.spellActive : false
+    property var spellRanges: []
 
     implicitWidth: parent ? parent.width : 400
     // F24: misma altura en vista y edición (antes +16 vs +12 → salto de 4px).
-    implicitHeight: (isEditing || isSelected) ? (editInput.paintedHeight + 14) : (viewCol.implicitHeight + 14)
+    implicitHeight: (isEditing || isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0)) ? (editInput.paintedHeight + 14) : (viewCol.implicitHeight + 14)
 
     readonly property string cleanQuoteText: {
         if (!blockData || !blockData.raw) return "";
         return blockData.raw.replace(/^[ \t]*>[ \t]?/gm, "");
+    }
+
+    Timer {
+        id: spellCheckTimer
+        interval: 350
+        repeat: false
+        onTriggered: _runSpellCheck()
+    }
+
+    Connections {
+        target: (typeof SpellService !== "undefined") ? SpellService : null
+        function onCacheRevisionChanged() {
+            if (root.spellActive && (root.inViewportChunk || root.isEditing || root.isSelected)) {
+                spellCheckTimer.restart();
+            }
+        }
+    }
+
+    onSpellActiveChanged: {
+        if (spellActive && (root.inViewportChunk || root.isEditing || root.isSelected)) {
+            spellCheckTimer.restart();
+        } else if (!spellActive) {
+            root.spellRanges = [];
+            if (spellOverlay) spellOverlay.requestUpdate();
+        }
+    }
+
+    onInViewportChunkChanged: {
+        if (inViewportChunk && root.spellActive && (!root.spellRanges || root.spellRanges.length === 0)) {
+            spellCheckTimer.restart();
+        }
+    }
+
+    onSpellRangesChanged: {
+        if (root.spellRanges && root.spellRanges.length > 0 && editInput && editInput.text === "") {
+            _syncTextFromModel();
+        }
+        if (spellOverlay) spellOverlay.requestUpdate();
+    }
+
+    function _runSpellCheck() {
+        if (!root.spellActive || !root.blockData || !root.blockData.raw || typeof SpellService === "undefined" || !SpellService.available) {
+            if (root.spellRanges && root.spellRanges.length > 0) root.spellRanges = [];
+            return;
+        }
+        var plain = root.cleanQuoteText;
+        if (!plain || plain.trim() === "") {
+            if (root.spellRanges && root.spellRanges.length > 0) root.spellRanges = [];
+            return;
+        }
+        var tokens = SpellLogic.tokenize(plain, {
+            ignoreUppercase: (typeof SpellConfig !== "undefined") ? SpellConfig.ignoreUppercase : true,
+            ignoreWithDigits: (typeof SpellConfig !== "undefined") ? SpellConfig.ignoreWithDigits : true,
+            ignoreCamelCase: (typeof SpellConfig !== "undefined") ? SpellConfig.ignoreCamelCase : true,
+            ignoreSnakeCase: (typeof SpellConfig !== "undefined") ? SpellConfig.ignoreSnakeCase : true
+        });
+        if (tokens.length === 0) {
+            if (root.spellRanges && root.spellRanges.length > 0) root.spellRanges = [];
+            return;
+        }
+        var words = tokens.map(function(t) { return t.word; });
+        SpellService.checkWordsBatch(words, function(results) {
+            var badRanges = [];
+            for (var i = 0; i < tokens.length; i++) {
+                var t = tokens[i];
+                var res = results[t.word];
+                if (res && res.ok === false) {
+                    badRanges.push({
+                        start: t.start,
+                        end: t.end,
+                        word: t.word,
+                        suggestions: res.suggestions || []
+                    });
+                }
+            }
+            root.spellRanges = badRanges;
+            if (badRanges.length > 0 && editInput && editInput.text === "") {
+                _syncTextFromModel();
+            }
+            if (spellOverlay) spellOverlay.requestUpdate();
+        });
+    }
+
+    function _openContextMenuAt(targetItem, clickPos) {
+        if (!root.editor || !root.editor.contextMenu) return;
+        var pos = (clickPos !== undefined && clickPos >= 0) ? clickPos : (editInput ? editInput.cursorPosition : -1);
+        var err = SpellLogic.findRangeAt(root.spellRanges, pos);
+        var extras = [];
+        if (err) {
+            extras.push({
+                kind: "header",
+                text: (typeof I18n !== "undefined" ? I18n.t("notes.spell.suggestions", "Sugerencias") : "Sugerencias") + " (" + err.word + "):"
+            });
+            var sugs = err.suggestions || [];
+            if (sugs.length === 0) {
+                extras.push({
+                    text: typeof I18n !== "undefined" ? I18n.t("notes.spell.no_suggestions", "Sin sugerencias") : "Sin sugerencias",
+                    enabled: false
+                });
+            } else {
+                var maxSugs = Math.min(5, sugs.length);
+                for (var i = 0; i < maxSugs; i++) {
+                    (function(sug) {
+                        var formattedSug = SpellLogic.matchCapitalization(err.word, sug);
+                        extras.push({
+                            text: formattedSug,
+                            bold: true,
+                            onTriggered: function() {
+                                _replaceWordAtRange(err, formattedSug);
+                            }
+                        });
+                    })(sugs[i]);
+                }
+            }
+            extras.push({ kind: "separator" });
+            extras.push({
+                text: typeof I18n !== "undefined" ? I18n.t("notes.spell.ignore", "Ignorar palabra") : "Ignorar palabra",
+                onTriggered: function() {
+                    if (typeof SpellService !== "undefined") SpellService.ignoreWord(err.word);
+                }
+            });
+            extras.push({
+                text: typeof I18n !== "undefined" ? I18n.t("notes.spell.add_to_dict", "Agregar al diccionario") : "Agregar al diccionario",
+                onTriggered: function() {
+                    if (typeof SpellService !== "undefined") SpellService.addToDictionary(err.word);
+                }
+            });
+        }
+        root.editor.contextMenu.open(targetItem, extras);
+    }
+
+    function _replaceWordAtRange(range, replacement) {
+        if (!range || !replacement || !editInput) return;
+        if (editInput.text === "") _syncTextFromModel();
+        if (!root.isEditing && root.editor && root.blockData) {
+            root.editor.requestEditBlock(root.blockData.bid, range.start);
+        }
+        editInput.forceActiveFocus();
+        editInput.select(range.start, range.end);
+        editInput.remove(range.start, range.end);
+        editInput.insert(range.start, replacement);
+        spellCheckTimer.restart();
     }
 
     // F25: segmentos aplanados para la vista (párrafo / encabezado / ítem de lista),
@@ -192,7 +338,7 @@ Item {
     // Solo lectura; edición sin cambios y .md intacto (ver getRaw).
     Item {
         id: viewCol
-        visible: !root.isEditing && !root.isSelected
+        visible: !root.isEditing && !root.isSelected && (!root.spellActive || !root.spellRanges || root.spellRanges.length === 0)
         anchors.left: quoteBar.right
         anchors.right: parent.right
         anchors.leftMargin: 12
@@ -424,6 +570,7 @@ Item {
         anchors.leftMargin: 12
         z: 5
         enabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.IBeamCursor
         preventStealing: dragging
 
@@ -435,6 +582,12 @@ Item {
         property bool isCrossDragging: false
 
         onPressed: (mouse) => {
+            if (mouse.button === Qt.RightButton) {
+                var ptEditR = mapToItem(editInput, mouse.x, mouse.y);
+                var posR = editInput.positionAt(ptEditR.x, ptEditR.y);
+                _openContextMenuAt(editInput, posR);
+                return;
+            }
             var link = root.quoteLinkAt(mouse.x, mouse.y);
             pressedOnLink = (link && link !== "");
             if (pressedOnLink) return;
@@ -519,7 +672,7 @@ Item {
     // Vista de edición estilizada (sin prefijo '>' redundante y con RichText en vivo)
     TextEdit {
         id: editInput
-        visible: root.isEditing || root.isSelected
+        visible: root.isEditing || root.isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0)
         readOnly: !root.isEditing
         cursorVisible: activeFocus && root.isEditing
         anchors.left: quoteBar.right
@@ -610,6 +763,9 @@ Item {
                 var raw = clean.split("\n").map(function(l) { return "> " + l; }).join("\n");
                 if (raw !== root.blockData.raw) {
                     root.editor.onBlockRawChanged(root.blockData.bid, raw);
+                }
+                if (root.spellActive) {
+                    spellCheckTimer.restart();
                 }
             }
         }
@@ -873,9 +1029,18 @@ Item {
             onClicked: (mouse) => {
                 if (mouse.button === Qt.RightButton && root.editor && root.editor.contextMenu) {
                     editInput.forceActiveFocus();
-                    root.editor.contextMenu.open(editInput);
+                    var pos = editInput.positionAt(mouse.x, mouse.y);
+                    _openContextMenuAt(editInput, pos);
                 }
             }
         }
+    }
+
+    SpellOverlay {
+        id: spellOverlay
+        textItem: editInput
+        ranges: root.spellRanges
+        active: root.spellActive
+        waveColor: Theme.color3
     }
 }
