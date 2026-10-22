@@ -386,7 +386,7 @@ Scope {
                 + (root.showWindows ? 1 + root.windowTitles.length : 0)
                 + (root.showForceClose ? 1 : 0)
 
-            readonly property real targetWidth_menu: Math.min(320, Math.max(220, longestTxt.implicitWidth + 36))
+            readonly property real targetWidth_menu: 220
             readonly property real targetHeight_menu: menuRowCount * 32 + 32
 
             // Dimensiones target combinadas
@@ -784,29 +784,6 @@ Scope {
                 height: !previewRow.isHorizontal ? parent.height - 24 : thickness
             }
 
-            // ── Menú contextual (modo Menu) ─────────────────────────────────
-            Text {
-                id: longestTxt
-                visible: false
-                font { pixelSize: 13; family: Theme.fontFamily }
-                text: {
-                    var max = previewRow.pinLabel
-                    var launchLbl = root.appName
-                    if (launchLbl.length > max.length) max = launchLbl
-                    for (var i = 0; i < root.actions.length; i++) {
-                        var n = root.actions[i].name || ""
-                        if (n.length > max.length) max = n
-                    }
-                    for (var j = 0; j < root.windowTitles.length; j++) {
-                        var t = root.windowTitles[j].title || ""
-                        if (t.length > max.length) max = t
-                    }
-                    var fc = I18n.t("launcher.dock.force_close", "Forzar cierre")
-                    if (fc.length > max.length) max = fc
-                    return max
-                }
-            }
-
             readonly property string pinLabel: root.currentItem
                 ? (DockConfig.isPinned(root.currentItem.appId)
                     ? I18n.t("launcher.dock.unpin", "Desfijar del dock")
@@ -851,15 +828,10 @@ Scope {
                         }
                         HoverHandler { id: actHov }
 
-                        Text {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 10
-                            verticalAlignment: Text.AlignVCenter
+                        MenuMarqueeText {
                             text: modelData.name || ""
                             color: Theme.text
-                            elide: Text.ElideRight
-                            font { pixelSize: 13; family: Theme.fontFamily }
+                            isHovered: actHov.hovered
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -899,15 +871,10 @@ Scope {
                         ColorAnimation { duration: 100 }
                     }
                     HoverHandler { id: pinHov }
-                    Text {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 10
-                        verticalAlignment: Text.AlignVCenter
+                    MenuMarqueeText {
                         text: previewRow.pinLabel
                         color: Theme.text
-                        elide: Text.ElideRight
-                        font { pixelSize: 13; family: Theme.fontFamily }
+                        isHovered: pinHov.hovered
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -937,15 +904,11 @@ Scope {
                         ColorAnimation { duration: 100 }
                     }
                     HoverHandler { id: killHov }
-                    Text {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 10
-                        verticalAlignment: Text.AlignVCenter
+                    MenuMarqueeText {
                         text: I18n.t("launcher.dock.force_close", "Forzar cierre")
                         color: "#e05555"
-                        elide: Text.ElideRight
-                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                        bold: true
+                        isHovered: killHov.hovered
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -1008,15 +971,10 @@ Scope {
                             ColorAnimation { duration: 100 }
                         }
                         HoverHandler { id: winHov }
-                        Text {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 10
-                            verticalAlignment: Text.AlignVCenter
+                        MenuMarqueeText {
                             text: root.windowTitles[index].title
                             color: Theme.text
-                            elide: Text.ElideRight
-                            font { pixelSize: 13; family: Theme.fontFamily }
+                            isHovered: winHov.hovered
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -1067,15 +1025,11 @@ Scope {
                         ColorAnimation { duration: 100 }
                     }
                     HoverHandler { id: launchHov }
-                    Text {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 10
-                        verticalAlignment: Text.AlignVCenter
+                    MenuMarqueeText {
                         text: root.appName
                         color: Theme.accent
-                        elide: Text.ElideRight
-                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                        bold: true
+                        isHovered: launchHov.hovered
                     }
                     MouseArea {
                         anchors.fill: parent

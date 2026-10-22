@@ -75,6 +75,7 @@ AppLauncher      1.0 modules/launcher/AppLauncher.qml
 Dock             1.0 modules/launcher/Dock.qml
 DockItemMenu     1.0 modules/launcher/DockItemMenu.qml
 DockItemPreview  1.0 modules/launcher/DockItemPreview.qml
+MenuMarqueeText  1.0 modules/launcher/MenuMarqueeText.qml
 PolkitDialog     1.0 modules/polkit/PolkitDialog.qml
 SudoAskDialog    1.0 modules/polkit/SudoAskDialog.qml
 
