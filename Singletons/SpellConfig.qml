@@ -18,23 +18,11 @@ Singleton {
             comment: I18n.t("config.spellcheck.enabled_comment", "Habilita la corrección ortográfica global en aplicaciones compatibles.")
         },
         {
-            key: "languageSource",
-            type: "enum",
-            default: "auto",
-            values: ["auto", "custom"],
-            labels: [
-                I18n.t("config.spellcheck.source_auto", "Automático (según idioma del sistema)"),
-                I18n.t("config.spellcheck.source_custom", "Personalizado (lista con prioridades)")
-            ],
-            label: I18n.t("config.spellcheck.source", "Origen del idioma"),
-            comment: I18n.t("config.spellcheck.source_comment", "Elige si se toma el idioma del sistema o una lista personalizada con orden de prioridad.")
-        },
-        {
-            key: "languages",
+            key: "disabledLanguages",
             type: "string",
-            default: "es_AR",
-            label: I18n.t("config.spellcheck.languages", "Idiomas activos"),
-            comment: I18n.t("config.spellcheck.languages_comment", "Códigos de idioma separados por coma en orden de prioridad (ej. es_AR,en_US).")
+            default: "",
+            label: I18n.t("config.spellcheck.disabled_languages", "Idiomas desactivados"),
+            comment: I18n.t("config.spellcheck.disabled_languages_comment", "Códigos de idiomas desactivados temporalmente separados por coma.")
         },
         {
             key: "ignoreUppercase",
@@ -53,14 +41,13 @@ Singleton {
     ]
 
     property bool   enabled: true
-    property string languageSource: "auto"
-    property string languages: "es_AR"
+    property string disabledLanguages: ""
     property bool   ignoreUppercase: true
     property bool   ignoreWithDigits: true
     property bool   ignoreCamelCase: true
     property bool   ignoreSnakeCase: true
 
-    // Detección del idioma del sistema leyendo /etc/locale.conf de forma reactiva
+    // Detección reactiva del idioma del sistema leyendo /etc/locale.conf
     property string systemLocale: "es_AR"
 
     FileView {
@@ -84,14 +71,33 @@ Singleton {
         }
     }
 
-    // Lista de idiomas efectivos resueltos
+    // Lista de idiomas efectivos resueltos (multi-idioma automático simultáneo)
     readonly property var effectiveLanguages: {
         var sys = root.systemLocale || "es_AR";
         var available = (typeof SpellService !== "undefined" && SpellService.installedLanguages) ? SpellService.installedLanguages : ["es_AR"];
         return SpellLogic.resolveEffectiveLanguages(sys, {
-            languageSource: root.languageSource,
-            languages: root.languages
+            disabledLanguages: root.disabledLanguages
         }, available);
+    }
+
+    function isLanguageEnabled(code) {
+        var clean = SpellLogic.normalizeLocale(code);
+        if (!clean) return true;
+        var dis = (root.disabledLanguages || "").split(",").map(SpellLogic.normalizeLocale);
+        return dis.indexOf(clean) === -1;
+    }
+
+    function toggleLanguage(code) {
+        var clean = SpellLogic.normalizeLocale(code);
+        if (!clean) return;
+        var dis = (root.disabledLanguages || "").split(",").map(SpellLogic.normalizeLocale).filter(function(c) { return c.length > 0; });
+        var idx = dis.indexOf(clean);
+        if (idx !== -1) {
+            dis.splice(idx, 1);
+        } else {
+            dis.push(clean);
+        }
+        root.disabledLanguages = dis.join(",");
     }
 
     ConfigBinder { target: root; configName: "spellcheck" }

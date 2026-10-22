@@ -18,52 +18,79 @@ function normalizeLocale(loc) {
 }
 
 /**
- * Resuelve la lista de idiomas prioritarios.
+ * Resuelve la lista de idiomas prioritarios en modo multi-idioma automático.
+ * Valida simultáneamente palabras en el idioma principal del sistema y en
+ * todos los diccionarios instalados adicionales (ej. Español e Inglés a la vez).
+ *
  * @param {string} systemLocale - Ej: "es_AR.UTF-8"
- * @param {Object} config - { languageSource: "auto"|"custom", languages: string|Array }
+ * @param {Object} config - { disabledLanguages: string|Array }
  * @param {Array<string>} availableDicts - Lista de diccionarios instalados (ej. ["es_AR", "en_US"])
  * @returns {Array<string>} Lista ordenada de códigos de idioma válidos
  */
 function resolveEffectiveLanguages(systemLocale, config, availableDicts) {
-    var available = Array.isArray(availableDicts) ? availableDicts.map(normalizeLocale) : [];
+    var rawAvailable = Array.isArray(availableDicts) ? availableDicts : [];
+    var available = [];
+    for (var a = 0; a < rawAvailable.length; a++) {
+        var norm = normalizeLocale(rawAvailable[a]);
+        if (norm && available.indexOf(norm) === -1) {
+            available.push(norm);
+        }
+    }
+
     var cfg = config || {};
+    var disabled = [];
+    if (cfg.disabledLanguages) {
+        var disList = Array.isArray(cfg.disabledLanguages) ? cfg.disabledLanguages : String(cfg.disabledLanguages).split(",");
+        for (var d = 0; d < disList.length; d++) {
+            var disNorm = normalizeLocale(disList[d]);
+            if (disNorm) disabled.push(disNorm);
+        }
+    }
+
+    var activeDicts = available.filter(function(code) {
+        return disabled.indexOf(code) === -1;
+    });
+
     var resolved = [];
+    var sys = normalizeLocale(systemLocale);
 
-    if (cfg.languageSource === "custom" && cfg.languages) {
-        var list = Array.isArray(cfg.languages) ? cfg.languages : String(cfg.languages).split(",");
-        for (var i = 0; i < list.length; i++) {
-            var item = normalizeLocale(list[i]);
-            if (item && resolved.indexOf(item) === -1) {
-                // Si hay lista de disponibles, verificar disponibilidad; si no, permitirlo
-                if (available.length === 0 || available.indexOf(item) !== -1) {
-                    resolved.push(item);
+    // 1. Priorizar el diccionario que coincide con el idioma del sistema
+    var primaryMatch = null;
+    if (sys) {
+        // Coincidencia exacta (ej: es_AR)
+        for (var i = 0; i < activeDicts.length; i++) {
+            if (activeDicts[i] === sys) {
+                primaryMatch = activeDicts[i];
+                break;
+            }
+        }
+        // Coincidencia por idioma base (ej: es_AR busca es_ES o es)
+        if (!primaryMatch) {
+            var sysBase = sys.split("_")[0];
+            for (var j = 0; j < activeDicts.length; j++) {
+                if (activeDicts[j].split("_")[0] === sysBase) {
+                    primaryMatch = activeDicts[j];
+                    break;
                 }
             }
         }
     }
 
+    if (primaryMatch) {
+        resolved.push(primaryMatch);
+    } else if (sys && activeDicts.length === 0) {
+        resolved.push(sys);
+    }
+
+    // 2. Agregar el resto de diccionarios instalados y activos (soporte multi-idioma simultáneo)
+    for (var k = 0; k < activeDicts.length; k++) {
+        if (resolved.indexOf(activeDicts[k]) === -1) {
+            resolved.push(activeDicts[k]);
+        }
+    }
+
+    // 3. Fallback seguro
     if (resolved.length === 0) {
-        var sys = normalizeLocale(systemLocale);
-        if (sys) {
-            if (available.length === 0 || available.indexOf(sys) !== -1) {
-                resolved.push(sys);
-            } else {
-                // Intentar coincidencia de idioma base (ej: "es" si "es_AR" no está, o "es_ES")
-                var baseLang = sys.split("_")[0];
-                for (var j = 0; j < available.length; j++) {
-                    if (available[j].split("_")[0] === baseLang) {
-                        resolved.push(available[j]);
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
-    // Fallback a disponibles o "es_AR"
-    if (resolved.length === 0 && available.length > 0) {
-        resolved.push(available[0]);
-    } else if (resolved.length === 0) {
         resolved.push("es_AR");
     }
 
@@ -73,6 +100,9 @@ function resolveEffectiveLanguages(systemLocale, config, availableDicts) {
 /**
  * Tokeniza un texto extrayendo palabras y sus posiciones [start, end].
  * Soporta caracteres alfabéticos Unicode y apóstrofes internos.
+ * Enmascara y excluye automáticamente spans de código inline (`...`),
+ * URLs, emails, rutas Unix (/path/...) y enlaces Markdown.
+ *
  * @param {string} text
  * @param {Object} [options]
  * @returns {Array<{word: string, start: int, end: int}>}
@@ -87,13 +117,34 @@ function tokenize(text, options) {
     var ignoreSnakeCase = opts.ignoreSnakeCase !== false;
     var minWordLength = typeof opts.minWordLength === "number" ? opts.minWordLength : 2;
 
-    // Máscara temporal para URLs y emails si se pide ignorar
-    var cleanText = text;
-    var urlEmailRanges = [];
-    var urlEmailRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|[\w.+-]+@[\w-]+\.[\w.-]+)/g;
+    var ignoredRanges = [];
     var match;
-    while ((match = urlEmailRegex.exec(cleanText)) !== null) {
-        urlEmailRanges.push({ start: match.index, end: match.index + match[0].length });
+
+    // 1. URLs y emails
+    var urlEmailRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|[\w.+-]+@[\w-]+\.[\w.-]+)/g;
+    while ((match = urlEmailRegex.exec(text)) !== null) {
+        ignoredRanges.push({ start: match.index, end: match.index + match[0].length });
+    }
+
+    // 2. Spans de código inline (`...`)
+    var codeRegex = /`[^`]+`/g;
+    while ((match = codeRegex.exec(text)) !== null) {
+        ignoredRanges.push({ start: match.index, end: match.index + match[0].length });
+    }
+
+    // 3. Destinos de enlaces Markdown (ej. [link](https://... o relative))
+    var mdLinkRegex = /\]\([^\)]+\)/g;
+    while ((match = mdLinkRegex.exec(text)) !== null) {
+        ignoredRanges.push({ start: match.index + 1, end: match.index + match[0].length });
+    }
+
+    // 4. Rutas Unix (ej. /mnt/ssd/..., /var/lib/..., /etc/...)
+    var pathRegex = /(?:^|[\s"'\(\[])(\/[a-zA-Z0-9_.\-\/]+)/g;
+    while ((match = pathRegex.exec(text)) !== null) {
+        var full = match[0];
+        var pathStr = match[1];
+        var pStart = match.index + (full.length - pathStr.length);
+        ignoredRanges.push({ start: pStart, end: pStart + pathStr.length });
     }
 
     // Regex para palabras con apóstrofes internos compatible con Qt Quick QJSEngine/V4 y Node.js
@@ -105,15 +156,16 @@ function tokenize(text, options) {
         var start = match.index;
         var end = start + word.length;
 
-        // Comprobar si solapa con URL o email
-        var inIgnoredRange = false;
-        for (var i = 0; i < urlEmailRanges.length; i++) {
-            if (start >= urlEmailRanges[i].start && end <= urlEmailRanges[i].end) {
-                inIgnoredRange = true;
+        // Comprobar si solapa con cualquier rango ignorado
+        var inIgnored = false;
+        for (var i = 0; i < ignoredRanges.length; i++) {
+            var ir = ignoredRanges[i];
+            if (!(end <= ir.start || start >= ir.end)) {
+                inIgnored = true;
                 break;
             }
         }
-        if (inIgnoredRange) continue;
+        if (inIgnored) continue;
 
         // Verificar longitud mínima
         if (word.length < minWordLength) continue;
@@ -143,7 +195,6 @@ function tokenize(text, options) {
 
         // Ignorar camelCase (ej: "miVariable", "blockId")
         if (ignoreCamelCase && word.length > 2) {
-            // Contiene una minúscula seguida inmediatamente por mayúscula
             if (/[a-z\u00E0-\u00FD\u0430-\u044F][A-Z\u00C0-\u00DD\u0410-\u042F]/.test(word)) {
                 continue;
             }
@@ -167,7 +218,7 @@ function tokenize(text, options) {
  *   - <compuesto> = OK
  *   & <palabra> <conteo> <offset>: <sug1>, <sug2>, ... = Error con sugerencias
  *   # <palabra> <offset> = Error sin sugerencias
- * @param {string} hunspellOutput - Salida para una o más palabras (separadas por líneas vacías)
+ * @param {string} hunspellOutput - Salida para una o más palabras
  * @returns {Array<{word: string, ok: boolean, suggestions: Array<string>}>}
  */
 function parseHunspellResponse(hunspellOutput) {
@@ -179,7 +230,6 @@ function parseHunspellResponse(hunspellOutput) {
     for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (line === "" || line.startsWith("@(#)")) {
-            // Encabezado de versión o separador entre palabras
             continue;
         }
 
@@ -225,7 +275,9 @@ function parseHunspellResponse(hunspellOutput) {
 
 /**
  * Calcula segmentos de línea continua para dibujar la onda ondulada debajo de una palabra.
- * Soporta palabras que se quiebran en múltiples líneas.
+ * Soporta palabras que se quiebran en múltiples líneas y adapta las coordenadas a la
+ * escala del glifo (`rStart.height`), evitando puntos o trazos fantasma en (0, 0).
+ *
  * @param {Function} positionToRectFn - Función (pos) => { x, y, width, height } de TextEdit
  * @param {int} start - Índice de inicio en el texto
  * @param {int} end - Índice de fin en el texto
@@ -240,33 +292,42 @@ function calculateWaveSegments(positionToRectFn, start, end) {
     var rEnd = positionToRectFn(end);
     if (!rStart || !rEnd) return [];
 
-    // Si start y end están en la misma línea (mismo Y dentro de una tolerancia)
+    // Validar que el layout exista y tenga altura positiva (evita renderizado prematuro en (0,0))
+    var hStart = rStart.height || 0;
+    var hEnd = rEnd.height || 0;
+    if (hStart <= 0 || hEnd <= 0) return [];
+
+    // Si start y end están en la misma línea
     if (Math.abs(rStart.y - rEnd.y) < 4) {
+        var w = rEnd.x - rStart.x;
+        if (w <= 0) return [];
         return [{
             x: rStart.x,
-            y: rStart.y + (rStart.height || 16),
-            width: Math.max(2, rEnd.x - rStart.x),
-            height: rStart.height || 16
+            y: rStart.y + hStart,
+            width: w,
+            height: hStart
         }];
     }
 
-    // Si la palabra salta de línea (wrap en el medio de una palabra larga o guionado),
-    // recorrer caracter por caracter y agrupar por Y
+    // Si la palabra salta de línea, recorrer carácter por carácter
     var segments = [];
     var curSegment = null;
 
     for (var pos = start; pos <= end; pos++) {
         var r = positionToRectFn(pos);
-        if (!r) continue;
+        if (!r || (r.height || 0) <= 0) continue;
+
+        var rH = r.height || 16;
+        var rBaselineY = r.y + rH;
 
         if (!curSegment) {
             curSegment = {
                 startX: r.x,
                 endX: r.x,
-                y: r.y + (r.height || 16),
-                height: r.height || 16
+                y: rBaselineY,
+                height: rH
             };
-        } else if (Math.abs(r.y + (r.height || 16) - curSegment.y) < 4) {
+        } else if (Math.abs(rBaselineY - curSegment.y) < 4) {
             curSegment.endX = r.x;
         } else {
             // Salto de línea detectado
@@ -281,8 +342,8 @@ function calculateWaveSegments(positionToRectFn, start, end) {
             curSegment = {
                 startX: r.x,
                 endX: r.x,
-                y: r.y + (r.height || 16),
-                height: r.height || 16
+                y: rBaselineY,
+                height: rH
             };
         }
     }

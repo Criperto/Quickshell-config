@@ -35,7 +35,7 @@ Item {
 
     implicitWidth: parent ? parent.width : 400
     // F24: misma altura en vista y edición (antes +14 vs +10 → salto de 4px).
-    implicitHeight: (isEditing || isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0)) ? (editInput.paintedHeight + 12) : (viewText.paintedHeight + 12)
+    implicitHeight: ((isEditing || isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0)) && editInput.length > 0) ? (editInput.paintedHeight + 12) : (viewText.paintedHeight + 12)
 
     readonly property string cleanHeadingText: {
         if (!blockData || !blockData.raw) return "";
@@ -82,8 +82,10 @@ Item {
     }
 
     onSpellRangesChanged: {
-        if (root.spellRanges && root.spellRanges.length > 0 && editInput && editInput.text === "") {
-            _syncTextFromModel();
+        if (root.spellRanges && root.spellRanges.length > 0 && editInput) {
+            if (editInput.length === 0 || !root.isEditing) {
+                _syncTextFromModel();
+            }
         }
         if (spellOverlay) spellOverlay.requestUpdate();
     }
@@ -124,8 +126,10 @@ Item {
                 }
             }
             root.spellRanges = badRanges;
-            if (badRanges.length > 0 && editInput && editInput.text === "") {
-                _syncTextFromModel();
+            if (badRanges.length > 0 && editInput) {
+                if (editInput.length === 0 || !root.isEditing) {
+                    _syncTextFromModel();
+                }
             }
             if (spellOverlay) spellOverlay.requestUpdate();
         });
@@ -442,7 +446,7 @@ Item {
     // Vista renderizada (sin prefijo '#' en modo lectura)
     Text {
         id: viewText
-        visible: !root.isEditing && !root.isSelected && (!root.spellActive || !root.spellRanges || root.spellRanges.length === 0)
+        visible: !root.isEditing && !root.isSelected && (!root.spellActive || !root.spellRanges || root.spellRanges.length === 0 || editInput.length === 0)
         width: parent.width
         textFormat: Text.RichText
         text: root.blockData ? Inline.inlineToHtml(root.cleanHeadingText, {
@@ -480,7 +484,7 @@ Item {
     // Vista de edición limpia estilo Typora: sin prefijo '#' visible en el editor
     TextEdit {
         id: editInput
-        visible: root.isEditing || root.isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0)
+        visible: root.isEditing || root.isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0 && editInput.length > 0)
         readOnly: !root.isEditing
         cursorVisible: activeFocus && root.isEditing
         width: parent.width

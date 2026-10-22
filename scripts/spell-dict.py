@@ -1,14 +1,18 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 """
 spell-dict.py — Gestor de diccionarios Hunspell para Quickshell
-Permite listar, instalar y eliminar diccionarios ortográficos locales y del sistema.
+Permite listar, instalar, importar y eliminar diccionarios ortográficos locales y del sistema.
 """
 
 import sys
+sys.dont_write_bytecode = True
+
 import os
 import json
 import urllib.request
 import tempfile
+import zipfile
+import shutil
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DICTS_DIR = os.path.join(BASE_DIR, "languages", "spellcheck", "dicts")
@@ -45,7 +49,7 @@ def get_installed_dicts():
                 code = fname[:-4]
                 aff_file = os.path.join(DICTS_DIR, code + ".aff")
                 dic_file = os.path.join(DICTS_DIR, fname)
-                if os.path.exists(aff_file):
+                if os.path.exists(aff_file) and os.path.getsize(dic_file) > 0:
                     installed[code] = {
                         "code": code,
                         "path": os.path.join(DICTS_DIR, code),
@@ -99,6 +103,39 @@ def cmd_list():
 
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
+def _download_stream(url, dest_path, start_pct, end_pct, stage, code):
+    headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Quickshell/1.0"}
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        content_length = resp.headers.get("Content-Length")
+        total_size = int(content_length) if content_length and content_length.isdigit() else 0
+        
+        with tempfile.NamedTemporaryFile("wb", dir=DICTS_DIR, delete=False) as tmp_file:
+            tmp_name = tmp_file.name
+            downloaded = 0
+            chunk_size = 16384
+            last_reported = -1
+            
+            while True:
+                chunk = resp.read(chunk_size)
+                if not chunk:
+                    break
+                tmp_file.write(chunk)
+                downloaded += len(chunk)
+                
+                if total_size > 0:
+                    fraction = min(1.0, downloaded / total_size)
+                else:
+                    fraction = min(0.95, downloaded / (downloaded + 50000))
+                
+                pct = int(start_pct + fraction * (end_pct - start_pct))
+                if pct != last_reported and pct <= end_pct:
+                    last_reported = pct
+                    msg = {"status": "progress", "code": code, "progress": pct, "stage": stage}
+                    print(json.dumps(msg), flush=True)
+                    
+        os.replace(tmp_name, dest_path)
+
 def cmd_install(code):
     ensure_dicts_dir()
     catalog = load_catalog()
@@ -109,7 +146,8 @@ def cmd_install(code):
             break
 
     if not target_item:
-        sys.stderr.write(f"Código '{code}' no encontrado en el catálogo.\n")
+        err = {"status": "error", "code": code, "message": f"Código '{code}' no encontrado en el catálogo."}
+        print(json.dumps(err), flush=True)
         sys.exit(1)
 
     url_aff = target_item.get("url_aff")
@@ -119,23 +157,33 @@ def cmd_install(code):
     dest_dic = os.path.join(DICTS_DIR, f"{code}.dic")
 
     try:
-        # Descarga atómica para .aff
-        with tempfile.NamedTemporaryFile("wb", dir=DICTS_DIR, delete=False) as tmp_aff:
-            tmp_aff_name = tmp_aff.name
-            with urllib.request.urlopen(url_aff, timeout=15) as resp:
-                tmp_aff.write(resp.read())
-        os.replace(tmp_aff_name, dest_aff)
+        print(json.dumps({"status": "progress", "code": code, "progress": 5, "stage": "start"}), flush=True)
+        # Descarga .aff (0 -> 20%)
+        _download_stream(url_aff, dest_aff, 5, 25, "aff", code)
+        # Descarga .dic (25 -> 95%)
+        _download_stream(url_dic, dest_dic, 25, 95, "dic", code)
 
-        # Descarga atómica para .dic
-        with tempfile.NamedTemporaryFile("wb", dir=DICTS_DIR, delete=False) as tmp_dic:
-            tmp_dic_name = tmp_dic.name
-            with urllib.request.urlopen(url_dic, timeout=15) as resp:
-                tmp_dic.write(resp.read())
-        os.replace(tmp_dic_name, dest_dic)
-
-        print(json.dumps({"success": True, "code": code, "path": os.path.join(DICTS_DIR, code)}))
+        if os.path.exists(dest_aff) and os.path.exists(dest_dic) and os.path.getsize(dest_dic) > 0:
+            done_msg = {
+                "status": "installed",
+                "code": code,
+                "progress": 100,
+                "path": os.path.join(DICTS_DIR, code)
+            }
+            print(json.dumps(done_msg), flush=True)
+        else:
+            raise RuntimeError("Archivos descargados vacíos o incompletos")
     except Exception as e:
+        err = {"status": "error", "code": code, "message": str(e)}
+        print(json.dumps(err), flush=True)
         sys.stderr.write(f"Error descargando diccionario '{code}': {e}\n")
+        # Limpieza si quedaron archivos corruptos
+        if os.path.exists(dest_aff):
+            try: os.remove(dest_aff)
+            except: pass
+        if os.path.exists(dest_dic):
+            try: os.remove(dest_dic)
+            except: pass
         sys.exit(1)
 
 def cmd_remove(code):
@@ -150,7 +198,70 @@ def cmd_remove(code):
         os.remove(dest_dic)
         removed = True
 
+    if not removed:
+        installed = get_installed_dicts()
+        if code in installed and installed[code].get("source") == "system":
+            print(json.dumps({
+                "success": False,
+                "code": code,
+                "reason": "system_dict",
+                "message": "Es un diccionario del sistema (/usr/share/hunspell); solo se puede desactivar."
+            }))
+            return
+
     print(json.dumps({"success": removed, "code": code}))
+
+def cmd_import(filepath):
+    ensure_dicts_dir()
+    if not os.path.exists(filepath):
+        err = {"status": "error", "message": f"El archivo '{filepath}' no existe."}
+        print(json.dumps(err), flush=True)
+        sys.exit(1)
+
+    imported_codes = []
+    base_name = os.path.basename(filepath)
+    ext = os.path.splitext(base_name)[1].lower()
+
+    try:
+        if ext in [".oxt", ".zip"]:
+            with zipfile.ZipFile(filepath, "r") as zf:
+                namelist = zf.namelist()
+                dics = [n for n in namelist if n.lower().endswith(".dic")]
+                for d in dics:
+                    base = os.path.splitext(os.path.basename(d))[0]
+                    # Buscar .aff coincidente
+                    affs = [n for n in namelist if os.path.basename(n).lower() == f"{base.lower()}.aff"]
+                    if affs:
+                        target_aff = os.path.join(DICTS_DIR, f"{base}.aff")
+                        target_dic = os.path.join(DICTS_DIR, f"{base}.dic")
+                        with zf.open(affs[0]) as sf, open(target_aff, "wb") as df:
+                            shutil.copyfileobj(sf, df)
+                        with zf.open(d) as sf, open(target_dic, "wb") as df:
+                            shutil.copyfileobj(sf, df)
+                        imported_codes.append(base)
+        elif ext in [".dic", ".aff"]:
+            stem = os.path.splitext(base_name)[0]
+            dir_name = os.path.dirname(os.path.abspath(filepath))
+            src_aff = os.path.join(dir_name, f"{stem}.aff")
+            src_dic = os.path.join(dir_name, f"{stem}.dic")
+            if os.path.exists(src_aff) and os.path.exists(src_dic):
+                shutil.copyfile(src_aff, os.path.join(DICTS_DIR, f"{stem}.aff"))
+                shutil.copyfile(src_dic, os.path.join(DICTS_DIR, f"{stem}.dic"))
+                imported_codes.append(stem)
+            else:
+                raise ValueError(f"Se requieren ambos archivos '{stem}.aff' y '{stem}.dic' en la misma carpeta.")
+        else:
+            raise ValueError(f"Extensión no soportada: '{ext}'. Use .dic, .aff, .oxt o .zip.")
+
+        if imported_codes:
+            print(json.dumps({"status": "imported", "codes": imported_codes}), flush=True)
+        else:
+            raise ValueError("No se encontraron pares .dic/.aff válidos dentro del archivo.")
+    except Exception as e:
+        err = {"status": "error", "message": str(e)}
+        print(json.dumps(err), flush=True)
+        sys.stderr.write(f"Error importando diccionario: {e}\n")
+        sys.exit(1)
 
 def cmd_resolve(codes_comma):
     installed = get_installed_dicts()
@@ -160,7 +271,6 @@ def cmd_resolve(codes_comma):
         if c in installed:
             paths.append(installed[c]["path"])
         else:
-            # Fallback local
             loc = os.path.join(DICTS_DIR, c)
             if os.path.exists(loc + ".dic"):
                 paths.append(loc)
@@ -178,10 +288,12 @@ def main():
         cmd_install(sys.argv[2])
     elif cmd == "remove" and len(sys.argv) > 2:
         cmd_remove(sys.argv[2])
+    elif cmd == "import" and len(sys.argv) > 2:
+        cmd_import(sys.argv[2])
     elif cmd == "resolve" and len(sys.argv) > 2:
         cmd_resolve(sys.argv[2])
     else:
-        sys.stderr.write("Uso: spell-dict.py [list | install <code> | remove <code> | resolve <code1,code2>]\n")
+        sys.stderr.write("Uso: spell-dict.py [list | install <code> | remove <code> | import <file> | resolve <code1,code2>]\n")
         sys.exit(1)
 
 if __name__ == "__main__":

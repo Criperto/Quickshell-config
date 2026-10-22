@@ -1223,7 +1223,7 @@ Item {
                     // Vista renderizada cuando no se edita el bloque (con soporte completo de enlaces y RichText)
                     Text {
                         id: listViewText
-                        visible: !root.isEditing && !itemRow.isSelected && (!root.spellActive || !itemRow.spellRanges || itemRow.spellRanges.length === 0)
+                        visible: !root.isEditing && !itemRow.isSelected && (!root.spellActive || !itemRow.spellRanges || itemRow.spellRanges.length === 0 || lineEdit.length === 0)
                         width: parent.width
                         textFormat: Text.RichText
                         text: Inline.inlineToHtml(Inline.stripImages(itemRow.text), {
@@ -1261,7 +1261,7 @@ Item {
                     // solo revela el ítem activo con el cursor al inicio o vacío.
                     TextEdit {
                         id: lineEdit
-                        visible: root.isEditing || itemRow.isSelected || (root.spellActive && itemRow.spellRanges && itemRow.spellRanges.length > 0)
+                        visible: root.isEditing || itemRow.isSelected || (root.spellActive && itemRow.spellRanges && itemRow.spellRanges.length > 0 && lineEdit.length > 0)
                         readOnly: !root.isEditing
                         cursorVisible: activeFocus && root.isEditing
                         width: parent.width
