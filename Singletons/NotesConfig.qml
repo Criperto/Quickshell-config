@@ -64,7 +64,7 @@ Singleton {
         {
             key: "spellcheckMode",
             type: "enum",
-            default: "manual",
+            default: "auto",
             values: ["off", "manual", "auto"],
             labels: [
                 I18n.t("config.notes.spellcheck_off", "Desactivado"),
@@ -82,7 +82,7 @@ Singleton {
     property int    cardsPerRow: 3
     property string importMode: "copy"
     property int    editorZoom: 100
-    property string spellcheckMode: "manual"
+    property string spellcheckMode: "auto"
 
     function postApply(raw) {
         if (!raw) return;
