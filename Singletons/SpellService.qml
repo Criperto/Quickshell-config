@@ -23,7 +23,19 @@ Singleton {
     }
 
     readonly property string dictScriptPath: baseDir + "/scripts/spell-dict.py"
+    readonly property string dictsStampPath: baseDir + "/languages/spellcheck/.dicts_stamp"
     readonly property string personalDictPath: baseDir + "/languages/spellcheck/personal.txt"
+
+    // Vigilancia reactiva de cambios en diccionarios instalados/eliminados entre procesos
+    FileView {
+        id: dictsStampWatcher
+        path: root.dictsStampPath
+        watchChanges: true
+        preload: true
+        onFileChanged: {
+            root.refreshDicts();
+        }
+    }
 
     // ── Cache de palabras y sesión ───────────────────────────────────────
     property var _wordCache: ({})
@@ -31,6 +43,7 @@ Singleton {
     property var _queryQueue: []
     property var _currentQuery: null
     property string _currentStdoutBuf: ""
+    property bool _pendingRefresh: false
 
     // ── Detección de diccionarios instalados ──────────────────────────────
     Process {
@@ -55,14 +68,20 @@ Singleton {
                 } catch (e) {
                     console.warn("[SpellService] Error listando diccionarios:", e);
                 }
+                if (root._pendingRefresh) {
+                    root._pendingRefresh = false;
+                    Qt.callLater(() => { root.refreshDicts(); });
+                }
             }
         }
     }
 
     function refreshDicts() {
-        if (!listDictsProc.running) {
-            listDictsProc.running = true;
+        if (listDictsProc.running) {
+            root._pendingRefresh = true;
+            return;
         }
+        listDictsProc.running = true;
     }
 
     Component.onCompleted: {
@@ -111,14 +130,20 @@ Singleton {
         return paths.join(",");
     }
 
+    function getEffectiveLanguages() {
+        var sys = (typeof SpellConfig !== "undefined" && SpellConfig.systemLocale) ? SpellConfig.systemLocale : "es_AR";
+        var dis = (typeof SpellConfig !== "undefined" && SpellConfig.disabledLanguages) ? SpellConfig.disabledLanguages : "";
+        return SpellLogic.resolveEffectiveLanguages(sys, { disabledLanguages: dis }, root.installedLanguages);
+    }
+
     function _updateHunspellProcess() {
-        if (!SpellConfig.enabled) {
+        if (typeof SpellConfig !== "undefined" && !SpellConfig.enabled) {
             if (hunspellProc.running) hunspellProc.running = false;
             root.available = false;
             return;
         }
 
-        var langs = SpellConfig.effectiveLanguages;
+        var langs = root.getEffectiveLanguages();
         var dictArg = _resolveDictPaths(langs);
         if (!dictArg) {
             root.available = false;
