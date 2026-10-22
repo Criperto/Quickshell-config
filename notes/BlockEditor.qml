@@ -147,9 +147,8 @@ Flickable {
     property bool manualSpellActive: true
     readonly property bool spellActive: {
         if (typeof SpellConfig === "undefined" || !SpellConfig.enabled) return false;
-        var mode = (typeof NotesConfig !== "undefined" && NotesConfig.spellcheckMode) ? NotesConfig.spellcheckMode : "manual";
+        var mode = (typeof NotesConfig !== "undefined" && NotesConfig.spellcheckMode) ? NotesConfig.spellcheckMode : "auto";
         if (mode === "off") return false;
-        if (mode === "auto") return true;
         return manualSpellActive;
     }
 
