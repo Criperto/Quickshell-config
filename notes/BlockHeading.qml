@@ -303,7 +303,7 @@ Item {
         if (editInput) {
             _syncTextFromModel();
             editInput.forceActiveFocus();
-            if (viewMa.dragging) return;
+            if (viewMa.dragging && editInput.selectionStart !== editInput.selectionEnd) return;
             if (typeof cursorPos === "object" && cursorPos !== null && typeof cursorPos.x === "number") {
                 editInput.cursorPosition = editInput.positionAt(cursorPos.x, cursorPos.y);
             } else if (cursorPos === -1 || cursorPos === undefined || cursorPos > editInput.length) {
@@ -350,7 +350,18 @@ Item {
             startX = mouse.x;
             startY = mouse.y;
             var ptEdit = mapToItem(editInput, mouse.x, mouse.y);
-            anchorPos = editInput.positionAt(ptEdit.x, ptEdit.y);
+            if (root.isEditing) {
+                editInput.forceActiveFocus();
+                var clickPos = editInput.positionAt(ptEdit.x, ptEdit.y);
+                if (clickPos >= 0 && clickPos <= editInput.length) {
+                    editInput.cursorPosition = clickPos;
+                    anchorPos = clickPos;
+                } else {
+                    anchorPos = editInput.positionAt(ptEdit.x, ptEdit.y);
+                }
+            } else {
+                anchorPos = editInput.positionAt(ptEdit.x, ptEdit.y);
+            }
             if (root.editor && root.blockData) {
                 root.editor.requestEditBlock(root.blockData.bid, { x: ptEdit.x, y: ptEdit.y });
                 if (typeof root.editor.startCrossBlockDrag === "function") {
@@ -379,7 +390,14 @@ Item {
             editInput.select(anchorPos, editInput.positionAt(ptEdit.x, ptEdit.y));
         }
 
-        onReleased: {
+        onReleased: (mouse) => {
+            if (!isCrossDragging && Math.abs(mouse.x - startX) < 4 && Math.abs(mouse.y - startY) < 4) {
+                var ptEditRel = mapToItem(editInput, mouse.x, mouse.y);
+                var posRel = editInput.positionAt(ptEditRel.x, ptEditRel.y);
+                if (posRel >= 0 && posRel <= editInput.length) {
+                    editInput.cursorPosition = posRel;
+                }
+            }
             dragging = false;
             anchorPos = -1;
             if (isCrossDragging) {
