@@ -96,9 +96,8 @@ function tokenize(text, options) {
         urlEmailRanges.push({ start: match.index, end: match.index + match[0].length });
     }
 
-    // Regex Unicode para palabras con apóstrofes internos
-    // \p{L}: cualquier letra Unicode, \p{M}: marcas diacríticas
-    var wordRegex = /[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu;
+    // Regex para palabras con apóstrofes internos compatible con Qt Quick QJSEngine/V4 y Node.js
+    var wordRegex = /[a-zA-Z\u00C0-\u024F\u0400-\u04FF]+(?:['’][a-zA-Z\u00C0-\u024F\u0400-\u04FF]+)*/g;
     var tokens = [];
 
     while ((match = wordRegex.exec(text)) !== null) {
@@ -145,7 +144,7 @@ function tokenize(text, options) {
         // Ignorar camelCase (ej: "miVariable", "blockId")
         if (ignoreCamelCase && word.length > 2) {
             // Contiene una minúscula seguida inmediatamente por mayúscula
-            if (/[a-z\p{Ll}][A-Z\p{Lu}]/u.test(word)) {
+            if (/[a-z\u00E0-\u00FD\u0430-\u044F][A-Z\u00C0-\u00DD\u0410-\u042F]/.test(word)) {
                 continue;
             }
         }

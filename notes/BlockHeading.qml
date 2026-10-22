@@ -59,6 +59,11 @@ Item {
                 spellCheckTimer.restart();
             }
         }
+        function onAvailableChanged() {
+            if (root.spellActive && SpellService.available && (root.inViewportChunk || root.isEditing || root.isSelected)) {
+                spellCheckTimer.restart();
+            }
+        }
     }
 
     onSpellActiveChanged: {
@@ -205,6 +210,9 @@ Item {
         if (root.isEditing || root.isSelected) {
             _syncTextFromModel();
         }
+        if (root.spellActive && (root.inViewportChunk || root.isEditing || root.isSelected)) {
+            spellCheckTimer.restart();
+        }
     }
 
     onIsEditingChanged: {
@@ -224,6 +232,9 @@ Item {
     Component.onCompleted: {
         if (root.isEditing) {
             _syncTextFromModel();
+        }
+        if (root.spellActive && (root.inViewportChunk || root.isEditing || root.isSelected)) {
+            spellCheckTimer.restart();
         }
     }
 

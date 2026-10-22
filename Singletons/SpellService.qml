@@ -78,6 +78,7 @@ Singleton {
     // ── Gestión del proceso Hunspell persistente ──────────────────────────
     property var _activeEffectiveLangs: []
     property string _activeDictArg: ""
+    property bool _procReady: false
 
     Connections {
         target: SpellConfig
@@ -130,6 +131,8 @@ Singleton {
 
         root._activeDictArg = dictArg;
         root._activeEffectiveLangs = langs;
+        root._procReady = false;
+        root.available = false;
 
         // Reiniciar proceso con nuevos diccionarios
         if (hunspellProc.running) {
@@ -143,7 +146,6 @@ Singleton {
 
         hunspellProc.command = cmd;
         hunspellProc.running = true;
-        root.available = true;
 
         // Invalidar cache
         root._wordCache = {};
@@ -157,59 +159,52 @@ Singleton {
         stdinEnabled: true
 
         onStarted: {
+            root._procReady = true;
             root.available = true;
             root._currentStdoutBuf = "";
             root._pumpQueue();
         }
 
         onExited: (code, status) => {
+            root._procReady = false;
+            root.available = false;
             root._currentQuery = null;
             root._currentStdoutBuf = "";
             watchdogTimer.stop();
         }
 
         stdout: SplitParser {
-            onRead: (line) => {
-                if (!line) {
-                    // Línea vacía: fin de la respuesta para la palabra actual
-                    if (root._currentQuery) {
-                        var parsed = SpellLogic.parseHunspellResponse(root._currentStdoutBuf);
-                        var res = parsed.length > 0 ? parsed[0] : { ok: true, suggestions: [] };
-                        var w = root._currentQuery.word;
+            splitMarker: "\n\n"
+            onRead: (chunk) => {
+                if (!chunk) return;
+                if (root._currentQuery) {
+                    var parsed = SpellLogic.parseHunspellResponse(chunk);
+                    var res = parsed.length > 0 ? parsed[0] : { ok: true, suggestions: [] };
+                    var w = root._currentQuery.word;
 
-                        root._wordCache[w] = {
-                            ok: res.ok,
-                            suggestions: res.suggestions || []
-                        };
+                    root._wordCache[w] = {
+                        ok: res.ok,
+                        suggestions: res.suggestions || []
+                    };
 
-                        if (typeof root._currentQuery.callback === "function") {
-                            try {
-                                root._currentQuery.callback(root._wordCache[w]);
-                            } catch (e) {
-                                console.warn("[SpellService] Error en callback de consulta:", e);
-                            }
+                    if (typeof root._currentQuery.callback === "function") {
+                        try {
+                            root._currentQuery.callback(root._wordCache[w]);
+                        } catch (e) {
+                            console.warn("[SpellService] Error en callback de consulta:", e);
                         }
-
-                        root._currentQuery = null;
-                        root._currentStdoutBuf = "";
-                        watchdogTimer.stop();
-                        root._pumpQueue();
                     }
-                    return;
-                }
 
-                if (line.startsWith("@(#)")) {
-                    // Encabezado informativo de versión Hunspell
-                    return;
+                    root._currentQuery = null;
+                    watchdogTimer.stop();
+                    root._pumpQueue();
                 }
-
-                root._currentStdoutBuf += line + "\n";
             }
         }
 
         stderr: SplitParser {
             onRead: (line) => {
-                // Ignore stderr warnings from Hunspell
+                console.warn("[SpellService hunspell stderr]", line);
             }
         }
     }
@@ -239,7 +234,7 @@ Singleton {
     }
 
     function _pumpQueue() {
-        if (!hunspellProc.running || root._currentQuery !== null || root._queryQueue.length === 0) {
+        if (!root._procReady || !hunspellProc.running || root._currentQuery !== null || root._queryQueue.length === 0) {
             return;
         }
 
@@ -297,13 +292,15 @@ Singleton {
             return;
         }
 
-        if (!root.available || !hunspellProc.running) {
+        if (!SpellConfig.enabled) {
             if (typeof callback === "function") callback({ ok: true, suggestions: [] });
             return;
         }
 
         root._queryQueue.push({ word: w, callback: callback });
-        root._pumpQueue();
+        if (root._procReady && hunspellProc.running) {
+            root._pumpQueue();
+        }
     }
 
     /**
@@ -345,10 +342,6 @@ Singleton {
                 }
                 if (root._wordCache[word] !== undefined) {
                     results[word] = root._wordCache[word];
-                    return;
-                }
-                if (!root.available || !hunspellProc.running) {
-                    results[word] = { ok: true, suggestions: [] };
                     return;
                 }
 
