@@ -310,21 +310,6 @@ PanelWindow {
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
         border.width: 1
 
-        layer.enabled: menuWindow.visible
-        layer.effect: MultiEffect {
-            shadowEnabled: {
-                var shadow = true
-                if (target && target.Window.window && typeof target.Window.window.exclusionMode !== 'undefined') {
-                    shadow = AppService.effectiveBgOpacity > 0.49
-                }
-                return shadow
-            }
-            shadowColor: "#C0000000"
-            shadowBlur: 0.75
-            shadowVerticalOffset: 10
-            shadowHorizontalOffset: 0
-        }
-
         Item {
             id: menuContentClipper
             anchors.fill: parent
