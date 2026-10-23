@@ -46,7 +46,10 @@
     "urgent": "紧急",
     "dnd_disabled_title": "勿扰模式已关闭",
     "dnd_disabled_body_singular": "在勿扰模式开启期间收到了 1 条通知。",
-    "dnd_disabled_body_plural": "在勿扰模式开启期间收到了 %1 条通知。"
+    "dnd_disabled_body_plural": "在勿扰模式开启期间收到了 %1 条通知。",
+    "similar_count": "条类似通知",
+    "expand": "查看全部",
+    "collapse": "折叠分组"
   },
   "quicksettings": {
     "title": "快捷设置",

@@ -46,7 +46,10 @@
     "urgent": "緊急",
     "dnd_disabled_title": "応答不可モード解除",
     "dnd_disabled_body_singular": "応答不可モード中に1件の通知が届きました。",
-    "dnd_disabled_body_plural": "応答不可モード中に%1件の通知が届きました。"
+    "dnd_disabled_body_plural": "応答不可モード中に%1件の通知が届きました。",
+    "similar_count": "件の類似通知",
+    "expand": "すべて表示",
+    "collapse": "グループを折りたたむ"
   },
   "quicksettings": {
     "title": "クイック設定",
