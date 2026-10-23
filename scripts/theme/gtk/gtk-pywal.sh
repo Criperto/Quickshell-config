@@ -686,10 +686,30 @@ if [ "${HOT_RELOAD:-1}" = "1" ]; then
     CURRENT_GTK_THEME=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'" || echo "")
     [ -z "$CURRENT_GTK_THEME" ] && CURRENT_GTK_THEME="CripertoGTK"
 
-    # Alternar momentáneamente hacia un tema puente estándar ('Default') para forzar
-    # a las aplicaciones GTK a purgar su caché de estilos y recargar CripertoGTK con los nuevos colores
-    FALLBACK_THEME="Default"
-    [ "$CURRENT_GTK_THEME" = "Default" ] && FALLBACK_THEME="CripertoGTK"
+    # Asegurar que el tema puente autónomo exista en el usuario
+    BRIDGE_DIR=~/.local/share/themes/CripertoBridge
+    if [ ! -f "$BRIDGE_DIR/gtk-3.0/gtk.css" ]; then
+        mkdir -p "$BRIDGE_DIR/gtk-3.0" "$BRIDGE_DIR/gtk-4.0"
+        printf '/* CripertoBridge GTK3 */\n' > "$BRIDGE_DIR/gtk-3.0/gtk.css"
+        printf '/* CripertoBridge GTK3 */\n' > "$BRIDGE_DIR/gtk-3.0/gtk-dark.css"
+        printf '/* CripertoBridge GTK4 */\n' > "$BRIDGE_DIR/gtk-4.0/gtk.css"
+        printf '/* CripertoBridge GTK4 */\n' > "$BRIDGE_DIR/gtk-4.0/gtk-dark.css"
+        cat << 'EOFB' > "$BRIDGE_DIR/index.theme"
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=CripertoBridge
+Comment=Bridge theme for instant live CSS hot reload
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=CripertoBridge
+EOFB
+    fi
+
+    # Alternar momentáneamente hacia 'CripertoBridge' (tema con CSS real en disco)
+    # para obligar a GTK a purgar su caché de estilos y recargar CripertoGTK en caliente
+    FALLBACK_THEME="CripertoBridge"
+    [ "$CURRENT_GTK_THEME" = "CripertoBridge" ] && FALLBACK_THEME="CripertoGTK"
 
     gsettings set org.gnome.desktop.interface gtk-theme "$FALLBACK_THEME" 2>/dev/null || true
     sleep 0.1
