@@ -1624,7 +1624,10 @@ done
                                 lastGlobalY = pt.y
                                 mouseNavActive = true
                                 if (emojiMode) {
-                                    emojiSelectedIndex = idx
+                                    if (emojiSelectedIndex !== idx) {
+                                        emojiSelectedIndex = idx
+                                        selectedActionIndex = 0
+                                    }
                                 } else if (clipMode) {
                                     clipSelectedIndex = idx
                                     clipHoveredIndex = idx
@@ -1766,6 +1769,7 @@ done
                                             const newIdx = resultsList.getItemIndexAt(newTarget + cursorY)
                                             if (emojiMode) {
                                                 emojiSelectedIndex = newIdx
+                                                selectedActionIndex = 0
                                             } else if (clipMode) {
                                                 clipSelectedIndex = newIdx
                                                 clipHoveredIndex = newIdx
@@ -1777,6 +1781,7 @@ done
                                             const nextIdx = Math.min(resultsList.count - 1, curIdx + 1)
                                             if (emojiMode) {
                                                 emojiSelectedIndex = nextIdx
+                                                selectedActionIndex = 0
                                             } else if (clipMode) {
                                                 clipSelectedIndex = nextIdx
                                                 clipHoveredIndex = nextIdx
@@ -1794,6 +1799,7 @@ done
                                             const newIdx = resultsList.getItemIndexAt(newTarget + cursorY)
                                             if (emojiMode) {
                                                 emojiSelectedIndex = newIdx
+                                                selectedActionIndex = 0
                                             } else if (clipMode) {
                                                 clipSelectedIndex = newIdx
                                                 clipHoveredIndex = newIdx
@@ -1805,6 +1811,7 @@ done
                                             const prevIdx = Math.max(0, curIdx - 1)
                                             if (emojiMode) {
                                                 emojiSelectedIndex = prevIdx
+                                                selectedActionIndex = 0
                                             } else if (clipMode) {
                                                 clipSelectedIndex = prevIdx
                                                 clipHoveredIndex = prevIdx
@@ -1819,6 +1826,7 @@ done
                                         const nextIdx = curIdx >= resultsList.count - 1 ? 0 : curIdx + 1
                                         if (emojiMode) {
                                             emojiSelectedIndex = nextIdx
+                                            selectedActionIndex = 0
                                         } else if (clipMode) {
                                             clipSelectedIndex = nextIdx
                                             clipHoveredIndex = nextIdx
@@ -1830,6 +1838,7 @@ done
                                         const prevIdx = curIdx <= 0 ? resultsList.count - 1 : curIdx - 1
                                         if (emojiMode) {
                                             emojiSelectedIndex = prevIdx
+                                            selectedActionIndex = 0
                                         } else if (clipMode) {
                                             clipSelectedIndex = prevIdx
                                             clipHoveredIndex = prevIdx
@@ -1840,7 +1849,16 @@ done
                                     }
                                 }
                             } else if (wheel.angleDelta.x !== 0) {
-                                if (!clipMode && filteredApps.length > 0) {
+                                if (emojiMode) {
+                                    var currentItem = (emojiFilteredItems && emojiSelectedIndex >= 0 && emojiSelectedIndex < emojiFilteredItems.length) ? emojiFilteredItems[emojiSelectedIndex] : null
+                                    if (currentItem && currentItem.supportsSkinTone) {
+                                        if (wheel.angleDelta.x < 0) {
+                                            selectedActionIndex = selectedActionIndex >= 5 ? 0 : selectedActionIndex + 1
+                                        } else {
+                                            selectedActionIndex = selectedActionIndex <= 0 ? 5 : selectedActionIndex - 1
+                                        }
+                                    }
+                                } else if (!clipMode && filteredApps.length > 0) {
                                     var app = filteredApps[selectedIndex]
                                     if (app && app.id) {
                                         var actCount = AppService.getActions(app.id).length
@@ -1867,8 +1885,10 @@ done
                     }
 
                     delegate: Rectangle {
+                        id: rowDelegate
                         required property var modelData
                         required property int index
+                        readonly property int rowIndex: index
                         readonly property bool isSel: emojiMode ? (index === emojiSelectedIndex) : (clipMode ? (index === clipSelectedIndex) : (index === selectedIndex))
                         readonly property bool isLastItem: index === resultsList.count - 1
                         width: resultsList.width - launcherSb.reservedSpace
@@ -1902,7 +1922,11 @@ done
                                 if (clipMode && clipHoveredIndex === index) clipHoveredIndex = -1
                             }
                             onClicked: {
-                                if (emojiMode) { emojiSelectedIndex = index; emojiLaunchSelected() }
+                                if (emojiMode) {
+                                    selectedActionIndex = 0
+                                    emojiSelectedIndex = index
+                                    emojiLaunchSelected()
+                                }
                                 else if (clipMode) { clipSelectedIndex = index; clipLaunchSelected() }
                                 else { selectedIndex = index; launchSelected() }
                             }
@@ -2277,6 +2301,93 @@ done
                                             onClicked: {
                                                 AppService.launchAction(appData.id, index);
                                                 root.hide();
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Row {
+                                visible: !!modelData && modelData.isEmoji === true && modelData.supportsSkinTone === true
+                                spacing: 6
+                                Layout.alignment: Qt.AlignVCenter
+
+                                Repeater {
+                                    model: emojiData ? emojiData.skinToneModifiers : []
+                                    delegate: Rectangle {
+                                        id: skinBtn
+                                        required property var modelData
+                                        required property int index
+                                        readonly property string variantEmoji: (emojiData && rowDelegate.modelData && rowDelegate.modelData.emoji)
+                                            ? emojiData.applySkinTone(rowDelegate.modelData.emoji, modelData)
+                                            : ""
+                                        readonly property string skinName: (root.skinToneNames && index < root.skinToneNames.length) ? root.skinToneNames[index] : ""
+                                        readonly property bool isFocused: rowDelegate.isSel && selectedActionIndex === (index + 1)
+                                        readonly property bool isActive: skinHov.hovered || isFocused
+
+                                        height: 24
+                                        width: isActive ? Math.min(160, 26 + skinNameText.implicitWidth + 14) : 26
+                                        radius: Math.min(12, AppService.effectiveHighlightRadius)
+                                        color: isActive
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                        clip: true
+
+                                        Behavior on width {
+                                            enabled: Theme.animationsEnabled
+                                            SpringAnimation {
+                                                spring: 6.5
+                                                damping: 0.65
+                                                mass: 0.50
+                                                epsilon: 0.25
+                                            }
+                                        }
+                                        Behavior on color {
+                                            enabled: Theme.animationsEnabled
+                                             ColorAnimation { duration: 150 }
+                                        }
+
+                                        HoverHandler { id: skinHov }
+
+                                        Row {
+                                            id: skinContent
+                                            anchors {
+                                                left: parent.left
+                                                leftMargin: 4
+                                                verticalCenter: parent.verticalCenter
+                                            }
+                                            spacing: 4
+
+                                            Item {
+                                                width: 18
+                                                height: 18
+                                                anchors.verticalCenter: parent.verticalCenter
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: skinBtn.variantEmoji
+                                                    font.pixelSize: 13
+                                                }
+                                            }
+
+                                            Text {
+                                                id: skinNameText
+                                                visible: skinBtn.width > 28
+                                                opacity: Math.max(0.0, Math.min(1.0, (skinBtn.width - 26) / 30))
+                                                text: skinBtn.skinName
+                                                color: Theme.accent
+                                                font { pixelSize: 11; family: Theme.fontFamily; bold: true }
+                                                elide: Text.ElideRight
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                emojiSelectedIndex = rowDelegate.rowIndex
+                                                emojiLaunchSelected(skinBtn.variantEmoji)
                                             }
                                         }
                                     }
