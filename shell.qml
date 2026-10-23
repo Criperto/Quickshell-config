@@ -148,6 +148,7 @@ ShellRoot {
                 "│    wlogout               Menú de sesión                    │",
                 "│    launcher              Lanzador de aplicaciones          │",
                 "│    clipboard             Historial del portapapeles        │",
+                "│    emoji                 Selector de emojis                │",
                 "├─ TARGET: mixer ────────────────────────────────────────────┤",
                 "│    open                  Abre el mixer de audio            │",
                 "├─ Uso ──────────────────────────────────────────────────────┤",
@@ -217,6 +218,10 @@ ShellRoot {
 
         function clipboard() {
             appLauncher.showClipboard("")
+        }
+
+        function emoji() {
+            appLauncher.showEmoji("")
         }
 
         function sidepanel() {

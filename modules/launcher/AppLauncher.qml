@@ -271,6 +271,185 @@ Scope {
     function clipDeleteSelected() { clipRunWithSelected("cliphist delete") }
     function clipWipeAll()        { clipRunWithSelected("cliphist wipe") }
 
+    // ── Estado Emojis ─────────────────────────────────────────────────────────
+    property bool emojiMode:           false
+    property int  emojiActiveCategory: 1
+    property var  emojiFilteredItems:  []
+    property int  emojiSelectedIndex:  0
+    property var  emojiRecentList:     []
+    readonly property string emojiRecentFile: (Quickshell.env("HOME") || "") + "/.cache/quickshell/emoji_recent.txt"
+
+    EmojiData {
+        id: emojiData
+    }
+
+    onEmojiModeChanged: {
+        if (emojiMode) {
+            emojiSelectedIndex = 0
+            emojiFilterItems(searchInput.text.startsWith(";") ? searchInput.text.slice(1) : "")
+        }
+    }
+
+    function cleanEmojiQuery(str) {
+        if (!str) return "";
+        return str.normalize("NFD")
+                  .replace(/[\u0300-\u036f]/g, "")
+                  .toLowerCase()
+                  .replace(/[;:_]/g, " ")
+                  .replace(/[.,\/#!$%\^&\*{}|=\-`~()]/g, "")
+                  .trim();
+    }
+
+    function buildEmojiItem(ch) {
+        var activeItems = (I18n.strings && I18n.strings.emoji && I18n.strings.emoji.items) ? I18n.strings.emoji.items : {}
+        var enItems = (I18n.stringsFallback && I18n.stringsFallback.emoji && I18n.stringsFallback.emoji.items) ? I18n.stringsFallback.emoji.items : {}
+        var entry = activeItems[ch] || enItems[ch] || {}
+        var trName = entry.name || (enItems[ch] ? enItems[ch].name : "") || ""
+        var origName = entry.orig || (enItems[ch] ? enItems[ch].orig : "") || ""
+        var kws = Array.isArray(entry.kw) ? entry.kw : []
+        var disp = trName ? (trName + " :" + origName + ":") : (":" + origName + ":")
+        return {
+            isEmoji: true,
+            emoji: ch,
+            name: disp,
+            displayName: disp,
+            translatedName: trName,
+            origName: origName,
+            keywords: kws
+        }
+    }
+
+    function emojiFilterItems(query) {
+        if (resultsList) resultsList.mouseNavActive = false
+        var q = cleanEmojiQuery(query)
+        if (q === "") {
+            var cat = (emojiData.categories && emojiActiveCategory >= 0 && emojiActiveCategory < emojiData.categories.length)
+                ? emojiData.categories[emojiActiveCategory]
+                : null
+            if (cat && cat.id === "recent") {
+                emojiFilteredItems = emojiRecentList.slice()
+            } else {
+                var catId = cat ? cat.id : "smileys"
+                var list = (emojiData.emojiByCategory && emojiData.emojiByCategory[catId]) ? emojiData.emojiByCategory[catId] : []
+                var res = []
+                for (var i = 0; i < list.length; i++) {
+                    res.push(buildEmojiItem(list[i]))
+                }
+                emojiFilteredItems = res
+            }
+            emojiSelectedIndex = 0
+            emojiFilteredItemsChanged()
+            return
+        }
+
+        var activeItems = (I18n.strings && I18n.strings.emoji && I18n.strings.emoji.items) ? I18n.strings.emoji.items : {}
+        var enItems = (I18n.stringsFallback && I18n.stringsFallback.emoji && I18n.stringsFallback.emoji.items) ? I18n.stringsFallback.emoji.items : {}
+        var tokens = q.split(/\s+/).filter(t => t.length > 0)
+        var scored = []
+        var catKeys = ["smileys","animals","food","activities","travel","objects","symbols","flags"]
+
+        for (var c = 0; c < catKeys.length; c++) {
+            var emList = (emojiData.emojiByCategory && emojiData.emojiByCategory[catKeys[c]]) ? emojiData.emojiByCategory[catKeys[c]] : []
+            for (var i = 0; i < emList.length; i++) {
+                var ch = emList[i]
+                var entry = activeItems[ch] || enItems[ch] || {}
+                var trName = cleanEmojiQuery(entry.name || (enItems[ch] ? enItems[ch].name : "") || "")
+                var origName = cleanEmojiQuery(entry.orig || (enItems[ch] ? enItems[ch].orig : "") || "")
+                var kws = (Array.isArray(entry.kw) ? entry.kw : []).map(cleanEmojiQuery)
+
+                var score = 0
+                var match = true
+                for (var t = 0; t < tokens.length; t++) {
+                    var tok = tokens[t]
+                    var tokScore = 0
+                    if (kws.indexOf(tok) !== -1) {
+                        tokScore += 2500
+                    }
+                    if (origName === tok || (entry.orig && entry.orig.toLowerCase() === tok)) {
+                        tokScore += 2000
+                    }
+                    if (trName === tok) {
+                        tokScore += 2000
+                    }
+                    if (trName.indexOf(tok) === 0) {
+                        tokScore += 1000
+                    } else if (trName.indexOf(tok) !== -1) {
+                        tokScore += 500
+                    }
+                    if (origName.indexOf(tok) === 0) {
+                        tokScore += 800
+                    } else if (origName.indexOf(tok) !== -1) {
+                        tokScore += 400
+                    }
+                    for (var k = 0; k < kws.length; k++) {
+                        if (kws[k].indexOf(tok) === 0) {
+                            tokScore += 600
+                        } else if (kws[k].indexOf(tok) !== -1) {
+                            tokScore += 200
+                        }
+                    }
+                    if (tokScore === 0) {
+                        match = false
+                        break
+                    }
+                    score += tokScore
+                }
+                if (match) {
+                    scored.push({ item: buildEmojiItem(ch), score: score })
+                }
+            }
+        }
+        scored.sort((a, b) => b.score - a.score)
+        emojiFilteredItems = scored.map(s => s.item)
+        emojiSelectedIndex = 0
+        emojiFilteredItemsChanged()
+    }
+
+    function emojiLaunchSelected() {
+        if (emojiFilteredItems.length === 0) return
+        var idx = Math.max(0, Math.min(emojiSelectedIndex, emojiFilteredItems.length - 1))
+        var item = emojiFilteredItems[idx]
+        if (!item || !item.emoji) return
+        var em = item.emoji
+
+        var newRecent = [item]
+        for (var i = 0; i < emojiRecentList.length && newRecent.length < 32; i++) {
+            if (emojiRecentList[i].emoji !== em) newRecent.push(emojiRecentList[i])
+        }
+        emojiRecentList = newRecent
+        saveEmojiRecents()
+
+        Quickshell.execDetached(["wl-copy", "--", em])
+        root.hide()
+    }
+
+    function saveEmojiRecents() {
+        var str = emojiRecentList.map(it => it.emoji).join("\n") + "\n"
+        Quickshell.execDetached(["/bin/sh", "-c",
+            "mkdir -p \"$(dirname " + JSON.stringify(emojiRecentFile) + ")\" && printf '%s' " + JSON.stringify(str) + " > " + JSON.stringify(emojiRecentFile)])
+    }
+
+    function showEmoji(prefill) {
+        var focused = resolveFocusedScreen();
+        if (active) {
+            if (isDifferentMonitor(focused)) {
+                migrateToMonitor(focused);
+            }
+            if (clipMode) {
+                var current = searchInput.text;
+                searchInput.text = ";" + (current.startsWith(":") ? current.slice(1) : current);
+            } else if (!emojiMode) {
+                searchInput.text = ";" + searchInput.text;
+            } else {
+                hide();
+                return;
+            }
+            return;
+        }
+        var text = (typeof prefill === "string" && prefill !== "") ? ";" + prefill : ";";
+        show(text);
+    }
+
     Component.onCompleted: {
         console.log("[AppLauncher] AppService ready:", AppService.ready, "apps:", AppService.apps.length)
     }
@@ -278,10 +457,19 @@ Scope {
     Connections {
         target: AppService
         function onEnable_calculatorChanged() {
-            if (root.active && !root.clipMode) root.filterApps(searchInput.text)
+            if (root.active && !root.clipMode && !root.emojiMode) root.filterApps(searchInput.text)
         }
         function onEnable_bangsChanged() {
-            if (root.active && !root.clipMode) root.filterApps(searchInput.text)
+            if (root.active && !root.clipMode && !root.emojiMode) root.filterApps(searchInput.text)
+        }
+    }
+
+    Connections {
+        target: I18n
+        function onCurrentLanguageChanged() {
+            if (root.emojiMode) {
+                root.emojiFilterItems(searchInput.text.startsWith(";") ? searchInput.text.slice(1) : "")
+            }
         }
     }
 
@@ -302,10 +490,13 @@ Scope {
                     Qt.callLater(() => { searchInput.text = prefill });
                 return;
             }
-            // Ya abierto en el mismo monitor: si está en clipMode, quitar el ":" para ir a modo apps
+            // Ya abierto en el mismo monitor: si está en clipMode o emojiMode, quitar el prefijo para ir a modo apps
             if (clipMode) {
                 var current = searchInput.text;
                 searchInput.text = current.startsWith(":") ? current.slice(1) : current;
+            } else if (emojiMode) {
+                var current = searchInput.text;
+                searchInput.text = current.startsWith(";") ? current.slice(1) : current;
             }
             // Si ya está en modo apps, no hacer nada
             return;
@@ -365,6 +556,9 @@ Scope {
         selectedIndex = 0;
         selectedActionIndex = 0;
         clipMode = false;
+        emojiMode = false;
+        emojiSelectedIndex = 0;
+        emojiFilteredItems = [];
         bangMode = false;
         currentBangMatch = null;
         clipSelectedIndex = 0;
@@ -399,8 +593,11 @@ Scope {
             if (isDifferentMonitor(focused)) {
                 migrateToMonitor(focused);
             }
-            // Ya abierto: si está en modo apps, agregar ":" para ir a clipboard
-            if (!clipMode) {
+            // Ya abierto: si está en modo emoji, cambiar ";" por ":" para ir a clipboard
+            if (emojiMode) {
+                var current = searchInput.text;
+                searchInput.text = ":" + (current.startsWith(";") ? current.slice(1) : current);
+            } else if (!clipMode) {
                 searchInput.text = ":" + searchInput.text;
             }
             // Si ya está en clipMode, no hacer nada
@@ -723,6 +920,28 @@ done
         }
     }
 
+    // ── Proceso Emojis Recientes ──────────────────────────────────────────────
+    Process {
+        id: emojiRecentProc
+        command: ["/bin/sh", "-c", `
+mkdir -p "$HOME/.cache/quickshell"
+if [ ! -f "$HOME/.cache/quickshell/emoji_recent.txt" ] && [ -f "$HOME/.config/quickshell/emoji_picker/recent.txt" ]; then
+    cp "$HOME/.config/quickshell/emoji_picker/recent.txt" "$HOME/.cache/quickshell/emoji_recent.txt" 2>/dev/null || true
+fi
+cat "$HOME/.cache/quickshell/emoji_recent.txt" 2>/dev/null || true
+        `]
+        running: true
+        stdout: SplitParser {
+            onRead: (line) => {
+                var s = line.trim()
+                if (s !== "") {
+                    root.emojiRecentList.push(root.buildEmojiItem(s))
+                    root.emojiRecentListChanged()
+                }
+            }
+        }
+    }
+
     // ── Ventana ───────────────────────────────────────────────────────────────
     PanelWindow {
         id: win
@@ -813,15 +1032,25 @@ done
                 readonly property int pillH: 56
                 readonly property int maxVisible: 8
                 readonly property int itemH: 48
-                readonly property int activeLen: clipMode ? clipFilteredItems.length : filteredApps.length
+                readonly property int emojiCatBarH: 42
+                readonly property int activeLen: clipMode ? clipFilteredItems.length : (emojiMode ? emojiFilteredItems.length : filteredApps.length)
                 readonly property int activeRowH: clipMode ? clipRowH : itemH
-                readonly property int resultsH: activeLen > 0 ? Math.min(activeLen, clipMode ? clipMaxVisible : maxVisible) * activeRowH + (clipMode && _clipConf.showShortcutHint ? 38 : 16) : 0
+                readonly property int resultsH: {
+                    if (emojiMode) {
+                        var count = Math.min(Math.max(activeLen, 1), maxVisible)
+                        return emojiCatBarH + count * activeRowH + 16
+                    }
+                    if (activeLen > 0) {
+                        return Math.min(activeLen, clipMode ? clipMaxVisible : maxVisible) * activeRowH + (clipMode && _clipConf.showShortcutHint ? 38 : 16)
+                    }
+                    return 0
+                }
                 readonly property int verticalGap: Math.round(win.height / 8)
                 readonly property int maxCardH: Math.max(200, win.height - 2 * verticalGap)
 
                 width: parent.width
                 height: Math.min(pillH + resultsH, maxCardH)
-                radius: card.activeLen > 0 ? AppService.effectiveExpandedRadius : AppService.effectiveCompactRadius
+                radius: (card.activeLen > 0 || emojiMode) ? AppService.effectiveExpandedRadius : AppService.effectiveCompactRadius
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
                                Math.min(1, Theme.surface.hsvValue + 0.07),
@@ -842,7 +1071,7 @@ done
                         right: parent.right
                     }
 
-                    // Ícono: lupa (apps) o clipboard (clip mode)
+                    // Ícono: lupa (apps), clipboard (clip mode) o smile (emoji mode)
                     Item {
                         id: searchIco
                         anchors { left: parent.left; leftMargin: 20; verticalCenter: parent.verticalCenter }
@@ -850,14 +1079,14 @@ done
 
                         Image {
                             anchors.fill: parent
-                            source: Theme.iconsPath + (clipMode ? "clipboard.svg" : (bangMode ? "travel-explore.svg" : "search.svg"))
+                            source: Theme.iconsPath + (emojiMode ? "smile.svg" : (clipMode ? "clipboard.svg" : (bangMode ? "travel-explore.svg" : "search.svg")))
                             sourceSize: Qt.size(20, 20)
-                            opacity: 0.5
+                            opacity: (emojiMode || clipMode) ? 1.0 : 0.5
                             smooth: true; mipmap: false
                             layer.enabled: root._windowVisible
                             layer.effect: MultiEffect {
                                 colorization: 1
-                                colorizationColor: clipMode ? Theme.accent : (bangMode ? Theme.color2 : Theme.text)
+                                colorizationColor: (emojiMode || clipMode) ? Theme.accent : (bangMode ? Theme.color2 : Theme.text)
                             }
                             Behavior on opacity {
                                 enabled: Theme.animationsEnabled
@@ -866,10 +1095,12 @@ done
                     }
 
                     Text {
-                        visible: searchInput.text.length === 0
-                        text: clipMode
-                            ? I18n.t("launcher.clip_placeholder")
-                            : (_deCount > 0 ? I18n.t("launcher.search_placeholder") + " (" + _deCount + " " + I18n.t("launcher.apps", "apps") + ")" : I18n.t("launcher.search_placeholder"))
+                        visible: emojiMode ? searchInput.text === ";" : (clipMode ? searchInput.text === ":" : searchInput.text.length === 0)
+                        text: emojiMode
+                            ? I18n.t("emoji.search_placeholder", "Buscar…")
+                            : (clipMode
+                                ? I18n.t("launcher.clip_placeholder")
+                                : (_deCount > 0 ? I18n.t("launcher.search_placeholder") + " (" + _deCount + " " + I18n.t("launcher.apps", "apps") + ")" : I18n.t("launcher.search_placeholder")))
                         color: Theme.muted
                         opacity: 0.6
                         anchors {
@@ -905,28 +1136,40 @@ done
                         CustomTextCursor {}
 
                         onTextChanged: {
-                            if (text.startsWith(":")) {
+                            if (text.startsWith(";")) {
+                                emojiMode = true
+                                clipMode = false
+                                bangMode = false
+                                currentBangMatch = null
+                                calcDebounce.stop()
+                                calcResult = ""
+                                emojiFilterItems(text.slice(1))
+                            } else if (text.startsWith(":")) {
                                 clipMode = true
+                                emojiMode = false
                                 bangMode = false
                                 currentBangMatch = null
                                 calcDebounce.stop()
                                 calcResult = ""
                                 clipFilterItems(text.slice(1))
                             } else {
+                                emojiMode = false
                                 clipMode = false
                                 filterApps(text)
                             }
                         }
 
                         Keys.onReturnPressed: {
-                            if (clipMode) { clipLaunchSelected() }
+                            if (emojiMode) { emojiLaunchSelected() }
+                            else if (clipMode) { clipLaunchSelected() }
                             else if (selectedActionIndex > 0 && filteredApps.length > 0) {
                                 AppService.launchAction(filteredApps[selectedIndex].id, selectedActionIndex - 1)
                                 root.hide()
                             } else { launchSelected() }
                         }
                         Keys.onEnterPressed: {
-                            if (clipMode) { clipLaunchSelected() }
+                            if (emojiMode) { emojiLaunchSelected() }
+                            else if (clipMode) { clipLaunchSelected() }
                             else if (selectedActionIndex > 0 && filteredApps.length > 0) {
                                 AppService.launchAction(filteredApps[selectedIndex].id, selectedActionIndex - 1)
                                 root.hide()
@@ -935,7 +1178,10 @@ done
                         Keys.onEscapePressed: root.hide()
                         Keys.onUpPressed: {
                             resultsList.registerNavKey()
-                            if (clipMode) {
+                            if (emojiMode) {
+                                if (emojiFilteredItems.length > 0)
+                                    emojiSelectedIndex = emojiSelectedIndex <= 0 ? emojiFilteredItems.length - 1 : emojiSelectedIndex - 1
+                            } else if (clipMode) {
                                 if (clipFilteredItems.length > 0)
                                     clipSelectedIndex = clipSelectedIndex <= 0 ? clipFilteredItems.length - 1 : clipSelectedIndex - 1
                             } else {
@@ -947,7 +1193,10 @@ done
                         }
                         Keys.onDownPressed: {
                             resultsList.registerNavKey()
-                            if (clipMode) {
+                            if (emojiMode) {
+                                if (emojiFilteredItems.length > 0)
+                                    emojiSelectedIndex = emojiSelectedIndex >= emojiFilteredItems.length - 1 ? 0 : emojiSelectedIndex + 1
+                            } else if (clipMode) {
                                 if (clipFilteredItems.length > 0)
                                     clipSelectedIndex = clipSelectedIndex >= clipFilteredItems.length - 1 ? 0 : clipSelectedIndex + 1
                             } else {
@@ -957,15 +1206,35 @@ done
                                 }
                             }
                         }
+                        Keys.onTabPressed: (event) => {
+                            if (emojiMode && emojiData.categories && emojiData.categories.length > 0) {
+                                emojiActiveCategory = (emojiActiveCategory + 1) % emojiData.categories.length
+                                searchInput.text = ";"
+                                emojiFilterItems("")
+                                event.accepted = true
+                            } else {
+                                event.accepted = false
+                            }
+                        }
+                        Keys.onBacktabPressed: (event) => {
+                            if (emojiMode && emojiData.categories && emojiData.categories.length > 0) {
+                                emojiActiveCategory = (emojiActiveCategory - 1 + emojiData.categories.length) % emojiData.categories.length
+                                searchInput.text = ";"
+                                emojiFilterItems("")
+                                event.accepted = true
+                            } else {
+                                event.accepted = false
+                            }
+                        }
                         Keys.onLeftPressed: (event) => {
-                            if (!clipMode && filteredApps.length > 0) {
+                            if (!emojiMode && !clipMode && filteredApps.length > 0) {
                                 var actCount = AppService.getActions(filteredApps[selectedIndex].id).length
                                 if (actCount > 0) { selectedActionIndex = selectedActionIndex <= 0 ? actCount : selectedActionIndex - 1; event.accepted = true; return }
                             }
                             event.accepted = false
                         }
                         Keys.onRightPressed: (event) => {
-                            if (!clipMode && filteredApps.length > 0) {
+                            if (!emojiMode && !clipMode && filteredApps.length > 0) {
                                 var actCount = AppService.getActions(filteredApps[selectedIndex].id).length
                                 if (actCount > 0) { selectedActionIndex = selectedActionIndex >= actCount ? 0 : selectedActionIndex + 1; event.accepted = true; return }
                             }
@@ -1009,22 +1278,126 @@ done
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: clipMode ? clipLaunchSelected() : launchSelected()
+                            onClicked: emojiMode ? emojiLaunchSelected() : (clipMode ? clipLaunchSelected() : launchSelected())
                         }
 
                     }
 
                 }
 
+                // ── Barra de categorías de emojis ──────────────────────────────
+                Item {
+                    id: emojiCategoryBar
+                    visible: emojiMode
+                    height: visible ? 42 : 0
+                    anchors {
+                        top: searchRow.bottom
+                        left: parent.left
+                        right: parent.right
+                        leftMargin: 16
+                        rightMargin: 16
+                    }
+
+                    Rectangle {
+                        id: catPill
+                        readonly property int catCount: (emojiData && emojiData.categories) ? emojiData.categories.length : 9
+                        readonly property real btnWidth: catCount > 0 ? Math.floor((catRow.width - catRow.spacing * (catCount - 1)) / catCount) : 0
+                        y: 4
+                        x: emojiActiveCategory * (btnWidth + catRow.spacing)
+                        width: btnWidth
+                        height: 34
+                        radius: 8
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+
+                        Behavior on x {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                        }
+                    }
+
+                    Row {
+                        id: catRow
+                        anchors.fill: parent
+                        spacing: 3
+
+                        Repeater {
+                            model: emojiData.categories
+
+                            delegate: Rectangle {
+                                required property var modelData
+                                required property int index
+                                readonly property bool isActive: emojiActiveCategory === index
+
+                                width: catPill.btnWidth
+                                height: 34
+                                anchors.verticalCenter: parent.verticalCenter
+                                radius: 8
+                                color: catHov.hovered
+                                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                    : "transparent"
+
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled
+                                    ColorAnimation { duration: 120 }
+                                }
+
+                                HoverHandler { id: catHov }
+
+                                Rectangle {
+                                    visible: isActive
+                                    anchors {
+                                        bottom: parent.bottom
+                                        horizontalCenter: parent.horizontalCenter
+                                        bottomMargin: 3
+                                    }
+                                    width: 14
+                                    height: 2
+                                    radius: 1
+                                    color: Theme.accent
+                                }
+
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: 18
+                                    height: 18
+                                    source: Theme.iconsPath + modelData.icon
+                                    sourceSize: Qt.size(18, 18)
+                                    layer.enabled: root._windowVisible
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: isActive ? Theme.accent : Theme.muted
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        emojiActiveCategory = index
+                                        searchInput.text = ";"
+                                        emojiFilterItems("")
+                                        searchInput.forceActiveFocus()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Rectangle {
-                    visible: card.activeLen > 0 && AppService.show_separator
-                    opacity: (card.activeLen > 0 && AppService.show_separator) ? 1 : 0
+                    visible: emojiMode ? AppService.show_separator : (card.activeLen > 0 && AppService.show_separator)
+                    opacity: (emojiMode ? AppService.show_separator : (card.activeLen > 0 && AppService.show_separator)) ? 1 : 0
                     height: 1
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                    anchors { top: searchRow.bottom; left: parent.left; leftMargin: 16; right: parent.right; rightMargin: 16 }
+                    anchors {
+                        top: emojiMode ? emojiCategoryBar.bottom : searchRow.bottom
+                        left: parent.left; leftMargin: 16
+                        right: parent.right; rightMargin: 16
+                    }
                     Behavior on opacity {
                         enabled: Theme.animationsEnabled
-                         NumberAnimation { duration: 150 } }
+                        NumberAnimation { duration: 150 }
+                    }
                 }
 
                 Text {
@@ -1041,14 +1414,24 @@ done
 
                 Item {
                     id: resultsContainer
-                    visible: card.activeLen > 0
+                    visible: card.activeLen > 0 || emojiMode
                     clip: true
                     anchors {
-                        top: (clipMode && _clipConf.showShortcutHint) ? clipHintBar.bottom : searchRow.bottom
-                        topMargin: 8
+                        top: emojiMode ? emojiCategoryBar.bottom : ((clipMode && _clipConf.showShortcutHint) ? clipHintBar.bottom : searchRow.bottom)
+                        topMargin: emojiMode ? 6 : 8
                         left: parent.left;   leftMargin:   8
                         right: parent.right; rightMargin:  8
                         bottom: parent.bottom; bottomMargin: 8
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: emojiMode && emojiFilteredItems.length === 0
+                        text: (emojiActiveCategory === 0 && searchInput.text.trim() === ";")
+                            ? I18n.t("emoji.empty.no_recents", "No hay emojis recientes")
+                            : I18n.t("emoji.empty.no_results", "Sin resultados").replace("%1", searchInput.text.slice(1).trim())
+                        color: Theme.muted
+                        font { pixelSize: 14; family: Theme.fontFamily }
                     }
 
                     Rectangle {
@@ -1139,8 +1522,8 @@ done
                         anchors.fill: parent
                         clip: false
                         reuseItems: true
-                        model: clipMode ? clipFilteredItems : filteredApps
-                        currentIndex: clipMode ? clipSelectedIndex : selectedIndex
+                        model: clipMode ? clipFilteredItems : (emojiMode ? emojiFilteredItems : filteredApps)
+                        currentIndex: clipMode ? clipSelectedIndex : (emojiMode ? emojiSelectedIndex : selectedIndex)
                         interactive: false
                         highlight: null
                         highlightFollowsCurrentItem: false
@@ -1170,7 +1553,9 @@ done
                                 lastGlobalX = pt.x
                                 lastGlobalY = pt.y
                                 mouseNavActive = true
-                                if (clipMode) {
+                                if (emojiMode) {
+                                    emojiSelectedIndex = idx
+                                } else if (clipMode) {
                                     clipSelectedIndex = idx
                                     clipHoveredIndex = idx
                                 } else {
@@ -1290,7 +1675,7 @@ done
                             if (wheel.angleDelta.y !== 0) {
                                 const rowH = clipMode ? clipRowH : card.itemH
                                 const maxScroll = Math.max(0, resultsList.count * rowH - resultsList.height)
-                                const curIdx = clipMode ? clipSelectedIndex : selectedIndex
+                                const curIdx = emojiMode ? emojiSelectedIndex : (clipMode ? clipSelectedIndex : selectedIndex)
 
                                 const cursorY = Math.max(0, Math.min(resultsList.height - 1, wheel.y))
                                 var pt = resultsList.mapToItem(null, wheel.x, wheel.y)
@@ -1309,7 +1694,9 @@ done
                                             resultsList.targetContentY = newTarget
                                             resultsList.contentY = newTarget
                                             const newIdx = resultsList.getItemIndexAt(newTarget + cursorY)
-                                            if (clipMode) {
+                                            if (emojiMode) {
+                                                emojiSelectedIndex = newIdx
+                                            } else if (clipMode) {
                                                 clipSelectedIndex = newIdx
                                                 clipHoveredIndex = newIdx
                                             } else {
@@ -1318,7 +1705,9 @@ done
                                             }
                                         } else {
                                             const nextIdx = Math.min(resultsList.count - 1, curIdx + 1)
-                                            if (clipMode) {
+                                            if (emojiMode) {
+                                                emojiSelectedIndex = nextIdx
+                                            } else if (clipMode) {
                                                 clipSelectedIndex = nextIdx
                                                 clipHoveredIndex = nextIdx
                                             } else {
@@ -1333,7 +1722,9 @@ done
                                             resultsList.targetContentY = newTarget
                                             resultsList.contentY = newTarget
                                             const newIdx = resultsList.getItemIndexAt(newTarget + cursorY)
-                                            if (clipMode) {
+                                            if (emojiMode) {
+                                                emojiSelectedIndex = newIdx
+                                            } else if (clipMode) {
                                                 clipSelectedIndex = newIdx
                                                 clipHoveredIndex = newIdx
                                             } else {
@@ -1342,7 +1733,9 @@ done
                                             }
                                         } else {
                                             const prevIdx = Math.max(0, curIdx - 1)
-                                            if (clipMode) {
+                                            if (emojiMode) {
+                                                emojiSelectedIndex = prevIdx
+                                            } else if (clipMode) {
                                                 clipSelectedIndex = prevIdx
                                                 clipHoveredIndex = prevIdx
                                             } else {
@@ -1354,7 +1747,9 @@ done
                                 } else {
                                     if (wheel.angleDelta.y < 0) {
                                         const nextIdx = curIdx >= resultsList.count - 1 ? 0 : curIdx + 1
-                                        if (clipMode) {
+                                        if (emojiMode) {
+                                            emojiSelectedIndex = nextIdx
+                                        } else if (clipMode) {
                                             clipSelectedIndex = nextIdx
                                             clipHoveredIndex = nextIdx
                                         } else {
@@ -1363,7 +1758,9 @@ done
                                         }
                                     } else {
                                         const prevIdx = curIdx <= 0 ? resultsList.count - 1 : curIdx - 1
-                                        if (clipMode) {
+                                        if (emojiMode) {
+                                            emojiSelectedIndex = prevIdx
+                                        } else if (clipMode) {
                                             clipSelectedIndex = prevIdx
                                             clipHoveredIndex = prevIdx
                                         } else {
@@ -1402,7 +1799,7 @@ done
                     delegate: Rectangle {
                         required property var modelData
                         required property int index
-                        readonly property bool isSel: clipMode ? (index === clipSelectedIndex) : (index === selectedIndex)
+                        readonly property bool isSel: emojiMode ? (index === emojiSelectedIndex) : (clipMode ? (index === clipSelectedIndex) : (index === selectedIndex))
                         readonly property bool isLastItem: index === resultsList.count - 1
                         width: resultsList.width - launcherSb.reservedSpace
                         height: clipMode ? clipRowH : card.itemH
@@ -1435,7 +1832,8 @@ done
                                 if (clipMode && clipHoveredIndex === index) clipHoveredIndex = -1
                             }
                             onClicked: {
-                                if (clipMode) { clipSelectedIndex = index; clipLaunchSelected() }
+                                if (emojiMode) { emojiSelectedIndex = index; emojiLaunchSelected() }
+                                else if (clipMode) { clipSelectedIndex = index; clipLaunchSelected() }
                                 else { selectedIndex = index; launchSelected() }
                             }
                         }
@@ -1537,7 +1935,7 @@ done
                             }
 
                             ClippingRectangle {
-                                visible: !modelData.isCalc && !modelData.isBang
+                                visible: !modelData.isCalc && !modelData.isBang && !modelData.isEmoji
                                 width: 28
                                 height: 28
                                 radius: GeneralConfig.iconRadius * width / 200
@@ -1581,10 +1979,24 @@ done
 
                             }
 
+                            // ── Ícono de Emoji ──────────────────────────────────────────────────
+                            Item {
+                                visible: modelData.isEmoji === true
+                                width: 28
+                                height: 28
+                                Layout.alignment: Qt.AlignVCenter
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.emoji || ""
+                                    font.pixelSize: 22
+                                }
+                            }
+
                             // ── Ícono de Bang (favicon cacheado) ─────────────────────────────────
                             ClippingRectangle {
                                 id: bangIcoItem
-                                visible: modelData.isBang || false
+                                visible: (modelData.isBang || false) && !modelData.isEmoji
                                 width: 28
                                 height: 28
                                 radius: GeneralConfig.iconRadius * width / 200
@@ -1624,7 +2036,7 @@ done
                             }
 
                             Image {
-                                visible: modelData.isCalc || false
+                                visible: (modelData.isCalc || false) && !modelData.isEmoji
                                 width: 28
                                 height: 28
                                 source: Theme.iconsPath + "calculate.svg"
@@ -1700,7 +2112,7 @@ done
                             }
 
                             Row {
-                                visible: !!modelData && !modelData.isCalc && !modelData.isBang
+                                visible: !!modelData && !modelData.isCalc && !modelData.isBang && !modelData.isEmoji
                                 spacing: 8
                                 Layout.alignment: Qt.AlignVCenter
 
@@ -1932,10 +2344,11 @@ done
     }
 
     Component.onDestruction: {
-        if (qalcProc.running)     qalcProc.running     = false
-        if (wlCopyProc.running)   wlCopyProc.running   = false
-        if (lockCheck.running)    lockCheck.running    = false
-        if (lockWatcher.running)  lockWatcher.running  = false
-        if (clipListProc.running) clipListProc.running = false
+        if (qalcProc.running)        qalcProc.running        = false
+        if (wlCopyProc.running)      wlCopyProc.running      = false
+        if (lockCheck.running)       lockCheck.running       = false
+        if (lockWatcher.running)     lockWatcher.running     = false
+        if (clipListProc.running)    clipListProc.running    = false
+        if (emojiRecentProc.running) emojiRecentProc.running = false
     }
 }

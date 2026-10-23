@@ -129,7 +129,7 @@ exec_main() {
             ;;
         emoji_picker)
             rm -f "$LOCKFILE"
-            qs -p "$(dirname "$SCRIPT_DIR")/emoji_picker/emoji-picker.qml" &>/dev/null &
+            qs ipc call panel emoji
             ;;
         shortcuts)
             rm -f "$LOCKFILE"
