@@ -1223,8 +1223,10 @@ done
                         Keys.onUpPressed: {
                             resultsList.registerNavKey()
                             if (emojiMode) {
-                                if (emojiFilteredItems.length > 0)
+                                if (emojiFilteredItems.length > 0) {
                                     emojiSelectedIndex = emojiSelectedIndex <= 0 ? emojiFilteredItems.length - 1 : emojiSelectedIndex - 1
+                                    selectedActionIndex = 0
+                                }
                             } else if (clipMode) {
                                 if (clipFilteredItems.length > 0)
                                     clipSelectedIndex = clipSelectedIndex <= 0 ? clipFilteredItems.length - 1 : clipSelectedIndex - 1
@@ -1238,8 +1240,10 @@ done
                         Keys.onDownPressed: {
                             resultsList.registerNavKey()
                             if (emojiMode) {
-                                if (emojiFilteredItems.length > 0)
+                                if (emojiFilteredItems.length > 0) {
                                     emojiSelectedIndex = emojiSelectedIndex >= emojiFilteredItems.length - 1 ? 0 : emojiSelectedIndex + 1
+                                    selectedActionIndex = 0
+                                }
                             } else if (clipMode) {
                                 if (clipFilteredItems.length > 0)
                                     clipSelectedIndex = clipSelectedIndex >= clipFilteredItems.length - 1 ? 0 : clipSelectedIndex + 1
@@ -1253,6 +1257,7 @@ done
                         Keys.onTabPressed: (event) => {
                             if (emojiMode && emojiData.categories && emojiData.categories.length > 0) {
                                 emojiActiveCategory = (emojiActiveCategory + 1) % emojiData.categories.length
+                                selectedActionIndex = 0
                                 searchInput.text = ";"
                                 emojiFilterItems("")
                                 event.accepted = true
@@ -1263,6 +1268,7 @@ done
                         Keys.onBacktabPressed: (event) => {
                             if (emojiMode && emojiData.categories && emojiData.categories.length > 0) {
                                 emojiActiveCategory = (emojiActiveCategory - 1 + emojiData.categories.length) % emojiData.categories.length
+                                selectedActionIndex = 0
                                 searchInput.text = ";"
                                 emojiFilterItems("")
                                 event.accepted = true
@@ -1271,14 +1277,28 @@ done
                             }
                         }
                         Keys.onLeftPressed: (event) => {
-                            if (!emojiMode && !clipMode && filteredApps.length > 0) {
+                            if (emojiMode) {
+                                var currentItem = (emojiFilteredItems && emojiSelectedIndex >= 0 && emojiSelectedIndex < emojiFilteredItems.length) ? emojiFilteredItems[emojiSelectedIndex] : null
+                                if (currentItem && currentItem.supportsSkinTone) {
+                                    selectedActionIndex = selectedActionIndex <= 0 ? 5 : selectedActionIndex - 1
+                                    event.accepted = true
+                                    return
+                                }
+                            } else if (!clipMode && filteredApps.length > 0) {
                                 var actCount = AppService.getActions(filteredApps[selectedIndex].id).length
                                 if (actCount > 0) { selectedActionIndex = selectedActionIndex <= 0 ? actCount : selectedActionIndex - 1; event.accepted = true; return }
                             }
                             event.accepted = false
                         }
                         Keys.onRightPressed: (event) => {
-                            if (!emojiMode && !clipMode && filteredApps.length > 0) {
+                            if (emojiMode) {
+                                var currentItem = (emojiFilteredItems && emojiSelectedIndex >= 0 && emojiSelectedIndex < emojiFilteredItems.length) ? emojiFilteredItems[emojiSelectedIndex] : null
+                                if (currentItem && currentItem.supportsSkinTone) {
+                                    selectedActionIndex = selectedActionIndex >= 5 ? 0 : selectedActionIndex + 1
+                                    event.accepted = true
+                                    return
+                                }
+                            } else if (!clipMode && filteredApps.length > 0) {
                                 var actCount = AppService.getActions(filteredApps[selectedIndex].id).length
                                 if (actCount > 0) { selectedActionIndex = selectedActionIndex >= actCount ? 0 : selectedActionIndex + 1; event.accepted = true; return }
                             }
@@ -1355,7 +1375,12 @@ done
 
                         Behavior on x {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                            SpringAnimation {
+                                spring: 10.8
+                                damping: 0.70
+                                mass: 0.90
+                                epsilon: 0.85
+                            }
                         }
                     }
 
@@ -1376,7 +1401,7 @@ done
                                 height: 34
                                 anchors.verticalCenter: parent.verticalCenter
                                 radius: 8
-                                color: catHov.hovered
+                                color: (!isActive && catHov.hovered)
                                     ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                                     : "transparent"
 
@@ -1418,6 +1443,7 @@ done
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
                                         emojiActiveCategory = index
+                                        selectedActionIndex = 0
                                         searchInput.text = ";"
                                         emojiFilterItems("")
                                         searchInput.forceActiveFocus()
