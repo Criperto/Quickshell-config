@@ -25,7 +25,7 @@ Scope {
 
     property bool _ready: false
     property bool testZoomActive: false
-    readonly property real zoomOutScale: 0.80
+    readonly property real zoomOutScale: 0.85
     signal pulseRequested()
 
     // ── IPC: Control y testing de Zoom Hotplug ─────────────────────────────
