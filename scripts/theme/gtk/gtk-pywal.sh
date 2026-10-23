@@ -5,8 +5,14 @@
 
 set -eu
 
-THEME_GTK3=~/.local/share/themes/CripertoGTK/gtk-3.0/gtk-dark.css
-THEME_GTK4=~/.local/share/themes/CripertoGTK/gtk-4.0/gtk-dark.css
+THEME_DIR=~/.local/share/themes/CripertoGTK
+
+SRC_GTK3="$THEME_DIR/gtk-3.0/gtk-dark.css.bak"
+[ -f "$SRC_GTK3" ] || SRC_GTK3="$THEME_DIR/gtk-3.0/gtk-dark.css"
+
+SRC_GTK4="$THEME_DIR/gtk-4.0/gtk-dark.css.bak"
+[ -f "$SRC_GTK4" ] || SRC_GTK4="$THEME_DIR/gtk-4.0/gtk-dark.css"
+
 OUT_GTK3=~/.config/gtk-3.0/gtk.css
 OUT_GTK4=~/.config/gtk-4.0/gtk.css
 
@@ -63,7 +69,7 @@ sed \
     -e "s/#F28B82/$C1/g" \
     -e "s/#81C995/$C2/g" \
     -e "s/\bwhite\b/$C7/g" \
-    "$THEME_GTK3" > "$OUT_GTK3"
+    "$SRC_GTK3" > "$OUT_GTK3"
 
 # Anexar overrides dinámicos de opacidad para GTK3
 cat <<EOF >> "$OUT_GTK3"
@@ -504,6 +510,13 @@ treeview.view header button:active,
 }
 EOF
 
+# Sincronizar el tema instalado (~/.local/share/themes/CripertoGTK) para que las apps GTK3
+# abiertas recarguen los nuevos colores al conmutar el tema sin necesidad de reiniciarlas
+if [ -d "$THEME_DIR/gtk-3.0" ]; then
+    sed 's|\.\./\.\./\.cache|../../../../../.cache|g' "$OUT_GTK3" > "$THEME_DIR/gtk-3.0/gtk-dark.css"
+    cp -f "$THEME_DIR/gtk-3.0/gtk-dark.css" "$THEME_DIR/gtk-3.0/gtk.css"
+fi
+
 # ── GTK4 ───────────────────────────────────────────────────────────────────
 sed \
     -e 's|\.\./\.\./\.\./\.\./\.\./\.cache|../../.cache|g' \
@@ -528,7 +541,7 @@ sed \
     -e "s/#F28B82/$C1/g" \
     -e "s/#81C995/$C2/g" \
     -e "s/\bwhite\b/$C7/g" \
-    "$THEME_GTK4" > "$OUT_GTK4"
+    "$SRC_GTK4" > "$OUT_GTK4"
 
 # Anexar overrides dinámicos de opacidad para GTK4
 cat <<EOF >> "$OUT_GTK4"
@@ -662,14 +675,24 @@ popover > contents,
 }
 EOF
 
+# Sincronizar el tema instalado para GTK4
+if [ -d "$THEME_DIR/gtk-4.0" ]; then
+    sed 's|\.\./\.\./\.cache|../../../../../.cache|g' "$OUT_GTK4" > "$THEME_DIR/gtk-4.0/gtk-dark.css"
+    cp -f "$THEME_DIR/gtk-4.0/gtk-dark.css" "$THEME_DIR/gtk-4.0/gtk.css"
+fi
+
 # ── Hot-reload de temas para aplicaciones compatibles (GTK3 y GTK4) ────────
 if [ "${HOT_RELOAD:-1}" = "1" ]; then
     CURRENT_GTK_THEME=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'" || echo "")
     [ -z "$CURRENT_GTK_THEME" ] && CURRENT_GTK_THEME="CripertoGTK"
 
-    # Forzar a GTK a re-evaluar GtkCssProvider sin reiniciar apps
-    gsettings set org.gnome.desktop.interface gtk-theme '' 2>/dev/null || true
-    sleep 0.05
+    # Alternar momentáneamente hacia un tema puente estándar ('Default') para forzar
+    # a las aplicaciones GTK a purgar su caché de estilos y recargar CripertoGTK con los nuevos colores
+    FALLBACK_THEME="Default"
+    [ "$CURRENT_GTK_THEME" = "Default" ] && FALLBACK_THEME="CripertoGTK"
+
+    gsettings set org.gnome.desktop.interface gtk-theme "$FALLBACK_THEME" 2>/dev/null || true
+    sleep 0.1
     gsettings set org.gnome.desktop.interface gtk-theme "$CURRENT_GTK_THEME" 2>/dev/null || true
 
     # Forzar a xsettingsd si está en ejecución (apps XWayland / X11)
