@@ -46,7 +46,10 @@
     "urgent": "urgent",
     "dnd_disabled_title": "Ne pas déranger désactivé",
     "dnd_disabled_body_singular": "1 notification est arrivée pendant que Ne pas déranger était actif.",
-    "dnd_disabled_body_plural": "%1 notifications sont arrivées pendant que Ne pas déranger était actif."
+    "dnd_disabled_body_plural": "%1 notifications sont arrivées pendant que Ne pas déranger était actif.",
+    "similar_count": "notifications similaires",
+    "expand": "Tout afficher",
+    "collapse": "Réduire le groupe"
   },
   "quicksettings": {
     "title": "Paramètres rapides",

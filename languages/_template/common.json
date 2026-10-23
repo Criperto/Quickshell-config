@@ -20,7 +20,13 @@
     "searching": "",
     "copy": "",
     "copied": "",
-    "select": ""
+    "select": "",
+    "cut": "",
+    "paste": "",
+    "select_all": "",
+    "delete": "",
+    "undo": "",
+    "redo": ""
   },
   "auth": {
     "password": "",

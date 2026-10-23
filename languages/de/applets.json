@@ -46,7 +46,10 @@
     "urgent": "dringend",
     "dnd_disabled_title": "Nicht stören deaktiviert",
     "dnd_disabled_body_singular": "1 Benachrichtigung ist eingegangen, während Nicht stören aktiv war.",
-    "dnd_disabled_body_plural": "%1 Benachrichtigungen sind eingegangen, während Nicht stören aktiv war."
+    "dnd_disabled_body_plural": "%1 Benachrichtigungen sind eingegangen, während Nicht stören aktiv war.",
+    "similar_count": "ähnliche Benachrichtigungen",
+    "expand": "Alle anzeigen",
+    "collapse": "Gruppe einklappen"
   },
   "quicksettings": {
     "title": "Schnelleinstellungen",

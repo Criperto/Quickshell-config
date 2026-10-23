@@ -2,8 +2,8 @@
   "capslock_on": "",
   "capslock_off": "",
   "urgency_critical": "",
-  "urgency_low": "",
   "urgency_normal": "",
+  "urgency_low": "",
   "bluetooth": {
     "connected": "",
     "disconnected": ""
