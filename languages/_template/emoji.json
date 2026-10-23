@@ -17099,5 +17099,12 @@
         ""
       ]
     }
+  },
+  "skin": {
+    "light": "",
+    "medium_light": "",
+    "medium": "",
+    "medium_dark": "",
+    "dark": ""
   }
 }
