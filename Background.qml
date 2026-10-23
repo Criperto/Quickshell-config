@@ -25,6 +25,7 @@ Scope {
 
     property bool _ready: false
     property bool testZoomActive: false
+    readonly property real zoomOutScale: 0.80
     signal pulseRequested()
 
     // ── IPC: Control y testing de Zoom Hotplug ─────────────────────────────
@@ -40,7 +41,7 @@ Scope {
 
         function toggle(): string {
             bgRoot.testZoomActive = !bgRoot.testZoomActive
-            return bgRoot.testZoomActive ? "zoom_out (scale: 0.92)" : "zoom_in (scale: 1.0)"
+            return bgRoot.testZoomActive ? ("zoom_out (scale: " + bgRoot.zoomOutScale.toFixed(2) + ")") : "zoom_in (scale: 1.0)"
         }
 
         function toggleZoom(): string {
@@ -224,7 +225,7 @@ Scope {
     // Radio de esquinas sincronizado con HyprlandConfig.rounding
     readonly property real maxRounding: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding > 0) ? HyprlandConfig.rounding : 12
     readonly property real currentRounding: (Theme.animationsEnabled && !GamemodeService.gamemodeActive && hotplugScale < 0.999)
-        ? Math.round(Math.min(1.0, (1.0 - hotplugScale) / 0.08) * maxRounding)
+        ? Math.round(Math.min(1.0, (1.0 - hotplugScale) / Math.max(0.001, (1.0 - bgRoot.zoomOutScale))) * maxRounding)
         : 0.0
 
     readonly property real workspaceFrac: {
@@ -264,11 +265,11 @@ Scope {
 
     function _startManualZoomOut() {
         if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
-            bgScope.hotplugScale = 0.92
+            bgScope.hotplugScale = bgRoot.zoomOutScale
         } else {
             manualZoomAnim.stop()
             manualZoomAnim.from = bgScope.hotplugScale
-            manualZoomAnim.to = 0.92
+            manualZoomAnim.to = bgRoot.zoomOutScale
             manualZoomAnim.start()
         }
     }
@@ -279,7 +280,7 @@ Scope {
             currentPath = p
         }
         if (bgRoot.testZoomActive) {
-            hotplugScale = 0.92
+            hotplugScale = bgRoot.zoomOutScale
         }
     }
 
@@ -322,9 +323,7 @@ Scope {
         duration: bgRoot.testZoomActive ? 240 : 340
         easing.type: Easing.OutCubic
         onFinished: {
-            if (!bgRoot.testZoomActive) {
-                bgScope.hotplugScale = 1.0
-            }
+            bgScope.hotplugScale = bgRoot.testZoomActive ? bgRoot.zoomOutScale : 1.0
         }
     }
 
@@ -395,7 +394,7 @@ Scope {
         NumberAnimation {
             target: bgScope
             property: "hotplugScale"
-            to: 0.92
+            to: bgRoot.zoomOutScale
             duration: 240
             easing.type: Easing.OutCubic
         }
@@ -409,7 +408,7 @@ Scope {
             duration: 340
             easing.type: Easing.OutCubic
         }
-        onFinished: bgScope.hotplugScale = bgRoot.testZoomActive ? 0.92 : 1.0
+        onFinished: bgScope.hotplugScale = bgRoot.testZoomActive ? bgRoot.zoomOutScale : 1.0
     }
 
     // Animación de entrada para pantalla recién agregada (fade-in puro sin escala)
@@ -425,7 +424,7 @@ Scope {
         }
         onFinished: {
             bgScope._isFirstLoad = false
-            bgScope.hotplugScale = bgRoot.testZoomActive ? 0.92 : 1.0
+            bgScope.hotplugScale = bgRoot.testZoomActive ? bgRoot.zoomOutScale : 1.0
         }
     }
 
