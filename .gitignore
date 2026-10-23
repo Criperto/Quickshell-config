@@ -9,7 +9,6 @@ wallpaper_searcher/state.json
 # Archivo de prueba de SchemaForm
 config/test.conf
 **/__pycache__/
-emoji_picker/recent.txt
 
 # Presets de lockscreen personalizados (se preservan default.json, por_defecto.json y por_defecto_2.json)
 presets/lockscreens/*
