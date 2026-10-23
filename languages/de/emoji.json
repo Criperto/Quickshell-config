@@ -17099,5 +17099,12 @@
         "mayotte"
       ]
     }
+  },
+  "skin": {
+    "light": "Hell",
+    "medium_light": "Mittelhell",
+    "medium": "Mittel",
+    "medium_dark": "Mitteldunkel",
+    "dark": "Dunkel"
   }
 }

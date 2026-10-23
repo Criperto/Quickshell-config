@@ -277,7 +277,54 @@ Scope {
     property var  emojiFilteredItems:  []
     property int  emojiSelectedIndex:  0
     property var  emojiRecentList:     []
-    readonly property string emojiRecentFile: (Quickshell.env("HOME") || "") + "/.cache/quickshell/emoji_recent.txt"
+    readonly property string emojiRecentFile: (Quickshell.env("XDG_CACHE_HOME") || ((Quickshell.env("HOME") || "") + "/.cache")) + "/quickshell/emoji_recent.txt"
+
+    readonly property var skinToneNames: [
+        I18n.t("emoji.skin.light", "Claro"),
+        I18n.t("emoji.skin.medium_light", "Medio claro"),
+        I18n.t("emoji.skin.medium", "Medio"),
+        I18n.t("emoji.skin.medium_dark", "Medio oscuro"),
+        I18n.t("emoji.skin.dark", "Oscuro")
+    ]
+
+    property real _lastEmojiSelfWriteMs: 0
+
+    FileView {
+        id: emojiRecentFileView
+        path: root.emojiRecentFile
+        preload: true
+        watchChanges: true
+        printErrors: false
+        onLoaded: {
+            var raw = text() || ""
+            var lines = raw.split("\n")
+            var list = []
+            for (var i = 0; i < lines.length; i++) {
+                var s = lines[i].trim().replace(/\\n/g, "").replace(/\\r/g, "")
+                if (s !== "") {
+                    var it = root.buildEmojiItem(s)
+                    if (it && it.emoji) {
+                        var exists = false
+                        for (var j = 0; j < list.length; j++) {
+                            if (list[j].emoji === it.emoji) { exists = true; break }
+                        }
+                        if (!exists && list.length < 32) {
+                            list.push(it)
+                        }
+                    }
+                }
+            }
+            root.emojiRecentList = list
+        }
+        onLoadFailed: {
+            root.emojiRecentList = []
+        }
+        onFileChanged: {
+            if (Date.now() - root._lastEmojiSelfWriteMs > 1000) {
+                reload()
+            }
+        }
+    }
 
     EmojiData {
         id: emojiData
@@ -286,6 +333,7 @@ Scope {
     onEmojiModeChanged: {
         if (emojiMode) {
             emojiSelectedIndex = 0
+            selectedActionIndex = 0
             emojiFilterItems(searchInput.text.startsWith(";") ? searchInput.text.slice(1) : "")
         }
     }
@@ -301,21 +349,27 @@ Scope {
     }
 
     function buildEmojiItem(ch) {
+        if (!ch) return null
+        var cleanCh = String(ch).trim().replace(/\\n/g, "").replace(/\\r/g, "")
+        if (!cleanCh) return null
         var activeItems = (I18n.strings && I18n.strings.emoji && I18n.strings.emoji.items) ? I18n.strings.emoji.items : {}
         var enItems = (I18n.stringsFallback && I18n.stringsFallback.emoji && I18n.stringsFallback.emoji.items) ? I18n.stringsFallback.emoji.items : {}
-        var entry = activeItems[ch] || enItems[ch] || {}
-        var trName = entry.name || (enItems[ch] ? enItems[ch].name : "") || ""
-        var origName = entry.orig || (enItems[ch] ? enItems[ch].orig : "") || ""
-        var kws = Array.isArray(entry.kw) ? entry.kw : []
-        var disp = trName ? (trName + " :" + origName + ":") : (":" + origName + ":")
+
+        var baseEmoji = cleanCh.replace(/[\uD83C][\uDFFB-\uDFFF]/g, "")
+        var entry = activeItems[cleanCh] || activeItems[baseEmoji] || enItems[cleanCh] || enItems[baseEmoji] || {}
+        var trName = entry.name || (enItems[cleanCh] ? enItems[cleanCh].name : (enItems[baseEmoji] ? enItems[baseEmoji].name : "")) || ""
+        var origName = entry.orig || (enItems[cleanCh] ? enItems[cleanCh].orig : (enItems[baseEmoji] ? enItems[baseEmoji].orig : "")) || ""
+        var kws = Array.isArray(entry.kw) ? entry.kw : (enItems[cleanCh] && enItems[cleanCh].kw ? enItems[cleanCh].kw : (enItems[baseEmoji] && enItems[baseEmoji].kw ? enItems[baseEmoji].kw : []))
+        var disp = trName ? (trName + (origName ? " :" + origName + ":" : "")) : (origName ? ":" + origName + ":" : cleanCh)
         return {
             isEmoji: true,
-            emoji: ch,
+            emoji: cleanCh,
             name: disp,
             displayName: disp,
             translatedName: trName,
             origName: origName,
-            keywords: kws
+            keywords: kws,
+            supportsSkinTone: emojiData ? emojiData.supportsSkinTone(cleanCh) : false
         }
     }
 
@@ -405,14 +459,20 @@ Scope {
         emojiFilteredItemsChanged()
     }
 
-    function emojiLaunchSelected() {
+    function emojiLaunchSelected(explicitEmoji) {
         if (emojiFilteredItems.length === 0) return
         var idx = Math.max(0, Math.min(emojiSelectedIndex, emojiFilteredItems.length - 1))
         var item = emojiFilteredItems[idx]
         if (!item || !item.emoji) return
         var em = item.emoji
+        if (typeof explicitEmoji === "string" && explicitEmoji !== "") {
+            em = explicitEmoji
+        } else if (item.supportsSkinTone && selectedActionIndex >= 1 && selectedActionIndex <= 5) {
+            em = emojiData.applySkinTone(item.emoji, emojiData.skinToneModifiers[selectedActionIndex - 1])
+        }
 
-        var newRecent = [item]
+        var recentItem = buildEmojiItem(em) || item
+        var newRecent = [recentItem]
         for (var i = 0; i < emojiRecentList.length && newRecent.length < 32; i++) {
             if (emojiRecentList[i].emoji !== em) newRecent.push(emojiRecentList[i])
         }
@@ -425,8 +485,13 @@ Scope {
 
     function saveEmojiRecents() {
         var str = emojiRecentList.map(it => it.emoji).join("\n") + "\n"
-        Quickshell.execDetached(["/bin/sh", "-c",
-            "mkdir -p \"$(dirname " + JSON.stringify(emojiRecentFile) + ")\" && printf '%s' " + JSON.stringify(str) + " > " + JSON.stringify(emojiRecentFile)])
+        root._lastEmojiSelfWriteMs = Date.now()
+        try {
+            emojiRecentFileView.setText(str)
+        } catch (e) {
+            Quickshell.execDetached(["/bin/sh", "-c",
+                "mkdir -p \"$(dirname \"$2\")\" && printf '%s' \"$1\" > \"$2\"", "_", str, emojiRecentFile])
+        }
     }
 
     function showEmoji(prefill) {
@@ -920,27 +985,6 @@ done
         }
     }
 
-    // ── Proceso Emojis Recientes ──────────────────────────────────────────────
-    Process {
-        id: emojiRecentProc
-        command: ["/bin/sh", "-c", `
-mkdir -p "$HOME/.cache/quickshell"
-if [ ! -f "$HOME/.cache/quickshell/emoji_recent.txt" ] && [ -f "$HOME/.config/quickshell/emoji_picker/recent.txt" ]; then
-    cp "$HOME/.config/quickshell/emoji_picker/recent.txt" "$HOME/.cache/quickshell/emoji_recent.txt" 2>/dev/null || true
-fi
-cat "$HOME/.cache/quickshell/emoji_recent.txt" 2>/dev/null || true
-        `]
-        running: true
-        stdout: SplitParser {
-            onRead: (line) => {
-                var s = line.trim()
-                if (s !== "") {
-                    root.emojiRecentList.push(root.buildEmojiItem(s))
-                    root.emojiRecentListChanged()
-                }
-            }
-        }
-    }
 
     // ── Ventana ───────────────────────────────────────────────────────────────
     PanelWindow {
@@ -2349,6 +2393,5 @@ cat "$HOME/.cache/quickshell/emoji_recent.txt" 2>/dev/null || true
         if (lockCheck.running)       lockCheck.running       = false
         if (lockWatcher.running)     lockWatcher.running     = false
         if (clipListProc.running)    clipListProc.running    = false
-        if (emojiRecentProc.running) emojiRecentProc.running = false
     }
 }
