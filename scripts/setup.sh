@@ -86,9 +86,10 @@ mkdir -p ~/.config/Kvantum/pywal
 ln -sf ../../../.cache/wal/pywal.kvconfig ~/.config/Kvantum/pywal/pywal.kvconfig
 ln -sf ../../../.cache/wal/pywal.svg ~/.config/Kvantum/pywal/pywal.svg
 
-# CripertoGTK Theme (copia, no symlink para que pywal no pise el repo)
+# CripertoGTK y CripertoBridge (temas instalados para GTK)
 mkdir -p ~/.local/share/themes
 cp -rn ~/.config/quickshell/scripts/theme/gtk/CripertoGTK/. ~/.local/share/themes/CripertoGTK/
+cp -rn ~/.config/quickshell/scripts/theme/gtk/CripertoBridge/. ~/.local/share/themes/CripertoBridge/
 
 # Overrides de GTK4
 mkdir -p ~/.config/gtk-4.0
