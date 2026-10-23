@@ -1,6 +1,6 @@
 #!/bin/bash
 # Aplica los colores de pywal al tema CripertoGTK (GTK3 y GTK4)
-# Uso: ./gtk-pywal.sh [opacidad_0_100] [reiniciar_portal_0_o_1]
+# Uso: ./gtk-pywal.sh [opacidad_0_100] [hot_reload_0_o_1]
 # Se llama desde wallpaper.sh tras pywal, y desde apply-window-opacity.sh
 
 set -eu
@@ -11,7 +11,7 @@ OUT_GTK3=~/.config/gtk-3.0/gtk.css
 OUT_GTK4=~/.config/gtk-4.0/gtk.css
 
 OPACITY="${1:-}"
-RESTART_PORTAL="${2:-1}"
+HOT_RELOAD="${2:-1}"
 
 # Leer opacidad de general.conf si no se especificó como argumento
 if [ -z "$OPACITY" ]; then
@@ -662,7 +662,18 @@ popover > contents,
 }
 EOF
 
-# Reiniciar portal GTK solo si se solicitó explícitamente (default tras wallpaper/pywal)
-if [ "$RESTART_PORTAL" = "1" ]; then
-    systemctl --user restart xdg-desktop-portal-gtk 2>/dev/null || true
+# ── Hot-reload de temas para aplicaciones compatibles (GTK3 y GTK4) ────────
+if [ "${HOT_RELOAD:-1}" = "1" ]; then
+    CURRENT_GTK_THEME=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'" || echo "")
+    [ -z "$CURRENT_GTK_THEME" ] && CURRENT_GTK_THEME="CripertoGTK"
+
+    # Forzar a GTK a re-evaluar GtkCssProvider sin reiniciar apps
+    gsettings set org.gnome.desktop.interface gtk-theme '' 2>/dev/null || true
+    sleep 0.05
+    gsettings set org.gnome.desktop.interface gtk-theme "$CURRENT_GTK_THEME" 2>/dev/null || true
+
+    # Forzar a xsettingsd si está en ejecución (apps XWayland / X11)
+    if pgrep -x "xsettingsd" >/dev/null 2>&1; then
+        pkill -HUP -x "xsettingsd" 2>/dev/null || true
+    fi
 fi

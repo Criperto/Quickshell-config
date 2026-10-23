@@ -137,8 +137,8 @@ fi
 # ── 3. Actualizar GTK (CripertoGTK - GTK3 y GTK4) ──────────────────────────
 GTK_PYWAL_SCRIPT="$SCRIPT_DIR/gtk/gtk-pywal.sh"
 if [[ -f "$GTK_PYWAL_SCRIPT" && -x "$GTK_PYWAL_SCRIPT" ]]; then
-    # Pasar el porcentaje y '0' para no reiniciar portal en cada ajuste de opacidad
-    "$GTK_PYWAL_SCRIPT" "$OPACITY" 0
+    # Pasar el porcentaje y activar hot-reload de estilos GTK
+    "$GTK_PYWAL_SCRIPT" "$OPACITY" 1
 fi
 
 # ── 4. Actualizar Kitty Terminal ───────────────────────────────────────────
