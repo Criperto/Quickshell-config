@@ -256,13 +256,14 @@ Scope {
                     // ── Animación de entrada por delegate ─────────────────────
                     // Slide vertical desde el panel hacia afuera + fade-in.
                     // La dirección del slide se invierte según barAtBottom.
-                    ListView.onAdd: addAnim.start()
+                    Component.onCompleted: addAnim.start()
+                    ListView.onAdd: if (!addAnim.running && opacity < 1) addAnim.start()
 
                     SequentialAnimation {
                         id: addAnim
                         ParallelAnimation {
-                            NumberAnimation { target: del; property: "opacity";      from: 0;   to: 1; duration: 280; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: del; property: "entryOffsetY"; from: BarStyleConfig.barAtBottom ? 40 : -40; to: 0; duration: 380; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: del; property: "opacity";      from: 0;   to: 1; duration: Theme.animationsEnabled ? 280 : 0; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: del; property: "entryOffsetY"; from: BarStyleConfig.barAtBottom ? 40 : -40; to: 0; duration: Theme.animationsEnabled ? 380 : 0; easing.type: Easing.OutCubic }
                         }
                     }
 
@@ -274,10 +275,10 @@ Scope {
                     SequentialAnimation {
                         id: removeAnim
                         ParallelAnimation {
-                            NumberAnimation { target: del; property: "opacity";        from: 1; to: 0; duration: 320; easing.type: Easing.InCubic }
-                            NumberAnimation { target: del; property: "collapseFactor"; from: 1; to: 0; duration: 320; easing.type: Easing.InCubic }
+                            NumberAnimation { target: del; property: "opacity";        from: 1; to: 0; duration: Theme.animationsEnabled ? 320 : 0; easing.type: Easing.InCubic }
+                            NumberAnimation { target: del; property: "collapseFactor"; from: 1; to: 0; duration: Theme.animationsEnabled ? 320 : 0; easing.type: Easing.InCubic }
                             // Deslizar hacia el panel: positivo (abajo) si barAtBottom, negativo (arriba) si barAtTop
-                            NumberAnimation { target: del; property: "exitOffsetY"; from: 0; to: BarStyleConfig.barAtBottom ? 24 : -24; duration: 300; easing.type: Easing.InCubic }
+                            NumberAnimation { target: del; property: "exitOffsetY"; from: 0; to: BarStyleConfig.barAtBottom ? 24 : -24; duration: Theme.animationsEnabled ? 300 : 0; easing.type: Easing.InCubic }
                         }
                     }
 
