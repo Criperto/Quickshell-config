@@ -26,7 +26,16 @@ Scope {
     required property ShellScreen modelData
 
     property bool _hovered: false
-    readonly property bool _barShown: !BarStyleConfig.autoHide || _hovered || MediaPlayerState.isExpanded || !_anyOverlap
+    readonly property bool _barShown: !WallpaperConfig.selectorActive && (!BarStyleConfig.autoHide || _hovered || MediaPlayerState.isExpanded || !_anyOverlap)
+
+    Connections {
+        target: WallpaperConfig
+        function onSelectorActiveChanged() {
+            if (WallpaperConfig.selectorActive) {
+                screenScope._hovered = false
+            }
+        }
+    }
 
     // Dos slots alternos: durante cambio de posición ambos coexisten — viejo sale
     // hacia su borde, nuevo entra desde el suyo, simultáneamente. Evita
@@ -135,7 +144,7 @@ Scope {
 
     PanelWindow {
         screen: screenScope.modelData
-        visible: BarStyleConfig.autoHide && !screenScope._barShown
+        visible: !WallpaperConfig.selectorActive && BarStyleConfig.autoHide && !screenScope._barShown
         anchors.top:    BarStyleConfig.barPosition !== "bottom"
         anchors.bottom: BarStyleConfig.barPosition === "bottom"
         anchors.left:   true
@@ -209,7 +218,7 @@ PanelWindow {
     anchors.bottom: _myPosition === "bottom"
     anchors.left:   true
     anchors.right:  true
-    readonly property int calculatedExclusiveZone: (_exiting || !_entered) ? 0 : BarStyleConfig.effectiveExclusionZone
+    readonly property int calculatedExclusiveZone: (_exiting || !_entered || WallpaperConfig.selectorActive) ? 0 : BarStyleConfig.effectiveExclusionZone
 
     implicitHeight: BarStyleConfig.barStyle === "bar-curved"
         ? BarStyleConfig.barHeight + barCurveR
@@ -222,7 +231,7 @@ PanelWindow {
     WlrLayershell.margins.top:    _myPosition !== "bottom" ? (_slideMargin + _posOffset) : 0
     WlrLayershell.margins.bottom: _myPosition === "bottom" ? (_slideMargin + _posOffset) : 0
 
-    property real _slideMargin: BarStyleConfig.autoHide && !screenScope._barShown ? _offscreenTarget : 0
+    property real _slideMargin: (WallpaperConfig.selectorActive || (BarStyleConfig.autoHide && !screenScope._barShown)) ? _offscreenTarget : 0
     Behavior on _slideMargin {
         enabled: Theme.animationsEnabled
         

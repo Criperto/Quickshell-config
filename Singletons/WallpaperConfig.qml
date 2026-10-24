@@ -13,6 +13,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import quickshell 1.0
 Singleton {
     id: root
@@ -139,6 +140,369 @@ Singleton {
     property int transitionDuration: 250
     property int transitionFps: 0
     property var recents: []
+
+    // ── Runtime State para el Selector Dinámico e Integrado ─────────────────
+    property bool selectorActive: false
+    property bool selectorLoaded: false
+    property string activeSelectorMonitor: ""
+    property string previewPath: ""
+    property bool applyingFromSelector: false
+    property bool isApplying: false
+    property var savedWorkspacesByMonitor: ({})
+    property var selectorItems: []
+    property int recentCount: 0
+    property int globalIndex: 0
+
+    // ── Helper: Cálculo dinámico de workspace vacío no asignado por monitor ──
+    function getEmptyWorkspaceForMonitor(monName, monIndex) {
+        var occupied = (typeof HyprlandEvents !== "undefined" && HyprlandEvents.getOccupiedWorkspacesMap) ? (HyprlandEvents.getOccupiedWorkspacesMap() || {}) : {};
+        var assigned = (typeof OverviewState !== "undefined" && OverviewState.workspaceMonitors) ? OverviewState.workspaceMonitors : {};
+        var connectedMonNames = {};
+        var mons = (typeof Hyprland !== "undefined" && Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : [];
+        for (var i = 0; i < mons.length; i++) {
+            if (mons[i] && mons[i].name) connectedMonNames[mons[i].name] = true;
+        }
+
+        var maxAssigned = 10;
+        for (var wsIdStr in assigned) {
+            var targetMon = assigned[wsIdStr];
+            if (connectedMonNames[targetMon]) {
+                var wId = parseInt(wsIdStr, 10);
+                if (!isNaN(wId) && wId > maxAssigned) {
+                    maxAssigned = wId;
+                }
+            }
+        }
+
+        var candidate = maxAssigned + 1 + (monIndex || 0);
+        while (occupied[candidate] || (assigned[candidate] && connectedMonNames[assigned[candidate]])) {
+            candidate++;
+        }
+        return candidate;
+    }
+
+    // ── Helper: Ejecución atómica de comandos Hyprland Lua ──────────────────
+    function execHyprlandLua(luaCode) {
+        if (!luaCode || luaCode.trim() === "") return;
+        Quickshell.execDetached(["hyprctl", "eval", luaCode]);
+    }
+
+    // ── Apertura y Cierre del Selector ──────────────────────────────────────
+    function openSelector() {
+        if (root.selectorActive) return;
+
+        var focusedMon = (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name)
+            ? Hyprland.focusedMonitor.name
+            : ((Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0].name : "");
+        root.activeSelectorMonitor = focusedMon;
+
+        // Guardar workspaces actuales de todos los monitores conectados
+        var savedWs = {};
+        var mons = (typeof Hyprland !== "undefined" && Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : [];
+        var luaParts = [
+            "hl.config({ decoration = { active_opacity = 0.0, inactive_opacity = 0.0 } })"
+        ];
+
+        for (var i = 0; i < mons.length; i++) {
+            if (mons[i] && mons[i].name) {
+                var curId = (mons[i].activeWorkspace && mons[i].activeWorkspace.id) ? mons[i].activeWorkspace.id : 1;
+                savedWs[mons[i].name] = curId;
+                var emptyWs = root.getEmptyWorkspaceForMonitor(mons[i].name, i);
+                luaParts.push("hl.dispatch(hl.dsp.focus({ monitor = '" + mons[i].name + "' }))");
+                luaParts.push("hl.dispatch(hl.dsp.focus({ workspace = " + emptyWs + " }))");
+            }
+        }
+
+        if (focusedMon !== "") {
+            luaParts.push("hl.dispatch(hl.dsp.focus({ monitor = '" + focusedMon + "' }))");
+        }
+
+        root.savedWorkspacesByMonitor = savedWs;
+        root.execHyprlandLua(luaParts.join("; "));
+
+        root.scanSelectorItems();
+        unloadTimer.stop();
+        root.selectorLoaded = true;
+        root.selectorActive = true;
+    }
+
+    function closeSelector() {
+        if (!root.selectorActive && !root.selectorLoaded) return;
+
+        root.selectorActive = false;
+        root.previewPath = "";
+        root.isApplying = false;
+
+        var mons = (typeof Hyprland !== "undefined" && Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : [];
+        var luaParts = [];
+
+        for (var i = 0; i < mons.length; i++) {
+            var mName = mons[i].name;
+            if (root.savedWorkspacesByMonitor[mName]) {
+                luaParts.push("hl.dispatch(hl.dsp.focus({ monitor = '" + mName + "' }))");
+                luaParts.push("hl.dispatch(hl.dsp.focus({ workspace = " + root.savedWorkspacesByMonitor[mName] + " }))");
+            }
+        }
+
+        if (root.activeSelectorMonitor !== "") {
+            luaParts.push("hl.dispatch(hl.dsp.focus({ monitor = '" + root.activeSelectorMonitor + "' }))");
+        }
+
+        if (luaParts.length > 0) {
+            root.execHyprlandLua(luaParts.join("; "));
+        }
+        Quickshell.execDetached(["hyprctl", "reload"]);
+
+        unloadTimer.restart();
+    }
+
+    function toggleSelector() {
+        if (root.selectorActive) root.closeSelector();
+        else root.openSelector();
+    }
+
+    Timer {
+        id: unloadTimer
+        interval: 320
+        repeat: false
+        onTriggered: {
+            if (!root.selectorActive) {
+                root.selectorLoaded = false;
+                root.selectorItems = [];
+                root.applyingFromSelector = false;
+                root.isApplying = false;
+            }
+        }
+    }
+
+    // ── Navegación en el Carrusel ───────────────────────────────────────────
+    function nextItem() {
+        if (root.selectorItems.length === 0) return;
+        if (root.globalIndex < root.selectorItems.length - 1) {
+            root.globalIndex++;
+            root._updatePreview();
+        }
+    }
+
+    function prevItem() {
+        if (root.selectorItems.length === 0) return;
+        if (root.globalIndex > 0) {
+            root.globalIndex--;
+            root._updatePreview();
+        }
+    }
+
+    function selectIndex(idx) {
+        if (idx >= 0 && idx < root.selectorItems.length) {
+            root.globalIndex = idx;
+            root._updatePreview();
+        }
+    }
+
+    function _updatePreview() {
+        if (root.globalIndex >= 0 && root.globalIndex < root.selectorItems.length) {
+            root.previewPath = root.selectorItems[root.globalIndex];
+        } else {
+            root.previewPath = "";
+        }
+    }
+
+    function applyCurrent() {
+        if (root.isApplying || root.selectorItems.length === 0) return;
+        var p = root.previewPath || root.selectorItems[root.globalIndex];
+        if (!p) return;
+
+        root.isApplying = true;
+        root.applyingFromSelector = true;
+
+        applyWallpaperProc.targetPath = p;
+        applyWallpaperProc.targetMonitor = root.activeSelectorMonitor;
+        applyWallpaperProc.running = false;
+        applyWallpaperProc.running = true;
+    }
+
+    function finishSelectorSession() {
+        if (root.selectorActive) {
+            root.closeSelector();
+        }
+    }
+
+    // ── Actualización de Recientes con Límite de 15 ─────────────────────────
+    function addToRecents(path) {
+        if (!path || path.trim() === "") return;
+        var updated = [path];
+        var curRecents = root.recents || [];
+        for (var i = 0; i < curRecents.length && updated.length < 15; i++) {
+            if (curRecents[i] !== path) {
+                updated.push(curRecents[i]);
+            }
+        }
+        root.recents = updated;
+    }
+
+    // ── Escaneo y Filtrado de Wallpapers ────────────────────────────────────
+    function scanSelectorItems() {
+        var dir = root.resolvedWallpaperDir;
+        if (!dir || dir.trim() === "") {
+            root.selectorItems = [];
+            return;
+        }
+
+        // 1. Filtrar las primeras 3 recientes que existan
+        var rawRecents = (root.recents || []).slice(0, 3);
+        if (rawRecents.length > 0) {
+            validateRecentsProc.targetRecents = rawRecents;
+            var parts = [];
+            for (var r = 0; r < rawRecents.length; r++) {
+                parts.push("test -f '" + rawRecents[r].replace(/'/g, "'\\''") + "' && echo '" + rawRecents[r].replace(/'/g, "'\\''") + "'");
+            }
+            validateRecentsProc.command = ["/bin/sh", "-c", parts.join("; ")];
+            validateRecentsProc.running = false;
+            validateRecentsProc.running = true;
+        } else {
+            validateRecentsProc.validRecents = [];
+            root._runFindProc([]);
+        }
+    }
+
+    Process {
+        id: validateRecentsProc
+        property var targetRecents: []
+        property var validRecents: []
+        command: ["/bin/sh", "-c", "true"]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                var p = line.trim();
+                if (p !== "") validateRecentsProc.validRecents.push(p);
+            }
+        }
+        onRunningChanged: {
+            if (running) {
+                validRecents = [];
+            } else {
+                root._runFindProc(validRecents);
+            }
+        }
+    }
+
+    function _runFindProc(validRecents) {
+        var escDir = "'" + root.resolvedWallpaperDir.replace(/'/g, "'\\''") + "'";
+        var base = "find -L " + escDir +
+                   " -type f ! -path '*/.*' \\( -iname '*.jpg' -o -iname '*.jpeg'" +
+                   " -o -iname '*.png' -o -iname '*.webp'" +
+                   " -o -iname '*.gif' -o -iname '*.bmp' \\)";
+        var sortCmd = "";
+        switch (root.sortOrder) {
+            case "name_asc":  sortCmd = base + " | sort"; break;
+            case "name_desc": sortCmd = base + " | sort -r"; break;
+            case "date_desc": sortCmd = base + " -printf '%T@ %p\\n' | sort -rn | cut -d' ' -f2-"; break;
+            case "date_asc":  sortCmd = base + " -printf '%T@ %p\\n' | sort  -n | cut -d' ' -f2-"; break;
+            case "random":    sortCmd = base + " | shuf"; break;
+            default:          sortCmd = base + " | sort"; break;
+        }
+
+        findProc.validRecents = validRecents;
+        findProc.command = ["/bin/sh", "-c", sortCmd];
+        findProc.running = false;
+        findProc.running = true;
+    }
+
+    Process {
+        id: findProc
+        property var validRecents: []
+        property var collectedFiles: []
+        command: ["/bin/sh", "-c", "true"]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                var p = line.trim();
+                if (p !== "") findProc.collectedFiles.push(p);
+            }
+        }
+        onRunningChanged: {
+            if (running) {
+                collectedFiles = [];
+            } else {
+                var rec = validRecents || [];
+                var recMap = {};
+                for (var i = 0; i < rec.length; i++) recMap[rec[i]] = true;
+
+                var filtered = [];
+                for (var j = 0; j < collectedFiles.length; j++) {
+                    if (!recMap[collectedFiles[j]]) {
+                        filtered.push(collectedFiles[j]);
+                    }
+                }
+
+                var fullList = rec.concat(filtered);
+                root.selectorItems = fullList;
+                root.recentCount = rec.length;
+
+                // Buscar el índice del wallpaper actualmente activo en el monitor enfocado
+                var curWp = root.getWallpaperForMonitor(root.activeSelectorMonitor);
+                var foundIdx = -1;
+                if (curWp) {
+                    for (var k = 0; k < fullList.length; k++) {
+                        if (fullList[k] === curWp) {
+                            foundIdx = k;
+                            break;
+                        }
+                    }
+                }
+                root.globalIndex = (foundIdx >= 0) ? foundIdx : 0;
+                root._updatePreview();
+            }
+        }
+    }
+
+    Process {
+        id: applyWallpaperProc
+        property string targetPath: ""
+        property string targetMonitor: ""
+        command: {
+            var home = Quickshell.env("HOME") || "";
+            var args = [home + "/.config/hypr/scripts/wallpaper.sh"];
+            if (targetMonitor !== "") {
+                args.push("-m", targetMonitor);
+            }
+            args.push(targetPath);
+            return args;
+        }
+        running: false
+        onExited: exitCode => {
+            root.isApplying = false;
+            if (exitCode === 0) {
+                root.addToRecents(targetPath);
+            }
+            // Fallback de seguridad por si Background ya estaba en la misma imagen
+            fallbackExitTimer.restart();
+        }
+    }
+
+    Timer {
+        id: fallbackExitTimer
+        interval: 650
+        repeat: false
+        onTriggered: {
+            if (root.selectorActive && root.applyingFromSelector) {
+                root.finishSelectorSession();
+            }
+        }
+    }
+
+    // Seguimiento dinámico de foco de monitor
+    Connections {
+        target: HyprlandEvents
+        function onFocusedMonChanged() {
+            if (root.selectorActive) {
+                var mon = (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : "";
+                if (mon && mon !== root.activeSelectorMonitor) {
+                    root.activeSelectorMonitor = mon;
+                }
+            }
+        }
+    }
 
     // ── XDG User Dirs Parser & Path Resolver ──────────────────────────────
     FileView {
@@ -328,26 +692,7 @@ Singleton {
 
     ConfigBinder { target: root; configName: "wallpaper" }
 
-    // ── Migración one-time: sort-pref.txt → wallpaper.conf ──────────────
-    // Si el archivo legacy existe y recents está vacío, lee los paths,
-    // los pone en recents (que dispara saveConfig → wallpaper.conf),
-    // y elimina el archivo. Idempotente: si no existe, no hace nada.
-    Process {
-        id: migrateRecentsProc
 
-        command: ["/bin/sh", "-c", "F=" + Quickshell.env("HOME") + "/.config/quickshell/wallpaper_selector/sort-pref.txt; " + "if [ -f \"$F\" ]; then " + "  cat \"$F\" 2>/dev/null | grep -v '^$' | head -3 | paste -sd '|' -; " + "  rm -f \"$F\"; " + "fi"]
-        running: true
-
-        stdout: SplitParser {
-            onRead: (line) => {
-                var s = line.trim();
-                if (s !== "" && root.recents.length === 0)
-                    root.recents = ConfigIO.toList(s, "|", []);
-
-            }
-        }
-
-    }
 
     // ── Sync animation style de Hyprland ───────────────────────────────────
     // Cuando cambia effectiveAxis o reverseDirection, se edita theme.lua

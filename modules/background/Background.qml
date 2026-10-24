@@ -1,0 +1,1005 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Background.qml  —  Capa de wallpaper del shell con parallax, zoom hotplug
+//                    y selector interactivo integrado.
+// ─────────────────────────────────────────────────────────────────────────────
+
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import QtQuick
+import QtQuick.Effects
+import quickshell 1.0
+
+Scope {
+    id: bgRoot
+
+    property bool _ready: false
+    readonly property real zoomOutScale: 0.85
+    signal pulseRequested()
+
+    // ── IPC: Control y testing de Wallpaper y Selector ─────────────────────
+    IpcHandler {
+        id: wallpaperIpc
+        target: "wallpaper"
+
+        function toggle(): string {
+            WallpaperConfig.toggleSelector()
+            return WallpaperConfig.selectorActive ? "active" : "inactive"
+        }
+
+        function toggleSelector(): string {
+            return toggle()
+        }
+
+        function open(): string {
+            WallpaperConfig.openSelector()
+            return "opened"
+        }
+
+        function openSelector(): string {
+            return open()
+        }
+
+        function close(): string {
+            WallpaperConfig.closeSelector()
+            return "closed"
+        }
+
+        function closeSelector(): string {
+            return close()
+        }
+
+        function zoomOut(): string {
+            WallpaperConfig.openSelector()
+            return "zoom_out"
+        }
+
+        function zoomIn(): string {
+            WallpaperConfig.closeSelector()
+            return "zoom_in"
+        }
+
+        function pulse(): string {
+            bgRoot.pulseRequested()
+            return "pulsing"
+        }
+
+        function status(): string {
+            return WallpaperConfig.selectorActive ? "zoomed_out" : "normal"
+        }
+    }
+
+    IpcHandler {
+        target: "background"
+
+        function toggle(): string { return wallpaperIpc.toggle() }
+        function toggleSelector(): string { return wallpaperIpc.toggle() }
+        function open(): string { return wallpaperIpc.open() }
+        function openSelector(): string { return wallpaperIpc.openSelector() }
+        function close(): string { return wallpaperIpc.close() }
+        function closeSelector(): string { return wallpaperIpc.closeSelector() }
+        function zoomOut(): string { return wallpaperIpc.zoomOut() }
+        function zoomIn(): string { return wallpaperIpc.zoomIn() }
+        function pulse(): string { return wallpaperIpc.pulse() }
+        function status(): string { return wallpaperIpc.status() }
+    }
+
+    // ── LazyLoader del Selector Flotante (descarga completa de memoria al cerrar) ──
+    LazyLoader {
+        id: selectorLoader
+        active: WallpaperConfig.selectorLoaded
+
+        WallpaperSelector {
+            id: selectorOverlay
+        }
+    }
+
+    // Timer de estabilización inicial
+    Timer {
+        id: startupDelayTimer
+        interval: 200
+        running: true
+        repeat: false
+        onTriggered: {
+            bgRoot._ready = true
+        }
+    }
+
+    Variants {
+        id: bgVariants
+        model: bgRoot._ready ? Quickshell.screens : []
+
+        readonly property bool _dbg: Quickshell.env("QS_BG_DEBUG") === "1"
+        function _log(msg) { if (bgVariants._dbg) console.log("[Background]", msg) }
+
+        Scope {
+            id: bgScope
+            required property ShellScreen modelData
+
+            readonly property string screenName: modelData ? modelData.name : ""
+
+            readonly property bool isSelectorFocusedScreen: WallpaperConfig.selectorActive && (screenName === WallpaperConfig.activeSelectorMonitor)
+            readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(screenName) && !WallpaperConfig.selectorActive
+            readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(screenName)
+
+            readonly property string _cachePath:
+                Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
+
+            readonly property string _monitorCachePath:
+                (screenName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + screenName) : _cachePath
+
+            readonly property string _typePath:
+                Quickshell.env("HOME") + "/.cache/qs-wallpaper/type"
+
+            property string _currentPath: ""
+
+            readonly property bool _isPrimary: {
+                var screens = Quickshell.screens ?? []
+                return screens.length > 0 && screens[0] === modelData
+            }
+
+            function _resolvePath() {
+                var sName = screenName
+                if (!sName && modelData) {
+                    sName = modelData.name || ""
+                }
+                var t = ""
+                try { t = typeFile.text().trim() } catch (e) {}
+
+                if (t === "video") {
+                    var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
+                    var monFrame = runtimeDir + "/qs_video_frame_" + sName + ".png"
+                    var f = runtimeDir + "/qs_video_frame.png"
+                    var cur = ""
+                    try { cur = monitorCacheFile.text().trim() } catch(e) {}
+                    if (!cur && sName !== "") {
+                        cur = WallpaperConfig.getWallpaperForMonitor(sName) || ""
+                    }
+                    if (!cur) {
+                        try { cur = cacheFile.text().trim() } catch(e) {}
+                    }
+                    return "file://" + (cur !== "" ? cur : (sName !== "" ? monFrame : f))
+                }
+
+                var p = ""
+                try { p = monitorCacheFile.text().trim() } catch (e) {}
+                if (!p && sName !== "") {
+                    p = WallpaperConfig.getWallpaperForMonitor(sName) || ""
+                    if (p !== "" && _monitorCachePath !== _cachePath) {
+                        syncCacheProc.targetFile = _monitorCachePath
+                        syncCacheProc.targetContent = p
+                        syncCacheProc.running = false
+                        syncCacheProc.running = true
+                    }
+                }
+                if (!p) {
+                    try { p = cacheFile.text().trim() } catch (e) {}
+                }
+                return p !== "" ? "file://" + p : ""
+            }
+
+            Process {
+                id: syncCacheProc
+                command: ["python3", "-B", "-c", "import sys; open(sys.argv[1], 'w').write(sys.argv[2] + '\\n')", targetFile, targetContent]
+                property string targetFile: ""
+                property string targetContent: ""
+                running: false
+            }
+
+            property int _wsEventTrigger: 0
+
+            readonly property var _monitor: {
+                var _e = _wsEventTrigger
+                var _mv = HyprlandEvents.monitorsVersion
+                var _mons = (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : []
+                return HyprlandEvents.getMonitor(screenName !== "" ? screenName : (modelData ? modelData.name : ""))
+            }
+
+            readonly property var _wsRulesTrigger: (typeof OverviewState !== "undefined") ? OverviewState.workspaceMonitors : ({})
+            readonly property int _wsTrigger: {
+                var _e = _wsEventTrigger
+                var _wv = HyprlandEvents.workspacesVersion
+                var _fw = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id !== undefined) ? Hyprland.focusedWorkspace.id : 0
+                var _aw = (_monitor && _monitor.activeWorkspace && _monitor.activeWorkspace.id !== undefined) ? _monitor.activeWorkspace.id : 0
+                return _fw | (_aw << 16) | ((_e & 0xFF) << 24)
+            }
+
+            readonly property int _currentWs: {
+                var _t = _wsTrigger
+                var _r = _wsRulesTrigger
+                return HyprlandEvents.getActiveWorkspaceId(screenName !== "" ? screenName : (modelData ? modelData.name : ""), 1)
+            }
+            readonly property int _totalWs: {
+                var _t = _wsTrigger
+                var _r = _wsRulesTrigger
+                return HyprlandEvents.getTotalWorkspaces(10)
+            }
+
+            property string currentPath: _resolvePath()
+            property string _oldPath: ""
+            property string _newPath: ""
+            property real _progress: 1.0
+            property bool _isFirstLoad: true
+            property real _firstLoadOpacity: 0.0
+            property real hotplugScale: 1.0
+            readonly property bool isHotplugAnimating: hotplugPulseAnim.running || manualZoomAnim.running || (hotplugScale < 0.999)
+
+            readonly property real maxRounding: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding > 0) ? HyprlandConfig.rounding : 12
+            readonly property real currentRounding: (Theme.animationsEnabled && !GamemodeService.gamemodeActive && hotplugScale < 0.999)
+                ? Math.round(Math.min(1.0, (1.0 - hotplugScale) / Math.max(0.001, (1.0 - bgRoot.zoomOutScale))) * maxRounding)
+                : 0.0
+
+            readonly property real workspaceFrac: {
+                var _t = _wsTrigger
+                var _r = _wsRulesTrigger
+                if (!isParallaxEnabled) return 0
+                return HyprlandEvents.getWorkspaceFraction(screenName !== "" ? screenName : (modelData ? modelData.name : ""), 10)
+            }
+
+            on_ProgressChanged: {
+                if (_progress === 1.0 && _oldPath !== _newPath) {
+                    _oldPath = _newPath
+                }
+            }
+
+            onScreenNameChanged: {
+                if (screenName !== "") {
+                    var p = _resolvePath()
+                    if (p !== "" && p !== currentPath) {
+                        currentPath = p
+                    }
+                }
+            }
+
+            on_MonitorCachePathChanged: {
+                monitorCacheFile.reload()
+                var p = _resolvePath()
+                if (p !== "" && p !== currentPath) {
+                    currentPath = p
+                }
+            }
+
+            property bool _pendingZoom: false
+            property bool _pendingPulse: false
+
+            function _startManualZoomOut() {
+                if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                    bgScope.hotplugScale = bgRoot.zoomOutScale
+                } else {
+                    manualZoomAnim.stop()
+                    manualZoomAnim.from = bgScope.hotplugScale
+                    manualZoomAnim.to = bgRoot.zoomOutScale
+                    manualZoomAnim.start()
+                }
+            }
+
+            Component.onCompleted: {
+                var p = _resolvePath()
+                if (p !== "" && p !== currentPath) {
+                    currentPath = p
+                }
+                if (WallpaperConfig.selectorActive) {
+                    hotplugScale = bgRoot.zoomOutScale
+                }
+            }
+
+            Connections {
+                target: bgRoot
+                function onPulseRequested() {
+                    if (manualZoomAnim.running) manualZoomAnim.stop()
+                    if (newWp.status === Image.Ready) {
+                        hotplugPulseAnim.restart()
+                    } else {
+                        bgScope._pendingPulse = true
+                    }
+                }
+            }
+
+            Connections {
+                target: WallpaperConfig
+                function onSelectorActiveChanged() {
+                    if (hotplugPulseAnim.running) hotplugPulseAnim.stop()
+                    if (!WallpaperConfig.selectorActive) {
+                        bgScope._pendingZoom = false
+                        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                            bgScope.hotplugScale = 1.0
+                        } else {
+                            manualZoomAnim.stop()
+                            manualZoomAnim.from = bgScope.hotplugScale
+                            manualZoomAnim.to = 1.0
+                            manualZoomAnim.start()
+                        }
+                    } else {
+                        if (newWp.status === Image.Ready) {
+                            bgScope._startManualZoomOut()
+                        } else {
+                            bgScope._pendingZoom = true
+                        }
+                    }
+                }
+
+                function onMonitorWallpapersChanged() {
+                    var p = bgScope._resolvePath()
+                    if (p !== "" && p !== bgScope.currentPath) {
+                        bgScope.currentPath = p
+                    }
+                }
+            }
+
+            NumberAnimation {
+                id: manualZoomAnim
+                target: bgScope
+                property: "hotplugScale"
+                duration: 380
+                easing.type: Easing.OutCubic
+                onFinished: {
+                    bgScope.hotplugScale = WallpaperConfig.selectorActive ? bgRoot.zoomOutScale : 1.0
+                }
+            }
+
+            readonly property int _screenCount: (Quickshell.screens && Quickshell.screens.length) ? Quickshell.screens.length : 1
+            on_ScreenCountChanged: {
+                if (!bgScope._isFirstLoad && Theme.animationsEnabled && !GamemodeService.gamemodeActive && !WallpaperConfig.selectorActive) {
+                    hotplugDebounce.restart()
+                }
+            }
+
+            Connections {
+                target: HyprlandEvents
+                function onWorkspaceChanged() {
+                    bgScope._wsEventTrigger++
+                }
+                function onFocusedMonChanged() {
+                    bgScope._wsEventTrigger++
+                }
+                function onMonitorChanged() {
+                    bgScope._wsEventTrigger++
+                    var p = bgScope._resolvePath()
+                    if (p !== "" && p !== bgScope.currentPath) {
+                        bgScope.currentPath = p
+                    }
+                    if (!bgScope._isFirstLoad && Theme.animationsEnabled && !GamemodeService.gamemodeActive && !WallpaperConfig.selectorActive) {
+                        hotplugDebounce.restart()
+                    }
+                }
+                function onConfigReloaded() {
+                    bgScope._wsEventTrigger++
+                    var p = bgScope._resolvePath()
+                    if (p !== "" && p !== bgScope.currentPath) {
+                        bgScope.currentPath = p
+                    }
+                }
+            }
+
+            Timer {
+                id: hotplugDebounce
+                interval: 100
+                repeat: false
+                onTriggered: {
+                    if (!bgScope._isFirstLoad && Theme.animationsEnabled && !GamemodeService.gamemodeActive && !WallpaperConfig.selectorActive) {
+                        if (newWp.status === Image.Ready) {
+                            hotplugPulseAnim.restart()
+                        } else {
+                            bgScope._pendingPulse = true
+                        }
+                    }
+                }
+            }
+
+            SequentialAnimation {
+                id: hotplugPulseAnim
+                NumberAnimation {
+                    target: bgScope
+                    property: "hotplugScale"
+                    to: bgRoot.zoomOutScale
+                    duration: 240
+                    easing.type: Easing.OutCubic
+                }
+                PauseAnimation {
+                    duration: 160
+                }
+                NumberAnimation {
+                    target: bgScope
+                    property: "hotplugScale"
+                    to: 1.0
+                    duration: 340
+                    easing.type: Easing.OutCubic
+                }
+                onFinished: bgScope.hotplugScale = WallpaperConfig.selectorActive ? bgRoot.zoomOutScale : 1.0
+            }
+
+            ParallelAnimation {
+                id: firstLoadEntryAnim
+                NumberAnimation {
+                    target: bgScope
+                    property: "_firstLoadOpacity"
+                    from: 0.0
+                    to: 1.0
+                    duration: Math.max(WallpaperConfig.transitionDuration, 240)
+                    easing.type: Easing.InOutQuad
+                }
+                onFinished: {
+                    bgScope._isFirstLoad = false
+                    bgScope.hotplugScale = WallpaperConfig.selectorActive ? bgRoot.zoomOutScale : 1.0
+                }
+            }
+
+            onCurrentPathChanged: {
+                bgVariants._log("currentPath changed to: " + currentPath)
+                if (currentPath === "") return
+
+                if (_newPath === "") {
+                    bgVariants._log("Initializing paths to: " + currentPath)
+                    _oldPath = currentPath
+                    _newPath = currentPath
+                    _progress = 1.0
+                    return
+                }
+
+                if (_newPath === currentPath) {
+                    bgVariants._log("_newPath is already equal to currentPath, ignoring")
+                    return
+                }
+
+                transitionAnimation.stop()
+                transitionTimer.stop()
+
+                // Si proviene del selector interactivo, omitir las transiciones de fade/wipe/grow/slide
+                if (WallpaperConfig.applyingFromSelector) {
+                    _oldPath = currentPath
+                    _newPath = currentPath
+                    _progress = 1.0
+                    return
+                }
+
+                _oldPath = _newPath
+                _newPath = currentPath
+                _progress = 0.0
+                bgVariants._log("Transition prepared. _oldPath: " + _oldPath + " _newPath: " + _newPath)
+
+                if (newWp.status === Image.Ready) {
+                    bgVariants._log("newWp already ready, starting transition immediately")
+                    startTransition()
+                } else {
+                    bgVariants._log("newWp not ready yet (status: " + newWp.status + "), waiting for Image.Ready")
+                }
+            }
+
+            function startTransition() {
+                if (WallpaperConfig.transitionType === "simple" || WallpaperConfig.transitionDuration <= 0 || WallpaperConfig.applyingFromSelector) {
+                    _progress = 1.0
+                    return
+                }
+
+                if (WallpaperConfig.transitionFps === 0) {
+                    transitionAnimation.duration = WallpaperConfig.transitionDuration
+                    transitionAnimation.start()
+                } else {
+                    var fps = WallpaperConfig.transitionFps
+                    var duration = WallpaperConfig.transitionDuration
+                    var intervalMs = 1000.0 / fps
+                    transitionTimer.interval = Math.max(4, Math.round(intervalMs))
+                    transitionTimer.stepSize = transitionTimer.interval / duration
+                    transitionTimer.start()
+                }
+            }
+
+            NumberAnimation {
+                id: transitionAnimation
+                target: bgScope
+                property: "_progress"
+                from: 0.0
+                to: 1.0
+                easing.type: Easing.InOutQuad
+            }
+
+            Timer {
+                id: transitionTimer
+                property real stepSize: 0.02
+                repeat: true
+                onTriggered: {
+                    var next = bgScope._progress + stepSize
+                    if (next >= 1.0) {
+                        bgScope._progress = 1.0
+                        stop()
+                    } else {
+                        bgScope._progress = next
+                    }
+                }
+            }
+
+            // ── Component: WallpaperImage ──────────────────────────────────────────
+            component WallpaperImage: Image {
+                id: img
+                property real workspaceFrac: 0
+                property bool isSlide: false
+
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                smooth: true
+                cache: false
+                mipmap: false
+
+                opacity: 1
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled
+                    NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                }
+
+                readonly property real _imgW: implicitWidth > 0 ? implicitWidth : _screenW
+                readonly property real _imgH: implicitHeight > 0 ? implicitHeight : _screenH
+
+                readonly property real _screenW: (parent && parent.parent && parent.parent.width > 0)
+                    ? parent.parent.width
+                    : (bgScope.modelData ? bgScope.modelData.width : 1920)
+                readonly property real _screenH: (parent && parent.parent && parent.parent.height > 0)
+                    ? parent.parent.height
+                    : (bgScope.modelData ? bgScope.modelData.height : 1080)
+
+                // Headroom fijo ligado a la configuración persistente para no re-decodificar durante el selector
+                readonly property real _headroom: WallpaperConfig.isParallaxEnabledFor(screenName) ? 1.35 : 1.0
+                readonly property real _targetW: Math.ceil(_screenW * _headroom)
+                readonly property real _targetH: Math.ceil(_screenH * _headroom)
+                readonly property real _imgAspect: (_imgW > 0 && _imgH > 0) ? (_imgW / _imgH) : (_screenW / Math.max(1, _screenH))
+                readonly property real _screenAspect: _screenW / Math.max(1, _screenH)
+
+                readonly property real _minScale: {
+                    if (_imgW <= 0 || _imgH <= 0) return 1
+                    return Math.max(_screenW / _imgW, _screenH / _imgH)
+                }
+                readonly property real _zoomMul: bgScope.isParallaxEnabled
+                    ? (bgScope.zoomPercent / 100.0) : 1.0
+                readonly property real _parallaxFactor: bgScope.isParallaxEnabled ? 1.1 : 1.0
+                readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
+
+                sourceSize: (_imgAspect < _screenAspect)
+                    ? Qt.size(_targetW, Math.ceil(_targetW / Math.max(0.01, _imgAspect)))
+                    : Qt.size(Math.ceil(_targetH * _imgAspect), _targetH)
+
+                width:  _imgW > 0 ? Math.ceil(_imgW * _finalScale) : _screenW * 1.1
+                height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : _screenH * 1.1
+
+                Behavior on width {
+                    enabled: Theme.animationsEnabled && (bgScope._progress === 1.0)
+                    NumberAnimation { duration: 380; easing.type: Easing.OutCubic }
+                }
+                Behavior on height {
+                    enabled: Theme.animationsEnabled && (bgScope._progress === 1.0)
+                    NumberAnimation { duration: 380; easing.type: Easing.OutCubic }
+                }
+
+                property bool useVertical: {
+                    if (!bgScope.isParallaxEnabled) return false
+                    if (WallpaperConfig.autoVertical && _imgW > 0 && _imgH > _imgW) {
+                        return true
+                    }
+                    return WallpaperConfig.direction === "vertical"
+                }
+
+                readonly property real _totalPxX: Math.max(0, width - _screenW)
+                readonly property real _totalPxY: Math.max(0, height - _screenH)
+
+                readonly property real _centerX: -(width - _screenW) / 2
+                readonly property real _centerY: -(height - _screenH) / 2
+
+                readonly property real _effectiveFrac: {
+                    if (!bgScope.isParallaxEnabled) return 0
+                    var sign = WallpaperConfig.reverseDirection ? 1 : -1
+                    return sign * workspaceFrac
+                }
+
+                readonly property real targetX: _centerX + (useVertical ? 0 : (_effectiveFrac * _totalPxX)) - (isSlide ? 0 : (parent ? parent.x : 0))
+                readonly property real targetY: _centerY + (!useVertical ? 0 : (_effectiveFrac * _totalPxY)) - (isSlide ? 0 : (parent ? parent.y : 0))
+
+                x: targetX
+                y: targetY
+
+                Behavior on x {
+                    enabled: Theme.animationsEnabled && !img.isSlide && (bgScope._progress === 1.0)
+                    NumberAnimation {
+                        duration: 380
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                Behavior on y {
+                    enabled: Theme.animationsEnabled && !img.isSlide && (bgScope._progress === 1.0)
+                    NumberAnimation {
+                        duration: 380
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+
+            // ── Panel: capa WlrLayer.Bottom ────────────────────────────────────────
+            PanelWindow {
+                id: bgWindow
+                screen: bgScope.modelData
+                WlrLayershell.layer: WlrLayer.Bottom
+                WlrLayershell.namespace: "qs-wallpaper-bg"
+                WlrLayershell.exclusiveZone: -1
+                exclusionMode: ExclusionMode.Ignore
+                color: "transparent"
+                visible: Theme.animationsEnabled
+                anchors { top: true; bottom: true; left: true; right: true }
+
+                // ── CAPA 0: Fondo Duplicado con Blur Ambiental ─────────────────────
+                Item {
+                    id: ambientBlurLayer
+                    anchors.fill: parent
+                    visible: (bgScope.isHotplugAnimating || WallpaperConfig.selectorActive) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    opacity: visible ? 1.0 : 0.0
+
+                    Rectangle {
+                        anchors.fill: parent
+                        color: Theme.surface
+                    }
+
+                    ShaderEffectSource {
+                        id: ambientBlurSrc
+                        anchors.fill: parent
+                        sourceItem: newWrapper
+                        textureSize: Qt.size(
+                            Math.max(1, Math.round((parent.width > 0 ? parent.width : (bgScope.modelData ? bgScope.modelData.width : 1920)) * 0.5)),
+                            Math.max(1, Math.round((parent.height > 0 ? parent.height : (bgScope.modelData ? bgScope.modelData.height : 1080)) * 0.5))
+                        )
+                        // Se congela mientras el selector está activo para mantener el fondo exterior intacto
+                        live: !bgScope.isHotplugAnimating && !WallpaperConfig.selectorActive && (newWp.status === Image.Ready)
+                        hideSource: false
+                        visible: newWp.status === Image.Ready
+
+                        layer.enabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                        layer.smooth: true
+                        layer.effect: MultiEffect {
+                            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                            blur: 1.0
+                            blurMax: HyprlandConfig.quickshellBlurMax
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        color: Qt.rgba(0, 0, 0, 0.40)
+                    }
+                }
+
+                // ── Máscara de recorte con radio dinámico (HyprlandConfig.rounding) ─
+                Rectangle {
+                    id: bgClipperMask
+                    width: bgClipper.width
+                    height: bgClipper.height
+                    radius: bgScope.currentRounding
+                    color: "white"
+                    visible: false
+                    layer.enabled: bgClipper.layer.enabled
+                    layer.smooth: true
+                }
+
+                // ── CAPA 1: Lienzo Frontal con Zoom y Redondeo ─────────────────────
+                Item {
+                    id: bgClipper
+                    anchors.fill: parent
+                    clip: bgScope.currentRounding <= 0.5
+                    opacity: bgScope._isFirstLoad ? bgScope._firstLoadOpacity : 1.0
+                    scale: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? bgScope.hotplugScale : 1.0
+                    transformOrigin: Item.Center
+
+                    layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (bgScope.currentRounding > 0.5)
+                    layer.effect: MultiEffect {
+                        maskEnabled: true
+                        maskSource: bgClipperMask
+                    }
+
+                    Rectangle {
+                        id: cardBorder
+                        anchors.fill: parent
+                        color: "transparent"
+                        radius: bgScope.currentRounding
+                        border.width: 1.5
+                        border.color: Qt.rgba(Theme.color9.r, Theme.color9.g, Theme.color9.b, 0.45)
+                        opacity: bgScope.currentRounding > 1.0 ? 1.0 : 0.0
+                        visible: opacity > 0.0
+                        z: 99
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
+                        }
+                    }
+
+                    // ── OLD WALLPAPER LAYER ────────────────────────────────────────
+                    Item {
+                        id: oldWrapper
+                        anchors.fill: parent
+                        visible: bgScope._progress < 1.0 && !WallpaperConfig.applyingFromSelector
+                        clip: true
+
+                        x: {
+                            if (bgScope._progress === 1.0) return 0
+                            var type = WallpaperConfig.transitionType
+                            if (type === "slide_left")  return -bgScope._progress * parent.width
+                            if (type === "slide_right") return bgScope._progress * parent.width
+                            return 0
+                        }
+                        y: {
+                            if (bgScope._progress === 1.0) return 0
+                            var type = WallpaperConfig.transitionType
+                            if (type === "slide_up")    return -bgScope._progress * parent.height
+                            if (type === "slide_down")  return bgScope._progress * parent.height
+                            return 0
+                        }
+
+                        opacity: {
+                            var type = WallpaperConfig.transitionType
+                            if (type === "fade") return 1.0 - bgScope._progress
+                            return 1.0
+                        }
+
+                        WallpaperImage {
+                            id: oldWp
+                            source: (bgScope._progress < 1.0 && !WallpaperConfig.applyingFromSelector) ? bgScope._oldPath : ""
+                            workspaceFrac: bgScope.workspaceFrac
+                            isSlide: WallpaperConfig.transitionType.startsWith("slide_")
+                        }
+                    }
+
+                    // ── NEW WALLPAPER LAYER ────────────────────────────────────────
+                    Item {
+                        id: newWrapper
+                        anchors.fill: parent
+
+                        clip: {
+                            if (WallpaperConfig.applyingFromSelector) return false
+                            var type = WallpaperConfig.transitionType
+                            return type.startsWith("wipe_") || type === "grow" || type.startsWith("slide_")
+                        }
+
+                        opacity: {
+                            if (WallpaperConfig.applyingFromSelector) return 1.0
+                            var type = WallpaperConfig.transitionType
+                            if (type === "fade") return bgScope._progress
+                            return 1.0
+                        }
+
+                        Rectangle {
+                            id: newContainerMask
+                            width: newContainer.width
+                            height: newContainer.height
+                            radius: newContainer.radius
+                            color: "black"
+                            visible: false
+                            layer.enabled: newContainer.layer.enabled
+                        }
+
+                        Rectangle {
+                            id: newContainer
+                            color: "transparent"
+                            clip: WallpaperConfig.transitionType !== "grow"
+
+                            layer.enabled: (WallpaperConfig.transitionType === "grow") && (bgScope._progress < 1.0) && !WallpaperConfig.applyingFromSelector
+                            layer.effect: MultiEffect {
+                                maskEnabled: true
+                                maskSource: newContainerMask
+                            }
+
+                            anchors.fill: {
+                                if (WallpaperConfig.applyingFromSelector) return parent
+                                var type = WallpaperConfig.transitionType
+                                if (type === "grow" || type.startsWith("slide_") || type.startsWith("wipe_")) {
+                                    return undefined
+                                }
+                                return parent
+                            }
+
+                            anchors.centerIn: {
+                                return (!WallpaperConfig.applyingFromSelector && WallpaperConfig.transitionType === "grow") ? parent : undefined
+                            }
+
+                            readonly property real maxDiagonal: Math.sqrt(parent.width * parent.width + parent.height * parent.height)
+
+                            x: {
+                                if (WallpaperConfig.applyingFromSelector) return 0
+                                var type = WallpaperConfig.transitionType
+                                if (type === "slide_left")  return (1.0 - bgScope._progress) * parent.width
+                                if (type === "slide_right") return -(1.0 - bgScope._progress) * parent.width
+                                if (type === "wipe_left")   return parent.width - width
+                                return 0
+                            }
+
+                            y: {
+                                if (WallpaperConfig.applyingFromSelector) return 0
+                                var type = WallpaperConfig.transitionType
+                                if (type === "slide_up")    return (1.0 - bgScope._progress) * parent.height
+                                if (type === "slide_down")  return -(1.0 - bgScope._progress) * parent.height
+                                if (type === "wipe_up")     return parent.height - height
+                                return 0
+                            }
+
+                            width: {
+                                if (WallpaperConfig.applyingFromSelector) return parent.width
+                                var type = WallpaperConfig.transitionType
+                                if (type === "grow") return bgScope._progress * maxDiagonal
+                                if (type === "wipe_left")  return bgScope._progress * parent.width
+                                if (type === "wipe_right") return bgScope._progress * parent.width
+                                return parent.width
+                            }
+
+                            height: {
+                                if (WallpaperConfig.applyingFromSelector) return parent.height
+                                var type = WallpaperConfig.transitionType
+                                if (type === "grow") return bgScope._progress * maxDiagonal
+                                if (type === "wipe_up")   return bgScope._progress * parent.height
+                                if (type === "wipe_down") return bgScope._progress * parent.height
+                                return parent.height
+                            }
+
+                            radius: (!WallpaperConfig.applyingFromSelector && WallpaperConfig.transitionType === "grow") ? width / 2 : 0
+
+                            WallpaperImage {
+                                id: newWp
+                                source: GamemodeService.gamemodeActive ? "" : bgScope._newPath
+                                workspaceFrac: bgScope.workspaceFrac
+                                isSlide: !WallpaperConfig.applyingFromSelector && WallpaperConfig.transitionType.startsWith("slide_")
+                                visible: status === Image.Ready
+
+                                onUseVerticalChanged: {
+                                    if (status === Image.Ready && bgScope._isPrimary) {
+                                        WallpaperConfig.effectiveAxis = useVertical ? "vertical" : "horizontal"
+                                    }
+                                }
+
+                                onStatusChanged: {
+                                    bgVariants._log("newWp status changed to: " + status + " for source: " + source)
+                                    if (status === Image.Ready) {
+                                        if (bgScope._isFirstLoad) {
+                                            bgVariants._log("First load: starting entry animation")
+                                            firstLoadEntryAnim.start()
+                                        } else if (WallpaperConfig.applyingFromSelector) {
+                                            bgVariants._log("Wallpaper applied from selector, finishing session")
+                                            WallpaperConfig.finishSelectorSession()
+                                        } else if (bgScope._progress === 0.0) {
+                                            bgVariants._log("Image ready. Starting transition animation.")
+                                            bgScope.startTransition()
+                                        }
+
+                                        if (bgScope._isPrimary) {
+                                            WallpaperConfig.effectiveAxis = useVertical ? "vertical" : "horizontal"
+                                        }
+                                        if (bgScope._pendingZoom) {
+                                            bgScope._pendingZoom = false
+                                            bgScope._startManualZoomOut()
+                                        }
+                                        if (bgScope._pendingPulse) {
+                                            bgScope._pendingPulse = false
+                                            hotplugPulseAnim.restart()
+                                        }
+                                    } else if (status === Image.Error) {
+                                        console.warn("[Background] ERROR: failed to load image:", source)
+                                        if (WallpaperConfig.applyingFromSelector) {
+                                            WallpaperConfig.finishSelectorSession()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ── PREVIEW EN VIVO EXCLUSIVA DEL MONITOR ENFOCADO ─────────────
+                    Item {
+                        id: livePreviewLayer
+                        anchors.fill: parent
+                        visible: bgScope.isSelectorFocusedScreen && WallpaperConfig.previewPath !== ""
+                        opacity: visible ? 1.0 : 0.0
+                        z: 20
+
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled
+                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                        }
+
+                        property bool _toggleA: true
+                        property string _activePath: bgScope.isSelectorFocusedScreen ? WallpaperConfig.previewPath : ""
+
+                        on_ActivePathChanged: {
+                            if (_activePath === "") return
+                            if (_toggleA) {
+                                previewImgB.source = "file://" + _activePath
+                                previewImgB.opacity = 1.0
+                                previewImgA.opacity = 0.0
+                                _toggleA = false
+                            } else {
+                                previewImgA.source = "file://" + _activePath
+                                previewImgA.opacity = 1.0
+                                previewImgB.opacity = 0.0
+                                _toggleA = true
+                            }
+                        }
+
+                        Image {
+                            id: previewImgA
+                            anchors.fill: parent
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: false
+                            smooth: true
+                            mipmap: false
+                            sourceSize: Qt.size(
+                                bgScope.modelData ? bgScope.modelData.width : 1920,
+                                bgScope.modelData ? bgScope.modelData.height : 1080
+                            )
+                            opacity: 0.0
+                            Behavior on opacity {
+                                enabled: Theme.animationsEnabled
+                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            }
+                        }
+
+                        Image {
+                            id: previewImgB
+                            anchors.fill: parent
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: false
+                            smooth: true
+                            mipmap: false
+                            sourceSize: Qt.size(
+                                bgScope.modelData ? bgScope.modelData.width : 1920,
+                                bgScope.modelData ? bgScope.modelData.height : 1080
+                            )
+                            opacity: 0.0
+                            Behavior on opacity {
+                                enabled: Theme.animationsEnabled
+                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            }
+                        }
+                    }
+                }
+            }
+
+            FileView {
+                id: monitorCacheFile
+                path: bgScope._monitorCachePath
+                preload: true
+                watchChanges: true
+                printErrors: false
+                onLoaded: {
+                    var p = bgScope._resolvePath()
+                    if (p !== "" && p !== bgScope.currentPath) {
+                        bgScope.currentPath = p
+                    }
+                }
+                onFileChanged: reload()
+            }
+
+            FileView {
+                id: cacheFile
+                path: bgScope._cachePath
+                preload: true
+                watchChanges: true
+                printErrors: false
+                onLoaded: {
+                    var p = bgScope._resolvePath()
+                    if (p !== "" && p !== bgScope.currentPath) {
+                        bgScope.currentPath = p
+                    }
+                }
+                onFileChanged: reload()
+            }
+
+            FileView {
+                id: typeFile
+                path: bgScope._typePath
+                preload: true
+                watchChanges: true
+                printErrors: false
+                onLoaded: {
+                    var p = bgScope._resolvePath()
+                    if (p !== "" && p !== bgScope.currentPath) {
+                        bgScope.currentPath = p
+                    }
+                }
+                onFileChanged: reload()
+            }
+        }
+    }
+}
