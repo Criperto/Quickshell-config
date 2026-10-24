@@ -60,6 +60,9 @@ PanelWindow {
 
         Keys.onLeftPressed:  WallpaperConfig.prevItem()
         Keys.onRightPressed: WallpaperConfig.nextItem()
+        Keys.onUpPressed:    WallpaperConfig.setOriginalAspectMode(true)
+        Keys.onDownPressed:  WallpaperConfig.setOriginalAspectMode(false)
+        Keys.onSpacePressed: WallpaperConfig.toggleOriginalAspectMode()
         Keys.onReturnPressed: WallpaperConfig.applyCurrent()
         Keys.onEnterPressed:  WallpaperConfig.applyCurrent()
         Keys.onEscapePressed: WallpaperConfig.closeSelector()
@@ -80,14 +83,36 @@ PanelWindow {
             left: parent.left
             right: parent.right
             bottom: parent.bottom
-            bottomMargin: Math.max(28, Math.round(parent.height * 0.055 + 20))
+            bottomMargin: WallpaperConfig.originalAspectMode
+                ? 0
+                : Math.max(28, Math.round(parent.height * 0.055 + 20))
         }
         clip: true
 
         readonly property real cardW: 218
         readonly property real cardSpacing: 16
 
-        height: 180
+        height: WallpaperConfig.originalAspectMode ? 146 : 180
+
+        Behavior on anchors.bottomMargin {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            SpringAnimation {
+                spring:  10.00
+                damping: 0.65
+                mass:    1.00
+                epsilon: 2.00
+            }
+        }
+
+        Behavior on height {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            SpringAnimation {
+                spring:  10.00
+                damping: 0.65
+                mass:    1.00
+                epsilon: 2.00
+            }
+        }
 
         opacity: WallpaperConfig.selectorActive ? 1.0 : 0.0
         transform: Translate {

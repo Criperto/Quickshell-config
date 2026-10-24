@@ -256,7 +256,90 @@ Scope {
 
             readonly property real hotplugScale: hotplugPulseAnim.running ? _pulseScale : _selectorScale
             readonly property bool isHotplugAnimating: hotplugPulseAnim.running || (zoomOutProgress > 0.5 && zoomOutProgress < 99.5) || (hotplugScale < 0.999)
-            readonly property bool isZoomedOrZooming: WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || (zoomOutProgress > 0.01) || (hotplugScale < 0.999)
+            readonly property bool isZoomedOrZooming: WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || (zoomOutProgress > 0.01) || (hotplugScale < 0.999) || (aspectMorphProgress > 0.01)
+
+            readonly property bool isOriginalAspectActive: isSelectorFocusedScreen && WallpaperConfig.originalAspectMode
+
+            readonly property real activeImageW: {
+                if (isSelectorFocusedScreen) {
+                    if (livePreviewLayer._slotAVisible && previewImgA.implicitWidth > 0) return previewImgA.implicitWidth;
+                    if (!livePreviewLayer._slotAVisible && previewImgB.implicitWidth > 0) return previewImgB.implicitWidth;
+                }
+                if (newWp.implicitWidth > 0) return newWp.implicitWidth;
+                return modelData ? modelData.width : 1920;
+            }
+            readonly property real activeImageH: {
+                if (isSelectorFocusedScreen) {
+                    if (livePreviewLayer._slotAVisible && previewImgA.implicitHeight > 0) return previewImgA.implicitHeight;
+                    if (!livePreviewLayer._slotAVisible && previewImgB.implicitHeight > 0) return previewImgB.implicitHeight;
+                }
+                if (newWp.implicitHeight > 0) return newWp.implicitHeight;
+                return modelData ? modelData.height : 1080;
+            }
+            readonly property real activeImageAspect: (activeImageW > 0 && activeImageH > 0)
+                ? (activeImageW / activeImageH)
+                : (modelData ? (modelData.width / Math.max(1, modelData.height)) : (16.0 / 10.0))
+
+            property real aspectMorphProgress: isOriginalAspectActive ? 1.0 : 0.0
+            Behavior on aspectMorphProgress {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation {
+                    spring:  10.00
+                    damping: 0.65
+                    mass:    1.00
+                    epsilon: 2.00
+                }
+            }
+
+            readonly property real _sw: modelData ? modelData.width : 1920
+            readonly property real _sh: modelData ? modelData.height : 1080
+            readonly property int _maxDisplayDim: Math.max(_sw, _sh)
+
+            readonly property real _availTopPad: 28
+            readonly property real _availBottomPad: 154
+            readonly property real _availH: Math.max(100, _sh - _availTopPad - _availBottomPad)
+            readonly property real _availW: Math.round(_sw * 0.92)
+
+            readonly property real targetOrigW: (activeImageAspect <= (_availW / Math.max(1, _availH)))
+                ? Math.round(_availH * activeImageAspect)
+                : _availW
+            readonly property real targetOrigH: (activeImageAspect <= (_availW / Math.max(1, _availH)))
+                ? Math.round(_availH)
+                : Math.round(_availW / Math.max(0.01, activeImageAspect))
+
+            property real animOrigW: targetOrigW
+            Behavior on animOrigW {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation {
+                    spring:  10.00
+                    damping: 0.65
+                    mass:    1.00
+                    epsilon: 2.00
+                }
+            }
+            property real animOrigH: targetOrigH
+            Behavior on animOrigH {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation {
+                    spring:  10.00
+                    damping: 0.65
+                    mass:    1.00
+                    epsilon: 2.00
+                }
+            }
+
+            readonly property real _stdW: Math.round(_sw * hotplugScale)
+            readonly property real _stdH: Math.round(_sh * hotplugScale)
+            readonly property real _stdX: Math.round((_sw - _stdW) / 2)
+            readonly property real _stdY: Math.round((_sh - _stdH) / 2)
+
+            readonly property real _origX: Math.round((_sw - animOrigW) / 2)
+            readonly property real _origY: Math.round(_availTopPad + (_availH - animOrigH) / 2)
+
+            readonly property real clipperWidth: Math.round(_stdW + (animOrigW - _stdW) * aspectMorphProgress)
+            readonly property real clipperHeight: Math.round(_stdH + (animOrigH - _stdH) * aspectMorphProgress)
+            readonly property real clipperX: Math.round(_stdX + (_origX - _stdX) * aspectMorphProgress)
+            readonly property real clipperY: Math.round(_stdY + (_origY - _stdY) * aspectMorphProgress)
 
             readonly property real maxRounding: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding > 0) ? HyprlandConfig.rounding : 12
             readonly property real currentRounding: (Theme.animationsEnabled && !GamemodeService.gamemodeActive && hotplugScale < 0.999)
@@ -563,12 +646,8 @@ Scope {
                 readonly property real _imgW: implicitWidth > 0 ? implicitWidth : _screenW
                 readonly property real _imgH: implicitHeight > 0 ? implicitHeight : _screenH
 
-                readonly property real _screenW: (parent && parent.parent && parent.parent.width > 0)
-                    ? parent.parent.width
-                    : (bgScope.modelData ? bgScope.modelData.width : 1920)
-                readonly property real _screenH: (parent && parent.parent && parent.parent.height > 0)
-                    ? parent.parent.height
-                    : (bgScope.modelData ? bgScope.modelData.height : 1080)
+                readonly property real _screenW: bgScope.modelData ? bgScope.modelData.width : 1920
+                readonly property real _screenH: bgScope.modelData ? bgScope.modelData.height : 1080
 
                 // Headroom constante de 1.35x para que sourceSize nunca cambie al alternar parallax
                 // y evitar que Qt destruya/recargue la textura causando un flash negro.
@@ -694,22 +773,25 @@ Scope {
                 // ── CAPA 1: Lienzo Frontal con Zoom y Redondeo (Hardware Clipping) ──
                 ClippingRectangle {
                     id: bgClipper
-                    anchors.fill: parent
+                    width: bgScope.clipperWidth
+                    height: bgScope.clipperHeight
+                    x: bgScope.clipperX
+                    y: bgScope.clipperY
                     color: Theme.color0
                     clip: true
-                    radius: (bgScope.hotplugScale < 0.999) ? bgScope.maxRounding : 0
+                    radius: (bgScope.hotplugScale < 0.999 || bgScope.aspectMorphProgress > 0.01) ? bgScope.maxRounding : 0
                     opacity: bgScope._isFirstLoad ? bgScope._firstLoadOpacity : 1.0
-                    scale: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? bgScope.hotplugScale : 1.0
+                    scale: hotplugPulseAnim.running ? bgScope._pulseScale : 1.0
                     transformOrigin: Item.Center
 
                     Rectangle {
                         id: cardBorder
                         anchors.fill: parent
                         color: "transparent"
-                        radius: bgScope.maxRounding
+                        radius: bgClipper.radius
                         border.width: 1.5
                         border.color: Qt.rgba(Theme.color9.r, Theme.color9.g, Theme.color9.b, 0.45)
-                        opacity: bgScope.hotplugScale < 0.999 ? 1.0 : 0.0
+                        opacity: (bgScope.hotplugScale < 0.999 || bgScope.aspectMorphProgress > 0.01) ? 1.0 : 0.0
                         visible: opacity > 0.0
                         z: 99
                         Behavior on opacity {
@@ -848,6 +930,7 @@ Scope {
 
                             WallpaperImage {
                                 id: newWp
+                                anchors.fill: bgScope.isOriginalAspectActive ? parent : undefined
                                 source: GamemodeService.gamemodeActive ? "" : bgScope._newPath
                                 workspaceFrac: bgScope.workspaceFrac
                                 isSlide: !WallpaperConfig.applyingFromSelector && WallpaperConfig.transitionType.startsWith("slide_")
@@ -1001,10 +1084,7 @@ Scope {
                             smooth: true
                             mipmap: false
                             z: 1
-                            sourceSize: Qt.size(
-                                bgScope.modelData ? bgScope.modelData.width : 1920,
-                                bgScope.modelData ? bgScope.modelData.height : 1080
-                            )
+                            sourceSize: Qt.size(bgScope._maxDisplayDim, bgScope._maxDisplayDim)
                             opacity: 0.0
                             Behavior on opacity {
                                 enabled: Theme.animationsEnabled
@@ -1030,10 +1110,7 @@ Scope {
                             smooth: true
                             mipmap: false
                             z: 1
-                            sourceSize: Qt.size(
-                                bgScope.modelData ? bgScope.modelData.width : 1920,
-                                bgScope.modelData ? bgScope.modelData.height : 1080
-                            )
+                            sourceSize: Qt.size(bgScope._maxDisplayDim, bgScope._maxDisplayDim)
                             opacity: 0.0
                             Behavior on opacity {
                                 enabled: Theme.animationsEnabled

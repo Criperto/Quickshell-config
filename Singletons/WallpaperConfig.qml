@@ -145,6 +145,7 @@ Singleton {
     property bool selectorActive: false
     property bool selectorExiting: false
     property bool selectorLoaded: false
+    property bool originalAspectMode: false
     property string activeSelectorMonitor: ""
     property string previewPath: ""
     property bool applyingFromSelector: false
@@ -153,6 +154,18 @@ Singleton {
     property var selectorItems: []
     property int recentCount: 0
     property int globalIndex: 0
+
+    function toggleOriginalAspectMode() {
+        if (!root.selectorActive) return;
+        root.originalAspectMode = !root.originalAspectMode;
+    }
+
+    function setOriginalAspectMode(active) {
+        if (!root.selectorActive) return;
+        if (root.originalAspectMode !== active) {
+            root.originalAspectMode = active;
+        }
+    }
 
     // ── Helper: Cálculo dinámico de workspace vacío no asignado por monitor ──
     function getEmptyWorkspaceForMonitor(monName, monIndex) {
@@ -240,6 +253,7 @@ Singleton {
         if (!root.selectorActive && !root.selectorLoaded) return;
         if (root.selectorExiting) return;
 
+        root.originalAspectMode = false;
         root.selectorActive = false;
         root.selectorExiting = true;
         previewDebounceTimer.stop();
