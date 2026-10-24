@@ -1,0 +1,83 @@
+# Quickshell Desktop Environment — Workspace Guidelines & Rules
+
+Memoria técnica y directivas operativas para el entorno de escritorio en Quickshell (Wayland / Hyprland).
+Para guías detalladas, arquitectura y tablas de parámetros completas, consultar [`docs/.instrucciones.md`](docs/.instrucciones.md).
+
+---
+
+## 1. Protocolo de Git y Control de Versiones (Estricto)
+
+- **Prohibido `git add .` o `git add -A`:** Queda terminantemente prohibido hacer staging global indiscriminado. Puede haber otra IA o el usuario trabajando en paralelo en el mismo workspace sobre archivos no finalizados.
+- **Staging explícito y quirúrgico:** Hacer `git add` **únicamente** de los archivos específicos modificados o creados en la tarea actual (ej. `git add modules/bar/MiComponente.qml`).
+- **Commits continuos:** Siempre realizar commits atómicos, claros y descriptivos al finalizar cada corrección o hito de trabajo.
+- **Push periódico:** Ejecutar `git push` periódicamente tras verificar que los cambios son estables y pasan validación en runtime.
+
+---
+
+## 2. Módulos e Imports (Estricto)
+
+- **Import nominal obligatorio:** Usar exclusivamente `import quickshell 1.0` para acceder a singletons (`Theme`, `I18n`, `PrivacyState`, `NotificationStore`, `RecordingState`, `HyprlandConfig`, `GamemodeService`, etc.).
+- **Prohibido imports relativos:** Queda terminantemente prohibido usar imports relativos (`import ".."` / `import "../.."`) para acceder a Singletons. Qt QML crea instancias duplicadas de cada Singleton por cada ruta de importación relativa distinta, duplicando subprocesos (`gdbus`, `pactl`, `inotifywait`), timers e IPCs.
+- **Sin symlinks:** No crear enlaces simbólicos para `Theme.qml` o `I18n.qml` en subcarpetas.
+- **Subcarpetas con `qmldir` propio:** Registran únicamente componentes locales; nunca duplican singletons del raíz.
+
+---
+
+## 3. Reglas de Oro para Desarrolladores
+
+1. **Imports y Singletons:** Exclusivamente `import quickshell 1.0`. Cero imports relativos a singletons y cero symlinks.
+2. **Tipografía y Escalado:** Todo texto debe definir `font.family` (`Theme.fontFamily`, `Theme.fontFamilyDisplay` o `Theme.fontFamilyRounded`) y utilizar preferentemente tokens semánticos de tamaño (`Theme.fontSizeBody`, `Theme.fontSizeSmall`, `Theme.fontSizeTitle`, etc.) para respetar el escalado global del shell.
+3. **Blur Unificado:** Todo `MultiEffect` con blur debe usar:
+   ```qml
+   blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+   blurMax: HyprlandConfig.quickshellBlurMax
+   ```
+4. **Rutas Portables:** Prohibido hardcodear `/home/tomas/`. Usar `Quickshell.shellDir` o rutas relativas.
+5. **Animaciones Fluidas y Seguras:**
+   - **Spring vs Number:** Usar `SpringAnimation` para geometrías dinámicas e interactivas (`x`, `y`, `width`, `height`, `radius` en cápsulas, launchers, popups). Usar parámetros críticos (`spring: 8.0-8.5`, `damping: 0.88-0.90`, `mass: 0.45-0.50`, `epsilon: 0.25-0.35`) para asentamiento ultra fluido sin rebote ni oscilaciones.
+   - Usar `NumberAnimation` determinístico para `opacity`, tiempos fijos y Marquees continuos. **NUNCA** usar `SpringAnimation` sobre `opacity` (evita overshoot fuera de `[0, 1]`).
+   - **Prohibidos animadores de render-thread:** Nunca usar `RotationAnimator`, `OpacityAnimator` ni `ScaleAnimator` en bucles; causan 100% de uso de CPU y coil whine en Wayland/layer-shell.
+   - **Gatear con Gamemode:** Todo `Behavior` o animación debe estar condicionado a `Theme.animationsEnabled && !GamemodeService.gamemodeActive`.
+   - **ListView Highlights:** Usar siempre `highlightFollowsCurrentItem: true` con `highlightMoveDuration: 80` (o 90ms). Nunca usar `highlightFollowsCurrentItem: false` con bindings manuales a `currentItem.y`.
+6. **Canvas vs Repeater:** Para patrones repetitivos cambiantes, usar un solo `Canvas` con `setLineDash()` en lugar de cientos de `Rectangle`.
+7. **Campos de Texto Consistentes (`CustomTextCursor`):** Prohibido definir `cursorDelegate: Rectangle` o selección inline. Usar el componente unificado `CustomTextCursor {}` (disponible vía `import quickshell 1.0` o `Services/CustomTextCursor.qml`).
+8. **Textos y Modelos i18n:** Usar `labelKey`/`titleKey`/`subKey` en modelos y resolver con `I18n.t()` en delegados.
+9. **Iconos SVG Vectoriales:** Todo `Image` con fuente `.svg` debe declarar `sourceSize: Qt.size(width, height)` para rasterizar a la resolución del display.
+10. **Ciclo de Vida de Procesos y Prevención de Huérfanos:**
+    - Todo `Process` persistente (`running: true`) o daemon (`inotifywait`, `pactl subscribe`, `gdbus monitor`, `nmcli monitor`) DEBE cancelarse (`proc.running = false`) en `Component.onDestruction` para no quedar huérfano en `qs-reload`.
+    - Prohibido usar tuberías de shell (`| grep`) en subprocesos; dejan procesos huérfanos al recibir `SIGTERM`. Filtrar eventos en JavaScript dentro de `SplitParser`.
+    - Usar `exec` en subshells (`exec inotifywait ...`) para que el comando reemplace el PID de la shell.
+11. **Soporte Multi-Monitor Nativo:**
+    - Componentes por pantalla (`MainPanel`, `Background`, `Dock`, `WLogout`, overlays) deben usar `Variants` con `model: Quickshell.screens` y `screen: modelData`.
+    - Popups o ventanas flotantes únicas (`SidePanel`, menús, launchers) deben resolver la pantalla con foco activo dinámicamente con `Hyprland.focusedMonitor` (con fallback seguro a `Quickshell.screens[0]`).
+    - Acceso defensivo: validar siempre `Quickshell.screens && Quickshell.screens.length > 0` antes de dereferenciar.
+    - Dimensionar respecto a `screen.width`/`screen.height`, nunca asumiendo resoluciones fijas o monitor único.
+12. **Exclusión Explícita en `PanelWindow` (`exclusionMode`):** Todo panel flotante, popup, sensor de hover, menú contextual, backdrop u OSD debe declarar `exclusionMode: ExclusionMode.Ignore` para evitar que reduzca el área de ventanas en el compositor.
+13. **Acciones 'Fire-and-Forget' con `Quickshell.execDetached`:** Prohibido instanciar `Process { running: false }` solo para clics. Usar directamente `Quickshell.execDetached(["comando", "arg1", ...])`. Para procesos reconfigurables, usar `proc.exec([...])`.
+14. **Subprocesos de Red (`nmcli`):** Pasar argumentos como arreglos `["env", "LC_ALL=C", "nmcli", ...]`. Usar debounce (200-300ms) en monitores de eventos en tiempo real para prevenir tormentas de subprocesos.
+15. **Optimización Pipewire:** Usar `Pipewire.defaultAudioSink`/`defaultAudioSource` y `PwNodeLinkTracker` nativos. Para VU meters, usar `PwNodePeakMonitor` condicionado por visibilidad (`enabled: root.visible`). Disparar cambios de sink con `Quickshell.execDetached`.
+16. **Rendimiento Reactivo en Workspaces (Cero Subprocesos):** Prohibido llamar subprocesos (`hyprctl activeworkspace -j`). Usar propiedades nativas `HyprlandWorkspace.hasFullscreen`, `Hyprland.focusedWorkspace` y `monitor.activeWorkspace`. Memoizar mapas `O(1)` en delegados de repeaters.
+17. **Integración Wayland:** Usar `Quickshell.Wayland` (`WlSessionLock`, `WlSessionLockSurface`, `WlrLayershell`, `IdleMonitor`). En `ScreencopyView`, fijar `live: false` y `captureSource: null` cuando esté cerrado/oculto.
+18. **Nitidez de Iconos en `ClippingRectangle` (`renderScale` y `mipmap`):** Para iconos escalados por GPU (zoom dock/overview), asignar `property real renderScale: 2.0+`, dimensionar el contenedor base a `baseSize * renderScale`, compensar con `scale: 1.0 / renderScale`, y asignar `sourceSize: Qt.size(256, 256)` con `mipmap: true` en la imagen.
+19. **Cero Bytecode Python (Prohibido `__pycache__`):**
+    - Todo `.py` debe iniciar con `#!/usr/bin/env -S python3 -B` y `sys.dont_write_bytecode = True`.
+    - Toda invocación en QML o Bash debe incluir `-B`: `["python3", "-B", scriptPath]`.
+20. **Scroll Unificado (`CustomScrollBar`):** Prohibido `ScrollBar` inline. Usar exclusivamente `CustomScrollBar` (`import quickshell 1.0`), respetando `Theme.hideScrollbars` y restando `vbar.reservedSpace` del ancho del contenido en layouts.
+21. **Manejo Defensivo de Eventos Pointer/Wheel:** No usar `Qt.KeyboardModifierMask` indiscriminado. En `onWheel`, si las condiciones no coinciden, asignar explícitamente `event.accepted = false` en ramas `else` para permitir que el scroll burbujee.
+22. **Presupuesto de Texturas en `Image`:** Portadas MPRIS o fondos dinámicos deben definir `sourceSize` acotado al display y `cache: false` para evitar saturación de memoria en `QQuickPixmapCache`.
+23. **Prohibido `sleep` en bucles de `Process`:** Usar eventos bloqueantes del kernel (`inotifywait`, `gdbus`, `pactl`) o descriptores bash `read -t <seg> -u $fd`.
+24. **No duplicar monitores de bus:** Reutilizar singletons (`PrivacyState`) antes de abrir nuevos `gdbus monitor` o `pactl subscribe`.
+25. **Filtros `--include` en `inotifywait`:** Obligatorio filtro regex estricto al vigilar directorios amplios (`~/.config`).
+26. **Superficies Layer-Shell en Reposo:** Desmapear (`LazyLoader.active: false`) popups u OSDs cuando su modelo esté vacío o inactivo tras un timer de linger corto (~300-400ms).
+27. **Gating Estricto de `layer.enabled`:** Condicionar siempre a `layer.enabled: visible && !GamemodeService.gamemodeActive`.
+28. **Precisión de Reloj (`SystemClock`):** Si solo muestra `"hh:mm"`, usar `precision: SystemClock.Minutes`.
+
+---
+
+## 4. Protocolos Operativos para IA
+
+- **Protocolo de Planificación:** Al solicitar planificar, elaborar un plan técnico detallado **sin tocar archivos de producción** hasta contar con aprobación explícita. Se permite total libertad para pruebas exploratorias en `/tmp` o scratch. Consultar documentación oficial y web activa antes de definir APIs.
+- **Mentalidad Multi-Monitor:** Diseñar todo nuevo componente contemplando multi-monitor desde el inicio (`Variants` vs monitor con foco).
+- **Gamemode desde el Nacimiento:** Todo efecto visual, blur, animación o sombra debe gatearse con `!GamemodeService.gamemodeActive`.
+- **Traducciones Masivas Atómicas:** Para actualizar claves en los 9 idiomas (`languages/*/*.json`), **nunca editar archivo por archivo**. Usar un único script inline `python3 -c "..."` vía Bash y validar con `python3 languages/check_translations.py`.
+- **Config App y Persistencia:** No editar `.conf` a mano (se regeneran). Reutilizar `SchemaForm` con singletons antes de crear vistas manuales.
