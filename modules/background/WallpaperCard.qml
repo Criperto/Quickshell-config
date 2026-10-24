@@ -44,7 +44,7 @@ Item {
     Rectangle {
         id: cardFrame
         anchors.fill: parent
-        radius: 20
+        radius: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding >= 0) ? HyprlandConfig.rounding : 14
         clip: true
 
         color: isCurrent
@@ -85,7 +85,7 @@ Item {
                 rightMargin: 6
             }
             height: cardRoot.baseHeight - 12
-            radius: 15
+            radius: Math.max(0, cardFrame.radius - 4)
             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue * 0.7, 0.9)
             clip: true
 
@@ -104,7 +104,7 @@ Item {
             // Overlay de tinte cuando está seleccionado
             Rectangle {
                 anchors.fill: parent
-                radius: 15
+                radius: thumbClip.radius
                 color: isCurrent ? Qt.hsva(highlightColor.hsvHue, highlightColor.hsvSaturation, highlightColor.hsvValue, 0.12) : "transparent"
                 Behavior on color {
                     enabled: Theme.animationsEnabled
@@ -293,12 +293,14 @@ Item {
             cursorShape: Qt.PointingHandCursor
             onClicked: {
                 if (cardRoot.isCurrent) {
+                    WallpaperConfig.setOriginalAspectMode(false)
                     WallpaperConfig.applyCurrent()
                 } else {
                     WallpaperConfig.selectIndex(cardRoot.index)
                 }
             }
             onDoubleClicked: {
+                WallpaperConfig.setOriginalAspectMode(false)
                 WallpaperConfig.selectIndex(cardRoot.index)
                 WallpaperConfig.applyCurrent()
             }

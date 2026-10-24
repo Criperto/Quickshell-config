@@ -341,10 +341,14 @@ Scope {
             readonly property real clipperX: Math.round(_stdX + (_origX - _stdX) * aspectMorphProgress)
             readonly property real clipperY: Math.round(_stdY + (_origY - _stdY) * aspectMorphProgress)
 
-            readonly property real maxRounding: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding > 0) ? HyprlandConfig.rounding : 12
-            readonly property real currentRounding: (Theme.animationsEnabled && !GamemodeService.gamemodeActive && hotplugScale < 0.999)
-                ? Math.round(Math.min(1.0, (1.0 - hotplugScale) / Math.max(0.001, (1.0 - bgRoot.zoomOutScale))) * maxRounding)
-                : 0.0
+            readonly property real maxRounding: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding >= 0) ? HyprlandConfig.rounding : 20
+            readonly property real currentRounding: {
+                if (hotplugScale >= 0.999 && aspectMorphProgress <= 0.01) return 0.0
+                if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) return maxRounding
+                var scaleFrac = Math.min(1.0, (1.0 - hotplugScale) / Math.max(0.001, (1.0 - bgRoot.zoomOutScale)))
+                var frac = Math.max(scaleFrac, aspectMorphProgress)
+                return Math.round(frac * maxRounding)
+            }
 
             property real _lockedWorkspaceFrac: 0.0
             readonly property real _liveWorkspaceFrac: {
@@ -779,7 +783,7 @@ Scope {
                     y: bgScope.clipperY
                     color: Theme.color0
                     clip: true
-                    radius: (bgScope.hotplugScale < 0.999 || bgScope.aspectMorphProgress > 0.01) ? bgScope.maxRounding : 0
+                    radius: bgScope.currentRounding
                     opacity: bgScope._isFirstLoad ? bgScope._firstLoadOpacity : 1.0
                     scale: hotplugPulseAnim.running ? bgScope._pulseScale : 1.0
                     transformOrigin: Item.Center
@@ -930,7 +934,6 @@ Scope {
 
                             WallpaperImage {
                                 id: newWp
-                                anchors.fill: bgScope.isOriginalAspectActive ? parent : undefined
                                 source: GamemodeService.gamemodeActive ? "" : bgScope._newPath
                                 workspaceFrac: bgScope.workspaceFrac
                                 isSlide: !WallpaperConfig.applyingFromSelector && WallpaperConfig.transitionType.startsWith("slide_")
@@ -1039,7 +1042,7 @@ Scope {
                             if (!_slotAVisible && previewImgB.opacity === 0.0) {
                                 // Carga inicial: si la ruta de preview coincide con el wallpaper actual,
                                 // newWrapper ya lo renderiza directamente, evitando parpadeos en zoomout.
-                                if (_targetUrl === ("file://" + bgScope.currentPath)) {
+                                if (!bgScope.isOriginalAspectActive && _targetUrl === ("file://" + bgScope.currentPath)) {
                                     return
                                 }
                                 if (previewImgA.source.toString() === _targetUrl && previewImgA.status === Image.Ready) {
@@ -1071,6 +1074,22 @@ Scope {
                                     _slotAVisible = true
                                 } else {
                                     previewImgA.source = _targetUrl
+                                }
+                            }
+                        }
+
+                        Connections {
+                            target: bgScope
+                            function onIsOriginalAspectActiveChanged() {
+                                if (bgScope.isOriginalAspectActive && livePreviewLayer._targetUrl !== "") {
+                                    if (previewImgA.opacity === 0.0 && previewImgB.opacity === 0.0) {
+                                        if (previewImgA.source.toString() === livePreviewLayer._targetUrl && previewImgA.status === Image.Ready) {
+                                            previewImgA.opacity = 1.0
+                                            livePreviewLayer._slotAVisible = true
+                                        } else {
+                                            previewImgA.source = livePreviewLayer._targetUrl
+                                        }
+                                    }
                                 }
                             }
                         }
