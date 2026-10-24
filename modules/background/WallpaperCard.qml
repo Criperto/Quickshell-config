@@ -23,7 +23,7 @@ Item {
 
     readonly property real cardWidth: 218
     readonly property real baseHeight: 134
-    readonly property real chinHeight: 36
+    readonly property real chinHeight: 29
 
     width: cardWidth
     height: isCurrent ? (baseHeight + chinHeight) : baseHeight
@@ -44,10 +44,10 @@ Item {
         clip: true
 
         color: isCurrent
-            ? Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.7), Theme.accent.hsvValue, 0.18)
+            ? Theme.accent
             : cardHov.hovered
-              ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-              : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 0.75)
+              ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+              : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 0.85)
 
         border.color: isCurrent
             ? Theme.accent
@@ -211,7 +211,7 @@ Item {
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: Theme.accent
+                            colorizationColor: Theme.color0
                         }
                     }
 
@@ -226,7 +226,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     text: cardRoot.isApplying ? I18n.t("wallpaper.applying", "Aplicando...") : cardRoot.fileName
-                    color: cardRoot.isCurrent ? Theme.accent : Theme.text
+                    color: cardRoot.isCurrent ? Theme.color0 : Theme.text
                     font {
                         pixelSize: 11
                         family: Theme.fontFamily
