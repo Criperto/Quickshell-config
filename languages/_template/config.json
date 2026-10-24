@@ -267,7 +267,9 @@
     "sfw_dir_comment": "",
     "nsfw_dir": "",
     "nsfw_dir_comment": "",
-    "config_header": ""
+    "config_header": "",
+    "cache_max_mb": "",
+    "cache_max_mb_comment": ""
   },
   "dock": {
     "enabled": "",

@@ -267,7 +267,9 @@
     "sfw_dir_comment": "Suporta variáveis de ambiente como $XDG_PICTURES_DIR, $HOME, etc. (Padrão: $XDG_PICTURES_DIR/Wallpapers/SFW)",
     "nsfw_dir": "Pasta de downloads NSFW",
     "nsfw_dir_comment": "Suporta variáveis de ambiente como $XDG_PICTURES_DIR, $HOME, etc. (Padrão: $XDG_PICTURES_DIR/Wallpapers/NSFW)",
-    "config_header": "Buscador de Wallpapers — Configuração persistente"
+    "config_header": "Buscador de Wallpapers — Configuração persistente",
+    "cache_max_mb": "Limite de cache na RAM (MB)",
+    "cache_max_mb_comment": "Tamanho máximo em MB para o cache de miniaturas em memória/runtime."
   },
   "dock": {
     "enabled": "Ativar dock",

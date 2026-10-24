@@ -82,6 +82,61 @@ Singleton {
     readonly property string sfwPath:  resolveConfiguredPath(WallpaperSearcherConfig.sfwDir, "/Wallpapers/SFW")
     readonly property string nsfwPath: resolveConfiguredPath(WallpaperSearcherConfig.nsfwDir, "/Wallpapers/NSFW")
 
+    // ── Caché de previsualizaciones en memoria / runtime (tmpfs) ───────────────
+    readonly property string cacheDir: {
+        const runtime = Quickshell.env("XDG_RUNTIME_DIR")
+        if (runtime && runtime.length > 0) return runtime + "/quickshell/wallpaper_searcher"
+        const user = Quickshell.env("USER") || "user"
+        return "/dev/shm/quickshell-" + user + "/wallpaper_searcher"
+    }
+
+    // Proceso para descartar caché legacy en disco de versiones anteriores
+    Process {
+        id: legacyDiskCleanupProc
+        running: false
+        command: ["/bin/sh", "-c", "rm -rf \"$HOME/.cache/quickshell/wallpaper_searcher\" \"$HOME/.cache/quickshell/anime\" 2>/dev/null"]
+    }
+
+    // Debounce para podar la caché en RAM con algoritmo LRU tras descargar miniaturas
+    Timer {
+        id: pruneDebounceTimer
+        interval: 1500
+        repeat: false
+        onTriggered: root._pruneCache()
+    }
+
+    Process {
+        id: cachePruneProc
+        running: false
+    }
+
+    function requestCachePrune() {
+        pruneDebounceTimer.restart()
+    }
+
+    function _pruneCache() {
+        if (cachePruneProc.running) return
+        const maxMb = (WallpaperSearcherConfig.cacheMaxMb > 0) ? WallpaperSearcherConfig.cacheMaxMb : 50
+        cachePruneProc.command = [
+            "/bin/sh", "-c",
+            "D=\"$1\"; MAX_MB=\"$2\"; [ -d \"$D\" ] || exit 0; " +
+            "CUR_KB=$(du -sk \"$D\" 2>/dev/null | cut -f1); " +
+            "MAX_KB=$(( MAX_MB * 1024 )); " +
+            "if [ \"$CUR_KB\" -gt \"$MAX_KB\" ]; then " +
+            "  TARGET_KB=$(( MAX_KB * 80 / 100 )); " +
+            "  find \"$D\" -type f -printf '%T@ %k %p\\n' 2>/dev/null | sort -n | while read -r ts kb path; do " +
+            "    rm -f \"$path\"; " +
+            "    CUR_KB=$(( CUR_KB - kb )); " +
+            "    [ \"$CUR_KB\" -le \"$TARGET_KB\" ] && break; " +
+            "  done; " +
+            "fi",
+            "_",
+            root.cacheDir,
+            maxMb.toString()
+        ]
+        cachePruneProc.running = true
+    }
+
     // ── Persistencia simple del toggle NSFW ───────────────────────────────────
     readonly property string statePath: Quickshell.env("HOME") + "/.config/quickshell/wallpaper_searcher/state.json"
     property bool stateLoaded: false
@@ -569,5 +624,21 @@ Singleton {
         var pictures = picturesDir !== "" ? picturesDir : (home + "/Pictures");
         p = p.replace(/\$XDG_PICTURES_DIR/g, pictures).replace(/\$\{XDG_PICTURES_DIR\}/g, pictures);
         return p;
+    }
+
+    Component.onCompleted: {
+        legacyDiskCleanupProc.running = true
+        root.requestCachePrune()
+    }
+
+    Component.onDestruction: {
+        legacyDiskCleanupProc.running = false
+        cachePruneProc.running = false
+        postsProc.running = false
+        tagsProc.running = false
+        picturesDirProc.running = false
+        notifInitProc.running = false
+        curlProc.running = false
+        wallpaperApplyProc.running = false
     }
 }

@@ -70,7 +70,8 @@ Item {
     readonly property string cachedPreviewPath: {
         if (!root.post || !root.post.preview_url) return ""
         let fname = root.post.preview_url.split("/").pop().split("?")[0]
-        return Quickshell.env("HOME") + "/.cache/quickshell/wallpaper_searcher/" + fname
+        if (root.post.id) fname = root.post.id + "_" + fname
+        return BooruService.cacheDir + "/" + fname
     }
 
     onPostChanged: {
@@ -88,18 +89,26 @@ Item {
         }
     }
 
+    Component.onDestruction: {
+        cacheLoader.running = false
+    }
+
     Process {
         id: cacheLoader
         running: false
-        command: ["bash", "-c",
-            "mkdir -p \"$HOME/.cache/quickshell/wallpaper_searcher\" && " +
-            "L=\"" + cachedPreviewPath + "\"; " +
-            "[ -f \"$L\" ] && [ -s \"$L\" ] || (curl --fail -L -sS -A \"quickshell-wallpaper-searcher\" \"" + root.post.preview_url + "\" -o \"$L\" || (rm -f \"$L\"; exit 1))"]
+        command: [
+            "/bin/sh", "-c",
+            "L=\"$1\"; U=\"$2\"; mkdir -p \"$(dirname \"$L\")\" && if [ -f \"$L\" ] && [ -s \"$L\" ]; then touch -c \"$L\"; else (curl --fail -L -sS -A \"quickshell-wallpaper-searcher\" \"$U\" -o \"$L\" || (rm -f \"$L\"; exit 1)); fi",
+            "_",
+            cachedPreviewPath,
+            root.post ? (root.post.preview_url || "") : ""
+        ]
         onExited: (exitCode, exitStatus) => {
             if (exitCode === 0) {
                 root.imageSource = "file://" + cachedPreviewPath
+                BooruService.requestCachePrune()
             } else {
-                root.imageSource = root.post.preview_url
+                root.imageSource = (root.post ? (root.post.preview_url || "") : "")
             }
         }
     }
@@ -222,7 +231,7 @@ Item {
             source: root.imageSource
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            cache: true
+            cache: false
             sourceSize.width: root.isResizing ? root._stableSourceWidth : Math.max(160, Math.round(root.width * 1.6))
         }
 
