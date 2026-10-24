@@ -536,7 +536,9 @@
     "transition_wipe_up": "Nach oben wischen",
     "transition_wipe_down": "Nach unten wischen",
     "transition_grow": "Vergrößern",
-    "no_recents": "Keine kürzlichen Bilder"
+    "no_recents": "Keine kürzlichen Bilder",
+    "choose_image_file": "Beliebiges Bild auswählen...",
+    "select_image_title": "Hintergrundbild auswählen"
   },
   "datetime": {
     "title": "Datum und Uhrzeit",

@@ -536,7 +536,9 @@
     "transition_wipe_up": "",
     "transition_wipe_down": "",
     "transition_grow": "",
-    "no_recents": ""
+    "no_recents": "",
+    "choose_image_file": "",
+    "select_image_title": ""
   },
   "datetime": {
     "title": "",

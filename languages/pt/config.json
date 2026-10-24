@@ -536,7 +536,9 @@
     "transition_wipe_up": "Varrer para cima",
     "transition_wipe_down": "Varrer para baixo",
     "transition_grow": "Expandir",
-    "no_recents": "Nenhuma imagem recente"
+    "no_recents": "Nenhuma imagem recente",
+    "choose_image_file": "Escolher qualquer imagem...",
+    "select_image_title": "Selecionar papel de parede"
   },
   "datetime": {
     "title": "Data e hora",
