@@ -453,7 +453,15 @@ ShellRoot {
             display = parts[0]
             value = parts.length > 1 ? parts.slice(1).join(displaySep) : display
         }
-        return { icon: icon, iconColor: iconColor, display: display, value: value, isImage: isImage, imgPath: imgPath }
+        return {
+            icon: icon,
+            iconColor: iconColor,
+            display: display,
+            cleanDisplay: cleanText(display),
+            value: value,
+            isImage: isImage,
+            imgPath: imgPath
+        }
     }
 
     // Líneas crudas para poder reparsear si las flags llegan tarde (race con env readers)
@@ -491,8 +499,15 @@ ShellRoot {
         _rawLines.push(line)
         var it = parseLine(line)
         allItems.push(it)
+
+        // Fast-path arranque: emitir los primeros 16 ítems para llenar el viewport de inmediato
+        if (allItems.length === 16) {
+            flushLoadedItems()
+        }
+    }
+
+    function flushLoadedItems() {
         allItemsChanged()
-        
         if (execSearchCmd !== "") {
             filteredItems = allItems.slice()
             filteredItemsChanged()
@@ -619,6 +634,7 @@ ShellRoot {
         }
         onRunningChanged: {
             if (!running) {
+                flushLoadedItems()
                 listLoadComplete = true
                 activeOpacity = 1.0
                 if (autoSelect && filteredItems.length === 1 && customFormat !== "f") {
@@ -638,6 +654,7 @@ ShellRoot {
         }
         onRunningChanged: {
             if (!running) {
+                flushLoadedItems()
                 listLoadComplete = true
                 activeOpacity = 1.0
             }
@@ -663,7 +680,7 @@ ShellRoot {
 
     function calculateItemScore(item, tokens) {
         var score = 0
-        var display = cleanText(item.display || "")
+        var display = (item && item.cleanDisplay !== undefined) ? item.cleanDisplay : cleanText(item.display || "")
         
         for (var t = 0; t < tokens.length; t++) {
             var token = tokens[t]
@@ -1055,13 +1072,13 @@ ShellRoot {
                 height: Math.min(pillH + mesgH + root.resultsHeight, maxCardH)
 
                 Behavior on height {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         id: cardHeightAnim
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 2.00
+                        spring: 8.0
+                        damping: 0.88
+                        mass: 0.50
+                        epsilon: 0.5
                         onRunningChanged: {
                             if (!running && !scrollbarCooldownTimer.running) {
                                 root._scrollbarReady = true
@@ -1072,12 +1089,12 @@ ShellRoot {
 
                 radius: root.resultsHeight > 0 ? root.effectiveExpandedRadius : root.effectiveCompactRadius
                 Behavior on radius {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 2.00
+                        spring: 8.0
+                        damping: 0.88
+                        mass: 0.50
+                        epsilon: 0.5
                     }
                 }
 
@@ -1698,6 +1715,7 @@ ShellRoot {
                         id: resultsList
                         anchors.fill: parent
                         clip:    true
+                        reuseItems: true
 
                         model:        filteredItems
                         currentIndex: selectedIndex
