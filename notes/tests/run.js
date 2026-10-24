@@ -1124,6 +1124,61 @@ runTest('F32: SpellLogic tokeniza Unicode, filtra URLs/emails/dígitos y resuelv
     assert.strictEqual(emptyWave.length, 0, "No debe dibujar puntos en (0,0) con layout vacío");
 });
 
+runTest('F33: NotesService cola serial de eliminación a papelera y prevención de borrado destructivo', () => {
+    const qml = fs.readFileSync(path.resolve(__dirname, '../NotesService.qml'), 'utf8');
+
+    // 1. Verificación de propiedades de cola serial
+    assert.ok(qml.indexOf('property var _trashQueue: []') !== -1, "_trashQueue debe estar declarado como array");
+    assert.ok(qml.indexOf('property bool _isTrashing: false') !== -1, "_isTrashing debe estar declarado");
+
+    // 2. Verificación de que usa gio trash y fallback sin rm destructivo
+    assert.ok(qml.indexOf('"gio", "trash"') !== -1, "debe usar gio trash para papelera");
+    assert.ok(qml.indexOf('var fallbackDest = trashDir + "/" + safeBase') !== -1, "debe tener fallback a .trash");
+    assert.ok(!/command:\s*\[[^\]]*"rm"/.test(qml), "no debe contener comandos rm directos para borrar notas");
+
+    // 3. Verificación de manejo de huérfanos y prepareToQuit
+    assert.ok(qml.indexOf('Quickshell.execDetached(["gio", "trash"') !== -1, "prepareToQuit debe vaciar la cola con execDetached");
+    assert.ok(qml.indexOf('root.prepareToQuit();') !== -1, "Component.onDestruction debe llamar a prepareToQuit");
+
+    // 4. Simulación del algoritmo FIFO de la cola
+    let isTrashing = false;
+    let queue = [];
+    const deletingKeys = { "nota1:md": true, "nota2:md": true, "nota3:md": true };
+    const executed = [];
+
+    function enqueue(key, targetPath) {
+        queue.push({ key, targetPath });
+        processQueue();
+    }
+
+    function processQueue() {
+        if (isTrashing || queue.length === 0) return;
+        const item = queue.shift();
+        if (!deletingKeys[item.key]) {
+            processQueue();
+            return;
+        }
+        isTrashing = true;
+        // Simular ejecución
+        executed.push(item.targetPath);
+        isTrashing = false;
+        processQueue();
+    }
+
+    // Agregar nota1 y nota2
+    enqueue("nota1:md", "/path/to/nota1.md");
+    enqueue("nota2:md", "/path/to/nota2.md");
+
+    // Cancelar nota3 antes de que se encole
+    delete deletingKeys["nota3:md"];
+    enqueue("nota3:md", "/path/to/nota3.md");
+
+    assert.strictEqual(executed.length, 2);
+    assert.strictEqual(executed[0], "/path/to/nota1.md");
+    assert.strictEqual(executed[1], "/path/to/nota2.md");
+    assert.ok(!executed.includes("/path/to/nota3.md"));
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
