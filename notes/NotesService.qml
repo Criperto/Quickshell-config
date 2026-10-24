@@ -49,6 +49,10 @@ Singleton {
     property int _writeSequenceToken: 0
     property int _currentWriteToken: 0
 
+    // Cola serial de eliminación a papelera
+    property var _trashQueue: []
+    property bool _isTrashing: false
+
     // Hash de contenido en disco para detectar cambios externos
     property var _lastContentHash: ({})
 
@@ -624,7 +628,7 @@ Singleton {
         }
     }
 
-    // Proceso seguro de eliminación a papelera
+    // Proceso seguro de eliminación a papelera (cola serial con gio trash y fallback)
     Process {
         id: trashProc
         property string pendingSlug: ""
@@ -639,6 +643,8 @@ Singleton {
             if (exitCode === 0) {
                 root.log("[NotesService - deleteNote] gio trash exitoso para:", tkey);
                 root._finalizeDeletion(tkey);
+                root._isTrashing = false;
+                root._processTrashQueue();
             } else {
                 root.log("[NotesService - deleteNote] gio trash falló, usando fallback local a .trash/");
                 var ts = Date.now();
@@ -650,9 +656,16 @@ Singleton {
                 if (root.pathsOk("fallbackTrash", fbArgs)) {
                     fallbackTrashProc.command = fbArgs;
                     fallbackTrashProc.running = true;
+                } else {
+                    console.error("[NotesService - deleteNote] pathsOk falló para fallbackTrash");
+                    delete root._deletingKeys[tkey];
+                    root._rebuildNotes();
+                    root._isTrashing = false;
+                    root._processTrashQueue();
                 }
             }
         }
+        Component.onDestruction: { running = false; }
     }
 
     Process {
@@ -668,7 +681,10 @@ Singleton {
                 delete root._deletingKeys[fkey];
                 root._rebuildNotes();
             }
+            root._isTrashing = false;
+            root._processTrashQueue();
         }
+        Component.onDestruction: { running = false; }
     }
 
     // Cierre diferido del pegado (ver pasteImgProc.onExited).
@@ -1580,12 +1596,37 @@ Singleton {
     }
 
     function _doTrashTarget(key, targetPath) {
-        trashProc.pendingSlug = key;
-        trashProc.pendingPath = targetPath;
-        var trashArgs = ["gio", "trash", targetPath];
+        if (!key || !targetPath) return;
+        var q = root._trashQueue.slice();
+        q.push({ key: key, targetPath: targetPath });
+        root._trashQueue = q;
+        root._processTrashQueue();
+    }
+
+    function _processTrashQueue() {
+        if (root._isTrashing || !root._trashQueue || root._trashQueue.length === 0) return;
+        var q = root._trashQueue.slice();
+        var item = q.shift();
+        root._trashQueue = q;
+        if (!item || !item.key || !item.targetPath) {
+            root._processTrashQueue();
+            return;
+        }
+        if (!root._deletingKeys || !root._deletingKeys[item.key]) {
+            root._processTrashQueue();
+            return;
+        }
+        root._isTrashing = true;
+        trashProc.pendingSlug = item.key;
+        trashProc.pendingPath = item.targetPath;
+        var trashArgs = ["gio", "trash", item.targetPath];
         if (root.pathsOk("trash", trashArgs)) {
             trashProc.command = trashArgs;
             trashProc.running = true;
+        } else {
+            console.error("[NotesService - deleteNote] pathsOk falló para:", item.targetPath);
+            root._isTrashing = false;
+            root._processTrashQueue();
         }
     }
 
@@ -1672,6 +1713,15 @@ Singleton {
         flushPendingSave();
         if (trashProc.running && trashProc.pendingPath) {
             Quickshell.execDetached(["gio", "trash", trashProc.pendingPath]);
+        }
+        if (root._trashQueue && root._trashQueue.length > 0) {
+            for (var i = 0; i < root._trashQueue.length; i++) {
+                var it = root._trashQueue[i];
+                if (it && it.targetPath) {
+                    Quickshell.execDetached(["gio", "trash", it.targetPath]);
+                }
+            }
+            root._trashQueue = [];
         }
         if (noteWriter.waitForJob) {
             noteWriter.waitForJob();
@@ -2269,7 +2319,8 @@ Singleton {
     function _attachBusy() {
         return root._isWriting || root._saveQueue.length > 0
             || renameProc.running || convertProc.running || promoteProc.running
-            || assetMoveProc.running || imageCopyProc.running;
+            || assetMoveProc.running || imageCopyProc.running
+            || root._isTrashing || (root._trashQueue && root._trashQueue.length > 0);
     }
 
     Timer {
@@ -3056,6 +3107,6 @@ Singleton {
     }
 
     Component.onDestruction: {
-        root.flushPendingSave();
+        root.prepareToQuit();
     }
 }
