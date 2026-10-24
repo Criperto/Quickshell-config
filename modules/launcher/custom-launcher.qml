@@ -1017,10 +1017,10 @@ ShellRoot {
             Behavior on scale {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 SpringAnimation {
-                    spring:  6.00
-                    damping: 0.45
+                    spring:  10.00
+                    damping: 0.65
                     mass:    1.00
-                    epsilon: 1.00
+                    epsilon: 0.01
                 }
             }
 
@@ -1075,10 +1075,10 @@ ShellRoot {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         id: cardHeightAnim
-                        spring: 8.0
-                        damping: 0.88
-                        mass: 0.50
-                        epsilon: 0.5
+                        spring:  10.00
+                        damping: 0.65
+                        mass:    1.00
+                        epsilon: 2.00
                         onRunningChanged: {
                             if (!running && !scrollbarCooldownTimer.running) {
                                 root._scrollbarReady = true
@@ -1091,10 +1091,10 @@ ShellRoot {
                 Behavior on radius {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 8.0
-                        damping: 0.88
-                        mass: 0.50
-                        epsilon: 0.5
+                        spring:  10.00
+                        damping: 0.65
+                        mass:    1.00
+                        epsilon: 2.00
                     }
                 }
 
@@ -1105,15 +1105,6 @@ ShellRoot {
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                       Theme.text.hsvValue, 0.13)
                 border.width: 1
-
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    shadowEnabled:          false
-                    shadowColor:            "#B0000000"
-                    shadowBlur:             0.7
-                    shadowVerticalOffset:   10
-                    shadowHorizontalOffset: 0
-                }
 
                 // ── Barra de búsqueda ────────────────────────────────────────
                 Item {
@@ -1662,7 +1653,7 @@ ShellRoot {
                         visible: resultsList.count > 0 && curIdx >= 0
 
                         Behavior on y {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump && !cardHeightAnim.running
                             SpringAnimation {
                                 spring: (hlRect.effectiveSpring !== undefined && !isNaN(hlRect.effectiveSpring)) ? hlRect.effectiveSpring : 8.5
                                 damping: (hlRect.effectiveDamping !== undefined && !isNaN(hlRect.effectiveDamping)) ? hlRect.effectiveDamping : 0.65
@@ -1671,7 +1662,7 @@ ShellRoot {
                             }
                         }
                         Behavior on height {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump && !cardHeightAnim.running
                             SpringAnimation {
                                 spring: 8.5
                                 damping: 0.65
@@ -1680,7 +1671,7 @@ ShellRoot {
                             }
                         }
                         Behavior on width {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump && !cardHeightAnim.running
                             SpringAnimation {
                                 spring: 8.5
                                 damping: 0.65
@@ -1689,7 +1680,7 @@ ShellRoot {
                             }
                         }
                         Behavior on currentBottomRadius {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump && !cardHeightAnim.running
                             SpringAnimation {
                                 spring: 12.0
                                 damping: 0.70
