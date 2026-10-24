@@ -25,7 +25,7 @@ Item {
 
     readonly property real cardWidth: 218
     readonly property real baseHeight: 134
-    readonly property real chinHeight: 29
+    readonly property real chinHeight: WallpaperConfig.originalAspectMode ? 0 : 29
 
     width: cardWidth
     height: isCurrent ? (baseHeight + chinHeight) : baseHeight
@@ -232,7 +232,7 @@ Item {
                 bottom: parent.bottom
             }
             visible: opacity > 0.01
-            opacity: cardRoot.isCurrent ? 1.0 : 0.0
+            opacity: (cardRoot.isCurrent && !WallpaperConfig.originalAspectMode) ? 1.0 : 0.0
 
             Behavior on opacity {
                 enabled: Theme.animationsEnabled
