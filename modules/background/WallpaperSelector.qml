@@ -26,6 +26,7 @@ PanelWindow {
             var res = selectorWin.resolveFocusedScreen()
             if (res && res !== selectorWin.targetScreen) {
                 selectorWin.targetScreen = res
+                if (res && res.name) WallpaperConfig.activeSelectorMonitor = res.name
             }
         }
     }
