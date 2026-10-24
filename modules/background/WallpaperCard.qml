@@ -13,6 +13,8 @@ Item {
 
     readonly property bool isCurrent: WallpaperConfig.globalIndex === index
     readonly property bool isRecent: index < WallpaperConfig.recentCount
+    readonly property bool isApplied: (WallpaperConfig.activeMonitorWallpaper !== "" && modelData === WallpaperConfig.activeMonitorWallpaper)
+    readonly property color highlightColor: isApplied ? Theme.color3 : Theme.accent
     readonly property bool isApplying: WallpaperConfig.isApplying && isCurrent
 
     readonly property string fileName: {
@@ -46,15 +48,17 @@ Item {
         clip: true
 
         color: isCurrent
-            ? Theme.accent
+            ? highlightColor
             : cardHov.hovered
               ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
               : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 0.85)
 
         border.color: isCurrent
-            ? Theme.accent
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
-        border.width: isCurrent ? 2 : 1.5
+            ? highlightColor
+            : isApplied
+              ? Theme.color3
+              : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
+        border.width: (isCurrent || isApplied) ? 2 : 1.5
 
         Behavior on color {
             enabled: Theme.animationsEnabled
@@ -101,16 +105,59 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: 15
-                color: isCurrent ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.10) : "transparent"
+                color: isCurrent ? Qt.hsva(highlightColor.hsvHue, highlightColor.hsvSaturation, highlightColor.hsvValue, 0.12) : "transparent"
                 Behavior on color {
                     enabled: Theme.animationsEnabled
                     ColorAnimation { duration: 130 }
                 }
             }
 
-            // Indicador de reciente (esquina superior izquierda)
+            // Indicador de fondo actualmente aplicado (esquina superior izquierda)
             Rectangle {
-                visible: cardRoot.isRecent
+                visible: cardRoot.isApplied
+                anchors {
+                    top: parent.top
+                    left: parent.left
+                    margins: 7
+                }
+                width: appliedRow.implicitWidth + 10
+                height: 20
+                radius: 6
+                color: Qt.rgba(0, 0, 0, 0.65)
+                border.color: Qt.hsva(Theme.color3.hsvHue, Theme.color3.hsvSaturation, Theme.color3.hsvValue, 0.50)
+                border.width: 1
+
+                RowLayout {
+                    id: appliedRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Image {
+                        width: 11; height: 11
+                        source: Theme.iconsPath + "check-box.svg"
+                        sourceSize: Qt.size(11, 11)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.color3
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("config.wallpaper.applied_badge", "Actual")
+                        color: Theme.color3
+                        font {
+                            pixelSize: 9
+                            family: Theme.fontFamily
+                            bold: true
+                        }
+                    }
+                }
+            }
+
+            // Indicador de reciente (esquina superior izquierda, si no es el actual)
+            Rectangle {
+                visible: !cardRoot.isApplied && cardRoot.isRecent
                 anchors {
                     top: parent.top
                     left: parent.left

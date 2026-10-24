@@ -242,6 +242,7 @@ Singleton {
 
         root.selectorActive = false;
         root.selectorExiting = true;
+        previewDebounceTimer.stop();
         root.previewPath = "";
         root.isApplying = false;
 
@@ -303,11 +304,18 @@ Singleton {
     }
 
     // ── Navegación en el Carrusel ───────────────────────────────────────────
+    Timer {
+        id: previewDebounceTimer
+        interval: 35
+        repeat: false
+        onTriggered: root._doUpdatePreview()
+    }
+
     function nextItem() {
         if (root.selectorItems.length === 0) return;
         if (root.globalIndex < root.selectorItems.length - 1) {
             root.globalIndex++;
-            root._updatePreview();
+            root._updatePreview(false);
         }
     }
 
@@ -315,18 +323,27 @@ Singleton {
         if (root.selectorItems.length === 0) return;
         if (root.globalIndex > 0) {
             root.globalIndex--;
-            root._updatePreview();
+            root._updatePreview(false);
         }
     }
 
     function selectIndex(idx) {
         if (idx >= 0 && idx < root.selectorItems.length) {
             root.globalIndex = idx;
-            root._updatePreview();
+            root._updatePreview(true);
         }
     }
 
-    function _updatePreview() {
+    function _updatePreview(immediate) {
+        if (immediate) {
+            previewDebounceTimer.stop();
+            root._doUpdatePreview();
+        } else {
+            previewDebounceTimer.restart();
+        }
+    }
+
+    function _doUpdatePreview() {
         if (root.globalIndex >= 0 && root.globalIndex < root.selectorItems.length) {
             root.previewPath = root.selectorItems[root.globalIndex];
         } else {
@@ -335,6 +352,7 @@ Singleton {
     }
 
     function applyCurrent() {
+        previewDebounceTimer.stop();
         if (root.isApplying || root.selectorItems.length === 0) return;
         var p = root.previewPath || root.selectorItems[root.globalIndex];
         if (!p) return;
@@ -478,7 +496,7 @@ Singleton {
                     }
                 }
                 root.globalIndex = (foundIdx >= 0) ? foundIdx : 0;
-                root._updatePreview();
+                root._updatePreview(true);
             }
         }
     }
@@ -585,6 +603,19 @@ Singleton {
     property var monitorMasks: ({})
     property var monitorParallax: ({})
     property var monitorZoom: ({})
+
+    readonly property string activeMonitorWallpaper: {
+        var mon = activeSelectorMonitor;
+        var map = monitorWallpapers;
+        if (mon && map && (mon in map)) return map[mon];
+        return "";
+    }
+
+    function isTransparentFormat(filePath) {
+        if (!filePath) return false;
+        var lower = filePath.toLowerCase();
+        return lower.endsWith(".png") || lower.endsWith(".webp") || lower.endsWith(".svg") || lower.endsWith(".gif");
+    }
 
     function getWallpaperForMonitor(monName) {
         if (monName && monitorWallpapers && (monName in monitorWallpapers) && monitorWallpapers[monName] !== "") {

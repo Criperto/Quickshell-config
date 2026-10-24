@@ -120,6 +120,7 @@ Scope {
 
             readonly property string screenName: modelData ? modelData.name : ""
 
+            readonly property bool isCurrentWallpaperTransparent: WallpaperConfig.isTransparentFormat(bgScope.currentPath)
             readonly property bool isSelectorFocusedScreen: WallpaperConfig.selectorActive && (screenName === WallpaperConfig.activeSelectorMonitor)
             readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(screenName) && !isZoomedOrZooming
             readonly property bool isParallaxActive: isParallaxEnabled
@@ -694,7 +695,7 @@ Scope {
                 ClippingRectangle {
                     id: bgClipper
                     anchors.fill: parent
-                    color: "transparent"
+                    color: Theme.color0
                     clip: true
                     radius: (bgScope.hotplugScale < 0.999) ? bgScope.maxRounding : 0
                     opacity: bgScope._isFirstLoad ? bgScope._firstLoadOpacity : 1.0
@@ -907,21 +908,77 @@ Scope {
                             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                         }
 
-                        property bool _toggleA: true
-                        property string _activePath: bgScope.isSelectorFocusedScreen ? WallpaperConfig.previewPath : ""
+                        onVisibleChanged: {
+                            if (!visible) {
+                                previewResetTimer.restart()
+                            }
+                        }
 
-                        on_ActivePathChanged: {
-                            if (_activePath === "") return
-                            if (_toggleA) {
-                                previewImgB.source = "file://" + _activePath
-                                previewImgB.opacity = 1.0
-                                previewImgA.opacity = 0.0
-                                _toggleA = false
+                        Timer {
+                            id: previewResetTimer
+                            interval: 220
+                            repeat: false
+                            onTriggered: {
+                                if (!livePreviewLayer.visible) {
+                                    previewImgA.opacity = 0.0
+                                    previewImgB.opacity = 0.0
+                                    previewImgA.source = ""
+                                    previewImgB.source = ""
+                                    livePreviewLayer._slotAVisible = false
+                                }
+                            }
+                        }
+
+                        // Capa sólida de fallback: bloquea el sangrado del fondo de escritorio actual
+                        // y proporciona soporte para imágenes con transparencia en la preview.
+                        Rectangle {
+                            id: previewBgFallback
+                            anchors.fill: parent
+                            color: Theme.color0
+                            z: 0
+                        }
+
+                        property bool _slotAVisible: false
+                        readonly property string _targetUrl: (bgScope.isSelectorFocusedScreen && WallpaperConfig.previewPath !== "")
+                            ? ("file://" + WallpaperConfig.previewPath)
+                            : ""
+
+                        on_TargetUrlChanged: {
+                            if (_targetUrl === "") return
+                            previewResetTimer.stop()
+
+                            if (!_slotAVisible && previewImgB.opacity === 0.0) {
+                                // Carga inicial: cargar en slot A
+                                if (previewImgA.source.toString() === _targetUrl && previewImgA.status === Image.Ready) {
+                                    previewImgA.opacity = 1.0
+                                    _slotAVisible = true
+                                } else {
+                                    previewImgA.source = _targetUrl
+                                }
+                            } else if (_slotAVisible) {
+                                // Slot A visible: cargar en slot B manteniendo slot A visible al 100%
+                                if (previewImgA.source.toString() === _targetUrl) {
+                                    return
+                                }
+                                if (previewImgB.source.toString() === _targetUrl && previewImgB.status === Image.Ready) {
+                                    previewImgB.opacity = 1.0
+                                    previewImgA.opacity = 0.0
+                                    _slotAVisible = false
+                                } else {
+                                    previewImgB.source = _targetUrl
+                                }
                             } else {
-                                previewImgA.source = "file://" + _activePath
-                                previewImgA.opacity = 1.0
-                                previewImgB.opacity = 0.0
-                                _toggleA = true
+                                // Slot B visible: cargar en slot A manteniendo slot B visible al 100%
+                                if (previewImgB.source.toString() === _targetUrl) {
+                                    return
+                                }
+                                if (previewImgA.source.toString() === _targetUrl && previewImgA.status === Image.Ready) {
+                                    previewImgA.opacity = 1.0
+                                    previewImgB.opacity = 0.0
+                                    _slotAVisible = true
+                                } else {
+                                    previewImgA.source = _targetUrl
+                                }
                             }
                         }
 
@@ -933,6 +990,7 @@ Scope {
                             cache: true
                             smooth: true
                             mipmap: false
+                            z: 1
                             sourceSize: Qt.size(
                                 bgScope.modelData ? bgScope.modelData.width : 1920,
                                 bgScope.modelData ? bgScope.modelData.height : 1080
@@ -940,7 +998,16 @@ Scope {
                             opacity: 0.0
                             Behavior on opacity {
                                 enabled: Theme.animationsEnabled
-                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                            }
+                            onStatusChanged: {
+                                if (status === Image.Ready) {
+                                    if (source.toString() === livePreviewLayer._targetUrl) {
+                                        previewImgA.opacity = 1.0
+                                        previewImgB.opacity = 0.0
+                                        livePreviewLayer._slotAVisible = true
+                                    }
+                                }
                             }
                         }
 
@@ -952,6 +1019,7 @@ Scope {
                             cache: true
                             smooth: true
                             mipmap: false
+                            z: 1
                             sourceSize: Qt.size(
                                 bgScope.modelData ? bgScope.modelData.width : 1920,
                                 bgScope.modelData ? bgScope.modelData.height : 1080
@@ -959,7 +1027,16 @@ Scope {
                             opacity: 0.0
                             Behavior on opacity {
                                 enabled: Theme.animationsEnabled
-                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                            }
+                            onStatusChanged: {
+                                if (status === Image.Ready) {
+                                    if (source.toString() === livePreviewLayer._targetUrl) {
+                                        previewImgB.opacity = 1.0
+                                        previewImgA.opacity = 0.0
+                                        livePreviewLayer._slotAVisible = false
+                                    }
+                                }
                             }
                         }
                     }
