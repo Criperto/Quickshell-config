@@ -1144,6 +1144,24 @@ Singleton {
         reloadTimer.restart()
     }
 
+    function execLua(luaCode) {
+        if (!luaCode) return
+        Quickshell.execDetached(["hyprctl", "eval", luaCode])
+    }
+
+    function snapWindowMove() {
+        execLua("hl.animation({ leaf = 'windowsMove', enabled = false })")
+        snapRestoreTimer.restart()
+    }
+
+    property Timer snapRestoreTimer: Timer {
+        interval: 140
+        repeat: false
+        onTriggered: {
+            HyprlandConfig.execLua("hl.animation({ leaf = 'windowsMove', enabled = true, speed = 3, bezier = 'easeInOutExpo', style = 'slide' })")
+        }
+    }
+
     Component.onDestruction: {
         root.flushAllWrites()
     }

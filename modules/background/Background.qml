@@ -120,7 +120,7 @@ Scope {
             readonly property string screenName: modelData ? modelData.name : ""
 
             readonly property bool isSelectorFocusedScreen: WallpaperConfig.selectorActive && (screenName === WallpaperConfig.activeSelectorMonitor)
-            readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(screenName) && !WallpaperConfig.selectorActive
+            readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(screenName) && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting
             readonly property bool isParallaxActive: isParallaxEnabled
             readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(screenName)
 
@@ -634,7 +634,7 @@ Scope {
                 Item {
                     id: ambientBlurLayer
                     anchors.fill: parent
-                    visible: (bgScope.isHotplugAnimating || WallpaperConfig.selectorActive) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    visible: (bgScope.isHotplugAnimating || WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     opacity: visible ? 1.0 : 0.0
 
                     Rectangle {
