@@ -185,6 +185,7 @@ Scope {
     property int  clipSelectedIndex: 0
     property int  clipHoveredIndex:  -1
     property bool _clipPendingRestart: false
+    property string activePreviewSource: ""
     property string clipPreviewImagePath: {
         var idx = clipHoveredIndex >= 0 ? clipHoveredIndex : clipSelectedIndex
         if (idx < 0 || idx >= clipFilteredItems.length) return ""
@@ -192,15 +193,33 @@ Scope {
         return (it && it.isImage) ? it.imgPath : ""
     }
 
-    // Recarga cliphist cada vez que se entra en modo clipboard
+    onClipPreviewImagePathChanged: {
+        if (!clipMode || clipPreviewImagePath === "") {
+            activePreviewSource = ""
+            return
+        }
+        var idx = clipHoveredIndex >= 0 ? clipHoveredIndex : clipSelectedIndex
+        if (idx < 0 || idx >= clipFilteredItems.length) {
+            activePreviewSource = ""
+            return
+        }
+        var it = clipFilteredItems[idx]
+        if (!it || !it.isImage) {
+            activePreviewSource = ""
+            return
+        }
+        clipPreviewDecoder.decode(it.value, it.imgPath)
+    }
+
+    // Recarga cliphist cada vez que se entra en modo clipboard (manteniendo caché en memoria)
     onClipModeChanged: {
         if (clipMode) {
-            clipAllItems      = []
-            clipFilteredItems = []
             clipSelectedIndex = 0
             clipHoveredIndex  = -1
+            if (clipAllItems.length > 0) {
+                clipFilteredItems = clipAllItems.slice()
+            }
             if (clipListProc.running) {
-                // Proceso anterior corriendo: pedir restart al salir para evitar race en /tmp
                 clipListProc.running = false
                 _clipPendingRestart = true
             } else {
@@ -238,7 +257,7 @@ Scope {
         if (resultsList) {
             resultsList.mouseNavActive = false
         }
-        if (query.trim() === "") {
+        if (!query || query.trim() === "") {
             clipFilteredItems = clipAllItems.slice()
             clipSelectedIndex = 0
             clipFilteredItemsChanged()
@@ -248,11 +267,12 @@ Scope {
         var tokens = q.split(/\s+/).filter(t => t.length > 0)
         var res = []
         for (var i = 0; i < clipAllItems.length; i++) {
-            var hay = cleanText(clipAllItems[i].display + " " + clipAllItems[i].meta)
+            var it = clipAllItems[i]
+            var hay = (it && it.cleanHay !== undefined) ? it.cleanHay : cleanText(it.display + " " + it.meta)
             var ok = true
             for (var t = 0; t < tokens.length; t++)
                 if (hay.indexOf(tokens[t]) === -1) { ok = false; break }
-            if (ok) res.push(clipAllItems[i])
+            if (ok) res.push(it)
         }
         clipFilteredItems = res
         clipSelectedIndex = 0
@@ -517,6 +537,8 @@ Scope {
 
     Component.onCompleted: {
         console.log("[AppLauncher] AppService ready:", AppService.ready, "apps:", AppService.apps.length)
+        // Precargar caché del portapapeles 1× al arranque del shell para apertura instantánea
+        clipListProc.running = true
     }
 
     Connections {
@@ -569,6 +591,10 @@ Scope {
         targetScreen = focused;
         monitorOpacity = 1.0;
         _isClosing = false;
+        // Aplicar prefill de forma síncrona ANTES de hacer visible la ventana o evaluar geometrías
+        if (typeof prefill === "string") {
+            searchInput.text = prefill;
+        }
         // Set initial pop state BEFORE making visible
         _popScale = 0.75;
         _popOpacity = 0.0;
@@ -587,8 +613,6 @@ Scope {
         }
         lockCheck.running = false;
         lockCheck.running = true;
-        if (typeof prefill === "string" && prefill !== "")
-            Qt.callLater(() => { searchInput.text = prefill });
     }
 
     function hide() {
@@ -628,8 +652,7 @@ Scope {
         currentBangMatch = null;
         clipSelectedIndex = 0;
         clipHoveredIndex  = -1;
-        clipAllItems      = [];
-        clipFilteredItems = [];
+        // Preservar clipAllItems y clipFilteredItems en memoria para apertura caliente e instantánea
         if (resultsList) {
             resultsList.mouseNavActive = false;
             resultsList.lastGlobalX = -1;
@@ -664,8 +687,10 @@ Scope {
                 searchInput.text = ":" + (current.startsWith(";") ? current.slice(1) : current);
             } else if (!clipMode) {
                 searchInput.text = ":" + searchInput.text;
+            } else {
+                // Si ya está en clipMode, refrescar novedades de cliphist en background
+                if (!clipListProc.running) clipListProc.running = true;
             }
-            // Si ya está en clipMode, no hacer nada
             return;
         }
         var text = (typeof prefill === "string" && prefill !== "") ? ":" + prefill : ":";
@@ -928,59 +953,79 @@ Scope {
     // ── Procesos Clipboard ────────────────────────────────────────────────────
     Process {
         id: clipListProc
-        command: ["/bin/bash", "-c", `
-mkdir -p /tmp/qs-cliphist-preview
-find /tmp/qs-cliphist-preview -type f -atime +0 -delete 2>/dev/null
-cliphist list | while IFS= read -r line; do
-    rest=\${line#*\t}
-    case "$rest" in
-        *"[[ binary data"*"png"*|*"[[ binary data"*"jpeg"*|*"[[ binary data"*"jpg"*|*"[[ binary data"*"webp"*|*"[[ binary data"*"gif"*)
-            id=\${line%%\t*}
-            ext=$(printf '%s' "$rest" | grep -oE 'png|jpeg|jpg|webp|gif' | head -1)
-            f="/tmp/qs-cliphist-preview/$id.$ext"
-            [ -f "$f" ] || printf '%s\\n' "$line" | cliphist decode > "$f" 2>/dev/null
-            printf 'IMG\\x1f%s\\x1f%s\\n' "$f" "$line"
-            ;;
-        *)
-            printf 'TXT\\x1f\\x1f%s\\n' "$line"
-            ;;
-    esac
-done
-        `]
+        command: ["cliphist", "list"]
         running: false
+
+        property var _incomingBuffer: []
+
+        onStarted: {
+            _incomingBuffer = []
+        }
+
         stdout: SplitParser {
             onRead: line => {
-                var parts = line.split("\x1f")
-                if (parts.length < 3) return
-                var kind    = parts[0]
-                var imgPath = parts[1]
-                var orig    = parts[2]
-                var tabIdx  = orig.indexOf("\t")
-                var content = tabIdx >= 0 ? orig.substring(tabIdx + 1) : orig
-                if (kind === "IMG") {
-                    clipAllItems.push({ isImage: true,  imgPath: imgPath, display: content, meta: content, value: orig })
-                } else {
-                    clipAllItems.push({ isImage: false, imgPath: "",      display: content, meta: "",      value: orig })
+                if (!line) return
+                var tabIdx = line.indexOf("\t")
+                if (tabIdx < 0) return
+                var id = line.substring(0, tabIdx)
+                var content = line.substring(tabIdx + 1)
+                var isImage = false
+                var ext = ""
+                if (content.indexOf("[[ binary data ") === 0) {
+                    var m = content.match(/png|jpeg|jpg|webp|gif/)
+                    if (m) {
+                        isImage = true
+                        ext = m[0]
+                    }
                 }
-                // Batch: actualizar UI cada 50 ítems para no disparar miles de re-renders
-                if (clipAllItems.length % 50 === 0) {
-                    clipFilteredItems = clipAllItems.slice()
-                    clipAllItemsChanged()
-                    clipFilteredItemsChanged()
+                var clean = root.cleanText(content)
+                clipListProc._incomingBuffer.push({
+                    isImage: isImage,
+                    clipId: id,
+                    clipExt: ext,
+                    imgPath: isImage ? ("/tmp/qs-cliphist-preview/" + id + "." + ext) : "",
+                    display: content,
+                    meta: content,
+                    cleanHay: clean,
+                    value: line
+                })
+
+                // Fast-path arranque en frío: si la lista está completamente vacía,
+                // pintar de inmediato las primeras 16 filas para respuesta visual instantánea.
+                if (root.clipAllItems.length === 0 && clipListProc._incomingBuffer.length === 16) {
+                    root.clipAllItems = clipListProc._incomingBuffer.slice()
+                    root.clipFilterItems(searchInput.text.startsWith(":") ? searchInput.text.slice(1) : "")
                 }
             }
         }
         onExited: {
-            // Flush final del batch
-            clipFilteredItems = clipAllItems.slice()
-            clipAllItemsChanged()
-            clipFilteredItemsChanged()
-            // Restart diferido si otro open() llegó mientras corríamos
+            if (_incomingBuffer.length > 0) {
+                root.clipAllItems = _incomingBuffer
+                root.clipFilterItems(searchInput.text.startsWith(":") ? searchInput.text.slice(1) : "")
+            }
+            _incomingBuffer = []
+
             if (root._clipPendingRestart) {
                 root._clipPendingRestart = false
-                root.clipAllItems = []
-                root.clipFilteredItems = []
                 running = true
+            }
+        }
+    }
+
+    Process {
+        id: clipPreviewDecoder
+        running: false
+        property string pendingPath: ""
+
+        function decode(val, path) {
+            if (!path) return
+            pendingPath = path
+            exec(["/bin/sh", "-c", `exec [ -d /tmp/qs-cliphist-preview ] || mkdir -p /tmp/qs-cliphist-preview; [ -f "$1" ] || printf '%s\\n' "$0" | cliphist decode > "$1"`, val, path])
+        }
+
+        onExited: {
+            if (pendingPath === root.clipPreviewImagePath) {
+                root.activePreviewSource = "file://" + pendingPath
             }
         }
     }
@@ -2007,9 +2052,10 @@ done
                                     anchors.fill: parent; source: Theme.iconsPath + "delete.svg"; sourceSize: Qt.size(22,22)
                                     opacity: (isSel || delHov.hovered) ? 1.0 : 0.30
                                     Behavior on opacity {
-                                        enabled: Theme.animationsEnabled
-                                         NumberAnimation { duration: 160 } }
-                                    layer.enabled: root._windowVisible
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                        NumberAnimation { duration: 160 }
+                                    }
+                                    layer.enabled: root._windowVisible && clipMode && !GamemodeService.gamemodeActive
                                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: (isSel || delHov.hovered) ? Theme.accent : Theme.muted }
                                 }
                                 MouseArea {
@@ -2402,13 +2448,13 @@ done
                 }
 
                 Behavior on height {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         id: cardHeightAnim
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 2.00
+                        spring: 8.0
+                        damping: 0.88
+                        mass: 0.50
+                        epsilon: 0.5
                         onRunningChanged: {
                             if (!running && !scrollbarCooldownTimer.running) {
                                 root._scrollbarReady = true;
@@ -2418,12 +2464,12 @@ done
                 }
 
                 Behavior on radius {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 2.00
+                        spring: 8.0
+                        damping: 0.88
+                        mass: 0.50
+                        epsilon: 0.5
                     }
                 }
 
@@ -2492,9 +2538,9 @@ done
                 }
             }
             visible: opacity > 0.001
-            opacity: _ready && clipMode && clipPreviewImagePath !== "" ? 1.0 : 0.0
+            opacity: _ready && clipMode && activePreviewSource !== "" ? 1.0 : 0.0
             Behavior on opacity {
-                enabled: Theme.animationsEnabled && previewPopup._ready
+                enabled: Theme.animationsEnabled && previewPopup._ready && !GamemodeService.gamemodeActive
                 NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
             }
             color: Qt.hsva(Theme.surface.hsvHue,
@@ -2503,14 +2549,14 @@ done
                            Math.min(1.0, AppService.effectiveBgOpacity + 0.15))
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
             border.width: 1
-            layer.enabled: root._windowVisible && clipMode && clipPreviewImagePath !== "" && opacity > 0.001
+            layer.enabled: root._windowVisible && clipMode && activePreviewSource !== "" && opacity > 0.001 && !GamemodeService.gamemodeActive
             layer.effect: MultiEffect {
                 shadowEnabled: false; shadowColor: "#C0000000"
                 shadowBlur: 0.75; shadowVerticalOffset: 10; shadowHorizontalOffset: 0
             }
             Image {
                 anchors.fill: parent; anchors.margins: 10
-                source: clipMode && clipPreviewImagePath !== "" ? "file://" + clipPreviewImagePath : ""
+                source: clipMode && activePreviewSource !== "" ? activePreviewSource : ""
                 fillMode: Image.PreserveAspectFit
                 smooth: true; mipmap: false; asynchronous: true
                 sourceSize: Qt.size(width, height)
@@ -2530,5 +2576,6 @@ done
         if (lockCheck.running)       lockCheck.running       = false
         if (lockWatcher.running)     lockWatcher.running     = false
         if (clipListProc.running)    clipListProc.running    = false
+        if (clipPreviewDecoder.running) clipPreviewDecoder.running = false
     }
 }
