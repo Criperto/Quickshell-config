@@ -87,12 +87,55 @@ ShellRoot {
         onFileChanged: reload()
     }
 
-    // ── Resolución de wallpaperDir ─────────────────────────────────────────
-    // Viene de wallpaper.conf (cargado por _configView). Expansión de ~/.
+    // ── Resolución de wallpaperDir y variables XDG ────────────────────────
+    FileView {
+        id: xdgDirsFile
+        path: homeDir + "/.config/user-dirs.dirs"
+    }
+
+    readonly property var xdgDirs: {
+        var dirs = {}
+        var home = homeDir || ""
+        if (xdgDirsFile.text() !== "") {
+            var lines = xdgDirsFile.text().split("\n")
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].trim()
+                var match = line.match(/^XDG_([A-Z_]+)_DIR\s*=\s*"([^"]+)"/)
+                if (match) {
+                    var val = match[2].replace("$HOME", home).replace("${HOME}", home)
+                    dirs[match[1]] = val
+                }
+            }
+        }
+        return dirs
+    }
+
+    function resolvePath(path) {
+        if (!path) return ""
+        var p = path.trim()
+        var home = homeDir || ""
+
+        if (p === "~") return home
+        if (p.startsWith("~/")) {
+            p = home + p.substring(1)
+        }
+        p = p.replace(/\$HOME/g, home).replace(/\$\{HOME\}/g, home)
+
+        for (var key in xdgDirs) {
+            var val = xdgDirs[key]
+            var regex = new RegExp("\\$XDG_" + key + "_DIR", "g")
+            var regexCurly = new RegExp("\\$\\{XDG_" + key + "_DIR\\}", "g")
+            p = p.replace(regex, val).replace(regexCurly, val)
+        }
+        p = p.replace(/\$([A-Za-z0-9_]+)/g, function(match, name) {
+            var envVal = Quickshell.env(name)
+            return envVal ? envVal : match
+        })
+        return p
+    }
+
     readonly property string wallpaperDir: {
-        var cfg = _loadedWallpaperDir || ""
-        if (cfg && cfg.startsWith("~/")) cfg = homeDir + cfg.substring(1)
-        return cfg
+        return resolvePath(_loadedWallpaperDir || "")
     }
 
     // Los wallpapers recientes se persisten en wallpaper.conf vía
@@ -188,11 +231,11 @@ ShellRoot {
         _configView.setText(t)
     }
 
-    // Agrega path al inicio de recientes, elimina duplicados, recorta a 10.
+    // Agrega path al inicio de recientes, elimina duplicados, recorta a 15.
     // Persiste en wallpaper.conf vía _persistKey.
     function addToRecents(path) {
         var updated = [path]
-        for (var i = 0; i < _loadedRecents.length && updated.length < 10; i++) {
+        for (var i = 0; i < _loadedRecents.length && updated.length < 15; i++) {
             if (_loadedRecents[i] !== path)
                 updated.push(_loadedRecents[i])
         }
@@ -235,7 +278,7 @@ ShellRoot {
     function buildCmd() {
         var esc  = "'" + wallpaperDir.replace(/'/g, "'\\''") + "'"
         var base = "find " + esc +
-                   " -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg'" +
+                   " -type f ! -path '*/.*' \\( -iname '*.jpg' -o -iname '*.jpeg'" +
                    " -o -iname '*.png' -o -iname '*.webp'" +
                    " -o -iname '*.gif' -o -iname '*.bmp' \\)"
         switch (currentSort) {

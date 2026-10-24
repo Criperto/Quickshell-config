@@ -536,7 +536,9 @@
     "transition_wipe_up": "Стирание вверх",
     "transition_wipe_down": "Стирание вниз",
     "transition_grow": "Увеличение",
-    "no_recents": "Нет недавних изображений"
+    "no_recents": "Нет недавних изображений",
+    "choose_image_file": "Выбрать любое изображение...",
+    "select_image_title": "Выбрать обои"
   },
   "datetime": {
     "title": "Дата и время",

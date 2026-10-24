@@ -70,7 +70,7 @@ Singleton {
     }, {
         "key": "wallpaperDir",
         "type": "string",
-        "default": "~/wallpapers",
+        "default": "$XDG_PICTURES_DIR/Wallpapers",
         "label": I18n.t("config.wallpaper.wallpaper_dir"),
         "comment": I18n.t("config.wallpaper.wallpaper_dir_comment")
     }, {
@@ -133,12 +133,61 @@ Singleton {
     property string direction: "horizontal"
     property bool autoVertical: true
     property bool reverseDirection: false
-    property string wallpaperDir: "~/wallpapers"
+    property string wallpaperDir: "$XDG_PICTURES_DIR/Wallpapers"
     property string sortOrder: "date_desc"
     property string transitionType: "fade"
     property int transitionDuration: 250
     property int transitionFps: 0
     property var recents: []
+
+    // ── XDG User Dirs Parser & Path Resolver ──────────────────────────────
+    FileView {
+        id: xdgDirsFile
+        path: (Quickshell.env("HOME") || "") + "/.config/user-dirs.dirs"
+    }
+
+    readonly property var xdgDirs: {
+        var dirs = {}
+        var home = Quickshell.env("HOME") || ""
+        if (xdgDirsFile.text() !== "") {
+            var lines = xdgDirsFile.text().split("\n")
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].trim()
+                var match = line.match(/^XDG_([A-Z_]+)_DIR\s*=\s*"([^"]+)"/)
+                if (match) {
+                    var val = match[2].replace("$HOME", home).replace("${HOME}", home)
+                    dirs[match[1]] = val
+                }
+            }
+        }
+        return dirs
+    }
+
+    function resolvePath(path) {
+        if (!path) return ""
+        var p = path.trim()
+        var home = Quickshell.env("HOME") || ""
+
+        if (p === "~") return home
+        if (p.startsWith("~/")) {
+            p = home + p.substring(1)
+        }
+        p = p.replace(/\$HOME/g, home).replace(/\$\{HOME\}/g, home)
+
+        for (var key in xdgDirs) {
+            var val = xdgDirs[key]
+            var regex = new RegExp("\\$XDG_" + key + "_DIR", "g")
+            var regexCurly = new RegExp("\\$\\{XDG_" + key + "_DIR\\}", "g")
+            p = p.replace(regex, val).replace(regexCurly, val)
+        }
+        p = p.replace(/\$([A-Za-z0-9_]+)/g, function(match, name) {
+            var envVal = Quickshell.env(name)
+            return envVal ? envVal : match
+        })
+        return p
+    }
+
+    readonly property string resolvedWallpaperDir: resolvePath(wallpaperDir)
 
     // ── Configuraciones por monitor ───────────────────────────────────────
     property var monitorWallpapers: ({})

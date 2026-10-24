@@ -536,7 +536,9 @@
     "transition_wipe_up": "Balayer vers le haut",
     "transition_wipe_down": "Balayer vers le bas",
     "transition_grow": "Agrandir",
-    "no_recents": "Aucune image récente"
+    "no_recents": "Aucune image récente",
+    "choose_image_file": "Choisir n'importe quelle image...",
+    "select_image_title": "Sélectionner un fond d'écran"
   },
   "datetime": {
     "title": "Date et heure",

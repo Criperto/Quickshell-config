@@ -536,7 +536,9 @@
     "transition_wipe_up": "Wipe Up",
     "transition_wipe_down": "Wipe Down",
     "transition_grow": "Grow",
-    "no_recents": "No recent images"
+    "no_recents": "No recent images",
+    "choose_image_file": "Choose any image...",
+    "select_image_title": "Select wallpaper"
   },
   "datetime": {
     "title": "Date and time",

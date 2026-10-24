@@ -24,6 +24,23 @@ Item {
         running: false
     }
 
+    Process {
+        id: customImagePickerProc
+        command: [
+            "python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/scripts/portal-filepicker.py",
+            "--title", I18n.t("config.wallpaper.select_image_title", "Seleccionar fondo de pantalla"),
+            "--filter", "Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
+        ]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var rawPath = text.trim()
+                if (rawPath === "") return
+                root.applyRecentWallpaper(rawPath)
+            }
+        }
+    }
+
     FileView {
         id: currentWallpaperFile
         path: root.selectedMonitorName !== "all"
@@ -64,9 +81,9 @@ Item {
         applyProcess.running = false
         applyProcess.running = true
 
-        // Move to the beginning of the list, limit to 10
+        // Move to the beginning of the list, limit to 15
         var updated = [path]
-        for (var i = 0; i < WallpaperConfig.recents.length && updated.length < 10; i++) {
+        for (var i = 0; i < WallpaperConfig.recents.length && updated.length < 15; i++) {
             if (WallpaperConfig.recents[i] !== path) {
                 updated.push(WallpaperConfig.recents[i])
             }
@@ -666,6 +683,10 @@ Item {
                 var regexCurly = new RegExp("\\$\\{XDG_" + key + "_DIR\\}", "g")
                 p = p.replace(regex, val).replace(regexCurly, val)
             }
+            p = p.replace(/\$([A-Za-z0-9_]+)/g, function(match, name) {
+                var envVal = Quickshell.env(name)
+                return envVal ? envVal : match
+            })
             return p
         }
 
@@ -691,7 +712,16 @@ Item {
                     
                     var home = Quickshell.env("HOME") || ""
                     var savedPath = rawPath
-                    if (rawPath.startsWith(home)) {
+                    var matchedXdg = false
+                    for (var key in fi.xdgDirs) {
+                        var xdgPath = fi.xdgDirs[key]
+                        if (xdgPath && rawPath.startsWith(xdgPath)) {
+                            savedPath = "$XDG_" + key + "_DIR" + rawPath.substring(xdgPath.length)
+                            matchedXdg = true
+                            break
+                        }
+                    }
+                    if (!matchedXdg && rawPath.startsWith(home)) {
                         savedPath = "~" + rawPath.substring(home.length)
                     }
                     fi.valChanged(savedPath)
@@ -1052,6 +1082,176 @@ Item {
                     color: Theme.muted
                     font { pixelSize: 11; family: Theme.fontFamily }
                 }
+            }
+
+            // ── RECENT WALLPAPERS SECTION ─────────────────────────────────
+            SectionLabel {
+                label: root.selectedMonitorName === "all"
+                    ? I18n.t("config.wallpaper.header_recents", "Recientes")
+                    : (I18n.t("config.wallpaper.header_recents", "Recientes") + " — " + I18n.t("config.wallpaper.apply_to", "Aplicar a") + " " + root.selectedMonitorName)
+            }
+
+            Text {
+                visible: WallpaperConfig.recents.length === 0
+                text: I18n.t("config.wallpaper.no_recents", "No hay imágenes recientes")
+                color: Theme.muted
+                font { pixelSize: 12; family: Theme.fontFamily }
+                Layout.topMargin: 4
+                Layout.bottomMargin: 4
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Repeater {
+                    model: WallpaperConfig.recents
+                    delegate: Item {
+                        required property string modelData
+                        required property int index
+
+                        width: 178
+                        height: 132
+
+                        readonly property bool isCurrent: modelData === currentWallpaperFile.currentPath
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 172
+                            height: 126
+                            radius: 10
+                            z: isCurrent ? 10 : 0
+                            color: isCurrent
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                : cardHov.containsMouse
+                                  ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                                  : "transparent"
+                            border.color: isCurrent ? Theme.accent : "transparent"
+                            border.width: 2
+
+                            scale: isCurrent ? 1.05 : cardHov.containsMouse ? 1.02 : 1.0
+                            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Behavior on border.color { ColorAnimation { duration: 130 } }
+
+                            HoverHandler { id: cardHov }
+
+                            ColumnLayout {
+                                anchors { fill: parent; margins: 7 }
+                                spacing: 6
+
+                                ClippingRectangle {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    radius: 7
+                                    clip: true
+
+                                    Image {
+                                        id: img
+                                        anchors.fill: parent
+                                        source: "file://" + modelData
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        smooth: true
+                                    }
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: 7
+                                        color: isCurrent ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                                        Behavior on color {
+                                            enabled: Theme.animationsEnabled
+                                             ColorAnimation { duration: 130 } }
+                                    }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.getFileName(modelData)
+                                    color: isCurrent ? Theme.accent : Theme.muted
+                                    font { pixelSize: 11; family: Theme.fontFamily; bold: isCurrent }
+                                    elide: Text.ElideRight
+                                    horizontalAlignment: Text.AlignHCenter
+                                    Behavior on color {
+                                        enabled: Theme.animationsEnabled
+                                         ColorAnimation { duration: 130 } }
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.applyRecentWallpaper(modelData)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Elegir cualquier imagen con File Picker ────────────────────
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 2
+                Layout.bottomMargin: 4
+
+                Rectangle {
+                    id: customImageBtn
+                    implicitWidth: customImageRow.implicitWidth + 24
+                    implicitHeight: 32
+                    radius: 8
+                    color: customImageMA.pressed
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.60)
+                        : customImageHov.containsMouse
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                    scale: customImageMA.pressed ? 0.94 : 1.0
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled
+                        ColorAnimation { duration: 80 }
+                    }
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                    }
+
+                    HoverHandler { id: customImageHov }
+
+                    RowLayout {
+                        id: customImageRow
+                        anchors.centerIn: parent
+                        spacing: 8
+
+                        Image {
+                            width: 14
+                            height: 14
+                            source: Theme.iconsPath + "image.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
+                        }
+
+                        Text {
+                            text: I18n.t("config.wallpaper.choose_image_file", "Elegir cualquier imagen...")
+                            color: Theme.accent
+                            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                        }
+                    }
+
+                    MouseArea {
+                        id: customImageMA
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            customImagePickerProc.running = false
+                            customImagePickerProc.running = true
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
             }
 
             // ── MONITORES SECTION ──────────────────────────────────────────
@@ -1508,110 +1708,6 @@ Item {
                 maxVal: 240
                 suffix: WallpaperConfig.transitionFps === 0 ? " (VSync)" : ""
                 onValChanged: newVal => WallpaperConfig.transitionFps = newVal
-            }
-
-            // ── RECENT WALLPAPERS SECTION ─────────────────────────────────
-            SectionLabel {
-                label: root.selectedMonitorName === "all"
-                    ? I18n.t("config.wallpaper.header_recents", "Recientes")
-                    : (I18n.t("config.wallpaper.header_recents", "Recientes") + " — " + I18n.t("config.wallpaper.apply_to", "Aplicar a") + " " + root.selectedMonitorName)
-            }
-
-            Text {
-                visible: WallpaperConfig.recents.length === 0
-                text: I18n.t("config.wallpaper.no_recents", "No hay imágenes recientes")
-                color: Theme.muted
-                font { pixelSize: 12; family: Theme.fontFamily }
-                Layout.topMargin: 4
-                Layout.bottomMargin: 4
-            }
-
-            Flow {
-                Layout.fillWidth: true
-                spacing: 6
-
-                Repeater {
-                    model: WallpaperConfig.recents
-                    delegate: Item {
-                        required property string modelData
-                        required property int index
-
-                        width: 178
-                        height: 132
-
-                        readonly property bool isCurrent: modelData === currentWallpaperFile.currentPath
-
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 172
-                            height: 126
-                            radius: 10
-                            z: isCurrent ? 10 : 0
-                            color: isCurrent
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                : cardHov.containsMouse
-                                  ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                                  : "transparent"
-                            border.color: isCurrent ? Theme.accent : "transparent"
-                            border.width: 2
-
-                            scale: isCurrent ? 1.05 : cardHov.containsMouse ? 1.02 : 1.0
-                            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
-                            Behavior on color { ColorAnimation { duration: 130 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
-
-                            HoverHandler { id: cardHov }
-
-                            ColumnLayout {
-                                anchors { fill: parent; margins: 7 }
-                                spacing: 6
-
-                                ClippingRectangle {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    radius: 7
-                                    clip: true
-
-                                    Image {
-                                        id: img
-                                        anchors.fill: parent
-                                        source: "file://" + modelData
-                                        fillMode: Image.PreserveAspectCrop
-                                        asynchronous: true
-                                        smooth: true
-                                    }
-
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: 7
-                                        color: isCurrent ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                                        Behavior on color {
-                                            enabled: Theme.animationsEnabled
-                                             ColorAnimation { duration: 130 } }
-                                    }
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: root.getFileName(modelData)
-                                    color: isCurrent ? Theme.accent : Theme.muted
-                                    font { pixelSize: 11; family: Theme.fontFamily; bold: isCurrent }
-                                    elide: Text.ElideRight
-                                    horizontalAlignment: Text.AlignHCenter
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled
-                                         ColorAnimation { duration: 130 } }
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.applyRecentWallpaper(modelData)
-                            }
-                        }
-                    }
-                }
             }
 
             // ── Footer: Restore Defaults ─────────────────────────────────
