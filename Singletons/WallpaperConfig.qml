@@ -234,7 +234,9 @@ Singleton {
         root.isApplying = false;
 
         var mons = (typeof Hyprland !== "undefined" && Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : [];
-        var luaParts = [];
+        var luaParts = [
+            "hl.config({ decoration = { active_opacity = 1.0, inactive_opacity = 1.0 } })"
+        ];
 
         for (var i = 0; i < mons.length; i++) {
             var mName = mons[i].name;
@@ -251,7 +253,6 @@ Singleton {
         if (luaParts.length > 0) {
             root.execHyprlandLua(luaParts.join("; "));
         }
-        Quickshell.execDetached(["hyprctl", "reload"]);
 
         unloadTimer.restart();
     }

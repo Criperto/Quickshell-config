@@ -71,19 +71,21 @@ PanelWindow {
         }
     }
 
-    // Contenedor del Carrusel Flotante
+    // Contenedor del Carrusel Flotante (abarca todo el ancho y recorta en los bordes)
     Item {
         id: carouselContainer
         z: 10
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Math.max(28, Math.round(parent.height * 0.055 + 20))
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+            bottomMargin: Math.max(28, Math.round(parent.height * 0.055 + 20))
+        }
+        clip: true
 
         readonly property real cardW: 218
         readonly property real cardSpacing: 16
-        readonly property real totalRowWidth: 5 * cardW + 4 * cardSpacing // 1154px
 
-        width: Math.min(parent.width - 48, totalRowWidth)
         height: 180
 
         opacity: WallpaperConfig.selectorActive ? 1.0 : 0.0

@@ -121,7 +121,20 @@ Scope {
 
             readonly property bool isSelectorFocusedScreen: WallpaperConfig.selectorActive && (screenName === WallpaperConfig.activeSelectorMonitor)
             readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(screenName) && !WallpaperConfig.selectorActive
+            readonly property bool isParallaxActive: isParallaxEnabled
             readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(screenName)
+
+            property real animParallaxProgress: isParallaxActive ? 1.0 : 0.0
+            Behavior on animParallaxProgress {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 380; easing.type: Easing.OutCubic }
+            }
+
+            property real animWorkspaceFrac: workspaceFrac
+            Behavior on animWorkspaceFrac {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 380; easing.type: Easing.OutCubic }
+            }
 
             readonly property string _cachePath:
                 Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
@@ -217,6 +230,7 @@ Scope {
             }
 
             property string currentPath: _resolvePath()
+            property string ambientWallpaperPath: ""
             property string _oldPath: ""
             property string _newPath: ""
             property real _progress: 1.0
@@ -276,8 +290,18 @@ Scope {
 
             Component.onCompleted: {
                 var p = _resolvePath()
-                if (p !== "" && p !== currentPath) {
-                    currentPath = p
+                if (p !== "") {
+                    if (currentPath !== p) {
+                        currentPath = p
+                    }
+                    if (_newPath === "") {
+                        _oldPath = p
+                        _newPath = p
+                        _progress = 1.0
+                    }
+                    if (ambientWallpaperPath === "") {
+                        ambientWallpaperPath = p
+                    }
                 }
                 if (WallpaperConfig.selectorActive) {
                     hotplugScale = bgRoot.zoomOutScale
@@ -335,6 +359,9 @@ Scope {
                 easing.type: Easing.OutCubic
                 onFinished: {
                     bgScope.hotplugScale = WallpaperConfig.selectorActive ? bgRoot.zoomOutScale : 1.0
+                    if (!WallpaperConfig.selectorActive && ambientWallpaperPath !== currentPath) {
+                        ambientWallpaperPath = currentPath
+                    }
                 }
             }
 
@@ -428,6 +455,10 @@ Scope {
             onCurrentPathChanged: {
                 bgVariants._log("currentPath changed to: " + currentPath)
                 if (currentPath === "") return
+
+                if (ambientWallpaperPath === "" || (hotplugScale >= 0.999 && !WallpaperConfig.selectorActive)) {
+                    ambientWallpaperPath = currentPath
+                }
 
                 if (_newPath === "") {
                     bgVariants._log("Initializing paths to: " + currentPath)
@@ -537,8 +568,9 @@ Scope {
                     ? parent.parent.height
                     : (bgScope.modelData ? bgScope.modelData.height : 1080)
 
-                // Headroom fijo ligado a la configuración persistente para no re-decodificar durante el selector
-                readonly property real _headroom: WallpaperConfig.isParallaxEnabledFor(screenName) ? 1.35 : 1.0
+                // Headroom constante de 1.35x para que sourceSize nunca cambie al alternar parallax
+                // y evitar que Qt destruya/recargue la textura causando un flash negro.
+                readonly property real _headroom: 1.35
                 readonly property real _targetW: Math.ceil(_screenW * _headroom)
                 readonly property real _targetH: Math.ceil(_screenH * _headroom)
                 readonly property real _imgAspect: (_imgW > 0 && _imgH > 0) ? (_imgW / _imgH) : (_screenW / Math.max(1, _screenH))
@@ -548,29 +580,20 @@ Scope {
                     if (_imgW <= 0 || _imgH <= 0) return 1
                     return Math.max(_screenW / _imgW, _screenH / _imgH)
                 }
-                readonly property real _zoomMul: bgScope.isParallaxEnabled
-                    ? (bgScope.zoomPercent / 100.0) : 1.0
-                readonly property real _parallaxFactor: bgScope.isParallaxEnabled ? 1.1 : 1.0
-                readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
+
+                // Factor de zoom dinámico derivado continuamente de animParallaxProgress (0.0 a 1.0)
+                readonly property real _baseZoomMul: (bgScope.zoomPercent / 100.0)
+                readonly property real _parallaxZoomFactor: 1.0 + (_baseZoomMul * 1.1 - 1.0) * bgScope.animParallaxProgress
+                readonly property real _finalScale: _minScale * _parallaxZoomFactor
 
                 sourceSize: (_imgAspect < _screenAspect)
                     ? Qt.size(_targetW, Math.ceil(_targetW / Math.max(0.01, _imgAspect)))
                     : Qt.size(Math.ceil(_targetH * _imgAspect), _targetH)
 
-                width:  _imgW > 0 ? Math.ceil(_imgW * _finalScale) : _screenW * 1.1
-                height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : _screenH * 1.1
-
-                Behavior on width {
-                    enabled: Theme.animationsEnabled && (bgScope._progress === 1.0)
-                    NumberAnimation { duration: 380; easing.type: Easing.OutCubic }
-                }
-                Behavior on height {
-                    enabled: Theme.animationsEnabled && (bgScope._progress === 1.0)
-                    NumberAnimation { duration: 380; easing.type: Easing.OutCubic }
-                }
+                width:  _imgW > 0 ? Math.ceil(_imgW * _finalScale) : _screenW
+                height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : _screenH
 
                 property bool useVertical: {
-                    if (!bgScope.isParallaxEnabled) return false
                     if (WallpaperConfig.autoVertical && _imgW > 0 && _imgH > _imgW) {
                         return true
                     }
@@ -584,9 +607,8 @@ Scope {
                 readonly property real _centerY: -(height - _screenH) / 2
 
                 readonly property real _effectiveFrac: {
-                    if (!bgScope.isParallaxEnabled) return 0
                     var sign = WallpaperConfig.reverseDirection ? 1 : -1
-                    return sign * workspaceFrac
+                    return sign * bgScope.animWorkspaceFrac * bgScope.animParallaxProgress
                 }
 
                 readonly property real targetX: _centerX + (useVertical ? 0 : (_effectiveFrac * _totalPxX)) - (isSlide ? 0 : (parent ? parent.x : 0))
@@ -594,22 +616,6 @@ Scope {
 
                 x: targetX
                 y: targetY
-
-                Behavior on x {
-                    enabled: Theme.animationsEnabled && !img.isSlide && (bgScope._progress === 1.0)
-                    NumberAnimation {
-                        duration: 380
-                        easing.type: Easing.OutCubic
-                    }
-                }
-
-                Behavior on y {
-                    enabled: Theme.animationsEnabled && !img.isSlide && (bgScope._progress === 1.0)
-                    NumberAnimation {
-                        duration: 380
-                        easing.type: Easing.OutCubic
-                    }
-                }
             }
 
             // ── Panel: capa WlrLayer.Bottom ────────────────────────────────────────
@@ -621,7 +627,7 @@ Scope {
                 WlrLayershell.exclusiveZone: -1
                 exclusionMode: ExclusionMode.Ignore
                 color: "transparent"
-                visible: Theme.animationsEnabled
+                visible: true
                 anchors { top: true; bottom: true; left: true; right: true }
 
                 // ── CAPA 0: Fondo Duplicado con Blur Ambiental ─────────────────────
@@ -636,18 +642,20 @@ Scope {
                         color: Theme.surface
                     }
 
-                    ShaderEffectSource {
-                        id: ambientBlurSrc
+                    Image {
+                        id: ambientBlurImg
                         anchors.fill: parent
-                        sourceItem: newWrapper
-                        textureSize: Qt.size(
-                            Math.max(1, Math.round((parent.width > 0 ? parent.width : (bgScope.modelData ? bgScope.modelData.width : 1920)) * 0.5)),
-                            Math.max(1, Math.round((parent.height > 0 ? parent.height : (bgScope.modelData ? bgScope.modelData.height : 1080)) * 0.5))
+                        fillMode: Image.PreserveAspectCrop
+                        source: bgScope.ambientWallpaperPath
+                        asynchronous: true
+                        smooth: true
+                        mipmap: false
+                        cache: false
+                        sourceSize: Qt.size(
+                            Math.max(1, Math.round((parent.width > 0 ? parent.width : (bgScope.modelData ? bgScope.modelData.width : 1920)) * 0.25)),
+                            Math.max(1, Math.round((parent.height > 0 ? parent.height : (bgScope.modelData ? bgScope.modelData.height : 1080)) * 0.25))
                         )
-                        // Se congela mientras el selector está activo para mantener el fondo exterior intacto
-                        live: !bgScope.isHotplugAnimating && !WallpaperConfig.selectorActive && (newWp.status === Image.Ready)
-                        hideSource: false
-                        visible: newWp.status === Image.Ready
+                        visible: status === Image.Ready
 
                         layer.enabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                         layer.smooth: true
@@ -664,12 +672,12 @@ Scope {
                     }
                 }
 
-                // ── Máscara de recorte con radio dinámico (HyprlandConfig.rounding) ─
+                // ── Máscara de recorte estática (12px) activada solo durante hotplug/selector ──
                 Rectangle {
                     id: bgClipperMask
                     width: bgClipper.width
                     height: bgClipper.height
-                    radius: bgScope.currentRounding
+                    radius: bgScope.maxRounding
                     color: "white"
                     visible: false
                     layer.enabled: bgClipper.layer.enabled
@@ -680,12 +688,12 @@ Scope {
                 Item {
                     id: bgClipper
                     anchors.fill: parent
-                    clip: bgScope.currentRounding <= 0.5
+                    clip: bgScope.hotplugScale >= 0.999
                     opacity: bgScope._isFirstLoad ? bgScope._firstLoadOpacity : 1.0
                     scale: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? bgScope.hotplugScale : 1.0
                     transformOrigin: Item.Center
 
-                    layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (bgScope.currentRounding > 0.5)
+                    layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (bgScope.hotplugScale < 0.999)
                     layer.effect: MultiEffect {
                         maskEnabled: true
                         maskSource: bgClipperMask
@@ -695,10 +703,10 @@ Scope {
                         id: cardBorder
                         anchors.fill: parent
                         color: "transparent"
-                        radius: bgScope.currentRounding
+                        radius: bgScope.maxRounding
                         border.width: 1.5
                         border.color: Qt.rgba(Theme.color9.r, Theme.color9.g, Theme.color9.b, 0.45)
-                        opacity: bgScope.currentRounding > 1.0 ? 1.0 : 0.0
+                        opacity: bgScope.hotplugScale < 0.999 ? 1.0 : 0.0
                         visible: opacity > 0.0
                         z: 99
                         Behavior on opacity {
