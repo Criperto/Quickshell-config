@@ -10,6 +10,7 @@ Singleton {
     property bool   disableNotifications: false
     property string sfwDir: "$XDG_PICTURES_DIR/Wallpapers/SFW"
     property string nsfwDir: "$XDG_PICTURES_DIR/Wallpapers/NSFW"
+    property int    cacheMaxMb: 50
     property bool   _loaded: false
 
     readonly property string configPath:
@@ -26,6 +27,7 @@ Singleton {
             root.disableNotifications = false
             root.sfwDir = "$XDG_PICTURES_DIR/Wallpapers/SFW"
             root.nsfwDir = "$XDG_PICTURES_DIR/Wallpapers/NSFW"
+            root.cacheMaxMb = 50
             text().split("\n").forEach(line => {
                 const m = line.match(/^\s*(?:searcherWindowMode|windowMode|animeWindowMode)\s*=\s*(\S+)/)
                 if (m && ["window", "panel-left", "panel-right"].includes(m[1]))
@@ -36,6 +38,11 @@ Singleton {
                 if (m3) root.sfwDir = m3[1].trim()
                 const m4 = line.match(/^\s*nsfwDir\s*=\s*(.*)/)
                 if (m4) root.nsfwDir = m4[1].trim()
+                const m5 = line.match(/^\s*cacheMaxMb\s*=\s*(\d+)/)
+                if (m5) {
+                    const v = parseInt(m5[1], 10)
+                    if (!isNaN(v) && v > 0) root.cacheMaxMb = v
+                }
             })
             root._loaded = true
         }

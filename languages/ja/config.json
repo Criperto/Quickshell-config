@@ -267,7 +267,9 @@
     "sfw_dir_comment": "$XDG_PICTURES_DIR や $HOME などの環境変数をサポートします (デフォルトは $XDG_PICTURES_DIR/Wallpapers/SFW)",
     "nsfw_dir": "NSFWダウンロードフォルダ",
     "nsfw_dir_comment": "$XDG_PICTURES_DIR や $HOME などの環境変数をサポートします (デフォルトは $XDG_PICTURES_DIR/Wallpapers/NSFW)",
-    "config_header": "壁紙サーチャー — 永続設定"
+    "config_header": "壁紙サーチャー — 永続設定",
+    "cache_max_mb": "RAMキャッシュ制限 (MB)",
+    "cache_max_mb_comment": "メモリ/ランタイム内のプレビューサムネイルキャッシュの最大サイズ (MB)。"
   },
   "dock": {
     "enabled": "ドックを有効化",

@@ -267,7 +267,9 @@
     "sfw_dir_comment": "Supports environment variables like $XDG_PICTURES_DIR, $HOME, etc. (Defaults to $XDG_PICTURES_DIR/Wallpapers/SFW)",
     "nsfw_dir": "NSFW Downloads Folder",
     "nsfw_dir_comment": "Supports environment variables like $XDG_PICTURES_DIR, $HOME, etc. (Defaults to $XDG_PICTURES_DIR/Wallpapers/NSFW)",
-    "config_header": "Wallpaper Searcher — Persistent configuration"
+    "config_header": "Wallpaper Searcher — Persistent configuration",
+    "cache_max_mb": "RAM Cache Limit (MB)",
+    "cache_max_mb_comment": "Maximum size in MB for preview thumbnail cache in runtime/RAM."
   },
   "dock": {
     "enabled": "Enable dock",

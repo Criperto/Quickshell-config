@@ -267,7 +267,9 @@
     "sfw_dir_comment": "Поддерживает переменные окружения, такие как $XDG_PICTURES_DIR, $HOME и т. д. (По умолчанию $XDG_PICTURES_DIR/Wallpapers/SFW)",
     "nsfw_dir": "Папка загрузок NSFW",
     "nsfw_dir_comment": "Поддерживает переменные окружения, такие как $XDG_PICTURES_DIR, $HOME и т. д. (По умолчанию $XDG_PICTURES_DIR/Wallpapers/NSFW)",
-    "config_header": "Поиск обоев — Постоянная конфигурация"
+    "config_header": "Поиск обоев — Постоянная конфигурация",
+    "cache_max_mb": "Лимит кэша в RAM (МБ)",
+    "cache_max_mb_comment": "Максимальный размер в МБ для кэша миниатюр в оперативной памяти/runtime."
   },
   "dock": {
     "enabled": "Включить док",

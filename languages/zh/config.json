@@ -267,7 +267,9 @@
     "sfw_dir_comment": "支持环境变量，如 $XDG_PICTURES_DIR、$HOME 等（默认为 $XDG_PICTURES_DIR/Wallpapers/SFW）",
     "nsfw_dir": "NSFW 下载文件夹",
     "nsfw_dir_comment": "支持环境变量，如 $XDG_PICTURES_DIR、$HOME 等（默认为 $XDG_PICTURES_DIR/Wallpapers/NSFW）",
-    "config_header": "壁纸搜索器 — 持久配置"
+    "config_header": "壁纸搜索器 — 持久配置",
+    "cache_max_mb": "RAM 缓存上限 (MB)",
+    "cache_max_mb_comment": "内存/运行时的预览缩略图缓存最大大小 (MB)。"
   },
   "dock": {
     "enabled": "启用 Dock",
