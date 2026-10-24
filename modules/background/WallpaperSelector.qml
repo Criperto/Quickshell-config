@@ -162,7 +162,8 @@ PanelWindow {
             preferredHighlightBegin: (width - carouselContainer.cardW) / 2
             preferredHighlightEnd:   (width + carouselContainer.cardW) / 2
             highlightRangeMode:      ListView.StrictlyEnforceRange
-            highlightMoveDuration:   240
+            highlightFollowsCurrentItem: true
+            highlightMoveDuration:   90
 
             cacheBuffer: (carouselContainer.cardW + carouselContainer.cardSpacing) * 3
 

@@ -31,8 +31,10 @@ Item {
     Behavior on height {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         SpringAnimation {
-            spring: 3.8
-            damping: 0.28
+            spring: 8.2
+            damping: 0.88
+            mass: 0.48
+            epsilon: 0.25
         }
     }
 
@@ -90,7 +92,7 @@ Item {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 smooth: true
-                cache: false
+                cache: true
                 mipmap: false
                 sourceSize: Qt.size(206, 122)
             }
