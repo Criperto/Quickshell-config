@@ -63,8 +63,14 @@ PanelWindow {
         Keys.onUpPressed:    WallpaperConfig.setOriginalAspectMode(true)
         Keys.onDownPressed:  WallpaperConfig.setOriginalAspectMode(false)
         Keys.onSpacePressed: WallpaperConfig.toggleOriginalAspectMode()
-        Keys.onReturnPressed: WallpaperConfig.applyCurrent()
-        Keys.onEnterPressed:  WallpaperConfig.applyCurrent()
+        Keys.onReturnPressed: {
+            WallpaperConfig.setOriginalAspectMode(false)
+            WallpaperConfig.applyCurrent()
+        }
+        Keys.onEnterPressed: {
+            WallpaperConfig.setOriginalAspectMode(false)
+            WallpaperConfig.applyCurrent()
+        }
         Keys.onEscapePressed: WallpaperConfig.closeSelector()
 
         // Clic fuera del carrusel cancela y cierra el selector
@@ -142,7 +148,7 @@ PanelWindow {
 
             Rectangle {
                 anchors.fill: parent
-                radius: 14
+                radius: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding >= 0) ? HyprlandConfig.rounding : 14
                 color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.85)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
                 border.width: 1

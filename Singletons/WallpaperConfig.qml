@@ -371,6 +371,9 @@ Singleton {
         var p = root.previewPath || root.selectorItems[root.globalIndex];
         if (!p) return;
 
+        // Salir inmediatamente del modo de formato original al aplicar
+        root.originalAspectMode = false;
+
         root.isApplying = true;
         root.applyingFromSelector = true;
 
