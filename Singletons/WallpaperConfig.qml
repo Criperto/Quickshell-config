@@ -221,12 +221,19 @@ Singleton {
         root.savedWorkspacesByMonitor = savedWs;
         root.execHyprlandLua(luaParts.join("; "));
 
-        root.scanSelectorItems();
+        deferredScanTimer.restart();
         unloadTimer.stop();
         exitSequenceTimer.stop();
         root.selectorExiting = false;
         root.selectorLoaded = true;
         root.selectorActive = true;
+    }
+
+    Timer {
+        id: deferredScanTimer
+        interval: 24
+        repeat: false
+        onTriggered: root.scanSelectorItems()
     }
 
     function closeSelector() {
