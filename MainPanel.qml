@@ -68,30 +68,7 @@ Scope {
         onTriggered: screenScope._hovered = false
     }
 
-    // ── Fix exclusiveZone en reload ───────────────────────────────────────
-    // Component.onCompleted dispara antes de que BarStyleConfig cargue su valor
-    // del disco, por lo que no se puede leer autoHide ahí. En cambio, arrancamos
-    // el timer automáticamente (running: true); 500ms después BarStyleConfig ya
-    // cargó y si autoHide es true hacemos el ciclo false → true para forzar que
-    // Hyprland reciba el commit correcto de exclusiveZone=0.
-    Timer {
-        id: autoHideReloadFixTimer
-        interval: 500
-        repeat: false
-        running: true
-        onTriggered: {
-            if (BarStyleConfig.autoHide) {
-                BarStyleConfig.autoHide = false
-                autoHideReloadFixTimer2.start()
-            }
-        }
-    }
-    Timer {
-        id: autoHideReloadFixTimer2
-        interval: 50
-        repeat: false
-        onTriggered: BarStyleConfig.autoHide = true
-    }
+
 
     // ── Overlap detection (mismo patrón que el Dock) ──────────────────────
     // Cuando autoHide=true, la barra se muestra si no hay ventanas que
@@ -218,7 +195,12 @@ PanelWindow {
     anchors.bottom: _myPosition === "bottom"
     anchors.left:   true
     anchors.right:  true
-    readonly property int calculatedExclusiveZone: (_exiting || !_entered || WallpaperConfig.selectorActive) ? 0 : BarStyleConfig.effectiveExclusionZone
+    readonly property int calculatedExclusiveZone: {
+        if (_exiting) return 0
+        if (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting) return 0
+        if (BarStyleConfig.autoHide) return 0
+        return BarStyleConfig.effectiveExclusionZone
+    }
 
     implicitHeight: BarStyleConfig.barStyle === "bar-curved"
         ? BarStyleConfig.barHeight + barCurveR
@@ -231,7 +213,7 @@ PanelWindow {
     WlrLayershell.margins.top:    _myPosition !== "bottom" ? (_slideMargin + _posOffset) : 0
     WlrLayershell.margins.bottom: _myPosition === "bottom" ? (_slideMargin + _posOffset) : 0
 
-    property real _slideMargin: (WallpaperConfig.selectorActive || (BarStyleConfig.autoHide && !screenScope._barShown)) ? _offscreenTarget : 0
+    property real _slideMargin: (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || (BarStyleConfig.autoHide && !screenScope._barShown)) ? _offscreenTarget : 0
     Behavior on _slideMargin {
         enabled: Theme.animationsEnabled
         
@@ -315,7 +297,12 @@ PanelWindow {
 
     Connections {
         target: BarStyleConfig
-        function onAutoHideChanged()       { mainBar._applyExclusiveZone() }
+        function onAutoHideChanged() {
+            if (typeof HyprlandConfig !== "undefined" && HyprlandConfig.snapWindowMove) {
+                HyprlandConfig.snapWindowMove()
+            }
+            mainBar._applyExclusiveZone()
+        }
         function onBarHeightChanged()      { mainBar._applyExclusiveZone() }
         function onFloatingMarginChanged() { mainBar._applyExclusiveZone() }
         function onBarStyleChanged()       { mainBar._applyExclusiveZone() }

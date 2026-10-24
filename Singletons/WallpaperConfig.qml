@@ -143,6 +143,7 @@ Singleton {
 
     // ── Runtime State para el Selector Dinámico e Integrado ─────────────────
     property bool selectorActive: false
+    property bool selectorExiting: false
     property bool selectorLoaded: false
     property string activeSelectorMonitor: ""
     property string previewPath: ""
@@ -222,39 +223,22 @@ Singleton {
 
         root.scanSelectorItems();
         unloadTimer.stop();
+        exitSequenceTimer.stop();
+        root.selectorExiting = false;
         root.selectorLoaded = true;
         root.selectorActive = true;
     }
 
     function closeSelector() {
         if (!root.selectorActive && !root.selectorLoaded) return;
+        if (root.selectorExiting) return;
 
         root.selectorActive = false;
+        root.selectorExiting = true;
         root.previewPath = "";
         root.isApplying = false;
 
-        var mons = (typeof Hyprland !== "undefined" && Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : [];
-        var luaParts = [
-            "hl.config({ decoration = { active_opacity = 1.0, inactive_opacity = 1.0 } })"
-        ];
-
-        for (var i = 0; i < mons.length; i++) {
-            var mName = mons[i].name;
-            if (root.savedWorkspacesByMonitor[mName]) {
-                luaParts.push("hl.dispatch(hl.dsp.focus({ monitor = '" + mName + "' }))");
-                luaParts.push("hl.dispatch(hl.dsp.focus({ workspace = " + root.savedWorkspacesByMonitor[mName] + " }))");
-            }
-        }
-
-        if (root.activeSelectorMonitor !== "") {
-            luaParts.push("hl.dispatch(hl.dsp.focus({ monitor = '" + root.activeSelectorMonitor + "' }))");
-        }
-
-        if (luaParts.length > 0) {
-            root.execHyprlandLua(luaParts.join("; "));
-        }
-
-        unloadTimer.restart();
+        exitSequenceTimer.restart();
     }
 
     function toggleSelector() {
@@ -263,11 +247,46 @@ Singleton {
     }
 
     Timer {
-        id: unloadTimer
-        interval: 320
+        id: exitSequenceTimer
+        interval: 180
         repeat: false
         onTriggered: {
-            if (!root.selectorActive) {
+            if (typeof HyprlandConfig !== "undefined" && HyprlandConfig.snapWindowMove) {
+                HyprlandConfig.snapWindowMove();
+            }
+
+            var mons = (typeof Hyprland !== "undefined" && Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : [];
+            var luaParts = [
+                "hl.config({ decoration = { active_opacity = 1.0, inactive_opacity = 1.0 } })"
+            ];
+
+            for (var i = 0; i < mons.length; i++) {
+                var mName = mons[i].name;
+                if (root.savedWorkspacesByMonitor[mName]) {
+                    luaParts.push("hl.dispatch(hl.dsp.focus({ monitor = '" + mName + "' }))");
+                    luaParts.push("hl.dispatch(hl.dsp.focus({ workspace = " + root.savedWorkspacesByMonitor[mName] + " }))");
+                }
+            }
+
+            if (root.activeSelectorMonitor !== "") {
+                luaParts.push("hl.dispatch(hl.dsp.focus({ monitor = '" + root.activeSelectorMonitor + "' }))");
+            }
+
+            if (luaParts.length > 0) {
+                root.execHyprlandLua(luaParts.join("; "));
+            }
+
+            root.selectorExiting = false;
+            unloadTimer.restart();
+        }
+    }
+
+    Timer {
+        id: unloadTimer
+        interval: 250
+        repeat: false
+        onTriggered: {
+            if (!root.selectorActive && !root.selectorExiting) {
                 root.selectorLoaded = false;
                 root.selectorItems = [];
                 root.applyingFromSelector = false;

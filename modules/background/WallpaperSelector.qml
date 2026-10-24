@@ -93,13 +93,13 @@ PanelWindow {
             y: WallpaperConfig.selectorActive ? 0 : 36
             Behavior on y {
                 enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 180; easing.type: Easing.InQuad }
             }
         }
 
         Behavior on opacity {
             enabled: Theme.animationsEnabled
-            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
         }
 
         // Estado: cargando lista de wallpapers

@@ -142,6 +142,11 @@ Scope {
 
     Connections {
         target: DockConfig
+        function onAutoHideChanged() {
+            if (typeof HyprlandConfig !== "undefined" && HyprlandConfig.snapWindowMove) {
+                HyprlandConfig.snapWindowMove()
+            }
+        }
         function onPinnedAppsChanged() {
             if (!root._pinnedLoaded) return
             var apps = DockConfig.pinnedApps || []
@@ -1175,12 +1180,20 @@ Scope {
             }
 
             // ── Slide & Visibility ───────────────────────────────────────────
-            readonly property bool _shouldShow: root._isReady && !WallpaperConfig.selectorActive && (!DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active)
+            readonly property bool _shouldShow: root._isReady && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting && (!DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active)
 
             Connections {
                 target: WallpaperConfig
                 function onSelectorActiveChanged() {
                     if (WallpaperConfig.selectorActive) {
+                        screenScope._hovered = false
+                        screenScope.isEdgeSensorHovered = false
+                        screenScope.isDockHovered = false
+                        if (previewMenu.active) previewMenu.active = false
+                    }
+                }
+                function onSelectorExitingChanged() {
+                    if (WallpaperConfig.selectorExiting) {
                         screenScope._hovered = false
                         screenScope.isEdgeSensorHovered = false
                         screenScope.isDockHovered = false
@@ -1429,6 +1442,7 @@ Scope {
                         WlrLayershell.exclusiveZone: {
                             if (surfaceRoot._exiting) return 0
                             if (DockConfig.autoHide) return 0
+                            if (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting) return 0
                             return screenScope._baseThick + DockConfig.effectiveEdgeGap
                         }
                         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
