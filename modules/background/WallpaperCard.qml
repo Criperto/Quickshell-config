@@ -31,10 +31,10 @@ Item {
     Behavior on height {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         SpringAnimation {
-            spring: 8.2
-            damping: 0.88
-            mass: 0.48
-            epsilon: 0.25
+            spring:  10.00
+            damping: 0.65
+            mass:    1.00
+            epsilon: 2.00
         }
     }
 

@@ -197,7 +197,7 @@ PanelWindow {
     anchors.right:  true
     readonly property int calculatedExclusiveZone: {
         if (_exiting) return 0
-        if (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting) return 0
+        if (WallpaperConfig.selectorActive) return 0
         if (BarStyleConfig.autoHide) return 0
         return BarStyleConfig.effectiveExclusionZone
     }
@@ -210,14 +210,31 @@ PanelWindow {
 
     WlrLayershell.namespace: "status_bar"
     WlrLayershell.exclusiveZone: calculatedExclusiveZone
-    WlrLayershell.margins.top:    _myPosition !== "bottom" ? (_slideMargin + _posOffset) : 0
-    WlrLayershell.margins.bottom: _myPosition === "bottom" ? (_slideMargin + _posOffset) : 0
+    WlrLayershell.margins.top:    0
+    WlrLayershell.margins.bottom: 0
+    color: "transparent"
+
+    mask: Region {
+        item: barInputRegion
+    }
+
+    Item {
+        id: barInputRegion
+        x: 0
+        y: barRenderContainer ? barRenderContainer.renderOffset : 0
+        width: (screenScope._barShown && !mainBar._exiting && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting) ? mainBar.width : 0
+        height: (screenScope._barShown && !mainBar._exiting && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting) ? mainBar.height : 0
+    }
 
     property real _slideMargin: (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || (BarStyleConfig.autoHide && !screenScope._barShown)) ? _offscreenTarget : 0
     Behavior on _slideMargin {
-        enabled: Theme.animationsEnabled
-        
-        NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        SpringAnimation {
+            spring:  10.00
+            damping: 0.65
+            mass:    1.00
+            epsilon: 2.00
+        }
     }
 
     property real _posOffset: _offscreenTarget
@@ -344,13 +361,7 @@ PanelWindow {
         0.0
     )
 
-    color: (BarStyleConfig.barStyle === "bar-curved" || BarStyleConfig.barStyle === "floating")
-        ? "transparent"
-        : computedBgColor
 
-    Behavior on color {
-        enabled: Theme.animationsEnabled
-         ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
 
     HoverHandler {
         onHoveredChanged: {
@@ -433,6 +444,34 @@ PanelWindow {
     }
 
     // (Auto-DND movido a NotificationStore — singleton, corre una sola vez)
+
+    // ── CONTENEDOR DE RENDERIZADO VISUAL CON TRANSFORM GPU ──────────────────
+    // Permite que la capa Wayland tenga margins = 0 fijos y exclusiveZone asignado de golpe,
+    // mientras el render visual se desliza libremente en la GPU sin relayouts de Wayland.
+    Item {
+        id: barRenderContainer
+        anchors.fill: parent
+
+        readonly property real renderOffset: mainBar._myPosition !== "bottom"
+            ? (mainBar._slideMargin + mainBar._posOffset)
+            : -(mainBar._slideMargin + mainBar._posOffset)
+
+        transform: Translate {
+            y: barRenderContainer.renderOffset
+        }
+
+        // Fondo sólido para estilos normales (no-curved, no-floating)
+        Rectangle {
+            id: standardBarBg
+            anchors.fill: parent
+            visible: BarStyleConfig.barStyle !== "bar-curved" && BarStyleConfig.barStyle !== "floating"
+            color: mainBar.computedBgColor
+            z: -1
+            Behavior on color {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                ColorAnimation { duration: 200; easing.type: Easing.InOutQuad }
+            }
+        }
 
     // ── FONDO CURVO (solo en modo bar-curved) ────────────────────────────
     // Canvas pinta la barra principal + dos pies de cuarto de círculo en
@@ -1217,6 +1256,7 @@ PanelWindow {
         anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
             ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
             : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.floatingMargin / 2) : (BarStyleConfig.floatingMargin / 2)) : 0)
+    }
     }
 }
 }

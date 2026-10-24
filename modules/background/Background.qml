@@ -121,20 +121,20 @@ Scope {
             readonly property string screenName: modelData ? modelData.name : ""
 
             readonly property bool isSelectorFocusedScreen: WallpaperConfig.selectorActive && (screenName === WallpaperConfig.activeSelectorMonitor)
-            readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(screenName) && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting
+            readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(screenName) && !isZoomedOrZooming
             readonly property bool isParallaxActive: isParallaxEnabled
             readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(screenName)
 
             property real animParallaxProgress: isParallaxActive ? 1.0 : 0.0
             Behavior on animParallaxProgress {
                 enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 380; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
             }
 
             property real animWorkspaceFrac: workspaceFrac
             Behavior on animWorkspaceFrac {
                 enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 380; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
             }
 
             readonly property string _cachePath:
@@ -237,18 +237,48 @@ Scope {
             property real _progress: 1.0
             property bool _isFirstLoad: true
             property real _firstLoadOpacity: 0.0
-            property real hotplugScale: 1.0
-            readonly property bool isHotplugAnimating: hotplugPulseAnim.running || manualZoomAnim.running || (hotplugScale < 0.999)
+            property real zoomOutProgress: WallpaperConfig.selectorActive ? 100.0 : 0.0
+            Behavior on zoomOutProgress {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !hotplugPulseAnim.running
+                SpringAnimation {
+                    spring:  10.00
+                    damping: 0.65
+                    mass:    1.00
+                    epsilon: 2.00
+                }
+            }
+
+            property real _pulseScale: 1.0
+            readonly property real _selectorScale: (Theme.animationsEnabled && !GamemodeService.gamemodeActive)
+                ? (1.0 - (zoomOutProgress / 100.0) * (1.0 - bgRoot.zoomOutScale))
+                : (WallpaperConfig.selectorActive ? bgRoot.zoomOutScale : 1.0)
+
+            readonly property real hotplugScale: hotplugPulseAnim.running ? _pulseScale : _selectorScale
+            readonly property bool isHotplugAnimating: hotplugPulseAnim.running || (zoomOutProgress > 0.5 && zoomOutProgress < 99.5) || (hotplugScale < 0.999)
+            readonly property bool isZoomedOrZooming: WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || (zoomOutProgress > 0.01) || (hotplugScale < 0.999)
 
             readonly property real maxRounding: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding > 0) ? HyprlandConfig.rounding : 12
             readonly property real currentRounding: (Theme.animationsEnabled && !GamemodeService.gamemodeActive && hotplugScale < 0.999)
                 ? Math.round(Math.min(1.0, (1.0 - hotplugScale) / Math.max(0.001, (1.0 - bgRoot.zoomOutScale))) * maxRounding)
                 : 0.0
 
-            readonly property real workspaceFrac: {
+            property real _lockedWorkspaceFrac: 0.0
+            readonly property real _liveWorkspaceFrac: {
                 var _t = _wsTrigger
                 var _r = _wsRulesTrigger
                 return HyprlandEvents.getWorkspaceFraction(screenName !== "" ? screenName : (modelData ? modelData.name : ""), 10)
+            }
+            on_LiveWorkspaceFracChanged: {
+                if (!isZoomedOrZooming) {
+                    _lockedWorkspaceFrac = _liveWorkspaceFrac
+                }
+            }
+            readonly property real workspaceFrac: isZoomedOrZooming ? _lockedWorkspaceFrac : _liveWorkspaceFrac
+
+            onZoomOutProgressChanged: {
+                if (zoomOutProgress <= 0.01 && !WallpaperConfig.selectorActive && ambientWallpaperPath !== currentPath) {
+                    ambientWallpaperPath = currentPath
+                }
             }
 
             on_ProgressChanged: {
@@ -278,14 +308,7 @@ Scope {
             property bool _pendingPulse: false
 
             function _startManualZoomOut() {
-                if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
-                    bgScope.hotplugScale = bgRoot.zoomOutScale
-                } else {
-                    manualZoomAnim.stop()
-                    manualZoomAnim.from = bgScope.hotplugScale
-                    manualZoomAnim.to = bgRoot.zoomOutScale
-                    manualZoomAnim.start()
-                }
+                zoomOutProgress = 100.0
             }
 
             Component.onCompleted: {
@@ -304,14 +327,13 @@ Scope {
                     }
                 }
                 if (WallpaperConfig.selectorActive) {
-                    hotplugScale = bgRoot.zoomOutScale
+                    zoomOutProgress = 100.0
                 }
             }
 
             Connections {
                 target: bgRoot
                 function onPulseRequested() {
-                    if (manualZoomAnim.running) manualZoomAnim.stop()
                     if (newWp.status === Image.Ready) {
                         hotplugPulseAnim.restart()
                     } else {
@@ -326,17 +348,10 @@ Scope {
                     if (hotplugPulseAnim.running) hotplugPulseAnim.stop()
                     if (!WallpaperConfig.selectorActive) {
                         bgScope._pendingZoom = false
-                        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
-                            bgScope.hotplugScale = 1.0
-                        } else {
-                            manualZoomAnim.stop()
-                            manualZoomAnim.from = bgScope.hotplugScale
-                            manualZoomAnim.to = 1.0
-                            manualZoomAnim.start()
-                        }
+                        bgScope.zoomOutProgress = 0.0
                     } else {
                         if (newWp.status === Image.Ready) {
-                            bgScope._startManualZoomOut()
+                            bgScope.zoomOutProgress = 100.0
                         } else {
                             bgScope._pendingZoom = true
                         }
@@ -347,20 +362,6 @@ Scope {
                     var p = bgScope._resolvePath()
                     if (p !== "" && p !== bgScope.currentPath) {
                         bgScope.currentPath = p
-                    }
-                }
-            }
-
-            NumberAnimation {
-                id: manualZoomAnim
-                target: bgScope
-                property: "hotplugScale"
-                duration: 260
-                easing.type: Easing.OutCubic
-                onFinished: {
-                    bgScope.hotplugScale = WallpaperConfig.selectorActive ? bgRoot.zoomOutScale : 1.0
-                    if (!WallpaperConfig.selectorActive && ambientWallpaperPath !== currentPath) {
-                        ambientWallpaperPath = currentPath
                     }
                 }
             }
@@ -418,7 +419,7 @@ Scope {
                 id: hotplugPulseAnim
                 NumberAnimation {
                     target: bgScope
-                    property: "hotplugScale"
+                    property: "_pulseScale"
                     to: bgRoot.zoomOutScale
                     duration: 240
                     easing.type: Easing.OutCubic
@@ -428,12 +429,12 @@ Scope {
                 }
                 NumberAnimation {
                     target: bgScope
-                    property: "hotplugScale"
+                    property: "_pulseScale"
                     to: 1.0
                     duration: 340
                     easing.type: Easing.OutCubic
                 }
-                onFinished: bgScope.hotplugScale = WallpaperConfig.selectorActive ? bgRoot.zoomOutScale : 1.0
+                onFinished: bgScope._pulseScale = 1.0
             }
 
             ParallelAnimation {
@@ -448,7 +449,7 @@ Scope {
                 }
                 onFinished: {
                     bgScope._isFirstLoad = false
-                    bgScope.hotplugScale = WallpaperConfig.selectorActive ? bgRoot.zoomOutScale : 1.0
+                    bgScope.zoomOutProgress = WallpaperConfig.selectorActive ? 100.0 : 0.0
                 }
             }
 
@@ -642,8 +643,12 @@ Scope {
                 Item {
                     id: ambientBlurLayer
                     anchors.fill: parent
-                    visible: (bgScope.isHotplugAnimating || WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    opacity: visible ? 1.0 : 0.0
+                    visible: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    opacity: (bgScope.isHotplugAnimating || bgScope.isZoomedOrZooming) ? 1.0 : 0.0
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
 
                     Rectangle {
                         anchors.fill: parent

@@ -92,8 +92,13 @@ PanelWindow {
         transform: Translate {
             y: WallpaperConfig.selectorActive ? 0 : 36
             Behavior on y {
-                enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 180; easing.type: Easing.InQuad }
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation {
+                    spring:  10.00
+                    damping: 0.65
+                    mass:    1.00
+                    epsilon: 2.00
+                }
             }
         }
 
