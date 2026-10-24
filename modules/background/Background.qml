@@ -843,7 +843,11 @@ Scope {
                     // ── NEW WALLPAPER LAYER ────────────────────────────────────────
                     Item {
                         id: newWrapper
-                        anchors.fill: parent
+                        width: bgScope._sw
+                        height: bgScope._sh
+                        anchors.centerIn: parent
+                        scale: bgScope.hotplugScale
+                        transformOrigin: Item.Center
 
                         clip: {
                             if (WallpaperConfig.applyingFromSelector) return false
@@ -1022,7 +1026,15 @@ Scope {
                             anchors.fill: parent
                             color: Theme.color0
                             z: 0
-                            opacity: Math.min(1.0, previewImgA.opacity + previewImgB.opacity)
+                            visible: WallpaperConfig.isTransparentFormat(WallpaperConfig.previewPath)
+                            opacity: visible ? Math.min(1.0, previewImgA.opacity + previewImgB.opacity) : 0.0
+                        }
+
+                        function _cleanFilePath(p) {
+                            if (!p) return ""
+                            var s = p.toString().trim()
+                            while (s.startsWith("file://")) s = s.substring(7)
+                            return s
                         }
 
                         property bool _slotAVisible: false
@@ -1039,10 +1051,13 @@ Scope {
                             }
                             previewResetTimer.stop()
 
+                            var targetClean = _cleanFilePath(_targetUrl)
+                            var currentClean = _cleanFilePath(bgScope.currentPath)
+
                             if (!_slotAVisible && previewImgB.opacity === 0.0) {
                                 // Carga inicial: si la ruta de preview coincide con el wallpaper actual,
                                 // newWrapper ya lo renderiza directamente, evitando parpadeos en zoomout.
-                                if (!bgScope.isOriginalAspectActive && _targetUrl === ("file://" + bgScope.currentPath)) {
+                                if (!bgScope.isOriginalAspectActive && targetClean !== "" && targetClean === currentClean) {
                                     return
                                 }
                                 if (previewImgA.source.toString() === _targetUrl && previewImgA.status === Image.Ready) {
