@@ -936,6 +936,7 @@ Scope {
                             anchors.fill: parent
                             color: Theme.color0
                             z: 0
+                            opacity: Math.min(1.0, previewImgA.opacity + previewImgB.opacity)
                         }
 
                         property bool _slotAVisible: false
@@ -944,11 +945,20 @@ Scope {
                             : ""
 
                         on_TargetUrlChanged: {
-                            if (_targetUrl === "") return
+                            if (_targetUrl === "") {
+                                previewImgA.opacity = 0.0
+                                previewImgB.opacity = 0.0
+                                previewResetTimer.restart()
+                                return
+                            }
                             previewResetTimer.stop()
 
                             if (!_slotAVisible && previewImgB.opacity === 0.0) {
-                                // Carga inicial: cargar en slot A
+                                // Carga inicial: si la ruta de preview coincide con el wallpaper actual,
+                                // newWrapper ya lo renderiza directamente, evitando parpadeos en zoomout.
+                                if (_targetUrl === ("file://" + bgScope.currentPath)) {
+                                    return
+                                }
                                 if (previewImgA.source.toString() === _targetUrl && previewImgA.status === Image.Ready) {
                                     previewImgA.opacity = 1.0
                                     _slotAVisible = true
