@@ -70,7 +70,9 @@ AppLauncherManager    1.0 modules/settings/AppLauncherManager.qml
 WeatherManager       1.0 modules/settings/WeatherManager.qml
 LockscreenManager    1.0 modules/settings/LockscreenManager.qml
 MainPanel        1.0 MainPanel.qml
-Background       1.0 Background.qml
+Background       1.0 modules/background/Background.qml
+WallpaperSelector 1.0 modules/background/WallpaperSelector.qml
+WallpaperCard    1.0 modules/background/WallpaperCard.qml
 AppLauncher      1.0 modules/launcher/AppLauncher.qml
 Dock             1.0 modules/launcher/Dock.qml
 DockItemMenu     1.0 modules/launcher/DockItemMenu.qml

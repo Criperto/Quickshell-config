@@ -113,7 +113,7 @@ exec_main() {
             ;;
         wallpaper_selector)
             rm -f "$LOCKFILE"
-            nohup setsid qs -p "$(dirname "$SCRIPT_DIR")/wallpaper_selector/wallpaper-picker.qml" &>/dev/null &
+            nohup setsid qs ipc call wallpaper toggle &>/dev/null &
             ;;
         packages)
             bash "$SCRIPT" show_packages

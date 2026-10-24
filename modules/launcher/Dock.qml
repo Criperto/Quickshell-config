@@ -1175,7 +1175,19 @@ Scope {
             }
 
             // ── Slide & Visibility ───────────────────────────────────────────
-            readonly property bool _shouldShow: root._isReady && (!DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active)
+            readonly property bool _shouldShow: root._isReady && !WallpaperConfig.selectorActive && (!DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active)
+
+            Connections {
+                target: WallpaperConfig
+                function onSelectorActiveChanged() {
+                    if (WallpaperConfig.selectorActive) {
+                        screenScope._hovered = false
+                        screenScope.isEdgeSensorHovered = false
+                        screenScope.isDockHovered = false
+                        if (previewMenu.active) previewMenu.active = false
+                    }
+                }
+            }
             readonly property real _hideTarget: -(screenScope._baseThick + DockConfig.effectiveEdgeGap + 8)
             property real _slide: screenScope._shouldShow ? 0 : _hideTarget
             Behavior on _slide {
@@ -1351,7 +1363,7 @@ Scope {
                     PanelWindow {
                         id: edgeSensor
                         screen: screenScope.modelData
-                        visible: root._isReady && DockConfig.autoHide && DockConfig.enabled && screenScope.visibleItems.length > 0 && !surfaceRoot._exiting
+                        visible: root._isReady && !WallpaperConfig.selectorActive && DockConfig.autoHide && DockConfig.enabled && screenScope.visibleItems.length > 0 && !surfaceRoot._exiting
                         color: "transparent"
                         WlrLayershell.namespace: "qs-dock-edge"
                         WlrLayershell.exclusiveZone: 0
