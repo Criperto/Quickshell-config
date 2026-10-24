@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import Quickshell
+import Quickshell.Widgets
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -247,7 +248,6 @@ Scope {
             readonly property real workspaceFrac: {
                 var _t = _wsTrigger
                 var _r = _wsRulesTrigger
-                if (!isParallaxEnabled) return 0
                 return HyprlandEvents.getWorkspaceFraction(screenName !== "" ? screenName : (modelData ? modelData.name : ""), 10)
             }
 
@@ -355,7 +355,7 @@ Scope {
                 id: manualZoomAnim
                 target: bgScope
                 property: "hotplugScale"
-                duration: 380
+                duration: 260
                 easing.type: Easing.OutCubic
                 onFinished: {
                     bgScope.hotplugScale = WallpaperConfig.selectorActive ? bgRoot.zoomOutScale : 1.0
@@ -584,14 +584,19 @@ Scope {
                 // Factor de zoom dinámico derivado continuamente de animParallaxProgress (0.0 a 1.0)
                 readonly property real _baseZoomMul: (bgScope.zoomPercent / 100.0)
                 readonly property real _parallaxZoomFactor: 1.0 + (_baseZoomMul * 1.1 - 1.0) * bgScope.animParallaxProgress
-                readonly property real _finalScale: _minScale * _parallaxZoomFactor
 
                 sourceSize: (_imgAspect < _screenAspect)
                     ? Qt.size(_targetW, Math.ceil(_targetW / Math.max(0.01, _imgAspect)))
                     : Qt.size(Math.ceil(_targetH * _imgAspect), _targetH)
 
-                width:  _imgW > 0 ? Math.ceil(_imgW * _finalScale) : _screenW
-                height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : _screenH
+                readonly property real _baseW: _imgW > 0 ? Math.ceil(_imgW * _minScale) : _screenW
+                readonly property real _baseH: _imgH > 0 ? Math.ceil(_imgH * _minScale) : _screenH
+
+                width:  _baseW
+                height: _baseH
+
+                scale: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? _parallaxZoomFactor : 1.0
+                transformOrigin: Item.Center
 
                 property bool useVertical: {
                     if (WallpaperConfig.autoVertical && _imgW > 0 && _imgH > _imgW) {
@@ -600,11 +605,14 @@ Scope {
                     return WallpaperConfig.direction === "vertical"
                 }
 
-                readonly property real _totalPxX: Math.max(0, width - _screenW)
-                readonly property real _totalPxY: Math.max(0, height - _screenH)
+                readonly property real _renderedW: _baseW * _parallaxZoomFactor
+                readonly property real _renderedH: _baseH * _parallaxZoomFactor
 
-                readonly property real _centerX: -(width - _screenW) / 2
-                readonly property real _centerY: -(height - _screenH) / 2
+                readonly property real _totalPxX: Math.max(0, _renderedW - _screenW)
+                readonly property real _totalPxY: Math.max(0, _renderedH - _screenH)
+
+                readonly property real _centerX: -(_baseW - _screenW) / 2
+                readonly property real _centerY: -(_baseH - _screenH) / 2
 
                 readonly property real _effectiveFrac: {
                     var sign = WallpaperConfig.reverseDirection ? 1 : -1
@@ -630,7 +638,7 @@ Scope {
                 visible: true
                 anchors { top: true; bottom: true; left: true; right: true }
 
-                // ── CAPA 0: Fondo Duplicado con Blur Ambiental ─────────────────────
+                // ── CAPA 0: Fondo Duplicado con Blur Ambiental (Optimizado 0.25x) ──
                 Item {
                     id: ambientBlurLayer
                     anchors.fill: parent
@@ -642,27 +650,32 @@ Scope {
                         color: Theme.surface
                     }
 
-                    Image {
-                        id: ambientBlurImg
-                        anchors.fill: parent
-                        fillMode: Image.PreserveAspectCrop
-                        source: bgScope.ambientWallpaperPath
-                        asynchronous: true
-                        smooth: true
-                        mipmap: false
-                        cache: false
-                        sourceSize: Qt.size(
-                            Math.max(1, Math.round((parent.width > 0 ? parent.width : (bgScope.modelData ? bgScope.modelData.width : 1920)) * 0.25)),
-                            Math.max(1, Math.round((parent.height > 0 ? parent.height : (bgScope.modelData ? bgScope.modelData.height : 1080)) * 0.25))
-                        )
-                        visible: status === Image.Ready
+                    Item {
+                        id: blurContainer
+                        width: Math.max(1, Math.round(parent.width * 0.25))
+                        height: Math.max(1, Math.round(parent.height * 0.25))
+                        scale: 4.0
+                        transformOrigin: Item.TopLeft
 
-                        layer.enabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                        layer.smooth: true
-                        layer.effect: MultiEffect {
-                            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                            blur: 1.0
-                            blurMax: HyprlandConfig.quickshellBlurMax
+                        Image {
+                            id: ambientBlurImg
+                            anchors.fill: parent
+                            fillMode: Image.PreserveAspectCrop
+                            source: bgScope.ambientWallpaperPath
+                            asynchronous: true
+                            smooth: true
+                            mipmap: false
+                            cache: true
+                            sourceSize: Qt.size(Math.max(1, parent.width), Math.max(1, parent.height))
+                            visible: status === Image.Ready
+
+                            layer.enabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                            layer.smooth: true
+                            layer.effect: MultiEffect {
+                                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                                blur: 1.0
+                                blurMax: Math.max(8, Math.round(HyprlandConfig.quickshellBlurMax * 0.35))
+                            }
                         }
                     }
 
@@ -672,32 +685,16 @@ Scope {
                     }
                 }
 
-                // ── Máscara de recorte estática (12px) activada solo durante hotplug/selector ──
-                Rectangle {
-                    id: bgClipperMask
-                    width: bgClipper.width
-                    height: bgClipper.height
-                    radius: bgScope.maxRounding
-                    color: "white"
-                    visible: false
-                    layer.enabled: bgClipper.layer.enabled
-                    layer.smooth: true
-                }
-
-                // ── CAPA 1: Lienzo Frontal con Zoom y Redondeo ─────────────────────
-                Item {
+                // ── CAPA 1: Lienzo Frontal con Zoom y Redondeo (Hardware Clipping) ──
+                ClippingRectangle {
                     id: bgClipper
                     anchors.fill: parent
-                    clip: bgScope.hotplugScale >= 0.999
+                    color: "transparent"
+                    clip: true
+                    radius: (bgScope.hotplugScale < 0.999) ? bgScope.maxRounding : 0
                     opacity: bgScope._isFirstLoad ? bgScope._firstLoadOpacity : 1.0
                     scale: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? bgScope.hotplugScale : 1.0
                     transformOrigin: Item.Center
-
-                    layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (bgScope.hotplugScale < 0.999)
-                    layer.effect: MultiEffect {
-                        maskEnabled: true
-                        maskSource: bgClipperMask
-                    }
 
                     Rectangle {
                         id: cardBorder
@@ -928,7 +925,7 @@ Scope {
                             anchors.fill: parent
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            cache: false
+                            cache: true
                             smooth: true
                             mipmap: false
                             sourceSize: Qt.size(
@@ -947,7 +944,7 @@ Scope {
                             anchors.fill: parent
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            cache: false
+                            cache: true
                             smooth: true
                             mipmap: false
                             sourceSize: Qt.size(
