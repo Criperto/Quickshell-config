@@ -1143,6 +1143,7 @@ Item {
 
         onMovementStarted: {
             multimediaMenu.autoScroll = false
+            lyricsScrollAnim.stop()
         }
 
         Column {
@@ -1241,13 +1242,15 @@ Item {
         }
     }
 
-    // ── Auto-scroll del Flickable de letras pa centrar línea actual ──────────
-    NumberAnimation {
+    // ── Auto-scroll del Flickable de letras con física de resorte ─────────────
+    SpringAnimation {
         id: lyricsScrollAnim
         target: lyricsFlick
         property: "contentY"
-        duration: 400
-        easing.type: Easing.OutCubic
+        spring: 6.0
+        damping: 0.85
+        mass: 1.0
+        epsilon: 0.25
     }
 
     function scrollToCurrentLine() {
@@ -1259,7 +1262,15 @@ Item {
         var target = pos.y - lyricsFlick.height * 0.4
         var maxY = Math.max(0, lyricsFlick.contentHeight - lyricsFlick.height)
         target = Math.max(0, Math.min(maxY, target))
+
+        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+            lyricsScrollAnim.stop()
+            lyricsFlick.contentY = target
+            return
+        }
+
         lyricsScrollAnim.stop()
+        lyricsScrollAnim.from = lyricsFlick.contentY
         lyricsScrollAnim.to = target
         lyricsScrollAnim.start()
     }
