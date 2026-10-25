@@ -160,13 +160,45 @@ PanelWindow {
                 spacing: 10
 
                 Image {
+                    id: selectorLoadingIcon
                     width: 18; height: 18
                     sourceSize: Qt.size(18, 18)
                     source: Theme.iconsPath + "loading.svg"
+                    transformOrigin: Item.Center
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: Theme.accent
+                    }
+
+                    SequentialAnimation {
+                        running: WallpaperConfig.selectorItems.length === 0 && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        loops: Animation.Infinite
+                        NumberAnimation {
+                            target: selectorLoadingIcon
+                            property: "rotation"
+                            from: 0
+                            to: 180
+                            duration: 550
+                            easing.type: Easing.InOutCubic
+                        }
+                        PauseAnimation {
+                            duration: 700
+                        }
+                        NumberAnimation {
+                            target: selectorLoadingIcon
+                            property: "rotation"
+                            from: 180
+                            to: 360
+                            duration: 550
+                            easing.type: Easing.InOutCubic
+                        }
+                        PauseAnimation {
+                            duration: 700
+                        }
+                        onStopped: {
+                            if (selectorLoadingIcon.rotation !== 0) selectorLoadingIcon.rotation = 0
+                        }
                     }
                 }
 
@@ -203,6 +235,19 @@ PanelWindow {
             highlightMoveDuration:   90
 
             cacheBuffer: (carouselContainer.cardW + carouselContainer.cardSpacing) * 3
+
+            property bool isMoving: false
+            onContentXChanged: {
+                isMoving = true
+                scrollStopTimer.restart()
+            }
+
+            Timer {
+                id: scrollStopTimer
+                interval: 160
+                repeat: false
+                onTriggered: cardList.isMoving = false
+            }
 
             delegate: WallpaperCard {
                 id: cardDelegate

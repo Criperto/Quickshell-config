@@ -16,6 +16,7 @@ Item {
     readonly property bool isApplied: (WallpaperConfig.activeMonitorWallpaper !== "" && modelData === WallpaperConfig.activeMonitorWallpaper)
     readonly property color highlightColor: isApplied ? Theme.color3 : Theme.accent
     readonly property bool isApplying: WallpaperConfig.isApplying && isCurrent
+    readonly property bool isCarouselMoving: (typeof ListView !== "undefined" && ListView.view && ListView.view.isMoving) ? true : false
 
     readonly property string fileName: {
         var s = modelData || ""
@@ -204,10 +205,12 @@ Item {
                 visible: thumbImg.status !== Image.Ready
 
                 Image {
+                    id: statusIcon
                     anchors.centerIn: parent
                     width: 22; height: 22
                     sourceSize: Qt.size(22, 22)
                     opacity: 0.6
+                    transformOrigin: Item.Center
                     source: thumbImg.status === Image.Loading
                         ? Theme.iconsPath + "loading.svg"
                         : thumbImg.status === Image.Error
@@ -217,6 +220,41 @@ Item {
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: Theme.muted
+                    }
+
+                    SequentialAnimation {
+                        id: hourglassAnim
+                        running: thumbImg.status === Image.Loading && !cardRoot.isCarouselMoving && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        loops: Animation.Infinite
+
+                        NumberAnimation {
+                            target: statusIcon
+                            property: "rotation"
+                            from: 0
+                            to: 180
+                            duration: 550
+                            easing.type: Easing.InOutCubic
+                        }
+                        PauseAnimation {
+                            duration: 700
+                        }
+                        NumberAnimation {
+                            target: statusIcon
+                            property: "rotation"
+                            from: 180
+                            to: 360
+                            duration: 550
+                            easing.type: Easing.InOutCubic
+                        }
+                        PauseAnimation {
+                            duration: 700
+                        }
+
+                        onStopped: {
+                            if (statusIcon.rotation !== 0) {
+                                statusIcon.rotation = 0
+                            }
+                        }
                     }
                 }
             }
