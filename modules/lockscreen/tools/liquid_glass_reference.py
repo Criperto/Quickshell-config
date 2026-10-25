@@ -22,6 +22,58 @@ def sd_rounded_box4(p, size, radii):
     return np.minimum(np.maximum(qx, qy), 0) + outside - r
 
 
+def sd_circle_arc(p, size, start_deg, sweep_deg, ratio):
+    p = np.asarray(p, dtype=float)
+    rx = max(1.0, size[0] * 0.5)
+    ry = max(1.0, size[1] * 0.5)
+    q = p / np.array([rx, ry])
+    r_norm = np.linalg.norm(q, axis=-1)
+    d_out = (r_norm - 1.0) * min(rx, ry)
+    if ratio > 0.001:
+        d_in = (r_norm - ratio) * min(rx, ry)
+        d = np.maximum(d_out, -d_in)
+    else:
+        d = d_out
+    return d
+
+
+def sd_regular_polygon(p, size, sides, corner_radius):
+    p = np.asarray(p, dtype=float)
+    rx = max(1.0, size[0] * 0.5)
+    ry = max(1.0, size[1] * 0.5)
+    R = min(rx, ry)
+    an = np.pi / float(sides)
+    acs = np.array([np.cos(an), np.sin(an)])
+    a = np.arctan2(p[..., 0], -p[..., 1])
+    a_shifted = a + an
+    bn = (a_shifted + an) % (2.0 * an) - an
+    pw = np.linalg.norm(p, axis=-1, keepdims=True) * np.stack([np.cos(bn), np.abs(np.sin(bn))], axis=-1)
+    cr = max(0.0, corner_radius)
+    pw -= (R - cr) * acs
+    pw[..., 1] += np.clip(-pw[..., 1], 0.0, (R - cr) * acs[1])
+    return np.linalg.norm(pw, axis=-1) * np.sign(pw[..., 0]) - cr
+
+
+def sd_star(p, size, points, ratio, corner_radius):
+    p = np.asarray(p, dtype=float)
+    rx = max(1.0, size[0] * 0.5)
+    ry = max(1.0, size[1] * 0.5)
+    R = min(rx, ry)
+    an = np.pi / float(points)
+    a = (np.arctan2(p[..., 0], -p[..., 1])) % (2.0 * an)
+    bn = np.where(a > an, 2.0 * an - a, a)
+    pw = np.linalg.norm(p, axis=-1, keepdims=True) * np.stack([np.sin(bn), np.cos(bn)], axis=-1)
+    A = np.array([0.0, R])
+    B = ratio * R * np.array([np.sin(an), np.cos(an)])
+    e = B - A
+    w = pw - A
+    t = np.clip(np.sum(w * e, axis=-1, keepdims=True) / np.dot(e, e), 0.0, 1.0)
+    pq = w - e * t
+    s = -np.sign(w[..., 0] * e[1] - w[..., 1] * e[0])
+    cr = max(0.0, corner_radius)
+    return np.linalg.norm(pq, axis=-1) * s - cr
+
+
 def displacement(p, size, radii, bezel, thickness, ior):
     """Desplazamiento de refracción (px) en p. Cero en el centro, máximo en el borde."""
     d = sd_rounded_box4(p, size, radii)
@@ -89,6 +141,21 @@ def run():
     # Sin NaN
     g = np.stack(np.meshgrid(np.linspace(-110, 110, 60), np.linspace(-60, 60, 30)), -1)
     check("sin NaN/Inf en grilla", np.all(np.isfinite(displacement(g, S, R, 18, 40, 1.5))))
+
+    # SDFs Analíticos de Figuras (Círculo, Polígono, Estrella)
+    Sq = (100.0, 100.0)
+    check("sd_circle centro negativo", sd_circle_arc([0, 0], Sq, 0, 360, 0) < 0)
+    check("sd_circle borde ~0", abs(sd_circle_arc([50, 0], Sq, 0, 360, 0)) < 1e-6)
+    check("sd_circle fuera positivo", sd_circle_arc([70, 0], Sq, 0, 360, 0) > 0)
+    check("sd_circle dona centro hueco positivo", sd_circle_arc([0, 0], Sq, 0, 360, 0.5) > 0)
+
+    check("sd_polygon centro negativo", sd_regular_polygon([0, 0], Sq, 3, 0) < 0)
+    check("sd_polygon vertice superior ~0", abs(sd_regular_polygon([0, -50], Sq, 3, 0)) < 1e-6)
+    check("sd_polygon fuera positivo", sd_regular_polygon([0, -70], Sq, 3, 0) > 0)
+
+    check("sd_star centro negativo", sd_star([0, 0], Sq, 5, 0.382, 0) < 0)
+    check("sd_star punta ~0", abs(sd_star([0, -50], Sq, 5, 0.382, 0)) < 1e-6)
+    check("sd_star fuera positivo", sd_star([0, -70], Sq, 5, 0.382, 0) > 0)
 
     # Modo 1: Trazo fino (ej. glifo de reloj de 8px de ancho)
     # Crear máscara sintética de 64x64 con un trazo vertical de 8px de ancho en x in [28..36]
