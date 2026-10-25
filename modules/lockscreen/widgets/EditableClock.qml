@@ -648,6 +648,114 @@ WidgetWrapper {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // 2.5. EFECTO LIQUID GLASS (Carga Diferida GPU)
+    // ─────────────────────────────────────────────────────────────────────────
+    Loader {
+        id: liquidGlassLoader
+        anchors.fill: parent
+        active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+        sourceComponent: Item {
+            anchors.fill: parent
+
+            Item {
+                id: clockLiquidMask
+                x: root.isAnyTransformAnimating ? (root.objPosX - root.contentW / 2) : Math.round(root.objPosX - root.contentW / 2)
+                y: root.isAnyTransformAnimating ? (root.objPosY - root.contentH / 2) : Math.round(root.objPosY - root.contentH / 2)
+                width: root.contentW
+                height: root.contentH
+                visible: false
+                layer.enabled: true
+                layer.smooth: true
+
+                Item {
+                    anchors.fill: parent
+                    transform: [
+                        Scale {
+                            xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
+                            yScale: 1.0
+                            origin.x: root.contentW / 2
+                            origin.y: root.contentH / 2
+                        },
+                        PerspectiveTransform {
+                            originX: root.contentW / 2
+                            originY: root.contentH / 2
+                            perspX: root.objPerspX
+                            perspY: root.objPerspY
+                            focalDistance: root.objPerspDist
+                        },
+                        Translate {
+                            x: root.authShakeX
+                        }
+                    ]
+
+                    Text {
+                        anchors.fill: root.isViewportConstrainedText ? undefined : parent
+                        anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
+                        x: root.isViewportConstrainedText ? root.getTrackTextX(implicitWidth) : 0
+                        horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
+                        verticalAlignment: Text.AlignVCenter
+                        text: root.displayString
+                        color: "#ffffff"
+                        renderType: Text.CurveRendering
+                        font {
+                            family: root.objFontFamily
+                            pixelSize: root.renderedFontSize
+                            letterSpacing: root.objLetterSpacing
+                            weight: root.objFontWeight
+                            styleName: root.objStyleName
+                            italic: root.objFontItalic
+                        }
+                    }
+
+                    Text {
+                        visible: root.isViewportConstrainedText && root.trackTextOverflows
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: root.marqueeOffset + root.marqueeStride
+                        text: root.displayString
+                        color: "#ffffff"
+                        renderType: Text.CurveRendering
+                        font {
+                            family: root.objFontFamily
+                            pixelSize: root.renderedFontSize
+                            letterSpacing: root.objLetterSpacing
+                            weight: root.objFontWeight
+                            styleName: root.objStyleName
+                            italic: root.objFontItalic
+                        }
+                    }
+                }
+            }
+
+            LockLiquidGlass {
+                x: root.isAnyTransformAnimating ? (root.objPosX - root.contentW / 2) : Math.round(root.objPosX - root.contentW / 2)
+                y: root.isAnyTransformAnimating ? (root.objPosY - root.contentH / 2) : Math.round(root.objPosY - root.contentH / 2)
+                width: root.contentW
+                height: root.contentH
+                rotation: root.objRotation
+                transformOrigin: Item.Center
+
+                shapeMode: 1.0
+                maskSource: clockLiquidMask
+                sharedSource: root.sharedWallpaperGlassSource
+                wallpaperItem: root.wallpaperItem
+                centerPos: Qt.point(root.objPosX, root.objPosY)
+                screenSize: Qt.size(root.screenWidth, root.screenHeight)
+
+                bezel: root.objLiquidBezel
+                thickness: root.objLiquidThickness
+                ior: root.objLiquidIor
+                dispersion: root.objLiquidDispersion
+                frost: root.objLiquidFrost
+                saturation: root.objLiquidSaturation
+                rim: root.objLiquidRim
+                lightAngle: root.objLiquidLightAngle
+                tintColor: root.objTextColor
+                tintAmount: root.objLiquidTintAmount
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // 3. TEXTO SUPERIOR (Tinte de Color + Trazado / Borde Vectorial)
     // ─────────────────────────────────────────────────────────────────────────
     Item {
@@ -701,12 +809,14 @@ WidgetWrapper {
                     horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
                     verticalAlignment: Text.AlignVCenter
                     text: root.displayString
-                    color: root.objBlurEnabled
-                        ? Qt.hsva(root.objTextColor.hsvHue,
-                                  root.objTextColor.hsvSaturation,
-                                  root.objTextColor.hsvValue,
-                                  root.objGlassTintOpacity)
-                        : root.objTextColor
+                    color: root.objLiquidGlassEnabled
+                        ? "transparent"
+                        : (root.objBlurEnabled
+                            ? Qt.hsva(root.objTextColor.hsvHue,
+                                      root.objTextColor.hsvSaturation,
+                                      root.objTextColor.hsvValue,
+                                      root.objGlassTintOpacity)
+                            : root.objTextColor)
                     renderType: Text.CurveRendering
 
                     style: root.objStrokeEnabled ? Text.Outline : Text.Normal

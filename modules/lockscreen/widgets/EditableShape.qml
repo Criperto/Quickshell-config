@@ -252,9 +252,11 @@ WidgetWrapper {
 
     readonly property color activeFillColor: root.getExpr("fillColor") !== "" ? driverFillColor.value : objFillColor
 
-    readonly property color effectiveFillColor: root.objBlurEnabled
-        ? Qt.hsva(activeFillColor.hsvHue, activeFillColor.hsvSaturation, activeFillColor.hsvValue, root.objGlassTintOpacity)
-        : activeFillColor
+    readonly property color effectiveFillColor: root.objLiquidGlassEnabled
+        ? "transparent"
+        : (root.objBlurEnabled
+            ? Qt.hsva(activeFillColor.hsvHue, activeFillColor.hsvSaturation, activeFillColor.hsvValue, root.objGlassTintOpacity)
+            : activeFillColor)
 
     readonly property color effectiveStrokeColor: root.getExpr("strokeColor") !== "" ? driverStrokeColor.value : objStrokeColor
 
@@ -682,6 +684,117 @@ WidgetWrapper {
                 source: blurredWallpaper
                 maskSource: shapeStencilMask
                 maskEnabled: true
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 1.6. CAPA DE VIDRIO LÍQUIDO (Liquid Glass Shader)
+    // ─────────────────────────────────────────────────────────────────────────
+    Loader {
+        id: liquidGlassLoader
+        anchors.fill: parent
+        active: !root.isMask && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+        sourceComponent: Item {
+            anchors.fill: parent
+
+            Item {
+                id: liquidShapeMask
+                x: root.isAnyTransformAnimating ? (root.objPosX - root.contentW / 2) : Math.round(root.objPosX - root.contentW / 2)
+                y: root.isAnyTransformAnimating ? (root.objPosY - root.contentH / 2) : Math.round(root.objPosY - root.contentH / 2)
+                width: root.contentW
+                height: root.contentH
+                visible: false
+                layer.enabled: root.shapeType !== "rectangle"
+                layer.smooth: true
+
+                // Círculo / Arco
+                Shape {
+                    anchors.fill: parent
+                    visible: root.shapeType === "circle"
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
+                    ShapePath {
+                        fillColor: "#ffffff"
+                        strokeColor: "transparent"
+                        strokeWidth: 0
+                        startX: root.circleCenterX; startY: root.circleCenterY
+                        PathAngleArc {
+                            centerX: root.circleCenterX; centerY: root.circleCenterY
+                            radiusX: root.circleOuterRadius; radiusY: root.circleOuterRadius
+                            startAngle: root.circleStartAngle; sweepAngle: root.circleSweepAngle
+                        }
+                    }
+                }
+
+                // Polígono / Triángulo
+                Shape {
+                    anchors.fill: parent
+                    visible: root.shapeType === "triangle" || root.shapeType === "polygon"
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
+                    ShapePath {
+                        id: liquidPolyPath
+                        fillColor: "#ffffff"
+                        strokeColor: "transparent"
+                        strokeWidth: 0
+                        startX: (root.polygonPoints && root.polygonPoints.length > 0) ? root.polygonPoints[0].x : 0
+                        startY: (root.polygonPoints && root.polygonPoints.length > 0) ? root.polygonPoints[0].y : 0
+                        PathPolyline { path: root.polygonPoints }
+                    }
+                }
+
+                // Estrella
+                Shape {
+                    anchors.fill: parent
+                    visible: root.shapeType === "star"
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
+                    ShapePath {
+                        id: liquidStarPath
+                        fillColor: "#ffffff"
+                        strokeColor: "transparent"
+                        strokeWidth: 0
+                        startX: (root.starPointsList && root.starPointsList.length > 0) ? root.starPointsList[0].x : 0
+                        startY: (root.starPointsList && root.starPointsList.length > 0) ? root.starPointsList[0].y : 0
+                        PathPolyline { path: root.starPointsList }
+                    }
+                }
+            }
+
+            LockLiquidGlass {
+                x: root.isAnyTransformAnimating ? (root.objPosX - root.contentW / 2) : Math.round(root.objPosX - root.contentW / 2)
+                y: root.isAnyTransformAnimating ? (root.objPosY - root.contentH / 2) : Math.round(root.objPosY - root.contentH / 2)
+                width: root.contentW
+                height: root.contentH
+                rotation: root.objRotation
+                transformOrigin: Item.Center
+
+                shapeMode: (root.shapeType === "rectangle") ? 0.0 : 1.0
+                maskSource: (root.shapeType === "rectangle") ? null : liquidShapeMask
+                sharedSource: root.sharedWallpaperGlassSource
+                wallpaperItem: root.wallpaperItem
+                centerPos: Qt.point(root.objPosX, root.objPosY)
+                screenSize: Qt.size(root.screenWidth, root.screenHeight)
+
+                radiusTopLeft: root.radiusIndependent ? root.radiusTopLeft : root.radiusUniform
+                radiusTopRight: root.radiusIndependent ? root.radiusTopRight : root.radiusUniform
+                radiusBottomRight: root.radiusIndependent ? root.radiusBottomRight : root.radiusUniform
+                radiusBottomLeft: root.radiusIndependent ? root.radiusBottomLeft : root.radiusUniform
+
+                bezel: root.objLiquidBezel
+                thickness: root.objLiquidThickness
+                ior: root.objLiquidIor
+                dispersion: root.objLiquidDispersion
+                frost: root.objLiquidFrost
+                saturation: root.objLiquidSaturation
+                rim: root.objLiquidRim
+                lightAngle: root.objLiquidLightAngle
+                tintColor: root.objFillColor
+                tintAmount: root.objLiquidTintAmount
             }
         }
     }

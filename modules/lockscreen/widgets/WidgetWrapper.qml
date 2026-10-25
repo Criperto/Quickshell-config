@@ -16,6 +16,7 @@ Item {
     property var stateRef: null
     property var wallpaperItem: null
     property string wallpaperPath: ""
+    property var sharedWallpaperGlassSource: null
     property real screenWidth: 1920
     property real screenHeight: 1080
 
@@ -370,6 +371,174 @@ Item {
         isPressed: wrapper.isWidgetPressed
     }
 
+    // ── Desenfoque (Frosted Glass) ──
+    readonly property bool objBlurEnabled: (!effectiveData ? false : (effectiveData.blurEnabled ?? false)) && !objLiquidGlassEnabled
+    readonly property real baseBlurAmount: effectiveData ? (effectiveData.blurAmount ?? 0.85) : 0.85
+    readonly property real baseBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
+    readonly property real baseGlassTintOpacity: effectiveData ? (effectiveData.glassTintOpacity ?? 0.35) : 0.35
+
+    LockPropertyDriver {
+        id: driverBlurAmount
+        propName: "blurAmount"
+        baseValue: wrapper.baseBlurAmount
+        expression: wrapper.getExpr("blurAmount")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverBlurMax
+        propName: "blurMax"
+        baseValue: wrapper.baseBlurMax
+        expression: wrapper.getExpr("blurMax")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverGlassTintOpacity
+        propName: "glassTintOpacity"
+        baseValue: wrapper.baseGlassTintOpacity
+        expression: wrapper.getExpr("glassTintOpacity")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+    readonly property real objBlurAmount: {
+        var ba = driverBlurAmount.value
+        return ba > 1.0 ? Math.max(0.0, Math.min(1.0, ba / 100.0)) : Math.max(0.0, Math.min(1.0, ba))
+    }
+    readonly property real objBlurMax: Math.max(1.0, driverBlurMax.value)
+    readonly property real objGlassTintOpacity: Math.max(0.0, Math.min(1.0, driverGlassTintOpacity.value))
+
+    // ── Vidrio Líquido (Liquid Glass) ──
+    readonly property bool objLiquidGlassEnabled: effectiveData ? (effectiveData.liquidGlassEnabled ?? false) : false
+    readonly property real baseLiquidBezel: effectiveData ? (effectiveData.liquidBezel ?? 18.0) : 18.0
+    readonly property real baseLiquidThickness: effectiveData ? (effectiveData.liquidThickness ?? 24.0) : 24.0
+    readonly property real baseLiquidIor: effectiveData ? (effectiveData.liquidIor ?? 1.5) : 1.5
+    readonly property real baseLiquidDispersion: effectiveData ? (effectiveData.liquidDispersion ?? 0.06) : 0.06
+    readonly property real baseLiquidFrost: effectiveData ? (effectiveData.liquidFrost ?? 1.5) : 1.5
+    readonly property real baseLiquidSaturation: effectiveData ? (effectiveData.liquidSaturation ?? 1.25) : 1.25
+    readonly property real baseLiquidRim: effectiveData ? (effectiveData.liquidRim ?? 0.45) : 0.45
+    readonly property real baseLiquidLightAngle: effectiveData ? (effectiveData.liquidLightAngle ?? 315.0) : 315.0
+    readonly property real baseLiquidTintAmount: effectiveData ? (effectiveData.liquidTintAmount ?? 0.12) : 0.12
+
+    LockPropertyDriver {
+        id: driverLiquidBezel
+        propName: "liquidBezel"
+        baseValue: wrapper.baseLiquidBezel
+        expression: wrapper.getExpr("liquidBezel")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverLiquidThickness
+        propName: "liquidThickness"
+        baseValue: wrapper.baseLiquidThickness
+        expression: wrapper.getExpr("liquidThickness")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverLiquidIor
+        propName: "liquidIor"
+        baseValue: wrapper.baseLiquidIor
+        expression: wrapper.getExpr("liquidIor")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverLiquidDispersion
+        propName: "liquidDispersion"
+        baseValue: wrapper.baseLiquidDispersion
+        expression: wrapper.getExpr("liquidDispersion")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverLiquidFrost
+        propName: "liquidFrost"
+        baseValue: wrapper.baseLiquidFrost
+        expression: wrapper.getExpr("liquidFrost")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverLiquidSaturation
+        propName: "liquidSaturation"
+        baseValue: wrapper.baseLiquidSaturation
+        expression: wrapper.getExpr("liquidSaturation")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverLiquidRim
+        propName: "liquidRim"
+        baseValue: wrapper.baseLiquidRim
+        expression: wrapper.getExpr("liquidRim")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverLiquidLightAngle
+        propName: "liquidLightAngle"
+        baseValue: wrapper.baseLiquidLightAngle
+        expression: wrapper.getExpr("liquidLightAngle")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+    LockPropertyDriver {
+        id: driverLiquidTintAmount
+        propName: "liquidTintAmount"
+        baseValue: wrapper.baseLiquidTintAmount
+        expression: wrapper.getExpr("liquidTintAmount")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    readonly property real objLiquidBezel: Math.max(1.0, driverLiquidBezel.value)
+    readonly property real objLiquidThickness: driverLiquidThickness.value
+    readonly property real objLiquidIor: Math.max(1.0, driverLiquidIor.value)
+    readonly property real objLiquidDispersion: Math.max(0.0, driverLiquidDispersion.value)
+    readonly property real objLiquidFrost: Math.max(0.0, driverLiquidFrost.value)
+    readonly property real objLiquidSaturation: Math.max(0.0, driverLiquidSaturation.value)
+    readonly property real objLiquidRim: Math.max(0.0, driverLiquidRim.value)
+    readonly property real objLiquidLightAngle: driverLiquidLightAngle.value
+    readonly property real objLiquidTintAmount: Math.max(0.0, Math.min(1.0, driverLiquidTintAmount.value))
+
     readonly property alias driverWidth: driverWidth
     readonly property alias driverHeight: driverHeight
     readonly property bool isSizeAnimating: (driverWidth && driverWidth.isAnimating) || (driverHeight && driverHeight.isAnimating)
@@ -514,6 +683,18 @@ Item {
         if (pName === "opacity" || pName === "elementOpacity") return driverOpacity ? driverOpacity.value : 1.0
         if (pName === "groupOffsetX") return driverGroupOffsetX ? driverGroupOffsetX.value : 0
         if (pName === "groupOffsetY") return driverGroupOffsetY ? driverGroupOffsetY.value : 0
+        if (pName === "blurAmount") return driverBlurAmount ? driverBlurAmount.value : 0.85
+        if (pName === "blurMax") return driverBlurMax ? driverBlurMax.value : 48.0
+        if (pName === "glassTintOpacity") return driverGlassTintOpacity ? driverGlassTintOpacity.value : 0.35
+        if (pName === "liquidBezel") return driverLiquidBezel ? driverLiquidBezel.value : 18.0
+        if (pName === "liquidThickness") return driverLiquidThickness ? driverLiquidThickness.value : 24.0
+        if (pName === "liquidIor") return driverLiquidIor ? driverLiquidIor.value : 1.5
+        if (pName === "liquidDispersion") return driverLiquidDispersion ? driverLiquidDispersion.value : 0.06
+        if (pName === "liquidFrost") return driverLiquidFrost ? driverLiquidFrost.value : 1.5
+        if (pName === "liquidSaturation") return driverLiquidSaturation ? driverLiquidSaturation.value : 1.25
+        if (pName === "liquidRim") return driverLiquidRim ? driverLiquidRim.value : 0.45
+        if (pName === "liquidLightAngle") return driverLiquidLightAngle ? driverLiquidLightAngle.value : 315.0
+        if (pName === "liquidTintAmount") return driverLiquidTintAmount ? driverLiquidTintAmount.value : 0.12
         return wrapper[pName] ?? 0
     }
 

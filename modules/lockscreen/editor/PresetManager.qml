@@ -130,6 +130,8 @@ Item {
                           "shadowEnabled","shadowOffsetX","shadowOffsetY","shadowBlur",
                           "shadowColorChoice","customShadowHex","customShadowAlpha",
                           "blurEnabled","blurAmount","blurMax","glassTintOpacity",
+                          "liquidGlassEnabled","liquidBezel","liquidThickness","liquidIor","liquidDispersion",
+                          "liquidFrost","liquidSaturation","liquidRim","liquidLightAngle","liquidTintAmount",
                           "targetScreen","focusMode","responsiveScale","glyphOffsetY","glyphOffsetX"]
             for (var i = 0; i < fields.length; i++) {
                 var f = fields[i]

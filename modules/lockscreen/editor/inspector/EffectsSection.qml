@@ -81,16 +81,16 @@ ColumnLayout {
         }
     }
 
-    // ── Frosted Glass ─────────────────────────────────
+    // ── Desenfoque ────────────────────────────────────
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
         visible: !root.stateRef.isMask
 
-        SectionDivider { label: "Frosted Glass" }
+        SectionDivider { label: "Desenfoque" }
 
         SquishySwitch {
-            label: "Efecto Frosted Glass (macOS)"
+            label: "Efecto de Desenfoque"
             checked: root.stateRef.blurEnabled
             onToggled: val => root.stateRef.blurEnabled = val
         }
@@ -123,6 +123,100 @@ ColumnLayout {
                 value: root.stateRef.glassTintOpacity * 100
                 from: 0; to: 100; stepSize: 1; suffix: "%"
                 onValueModified: val => root.stateRef.glassTintOpacity = val / 100.0
+            }
+        }
+    }
+
+    // ── Liquid Glass ──────────────────────────────────
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 8
+        visible: !root.stateRef.isMask
+
+        SectionDivider { label: "Liquid Glass" }
+
+        SquishySwitch {
+            label: "Efecto Vidrio Líquido (Liquid Glass)"
+            checked: root.stateRef.liquidGlassEnabled
+            onToggled: val => root.stateRef.liquidGlassEnabled = val
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: root.stateRef.liquidGlassEnabled
+            spacing: 8
+
+            KitchenSinkSlider {
+                label: "Bisel de Refracción (Bezel)"
+                propertyKey: "liquidBezel"
+                stateRef: root.stateRef
+                value: root.stateRef.liquidBezel
+                from: 1; to: 80; stepSize: 1; suffix: " px"
+                onValueModified: val => root.stateRef.liquidBezel = val
+            }
+            KitchenSinkSlider {
+                label: "Grosor / Desplazamiento (Thickness)"
+                propertyKey: "liquidThickness"
+                stateRef: root.stateRef
+                value: root.stateRef.liquidThickness
+                from: 0; to: 100; stepSize: 1; suffix: " px"
+                onValueModified: val => root.stateRef.liquidThickness = val
+            }
+            KitchenSinkSlider {
+                label: "Índice de Refracción (IOR)"
+                propertyKey: "liquidIor"
+                stateRef: root.stateRef
+                value: root.stateRef.liquidIor
+                from: 1.0; to: 3.0; stepSize: 0.05; decimals: 2
+                onValueModified: val => root.stateRef.liquidIor = val
+            }
+            KitchenSinkSlider {
+                label: "Dispersión Cromática"
+                propertyKey: "liquidDispersion"
+                stateRef: root.stateRef
+                value: root.stateRef.liquidDispersion * 100
+                from: 0; to: 25; stepSize: 0.5; decimals: 1; suffix: "%"
+                onValueModified: val => root.stateRef.liquidDispersion = val / 100.0
+            }
+            KitchenSinkSlider {
+                label: "Esmerilado / Frost (Blur)"
+                propertyKey: "liquidFrost"
+                stateRef: root.stateRef
+                value: root.stateRef.liquidFrost
+                from: 0; to: 20; stepSize: 0.5; decimals: 1; suffix: " px"
+                onValueModified: val => root.stateRef.liquidFrost = val
+            }
+            KitchenSinkSlider {
+                label: "Saturación del Fondo"
+                propertyKey: "liquidSaturation"
+                stateRef: root.stateRef
+                value: root.stateRef.liquidSaturation * 100
+                from: 0; to: 250; stepSize: 5; suffix: "%"
+                onValueModified: val => root.stateRef.liquidSaturation = val / 100.0
+            }
+            KitchenSinkSlider {
+                label: "Brillo Especular de Borde (Rim)"
+                propertyKey: "liquidRim"
+                stateRef: root.stateRef
+                value: root.stateRef.liquidRim * 100
+                from: 0; to: 150; stepSize: 1; suffix: "%"
+                onValueModified: val => root.stateRef.liquidRim = val / 100.0
+            }
+            KitchenSinkSlider {
+                label: "Ángulo de la Luz"
+                propertyKey: "liquidLightAngle"
+                stateRef: root.stateRef
+                value: root.stateRef.liquidLightAngle
+                from: 0; to: 360; stepSize: 5; suffix: "°"
+                onValueModified: val => root.stateRef.liquidLightAngle = val
+            }
+            KitchenSinkSlider {
+                label: "Opacidad del Tinte"
+                propertyKey: "liquidTintAmount"
+                stateRef: root.stateRef
+                value: root.stateRef.liquidTintAmount * 100
+                from: 0; to: 100; stepSize: 1; suffix: "%"
+                onValueModified: val => root.stateRef.liquidTintAmount = val / 100.0
             }
         }
     }

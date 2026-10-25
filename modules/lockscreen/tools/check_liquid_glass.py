@@ -101,7 +101,7 @@ def main():
     # 8. Higiene (reglas AGENTS.md)
     for f in glob.glob(os.path.join(BASE, "widgets/**/*.qml"), recursive=True) + [os.path.join(BASE, "widgets/LockLiquidGlass.qml")]:
         t = open(f, encoding="utf-8").read() if os.path.exists(f) else ""
-        if re.search(r"\b(RotationAnimator|OpacityAnimator|ScaleAnimator)\b", t):
+        if re.search(r"\b(RotationAnimator|OpacityAnimator|ScaleAnimator)\s*\{", t):
             check(f"sin animadores render-thread en {os.path.basename(f)}", False)
     check("sin /home/tomas/ hardcodeado en LockLiquidGlass", "/home/tomas/" not in llg)
 

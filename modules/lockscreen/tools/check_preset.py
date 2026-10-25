@@ -43,6 +43,11 @@ VALID_EXPR_KEYS = {
     "starPoints", "starRatio", "starRadius",
     # Glifos de contraseña
     "glyphOffsetX", "glyphOffsetY", "glyphSize", "glyphSpacing",
+    # Efectos, desenfoque y liquid glass
+    "blurAmount", "blurMax", "glassTintOpacity",
+    "liquidBezel", "liquidThickness", "liquidIor", "liquidDispersion",
+    "liquidFrost", "liquidSaturation", "liquidRim", "liquidLightAngle", "liquidTintAmount",
+    "shadowOffsetX", "shadowOffsetY", "shadowBlur", "customShadowAlpha",
     # Hitbox dinámico
     "hitboxOffsetX", "hitboxOffsetY", "hitboxWidth", "hitboxHeight"
 }
