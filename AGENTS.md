@@ -11,6 +11,7 @@ Para guías detalladas, arquitectura y tablas de parámetros completas, consulta
 - **Staging explícito y quirúrgico:** Hacer `git add` **únicamente** de los archivos específicos modificados o creados en la tarea actual (ej. `git add modules/bar/MiComponente.qml`).
 - **Commits continuos:** Siempre realizar commits atómicos, claros y descriptivos al finalizar cada corrección o hito de trabajo.
 - **Push periódico:** Ejecutar `git push` periódicamente tras verificar que los cambios son estables y pasan validación en runtime.
+- **Desbloqueo Temporal de Archivos en `.gitignore` para Testing/Edición:** Si la IA necesita interactuar (leer, editar o verificar) con archivos o carpetas ignoradas (como `test/` u otros definidos en `.gitignore`) y las herramientas del entorno bloquean el acceso por estar en el ignore: ante el pedido explícito del usuario de interactuar con ellos, remover temporalmente la línea correspondiente del `.gitignore`, realizar las operaciones requeridas y **restituir obligatoriamente la entrada al `.gitignore` antes de cualquier `git commit` o `git push`**.
 
 ---
 
