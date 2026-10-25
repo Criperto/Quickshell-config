@@ -700,8 +700,6 @@ WidgetWrapper {
 
             Item {
                 id: liquidShapeMask
-                x: root.isAnyTransformAnimating ? (root.objPosX - root.contentW / 2) : Math.round(root.objPosX - root.contentW / 2)
-                y: root.isAnyTransformAnimating ? (root.objPosY - root.contentH / 2) : Math.round(root.objPosY - root.contentH / 2)
                 width: root.contentW
                 height: root.contentH
                 visible: false
@@ -710,6 +708,7 @@ WidgetWrapper {
 
                 // Círculo / Arco
                 Shape {
+                    id: liqCircleShape
                     anchors.fill: parent
                     visible: root.shapeType === "circle"
                     preferredRendererType: Shape.CurveRenderer
@@ -719,48 +718,45 @@ WidgetWrapper {
                         fillColor: "#ffffff"
                         strokeColor: "transparent"
                         strokeWidth: 0
-                        startX: root.circleCenterX; startY: root.circleCenterY
-                        PathAngleArc {
-                            centerX: root.circleCenterX; centerY: root.circleCenterY
-                            radiusX: root.circleOuterRadius; radiusY: root.circleOuterRadius
-                            startAngle: root.circleStartAngle; sweepAngle: root.circleSweepAngle
+                        PathSvg {
+                            path: ShapeGeometryUtils.getCircleArcSvg(liqCircleShape.width, liqCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, 0)
                         }
                     }
                 }
 
                 // Polígono / Triángulo
                 Shape {
+                    id: liqTriShape
                     anchors.fill: parent
                     visible: root.shapeType === "triangle" || root.shapeType === "polygon"
                     preferredRendererType: Shape.CurveRenderer
                     antialiasing: true
                     smooth: true
                     ShapePath {
-                        id: liquidPolyPath
                         fillColor: "#ffffff"
                         strokeColor: "transparent"
                         strokeWidth: 0
-                        startX: (root.polygonPoints && root.polygonPoints.length > 0) ? root.polygonPoints[0].x : 0
-                        startY: (root.polygonPoints && root.polygonPoints.length > 0) ? root.polygonPoints[0].y : 0
-                        PathPolyline { path: root.polygonPoints }
+                        PathSvg {
+                            path: ShapeGeometryUtils.getPolygonSvg(liqTriShape.width, liqTriShape.height, root.polygonSides, root.polygonRadius, 0)
+                        }
                     }
                 }
 
                 // Estrella
                 Shape {
+                    id: liqStarShape
                     anchors.fill: parent
                     visible: root.shapeType === "star"
                     preferredRendererType: Shape.CurveRenderer
                     antialiasing: true
                     smooth: true
                     ShapePath {
-                        id: liquidStarPath
                         fillColor: "#ffffff"
                         strokeColor: "transparent"
                         strokeWidth: 0
-                        startX: (root.starPointsList && root.starPointsList.length > 0) ? root.starPointsList[0].x : 0
-                        startY: (root.starPointsList && root.starPointsList.length > 0) ? root.starPointsList[0].y : 0
-                        PathPolyline { path: root.starPointsList }
+                        PathSvg {
+                            path: ShapeGeometryUtils.getStarSvg(liqStarShape.width, liqStarShape.height, root.starPoints, root.starRatio, root.starRadius, 0)
+                        }
                     }
                 }
             }

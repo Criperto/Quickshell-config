@@ -90,6 +90,79 @@ def run():
     g = np.stack(np.meshgrid(np.linspace(-110, 110, 60), np.linspace(-60, 60, 30)), -1)
     check("sin NaN/Inf en grilla", np.all(np.isfinite(displacement(g, S, R, 18, 40, 1.5))))
 
+    # Modo 1: Trazo fino (ej. glifo de reloj de 8px de ancho)
+    # Crear máscara sintética de 64x64 con un trazo vertical de 8px de ancho en x in [28..36]
+    mask = np.zeros((64, 64), dtype=float)
+    mask[:, 28:36] = 1.0
+
+    # Si probamos con los radios viejos r1=6.3px, r2=13.3px en el borde (x=29), r2 cae en x=16 y x=42 (ambos 0!)
+    # Con radios adaptados r0=1.2, r1=2.5, r2=4.0:
+    def probe_grad(x, y, r0, r1, r2):
+        # Muestreo centrado en pixel
+        def sample(px, py):
+            ix, iy = int(round(px)), int(round(py))
+            if 0 <= ix < 64 and 0 <= iy < 64:
+                return mask[iy, ix]
+            return 0.0
+
+        al0, ar0 = sample(x - r0, y), sample(x + r0, y)
+        al1, ar1 = sample(x - r1, y), sample(x + r1, y)
+        al2, ar2 = sample(x - r2, y), sample(x + r2, y)
+        gx = (al0 - ar0) * 0.5 + (al1 - ar1) * 0.3 + (al2 - ar2) * 0.2
+        return gx
+
+    grad_adapted = probe_grad(28.5, 32, 1.2, 2.5, 4.0)
+    check("trazo fino: gradiente adaptado no nulo en borde", abs(grad_adapted) > 0.15)
+    # En el borde izquierdo (x=28.5, exterior a la izquierda), al0=0, ar0=1 => gx < 0 (apunta a la izquierda)
+    check("trazo fino: gradiente apunta al exterior", grad_adapted < -0.1)
+
+    # Refracción modo 1: desplazamiento significativo (> 5px) en borde para activar dispersión
+    def mode1_optics(x, y, thickness=36.0, bezel=8.0, ior=1.5):
+        def sample(px, py):
+            ix, iy = int(round(px)), int(round(py))
+            return mask[iy, ix] if (0 <= ix < 64 and 0 <= iy < 64) else 0.0
+
+        r0 = 1.0
+        r1 = np.clip(bezel * 0.35, 2.0, 5.0)
+        r2 = np.clip(bezel * 0.75, 3.5, 9.0)
+
+        aRight, aLeft = sample(x + r0, y), sample(x - r0, y)
+        aDown, aUp = sample(x, y + r0), sample(x, y - r0)
+        aR1, aL1 = sample(x + r1, y), sample(x - r1, y)
+        aD1, aU1 = sample(x, y + r1), sample(x, y - r1)
+        aR2, aL2 = sample(x + r2, y), sample(x - r2, y)
+        aD2, aU2 = sample(x, y + r2), sample(x, y - r2)
+
+        gx = (aLeft - aRight) * 0.5 + (aL1 - aR1) * 0.32 + (aL2 - aR2) * 0.18
+        gy = (aUp - aDown) * 0.5 + (aU1 - aD1) * 0.32 + (aU2 - aD2) * 0.18
+        grad = np.array([gx, gy])
+        glen = np.linalg.norm(grad)
+        g = grad / glen if glen > 1e-4 else np.array([0.0, -1.0])
+
+        avgSurround = (aRight + aLeft + aDown + aUp + aR1 + aL1 + aD1 + aU1 + aR2 + aL2 + aD2 + aU2) / 12.0
+        om = np.clip(1.0 - avgSurround, 0.0, 1.0)
+        tilt = np.clip(glen * 2.4 + om * 1.6, 0.2, 2.5)
+
+        n = np.array([g[0] * tilt, g[1] * tilt, 1.0])
+        n /= np.linalg.norm(n)
+
+        eta = 1.0 / ior
+        i = np.array([0.0, 0.0, -1.0])
+        ndi = np.dot(n, i)
+        k = 1.0 - eta * eta * (1.0 - ndi * ndi)
+        r = eta * i - (eta * ndi + np.sqrt(max(k, 0.0))) * n
+        disp = r[:2] / max(-r[2], 0.2) * thickness
+
+        strokeEdge = np.clip(glen * 1.5 + (om ** 1.3) * 0.85, 0.0, 1.0)
+        edge = strokeEdge * (0.35 + 0.65 * max(np.dot(g, np.array([-1.0, -1.0]) / np.sqrt(2)), 0.0)) * 1.25
+        return disp, edge
+
+    disp_edge, rim_edge = mode1_optics(28.5, 32.0, thickness=36.0, bezel=8.0)
+    disp_len = np.linalg.norm(disp_edge)
+    check("trazo fino: desplazamiento de refraccion > 5px en borde", disp_len > 5.0)
+    check("trazo fino: dispersion cromatica activada (disp^2 > 0.25)", (disp_len * disp_len) > 0.25)
+    check("trazo fino: brillo especular de borde > 0.5", rim_edge > 0.5)
+
 
 if __name__ == "__main__":
     run()

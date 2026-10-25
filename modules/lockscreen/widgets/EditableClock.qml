@@ -659,13 +659,12 @@ WidgetWrapper {
 
             Item {
                 id: clockLiquidMask
-                x: root.isAnyTransformAnimating ? (root.objPosX - root.contentW / 2) : Math.round(root.objPosX - root.contentW / 2)
-                y: root.isAnyTransformAnimating ? (root.objPosY - root.contentH / 2) : Math.round(root.objPosY - root.contentH / 2)
                 width: root.contentW
                 height: root.contentH
                 visible: false
                 layer.enabled: true
                 layer.smooth: true
+                clip: root.isViewportConstrainedText
 
                 Item {
                     anchors.fill: parent

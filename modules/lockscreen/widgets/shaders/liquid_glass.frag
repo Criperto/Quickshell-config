@@ -76,6 +76,7 @@ void main() {
     vec2 g = vec2(0.0);
     float t = 0.0;
     float om = 0.0;
+    float gradLen = 0.0;
 
     if (shapeMode < 0.5) {
         // Modo 0: SDF Rectangular analítico
@@ -100,11 +101,11 @@ void main() {
             return;
         }
 
-        // Integral radial simétrica de 3 anillos
+        // Integral radial simétrica adaptada para trazos finos (glifos de texto ~6-16px) y figuras
         float B = max(bezel, 2.0);
-        float r0 = min(1.6, B * 0.25);
-        float r1 = B * 0.45;
-        float r2 = B * 0.95;
+        float r0 = 1.0;
+        float r1 = clamp(B * 0.35, 2.0, 5.0);
+        float r2 = clamp(B * 0.75, 3.5, 9.0);
 
         vec2 dUV = 1.0 / itemSize;
         float aRight = texture(maskSrc, qt_TexCoord0 + vec2(r0 * dUV.x, 0.0)).a;
@@ -123,11 +124,11 @@ void main() {
         float aU2 = texture(maskSrc, qt_TexCoord0 - vec2(0.0, r2 * dUV.y)).a;
 
         vec2 grad = vec2(
-            (aLeft - aRight) * 0.5 + (aL1 - aR1) * 0.3 + (aL2 - aR2) * 0.2,
-            (aUp - aDown) * 0.5 + (aU1 - aD1) * 0.3 + (aU2 - aD2) * 0.2
+            (aLeft - aRight) * 0.5 + (aL1 - aR1) * 0.32 + (aL2 - aR2) * 0.18,
+            (aUp - aDown) * 0.5 + (aU1 - aD1) * 0.32 + (aU2 - aD2) * 0.18
         );
 
-        float gradLen = length(grad);
+        gradLen = length(grad);
         g = (gradLen > 1e-4) ? (grad / gradLen) : vec2(0.0, -1.0);
 
         float avgSurround = (aRight + aLeft + aDown + aUp + aR1 + aL1 + aD1 + aU1 + aR2 + aL2 + aD2 + aU2) / 12.0;
@@ -135,7 +136,16 @@ void main() {
         t = (1.0 - om) * B;
     }
 
-    vec3 n = normalize(vec3(g * 3.0 * om * om * om, 1.0));
+    vec3 n;
+    if (shapeMode < 0.5) {
+        n = normalize(vec3(g * 3.0 * om * om * om, 1.0));
+    } else {
+        // Perfil convexo/cilíndrico para glifos y formas vectoriales:
+        // En los bordes gradLen es alto -> refracción pronunciada tipo lente
+        // En el interior om da una curvatura natural que no colapsa a plano
+        float tilt = clamp(gradLen * 2.4 + om * 1.6, 0.2, 2.5);
+        n = normalize(vec3(g * tilt, 1.0));
+    }
     vec3 r = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / ior);
     vec2 disp = r.xy / max(-r.z, 0.2) * thickness;
 
@@ -156,7 +166,13 @@ void main() {
     // Brillo de borde según dirección de luz orientada en pantalla
     vec2 g_screen = rotateVec(g, rotationRad);
     float facing = max(dot(g_screen, normalize(lightDir)), 0.0);
-    float edge = exp(-t / 1.2) * (0.2 + 0.8 * facing) + exp(-t / 5.0) * 0.08;
+    float edge;
+    if (shapeMode < 0.5) {
+        edge = exp(-t / 1.2) * (0.2 + 0.8 * facing) + exp(-t / 5.0) * 0.08;
+    } else {
+        float strokeEdge = clamp(gradLen * 1.5 + pow(om, 1.3) * 0.85, 0.0, 1.0);
+        edge = strokeEdge * (0.35 + 0.65 * facing) * 1.25;
+    }
     col += edge * rim;
 
     fragColor = vec4(clamp(col, 0.0, 1.0), 1.0) * cov * qt_Opacity;
