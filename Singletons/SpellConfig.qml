@@ -25,6 +25,13 @@ Singleton {
             comment: I18n.t("config.spellcheck.disabled_languages_comment", "Códigos de idiomas desactivados temporalmente separados por coma.")
         },
         {
+            key: "primaryLanguage",
+            type: "string",
+            default: "",
+            label: I18n.t("config.spellcheck.primary_language", "Idioma principal"),
+            comment: I18n.t("config.spellcheck.primary_language_comment", "Idioma prioritario para ordenar sugerencias (vacío para usar idioma del sistema).")
+        },
+        {
             key: "ignoreUppercase",
             type: "bool",
             default: true,
@@ -42,6 +49,7 @@ Singleton {
 
     property bool   enabled: true
     property string disabledLanguages: ""
+    property string primaryLanguage: ""
     property bool   ignoreUppercase: true
     property bool   ignoreWithDigits: true
     property bool   ignoreCamelCase: true
@@ -78,8 +86,16 @@ Singleton {
             ? SpellService.installedLanguages
             : ["es_AR"];
         return SpellLogic.resolveEffectiveLanguages(sys, {
-            disabledLanguages: root.disabledLanguages
+            disabledLanguages: root.disabledLanguages,
+            primaryLanguage: root.primaryLanguage
         }, available);
+    }
+
+    function setPrimaryLanguage(code) {
+        var clean = SpellLogic.normalizeLocale(code);
+        if (root.primaryLanguage !== clean) {
+            root.primaryLanguage = clean;
+        }
     }
 
     function isLanguageEnabled(code) {

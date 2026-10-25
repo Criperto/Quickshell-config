@@ -135,10 +135,13 @@ Item {
             } else {
                 var maxSugs = Math.min(5, sugs.length);
                 for (var i = 0; i < maxSugs; i++) {
-                    (function(sug) {
-                        var formattedSug = SpellLogic.matchCapitalization(err.word, sug);
+                    (function(sugItem) {
+                        var rawWord = (typeof sugItem === "object" && sugItem && sugItem.word) ? sugItem.word : String(sugItem || "");
+                        var langBadge = (typeof sugItem === "object" && sugItem && sugItem.lang) ? sugItem.lang.substring(0, 2).toUpperCase() : "";
+                        var formattedSug = SpellLogic.matchCapitalization(err.word, rawWord);
                         extras.push({
                             text: formattedSug,
+                            shortcut: langBadge,
                             bold: true,
                             onTriggered: function() {
                                 _replaceWordAtRange(err, formattedSug);

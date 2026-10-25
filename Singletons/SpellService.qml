@@ -89,15 +89,17 @@ Singleton {
     }
 
     Component.onDestruction: {
-        if (hunspellProc.running) {
-            hunspellProc.running = false;
+        for (var i = 0; i < hunspellWorkers.count; i++) {
+            var w = hunspellWorkers.objectAt(i);
+            if (w && typeof w.stopProcess === "function") {
+                w.stopProcess();
+            }
         }
     }
 
-    // ── Gestión del proceso Hunspell persistente ──────────────────────────
+    // ── Gestión de los workers Hunspell persistentes ──────────────────────
     property var _activeEffectiveLangs: []
-    property string _activeDictArg: ""
-    property bool _procReady: false
+    property var _pendingWordQueries: []
 
     Connections {
         target: SpellConfig
@@ -107,25 +109,26 @@ Singleton {
         function onEnabledChanged() {
             root._updateHunspellProcess();
         }
+        function onPrimaryLanguageChanged() {
+            root._updateHunspellProcess();
+        }
+    }
+
+    function _resolveSingleDictPath(code) {
+        if (!code) return "";
+        for (var j = 0; j < root.installedDicts.length; j++) {
+            if (root.installedDicts[j].code === code && root.installedDicts[j].installed) {
+                return root.installedDicts[j].path;
+            }
+        }
+        return root.baseDir + "/languages/spellcheck/dicts/" + code;
     }
 
     function _resolveDictPaths(langs) {
         if (!Array.isArray(langs) || langs.length === 0) return "";
         var paths = [];
         for (var i = 0; i < langs.length; i++) {
-            var code = langs[i];
-            var found = null;
-            for (var j = 0; j < root.installedDicts.length; j++) {
-                if (root.installedDicts[j].code === code && root.installedDicts[j].installed) {
-                    found = root.installedDicts[j].path;
-                    break;
-                }
-            }
-            if (found) {
-                paths.push(found);
-            } else {
-                paths.push(root.baseDir + "/languages/spellcheck/dicts/" + code);
-            }
+            paths.push(_resolveSingleDictPath(langs[i]));
         }
         return paths.join(",");
     }
@@ -133,165 +136,151 @@ Singleton {
     function getEffectiveLanguages() {
         var sys = (typeof SpellConfig !== "undefined" && SpellConfig.systemLocale) ? SpellConfig.systemLocale : "es_AR";
         var dis = (typeof SpellConfig !== "undefined" && SpellConfig.disabledLanguages) ? SpellConfig.disabledLanguages : "";
-        return SpellLogic.resolveEffectiveLanguages(sys, { disabledLanguages: dis }, root.installedLanguages);
+        var prim = (typeof SpellConfig !== "undefined" && SpellConfig.primaryLanguage) ? SpellConfig.primaryLanguage : "";
+        return SpellLogic.resolveEffectiveLanguages(sys, {
+            disabledLanguages: dis,
+            primaryLanguage: prim
+        }, root.installedLanguages);
     }
 
     function _updateHunspellProcess() {
         if (typeof SpellConfig !== "undefined" && !SpellConfig.enabled) {
-            if (hunspellProc.running) hunspellProc.running = false;
+            root._activeEffectiveLangs = [];
             root.available = false;
             return;
         }
 
         var langs = root.getEffectiveLanguages();
-        var dictArg = _resolveDictPaths(langs);
-        if (!dictArg) {
-            root.available = false;
-            return;
+        if (JSON.stringify(root._activeEffectiveLangs) !== JSON.stringify(langs)) {
+            root._activeEffectiveLangs = langs;
+            root._wordCache = {};
+            root.cacheRevision++;
         }
+        root.available = (langs.length > 0);
 
-        if (root._activeDictArg === dictArg && hunspellProc.running) {
-            return;
+        if (root.available && root._pendingWordQueries.length > 0) {
+            Qt.callLater(() => {
+                var pending = root._pendingWordQueries.slice();
+                root._pendingWordQueries = [];
+                for (var p = 0; p < pending.length; p++) {
+                    root.checkWord(pending[p].word, pending[p].callback);
+                }
+            });
         }
-
-        root._activeDictArg = dictArg;
-        root._activeEffectiveLangs = langs;
-        root._procReady = false;
-        root.available = false;
-
-        // Reiniciar proceso con nuevos diccionarios
-        if (hunspellProc.running) {
-            hunspellProc.running = false;
-        }
-
-        var cmd = ["hunspell", "-a", "-d", dictArg];
-        // Si existe archivo personal, pasar parámetro -p
-        cmd.push("-p");
-        cmd.push(root.personalDictPath);
-
-        hunspellProc.command = cmd;
-        hunspellProc.running = true;
-
-        // Invalidar cache
-        root._wordCache = {};
-        root.cacheRevision++;
     }
 
-    Process {
-        id: hunspellProc
-        command: []
-        running: false
-        stdinEnabled: true
+    Instantiator {
+        id: hunspellWorkers
+        model: root._activeEffectiveLangs
+        delegate: Item {
+            id: workerItem
+            required property string modelData
+            required property int index
 
-        onStarted: {
-            root._procReady = true;
-            root.available = true;
-            root._currentStdoutBuf = "";
-            root._pumpQueue();
-        }
+            readonly property string langCode: modelData
+            readonly property string dictPath: root._resolveSingleDictPath(modelData)
+            property bool ready: false
 
-        onExited: (code, status) => {
-            root._procReady = false;
-            root.available = false;
-            root._currentQuery = null;
-            root._currentStdoutBuf = "";
-            watchdogTimer.stop();
-        }
+            property var queue: []
+            property var currentQuery: null
 
-        stdout: SplitParser {
-            splitMarker: "\n\n"
-            onRead: (chunk) => {
-                if (!chunk) return;
-                if (root._currentQuery) {
-                    var parsed = SpellLogic.parseHunspellResponse(chunk);
-                    var res = parsed.length > 0 ? parsed[0] : { ok: true, suggestions: [] };
-                    var w = root._currentQuery.word;
+            function stopProcess() {
+                if (proc.running) {
+                    proc.running = false;
+                }
+            }
 
-                    root._wordCache[w] = {
-                        ok: res.ok,
-                        suggestions: res.suggestions || []
-                    };
+            Process {
+                id: proc
+                command: [
+                    "hunspell", "-a",
+                    "-d", workerItem.dictPath,
+                    "-p", root.personalDictPath
+                ]
+                running: workerItem.dictPath !== "" && (typeof SpellConfig === "undefined" || SpellConfig.enabled)
+                stdinEnabled: true
 
-                    if (typeof root._currentQuery.callback === "function") {
-                        try {
-                            root._currentQuery.callback(root._wordCache[w]);
-                        } catch (e) {
-                            console.warn("[SpellService] Error en callback de consulta:", e);
+                onStarted: {
+                    workerItem.ready = true;
+                    workerItem.pump();
+                }
+
+                onExited: {
+                    workerItem.ready = false;
+                    workerItem.currentQuery = null;
+                    workerWatchdog.stop();
+                }
+
+                stdout: SplitParser {
+                    splitMarker: "\n\n"
+                    onRead: (chunk) => {
+                        if (!chunk || !workerItem.currentQuery) return;
+                        var parsed = SpellLogic.parseHunspellResponse(chunk);
+                        var res = parsed.length > 0 ? parsed[0] : { ok: true, suggestions: [] };
+                        var q = workerItem.currentQuery;
+                        workerItem.currentQuery = null;
+                        workerWatchdog.stop();
+                        if (typeof q.callback === "function") {
+                            try {
+                                q.callback(res);
+                            } catch (e) {
+                                console.warn("[SpellService] Error en callback de worker:", e);
+                            }
+                        }
+                        workerItem.pump();
+                    }
+                }
+
+                stderr: SplitParser {
+                    onRead: (line) => {
+                        console.warn("[SpellService worker stderr]", workerItem.langCode, line);
+                    }
+                }
+            }
+
+            Timer {
+                id: workerWatchdog
+                interval: 3500
+                repeat: false
+                onTriggered: {
+                    if (workerItem.currentQuery) {
+                        console.warn("[SpellService] Watchdog timeout en worker", workerItem.langCode, workerItem.currentQuery.word);
+                        var q = workerItem.currentQuery;
+                        workerItem.currentQuery = null;
+                        if (typeof q.callback === "function") {
+                            try { q.callback({ ok: true, suggestions: [] }); } catch (e) {}
                         }
                     }
-
-                    root._currentQuery = null;
-                    watchdogTimer.stop();
-                    root._pumpQueue();
+                    if (proc.running) {
+                        proc.running = false;
+                        Qt.callLater(() => {
+                            if (workerItem.dictPath !== "") proc.running = true;
+                        });
+                    }
                 }
             }
-        }
 
-        stderr: SplitParser {
-            onRead: (line) => {
-                console.warn("[SpellService hunspell stderr]", line);
+            function query(word, cb) {
+                queue.push({ word: word, callback: cb });
+                pump();
             }
-        }
-    }
 
-    Timer {
-        id: watchdogTimer
-        interval: 3500
-        repeat: false
-        onTriggered: {
-            if (root._currentQuery) {
-                console.warn("[SpellService] Watchdog timeout con palabra:", root._currentQuery.word);
-                if (typeof root._currentQuery.callback === "function") {
-                    try {
-                        root._currentQuery.callback({ ok: true, suggestions: [] });
-                    } catch (e) {}
+            function pump() {
+                if (!ready || !proc.running || currentQuery !== null || queue.length === 0) return;
+                currentQuery = queue.shift();
+                workerWatchdog.restart();
+                try {
+                    proc.write("^" + currentQuery.word + "\n");
+                } catch (e) {
+                    workerWatchdog.stop();
+                    currentQuery = null;
+                    pump();
                 }
-                root._currentQuery = null;
-                root._currentStdoutBuf = "";
             }
-            if (hunspellProc.running) {
-                hunspellProc.running = false;
-                Qt.callLater(() => {
-                    root._updateHunspellProcess();
-                });
+
+            Component.onDestruction: {
+                stopProcess();
             }
-        }
-    }
-
-    function _pumpQueue() {
-        if (!root._procReady || !hunspellProc.running || root._currentQuery !== null || root._queryQueue.length === 0) {
-            return;
-        }
-
-        var item = root._queryQueue.shift();
-        if (!item || !item.word) {
-            root._pumpQueue();
-            return;
-        }
-
-        // Si ya está en cache de sesión o memoria
-        if (root._sessionIgnored[item.word] === true) {
-            if (typeof item.callback === "function") item.callback({ ok: true, suggestions: [] });
-            root._pumpQueue();
-            return;
-        }
-        if (root._wordCache[item.word] !== undefined) {
-            if (typeof item.callback === "function") item.callback(root._wordCache[item.word]);
-            root._pumpQueue();
-            return;
-        }
-
-        root._currentQuery = item;
-        root._currentStdoutBuf = "";
-        watchdogTimer.restart();
-
-        try {
-            hunspellProc.write("^" + item.word + "\n");
-        } catch (e) {
-            console.warn("[SpellService] Error escribiendo a hunspell stdin:", e);
-            watchdogTimer.stop();
-            root._currentQuery = null;
-            root._pumpQueue();
         }
     }
 
@@ -317,14 +306,69 @@ Singleton {
             return;
         }
 
-        if (!SpellConfig.enabled) {
+        if (typeof SpellConfig !== "undefined" && !SpellConfig.enabled) {
             if (typeof callback === "function") callback({ ok: true, suggestions: [] });
             return;
         }
 
-        root._queryQueue.push({ word: w, callback: callback });
-        if (root._procReady && hunspellProc.running) {
-            root._pumpQueue();
+        var count = hunspellWorkers.count;
+        if (count === 0) {
+            if (listDictsProc.running) {
+                root._pendingWordQueries.push({ word: w, callback: callback });
+                return;
+            }
+            if (typeof callback === "function") callback({ ok: true, suggestions: [] });
+            return;
+        }
+
+        var resultsByLang = {};
+        var pending = count;
+
+        var onAllFinished = function() {
+            var anyOk = false;
+            for (var c in resultsByLang) {
+                if (resultsByLang[c] && resultsByLang[c].ok) {
+                    anyOk = true;
+                    break;
+                }
+            }
+
+            if (anyOk) {
+                root._wordCache[w] = { ok: true, suggestions: [] };
+            } else {
+                var sugsMap = {};
+                for (var code in resultsByLang) {
+                    sugsMap[code] = (resultsByLang[code] && resultsByLang[code].suggestions) ? resultsByLang[code].suggestions : [];
+                }
+                var primaryLang = (root._activeEffectiveLangs && root._activeEffectiveLangs.length > 0) ? root._activeEffectiveLangs[0] : "";
+                var merged = SpellLogic.mergeMultiLangSuggestions(sugsMap, w, primaryLang);
+                root._wordCache[w] = { ok: false, suggestions: merged };
+            }
+
+            if (typeof callback === "function") {
+                callback(root._wordCache[w]);
+            }
+        };
+
+        for (var i = 0; i < count; i++) {
+            var worker = hunspellWorkers.objectAt(i);
+            if (!worker) {
+                pending--;
+                continue;
+            }
+            (function(wItem) {
+                wItem.query(w, function(res) {
+                    resultsByLang[wItem.langCode] = res;
+                    pending--;
+                    if (pending <= 0) {
+                        onAllFinished();
+                    }
+                });
+            })(worker);
+        }
+
+        if (pending <= 0) {
+            onAllFinished();
         }
     }
 
@@ -415,9 +459,14 @@ Singleton {
         command: ["sh", "-c", "mkdir -p \"$(dirname \"" + root.personalDictPath + "\")\" && echo \"" + wordToAdd + "\" >> \"" + root.personalDictPath + "\""]
         running: false
         onExited: {
+            root._wordCache = {};
             root.cacheRevision++;
-            // Reiniciar hunspell para que recargue el diccionario personal
-            root._updateHunspellProcess();
+            // Forzar recreación de workers para recargar el archivo personal.txt
+            var savedLangs = root._activeEffectiveLangs ? root._activeEffectiveLangs.slice() : [];
+            root._activeEffectiveLangs = [];
+            Qt.callLater(() => {
+                root._activeEffectiveLangs = savedLangs;
+            });
         }
     }
 }

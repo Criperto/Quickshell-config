@@ -53,22 +53,24 @@ function resolveEffectiveLanguages(systemLocale, config, availableDicts) {
 
     var resolved = [];
     var sys = normalizeLocale(systemLocale);
+    var primaryPref = normalizeLocale(cfg.primaryLanguage || "");
 
-    // 1. Priorizar el diccionario que coincide con el idioma del sistema
+    // 1. Priorizar el idioma principal configurado explícitamente o el del sistema
     var primaryMatch = null;
-    if (sys) {
+    var targetPrimary = primaryPref || sys;
+    if (targetPrimary) {
         // Coincidencia exacta (ej: es_AR)
         for (var i = 0; i < activeDicts.length; i++) {
-            if (activeDicts[i] === sys) {
+            if (activeDicts[i] === targetPrimary) {
                 primaryMatch = activeDicts[i];
                 break;
             }
         }
         // Coincidencia por idioma base (ej: es_AR busca es_ES o es)
         if (!primaryMatch) {
-            var sysBase = sys.split("_")[0];
+            var targetBase = targetPrimary.split("_")[0];
             for (var j = 0; j < activeDicts.length; j++) {
-                if (activeDicts[j].split("_")[0] === sysBase) {
+                if (activeDicts[j].split("_")[0] === targetBase) {
                     primaryMatch = activeDicts[j];
                     break;
                 }
@@ -78,8 +80,8 @@ function resolveEffectiveLanguages(systemLocale, config, availableDicts) {
 
     if (primaryMatch) {
         resolved.push(primaryMatch);
-    } else if (sys && activeDicts.length === 0) {
-        resolved.push(sys);
+    } else if (targetPrimary && activeDicts.length === 0) {
+        resolved.push(targetPrimary);
     }
 
     // 2. Agregar el resto de diccionarios instalados y activos (soporte multi-idioma simultáneo)
@@ -392,4 +394,161 @@ function matchCapitalization(original, suggestion) {
         return suggestion.charAt(0).toUpperCase() + suggestion.slice(1);
     }
     return suggestion;
+}
+
+/**
+ * Remueve marcas diacríticas / acentos para comparar formas canónicas (ej: "botón" -> "boton").
+ */
+function stripDiacritics(str) {
+    if (!str || typeof str !== "string") return "";
+    return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+/**
+ * Distancia de Levenshtein entre dos cadenas.
+ */
+function levenshteinDistance(a, b) {
+    if (a === b) return 0;
+    var la = a.length, lb = b.length;
+    if (la === 0) return lb;
+    if (lb === 0) return la;
+
+    var v0 = new Array(lb + 1);
+    var v1 = new Array(lb + 1);
+
+    for (var i = 0; i <= lb; i++) v0[i] = i;
+
+    for (var i = 0; i < la; i++) {
+        v1[0] = i + 1;
+        var ca = a.charCodeAt(i);
+        for (var j = 0; j < lb; j++) {
+            var cost = (ca === b.charCodeAt(j)) ? 0 : 1;
+            v1[j + 1] = Math.min(v1[j] + 1, v0[j + 1] + 1, v0[j] + cost);
+        }
+        for (var k = 0; k <= lb; k++) v0[k] = v1[k];
+    }
+    return v1[lb];
+}
+
+/**
+ * Coeficiente de similitud entre dos cadenas en [0, 1].
+ */
+function similarityRatio(a, b) {
+    if (!a && !b) return 1.0;
+    if (!a || !b) return 0.0;
+    var maxLen = Math.max(a.length, b.length);
+    if (maxLen === 0) return 1.0;
+    var dist = levenshteinDistance(a.toLowerCase(), b.toLowerCase());
+    return (maxLen - dist) / maxLen;
+}
+
+/**
+ * Fusiona sugerencias de múltiples idiomas y las ordena inteligentemente por similitud léxica.
+ * @param {Object} sugsMap - Mapa { "es_AR": ["botón", "boto", ...], "en_US": ["boron", "boon", ...] }
+ * @param {string} originalWord - La palabra original escrita por el usuario
+ * @param {string} [primaryLang] - Código del idioma principal
+ * @returns {Array<{word: string, lang: string, score: number}>}
+ */
+function mergeMultiLangSuggestions(sugsMap, originalWord, primaryLang) {
+    if (!sugsMap || typeof sugsMap !== "object") return [];
+
+    var word = (originalWord || "").trim();
+    var wordClean = word.toLowerCase();
+    var wordStripped = stripDiacritics(wordClean);
+    var normPrimary = normalizeLocale(primaryLang || "");
+
+    var byLang = {};
+    var langCodes = Object.keys(sugsMap);
+
+    for (var l = 0; l < langCodes.length; l++) {
+        var lang = langCodes[l];
+        var list = sugsMap[lang];
+        if (!Array.isArray(list)) continue;
+
+        var isPrimary = normPrimary && (normalizeLocale(lang) === normPrimary);
+        var scoredList = [];
+
+        for (var i = 0; i < list.length; i++) {
+            var sug = list[i];
+            if (!sug || typeof sug !== "string") continue;
+            var sugTrim = sug.trim();
+            var sugClean = sugTrim.toLowerCase();
+            if (sugClean === "") continue;
+
+            var sim = similarityRatio(wordClean, sugClean);
+            var sugStripped = stripDiacritics(sugClean);
+
+            // Bonus significativo si la forma base sin tildes es idéntica (ej: "boton" vs "botón")
+            if (wordStripped === sugStripped && wordStripped !== "") {
+                sim += 0.35;
+            }
+
+            // Bonus por coincidencia de primera y última letra (frecuente en tipeo rápido)
+            if (wordClean.length > 2 && sugClean.length > 2) {
+                if (wordClean.charAt(0) === sugClean.charAt(0)) sim += 0.04;
+                if (wordClean.charAt(wordClean.length - 1) === sugClean.charAt(sugClean.length - 1)) sim += 0.04;
+            }
+
+            // Bonus suave para el idioma principal
+            if (isPrimary) {
+                sim += 0.03;
+            }
+
+            // Penalización gradual por posición original entregada por Hunspell
+            var rankPenalty = i * 0.015;
+            var finalScore = sim - rankPenalty;
+
+            scoredList.push({
+                word: sugTrim,
+                lang: lang,
+                score: finalScore
+            });
+        }
+
+        scoredList.sort(function(a, b) {
+            return b.score - a.score;
+        });
+
+        byLang[lang] = scoredList;
+    }
+
+    var validLangs = Object.keys(byLang).filter(function(code) {
+        return byLang[code] && byLang[code].length > 0;
+    });
+
+    if (validLangs.length === 0) return [];
+
+    // Ordenar idiomas dando prioridad al que tenga la sugerencia con mejor puntaje
+    validLangs.sort(function(a, b) {
+        var topA = byLang[a][0] ? byLang[a][0].score : -999;
+        var topB = byLang[b][0] ? byLang[b][0].score : -999;
+        return topB - topA;
+    });
+
+    // Intercalar candidatos garantizando representación equilibrada de ambos idiomas
+    var result = [];
+    var seen = {};
+    var maxCount = 0;
+    for (var v = 0; v < validLangs.length; v++) {
+        if (byLang[validLangs[v]].length > maxCount) {
+            maxCount = byLang[validLangs[v]].length;
+        }
+    }
+
+    for (var round = 0; round < maxCount; round++) {
+        for (var idx = 0; idx < validLangs.length; idx++) {
+            var cand = byLang[validLangs[idx]][round];
+            if (cand) {
+                var cKey = cand.word.toLowerCase();
+                if (!seen[cKey]) {
+                    seen[cKey] = true;
+                    result.push(cand);
+                    if (result.length >= 6) break;
+                }
+            }
+        }
+        if (result.length >= 6) break;
+    }
+
+    return result;
 }
