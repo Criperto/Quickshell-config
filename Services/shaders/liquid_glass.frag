@@ -1,4 +1,5 @@
 #version 440
+// Partes adaptadas de ilyamiro/serpantinum (AGPL-3.0): perfil de bisel, luz de borde, dispersión barata.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
