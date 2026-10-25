@@ -718,7 +718,7 @@
       "liquidSaturation": 1.25,
       "liquidRim": 0.32,
       "liquidLightAngle": 315,
-      "liquidTintAmount": 0.2
+      "liquidTintAmount": 0.4
     },
     {
       "id": "group_1789525473872",
@@ -2079,7 +2079,7 @@
       "liquidSaturation": 1.25,
       "liquidRim": 0.32,
       "liquidLightAngle": 315,
-      "liquidTintAmount": 0.2
+      "liquidTintAmount": 0.4
     },
     {
       "id": "power_shutdown_1789839356775",
@@ -2472,7 +2472,7 @@
       "liquidSaturation": 1.25,
       "liquidRim": 0.32,
       "liquidLightAngle": 315,
-      "liquidTintAmount": 0.2
+      "liquidTintAmount": 0.4
     },
     {
       "id": "power_shutdown_1789840188417_2",
@@ -2820,7 +2820,7 @@
       "liquidSaturation": 1.25,
       "liquidRim": 0.32,
       "liquidLightAngle": 315,
-      "liquidTintAmount": 0.2
+      "liquidTintAmount": 0.4
     },
     {
       "id": "power_shutdown_1789840925168_2",
@@ -3286,7 +3286,7 @@
       "liquidSaturation": 1.25,
       "liquidRim": 0.32,
       "liquidLightAngle": 315,
-      "liquidTintAmount": 0.2
+      "liquidTintAmount": 0.4
     },
     {
       "id": "power_shutdown_1789840925168_5",
@@ -3668,7 +3668,7 @@
       "liquidSaturation": 1.25,
       "liquidRim": 0.32,
       "liquidLightAngle": 315,
-      "liquidTintAmount": 0.2
+      "liquidTintAmount": 0.4
     },
     {
       "id": "media_art_1790273033948",
