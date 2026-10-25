@@ -158,6 +158,7 @@ void main() {
     float cov = 1.0;
     vec2 g = vec2(0.0);
     float t = 0.0;
+    float bz = max(bezel, 1.0) * 1.45;
     float om = 0.0;
     float gradLen = 0.0;
     vec3 n = vec3(0.0, 0.0, 1.0);
@@ -173,12 +174,15 @@ void main() {
             return;
         }
         t = max(-d, 0.0);
-        om = 1.0 - clamp(t / max(bezel, 1.0), 0.0, 1.0);
+        om = 1.0 - clamp(t / bz, 0.0, 1.0);
+        float om4 = om * om * om * om;
+        float slope = min((om * om * om) / pow(max(1.0 - om4, 1e-3), 0.75), 7.0);
         vec2 e = vec2(0.75, 0.0);
         g = vec2(evalSdf(p + e.xy) - evalSdf(p - e.xy),
                  evalSdf(p + e.yx) - evalSdf(p - e.yx));
         g = (length(g) > 1e-4) ? normalize(g) : vec2(0.0, -1.0);
-        n = normalize(vec3(g * 3.0 * om * om * om, 1.0));
+        // Perfil del bisel (squircle convexo): pendiente muy fuerte en el borde, plano en el centro
+        n = normalize(vec3(g * slope, 1.0));
 
         vec2 g_screen = rotateVec(g, rotationRad);
         facing = max(dot(g_screen, normalize(lightDir)), 0.0);
@@ -217,6 +221,7 @@ void main() {
         vec2 gradNorm = grad / 8.0;
         gradLen = length(gradNorm);
         om = clamp((sumOut / 8.0) * 2.0, 0.0, 1.0);
+        t = (1.0 - om) * bz;
 
         // Normal continua sin división por gradLen (sin singularidad ni costura en el centro)
         vec2 nxy = gradNorm * 4.2 * (0.35 + 0.65 * om);
