@@ -698,69 +698,6 @@ WidgetWrapper {
         sourceComponent: Item {
             anchors.fill: parent
 
-            Item {
-                id: liquidShapeMask
-                width: root.contentW
-                height: root.contentH
-                visible: false
-                layer.enabled: root.shapeType !== "rectangle"
-                layer.smooth: true
-
-                // Círculo / Arco
-                Shape {
-                    id: liqCircleShape
-                    anchors.fill: parent
-                    visible: root.shapeType === "circle"
-                    preferredRendererType: Shape.CurveRenderer
-                    antialiasing: true
-                    smooth: true
-                    ShapePath {
-                        fillColor: "#ffffff"
-                        strokeColor: "transparent"
-                        strokeWidth: 0
-                        PathSvg {
-                            path: ShapeGeometryUtils.getCircleArcSvg(liqCircleShape.width, liqCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, 0)
-                        }
-                    }
-                }
-
-                // Polígono / Triángulo
-                Shape {
-                    id: liqTriShape
-                    anchors.fill: parent
-                    visible: root.shapeType === "triangle" || root.shapeType === "polygon"
-                    preferredRendererType: Shape.CurveRenderer
-                    antialiasing: true
-                    smooth: true
-                    ShapePath {
-                        fillColor: "#ffffff"
-                        strokeColor: "transparent"
-                        strokeWidth: 0
-                        PathSvg {
-                            path: ShapeGeometryUtils.getPolygonSvg(liqTriShape.width, liqTriShape.height, root.polygonSides, root.polygonRadius, 0)
-                        }
-                    }
-                }
-
-                // Estrella
-                Shape {
-                    id: liqStarShape
-                    anchors.fill: parent
-                    visible: root.shapeType === "star"
-                    preferredRendererType: Shape.CurveRenderer
-                    antialiasing: true
-                    smooth: true
-                    ShapePath {
-                        fillColor: "#ffffff"
-                        strokeColor: "transparent"
-                        strokeWidth: 0
-                        PathSvg {
-                            path: ShapeGeometryUtils.getStarSvg(liqStarShape.width, liqStarShape.height, root.starPoints, root.starRatio, root.starRadius, 0)
-                        }
-                    }
-                }
-            }
-
             LockLiquidGlass {
                 x: root.isAnyTransformAnimating ? (root.objPosX - root.contentW / 2) : Math.round(root.objPosX - root.contentW / 2)
                 y: root.isAnyTransformAnimating ? (root.objPosY - root.contentH / 2) : Math.round(root.objPosY - root.contentH / 2)
@@ -769,8 +706,20 @@ WidgetWrapper {
                 rotation: root.objRotation
                 transformOrigin: Item.Center
 
-                shapeMode: (root.shapeType === "rectangle") ? 0.0 : 1.0
-                maskSource: (root.shapeType === "rectangle") ? null : liquidShapeMask
+                shapeMode: root.shapeType === "circle" ? 2.0 : (root.shapeType === "star" ? 4.0 : ((root.shapeType === "polygon" || root.shapeType === "triangle") ? 3.0 : 0.0))
+                shapeParams: {
+                    if (root.shapeType === "circle") {
+                        return Qt.vector4d(root.circleStart, root.circleSweep, root.circleRatio, 0.0)
+                    }
+                    if (root.shapeType === "star") {
+                        return Qt.vector4d(root.starPoints, root.starRatio, root.starRadius, 0.0)
+                    }
+                    if (root.shapeType === "polygon" || root.shapeType === "triangle") {
+                        return Qt.vector4d(root.polygonSides, root.polygonRadius, 0.0, 0.0)
+                    }
+                    return Qt.vector4d(0.0, 0.0, 0.0, 0.0)
+                }
+                maskSource: null
                 sharedSource: root.sharedWallpaperGlassSource
                 wallpaperItem: root.wallpaperItem
                 centerPos: Qt.point(root.objPosX, root.objPosY)

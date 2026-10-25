@@ -31,6 +31,7 @@ Item {
     property point centerPos: Qt.point(x + width * 0.5, y + height * 0.5)
     property size screenSize: Qt.size(1920, 1080)
     property real rotation: 0.0
+    property vector4d shapeParams: Qt.vector4d(0, 0, 0, 0)
 
     // Gamemode y visibilidad
     readonly property bool isGamemodeActive: (typeof GamemodeService !== "undefined" && !!GamemodeService.gamemodeActive) || (typeof LockEnv !== "undefined" && !!LockEnv.gamemodeActive)
@@ -45,11 +46,25 @@ Item {
         smooth: true
         sourceItem: root.wallpaperItem
         sourceRect: root.wallpaperItem ? Qt.rect(-root.wallpaperItem.x, -root.wallpaperItem.y, root.screenSize.width, root.screenSize.height) : Qt.rect(0, 0, root.screenSize.width, root.screenSize.height)
+        width: root.screenSize.width
+        height: root.screenSize.height
+        textureSize: Qt.size(Math.round(root.screenSize.width), Math.round(root.screenSize.height))
     }
 
     readonly property var effectiveSource: root.sharedSource ? root.sharedSource : fallbackWallSource
-    // En Qt RHI, binding 2 no debe ser null. Si shapeMode es 0, usamos effectiveSource como fallback seguro.
-    readonly property var effectiveMask: (root.shapeMode >= 0.5 && root.maskSource) ? root.maskSource : root.effectiveSource
+
+    // ── Proxy de Máscara con Mipmap Hardware para Filtrado Trilineal Suave ─────
+    ShaderEffectSource {
+        id: maskSourceProxy
+        visible: false
+        live: root.effectiveActive && (root.shapeMode >= 0.5 && root.shapeMode < 1.5) && root.maskSource !== null
+        sourceItem: (root.shapeMode >= 0.5 && root.shapeMode < 1.5) ? root.maskSource : null
+        mipmap: true
+        smooth: true
+    }
+
+    // En Qt RHI, binding 2 no debe ser null. Si shapeMode no usa máscara, usamos effectiveSource como fallback seguro.
+    readonly property var effectiveMask: (root.shapeMode >= 0.5 && root.shapeMode < 1.5 && root.maskSource) ? maskSourceProxy : root.effectiveSource
 
     // ── Shader de Vidrio Líquido ──────────────────────────────────────────────
     ShaderEffect {
@@ -87,6 +102,7 @@ Item {
         property real tintAmount: Math.max(0.0, Math.min(1.0, root.tintAmount))
         property real rim: Math.max(0.0, root.rim)
         property real _pad: 0.0
+        property vector4d shapeParams: root.shapeParams
 
         fragmentShader: Qt.resolvedUrl("shaders/liquid_glass.frag.qsb")
     }

@@ -98,20 +98,14 @@ def main():
         src = rd(f"widgets/{w}.qml")
         check(f"{w} integra LockLiquidGlass", "LockLiquidGlass" in src)
 
-    # 7.1 Geometría real en EditableShape.qml (sin propiedades inventadas)
+    # 7.1 EditableShape: evaluación analítica directa en shader (sin máscara rasterizada)
     shape_src = rd("widgets/EditableShape.qml")
-    liq_mask_match = re.search(r"id:\s*liquidShapeMask[\s\S]*?LockLiquidGlass", shape_src)
-    liq_mask_block = liq_mask_match.group(0) if liq_mask_match else ""
-    check("EditableShape sin propiedades inexistentes en liquidShapeMask",
-          not re.search(r"\b(circleCenterX|circleOuterRadius|polygonPoints|starPointsList)\b", shape_src))
-    check("EditableShape usa getCircleArcSvg en liquidShapeMask",
-          "ShapeGeometryUtils.getCircleArcSvg" in liq_mask_block)
-    check("EditableShape usa getPolygonSvg en liquidShapeMask",
-          "ShapeGeometryUtils.getPolygonSvg" in liq_mask_block)
-    check("EditableShape usa getStarSvg en liquidShapeMask",
-          "ShapeGeometryUtils.getStarSvg" in liq_mask_block)
+    check("EditableShape shapeMode analítico para círculo (2.0)", "2.0" in shape_src)
+    check("EditableShape shapeMode analítico para polígono (3.0)", "3.0" in shape_src)
+    check("EditableShape shapeMode analítico para estrella (4.0)", "4.0" in shape_src)
+    check("EditableShape pasa shapeParams a LockLiquidGlass", "shapeParams:" in shape_src)
 
-    # 7.2 EditableClock.qml: máscara local sin desfases de pantalla y con clip
+    # 7.2 EditableClock.qml: máscara local sin desfases de pantalla, con clip y mipmap
     clock_src = rd("widgets/EditableClock.qml")
     clk_mask_match = re.search(r"id:\s*clockLiquidMask[\s\S]*?LockLiquidGlass", clock_src)
     clk_mask_block = clk_mask_match.group(0) if clk_mask_match else ""
@@ -119,14 +113,22 @@ def main():
           "clip: root.isViewportConstrainedText" in clk_mask_block)
     check("EditableClock clockLiquidMask sin x/y en espacio de pantalla",
           not re.search(r"id:\s*clockLiquidMask\s*\n\s*x:\s*root\.", clk_mask_block))
+    check("EditableClock clockLiquidMask con layer.mipmap para filtrado suave",
+          "layer.mipmap: true" in clk_mask_block)
 
-    # 7.3 liquid_glass.frag: anillos adaptados y normal convexa para trazos finos (modo 1)
-    check("liquid_glass.frag anillos adaptados para trazos finos",
-          "clamp(B * 0.35, 2.0, 5.0)" in frag)
-    check("liquid_glass.frag normal convexa tipo lente para glifos en modo 1",
-          "tilt" in frag and "shapeMode < 0.5" in frag)
+    # 7.3 liquid_glass.frag: uniform shapeParams y SDFs analíticos para figuras
+    check("liquid_glass.frag declara uniform 'shapeParams'", "vec4 shapeParams;" in frag)
+    check("liquid_glass.frag declara sdCircleArc", "sdCircleArc(" in frag)
+    check("liquid_glass.frag declara sdRegularPolygon", "sdRegularPolygon(" in frag)
+    check("liquid_glass.frag declara sdStar", "sdStar(" in frag)
+    check("LockLiquidGlass expone shapeParams", "shapeParams" in llg)
 
-    # 7.4 Preset por_defecto_liquid.json: valores de Liquid Glass optimizados y clima desactivado
+    # 7.4 LockscreenObjectsLayer fija textureSize nativo en sharedWallpaperGlassSourceItem
+    layer_src = rd("LockscreenObjectsLayer.qml")
+    check("LockscreenObjectsLayer fija textureSize en sharedWallpaperGlassSourceItem",
+          "textureSize:" in layer_src and "sharedWallpaperGlassSourceItem" in layer_src)
+
+    # 7.6 Preset por_defecto_liquid.json: SF Pro Display en reloj y blur restaurado
     preset_path = os.path.join(ROOT, "presets/lockscreens/por_defecto_liquid.json")
     if os.path.exists(preset_path):
         try:
@@ -136,8 +138,9 @@ def main():
             w_icon = objs.get("weather_icon_1", {})
             clock_o = objs.get("clock_1", {})
             check("weather_icon_1 desactivado en por_defecto_liquid", w_icon.get("liquidGlassEnabled") is False)
-            check("clock_1 liquidThickness >= 30", clock_o.get("liquidThickness", 0) >= 30)
-            check("clock_1 liquidFrost <= 0.5", clock_o.get("liquidFrost", 99) <= 0.5)
+            check("clock_1 usa SF Pro Display", clock_o.get("customFontFamily") == "SF Pro Display")
+            check("clock_1 useSystemFont activo", clock_o.get("useSystemFont") is True)
+            check("clock_1 liquidFrost restaurado (>= 1.0)", clock_o.get("liquidFrost", 0) >= 1.0)
             check("clock_1 preserva fontWeight == 400", clock_o.get("fontWeight") == 400)
         except Exception as e:
             check("preset por_defecto_liquid legible", False, str(e))

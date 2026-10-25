@@ -48,6 +48,9 @@ Item {
         smooth: true
         sourceItem: layerRoot.wallpaperItem
         sourceRect: layerRoot.wallpaperItem ? Qt.rect(-layerRoot.wallpaperItem.x, -layerRoot.wallpaperItem.y, layerRoot.sWidth, layerRoot.sHeight) : Qt.rect(0, 0, layerRoot.sWidth, layerRoot.sHeight)
+        width: layerRoot.sWidth
+        height: layerRoot.sHeight
+        textureSize: Qt.size(Math.round(layerRoot.sWidth), Math.round(layerRoot.sHeight))
     }
     readonly property var sharedWallpaperGlassSource: sharedWallpaperGlassSourceItem
 

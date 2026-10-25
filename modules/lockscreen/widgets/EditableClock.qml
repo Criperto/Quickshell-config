@@ -664,6 +664,7 @@ WidgetWrapper {
                 visible: false
                 layer.enabled: true
                 layer.smooth: true
+                layer.mipmap: true
                 clip: root.isViewportConstrainedText
 
                 Item {

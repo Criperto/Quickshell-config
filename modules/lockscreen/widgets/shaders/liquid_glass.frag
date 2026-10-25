@@ -6,7 +6,7 @@ layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
-    float shapeMode;     // 0 = sdf rectangular analítico, 1 = máscara alpha (sampler2D maskSrc)
+    float shapeMode;     // 0 = rect analítico, 1 = maskSrc, 2 = círculo/arco, 3 = polígono, 4 = estrella
     float rotationRad;   // rotación en radianes para alinear el espacio de pantalla
     float bezel;         // ancho del borde que refracta, en px
     vec2 itemSize;       // tamaño del item en px
@@ -23,6 +23,7 @@ layout(std140, binding = 0) uniform buf {
     float tintAmount;    // 0..1
     float rim;           // intensidad del brillo de borde
     float _pad;
+    vec4 shapeParams;    // círculo(start, sweep, ratio, 0), poly(sides, radius, 0, 0), star(points, ratio, radius, 0)
 };
 
 layout(binding = 1) uniform sampler2D src;
@@ -34,10 +35,91 @@ vec2 rotateVec(vec2 v, float angle) {
     return vec2(v.x * c - v.y * s, v.x * s + v.y * c);
 }
 
+// ── 1. SDF Analítico: Rectángulo con 4 Radios Independientes ─────────────────
 float sdRoundedBox4(vec2 p, vec2 b, vec4 r) {
     float rad = (p.x > 0.0) ? ((p.y > 0.0) ? r.z : r.y) : ((p.y > 0.0) ? r.w : r.x);
     vec2 q = abs(p) - b * 0.5 + rad;
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - rad;
+}
+
+// ── 2. SDF Analítico: Círculo, Elipse, Dona / Anillo y Arco Parcial ──────────
+float sdCircleArc(vec2 p, vec2 size, vec4 params) {
+    vec2 r = max(vec2(1.0), size * 0.5);
+    vec2 q = p / r;
+    float rNorm = length(q);
+    float dOut = (rNorm - 1.0) * min(r.x, r.y);
+    float ratio = params.z;
+    float d = (ratio > 0.001) ? max(dOut, -(rNorm - ratio) * min(r.x, r.y)) : dOut;
+
+    float sweepDeg = params.y;
+    if (sweepDeg > 0.0 && sweepDeg < 359.99) {
+        float a = mod(atan(q.x, -q.y) * 57.2957795, 360.0);
+        float start = mod(params.x, 360.0);
+        float relA = mod(a - start + 360.0, 360.0);
+        if (relA > sweepDeg) {
+            float a1 = (params.x - 90.0) * 0.0174532925;
+            float a2 = (params.x - 90.0 + sweepDeg) * 0.0174532925;
+            vec2 dir1 = vec2(cos(a1), sin(a1));
+            vec2 dir2 = vec2(cos(a2), sin(a2));
+            float rIn = (ratio > 0.001) ? min(r.x, r.y) * ratio : 0.0;
+            float R = min(r.x, r.y);
+            float seg1 = length(p - dir1 * clamp(dot(p, dir1), rIn, R));
+            float seg2 = length(p - dir2 * clamp(dot(p, dir2), rIn, R));
+            d = min(seg1, seg2);
+        }
+    }
+    return d;
+}
+
+// ── 3. SDF Analítico: Polígono Regular de N Lados (Vértice a las 12:00) ──────
+float sdRegularPolygon(vec2 p, vec2 size, float sides, float cornerRadius) {
+    vec2 r = max(vec2(1.0), size * 0.5);
+    float R = min(r.x, r.y);
+    float n = max(3.0, floor(sides + 0.5));
+    float an = 3.14159265 / n;
+    vec2 acs = vec2(cos(an), sin(an));
+    float a = atan(p.x, -p.y);
+    float aShifted = a + an;
+    float bn = mod(aShifted + an, 2.0 * an) - an;
+    vec2 pw = length(p) * vec2(cos(bn), abs(sin(bn)));
+    float cr = max(0.0, cornerRadius);
+    pw -= (R - cr) * acs;
+    pw.y += clamp(-pw.y, 0.0, (R - cr) * acs.y);
+    return length(pw) * sign(pw.x) - cr;
+}
+
+// ── 4. SDF Analítico: Estrella de N Puntas y Curvatura ────────────────────────
+float sdStar(vec2 p, vec2 size, float points, float ratio, float cornerRadius) {
+    vec2 r = max(vec2(1.0), size * 0.5);
+    float R = min(r.x, r.y);
+    float n = max(3.0, floor(points + 0.5));
+    float rat = clamp(ratio, 0.05, 0.95);
+    float an = 3.14159265 / n;
+    float a = mod(atan(p.x, -p.y), 2.0 * an);
+    if (a > an) a = 2.0 * an - a;
+    vec2 pw = length(p) * vec2(sin(a), cos(a));
+    vec2 A = vec2(0.0, R);
+    vec2 B = rat * R * vec2(sin(an), cos(an));
+    vec2 e = B - A;
+    vec2 w = pw - A;
+    vec2 pq = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+    float s = -sign(w.x * e.y - w.y * e.x);
+    float cr = max(0.0, cornerRadius);
+    return length(pq) * s - cr;
+}
+
+// Evaluador unificado de SDF para figuras geométricas analíticas
+float evalSdf(vec2 p) {
+    if (shapeMode < 0.5) {
+        return sdRoundedBox4(p, itemSize, cornerRadii);
+    } else if (shapeMode > 1.5 && shapeMode < 2.5) {
+        return sdCircleArc(p, itemSize, shapeParams);
+    } else if (shapeMode > 2.5 && shapeMode < 3.5) {
+        return sdRegularPolygon(p, itemSize, shapeParams.x, shapeParams.y);
+    } else if (shapeMode > 3.5 && shapeMode < 4.5) {
+        return sdStar(p, itemSize, shapeParams.x, shapeParams.y, shapeParams.z);
+    }
+    return 0.0;
 }
 
 vec3 tap(vec2 p, float lod) {
@@ -77,10 +159,13 @@ void main() {
     float t = 0.0;
     float om = 0.0;
     float gradLen = 0.0;
+    vec3 n = vec3(0.0, 0.0, 1.0);
+    float facing = 0.0;
+    float edge = 0.0;
 
-    if (shapeMode < 0.5) {
-        // Modo 0: SDF Rectangular analítico
-        d = sdRoundedBox4(p, itemSize, cornerRadii);
+    if (shapeMode < 0.5 || shapeMode > 1.5) {
+        // ── Modos Analíticos: Rectángulos, Círculos, Polígonos y Estrellas ──
+        d = evalSdf(p);
         cov = clamp(0.5 - d, 0.0, 1.0);
         if (cov <= 0.0) {
             fragColor = vec4(0.0);
@@ -89,63 +174,62 @@ void main() {
         t = max(-d, 0.0);
         om = 1.0 - clamp(t / max(bezel, 1.0), 0.0, 1.0);
         vec2 e = vec2(0.75, 0.0);
-        g = vec2(sdRoundedBox4(p + e.xy, itemSize, cornerRadii) - sdRoundedBox4(p - e.xy, itemSize, cornerRadii),
-                 sdRoundedBox4(p + e.yx, itemSize, cornerRadii) - sdRoundedBox4(p - e.yx, itemSize, cornerRadii));
+        g = vec2(evalSdf(p + e.xy) - evalSdf(p - e.xy),
+                 evalSdf(p + e.yx) - evalSdf(p - e.yx));
         g = (length(g) > 1e-4) ? normalize(g) : vec2(0.0, -1.0);
+        n = normalize(vec3(g * 3.0 * om * om * om, 1.0));
+
+        vec2 g_screen = rotateVec(g, rotationRad);
+        facing = max(dot(g_screen, normalize(lightDir)), 0.0);
+        edge = exp(-t / 1.2) * (0.2 + 0.8 * facing) + exp(-t / 5.0) * 0.08;
     } else {
-        // Modo 1: Máscara Alpha (Texto, Polígonos, Formas arbitrarias, Iconos)
-        vec4 maskSample = texture(maskSrc, qt_TexCoord0);
-        cov = maskSample.a;
+        // ── Modo 1: Máscara Alpha Mipmapped (Textos, Relojes, Iconos) ──────
+        cov = textureLod(maskSrc, qt_TexCoord0, 0.0).a;
         if (cov <= 0.001) {
             fragColor = vec4(0.0);
             return;
         }
 
-        // Integral radial simétrica adaptada para trazos finos (glifos de texto ~6-16px) y figuras
         float B = max(bezel, 2.0);
-        float r0 = 1.0;
-        float r1 = clamp(B * 0.35, 2.0, 5.0);
-        float r2 = clamp(B * 0.75, 3.5, 9.0);
+        float r1 = B * 0.38;
+        float r2 = B * 0.82;
+        float lod1 = clamp(log2(max(r1, 1.0)), 0.75, 2.2);
+        float lod2 = clamp(log2(max(r2, 1.0)), 1.25, 3.0);
+        vec2 dUV = 1.0 / max(itemSize, vec2(1.0));
 
-        vec2 dUV = 1.0 / itemSize;
-        float aRight = texture(maskSrc, qt_TexCoord0 + vec2(r0 * dUV.x, 0.0)).a;
-        float aLeft  = texture(maskSrc, qt_TexCoord0 - vec2(r0 * dUV.x, 0.0)).a;
-        float aDown  = texture(maskSrc, qt_TexCoord0 + vec2(0.0, r0 * dUV.y)).a;
-        float aUp    = texture(maskSrc, qt_TexCoord0 - vec2(0.0, r0 * dUV.y)).a;
+        vec2 grad = vec2(0.0);
+        float sumOut = 0.0;
+        for (int k = 0; k < 8; ++k) {
+            float a1 = float(k) * 0.78539816; // k * PI / 4
+            vec2 dir1 = vec2(cos(a1), sin(a1));
+            float s1 = 1.0 - textureLod(maskSrc, qt_TexCoord0 + dir1 * r1 * dUV, lod1).a;
+            grad += dir1 * s1 * 0.65;
+            sumOut += s1 * 0.65;
 
-        float aR1 = texture(maskSrc, qt_TexCoord0 + vec2(r1 * dUV.x, 0.0)).a;
-        float aL1 = texture(maskSrc, qt_TexCoord0 - vec2(r1 * dUV.x, 0.0)).a;
-        float aD1 = texture(maskSrc, qt_TexCoord0 + vec2(0.0, r1 * dUV.y)).a;
-        float aU1 = texture(maskSrc, qt_TexCoord0 - vec2(0.0, r1 * dUV.y)).a;
+            float a2 = (float(k) + 0.5) * 0.78539816; // desfasado 22.5 deg
+            vec2 dir2 = vec2(cos(a2), sin(a2));
+            float s2 = 1.0 - textureLod(maskSrc, qt_TexCoord0 + dir2 * r2 * dUV, lod2).a;
+            grad += dir2 * s2 * 0.35;
+            sumOut += s2 * 0.35;
+        }
 
-        float aR2 = texture(maskSrc, qt_TexCoord0 + vec2(r2 * dUV.x, 0.0)).a;
-        float aL2 = texture(maskSrc, qt_TexCoord0 - vec2(r2 * dUV.x, 0.0)).a;
-        float aD2 = texture(maskSrc, qt_TexCoord0 + vec2(0.0, r2 * dUV.y)).a;
-        float aU2 = texture(maskSrc, qt_TexCoord0 - vec2(0.0, r2 * dUV.y)).a;
+        vec2 gradNorm = grad / 8.0;
+        gradLen = length(gradNorm);
+        om = clamp((sumOut / 8.0) * 2.0, 0.0, 1.0);
 
-        vec2 grad = vec2(
-            (aLeft - aRight) * 0.5 + (aL1 - aR1) * 0.32 + (aL2 - aR2) * 0.18,
-            (aUp - aDown) * 0.5 + (aU1 - aD1) * 0.32 + (aU2 - aD2) * 0.18
-        );
+        // Normal continua sin división por gradLen (sin singularidad ni costura en el centro)
+        vec2 nxy = gradNorm * 4.2 * (0.35 + 0.65 * om);
+        n = normalize(vec3(nxy, 1.0));
 
-        gradLen = length(grad);
-        g = (gradLen > 1e-4) ? (grad / gradLen) : vec2(0.0, -1.0);
-
-        float avgSurround = (aRight + aLeft + aDown + aUp + aR1 + aL1 + aD1 + aU1 + aR2 + aL2 + aD2 + aU2) / 12.0;
-        om = clamp(1.0 - avgSurround, 0.0, 1.0);
-        t = (1.0 - om) * B;
+        vec2 g_soft = gradNorm / max(gradLen, 0.12);
+        vec2 g_screen = rotateVec(g_soft, rotationRad);
+        facing = max(dot(g_screen, normalize(lightDir)), 0.0);
+        float t_s = clamp((gradLen - 0.02) / 0.22, 0.0, 1.0);
+        float smooth_g = t_s * t_s * (3.0 - 2.0 * t_s);
+        float strokeEdge = smooth_g * pow(om, 1.3);
+        edge = strokeEdge * (0.35 + 0.65 * facing) * 1.3;
     }
 
-    vec3 n;
-    if (shapeMode < 0.5) {
-        n = normalize(vec3(g * 3.0 * om * om * om, 1.0));
-    } else {
-        // Perfil convexo/cilíndrico para glifos y formas vectoriales:
-        // En los bordes gradLen es alto -> refracción pronunciada tipo lente
-        // En el interior om da una curvatura natural que no colapsa a plano
-        float tilt = clamp(gradLen * 2.4 + om * 1.6, 0.2, 2.5);
-        n = normalize(vec3(g * tilt, 1.0));
-    }
     vec3 r = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / ior);
     vec2 disp = r.xy / max(-r.z, 0.2) * thickness;
 
@@ -162,17 +246,6 @@ void main() {
     float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
     col = mix(vec3(l), col, saturation);
     col = mix(col, tintColor.rgb, tintAmount);
-
-    // Brillo de borde según dirección de luz orientada en pantalla
-    vec2 g_screen = rotateVec(g, rotationRad);
-    float facing = max(dot(g_screen, normalize(lightDir)), 0.0);
-    float edge;
-    if (shapeMode < 0.5) {
-        edge = exp(-t / 1.2) * (0.2 + 0.8 * facing) + exp(-t / 5.0) * 0.08;
-    } else {
-        float strokeEdge = clamp(gradLen * 1.5 + pow(om, 1.3) * 0.85, 0.0, 1.0);
-        edge = strokeEdge * (0.35 + 0.65 * facing) * 1.25;
-    }
     col += edge * rim;
 
     fragColor = vec4(clamp(col, 0.0, 1.0), 1.0) * cov * qt_Opacity;
