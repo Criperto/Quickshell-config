@@ -23,7 +23,7 @@ Item {
     property real dispersion: 0.06
     property real frost: 1.5
     property real saturation: 1.25
-    property real rim: 0.45
+    property real rim: 0.75
     property real lightAngle: 315
     property color tintColor: "#000000"
     property real tintAmount: 0.12

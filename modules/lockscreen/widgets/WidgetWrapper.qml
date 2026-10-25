@@ -425,7 +425,7 @@ Item {
     readonly property real baseLiquidDispersion: effectiveData ? (effectiveData.liquidDispersion ?? 0.06) : 0.06
     readonly property real baseLiquidFrost: effectiveData ? (effectiveData.liquidFrost ?? 1.5) : 1.5
     readonly property real baseLiquidSaturation: effectiveData ? (effectiveData.liquidSaturation ?? 1.25) : 1.25
-    readonly property real baseLiquidRim: effectiveData ? (effectiveData.liquidRim ?? 0.45) : 0.45
+    readonly property real baseLiquidRim: effectiveData ? (effectiveData.liquidRim ?? 0.75) : 0.75
     readonly property real baseLiquidLightAngle: effectiveData ? (effectiveData.liquidLightAngle ?? 315.0) : 315.0
     readonly property real baseLiquidTintAmount: effectiveData ? (effectiveData.liquidTintAmount ?? 0.12) : 0.12
 
@@ -692,7 +692,7 @@ Item {
         if (pName === "liquidDispersion") return driverLiquidDispersion ? driverLiquidDispersion.value : 0.06
         if (pName === "liquidFrost") return driverLiquidFrost ? driverLiquidFrost.value : 1.5
         if (pName === "liquidSaturation") return driverLiquidSaturation ? driverLiquidSaturation.value : 1.25
-        if (pName === "liquidRim") return driverLiquidRim ? driverLiquidRim.value : 0.45
+        if (pName === "liquidRim") return driverLiquidRim ? driverLiquidRim.value : 0.75
         if (pName === "liquidLightAngle") return driverLiquidLightAngle ? driverLiquidLightAngle.value : 315.0
         if (pName === "liquidTintAmount") return driverLiquidTintAmount ? driverLiquidTintAmount.value : 0.12
         return wrapper[pName] ?? 0

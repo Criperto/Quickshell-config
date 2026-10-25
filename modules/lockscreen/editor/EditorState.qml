@@ -599,7 +599,7 @@ Item {
             liquidDispersion: 0.06,
             liquidFrost: 1.5,
             liquidSaturation: 1.25,
-            liquidRim: 0.45,
+            liquidRim: 0.75,
             liquidLightAngle: 315.0,
             liquidTintAmount: 0.12,
             isPasswordShapesGroup: false,
@@ -3324,7 +3324,7 @@ Item {
     property real liquidDispersion: 0.06
     property real liquidFrost: 1.5
     property real liquidSaturation: 1.25
-    property real liquidRim: 0.45
+    property real liquidRim: 0.75
     property real liquidLightAngle: 315.0
     property real liquidTintAmount: 0.12
 
@@ -3570,7 +3570,7 @@ Item {
         liquidDispersion = obj.liquidDispersion ?? 0.06
         liquidFrost = obj.liquidFrost ?? 1.5
         liquidSaturation = obj.liquidSaturation ?? 1.25
-        liquidRim = obj.liquidRim ?? 0.45
+        liquidRim = obj.liquidRim ?? 0.75
         liquidLightAngle = obj.liquidLightAngle ?? 315.0
         liquidTintAmount = obj.liquidTintAmount ?? 0.12
 

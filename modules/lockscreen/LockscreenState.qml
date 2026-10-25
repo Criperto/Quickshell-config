@@ -111,7 +111,7 @@ Item {
     property real liquidDispersion: 0.06
     property real liquidFrost: 1.5
     property real liquidSaturation: 1.25
-    property real liquidRim: 0.45
+    property real liquidRim: 0.75
     property real liquidLightAngle: 315.0
     property real liquidTintAmount: 0.12
 
