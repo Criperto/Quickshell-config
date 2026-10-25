@@ -37,7 +37,9 @@ def check(name, cond, detail=""):
 
 def main():
     # 1. Shader fuente + QSB compilable
-    frag = rd("widgets/shaders/liquid_glass.frag")
+    frag_path = os.path.join(ROOT, "Services/shaders/liquid_glass.frag")
+    qsb_path = os.path.join(ROOT, "Services/shaders/liquid_glass.frag.qsb")
+    frag = rd("Services/shaders/liquid_glass.frag", base=ROOT)
     check("shader liquid_glass.frag existe", bool(frag))
     for u in SHADER_UNIFORMS:
         check(f"shader declara uniform '{u}'", re.search(rf"\b{u}\b", frag) is not None)
@@ -46,13 +48,13 @@ def main():
     if frag and os.path.exists(QSB):
         out = "/tmp/lg_contract_check.qsb"
         r = subprocess.run([QSB, "--glsl", "100 es,120,150", "--hlsl", "50", "--msl", "12", "-o", out,
-                            os.path.join(BASE, "widgets/shaders/liquid_glass.frag")], capture_output=True, text=True)
+                            frag_path], capture_output=True, text=True)
         check("shader compila con qsb", r.returncode == 0, r.stderr.strip()[:200])
         if os.path.exists(out):
             os.remove(out)
     else:
         check("shader compila con qsb", False, "sin fuente o sin qsb")
-    check("liquid_glass.frag.qsb versionado", os.path.exists(os.path.join(BASE, "widgets/shaders/liquid_glass.frag.qsb")))
+    check("liquid_glass.frag.qsb versionado", os.path.exists(qsb_path))
 
     # 2. Componente registrado
     check("LockLiquidGlass.qml existe", bool(rd("widgets/LockLiquidGlass.qml")))

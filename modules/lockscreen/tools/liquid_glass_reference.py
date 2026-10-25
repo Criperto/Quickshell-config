@@ -1,7 +1,7 @@
 #!/usr/bin/env -S python3 -B
 """Modelo de referencia (CPU/numpy) del shader liquid_glass y sus invariantes.
 
-Define el contrato matemático que debe cumplir `widgets/shaders/liquid_glass.frag`
+Define el contrato matemático que debe cumplir `Services/shaders/liquid_glass.frag`
 (modo shapeMode=0, SDF analítico de caja con 4 radios independientes TL,TR,BR,BL).
 Se ejecuta sin GPU:  python3 -B tools/liquid_glass_reference.py
 """
