@@ -1991,9 +1991,13 @@ Item {
                                 implicitWidth: pillActiveTxt.implicitWidth + 20
                                 implicitHeight: 24
                                 radius: 12
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                color: pillHov.hovered
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                                 border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
                                 border.width: 1
+
+                                HoverHandler { id: pillHov }
 
                                 RowLayout {
                                     anchors.centerIn: parent
@@ -2003,6 +2007,16 @@ Item {
                                         text: (index === 0 ? "★ " : "✓ ") + modelData + (index === 0 ? " (" + I18n.t("config.language.spell_primary", "Principal") + ")" : "")
                                         color: Theme.accent
                                         font { pixelSize: 11; bold: true; family: Theme.fontFamily }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (typeof SpellConfig !== "undefined" && typeof SpellConfig.setPrimaryLanguage === "function") {
+                                            SpellConfig.setPrimaryLanguage(modelData);
+                                        }
                                     }
                                 }
                             }
