@@ -359,6 +359,42 @@ Scope {
             readonly property real clipperX: Math.round(_stdX + (_origX - _stdX) * aspectMorphProgress)
             readonly property real clipperY: Math.round(_stdY + (_origY - _stdY) * aspectMorphProgress)
 
+            // Publicar el rectángulo de la preview original hacia WallpaperConfig
+            readonly property rect _currentOrigRect: Qt.rect(_origX, _origY, animOrigW, animOrigH)
+            on_CurrentOrigRectChanged: {
+                if (isSelectorFocusedScreen && isOriginalAspectActive) {
+                    WallpaperConfig.activePreviewRect = _currentOrigRect
+                }
+            }
+            onIsOriginalAspectActiveChanged: {
+                if (isSelectorFocusedScreen && isOriginalAspectActive) {
+                    WallpaperConfig.activePreviewRect = _currentOrigRect
+                } else if (isSelectorFocusedScreen && !isOriginalAspectActive) {
+                    WallpaperConfig.activePreviewRect = Qt.rect(0, 0, 0, 0)
+                }
+            }
+
+            // ── 3D Tilt Hover Effect para la preview original (estilo Spotify) ──
+            readonly property bool tiltActive: isOriginalAspectActive && isSelectorFocusedScreen && WallpaperConfig.previewTiltActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            readonly property real maxTiltAngle: 12.0
+            property real tiltAngleX: tiltActive ? (-WallpaperConfig.previewTiltY * maxTiltAngle) : 0.0
+            property real tiltAngleY: tiltActive ? (WallpaperConfig.previewTiltX * maxTiltAngle) : 0.0
+            property real tiltScale: tiltActive ? 1.03 : 1.0
+            readonly property bool isTilting: Math.abs(tiltAngleX) > 0.05 || Math.abs(tiltAngleY) > 0.05 || Math.abs(tiltScale - 1.0) > 0.001
+
+            Behavior on tiltAngleX {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            }
+            Behavior on tiltAngleY {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            }
+            Behavior on tiltScale {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            }
+
             readonly property real maxRounding: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding >= 0) ? HyprlandConfig.rounding : 20
             readonly property real currentRounding: {
                 if (hotplugScale >= 0.999 && aspectMorphProgress <= 0.01) return 0.0
@@ -784,22 +820,48 @@ Scope {
                     }
                 }
 
-                // ── CAPA 1: Lienzo Frontal con Zoom y Redondeo (Hardware Clipping) ──
-                ClippingRectangle {
-                    id: bgClipper
-                    width: bgScope.clipperWidth
-                    height: bgScope.clipperHeight
+                // ── CAPA 1: Contenedor 3D Interactivo y Lienzo Frontal ─────────
+                Item {
+                    id: preview3dContainer
                     x: bgScope.clipperX
                     y: bgScope.clipperY
-                    color: Theme.color0
-                    clip: true
-                    radius: bgScope.currentRounding
-                    opacity: bgScope._isFirstLoad ? bgScope._firstLoadOpacity : 1.0
-                    scale: hotplugPulseAnim.running ? bgScope._pulseScale : 1.0
+                    width: bgScope.clipperWidth
+                    height: bgScope.clipperHeight
                     transformOrigin: Item.Center
 
-                    Rectangle {
-                        id: cardBorder
+                    transform: [
+                        Scale {
+                            origin.x: preview3dContainer.width / 2
+                            origin.y: preview3dContainer.height / 2
+                            xScale: bgScope.tiltScale
+                            yScale: bgScope.tiltScale
+                        },
+                        Rotation {
+                            origin.x: preview3dContainer.width / 2
+                            origin.y: preview3dContainer.height / 2
+                            axis { x: 1; y: 0; z: 0 }
+                            angle: bgScope.tiltAngleX
+                        },
+                        Rotation {
+                            origin.x: preview3dContainer.width / 2
+                            origin.y: preview3dContainer.height / 2
+                            axis { x: 0; y: 1; z: 0 }
+                            angle: bgScope.tiltAngleY
+                        }
+                    ]
+
+                    ClippingRectangle {
+                        id: bgClipper
+                        anchors.fill: parent
+                        color: Theme.color0
+                        clip: true
+                        radius: bgScope.currentRounding
+                        opacity: bgScope._isFirstLoad ? bgScope._firstLoadOpacity : 1.0
+                        scale: hotplugPulseAnim.running ? bgScope._pulseScale : 1.0
+                        transformOrigin: Item.Center
+
+                        Rectangle {
+                            id: cardBorder
                         anchors.fill: parent
                         color: "transparent"
                         radius: bgClipper.radius
@@ -1173,6 +1235,7 @@ Scope {
                     }
                 }
             }
+        }
 
             FileView {
                 id: monitorCacheFile

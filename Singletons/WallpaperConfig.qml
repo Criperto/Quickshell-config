@@ -155,14 +155,28 @@ Singleton {
     property int recentCount: 0
     property int globalIndex: 0
 
+    // ── 3D Tilt State para el modo Preview ──────────────────────────────────
+    property rect activePreviewRect: Qt.rect(0, 0, 0, 0)
+    property real previewTiltX: 0.0
+    property real previewTiltY: 0.0
+    property bool previewTiltActive: false
+
+    function resetPreviewTilt() {
+        if (root.previewTiltX !== 0.0) root.previewTiltX = 0.0;
+        if (root.previewTiltY !== 0.0) root.previewTiltY = 0.0;
+        if (root.previewTiltActive) root.previewTiltActive = false;
+    }
+
     function toggleOriginalAspectMode() {
         if (!root.selectorActive) return;
+        root.resetPreviewTilt();
         root.originalAspectMode = !root.originalAspectMode;
     }
 
     function setOriginalAspectMode(active) {
         if (!root.selectorActive) return;
         if (root.originalAspectMode !== active) {
+            root.resetPreviewTilt();
             root.originalAspectMode = active;
         }
     }
@@ -255,6 +269,7 @@ Singleton {
         if (!root.selectorActive && !root.selectorLoaded) return;
         if (root.selectorExiting) return;
 
+        root.resetPreviewTilt();
         root.originalAspectMode = false;
         root.selectorActive = false;
         root.selectorExiting = true;
@@ -374,6 +389,7 @@ Singleton {
         if (!p) return;
 
         // Salir inmediatamente del modo de formato original al aplicar
+        root.resetPreviewTilt();
         root.originalAspectMode = false;
 
         root.isApplying = true;

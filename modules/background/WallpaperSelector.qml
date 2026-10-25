@@ -81,6 +81,34 @@ PanelWindow {
         }
     }
 
+    // Sensor de movimiento interactivo 3D sobre la preview (exclusivo del modo originalAspectMode)
+    MouseArea {
+        id: previewTiltSensor
+        z: 5
+        x: WallpaperConfig.activePreviewRect.x
+        y: WallpaperConfig.activePreviewRect.y
+        width: WallpaperConfig.activePreviewRect.width
+        height: WallpaperConfig.activePreviewRect.height
+        visible: WallpaperConfig.originalAspectMode && width > 0 && height > 0
+        hoverEnabled: visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        acceptedButtons: Qt.NoButton
+
+        onPositionChanged: mouse => {
+            if (!WallpaperConfig.originalAspectMode) return
+            var halfW = Math.max(1, width / 2)
+            var halfH = Math.max(1, height / 2)
+            var nx = Math.max(-1.0, Math.min(1.0, (mouse.x - halfW) / halfW))
+            var ny = Math.max(-1.0, Math.min(1.0, (mouse.y - halfH) / halfH))
+            if (WallpaperConfig.previewTiltX !== nx) WallpaperConfig.previewTiltX = nx
+            if (WallpaperConfig.previewTiltY !== ny) WallpaperConfig.previewTiltY = ny
+            if (!WallpaperConfig.previewTiltActive) WallpaperConfig.previewTiltActive = true
+        }
+
+        onExited: {
+            WallpaperConfig.resetPreviewTilt()
+        }
+    }
+
     // Contenedor del Carrusel Flotante (abarca todo el ancho y recorta en los bordes)
     Item {
         id: carouselContainer
