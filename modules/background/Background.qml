@@ -119,6 +119,7 @@ Scope {
             required property ShellScreen modelData
 
             readonly property string screenName: modelData ? modelData.name : ""
+            readonly property real hotplugPulseScale: 0.90
 
             readonly property bool isCurrentWallpaperTransparent: WallpaperConfig.isTransparentFormat(bgScope.currentPath)
             readonly property bool isSelectorFocusedScreen: WallpaperConfig.selectorActive && (screenName === WallpaperConfig.activeSelectorMonitor)
@@ -171,7 +172,7 @@ Scope {
                     if (!cur && sName !== "") {
                         cur = WallpaperConfig.getWallpaperForMonitor(sName) || ""
                     }
-                    if (!cur) {
+                    if (!cur && (_isPrimary || _monitorCachePath === _cachePath)) {
                         try { cur = cacheFile.text().trim() } catch(e) {}
                     }
                     return "file://" + (cur !== "" ? cur : (sName !== "" ? monFrame : f))
@@ -188,10 +189,27 @@ Scope {
                         syncCacheProc.running = true
                     }
                 }
-                if (!p) {
+                if (!p && (_isPrimary || _monitorCachePath === _cachePath)) {
                     try { p = cacheFile.text().trim() } catch (e) {}
                 }
                 return p !== "" ? "file://" + p : ""
+            }
+
+            function _checkPathUpdate() {
+                var p = _resolvePath()
+                if (p !== "" && p !== currentPath) {
+                    currentPath = p
+                }
+            }
+
+            Timer {
+                id: hotplugCheckTimer
+                interval: 120
+                repeat: false
+                onTriggered: {
+                    monitorCacheFile.reload()
+                    bgScope._checkPathUpdate()
+                }
             }
 
             Process {
@@ -377,19 +395,16 @@ Scope {
 
             onScreenNameChanged: {
                 if (screenName !== "") {
-                    var p = _resolvePath()
-                    if (p !== "" && p !== currentPath) {
-                        currentPath = p
-                    }
+                    monitorCacheFile.reload()
+                    _checkPathUpdate()
+                    hotplugCheckTimer.restart()
                 }
             }
 
             on_MonitorCachePathChanged: {
                 monitorCacheFile.reload()
-                var p = _resolvePath()
-                if (p !== "" && p !== currentPath) {
-                    currentPath = p
-                }
+                _checkPathUpdate()
+                hotplugCheckTimer.restart()
             }
 
             property bool _pendingZoom: false
@@ -447,10 +462,7 @@ Scope {
                 }
 
                 function onMonitorWallpapersChanged() {
-                    var p = bgScope._resolvePath()
-                    if (p !== "" && p !== bgScope.currentPath) {
-                        bgScope.currentPath = p
-                    }
+                    bgScope._checkPathUpdate()
                 }
             }
 
@@ -471,20 +483,18 @@ Scope {
                 }
                 function onMonitorChanged() {
                     bgScope._wsEventTrigger++
-                    var p = bgScope._resolvePath()
-                    if (p !== "" && p !== bgScope.currentPath) {
-                        bgScope.currentPath = p
-                    }
+                    monitorCacheFile.reload()
+                    WallpaperConfig.refreshMonitorWallpapers()
+                    bgScope._checkPathUpdate()
+                    hotplugCheckTimer.restart()
                     if (!bgScope._isFirstLoad && Theme.animationsEnabled && !GamemodeService.gamemodeActive && !WallpaperConfig.selectorActive) {
                         hotplugDebounce.restart()
                     }
                 }
                 function onConfigReloaded() {
                     bgScope._wsEventTrigger++
-                    var p = bgScope._resolvePath()
-                    if (p !== "" && p !== bgScope.currentPath) {
-                        bgScope.currentPath = p
-                    }
+                    monitorCacheFile.reload()
+                    bgScope._checkPathUpdate()
                 }
             }
 
@@ -508,7 +518,7 @@ Scope {
                 NumberAnimation {
                     target: bgScope
                     property: "_pulseScale"
-                    to: bgRoot.zoomOutScale
+                    to: bgScope.hotplugPulseScale
                     duration: 240
                     easing.type: Easing.OutCubic
                 }
@@ -1170,13 +1180,11 @@ Scope {
                 preload: true
                 watchChanges: true
                 printErrors: false
-                onLoaded: {
-                    var p = bgScope._resolvePath()
-                    if (p !== "" && p !== bgScope.currentPath) {
-                        bgScope.currentPath = p
-                    }
+                onLoaded: bgScope._checkPathUpdate()
+                onFileChanged: {
+                    reload()
+                    bgScope._checkPathUpdate()
                 }
-                onFileChanged: reload()
             }
 
             FileView {
@@ -1185,13 +1193,11 @@ Scope {
                 preload: true
                 watchChanges: true
                 printErrors: false
-                onLoaded: {
-                    var p = bgScope._resolvePath()
-                    if (p !== "" && p !== bgScope.currentPath) {
-                        bgScope.currentPath = p
-                    }
+                onLoaded: bgScope._checkPathUpdate()
+                onFileChanged: {
+                    reload()
+                    bgScope._checkPathUpdate()
                 }
-                onFileChanged: reload()
             }
 
             FileView {
@@ -1200,13 +1206,11 @@ Scope {
                 preload: true
                 watchChanges: true
                 printErrors: false
-                onLoaded: {
-                    var p = bgScope._resolvePath()
-                    if (p !== "" && p !== bgScope.currentPath) {
-                        bgScope.currentPath = p
-                    }
+                onLoaded: bgScope._checkPathUpdate()
+                onFileChanged: {
+                    reload()
+                    bgScope._checkPathUpdate()
                 }
-                onFileChanged: reload()
             }
         }
     }

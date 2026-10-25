@@ -205,6 +205,8 @@ Singleton {
     function openSelector() {
         if (root.selectorActive) return;
 
+        root.refreshMonitorWallpapers();
+
         var focusedMon = (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name)
             ? Hyprland.focusedMonitor.name
             : ((Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0].name : "");
@@ -410,8 +412,30 @@ Singleton {
             return;
         }
 
-        // 1. Filtrar las primeras 3 recientes que existan
+        root.refreshMonitorWallpapers();
+
+        // 1. Filtrar las primeras 3 recientes
         var rawRecents = (root.recents || []).slice(0, 3);
+
+        // 2. Agregar los wallpapers actuales de todas las pantallas conectadas si no están ya en la lista
+        var screens = Quickshell.screens || [];
+        var curMons = root.monitorWallpapers || {};
+        for (var s = 0; s < screens.length; s++) {
+            var mName = screens[s] ? screens[s].name : "";
+            if (mName && curMons[mName]) {
+                var sWp = curMons[mName].trim();
+                if (sWp !== "" && rawRecents.indexOf(sWp) === -1) {
+                    rawRecents.push(sWp);
+                }
+            }
+        }
+        for (var monKey in curMons) {
+            var wPath = (curMons[monKey] || "").trim();
+            if (wPath !== "" && rawRecents.indexOf(wPath) === -1) {
+                rawRecents.push(wPath);
+            }
+        }
+
         if (rawRecents.length > 0) {
             validateRecentsProc.targetRecents = rawRecents;
             var parts = [];
@@ -536,6 +560,7 @@ Singleton {
             root.isApplying = false;
             if (exitCode === 0) {
                 root.addToRecents(targetPath);
+                root.refreshMonitorWallpapers();
             }
             // Fallback de seguridad por si Background ya estaba en la misma imagen
             fallbackExitTimer.restart();
@@ -553,7 +578,7 @@ Singleton {
         }
     }
 
-    // Seguimiento dinámico de foco de monitor
+    // Seguimiento dinámico de foco y cambios de monitor
     Connections {
         target: HyprlandEvents
         function onFocusedMonChanged() {
@@ -561,9 +586,57 @@ Singleton {
                 var mon = (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : "";
                 if (mon && mon !== root.activeSelectorMonitor) {
                     root.activeSelectorMonitor = mon;
+                    var curWp = root.getWallpaperForMonitor(mon);
+                    if (curWp) {
+                        for (var i = 0; i < root.selectorItems.length; i++) {
+                            if (root.selectorItems[i] === curWp) {
+                                root.globalIndex = i;
+                                root._updatePreview(true);
+                                break;
+                            }
+                        }
+                    }
                 }
             }
         }
+        function onMonitorChanged() {
+            root.refreshMonitorWallpapers();
+        }
+    }
+
+    Process {
+        id: readMonitorCachesProc
+        command: ["python3", "-B", "-c", "import os, glob, json\n" +
+            "cache_dir = os.path.expanduser('~/.cache/qs-wallpaper')\n" +
+            "res = {}\n" +
+            "for f in glob.glob(cache_dir + '/current_*'):\n" +
+            "    b = os.path.basename(f)\n" +
+            "    if not b.startswith('current_mask') and b.startswith('current_') and 'alpha' not in b and 'lock' not in b:\n" +
+            "        m = b[8:]\n" +
+            "        try:\n" +
+            "            p = open(f).read().strip()\n" +
+            "            if p: res[m] = p\n" +
+            "        except Exception: pass\n" +
+            "print(json.dumps(res))\n"]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                try {
+                    var parsed = JSON.parse(line.trim());
+                    var merged = Object.assign({}, root.monitorWallpapers, parsed);
+                    root.monitorWallpapers = merged;
+                } catch (e) {}
+            }
+        }
+    }
+
+    function refreshMonitorWallpapers() {
+        readMonitorCachesProc.running = false;
+        readMonitorCachesProc.running = true;
+    }
+
+    Component.onCompleted: {
+        root.refreshMonitorWallpapers();
     }
 
     // ── XDG User Dirs Parser & Path Resolver ──────────────────────────────
