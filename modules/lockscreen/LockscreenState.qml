@@ -98,6 +98,23 @@ Item {
     property bool parallaxFollow: false
     property real parallaxFactor: 1.0
 
+    // Efectos: Desenfoque y Liquid Glass
+    property bool blurEnabled: false
+    property real blurAmount: 0.85
+    property real blurMax: 48.0
+    property real glassTintOpacity: 0.35
+
+    property bool liquidGlassEnabled: false
+    property real liquidBezel: 18.0
+    property real liquidThickness: 24.0
+    property real liquidIor: 1.5
+    property real liquidDispersion: 0.06
+    property real liquidFrost: 1.5
+    property real liquidSaturation: 1.25
+    property real liquidRim: 0.45
+    property real liquidLightAngle: 315.0
+    property real liquidTintAmount: 0.12
+
     // Metadatos V2 (Estado, Hitbox, Acciones, Movimiento)
     property string alias: ""
     property var state: ({})

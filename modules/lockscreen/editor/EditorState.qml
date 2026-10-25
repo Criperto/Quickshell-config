@@ -592,6 +592,16 @@ Item {
             blurAmount: 0.85,
             blurMax: 48.0,
             glassTintOpacity: 0.35,
+            liquidGlassEnabled: false,
+            liquidBezel: 18.0,
+            liquidThickness: 24.0,
+            liquidIor: 1.5,
+            liquidDispersion: 0.06,
+            liquidFrost: 1.5,
+            liquidSaturation: 1.25,
+            liquidRim: 0.45,
+            liquidLightAngle: 315.0,
+            liquidTintAmount: 0.12,
             isPasswordShapesGroup: false,
             passwordInputId: "",
             useCustomShapes: false,
@@ -678,6 +688,20 @@ Item {
         if (tpl.wrongPasswordText !== undefined) newObj.wrongPasswordText = tpl.wrongPasswordText
         if (tpl.capsLockText !== undefined) newObj.capsLockText = tpl.capsLockText
         if (tpl.mediaAction !== undefined) newObj.mediaAction = tpl.mediaAction
+        if (tpl.blurEnabled !== undefined) newObj.blurEnabled = tpl.blurEnabled
+        if (tpl.blurAmount !== undefined) newObj.blurAmount = tpl.blurAmount
+        if (tpl.blurMax !== undefined) newObj.blurMax = tpl.blurMax
+        if (tpl.glassTintOpacity !== undefined) newObj.glassTintOpacity = tpl.glassTintOpacity
+        if (tpl.liquidGlassEnabled !== undefined) newObj.liquidGlassEnabled = tpl.liquidGlassEnabled
+        if (tpl.liquidBezel !== undefined) newObj.liquidBezel = tpl.liquidBezel
+        if (tpl.liquidThickness !== undefined) newObj.liquidThickness = tpl.liquidThickness
+        if (tpl.liquidIor !== undefined) newObj.liquidIor = tpl.liquidIor
+        if (tpl.liquidDispersion !== undefined) newObj.liquidDispersion = tpl.liquidDispersion
+        if (tpl.liquidFrost !== undefined) newObj.liquidFrost = tpl.liquidFrost
+        if (tpl.liquidSaturation !== undefined) newObj.liquidSaturation = tpl.liquidSaturation
+        if (tpl.liquidRim !== undefined) newObj.liquidRim = tpl.liquidRim
+        if (tpl.liquidLightAngle !== undefined) newObj.liquidLightAngle = tpl.liquidLightAngle
+        if (tpl.liquidTintAmount !== undefined) newObj.liquidTintAmount = tpl.liquidTintAmount
         if (tpl.hideWhenNoCover !== undefined) newObj.hideWhenNoCover = tpl.hideWhenNoCover
         if (tpl.hideWhenNoMedia !== undefined) newObj.hideWhenNoMedia = tpl.hideWhenNoMedia
         if (tpl.visibleCondition !== undefined) newObj.visibleCondition = tpl.visibleCondition
@@ -3293,6 +3317,17 @@ Item {
     property real blurMax: 48.0
     property real glassTintOpacity: 0.35
 
+    property bool liquidGlassEnabled: false
+    property real liquidBezel: 18.0
+    property real liquidThickness: 24.0
+    property real liquidIor: 1.5
+    property real liquidDispersion: 0.06
+    property real liquidFrost: 1.5
+    property real liquidSaturation: 1.25
+    property real liquidRim: 0.45
+    property real liquidLightAngle: 315.0
+    property real liquidTintAmount: 0.12
+
     // ── Propiedades de Formas de Contraseña ──
     property bool useCustomShapes: false
     property string glyphGroupId: ""
@@ -3528,6 +3563,17 @@ Item {
         blurMax = obj.blurMax ?? 48.0
         glassTintOpacity = obj.glassTintOpacity ?? 0.35
 
+        liquidGlassEnabled = obj.liquidGlassEnabled ?? false
+        liquidBezel = obj.liquidBezel ?? 18.0
+        liquidThickness = obj.liquidThickness ?? 24.0
+        liquidIor = obj.liquidIor ?? 1.5
+        liquidDispersion = obj.liquidDispersion ?? 0.06
+        liquidFrost = obj.liquidFrost ?? 1.5
+        liquidSaturation = obj.liquidSaturation ?? 1.25
+        liquidRim = obj.liquidRim ?? 0.45
+        liquidLightAngle = obj.liquidLightAngle ?? 315.0
+        liquidTintAmount = obj.liquidTintAmount ?? 0.12
+
         targetScreen = obj.targetScreen ?? "all"
         focusMode = obj.focusMode ?? "always"
         responsiveScale = obj.responsiveScale ?? true
@@ -3718,6 +3764,17 @@ Item {
         obj.blurMax = Number(blurMax.toFixed(1))
         obj.glassTintOpacity = Number(glassTintOpacity.toFixed(2))
 
+        obj.liquidGlassEnabled = liquidGlassEnabled
+        obj.liquidBezel = Number(liquidBezel.toFixed(1))
+        obj.liquidThickness = Number(liquidThickness.toFixed(1))
+        obj.liquidIor = Number(liquidIor.toFixed(2))
+        obj.liquidDispersion = Number(liquidDispersion.toFixed(3))
+        obj.liquidFrost = Number(liquidFrost.toFixed(1))
+        obj.liquidSaturation = Number(liquidSaturation.toFixed(2))
+        obj.liquidRim = Number(liquidRim.toFixed(2))
+        obj.liquidLightAngle = Number(liquidLightAngle.toFixed(1))
+        obj.liquidTintAmount = Number(liquidTintAmount.toFixed(2))
+
         obj.targetScreen = targetScreen
         if (obj.type === "group") {
             obj.groupWidth = Math.round(groupWidth)
@@ -3766,6 +3823,8 @@ Item {
                 "shadowColorChoice", "isCustomShadowColor", "customShadowHex",
                 "customShadowHue", "customShadowSat", "customShadowVal", "customShadowAlpha",
                 "blurEnabled", "blurAmount", "blurMax", "glassTintOpacity",
+                "liquidGlassEnabled", "liquidBezel", "liquidThickness", "liquidIor", "liquidDispersion",
+                "liquidFrost", "liquidSaturation", "liquidRim", "liquidLightAngle", "liquidTintAmount",
                 "radiusUniform", "hoverPressEffects",
                 "fontChoice", "baseFontSize", "letterSpacing", "textAlign",
                 "perspectiveX", "perspectiveY", "perspectiveDistance"
@@ -4022,10 +4081,30 @@ Item {
     onCustomShadowSatChanged: syncToSelectedObject()
     onCustomShadowValChanged: syncToSelectedObject()
     onCustomShadowAlphaChanged: syncToSelectedObject()
-    onBlurEnabledChanged: syncToSelectedObject()
+    onBlurEnabledChanged: {
+        if (blurEnabled && liquidGlassEnabled) {
+            liquidGlassEnabled = false
+        }
+        syncToSelectedObject()
+    }
     onBlurAmountChanged: syncToSelectedObject()
     onBlurMaxChanged: syncToSelectedObject()
     onGlassTintOpacityChanged: syncToSelectedObject()
+    onLiquidGlassEnabledChanged: {
+        if (liquidGlassEnabled && blurEnabled) {
+            blurEnabled = false
+        }
+        syncToSelectedObject()
+    }
+    onLiquidBezelChanged: syncToSelectedObject()
+    onLiquidThicknessChanged: syncToSelectedObject()
+    onLiquidIorChanged: syncToSelectedObject()
+    onLiquidDispersionChanged: syncToSelectedObject()
+    onLiquidFrostChanged: syncToSelectedObject()
+    onLiquidSaturationChanged: syncToSelectedObject()
+    onLiquidRimChanged: syncToSelectedObject()
+    onLiquidLightAngleChanged: syncToSelectedObject()
+    onLiquidTintAmountChanged: syncToSelectedObject()
     onShapeTypeChanged: syncToSelectedObject()
     onRadiusUniformChanged: syncToSelectedObject()
     onRadiusIndependentChanged: syncToSelectedObject()

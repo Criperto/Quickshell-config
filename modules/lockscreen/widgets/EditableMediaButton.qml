@@ -189,9 +189,36 @@ WidgetWrapper {
                 NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
             }
 
+            Loader {
+                anchors.fill: parent
+                active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+                sourceComponent: LockLiquidGlass {
+                    anchors.fill: parent
+                    shapeMode: 1.0
+                    maskSource: buttonIcon
+                    sharedSource: root.sharedWallpaperGlassSource
+                    wallpaperItem: root.wallpaperItem
+                    centerPos: Qt.point(root.objPosX, root.objPosY)
+                    screenSize: Qt.size(root.screenWidth, root.screenHeight)
+                    rotation: root.objRotation
+
+                    bezel: root.objLiquidBezel
+                    thickness: root.objLiquidThickness
+                    ior: root.objLiquidIor
+                    dispersion: root.objLiquidDispersion
+                    frost: root.objLiquidFrost
+                    saturation: root.objLiquidSaturation
+                    rim: root.objLiquidRim
+                    lightAngle: root.objLiquidLightAngle
+                    tintColor: root.effectiveColor
+                    tintAmount: root.objLiquidTintAmount
+                }
+            }
+
             Image {
                 id: buttonIcon
                 anchors.centerIn: parent
+                visible: !root.objLiquidGlassEnabled
                 width: root.visualGraphicWidth
                 height: root.visualGraphicHeight
                 source: Theme.iconsPath + root.currentIconName

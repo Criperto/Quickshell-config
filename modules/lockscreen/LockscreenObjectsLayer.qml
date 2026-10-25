@@ -31,6 +31,26 @@ Item {
     property bool isSecondaryArtboard: false
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
 
+    readonly property bool hasActiveLiquidGlass: {
+        var objs = editorState ? editorState.objects : null
+        if (!objs || !objs.length) return false
+        for (var i = 0; i < objs.length; ++i) {
+            if (objs[i] && objs[i].liquidGlassEnabled) return true
+        }
+        return false
+    }
+
+    ShaderEffectSource {
+        id: sharedWallpaperGlassSourceItem
+        visible: false
+        live: layerRoot.hasActiveLiquidGlass && !GamemodeService.gamemodeActive
+        mipmap: true
+        smooth: true
+        sourceItem: layerRoot.wallpaperItem
+        sourceRect: layerRoot.wallpaperItem ? Qt.rect(-layerRoot.wallpaperItem.x, -layerRoot.wallpaperItem.y, layerRoot.sWidth, layerRoot.sHeight) : Qt.rect(0, 0, layerRoot.sWidth, layerRoot.sHeight)
+    }
+    readonly property var sharedWallpaperGlassSource: sharedWallpaperGlassSourceItem
+
     // Factor de zoom debounced y cuantizado para evitar recrear texturas FBO continuamente en el zoom
     property real targetMaskZoom: 1.0
 
@@ -1134,6 +1154,7 @@ Item {
                     stateRef: layerRoot.editorState
                     wallpaperItem: layerRoot.wallpaperItem
                     wallpaperPath: layerRoot.wallpaperPath
+                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
                     screenWidth: layerRoot.sWidth
                     screenHeight: layerRoot.sHeight
                     monitorScaleFactor: layerRoot.monitorScaleFactor
@@ -1153,6 +1174,7 @@ Item {
                     stateRef: layerRoot.editorState
                     wallpaperItem: layerRoot.wallpaperItem
                     wallpaperPath: layerRoot.wallpaperPath
+                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
                     screenWidth: layerRoot.sWidth
                     screenHeight: layerRoot.sHeight
                     monitorScaleFactor: layerRoot.monitorScaleFactor
@@ -1172,6 +1194,7 @@ Item {
                     stateRef: layerRoot.editorState
                     wallpaperItem: layerRoot.wallpaperItem
                     wallpaperPath: layerRoot.wallpaperPath
+                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
                     screenWidth: layerRoot.sWidth
                     screenHeight: layerRoot.sHeight
                     monitorScaleFactor: layerRoot.monitorScaleFactor
@@ -1191,6 +1214,7 @@ Item {
                     stateRef: layerRoot.editorState
                     wallpaperItem: layerRoot.wallpaperItem
                     wallpaperPath: layerRoot.wallpaperPath
+                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
                     screenWidth: layerRoot.sWidth
                     screenHeight: layerRoot.sHeight
                     monitorScaleFactor: layerRoot.monitorScaleFactor
@@ -1207,6 +1231,7 @@ Item {
                 EditableMediaButton {
                     buttonData: itemContainer.modelData
                     stateRef: layerRoot.editorState
+                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
                     screenWidth: layerRoot.sWidth
                     screenHeight: layerRoot.sHeight
                     monitorScaleFactor: layerRoot.monitorScaleFactor
@@ -1227,6 +1252,7 @@ Item {
                     stateRef: layerRoot.editorState
                     wallpaperItem: layerRoot.wallpaperItem
                     wallpaperPath: layerRoot.wallpaperPath
+                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
                     screenWidth: layerRoot.sWidth
                     screenHeight: layerRoot.sHeight
                     monitorScaleFactor: layerRoot.monitorScaleFactor
@@ -1247,6 +1273,7 @@ Item {
                     stateRef: layerRoot.editorState
                     wallpaperItem: layerRoot.wallpaperItem
                     wallpaperPath: layerRoot.wallpaperPath
+                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
                     screenWidth: layerRoot.sWidth
                     screenHeight: layerRoot.sHeight
                     monitorScaleFactor: layerRoot.monitorScaleFactor
@@ -1268,6 +1295,7 @@ Item {
                     stateRef: layerRoot.editorState
                     wallpaperItem: layerRoot.wallpaperItem
                     wallpaperPath: layerRoot.wallpaperPath
+                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
                     screenWidth: layerRoot.sWidth
                     screenHeight: layerRoot.sHeight
                     monitorScaleFactor: layerRoot.monitorScaleFactor
@@ -1289,6 +1317,7 @@ Item {
                     stateRef: layerRoot.editorState
                     wallpaperItem: layerRoot.wallpaperItem
                     wallpaperPath: layerRoot.wallpaperPath
+                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
                     screenWidth: layerRoot.sWidth
                     screenHeight: layerRoot.sHeight
                     monitorScaleFactor: layerRoot.monitorScaleFactor
@@ -1309,6 +1338,7 @@ Item {
                     stateRef: layerRoot.editorState
                     wallpaperItem: layerRoot.wallpaperItem
                     wallpaperPath: layerRoot.wallpaperPath
+                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
                     screenWidth: layerRoot.sWidth
                     screenHeight: layerRoot.sHeight
                     monitorScaleFactor: layerRoot.monitorScaleFactor

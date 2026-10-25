@@ -529,7 +529,7 @@ ColumnLayout {
             stateRef: root.stateRef
         }
 
-        // ── 5. Efectos (Parallax, Frosted Glass y Sombras) ────────
+        // ── 5. Efectos (Parallax, Desenfoque, Liquid Glass y Sombras) ────────
         EffectsSection {
             visible: root.stateRef.selectedObject !== null && root.stateRef.selectedObject.type !== "wallpaper_mask"
             stateRef: root.stateRef

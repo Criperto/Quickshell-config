@@ -1,0 +1,93 @@
+import QtQuick
+import Quickshell
+import quickshell 1.0
+
+Item {
+    id: root
+
+    // ── API Pública ───────────────────────────────────────────────────────────
+    property bool active: true
+    property real shapeMode: 0.0          // 0 = sdf rectangular analítico, 1 = máscara alpha
+    property var maskSource: null         // Item o ShaderEffectSource para shapeMode 1
+    property var sharedSource: null       // ShaderEffectSource global del wallpaper
+    property Item wallpaperItem: null     // Item de wallpaper si sharedSource es null
+
+    property real radiusTopLeft: 16
+    property real radiusTopRight: 16
+    property real radiusBottomRight: 16
+    property real radiusBottomLeft: 16
+
+    property real bezel: 18
+    property real thickness: 24
+    property real ior: 1.5
+    property real dispersion: 0.06
+    property real frost: 1.5
+    property real saturation: 1.25
+    property real rim: 0.45
+    property real lightAngle: 315
+    property color tintColor: "#000000"
+    property real tintAmount: 0.12
+
+    property point centerPos: Qt.point(x + width * 0.5, y + height * 0.5)
+    property size screenSize: Qt.size(1920, 1080)
+    property real rotation: 0.0
+
+    // Gamemode y visibilidad
+    readonly property bool isGamemodeActive: (typeof GamemodeService !== "undefined" && !!GamemodeService.gamemodeActive) || (typeof LockEnv !== "undefined" && !!LockEnv.gamemodeActive)
+    readonly property bool effectiveActive: root.active && !isGamemodeActive
+
+    // ── Fallback de Textura si no se provee sharedSource ───────────────────────
+    ShaderEffectSource {
+        id: fallbackWallSource
+        visible: false
+        live: root.effectiveActive && root.sharedSource === null
+        mipmap: true
+        smooth: true
+        sourceItem: root.wallpaperItem
+        sourceRect: root.wallpaperItem ? Qt.rect(-root.wallpaperItem.x, -root.wallpaperItem.y, root.screenSize.width, root.screenSize.height) : Qt.rect(0, 0, root.screenSize.width, root.screenSize.height)
+    }
+
+    readonly property var effectiveSource: root.sharedSource ? root.sharedSource : fallbackWallSource
+    // En Qt RHI, binding 2 no debe ser null. Si shapeMode es 0, usamos effectiveSource como fallback seguro.
+    readonly property var effectiveMask: (root.shapeMode >= 0.5 && root.maskSource) ? root.maskSource : root.effectiveSource
+
+    // ── Shader de Vidrio Líquido ──────────────────────────────────────────────
+    ShaderEffect {
+        anchors.fill: parent
+        visible: root.effectiveActive
+
+        property variant src: root.effectiveSource
+        property variant maskSrc: root.effectiveMask
+
+        property real shapeMode: root.shapeMode
+        property real rotationRad: root.rotation * (Math.PI / 180.0)
+        property real bezel: Math.max(1.0, root.bezel)
+        property vector2d itemSize: Qt.vector2d(Math.max(1.0, root.width), Math.max(1.0, root.height))
+        property vector2d screenSize: Qt.vector2d(Math.max(1.0, root.screenSize.width), Math.max(1.0, root.screenSize.height))
+        property vector2d centerPos: Qt.vector2d(root.centerPos.x, root.centerPos.y)
+        property vector2d lightDir: {
+            var rad = root.lightAngle * (Math.PI / 180.0)
+            return Qt.vector2d(Math.cos(rad), Math.sin(rad))
+        }
+        property vector4d cornerRadii: {
+            var maxR = Math.min(root.width, root.height) * 0.5
+            return Qt.vector4d(
+                Math.max(0.0, Math.min(root.radiusTopLeft, maxR)),
+                Math.max(0.0, Math.min(root.radiusTopRight, maxR)),
+                Math.max(0.0, Math.min(root.radiusBottomRight, maxR)),
+                Math.max(0.0, Math.min(root.radiusBottomLeft, maxR))
+            )
+        }
+        property vector4d tintColor: Qt.vector4d(root.tintColor.r, root.tintColor.g, root.tintColor.b, root.tintColor.a)
+        property real ior: Math.max(1.0, root.ior)
+        property real thickness: root.thickness
+        property real dispersion: Math.max(0.0, root.dispersion)
+        property real frost: Math.max(0.0, root.frost)
+        property real saturation: Math.max(0.0, root.saturation)
+        property real tintAmount: Math.max(0.0, Math.min(1.0, root.tintAmount))
+        property real rim: Math.max(0.0, root.rim)
+        property real _pad: 0.0
+
+        fragmentShader: Qt.resolvedUrl("shaders/liquid_glass.frag.qsb")
+    }
+}

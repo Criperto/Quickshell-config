@@ -71,11 +71,40 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
+        Loader {
+            anchors.fill: parent
+            active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+            sourceComponent: LockLiquidGlass {
+                anchors.fill: parent
+                shapeMode: 0.0
+                radiusTopLeft: Math.min(root.contentWidth, root.contentHeight) * 0.28
+                radiusTopRight: radiusTopLeft
+                radiusBottomRight: radiusTopLeft
+                radiusBottomLeft: radiusTopLeft
+                sharedSource: root.sharedWallpaperGlassSource
+                wallpaperItem: root.wallpaperItem
+                centerPos: Qt.point(root.objPosX, root.objPosY)
+                screenSize: Qt.size(root.screenWidth, root.screenHeight)
+                rotation: root.objRotation
+
+                bezel: root.objLiquidBezel
+                thickness: root.objLiquidThickness
+                ior: root.objLiquidIor
+                dispersion: root.objLiquidDispersion
+                frost: root.objLiquidFrost
+                saturation: root.objLiquidSaturation
+                rim: root.objLiquidRim
+                lightAngle: root.objLiquidLightAngle
+                tintColor: root.cardBgColor
+                tintAmount: root.objLiquidTintAmount
+            }
+        }
+
         Rectangle {
             id: batteryCard
             anchors.fill: parent
             radius: Math.min(width, height) * 0.28
-            color: root.cardBgColor
+            color: root.objLiquidGlassEnabled ? "transparent" : root.cardBgColor
             border.color: root.borderCol
             border.width: root.borderW
 

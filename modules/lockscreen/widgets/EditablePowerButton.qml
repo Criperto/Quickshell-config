@@ -124,6 +124,32 @@ WidgetWrapper {
         }
 
         // ── Icono SVG con Súper-Resolución y Mipmapping ──
+        Loader {
+            anchors.fill: parent
+            active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+            sourceComponent: LockLiquidGlass {
+                anchors.fill: parent
+                shapeMode: 1.0
+                maskSource: iconBuffer
+                sharedSource: root.sharedWallpaperGlassSource
+                wallpaperItem: root.wallpaperItem
+                centerPos: Qt.point(root.objPosX, root.objPosY)
+                screenSize: Qt.size(root.screenWidth, root.screenHeight)
+                rotation: root.objRotation
+
+                bezel: root.objLiquidBezel
+                thickness: root.objLiquidThickness
+                ior: root.objLiquidIor
+                dispersion: root.objLiquidDispersion
+                frost: root.objLiquidFrost
+                saturation: root.objLiquidSaturation
+                rim: root.objLiquidRim
+                lightAngle: root.objLiquidLightAngle
+                tintColor: root.effectiveColor
+                tintAmount: root.objLiquidTintAmount
+            }
+        }
+
         Item {
             id: iconBuffer
             readonly property real baseSize: Math.max(256, Math.min(parent.width, parent.height))
@@ -136,6 +162,7 @@ WidgetWrapper {
             Image {
                 id: iconImage
                 anchors.fill: parent
+                visible: !root.objLiquidGlassEnabled
                 source: Theme.iconsPath + root.iconName
                 sourceSize: Qt.size(iconBuffer.baseSize, iconBuffer.baseSize)
                 fillMode: Image.PreserveAspectFit
