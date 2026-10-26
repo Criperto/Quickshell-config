@@ -24,8 +24,14 @@ Item {
     function getTextContent() { return root.blockData ? (root.blockData.raw || "") : ""; }
     function deleteSelectedText() {}
 
+    property int _cardsReadySeq: 0
+    function notifyCardReady() {
+        _cardsReadySeq++;
+    }
+
     readonly property bool isRawActive: root.showRawSource || root.imagesList.length === 0
     readonly property bool isLayoutReady: {
+        var _ = _cardsReadySeq;
         if (isRawActive || imagesList.length === 0) return true;
         for (var i = 0; i < imagesList.length; i++) {
             var src = imagesList[i].src;
@@ -183,6 +189,12 @@ Item {
                     var cachedDim = (root.editor && root.editor._imageDimensions) ? root.editor._imageDimensions[modelData.src] : null;
                     if (cachedDim && cachedDim.w > 0 && cachedDim.h > 0) return true;
                     return false;
+                }
+                onIsCardReadyChanged: {
+                    if (isCardReady) root.notifyCardReady();
+                }
+                Component.onCompleted: {
+                    if (isCardReady) root.notifyCardReady();
                 }
                 readonly property real availW: imagesFlow.width > 0 ? imagesFlow.width : 400
                 readonly property real targetW: {

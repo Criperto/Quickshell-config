@@ -46,8 +46,10 @@ Flickable {
     function _storeImageDimension(src, w, h) {
         if (!src || w <= 0 || h <= 0) return;
         if (!_imageDimensions) _imageDimensions = ({});
-        if (!_imageDimensions[src]) {
-            _imageDimensions[src] = { w: w, h: h };
+        if (!_imageDimensions[src] || _imageDimensions[src].w !== w || _imageDimensions[src].h !== h) {
+            var copy = Object.assign({}, _imageDimensions);
+            copy[src] = { w: w, h: h };
+            _imageDimensions = copy;
         }
     }
 

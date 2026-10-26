@@ -1214,6 +1214,103 @@ runTest('F33: NotesService cola serial de eliminación a papelera y prevención 
     assert.ok(!executed.includes("/path/to/nota3.md"));
 });
 
+runTest("F34: _storeImageDimension crea nueva referencia inmutable para bindings QML", () => {
+    let _imageDimensions = {};
+    function _storeImageDimension(src, w, h) {
+        if (!src || w <= 0 || h <= 0) return;
+        if (!_imageDimensions) _imageDimensions = ({});
+        if (!_imageDimensions[src] || _imageDimensions[src].w !== w || _imageDimensions[src].h !== h) {
+            var copy = Object.assign({}, _imageDimensions);
+            copy[src] = { w: w, h: h };
+            _imageDimensions = copy;
+        }
+    }
+
+    const ref1 = _imageDimensions;
+    _storeImageDimension("assets/image_1.png", 800, 600);
+    const ref2 = _imageDimensions;
+
+    assert.notStrictEqual(ref1, ref2, "La referencia del diccionario debe cambiar para emitir señal en QML");
+    assert.deepStrictEqual(_imageDimensions["assets/image_1.png"], { w: 800, h: 600 });
+
+    // Invocación redundante con mismos valores no debe crear nuevo objeto ni disparar bindings espurios
+    _storeImageDimension("assets/image_1.png", 800, 600);
+    const ref3 = _imageDimensions;
+    assert.strictEqual(ref2, ref3, "Valores idénticos no deben reasignar el objeto");
+});
+
+runTest("F34: imageStateFor devuelve 'yes' inmediatamente para rutas registradas sin esperar probe", () => {
+    const service = {
+        imageProbeReady: false,
+        _imageExists: {},
+        imageStateFor: function(src, baseFolder) {
+            var abs = ImageProbe.resolveLocal(baseFolder || "", src || "");
+            if (!abs) {
+                if ((src || "").trim() === "") return "no";
+                return "remote";
+            }
+            if (this._imageExists && this._imageExists[abs]) return "yes";
+            if (!this.imageProbeReady) return "unknown";
+            return "no";
+        },
+        registerImagePath: function(absPath) {
+            if (!absPath) return;
+            var m = Object.assign({}, this._imageExists);
+            m[absPath] = true;
+            this._imageExists = m;
+            this.imageProbeReady = true;
+        }
+    };
+
+    const base = "/home/user/notes/muestra";
+    const src = "assets/image_1.png";
+    const abs = base + "/" + src;
+
+    // Antes de registrar: desconocido porque probe no está listo
+    assert.strictEqual(service.imageStateFor(src, base), "unknown");
+
+    // Tras registrar el archivo creado por PyMuPDF:
+    service.registerImagePath(abs);
+    assert.strictEqual(service.imageStateFor(src, base), "yes", "Debe devolver 'yes' inmediatamente");
+    assert.strictEqual(service.imageProbeReady, true);
+});
+
+runTest("F34: isLayoutReady reactivo detecta carga de tarjetas asíncronas", () => {
+    let cardsReadySeq = 0;
+    function notifyCardReady() {
+        cardsReadySeq++;
+    }
+
+    const editor = {
+        _imageDimensions: {}
+    };
+
+    const imagesList = [{ src: "assets/image_1.png" }];
+    const cards = [{ isCardReady: false }];
+
+    function isLayoutReady(isRawActive) {
+        var _ = cardsReadySeq;
+        if (isRawActive || imagesList.length === 0) return true;
+        for (var i = 0; i < imagesList.length; i++) {
+            var src = imagesList[i].src;
+            var cachedDim = editor._imageDimensions ? editor._imageDimensions[src] : null;
+            if (cachedDim && cachedDim.w > 0 && cachedDim.h > 0) continue;
+            var card = cards[i];
+            if (!card || !card.isCardReady) return false;
+        }
+        return true;
+    }
+
+    // Inicialmente no está listo
+    assert.strictEqual(isLayoutReady(false), false);
+
+    // Tarjeta se completa asíncronamente
+    cards[0].isCardReady = true;
+    notifyCardReady();
+    assert.strictEqual(cardsReadySeq, 1);
+    assert.strictEqual(isLayoutReady(false), true, "isLayoutReady debe ser true tras notifyCardReady");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
