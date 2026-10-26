@@ -2143,8 +2143,9 @@ Singleton {
             if ((src || "").trim() === "") return "no";
             return "remote";
         }
+        if (root._imageExists && root._imageExists[abs]) return "yes";
         if (!root.imageProbeReady) return "unknown";
-        return root._imageExists[abs] ? "yes" : "no";
+        return "no";
     }
 
     function imageExistsCached(absPath) {
@@ -2156,6 +2157,7 @@ Singleton {
         var m = Object.assign({}, root._imageExists);
         m[absPath] = true;
         root._imageExists = m;
+        root.imageProbeReady = true;
         root.imageProbeSeq++;
     }
 
@@ -3074,7 +3076,7 @@ Singleton {
             var ok = (exitCode === 0 && res !== "");
 
             if (ok) {
-                root.registerImagePath("");
+                root.runImageProbe();
                 if (!fileScannerProc.running) fileScannerProc.running = true;
                 root.docxConverted(res, true);
             } else {

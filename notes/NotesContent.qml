@@ -24,8 +24,21 @@ Item {
     property var _cardRegistry: ({})
     property alias editorModal: editorModal
     property alias morphContainer: morphContainer
+    property alias undoToast: undoToast
     property string keyboardSelectedSlug: ""
     property bool keyboardNavActive: false
+
+    function showUndoToast(key, noteData) {
+        if (undoToast && typeof undoToast.showUndo === "function") {
+            undoToast.showUndo(key, noteData);
+        }
+    }
+
+    function commitUndoToast() {
+        if (undoToast && typeof undoToast.commitDelete === "function") {
+            undoToast.commitDelete();
+        }
+    }
 
     // Estado del menú/modal de importación y dependencias
     property string importCardState: "hidden" // "hidden" | "drop_hint" | "docx_confirm" | "docx_converting" | "docx_missing_deps" | "deps_installing"
@@ -46,8 +59,8 @@ Item {
                                                   Math.min(1, Theme.surface.hsvValue + 0.03),
                                                   0.55)
 
-    readonly property var activeNotesList: undoToast.pendingSlug !== ""
-        ? NotesService.filteredNotes.filter(n => (n.key || n.slug || n.id) !== undoToast.pendingSlug)
+    readonly property var activeNotesList: (root.undoToast && root.undoToast.pendingSlug !== "")
+        ? NotesService.filteredNotes.filter(n => (n.key || n.slug || n.id) !== root.undoToast.pendingSlug)
         : NotesService.filteredNotes
     readonly property var pinnedNotesList: activeNotesList.filter(n => !!n.pinned)
     readonly property var otherNotesList: activeNotesList.filter(n => !n.pinned)
@@ -377,7 +390,7 @@ Item {
                     if (toDelete) {
                         var delKey = toDelete.key || toDelete.slug || toDelete.id;
                         NotesService.markPendingDelete(delKey);
-                        undoToast.showUndo(delKey, toDelete);
+                        root.showUndoToast(delKey, toDelete);
                         event.accepted = true;
                         return;
                     }
@@ -1017,7 +1030,7 @@ Item {
                                                 }
                                                 onDeleteRequested: {
                                                     NotesService.markPendingDelete(cardKey);
-                                                    undoToast.showUndo(cardKey, currentNoteData);
+                                                    root.showUndoToast(cardKey, currentNoteData);
                                                 }
                                                 onPinToggled: NotesService.togglePin(currentNoteData)
 
@@ -1092,7 +1105,7 @@ Item {
                                                 }
                                                 onDeleteRequested: {
                                                     NotesService.markPendingDelete(cardKey);
-                                                    undoToast.showUndo(cardKey, currentNoteData);
+                                                    root.showUndoToast(cardKey, currentNoteData);
                                                 }
                                                 onPinToggled: NotesService.togglePin(currentNoteData)
 
@@ -1246,7 +1259,7 @@ Item {
                         // Camino idéntico al anterior: borrado instantáneo + cierre normal
                         NotesService.markPendingDelete(slug);
                         root.closeNoteWithMorph();
-                        undoToast.showUndo(slug, note);
+                        root.showUndoToast(slug, note);
                         return;
                     }
                     NotesService.markPendingDelete(slug, false);
@@ -2329,7 +2342,7 @@ Item {
     // ── Funciones de animación y ciclo de vida de morfismo ──────────────────
     function openNoteWithMorph(noteData, origin) {
         if (!noteData) return;
-        undoToast.commitDelete();
+        root.commitUndoToast();
         if (NotesService.debug) console.log("[NotesContent - morph] Abriendo nota con morfismo:", noteData.slug || noteData.title);
         var orig = origin || {
             x: width * 0.2,
@@ -2390,7 +2403,7 @@ Item {
     }
 
     function createNoteWithMorph(type, origin) {
-        undoToast.commitDelete();
+        root.commitUndoToast();
         if (NotesService.debug) console.log("[NotesContent - morph] Creando nota con morfismo tipo:", type);
         var orig = origin || {
             x: fab.x,
@@ -2562,7 +2575,7 @@ Item {
             root.isCardMorph = false;
             NotesService._rebuildPending = false;
             NotesService.closeNote();
-            undoToast.showUndo(curKey, NotesService.getNote(curKey) || NotesService.activeNote);
+            root.showUndoToast(curKey, NotesService.getNote(curKey) || NotesService.activeNote);
             return;
         }
 
@@ -2683,7 +2696,7 @@ Item {
             root.isCardMorph = false;
             NotesService._rebuildPending = false;
             NotesService.closeNote();
-            undoToast.showUndo(root._delKey, root._delNote);
+            root.showUndoToast(root._delKey, root._delNote);
             root._delKey = "";
             root._delNote = null;
         }
@@ -2733,6 +2746,6 @@ Item {
     }
 
     Component.onDestruction: {
-        undoToast.commitDelete();
+        root.commitUndoToast();
     }
 }
