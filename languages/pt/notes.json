@@ -100,7 +100,18 @@
     "docx_copy_convert": "Copiar e converter",
     "docx_converting": "Convertendo documento…",
     "picker_title": "Importar notas",
-    "picker_filter": "Notas e documentos:*.md:*.txt:*.docx"
+    "picker_filter": "Notas e documentos:*.md:*.txt:*.docx",
+    "convert_confirm_title": "Deseja converter este documento para Markdown?",
+    "convert_confirm_sub_copy": "A formatação e as imagens serão extraídas para uma nova nota",
+    "convert_confirm_sub_move": "Será convertido para Markdown com imagens e o arquivo original será removido",
+    "convert": "Converter",
+    "copy_convert": "Copiar e converter",
+    "converting": "Convertendo documento…",
+    "filter_all": "Todos suportados",
+    "filter_docs": "Documentos",
+    "filter_web_data": "Web e planilhas",
+    "filter_notes": "Notas de texto",
+    "filter_any": "Todos os arquivos"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
@@ -112,6 +123,8 @@
     "install_btn": "Instalar dependências",
     "installing": "Instalando dependências…",
     "install_error": "Não foi possível instalar as dependências",
-    "later": "Agora não"
+    "later": "Agora não",
+    "rejected_title": "Dependências necessárias para converter este arquivo",
+    "missing_desc_generic": "Para converter este arquivo, é necessário instalar: "
   }
 }

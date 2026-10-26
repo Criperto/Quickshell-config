@@ -100,7 +100,18 @@
     "docx_copy_convert": "Копировать и конвертировать",
     "docx_converting": "Конвертация документа…",
     "picker_title": "Импортировать заметки",
-    "picker_filter": "Заметки и документы:*.md:*.txt:*.docx"
+    "picker_filter": "Заметки и документы:*.md:*.txt:*.docx",
+    "convert_confirm_title": "Конвертировать этот документ в Markdown?",
+    "convert_confirm_sub_copy": "Форматирование и изображения будут извлечены в новую заметку",
+    "convert_confirm_sub_move": "Будет преобразован в Markdown с изображениями, а исходный файл будет удален",
+    "convert": "Конвертировать",
+    "copy_convert": "Копировать и конвертировать",
+    "converting": "Конвертация документа…",
+    "filter_all": "Все поддерживаемые",
+    "filter_docs": "Документы",
+    "filter_web_data": "Веб и таблицы",
+    "filter_notes": "Текстовые заметки",
+    "filter_any": "Все файлы"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
@@ -112,6 +123,8 @@
     "install_btn": "Установить зависимости",
     "installing": "Установка зависимостей…",
     "install_error": "Не удалось установить зависимости",
-    "later": "Не сейчас"
+    "later": "Не сейчас",
+    "rejected_title": "Требуются зависимости для конвертации этого файла",
+    "missing_desc_generic": "Для конвертации этого файла необходимо установить: "
   }
 }

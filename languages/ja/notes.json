@@ -100,7 +100,18 @@
     "docx_copy_convert": "コピーして変換",
     "docx_converting": "文書を変換中…",
     "picker_title": "メモをインポート",
-    "picker_filter": "メモとドキュメント:*.md:*.txt:*.docx"
+    "picker_filter": "メモとドキュメント:*.md:*.txt:*.docx",
+    "convert_confirm_title": "このドキュメントをMarkdownに変換しますか？",
+    "convert_confirm_sub_copy": "書式と画像が新しいノートに抽出されます",
+    "convert_confirm_sub_move": "画像付きでMarkdownに変換され、元のファイルは削除されます",
+    "convert": "変換",
+    "copy_convert": "コピーして変換",
+    "converting": "ドキュメントを変換中…",
+    "filter_all": "すべてのサポート形式",
+    "filter_docs": "ドキュメント",
+    "filter_web_data": "ウェブとスプレッドシート",
+    "filter_notes": "テキストノート",
+    "filter_any": "すべてのファイル"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
@@ -112,6 +123,8 @@
     "install_btn": "依存関係をインストール",
     "installing": "依存関係をインストール中…",
     "install_error": "依存関係のインストールに失敗しました",
-    "later": "後で"
+    "later": "後で",
+    "rejected_title": "このファイルを変換するには依存関係が必要です",
+    "missing_desc_generic": "このファイルを変換するには以下をインストールする必要があります: "
   }
 }

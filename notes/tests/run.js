@@ -345,29 +345,64 @@ runTest('F5: validateImport rechaza no-regulares y enormes', () => {
     assert.strictEqual(ImportLogic.validateImport('fichero regular', 100).ok, false);
     assert.strictEqual(ImportLogic.validateImport('regular file', 6 * 1024 * 1024).reason, 'size');
     assert.strictEqual(ImportLogic.validateImport('regular file', 5 * 1024 * 1024).ok, true);
-    // docx permite hasta 50MB
+    // docx y formatos convertibles permiten hasta 50MB, pdf hasta 100MB
     assert.strictEqual(ImportLogic.validateImport('regular file', 15 * 1024 * 1024, 'docx').ok, true);
     assert.strictEqual(ImportLogic.validateImport('regular file', 51 * 1024 * 1024, 'docx').reason, 'size');
+    assert.strictEqual(ImportLogic.validateImport('regular file', 80 * 1024 * 1024, 'pdf').ok, true);
+    assert.strictEqual(ImportLogic.validateImport('regular file', 101 * 1024 * 1024, 'pdf').reason, 'size');
 });
 
-runTest('F5: docx helpers e importación particionada', () => {
+runTest('F5: helpers de formatos e importación particionada', () => {
     assert.strictEqual(ImportLogic.isDocx('/path/doc.docx'), true);
     assert.strictEqual(ImportLogic.isDocx('/path/doc.DOCX'), true);
     assert.strictEqual(ImportLogic.isDocx('/path/doc.md'), false);
     assert.strictEqual(ImportLogic.isImportable('file.docx'), true);
     assert.strictEqual(ImportLogic.isImportable('file.md'), true);
     assert.strictEqual(ImportLogic.isImportable('file.txt'), true);
-    assert.strictEqual(ImportLogic.isImportable('file.pdf'), false);
+    assert.strictEqual(ImportLogic.isImportable('file.pdf'), true);
+    assert.strictEqual(ImportLogic.isImportable('file.odt'), true);
+    assert.strictEqual(ImportLogic.isImportable('file.epub'), true);
+    assert.strictEqual(ImportLogic.isImportable('file.html'), true);
+    assert.strictEqual(ImportLogic.isImportable('file.rtf'), true);
+    assert.strictEqual(ImportLogic.isImportable('file.csv'), true);
+    assert.strictEqual(ImportLogic.isImportable('file.xlsx'), true);
+    assert.strictEqual(ImportLogic.isImportable('file.exe'), false);
+    assert.strictEqual(ImportLogic.isConvertible('file.pdf'), true);
+    assert.strictEqual(ImportLogic.isConvertible('file.md'), false);
+
+    assert.strictEqual(ImportLogic.getDepForExt('pdf'), 'python-pymupdf');
+    assert.strictEqual(ImportLogic.getDepForExt('xlsx'), 'python-openpyxl');
+    assert.strictEqual(ImportLogic.getDepForExt('docx'), 'python-docx');
+    assert.strictEqual(ImportLogic.getDepForExt('odt'), '');
+
+    const deps = ImportLogic.depsForItems([
+        { ext: 'pdf' },
+        { ext: 'odt' },
+        { ext: 'pdf' },
+        { ext: 'xlsx' }
+    ]);
+    assert.deepStrictEqual([...deps], ['python-pymupdf', 'python-openpyxl']);
 
     const parts = ImportLogic.partitionDroppedUrls([
         'file:///home/u/a.md',
         'file:///home/u/doc.docx',
         'file:///home/u/b.txt',
-        'file:///home/u/other.pdf'
+        'file:///home/u/other.pdf',
+        'file:///home/u/data.csv',
+        'file:///home/u/unknown.bin'
     ]);
     assert.strictEqual(parts.normalUrls.length, 2);
     assert.strictEqual(parts.docxItems.length, 1);
     assert.strictEqual(parts.docxItems[0].localPath, '/home/u/doc.docx');
+    assert.strictEqual(parts.convertItems.length, 3);
+    assert.strictEqual(parts.convertItems[0].ext, 'docx');
+    assert.strictEqual(parts.convertItems[1].ext, 'pdf');
+    assert.strictEqual(parts.convertItems[2].ext, 'csv');
+
+    const filters = ImportLogic.getFilterSpecs();
+    assert.ok(filters.length >= 4);
+    assert.ok(filters[0].includes('*.pdf'));
+    assert.ok(filters[0].includes('*.docx'));
 });
 
 runTest('F5: summarizeImport cuenta un solo resumen por lote', () => {

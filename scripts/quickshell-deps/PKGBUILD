@@ -31,3 +31,7 @@ depends=(
   'hypridle'
   'qt6-quick3d'
 )
+optdepends=(
+  'python-pymupdf: soporte para importar documentos PDF a Markdown en Notas'
+  'python-openpyxl: soporte para importar planillas Excel XLSX a Markdown en Notas'
+)

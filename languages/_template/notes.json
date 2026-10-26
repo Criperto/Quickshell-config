@@ -100,7 +100,18 @@
     "docx_copy_convert": "Copy and convert",
     "docx_converting": "Converting document…",
     "picker_title": "",
-    "picker_filter": ""
+    "picker_filter": "",
+    "convert_confirm_title": "Convert this document to Markdown?",
+    "convert_confirm_sub_copy": "Formatting and images will be extracted into a new note",
+    "convert_confirm_sub_move": "Will convert to Markdown with images and remove the original file",
+    "convert": "Convert",
+    "copy_convert": "Copy and convert",
+    "converting": "Converting document…",
+    "filter_all": "All supported",
+    "filter_docs": "Documents",
+    "filter_web_data": "Web and spreadsheets",
+    "filter_notes": "Text notes",
+    "filter_any": "All files"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
@@ -112,6 +123,8 @@
     "install_btn": "Install dependencies",
     "installing": "Installing dependencies…",
     "install_error": "Could not install dependencies",
-    "later": "Not now"
+    "later": "Not now",
+    "rejected_title": "Dependencies required to convert this file",
+    "missing_desc_generic": "To convert this file, you need to install: "
   }
 }
