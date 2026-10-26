@@ -1,12 +1,28 @@
 .pragma library
 
-// ImportLogic.js — Lógica pura de importación de archivos arrastrados.
-// Decide qué hacer con cada URL soltada sobre la ventana, sin tocar disco ni QML.
+// ImportLogic.js — Lógica pura de importación de archivos arrastrados o seleccionados.
+// Decide qué hacer con cada URL, sin tocar disco ni QML.
 // El ejecutor (NotesService) usa estas decisiones con Process argv y verifica.
 // Testeable con node (tests/run.js).
 
 var MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 var MAX_DOCX_IMPORT_BYTES = 50 * 1024 * 1024;
+var MAX_PDF_IMPORT_BYTES = 100 * 1024 * 1024;
+
+var CONVERTIBLE_CONFIG = {
+    docx: { script: "docx-to-md.py", dep: "python-docx", maxBytes: 50 * 1024 * 1024 },
+    pdf:  { script: "doc-to-md.py",  dep: "python-pymupdf", maxBytes: 100 * 1024 * 1024 },
+    xlsx: { script: "doc-to-md.py",  dep: "python-openpyxl", maxBytes: 50 * 1024 * 1024 },
+    odt:  { script: "doc-to-md.py",  dep: "", maxBytes: 50 * 1024 * 1024 },
+    epub: { script: "doc-to-md.py",  dep: "", maxBytes: 50 * 1024 * 1024 },
+    html: { script: "doc-to-md.py",  dep: "", maxBytes: 50 * 1024 * 1024 },
+    htm:  { script: "doc-to-md.py",  dep: "", maxBytes: 50 * 1024 * 1024 },
+    rtf:  { script: "doc-to-md.py",  dep: "", maxBytes: 50 * 1024 * 1024 },
+    csv:  { script: "doc-to-md.py",  dep: "", maxBytes: 50 * 1024 * 1024 },
+    tsv:  { script: "doc-to-md.py",  dep: "", maxBytes: 50 * 1024 * 1024 }
+};
+
+var CONVERTIBLE_EXTS = ["docx", "pdf", "xlsx", "odt", "epub", "html", "htm", "rtf", "csv", "tsv"];
 
 // Decodifica una URL de drop ("file:///home/u/Mi%20nota%20ñ.md") a ruta local.
 // Devuelve "" si no es un archivo local válido.
@@ -42,14 +58,48 @@ function isDocx(filePath) {
     return getExtension(filePath) === "docx";
 }
 
-function isImportable(filePath) {
+function isConvertible(filePath) {
     var ext = getExtension(filePath);
-    return ext === "md" || ext === "txt" || ext === "docx";
+    return Boolean(CONVERTIBLE_CONFIG[ext]);
 }
 
-// Separa un array de URLs en notas normales (.md/.txt) y documentos .docx
+function isImportable(filePath) {
+    var ext = getExtension(filePath);
+    return ext === "md" || ext === "txt" || Boolean(CONVERTIBLE_CONFIG[ext]);
+}
+
+function getDepForExt(ext) {
+    if (!ext || typeof ext !== "string") return "";
+    var cfg = CONVERTIBLE_CONFIG[ext.toLowerCase()];
+    return cfg ? cfg.dep : "";
+}
+
+function getScriptForExt(ext) {
+    if (!ext || typeof ext !== "string") return "doc-to-md.py";
+    var cfg = CONVERTIBLE_CONFIG[ext.toLowerCase()];
+    return cfg ? cfg.script : "doc-to-md.py";
+}
+
+function depsForItems(items) {
+    var needed = [];
+    var seen = {};
+    var list = items || [];
+    for (var i = 0; i < list.length; i++) {
+        var item = list[i];
+        var ext = (item && item.ext) ? item.ext : (item && item.localPath ? getExtension(item.localPath) : "");
+        var dep = getDepForExt(ext);
+        if (dep && !seen[dep]) {
+            seen[dep] = true;
+            needed.push(dep);
+        }
+    }
+    return needed;
+}
+
+// Separa un array de URLs en notas normales (.md/.txt) y documentos convertibles (.docx, .pdf, .odt, etc.)
 function partitionDroppedUrls(urls) {
     var normal = [];
+    var convert = [];
     var docx = [];
     var list = urls || [];
     for (var i = 0; i < list.length; i++) {
@@ -57,13 +107,15 @@ function partitionDroppedUrls(urls) {
         var local = decodeDropUrl(raw);
         if (!local) continue;
         var ext = getExtension(local);
-        if (ext === "docx") {
-            docx.push({ url: list[i], localPath: local });
+        if (CONVERTIBLE_CONFIG[ext]) {
+            var item = { url: list[i], localPath: local, ext: ext };
+            convert.push(item);
+            if (ext === "docx") docx.push(item);
         } else if (ext === "md" || ext === "txt") {
             normal.push(list[i]);
         }
     }
-    return { normalUrls: normal, docxItems: docx };
+    return { normalUrls: normal, convertItems: convert, docxItems: docx };
 }
 
 function baseName(filePath) {
@@ -100,7 +152,8 @@ function uniqueFileName(desired, existingLower) {
 function validateImport(fileKind, fileSize, ext) {
     if (fileKind !== "regular file" && fileKind !== "regular") return { ok: false, reason: "type" };
     if (typeof fileSize !== "number" || !(fileSize >= 0)) return { ok: false, reason: "size" };
-    var maxAllowed = (ext === "docx") ? MAX_DOCX_IMPORT_BYTES : MAX_IMPORT_BYTES;
+    var cfg = ext ? CONVERTIBLE_CONFIG[ext.toLowerCase()] : null;
+    var maxAllowed = cfg ? cfg.maxBytes : MAX_IMPORT_BYTES;
     if (fileSize > maxAllowed) return { ok: false, reason: "size" };
     return { ok: true };
 }
@@ -126,4 +179,22 @@ function summarizeImport(outcomes) {
         else s.errors++;
     }
     return s;
+}
+
+// Genera especificaciones de filtros para portal-filepicker.py
+function getFilterSpecs(t) {
+    var tr = (typeof t === "function") ? t : function(k, d) { return d; };
+    var allExts = ["md", "txt", "docx", "pdf", "odt", "epub", "html", "htm", "rtf", "csv", "tsv", "xlsx"];
+    var allGlob = "*." + allExts.join(":*.");
+    var docGlob = "*.docx:*.pdf:*.odt:*.rtf:*.epub";
+    var webGlob = "*.html:*.htm:*.csv:*.tsv:*.xlsx";
+    var notesGlob = "*.md:*.txt";
+
+    return [
+        tr("notes.import.filter_all", "Todos los soportados") + ":" + allGlob,
+        tr("notes.import.filter_docs", "Documentos") + ":" + docGlob,
+        tr("notes.import.filter_web_data", "Web y planillas") + ":" + webGlob,
+        tr("notes.import.filter_notes", "Notas de texto") + ":" + notesGlob,
+        tr("notes.import.filter_any", "Todos los archivos") + ":*.*"
+    ];
 }

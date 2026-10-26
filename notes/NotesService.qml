@@ -2944,6 +2944,8 @@ Singleton {
             "python3", "-B", "-c",
             "import sys; sys.dont_write_bytecode=True; missing=[];\n" +
             "try:\n    import docx\nexcept Exception:\n    missing.append('python-docx')\n" +
+            "try:\n    import fitz\nexcept Exception:\n    missing.append('python-pymupdf')\n" +
+            "try:\n    import openpyxl\nexcept Exception:\n    missing.append('python-openpyxl')\n" +
             "print('MISSING:' + ','.join(missing))"
         ]
         stdout: SplitParser {
@@ -2958,11 +2960,11 @@ Singleton {
             root.depsChecked = true;
             if (exitCode !== 0) {
                 root.docxDepsOk = false;
-                root.missingDeps = ["python-docx"];
+                root.missingDeps = ["python-docx", "python-pymupdf", "python-openpyxl"];
             } else {
                 var miss = depsCheckProc.outText ? depsCheckProc.outText.split(",") : [];
                 root.missingDeps = miss.filter(function(x) { return x.trim() !== ""; });
-                root.docxDepsOk = (root.missingDeps.length === 0);
+                root.docxDepsOk = (root.missingDeps.indexOf("python-docx") === -1);
             }
             root.depsCheckedFinished(root.docxDepsOk);
         }
@@ -2973,6 +2975,23 @@ Singleton {
         if (depsCheckProc.running) return;
         depsCheckProc.outText = "";
         depsCheckProc.running = true;
+    }
+
+    function missingDepsFor(items) {
+        var needed = ImportLogic.depsForItems(items);
+        var missing = [];
+        for (var i = 0; i < needed.length; i++) {
+            if (root.missingDeps.indexOf(needed[i]) !== -1) {
+                missing.push(needed[i]);
+            }
+        }
+        return missing;
+    }
+
+    function hasDepForExt(ext) {
+        var dep = ImportLogic.getDepForExt(ext);
+        if (!dep) return true;
+        return root.missingDeps.indexOf(dep) === -1;
     }
 
     Process {
@@ -2992,16 +3011,18 @@ Singleton {
         Component.onDestruction: { running = false; }
     }
 
-    function installMissingDeps() {
+    function installMissingDeps(pkgs) {
         if (root.depsInstalling) return;
         root.depsInstalling = true;
         root.depsInstallError = "";
-        var pkArgs = ["pkexec", "pacman", "-S", "--needed", "--noconfirm", "python-docx"];
+        var toInstall = (pkgs && pkgs.length > 0) ? pkgs : root.missingDeps;
+        if (!toInstall || toInstall.length === 0) toInstall = ["python-docx"];
+        var pkArgs = ["pkexec", "pacman", "-S", "--needed", "--noconfirm"].concat(toInstall);
         depsInstallProc.command = pkArgs;
         depsInstallProc.running = true;
     }
 
-    // ── Conversor de .docx a .md ───────────────────────────────────────
+    // ── Conversor universal de documentos a .md ────────────────────────
     property bool docxConverting: false
     property real docxConversionProgress: 0.0
     property string docxCurrentFile: ""
@@ -3012,16 +3033,22 @@ Singleton {
     property string _docxMode: "copy"
     signal docxConverted(string filePath, bool success)
 
-    function _resolveDocxScriptPath() {
+    function _resolveConverterScript(scriptName) {
+        var sName = scriptName || "doc-to-md.py";
         var sd = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : "";
-        if (sd.endsWith("/notes")) return sd + "/scripts/docx-to-md.py";
-        if (sd !== "") return sd + "/notes/scripts/docx-to-md.py";
-        return (Quickshell.env("HOME") || "") + "/.config/quickshell/notes/scripts/docx-to-md.py";
+        if (sd.endsWith("/notes")) return sd + "/scripts/" + sName;
+        if (sd !== "") return sd + "/notes/scripts/" + sName;
+        return (Quickshell.env("HOME") || "") + "/.config/quickshell/notes/scripts/" + sName;
+    }
+
+    function _resolveDocxScriptPath() {
+        return _resolveConverterScript("docx-to-md.py");
     }
 
     Process {
         id: docxConvertProc
         running: false
+        property string missingDepError: ""
         stdout: SplitParser {
             onRead: (line) => {
                 var l = line.trim();
@@ -3030,6 +3057,14 @@ Singleton {
                     if (!isNaN(p)) root.docxConversionProgress = Math.max(0, Math.min(1, p));
                 } else if (l.startsWith("RESULT:")) {
                     root._docxLastResult = l.substring(7).trim();
+                }
+            }
+        }
+        stderr: SplitParser {
+            onRead: (line) => {
+                var l = line.trim();
+                if (l.startsWith("MISSING_DEP:")) {
+                    docxConvertProc.missingDepError = l.substring(12).trim();
                 }
             }
         }
@@ -3043,7 +3078,7 @@ Singleton {
                 if (!fileScannerProc.running) fileScannerProc.running = true;
                 root.docxConverted(res, true);
             } else {
-                console.warn("[NotesService] Conversión de .docx falló con código:", exitCode);
+                console.warn("[NotesService] Conversión de documento falló con código:", exitCode, docxConvertProc.missingDepError);
                 root.docxConverted("", false);
             }
 
@@ -3061,14 +3096,18 @@ Singleton {
         Component.onDestruction: { running = false; }
     }
 
-    function convertDocx(docxItems, mode, callback) {
-        if (!docxItems || docxItems.length === 0) return;
+    function convertDocuments(items, mode, callback) {
+        if (!items || items.length === 0) return;
         root._docxMode = mode || NotesConfig.effectiveImportMode();
-        root._docxQueue = docxItems.slice(0);
+        root._docxQueue = items.slice(0);
         root._docxCallback = (typeof callback === "function") ? callback : null;
         root.docxConverting = true;
         root.docxConversionProgress = 0.0;
         root._processNextDocx();
+    }
+
+    function convertDocx(docxItems, mode, callback) {
+        convertDocuments(docxItems, mode, callback);
     }
 
     function _processNextDocx() {
@@ -3076,12 +3115,16 @@ Singleton {
         var item = root._docxQueue.shift();
         root._docxCurrentItem = item;
         root._docxLastResult = "";
+        docxConvertProc.missingDepError = "";
         root.docxConversionProgress = 0.0;
         root.docxCurrentFile = ImportLogic.baseName(item.localPath);
 
+        var ext = item.ext || ImportLogic.getExtension(item.localPath);
+        var scriptName = ImportLogic.getScriptForExt(ext);
+
         var args = [
             "python3", "-B",
-            root._resolveDocxScriptPath(),
+            root._resolveConverterScript(scriptName),
             "--input", item.localPath,
             "--notes-dir", root.notesDir,
             "--mode", root._docxMode

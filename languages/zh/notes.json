@@ -100,7 +100,18 @@
     "docx_copy_convert": "复制并转换",
     "docx_converting": "正在转换文档…",
     "picker_title": "导入笔记",
-    "picker_filter": "笔记与文档:*.md:*.txt:*.docx"
+    "picker_filter": "笔记与文档:*.md:*.txt:*.docx",
+    "convert_confirm_title": "将此文档转换为 Markdown？",
+    "convert_confirm_sub_copy": "格式和图片将提取到新笔记中",
+    "convert_confirm_sub_move": "将转换为带图片的 Markdown 并删除源文件",
+    "convert": "转换",
+    "copy_convert": "复制并转换",
+    "converting": "正在转换文档…",
+    "filter_all": "所有受支持的",
+    "filter_docs": "文档",
+    "filter_web_data": "网页和电子表格",
+    "filter_notes": "文本笔记",
+    "filter_any": "所有文件"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
@@ -112,6 +123,8 @@
     "install_btn": "安装依赖",
     "installing": "正在安装依赖…",
     "install_error": "无法安装依赖项",
-    "later": "以后再说"
+    "later": "以后再说",
+    "rejected_title": "转换此文件需要依赖项",
+    "missing_desc_generic": "要转换此文件，需要安装："
   }
 }

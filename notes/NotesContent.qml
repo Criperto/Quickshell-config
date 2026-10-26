@@ -1652,7 +1652,7 @@ Item {
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: I18n.t("notes.import.docx_confirm_title", "¿Querés convertir este documento a Markdown?")
+                        text: I18n.t("notes.import.convert_confirm_title", "¿Querés convertir este documento a Markdown?")
                         color: Theme.text
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeBody + 1
@@ -1674,8 +1674,8 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: NotesConfig.effectiveImportMode() === "move"
-                    ? I18n.t("notes.import.docx_confirm_sub_move", "Se convertirá a Markdown con sus imágenes y se quitará el .docx original")
-                    : I18n.t("notes.import.docx_confirm_sub_copy", "Se extraerán el formato y las imágenes en una nota nueva")
+                    ? I18n.t("notes.import.convert_confirm_sub_move", "Se convertirá a Markdown con sus imágenes y se quitará el archivo original")
+                    : I18n.t("notes.import.convert_confirm_sub_copy", "Se extraerán el formato y las imágenes en una nota nueva")
                 color: Theme.muted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeCaption
@@ -1739,7 +1739,7 @@ Item {
                     Text {
                         id: copyConvLbl
                         anchors.centerIn: parent
-                        text: I18n.t("notes.import.docx_copy_convert", "Copiar y convertir")
+                        text: I18n.t("notes.import.copy_convert", I18n.t("notes.import.docx_copy_convert", "Copiar y convertir"))
                         color: Theme.accent
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
@@ -1750,7 +1750,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.importCardState = "docx_converting";
-                            NotesService.convertDocx(root.pendingDocxItems, "copy");
+                            NotesService.convertDocuments(root.pendingDocxItems, "copy");
                         }
                     }
                 }
@@ -1775,7 +1775,7 @@ Item {
                     Text {
                         id: docxConvLbl
                         anchors.centerIn: parent
-                        text: I18n.t("notes.import.docx_convert", "Convertir")
+                        text: I18n.t("notes.import.convert", I18n.t("notes.import.docx_convert", "Convertir"))
                         color: Theme.accent
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
@@ -1788,7 +1788,7 @@ Item {
                         onClicked: {
                             var m = NotesConfig.effectiveImportMode();
                             root.importCardState = "docx_converting";
-                            NotesService.convertDocx(root.pendingDocxItems, m);
+                            NotesService.convertDocuments(root.pendingDocxItems, m);
                         }
                     }
                 }
@@ -1827,7 +1827,7 @@ Item {
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: I18n.t("notes.import.docx_converting", "Convirtiendo documento…")
+                        text: I18n.t("notes.import.converting", I18n.t("notes.import.docx_converting", "Convirtiendo documento…"))
                         color: Theme.text
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeBody
@@ -1896,7 +1896,7 @@ Item {
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: I18n.t("notes.deps.docx_rejected_title", "No se puede convertir el archivo .docx")
+                    text: I18n.t("notes.deps.rejected_title", I18n.t("notes.deps.docx_rejected_title", "Se requieren dependencias para convertir este archivo"))
                     color: Theme.warning
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeBody
@@ -1906,7 +1906,11 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: I18n.t("notes.deps.missing_desc", "Para convertir documentos .docx con imágenes se requiere instalar: ") + (NotesService.missingDeps.join(", ") || "python-docx")
+                text: {
+                    var needed = NotesService.missingDepsFor(root.pendingDocxItems);
+                    var list = (needed.length > 0) ? needed.join(", ") : (NotesService.missingDeps.join(", ") || "python-docx");
+                    return I18n.t("notes.deps.missing_desc_generic", "Para convertir este archivo se requiere instalar: ") + list;
+                }
                 color: Theme.muted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeCaption
@@ -1977,7 +1981,8 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.importCardState = "deps_installing";
-                            NotesService.installMissingDeps();
+                            var needed = NotesService.missingDepsFor(root.pendingDocxItems);
+                            NotesService.installMissingDeps(needed);
                         }
                     }
                 }
@@ -2439,14 +2444,19 @@ Item {
     function openImportFilePicker() {
         if (importFilePickerProc.running) return;
         root._pickedImportPaths = [];
-        importFilePickerProc.command = [
+        var filterSpecs = ImportLogic.getFilterSpecs(I18n.t);
+        var cmd = [
             "python3",
             "-B",
             root._resolvePortalPickerPath(),
-            "--title", I18n.t("notes.import.picker_title", "Importar notas"),
-            "--filter", I18n.t("notes.import.picker_filter", "Notas y documentos:*.md:*.txt:*.docx"),
-            "--multiple"
+            "--title", I18n.t("notes.import.picker_title", "Importar notas")
         ];
+        for (var i = 0; i < filterSpecs.length; i++) {
+            cmd.push("--filter");
+            cmd.push(filterSpecs[i]);
+        }
+        cmd.push("--multiple");
+        importFilePickerProc.command = cmd;
         importFilePickerProc.running = true;
     }
 
@@ -2458,15 +2468,20 @@ Item {
             NotesService.importDroppedUrls(partitioned.normalUrls);
         }
 
-        if (partitioned.docxItems.length > 0) {
-            root.pendingDocxItems = partitioned.docxItems;
-            var bName = ImportLogic.baseName(partitioned.docxItems[0].localPath);
-            if (partitioned.docxItems.length > 1) {
-                bName += " (+" + (partitioned.docxItems.length - 1) + ")";
+        var toConvert = (partitioned.convertItems && partitioned.convertItems.length > 0)
+            ? partitioned.convertItems
+            : (partitioned.docxItems || []);
+
+        if (toConvert.length > 0) {
+            root.pendingDocxItems = toConvert;
+            var bName = ImportLogic.baseName(toConvert[0].localPath);
+            if (toConvert.length > 1) {
+                bName += " (+" + (toConvert.length - 1) + ")";
             }
             root.pendingDocxName = bName;
 
-            if (!NotesService.docxDepsOk) {
+            var missing = NotesService.missingDepsFor(toConvert);
+            if (missing.length > 0) {
                 root.importCardState = "docx_missing_deps";
             } else {
                 root.importCardState = "docx_confirm";

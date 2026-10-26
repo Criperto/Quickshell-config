@@ -100,7 +100,18 @@
     "docx_copy_convert": "Kopieren & konvertieren",
     "docx_converting": "Dokument wird konvertiert…",
     "picker_title": "Notizen importieren",
-    "picker_filter": "Notizen und Dokumente:*.md:*.txt:*.docx"
+    "picker_filter": "Notizen und Dokumente:*.md:*.txt:*.docx",
+    "convert_confirm_title": "Dieses Dokument in Markdown konvertieren?",
+    "convert_confirm_sub_copy": "Formatierung und Bilder werden in eine neue Notiz extrahiert",
+    "convert_confirm_sub_move": "Wird mit Bildern in Markdown konvertiert und die Originaldatei entfernt",
+    "convert": "Konvertieren",
+    "copy_convert": "Kopieren und konvertieren",
+    "converting": "Dokument wird konvertiert…",
+    "filter_all": "Alle unterstützten",
+    "filter_docs": "Dokumente",
+    "filter_web_data": "Web und Tabellen",
+    "filter_notes": "Textnotizen",
+    "filter_any": "Alle Dateien"
   },
   "toast": {
     "kept_folder": "Folder kept: it contains other files"
@@ -112,6 +123,8 @@
     "install_btn": "Abhängigkeiten installieren",
     "installing": "Abhängigkeiten werden installiert…",
     "install_error": "Abhängigkeiten konnten nicht installiert werden",
-    "later": "Nicht jetzt"
+    "later": "Nicht jetzt",
+    "rejected_title": "Abhängigkeiten zum Konvertieren dieser Datei erforderlich",
+    "missing_desc_generic": "Um diese Datei zu konvertieren, muss Folgendes installiert werden: "
   }
 }
