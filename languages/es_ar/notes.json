@@ -114,7 +114,10 @@
         "filter_any": "Todos los archivos"
     },
     "toast": {
-        "kept_folder": "Carpeta conservada: tiene otros archivos"
+        "kept_folder": "Carpeta conservada: tiene otros archivos",
+        "deleted": "Nota eliminada",
+        "deleted_multi": "%1 notas eliminadas",
+        "undo": "Deshacer"
     },
     "deps": {
         "missing_title": "Faltan dependencias para Notas",

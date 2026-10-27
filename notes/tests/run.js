@@ -1561,6 +1561,77 @@ runTest("F36: MermaidLayout dimensiones especializadas para cilindro", () => {
     assert.ok(dbNode.h >= 46, "Alto de cilindro debe ser >= 46px: " + dbNode.h);
 });
 
+runTest("F37: NotesService lote de múltiples notas borradas y deshacer acumulativo", () => {
+    const qml = fs.readFileSync(path.resolve(__dirname, '../NotesService.qml'), 'utf8');
+
+    // 1. Declaración de propiedades reactivas del lote en NotesService
+    assert.ok(qml.indexOf("property var _pendingDeletions: ({})") !== -1, "_pendingDeletions debe existir");
+    assert.ok(qml.indexOf("readonly property int pendingDeleteCount: Object.keys(_pendingDeletions).length") !== -1, "pendingDeleteCount debe existir");
+    assert.ok(qml.indexOf("id: deleteBatchTimer") !== -1, "deleteBatchTimer debe existir en NotesService");
+    assert.ok(qml.indexOf("function queueDelete(") !== -1, "queueDelete debe existir");
+    assert.ok(qml.indexOf("function commitPendingDeletions()") !== -1, "commitPendingDeletions debe existir");
+    assert.ok(qml.indexOf("function undoPendingDeletions()") !== -1, "undoPendingDeletions debe existir");
+
+    // 2. Simulación de la lógica de encolado y deshacer en lote
+    let _pendingDeletions = {};
+    let _deletingKeys = {};
+    let trashedNotes = [];
+    let timerRunning = false;
+
+    function queueDelete(key, noteData) {
+        _deletingKeys[key] = true;
+        const copy = Object.assign({}, _pendingDeletions);
+        copy[key] = { key, noteData, queuedAt: Date.now() };
+        _pendingDeletions = copy;
+        timerRunning = true;
+    }
+
+    function undoPendingDeletions() {
+        timerRunning = false;
+        for (const k in _pendingDeletions) {
+            delete _deletingKeys[k];
+        }
+        _pendingDeletions = {};
+    }
+
+    function commitPendingDeletions() {
+        timerRunning = false;
+        const batch = _pendingDeletions;
+        _pendingDeletions = {};
+        for (const k in batch) {
+            trashedNotes.push(k);
+        }
+    }
+
+    // Borrado consecutivo de 2 notas
+    queueDelete("nota1:md", { title: "Nota 1" });
+    assert.strictEqual(Object.keys(_pendingDeletions).length, 1);
+    assert.strictEqual(_deletingKeys["nota1:md"], true);
+    assert.strictEqual(trashedNotes.length, 0, "Nota 1 no debe enviarse a papelera prematuramente");
+
+    queueDelete("nota2:md", { title: "Nota 2" });
+    assert.strictEqual(Object.keys(_pendingDeletions).length, 2);
+    assert.strictEqual(_deletingKeys["nota2:md"], true);
+    assert.strictEqual(trashedNotes.length, 0, "Nota 1 no debe haberse forzado a papelera al llegar Nota 2");
+
+    // Deshacer restaura ambas notas
+    undoPendingDeletions();
+    assert.strictEqual(Object.keys(_pendingDeletions).length, 0);
+    assert.strictEqual(_deletingKeys["nota1:md"], undefined);
+    assert.strictEqual(_deletingKeys["nota2:md"], undefined);
+    assert.strictEqual(trashedNotes.length, 0, "Ambas notas deben recuperarse sin haber tocado papelera");
+
+    // Borrado nuevamente y confirmación (commit)
+    queueDelete("nota1:md", { title: "Nota 1" });
+    queueDelete("nota2:md", { title: "Nota 2" });
+    assert.strictEqual(Object.keys(_pendingDeletions).length, 2);
+
+    commitPendingDeletions();
+    assert.strictEqual(Object.keys(_pendingDeletions).length, 0);
+    assert.strictEqual(trashedNotes.length, 2, "Ambas notas deben enviarse juntas a la papelera");
+    assert.deepStrictEqual(trashedNotes, ["nota1:md", "nota2:md"]);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

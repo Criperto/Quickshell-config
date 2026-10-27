@@ -29,21 +29,16 @@ Item {
     property bool keyboardNavActive: false
 
     function showUndoToast(key, noteData) {
-        if (undoToast && typeof undoToast.showUndo === "function") {
-            undoToast.showUndo(key, noteData);
-        }
+        if (key) NotesService.queueDelete(key, noteData);
     }
 
     function commitUndoToast() {
-        if (undoToast && typeof undoToast.commitDelete === "function") {
-            undoToast.commitDelete();
-        }
+        NotesService.commitPendingDeletions();
     }
 
     function requestCardDelete(key, noteData) {
         if (!key) return;
-        showUndoToast(key, noteData);
-        NotesService.markPendingDelete(key);
+        NotesService.queueDelete(key, noteData);
     }
 
     // Estado del menú/modal de importación y dependencias
@@ -1255,8 +1250,7 @@ Item {
                     // slug ya es clave (slug+ext) desde F6
                     var note = NotesService.getNote(slug) || NotesService.activeNote;
                     if (NotesService.isUntouchedDraft && NotesService.isUntouchedDraft(slug)) {
-                        root.showUndoToast(slug, note);
-                        NotesService.markPendingDelete(slug);
+                        NotesService.queueDelete(slug, note);
                         root.closeNoteWithMorph();
                         return;
                     }
@@ -1270,16 +1264,14 @@ Item {
         // ── Toast flotante de Deshacer borrado ───────────────────────────────
         Rectangle {
             id: undoToast
-            property string pendingSlug: ""
-            property var pendingNoteData: null
-            property bool active: false
+            readonly property bool active: NotesService.pendingDeleteCount > 0
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 24
             z: 1000
 
-            width: Math.min(360, parent.width - 32)
+            width: Math.min(380, parent.width - 32)
             height: 48
             radius: 12
             color: Qt.hsva(Theme.surface.hsvHue,
@@ -1305,48 +1297,16 @@ Item {
                 shadowVerticalOffset: 6
             }
 
-            Timer {
-                id: undoTimer
-                interval: 5000
-                repeat: false
-                onTriggered: undoToast.commitDelete()
-            }
-
             function showUndo(slug, noteData) {
-                if (active && pendingSlug) {
-                    commitDelete();
-                }
-                // Sin markPendingDelete acá (F18): cada camino marca explícito
-                // (la grilla con rebuild, el editor sin rebuild hasta el final).
-                // slug ya es clave (slug+ext) desde F6: se guarda tal cual
-                pendingSlug = slug || "";
-                pendingNoteData = noteData;
-                active = true;
-                undoTimer.restart();
+                NotesService.queueDelete(slug, noteData);
             }
 
             function commitDelete() {
-                if (!active || !pendingSlug) return;
-                var s = pendingSlug;
-                pendingSlug = "";
-                pendingNoteData = null;
-                active = false;
-                undoTimer.stop();
-                if (s) {
-                    NotesService.deleteNote(s);
-                }
+                NotesService.commitPendingDeletions();
             }
 
             function undo() {
-                if (!active) return;
-                undoTimer.stop();
-                var s = pendingSlug;
-                pendingSlug = "";
-                pendingNoteData = null;
-                active = false;
-                if (s) {
-                    NotesService.cancelPendingDelete(s);
-                }
+                NotesService.undoPendingDeletions();
             }
 
             RowLayout {
@@ -1369,7 +1329,9 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
-                    text: I18n.t("notes.toast.deleted", "Nota eliminada")
+                    text: NotesService.pendingDeleteCount <= 1
+                        ? I18n.t("notes.toast.deleted", "Nota eliminada")
+                        : I18n.t("notes.toast.deleted_multi", "%1 notas eliminadas").arg(NotesService.pendingDeleteCount)
                     color: Theme.text
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeBody
@@ -1416,11 +1378,11 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: undoToast.undo()
+                        onClicked: NotesService.undoPendingDeletions()
                     }
                 }
 
-                // Botón descartar / cerrar toast
+                // Botón descartar / cerrar toast (confirma borrado inmediatamente)
                 Rectangle {
                     width: 26
                     height: 26
@@ -1439,7 +1401,7 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: undoToast.commitDelete()
+                        onClicked: NotesService.commitPendingDeletions()
                     }
                 }
             }
