@@ -58,6 +58,23 @@ Item {
         }
     }
 
+    function pieSliceColor(idx) {
+        var palette = [
+            Theme.color4,
+            Theme.color2,
+            Theme.color3,
+            Theme.color5,
+            Theme.color6,
+            Theme.color1,
+            Theme.color12,
+            Theme.color10,
+            Theme.color11,
+            Theme.color13,
+            Theme.color14
+        ];
+        return palette[idx % palette.length];
+    }
+
     Timer {
         id: updateDebounce
         interval: 160
@@ -293,7 +310,35 @@ Item {
                         width: modelData.w
                         height: modelData.h
 
+                        // Para nodos start (estado inicial): círculo sólido
+                        Rectangle {
+                            visible: modelData.shape === "start"
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: Theme.accent
+                        }
+
+                        // Para nodos end (estado terminal): anillo exterior y punto interior
+                        Rectangle {
+                            visible: modelData.shape === "end"
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: "transparent"
+                            border.color: Theme.accent
+                            border.width: 1.5
+
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: Math.max(8, parent.width - 10)
+                                height: width
+                                radius: width / 2
+                                color: Theme.accent
+                            }
+                        }
+
+                        // Para el resto de formas: Shape con PathSvg
                         Shape {
+                            visible: modelData.shape !== "start" && modelData.shape !== "end"
                             anchors.fill: parent
                             preferredRendererType: Shape.CurveRenderer
                             antialiasing: true
@@ -314,6 +359,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             width: parent.width - 12
+                            visible: modelData.shape !== "start" && modelData.shape !== "end"
                             text: modelData.label || ""
                             color: Theme.text
                             font.family: Theme.fontFamily
@@ -486,7 +532,7 @@ Item {
                             ShapePath {
                                 strokeColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.8)
                                 strokeWidth: 2
-                                fillColor: modelData.color
+                                fillColor: root.pieSliceColor(index)
 
                                 PathSvg {
                                     path: modelData.path
@@ -510,7 +556,7 @@ Item {
                             Rectangle {
                                 width: 12; height: 12
                                 radius: 3
-                                color: modelData.color
+                                color: root.pieSliceColor(index)
                             }
                             Text {
                                 text: modelData.label + " (" + modelData.percent + "%)"

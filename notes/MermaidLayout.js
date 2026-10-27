@@ -57,13 +57,23 @@ function _layoutFlowchart(ast, measure, opts) {
         var textDim = measure(n.label || id, 13);
         var padX = 28;
         var padY = 16;
-        if (n.shape === "circle" || n.shape === "doublecircle") {
+        if (n.shape === "start") {
+            nodes[id] = Object.assign({}, n, { w: 22, h: 22, labelDim: { width: 0, height: 0 } });
+        } else if (n.shape === "end") {
+            nodes[id] = Object.assign({}, n, { w: 24, h: 24, labelDim: { width: 0, height: 0 } });
+        } else if (n.shape === "circle" || n.shape === "doublecircle") {
             var d = Math.max(textDim.width, textDim.height) + 24;
             nodes[id] = Object.assign({}, n, { w: d, h: d, labelDim: textDim });
         } else if (n.shape === "diamond") {
             var dw = textDim.width * 1.5 + 32;
             var dh = textDim.height * 1.5 + 24;
             nodes[id] = Object.assign({}, n, { w: dw, h: dh, labelDim: textDim });
+        } else if (n.shape === "cylinder") {
+            nodes[id] = Object.assign({}, n, {
+                w: Math.max(76, textDim.width + padX + 8),
+                h: Math.max(46, textDim.height + padY + 12),
+                labelDim: textDim
+            });
         } else {
             nodes[id] = Object.assign({}, n, {
                 w: Math.max(64, textDim.width + padX),
@@ -90,6 +100,7 @@ function _layoutFlowchart(ast, measure, opts) {
 
     // C. Detección y rotura de ciclos (DFS Coloring: 0=blanco, 1=gris, 2=negro)
     var color = {};
+    for (var ci = 0; ci < nodeIds.length; ci++) color[nodeIds[ci]] = 0;
     var treeEdges = [];
     var backEdges = [];
     function dfs(u) {
@@ -99,15 +110,15 @@ function _layoutFlowchart(ast, measure, opts) {
             var v = neighbors[vi];
             if (color[v] === 1) {
                 backEdges.push({ from: u, to: v });
-            } else {
+            } else if (color[v] === 0) {
                 treeEdges.push({ from: u, to: v });
-                if (color[v] === 0) dfs(v);
+                dfs(v);
             }
         }
         color[u] = 2;
     }
     for (var di = 0; di < nodeIds.length; di++) {
-        if (!color[nodeIds[di]]) dfs(nodeIds[di]);
+        if (color[nodeIds[di]] === 0) dfs(nodeIds[di]);
     }
 
     // D. Asignación de capas (Longest path en DAG)
@@ -128,6 +139,18 @@ function _layoutFlowchart(ast, measure, opts) {
             if (!isBack) {
                 layerOf[vNode] = Math.max(layerOf[vNode] || 0, layerOf[uNode] + 1);
             }
+        }
+    }
+
+    // Asegurar que estados terminales "end" queden en la última capa
+    var maxAssignedLayer = 0;
+    for (var lk in layerOf) {
+        if (layerOf[lk] > maxAssignedLayer) maxAssignedLayer = layerOf[lk];
+    }
+    for (var ei2 = 0; ei2 < nodeIds.length; ei2++) {
+        var eNodeId = nodeIds[ei2];
+        if (rawNodes[eNodeId] && rawNodes[eNodeId].shape === "end") {
+            layerOf[eNodeId] = Math.max(layerOf[eNodeId] || 0, maxAssignedLayer);
         }
     }
 
@@ -220,21 +243,55 @@ function _layoutFlowchart(ast, measure, opts) {
         var startPt = _getBoundaryPoint(nFrom, angle);
         var endPt = _getBoundaryPoint(nTo, angle + Math.PI);
 
+        // Detectar si existe arista inversa entre los mismos dos nodos
+        var hasReverse = false;
+        for (var re = 0; re < rawEdges.length; re++) {
+            if (rawEdges[re].from === origEdge.to && rawEdges[re].to === origEdge.from) {
+                hasReverse = true;
+                break;
+            }
+        }
+
+        var isBackEdge = false;
+        for (var be = 0; be < backEdges.length; be++) {
+            if (backEdges[be].from === origEdge.from && backEdges[be].to === origEdge.to) {
+                isBackEdge = true;
+                break;
+            }
+        }
+
+        var curveOffset = 0;
+        if (hasReverse) {
+            curveOffset = (origEdge.from < origEdge.to) ? 38 : -38;
+        } else if (isBackEdge) {
+            curveOffset = -46;
+        }
+
         // Control points para curva cúbica
         var dx = endPt.x - startPt.x;
         var dy = endPt.y - startPt.y;
         var cp1x, cp1y, cp2x, cp2y;
 
         if (!isHorizontal) {
-            cp1x = startPt.x;
+            cp1x = startPt.x + curveOffset;
             cp1y = startPt.y + dy * 0.45;
-            cp2x = endPt.x;
+            cp2x = endPt.x + curveOffset;
             cp2y = endPt.y - dy * 0.45;
+            if (Math.abs(dy) < 14) {
+                var archY = (curveOffset !== 0 ? curveOffset : -32);
+                cp1y += archY;
+                cp2y += archY;
+            }
         } else {
             cp1x = startPt.x + dx * 0.45;
-            cp1y = startPt.y;
+            cp1y = startPt.y + curveOffset;
             cp2x = endPt.x - dx * 0.45;
-            cp2y = endPt.y;
+            cp2y = endPt.y + curveOffset;
+            if (Math.abs(dx) < 14) {
+                var archX = (curveOffset !== 0 ? curveOffset : 32);
+                cp1x += archX;
+                cp2x += archX;
+            }
         }
 
         var pathStr = "M " + Math.round(startPt.x) + " " + Math.round(startPt.y) + " " +
@@ -242,8 +299,8 @@ function _layoutFlowchart(ast, measure, opts) {
                              Math.round(cp2x) + " " + Math.round(cp2y) + ", " +
                              Math.round(endPt.x) + " " + Math.round(endPt.y);
 
-        var midX = (startPt.x + endPt.x) / 2;
-        var midY = (startPt.y + endPt.y) / 2;
+        var midX = (startPt.x + endPt.x) / 2 + (isHorizontal ? 0 : curveOffset);
+        var midY = (startPt.y + endPt.y) / 2 + (isHorizontal ? curveOffset : (Math.abs(dy) < 14 ? -26 : 0));
 
         layoutEdges.push({
             path: pathStr,
@@ -378,7 +435,7 @@ function _getBoundaryPoint(node, angleRad) {
     var cos = Math.cos(angleRad);
     var sin = Math.sin(angleRad);
 
-    if (node.shape === "circle" || node.shape === "doublecircle") {
+    if (node.shape === "circle" || node.shape === "doublecircle" || node.shape === "start" || node.shape === "end") {
         var r = Math.min(halfW, halfH);
         return { x: cx + r * cos, y: cy + r * sin };
     }
