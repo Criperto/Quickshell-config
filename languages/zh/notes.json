@@ -114,7 +114,10 @@
         "filter_any": "所有文件"
     },
     "toast": {
-        "kept_folder": "Folder kept: it contains other files"
+        "kept_folder": "Folder kept: it contains other files",
+        "deleted": "笔记已删除",
+        "deleted_multi": "已删除 %1 篇笔记",
+        "undo": "撤销"
     },
     "deps": {
         "missing_title": "便签缺少依赖项",

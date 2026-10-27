@@ -114,7 +114,10 @@
         "filter_any": "Tous les fichiers"
     },
     "toast": {
-        "kept_folder": "Folder kept: it contains other files"
+        "kept_folder": "Folder kept: it contains other files",
+        "deleted": "Note supprimée",
+        "deleted_multi": "%1 notes supprimées",
+        "undo": "Annuler"
     },
     "deps": {
         "missing_title": "Dépendances manquantes pour Notes",

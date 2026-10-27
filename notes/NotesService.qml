@@ -158,6 +158,17 @@ Singleton {
     // Claves en proceso de eliminación para evitar guardar notas que se están borrando
     property var _deletingKeys: ({})
 
+    // Lote de eliminaciones pendientes con ventana de deshacer acumulativa
+    property var _pendingDeletions: ({})
+    readonly property int pendingDeleteCount: Object.keys(_pendingDeletions).length
+
+    Timer {
+        id: deleteBatchTimer
+        interval: 3500
+        repeat: false
+        onTriggered: root.commitPendingDeletions()
+    }
+
     signal notesRefreshed()
     // F26 (FLIP): se emite justo ANTES de reasignar `root.notes` en _rebuildNotes(),
     // para que la grilla fotografíe el "antes" (First). notesRefreshed sale después (Last).
@@ -1672,14 +1683,90 @@ Singleton {
     function markPendingDelete(slug, rebuild) {
         var key = root._resolveSaveKey(slug);
         if (!key) return;
-        root._deletingKeys[key] = true;
+        if (root._pendingSlug === key) {
+            root._pendingSave = null;
+            root._pendingSlug = "";
+            root._pendingCallback = null;
+            saveDebounceTimer.stop();
+        }
+        var delKeysCopy = Object.assign({}, root._deletingKeys);
+        delKeysCopy[key] = true;
+        root._deletingKeys = delKeysCopy;
         if (rebuild !== false) root._rebuildNotes();
     }
 
     function cancelPendingDelete(slug) {
         var key = root._resolveSaveKey(slug);
         if (!key) return;
-        delete root._deletingKeys[key];
+        var delKeysCopy = Object.assign({}, root._deletingKeys);
+        delete delKeysCopy[key];
+        root._deletingKeys = delKeysCopy;
+        root._rebuildNotes();
+    }
+
+    // ── Gestión de lote de eliminaciones pendientes con ventana de deshacer ───
+    function queueDelete(slug, noteData) {
+        var key = root._resolveSaveKey(slug);
+        if (!key) return;
+
+        // Cancelar cualquier guardado pendiente para esta nota (evita resurrección)
+        if (root._pendingSlug === key) {
+            root._pendingSave = null;
+            root._pendingSlug = "";
+            root._pendingCallback = null;
+            saveDebounceTimer.stop();
+        }
+
+        // Si está siendo editada, cerrar editor
+        var canon = root._slugOfKey(key);
+        if (root._activeIsKey(key, canon)) {
+            root.activeNote = null;
+            root.isEditing = false;
+        }
+
+        // Excluir inmediatamente de listas y búsquedas
+        var delKeysCopy = Object.assign({}, root._deletingKeys);
+        delKeysCopy[key] = true;
+        root._deletingKeys = delKeysCopy;
+
+        // Registrar en el lote acumulativo
+        var pendingCopy = Object.assign({}, root._pendingDeletions);
+        pendingCopy[key] = {
+            key: key,
+            noteData: noteData || root.getNote(key),
+            queuedAt: Date.now()
+        };
+        root._pendingDeletions = pendingCopy;
+
+        // Reconstruir lista para reflejar la eliminación inmediatamente en la UI
+        root._rebuildNotes();
+
+        // Reiniciar el temporizador de confirmación del lote
+        deleteBatchTimer.restart();
+    }
+
+    function commitPendingDeletions() {
+        deleteBatchTimer.stop();
+        var batch = root._pendingDeletions;
+        var keys = Object.keys(batch);
+        if (keys.length === 0) return;
+        root._pendingDeletions = ({});
+        for (var i = 0; i < keys.length; i++) {
+            root.deleteNote(keys[i]);
+        }
+    }
+
+    function undoPendingDeletions() {
+        deleteBatchTimer.stop();
+        var batch = root._pendingDeletions;
+        var keys = Object.keys(batch);
+        if (keys.length === 0) return;
+        var delKeysCopy = Object.assign({}, root._deletingKeys);
+        for (var i = 0; i < keys.length; i++) {
+            delete delKeysCopy[keys[i]];
+        }
+        root._deletingKeys = delKeysCopy;
+        root._pendingDeletions = ({});
         root._rebuildNotes();
     }
 
@@ -1711,6 +1798,9 @@ Singleton {
 
     function prepareToQuit() {
         flushPendingSave();
+        if (root.pendingDeleteCount > 0) {
+            root.commitPendingDeletions();
+        }
         if (trashProc.running && trashProc.pendingPath) {
             Quickshell.execDetached(["gio", "trash", trashProc.pendingPath]);
         }
