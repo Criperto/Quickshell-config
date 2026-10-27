@@ -4,9 +4,22 @@
 // Soporta Fase 1: flowchart/graph, sequenceDiagram, pie, stateDiagram-v2
 // Detecta con elegancia formatos Fase 2/3 devolviendo { supported: false }
 
+function _stripFences(src) {
+    if (!src || typeof src !== "string") return "";
+    var lines = src.split(/\r?\n/);
+    if (lines.length >= 2 && /^[ \t]*(`{3,}|~{3,})/.test(lines[0])) {
+        lines.shift();
+        if (lines.length > 0 && /^[ \t]*(`{3,}|~{3,})[ \t]*$/.test(lines[lines.length - 1])) {
+            lines.pop();
+        }
+    }
+    return lines.join("\n");
+}
+
 function detect(src) {
     if (!src || typeof src !== "string") return { type: "unknown", supported: false };
-    var cleaned = _cleanDirectivesAndComments(src).trim();
+    var unfenced = _stripFences(src);
+    var cleaned = _cleanDirectivesAndComments(unfenced).trim();
     if (cleaned === "") return { type: "empty", supported: true };
 
     var firstLine = cleaned.split("\n")[0].trim();
@@ -46,6 +59,8 @@ function parse(src) {
     if (!src || typeof src !== "string") {
         return { ok: false, type: "empty", error: { line: 1, msg: "Diagrama vacío" } };
     }
+
+    src = _stripFences(src);
 
     // Extraer título de frontmatter YAML (--- title: ... ---) si existe
     var title = "";
@@ -273,7 +288,7 @@ function _ensureNode(nodes, id, currentSub) {
 // Tokenizador de statement en flowchart: A["label"] -->|txt| B & C
 function _parseFlowchartStatement(line, nodes, edges, currentSub, classes) {
     // Regex para operadores de flecha Mermaid, con posible etiqueta pipe |texto|
-    var edgeRegex = /(--(?:[^\->\s]+.*?)?-->|--o|--x|<-->|o--o|x--x|==(?:[^\=>\s]+.*?)?==>|===|-\.(?:[^\.\s]+.*?)?\.->|-\.-|-->|---)(?:\|([^|]+)\|)?/g;
+    var edgeRegex = /(<-->|x--x|o--o|--o|--x|==+>|==+|-\.+>|-\.+-|--+>|--+|--[\s\S]*?-->|==[\s\S]*?==>|-\.[\s\S]*?\.->|--[\s\S]*?---|==[\s\S]*?===|-\.[\s\S]*?\.-\.)(?:\|([^|]+)\|)?/g;
 
     var parts = [];
     var lastIdx = 0;
@@ -366,9 +381,33 @@ function _extractEdgeInfo(edgeStr) {
     };
 }
 
+function _splitAmpersand(seg) {
+    var parts = [];
+    var cur = "";
+    var inQuotes = false;
+    var bracketDepth = 0;
+    for (var i = 0; i < seg.length; i++) {
+        var ch = seg[i];
+        if (ch === '"' && (i === 0 || seg[i - 1] !== '\\')) {
+            inQuotes = !inQuotes;
+        } else if (!inQuotes) {
+            if (ch === '[' || ch === '(' || ch === '{') bracketDepth++;
+            else if (ch === ']' || ch === ')' || ch === '}') bracketDepth--;
+            else if (ch === '&' && bracketDepth === 0) {
+                parts.push(cur.trim());
+                cur = "";
+                continue;
+            }
+        }
+        cur += ch;
+    }
+    if (cur.trim()) parts.push(cur.trim());
+    return parts;
+}
+
 // Parsea un segmento de nodos: A["Hola"] & B(("Mundo")):::myClass
 function _parseNodeSegment(seg, nodes, currentSub, classes) {
-    var rawItems = seg.split("&");
+    var rawItems = _splitAmpersand(seg);
     var res = [];
 
     for (var i = 0; i < rawItems.length; i++) {
@@ -539,7 +578,7 @@ function _parseSequence(raw, lines, title) {
         }
 
         // Bloques de control: loop, alt, else, opt, par, and, critical, end, break
-        var blockMatch = line.match(/^(loop|alt|else|opt|par|and|critical|option|break)[ \t]*(.*)$/i);
+        var blockMatch = line.match(/^(loop|alt|else|opt|par|and|critical|option|break)\b[ \t]*(.*)$/i);
         if (blockMatch) {
             var bType = blockMatch[1].toLowerCase();
             var bLbl = sanitizeLabel(blockMatch[2]);

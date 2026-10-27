@@ -228,6 +228,7 @@ function formatRelative(dateVal, nowMs) {
 function cleanCardText(md) {
     if (!md || typeof md !== "string") return "";
     return md
+        .replace(/^[ \t]*(`{3,}|~{3,})[ \t]*mermaid[\s\S]*?\1[ \t]*$/gmi, "📊 Diagrama")
         .replace(/!\[([^\]]*)\]\((?:[^()\s]+|\([^()\s]*\))(?:\s+"[^"]*")?\)/g, "")
         .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2")
         .replace(/\[\[([^\]]+)\]\]/g, "$1")
@@ -241,6 +242,7 @@ function cleanCardText(md) {
 function cleanSubtitle(s) {
     if (!s || typeof s !== "string") return "";
     var t = s;
+    t = t.replace(/^[ \t]*(`{3,}|~{3,})[ \t]*mermaid[\s\S]*?\1[ \t]*$/gmi, "📊 Diagrama");
     t = t.replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1");
     t = t.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2");
     t = t.replace(/\[\[([^\]]+)\]\]/g, "$1");

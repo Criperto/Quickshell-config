@@ -12,6 +12,7 @@ import "History.js" as History
 import "Anchors.js" as Anchors
 import "ListParser.js" as LP
 import "Selection.js" as Sel
+import "MermaidTemplates.js" as MermaidTemplates
 
 Flickable {
     id: root
@@ -1300,17 +1301,18 @@ Flickable {
             }
         }
 
-        // Detección de creación de bloque de código: ``` o ```lang + Enter
+        // Detección de creación de bloque de código o mermaid: ``` o ```lang + Enter
         var codeAuto = BlockModel.detectAutoformat(trimmedLine);
         if (item.type === "paragraph" && codeAuto.matched && codeAuto.type === "code") {
             var fence = codeAuto.fence || "```";
             var lang = codeAuto.lang || "";
-            var codeRaw = fence + lang + "\n\n" + fence;
-            blocksModel.setProperty(idx, "type", "code");
+            var isMermaid = lang.toLowerCase() === "mermaid";
+            var codeRaw = isMermaid ? (fence + "mermaid\nflowchart TD\n    A[Inicio] --> B[Fin]\n" + fence) : (fence + lang + "\n\n" + fence);
+            blocksModel.setProperty(idx, "type", isMermaid ? "mermaid" : "code");
             blocksModel.setProperty(idx, "raw", codeRaw);
             root.activeBlockBid = item.bid;
             _saveSnapshot();
-            var innerPos = (fence + lang + "\n").length;
+            var innerPos = isMermaid ? 0 : (fence + lang + "\n").length;
             root.safeFocusDelegate(item.bid, innerPos);
             return;
         }
@@ -2063,8 +2065,8 @@ Flickable {
             root.updateFormatState();
         } else if (actionId === "code_block") {
             var curItem = (idx !== -1) ? blocksModel.get(idx) : null;
-            if (curItem && curItem.type === "code") {
-                // Desenvolver bloque de código a párrafo
+            if (curItem && (curItem.type === "code" || curItem.type === "mermaid")) {
+                // Desenvolver bloque de código/mermaid a párrafo
                 var codeLines = (curItem.raw || "").split("\n");
                 if (codeLines.length >= 2 && /^[ \t]*(`{3,}|~{3,})/.test(codeLines[0])) {
                     codeLines.shift();
@@ -2112,6 +2114,20 @@ Flickable {
                 _saveSnapshot();
                 root.safeFocusDelegate(codeBid, 4);
             }
+            root.updateFormatState();
+        } else if (actionId === "mermaid" || (typeof actionId === "string" && actionId.startsWith("mermaid:"))) {
+            root.confirmActiveBlock();
+            var mermaidTpl = "```mermaid\nflowchart TD\n    A[Inicio] --> B[Fin]\n```";
+            if (typeof actionId === "string" && actionId.startsWith("mermaid:")) {
+                var tplKey = actionId.substring(8);
+                mermaidTpl = MermaidTemplates.getTemplate(tplKey);
+            }
+            var mBid = BlockModel.getNextBid();
+            var insertPos = (idx !== -1) ? idx + 1 : blocksModel.count;
+            blocksModel.insert(insertPos, { bid: mBid, type: "mermaid", raw: mermaidTpl, sep: "\n\n" });
+            root.activeBlockBid = mBid;
+            root.safeFocusDelegate(mBid, 0);
+            _saveSnapshot();
             root.updateFormatState();
         } else if (actionId === "hr") {
             root.confirmActiveBlock();
@@ -2210,6 +2226,7 @@ Flickable {
                         }
                         if (actionId === "quote" && bItem.type !== "quote") { allMatch = false; break; }
                         if (actionId === "code_block" && bItem.type !== "code") { allMatch = false; break; }
+                        if (actionId === "mermaid" && bItem.type !== "mermaid") { allMatch = false; break; }
                         if (actionId === "table" && bItem.type !== "table") { allMatch = false; break; }
                         if (actionId === "task_list") {
                             if (bItem.type !== "list") { allMatch = false; break; }
@@ -2290,6 +2307,7 @@ Flickable {
             }
             if (actionId === "quote") return b.type === "quote";
             if (actionId === "code_block") return b.type === "code";
+            if (actionId === "mermaid") return b.type === "mermaid";
             if (actionId === "table") return b.type === "table";
 
             if (actionId === "task_list" || actionId === "bullet_list" || actionId === "ordered_list") {
@@ -2692,6 +2710,7 @@ Flickable {
                         case "quote": return quoteComp;
                         case "hr": return hrComp;
                         case "code": return codeComp;
+                        case "mermaid": return mermaidComp;
                         default: return rawComp;
                     }
                 }
@@ -2742,6 +2761,7 @@ Flickable {
     Component { id: quoteComp; BlockQuote {} }
     Component { id: hrComp; BlockHr {} }
     Component { id: codeComp; BlockCode {} }
+    Component { id: mermaidComp; BlockMermaid {} }
     Component { id: rawComp; BlockRaw {} }
 
     function _findBlockNearY(y) {
@@ -2778,7 +2798,8 @@ Flickable {
         if (belowLast) {
             // Click debajo de todo el contenido
             var needsNewParagraph = (last.type === "table" || last.type === "code" || last.type === "image"
-                                  || last.type === "hr"    || last.type === "html" || last.type === "raw");
+                                  || last.type === "hr"    || last.type === "html" || last.type === "raw"
+                                  || last.type === "mermaid");
             if (needsNewParagraph) root.insertParagraphAfter(last.bid);
             else root.requestEditBlock(last.bid);
             return;
@@ -2790,7 +2811,7 @@ Flickable {
         var loader = (idx !== -1) ? blocksRepeater.itemAt(idx) : null;
         if (loader) {
             var bType = blocksModel.get(idx).type;
-            if (bType === "list" || bType === "table" || bType === "image" || bType === "hr") {
+            if (bType === "list" || bType === "table" || bType === "image" || bType === "hr" || bType === "mermaid") {
                 root.requestEditBlock(bid);
             } else {
                 var lx = Math.max(0, Math.min(loader.width - 1, cx - blocksColumn.x));
