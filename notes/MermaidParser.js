@@ -288,7 +288,8 @@ function _ensureNode(nodes, id, currentSub) {
 // Tokenizador de statement en flowchart: A["label"] -->|txt| B & C
 function _parseFlowchartStatement(line, nodes, edges, currentSub, classes) {
     // Regex para operadores de flecha Mermaid, con posible etiqueta pipe |texto|
-    var edgeRegex = /(<-->|x--x|o--o|--o|--x|==+>|==+|-\.+>|-\.+-|--+>|--+|--[\s\S]*?-->|==[\s\S]*?==>|-\.[\s\S]*?\.->|--[\s\S]*?---|==[\s\S]*?===|-\.[\s\S]*?\.-\.)(?:\|([^|]+)\|)?/g;
+    // Orden prioritario: expresiones con etiqueta inline primero, seguidas de flechas compuestas y simples
+    var edgeRegex = /(--[ \t]*[^\->\s|].*?[ \t]*-->|==[ \t]*[^\=>\s|].*?[ \t]*==>|-\.[ \t]*[^\.\s|].*?[ \t]*\.->|--[ \t]*[^\->\s|].*?[ \t]*---|==[ \t]*[^\=>\s|].*?[ \t]*===|-\.[ \t]*[^\.\s|].*?[ \t]*\.-\.|<-->|o--o|x--x|--o|--x|==+>|===+|-\.->|-\.-+|--+>|---+)(?:\|([^|]+)\|)?/g;
 
     var parts = [];
     var lastIdx = 0;
@@ -339,7 +340,8 @@ function _parseFlowchartStatement(line, nodes, edges, currentSub, classes) {
                     type: edgeInfo.type,
                     label: edgeInfo.label,
                     style: {},
-                    strokeDash: edgeInfo.strokeDash
+                    strokeDash: edgeInfo.strokeDash,
+                    thick: edgeInfo.thick
                 });
             }
         }
@@ -352,8 +354,8 @@ function _extractEdgeInfo(edgeStr) {
     var strokeDash = false;
     var thick = false;
 
-    // Detectar etiqueta inline: -- texto -->
-    var inlineLbl = edgeStr.match(/^(?:--|-\.|\=\=)(.+?)(?:-->|\.->|==>|---|===|-\.-)$/);
+    // Detectar etiqueta inline: -- texto -->, == texto ==>, -. texto .->
+    var inlineLbl = edgeStr.match(/^(?:--|-\.|\=\=)[ \t]*(.+?)[ \t]*(?:-->|\.->|==>|---|===|-\.-)$/);
     if (inlineLbl) {
         label = sanitizeLabel(inlineLbl[1]);
     }
@@ -367,10 +369,10 @@ function _extractEdgeInfo(edgeStr) {
         type = "circle";
     } else if (edgeStr.indexOf("--x") !== -1) {
         type = "cross";
-    } else if (edgeStr.indexOf("---") !== -1 || edgeStr.indexOf("-.-") !== -1 || edgeStr.indexOf("===") !== -1) {
-        type = "open";
-    } else {
+    } else if (edgeStr.endsWith(">")) {
         type = "arrow";
+    } else {
+        type = "open";
     }
 
     return {

@@ -80,7 +80,7 @@ function subroutinePath(w, h) {
 }
 
 function cylinderPath(w, h) {
-    var ry = 8;
+    var ry = Math.min(8, Math.max(5, Math.round(h * 0.16)));
     return "M 0 " + ry + " " +
            "A " + (w / 2) + " " + ry + " 0 0 1 " + w + " " + ry + " " +
            "L " + w + " " + (h - ry) + " " +

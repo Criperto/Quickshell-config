@@ -1478,6 +1478,89 @@ runTest("F35: MermaidTemplates provee 4 plantillas completas con ids válidos", 
     }
 });
 
+runTest("F36: MermaidParser aristas con etiquetas inline y líneas punteadas sin nodos fantasma", () => {
+    const src = `flowchart TD
+    A -->|Texto| B
+    B ---|Línea sin flecha| C
+    C -.->|Línea punteada flecha| D
+    D -.-|Línea punteada sin flecha| E
+    E ==>|Flecha gruesa| F
+    F ===|Línea gruesa sin flecha| G
+    Check -- Sí --> Hex[Proceso Hexagonal]
+    Check -- No --> Trap[Trapecio]`;
+
+    const parsed = MermaidParser.parse(src);
+    assert.strictEqual(parsed.ok, true);
+
+    const nodeIds = Object.keys(parsed.ast.nodes);
+    // Debe contener únicamente A, B, C, D, E, F, G, Check, Hex, Trap
+    assert.strictEqual(nodeIds.includes("Sí"), false, "No debe crear nodo dummy 'Sí'");
+    assert.strictEqual(nodeIds.includes("No"), false, "No debe crear nodo dummy 'No'");
+    assert.ok(!nodeIds.some(id => id.includes(">") || id.includes("|")), "No debe contener identificadores corruptos por pipes");
+
+    const edgeCD = parsed.ast.edges.find(e => e.from === "C" && e.to === "D");
+    assert.ok(edgeCD, "Debe existir arista C -> D");
+    assert.strictEqual(edgeCD.label, "Línea punteada flecha");
+    assert.strictEqual(edgeCD.type, "arrow");
+    assert.strictEqual(edgeCD.strokeDash, true);
+
+    const edgeCheckHex = parsed.ast.edges.find(e => e.from === "Check" && e.to === "Hex");
+    assert.ok(edgeCheckHex, "Debe existir arista Check -> Hex");
+    assert.strictEqual(edgeCheckHex.label, "Sí");
+
+    const edgeEF = parsed.ast.edges.find(e => e.from === "E" && e.to === "F");
+    assert.ok(edgeEF, "Debe existir arista E -> F");
+    assert.strictEqual(edgeEF.label, "Flecha gruesa");
+    assert.strictEqual(edgeEF.type, "arrow");
+    assert.strictEqual(edgeEF.thick, true);
+});
+
+runTest("F36: MermaidLayout ciclos en stateDiagram, terminal end y aristas recíprocas", () => {
+    const src = `stateDiagram-v2
+    [*] --> Reposo
+    Reposo --> Editando : Modificar código
+    Editando --> Validando : Ejecutar linter
+    Validando --> Editando : Error de sintaxis
+    Validando --> [*] : Validación correcta`;
+
+    const parsed = MermaidParser.parse(src);
+    assert.strictEqual(parsed.ok, true);
+
+    const layoutRes = MermaidLayout.layout(parsed);
+    assert.strictEqual(layoutRes.ok, true);
+
+    const nodes = layoutRes.nodes;
+    const startNode = Object.values(nodes).find(n => n.shape === "start");
+    const endNode = Object.values(nodes).find(n => n.shape === "end");
+
+    assert.ok(startNode, "Debe existir nodo start");
+    assert.strictEqual(startNode.w, 22);
+    assert.strictEqual(startNode.h, 22);
+
+    assert.ok(endNode, "Debe existir nodo end");
+    assert.strictEqual(endNode.w, 24);
+    assert.strictEqual(endNode.h, 24);
+
+    // Estado terminal [*] debe ubicarse al final verticalmente
+    assert.ok(endNode.y >= nodes["Validando"].y, "Nodo end debe estar abajo o en la misma capa final");
+
+    // Aristas recíprocas Editando <-> Validando no deben compartir la misma curva idéntica
+    const e1 = layoutRes.edges.find(e => e.from === "Editando" && e.to === "Validando");
+    const e2 = layoutRes.edges.find(e => e.from === "Validando" && e.to === "Editando");
+    assert.ok(e1 && e2, "Deben existir ambas aristas recíprocas");
+    assert.notStrictEqual(e1.path, e2.path, "Las curvas recíprocas deben tener trayectorias opuestas");
+});
+
+runTest("F36: MermaidLayout dimensiones especializadas para cilindro", () => {
+    const src = `flowchart TD\n DB[(Base de datos)]`;
+    const parsed = MermaidParser.parse(src);
+    const layoutRes = MermaidLayout.layout(parsed);
+    assert.strictEqual(layoutRes.ok, true);
+    const dbNode = layoutRes.nodes["DB"];
+    assert.ok(dbNode.w >= 76, "Ancho de cilindro debe ser >= 76px: " + dbNode.w);
+    assert.ok(dbNode.h >= 46, "Alto de cilindro debe ser >= 46px: " + dbNode.h);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
