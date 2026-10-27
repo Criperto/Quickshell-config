@@ -40,6 +40,12 @@ Item {
         }
     }
 
+    function requestCardDelete(key, noteData) {
+        if (!key) return;
+        showUndoToast(key, noteData);
+        NotesService.markPendingDelete(key);
+    }
+
     // Estado del menú/modal de importación y dependencias
     property string importCardState: "hidden" // "hidden" | "drop_hint" | "docx_confirm" | "docx_converting" | "docx_missing_deps" | "deps_installing"
     property var pendingDocxItems: []
@@ -389,8 +395,7 @@ Item {
                     var toDelete = activeList.find(n => (n.key || n.slug || n.id) === root.keyboardSelectedSlug);
                     if (toDelete) {
                         var delKey = toDelete.key || toDelete.slug || toDelete.id;
-                        NotesService.markPendingDelete(delKey);
-                        root.showUndoToast(delKey, toDelete);
+                        root.requestCardDelete(delKey, toDelete);
                         event.accepted = true;
                         return;
                     }
@@ -1028,17 +1033,14 @@ Item {
                                                     var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
                                                     root.openNoteWithMorph(currentNoteData, origin);
                                                 }
-                                                onDeleteRequested: {
-                                                    NotesService.markPendingDelete(cardKey);
-                                                    root.showUndoToast(cardKey, currentNoteData);
-                                                }
+                                                onDeleteRequested: root.requestCardDelete(cardKey, currentNoteData)
                                                 onPinToggled: NotesService.togglePin(currentNoteData)
 
                                                 Component.onCompleted: {
-                                                    if (cardKey) root._cardRegistry[cardKey] = pinnedCardDelegate;
+                                                    if (cardKey && typeof root !== "undefined" && root._cardRegistry) root._cardRegistry[cardKey] = pinnedCardDelegate;
                                                 }
                                                 Component.onDestruction: {
-                                                    if (cardKey && root._cardRegistry[cardKey] === pinnedCardDelegate) {
+                                                    if (cardKey && typeof root !== "undefined" && root._cardRegistry && root._cardRegistry[cardKey] === pinnedCardDelegate) {
                                                         delete root._cardRegistry[cardKey];
                                                     }
                                                 }
@@ -1103,17 +1105,14 @@ Item {
                                                     var origin = cardItem.mapToItem(clippingRoot, 0, 0, cardItem.width, cardItem.height);
                                                     root.openNoteWithMorph(currentNoteData, origin);
                                                 }
-                                                onDeleteRequested: {
-                                                    NotesService.markPendingDelete(cardKey);
-                                                    root.showUndoToast(cardKey, currentNoteData);
-                                                }
+                                                onDeleteRequested: root.requestCardDelete(cardKey, currentNoteData)
                                                 onPinToggled: NotesService.togglePin(currentNoteData)
 
                                                 Component.onCompleted: {
-                                                    if (cardKey) root._cardRegistry[cardKey] = otherCardDelegate;
+                                                    if (cardKey && typeof root !== "undefined" && root._cardRegistry) root._cardRegistry[cardKey] = otherCardDelegate;
                                                 }
                                                 Component.onDestruction: {
-                                                    if (cardKey && root._cardRegistry[cardKey] === otherCardDelegate) {
+                                                    if (cardKey && typeof root !== "undefined" && root._cardRegistry && root._cardRegistry[cardKey] === otherCardDelegate) {
                                                         delete root._cardRegistry[cardKey];
                                                     }
                                                 }
@@ -1256,10 +1255,9 @@ Item {
                     // slug ya es clave (slug+ext) desde F6
                     var note = NotesService.getNote(slug) || NotesService.activeNote;
                     if (NotesService.isUntouchedDraft && NotesService.isUntouchedDraft(slug)) {
-                        // Camino idéntico al anterior: borrado instantáneo + cierre normal
+                        root.showUndoToast(slug, note);
                         NotesService.markPendingDelete(slug);
                         root.closeNoteWithMorph();
-                        root.showUndoToast(slug, note);
                         return;
                     }
                     NotesService.markPendingDelete(slug, false);
