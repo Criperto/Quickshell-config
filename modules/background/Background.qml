@@ -769,7 +769,7 @@ Scope {
                 visible: true
                 anchors { top: true; bottom: true; left: true; right: true }
 
-                // ── CAPA 0: Fondo Duplicado con Blur Ambiental (Optimizado 0.25x) ──
+                // ── CAPA 0: Fondo Duplicado con Blur Ambiental Bokeh ───────────────
                 Item {
                     id: ambientBlurLayer
                     anchors.fill: parent
@@ -787,9 +787,10 @@ Scope {
 
                     Item {
                         id: blurContainer
-                        width: Math.max(1, Math.round(parent.width * 0.25))
-                        height: Math.max(1, Math.round(parent.height * 0.25))
-                        scale: 4.0
+                        readonly property real blurScale: 2.5
+                        width: Math.max(1, Math.ceil(parent.width / blurScale))
+                        height: Math.max(1, Math.ceil(parent.height / blurScale))
+                        scale: blurScale
                         transformOrigin: Item.TopLeft
 
                         Image {
@@ -804,19 +805,19 @@ Scope {
                             sourceSize: Qt.size(Math.max(1, parent.width), Math.max(1, parent.height))
                             visible: status === Image.Ready
 
-                            layer.enabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                            layer.enabled: (ambientBlurLayer.opacity > 0.01) && !GamemodeService.gamemodeActive
                             layer.smooth: true
                             layer.effect: MultiEffect {
-                                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                                blurEnabled: !GamemodeService.gamemodeActive
                                 blur: 1.0
-                                blurMax: Math.max(8, Math.round(HyprlandConfig.quickshellBlurMax * 0.35))
+                                blurMax: 54
                             }
                         }
                     }
 
                     Rectangle {
                         anchors.fill: parent
-                        color: Qt.rgba(0, 0, 0, 0.40)
+                        color: Qt.rgba(0, 0, 0, 0.45)
                     }
                 }
 
