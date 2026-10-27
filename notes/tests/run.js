@@ -42,6 +42,9 @@ const Hist = loadModule('History.js');
 const QP = loadModule('QuoteParser.js');
 const LH = loadModule('ListHeading.js');
 const SpellLogic = loadModule('SpellLogic.js');
+const MermaidParser = loadModule('MermaidParser.js');
+const MermaidShapes = loadModule('MermaidShapes.js');
+const MermaidLayout = loadModule('MermaidLayout.js');
 
 let passed = 0;
 let failed = 0;
@@ -1309,6 +1312,136 @@ runTest("F34: isLayoutReady reactivo detecta carga de tarjetas asíncronas", () 
     notifyCardReady();
     assert.strictEqual(cardsReadySeq, 1);
     assert.strictEqual(isLayoutReady(false), true, "isLayoutReady debe ser true tras notifyCardReady");
+});
+
+runTest("F35: MermaidParser.detect identifica tipos Fase 1 y categoriza Fases 2 y 3", () => {
+    assert.strictEqual(MermaidParser.detect("flowchart TD\n A-->B").type, "flowchart");
+    assert.strictEqual(MermaidParser.detect("graph LR\n A-->B").type, "flowchart");
+    assert.strictEqual(MermaidParser.detect("sequenceDiagram\n A->>B: Hola").type, "sequenceDiagram");
+    assert.strictEqual(MermaidParser.detect("pie title Mascotas\n \"Perros\": 50").type, "pie");
+    assert.strictEqual(MermaidParser.detect("stateDiagram-v2\n [*] --> S1").type, "stateDiagram");
+
+    // Fases futuras
+    const cDiag = MermaidParser.detect("classDiagram\n class Foo");
+    assert.strictEqual(cDiag.supported, false);
+    assert.strictEqual(cDiag.phase, 2);
+
+    const gitDiag = MermaidParser.detect("gitGraph\n commit");
+    assert.strictEqual(gitDiag.supported, false);
+    assert.strictEqual(gitDiag.phase, 3);
+});
+
+runTest("F35: MermaidParser.parse flowchart extrae formas, etiquetas y aristas", () => {
+    const src = `flowchart TD
+    A[Rectángulo] -->|link1| B(Redondo)
+    B --> C{Decisión}
+    C -->|Sí| D[(Cilindro)]
+    C -->|No| E([Estadio])
+    A & B --> F((Círculo))`;
+
+    const res = MermaidParser.parse(src);
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.type, "flowchart");
+    assert.strictEqual(res.ast.direction, "TD");
+
+    const nodes = res.ast.nodes;
+    assert.strictEqual(nodes["A"].shape, "rect");
+    assert.strictEqual(nodes["A"].label, "Rectángulo");
+    assert.strictEqual(nodes["B"].shape, "round");
+    assert.strictEqual(nodes["C"].shape, "diamond");
+    assert.strictEqual(nodes["D"].shape, "cylinder");
+    assert.strictEqual(nodes["E"].shape, "stadium");
+    assert.strictEqual(nodes["F"].shape, "circle");
+
+    // Conexión múltiple A & B --> F crea aristas A->F y B->F
+    const edges = res.ast.edges;
+    const aToF = edges.find(e => e.from === "A" && e.to === "F");
+    const bToF = edges.find(e => e.from === "B" && e.to === "F");
+    assert.ok(aToF, "Debe existir arista A -> F");
+    assert.ok(bToF, "Debe existir arista B -> F");
+});
+
+runTest("F35: MermaidParser.parse sequenceDiagram extrae participantes, notas y mensajes", () => {
+    const src = `sequenceDiagram
+    autonumber
+    actor U as Usuario
+    participant S as Servidor
+    U->>+S: Petición GET
+    Note over S: Procesando datos
+    S-->>-U: Respuesta 200 OK`;
+
+    const res = MermaidParser.parse(src);
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.type, "sequenceDiagram");
+    assert.strictEqual(res.ast.autonumber, true);
+    assert.strictEqual(res.ast.participants.length, 2);
+    assert.strictEqual(res.ast.participants[0].id, "U");
+    assert.strictEqual(res.ast.participants[0].label, "Usuario");
+    assert.strictEqual(res.ast.participants[0].isActor, true);
+
+    const msgs = res.ast.events.filter(e => e.kind === "message");
+    assert.strictEqual(msgs.length, 2);
+    assert.strictEqual(msgs[0].arrow, "arrow");
+    assert.strictEqual(msgs[0].dotted, false);
+    assert.strictEqual(msgs[1].dotted, true);
+
+    const notes = res.ast.events.filter(e => e.kind === "note");
+    assert.strictEqual(notes.length, 1);
+    assert.strictEqual(notes[0].text, "Procesando datos");
+});
+
+runTest("F35: MermaidParser.parse pie extrae porciones y calcula total", () => {
+    const src = `pie title Formatos
+    "Markdown" : 60
+    "Texto" : 40`;
+
+    const res = MermaidParser.parse(src);
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.type, "pie");
+    assert.strictEqual(res.ast.title, "Formatos");
+    assert.strictEqual(res.ast.slices.length, 2);
+    assert.strictEqual(res.ast.total, 100);
+});
+
+runTest("F35: MermaidShapes genera rutas SVG válidas sin NaN", () => {
+    const shapes = ["rect", "round", "stadium", "subroutine", "cylinder", "circle", "doublecircle", "diamond", "hexagon", "parallelogram", "trapezoid", "asym"];
+    for (const sh of shapes) {
+        const path = MermaidShapes.getShapePath(sh, 100, 50, 6);
+        assert.ok(typeof path === "string" && path.length > 5, `Ruta para ${sh} debe ser string no vacío`);
+        assert.ok(!path.includes("NaN"), `Ruta para ${sh} no debe contener NaN`);
+    }
+
+    const arrow = MermaidShapes.getArrowPath("arrow", 50, 50, Math.PI / 4, 8);
+    assert.ok(arrow.startsWith("M "), "Flecha debe generar ruta SVG");
+    assert.ok(!arrow.includes("NaN"), "Flecha no debe contener NaN");
+});
+
+runTest("F35: MermaidLayout calcula geometría determinista y respeta límites", () => {
+    const src = `flowchart LR
+    A[Inicio] --> B{Decisión}
+    B -->|Sí| C[Fin A]
+    B -->|No| D[Fin B]`;
+
+    const parsed = MermaidParser.parse(src);
+    const layoutRes = MermaidLayout.layout(parsed);
+
+    assert.strictEqual(layoutRes.ok, true);
+    assert.ok(layoutRes.width > 150, "Ancho debe ser positivo");
+    assert.ok(layoutRes.height > 80, "Alto debe ser positivo");
+    assert.strictEqual(Object.keys(layoutRes.nodes).length, 4);
+    assert.strictEqual(layoutRes.edges.length, 3);
+
+    for (const edge of layoutRes.edges) {
+        assert.ok(edge.path.startsWith("M "), "Cada arista debe tener ruta Bézier SVG");
+        assert.ok(!edge.path.includes("NaN"), "Ruta de arista no debe contener NaN");
+    }
+
+    // Pie chart layout
+    const pieParsed = MermaidParser.parse(`pie\n "A": 50\n "B": 50`);
+    const pieLayout = MermaidLayout.layout(pieParsed);
+    assert.strictEqual(pieLayout.ok, true);
+    assert.strictEqual(pieLayout.slices.length, 2);
+    assert.ok(pieLayout.slices[0].path.startsWith("M "));
 });
 
 console.log(`\n========================================`);
