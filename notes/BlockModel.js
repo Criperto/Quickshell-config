@@ -310,11 +310,13 @@ function _consumeFenceBlock(lines, startIdx, openFence) {
         i++;
     }
 
+    var isMermaid = /^[ \t]*(`{3,}|~{3,})[ \t]*mermaid\b/i.test(lines[startIdx].content);
+
     return {
         nextIndex: i,
         block: {
             bid: getNextBid(),
-            type: "code",
+            type: isMermaid ? "mermaid" : "code",
             raw: _joinLinesPreservingEols(lines, startIdx, (closed ? i - 1 : i - 1), rawParts),
             sep: sep
         }
@@ -649,6 +651,9 @@ function estimateBlockHeight(type, raw, pageW) {
             if (!str) return 70;
             var cLines = str.split(/\r?\n/).length;
             return Math.max(64, 32 + cLines * 20 + 24);
+        }
+        case "mermaid": {
+            return 260;
         }
         case "table": {
             if (!str) return 90;

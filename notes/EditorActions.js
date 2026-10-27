@@ -110,6 +110,12 @@ var ACTIONS = {
         fallbackLabel: "Tabla",
         shortcut: "Ctrl+Shift+T"
     },
+    "mermaid": {
+        id: "mermaid",
+        labelKey: "notes.editor.action.mermaid",
+        fallbackLabel: "Insertar diagrama Mermaid",
+        shortcut: "Ctrl+Shift+M"
+    },
     "hr": {
         id: "hr",
         labelKey: "notes.editor.action.hr",

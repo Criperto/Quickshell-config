@@ -272,6 +272,39 @@ function _layoutFlowchart(ast, measure, opts) {
     var totalW = Math.max(160, maxX + 32);
     var totalH = Math.max(100, maxY + 32);
 
+    // Calcular cajas delimitadoras de subgrafos
+    var subgraphs = [];
+    var rawSubs = ast.subgraphs || [];
+    for (var s = 0; s < rawSubs.length; s++) {
+        var sub = rawSubs[s];
+        var sNodeIds = sub.nodeIds || [];
+        var sMinX = Infinity, sMinY = Infinity, sMaxX = -Infinity, sMaxY = -Infinity;
+        var foundAny = false;
+        for (var sn = 0; sn < sNodeIds.length; sn++) {
+            var nPos = nodes[sNodeIds[sn]];
+            if (nPos) {
+                foundAny = true;
+                if (nPos.x < sMinX) sMinX = nPos.x;
+                if (nPos.y < sMinY) sMinY = nPos.y;
+                if (nPos.x + nPos.w > sMaxX) sMaxX = nPos.x + nPos.w;
+                if (nPos.y + nPos.h > sMaxY) sMaxY = nPos.y + nPos.h;
+            }
+        }
+        if (foundAny) {
+            var padH = 12;
+            var padTop = 26;
+            var padBottom = 12;
+            subgraphs.push({
+                id: sub.id,
+                title: sub.title || sub.id,
+                x: Math.max(4, sMinX - padH),
+                y: Math.max(4, sMinY - padTop),
+                w: (sMaxX - sMinX) + padH * 2,
+                h: (sMaxY - sMinY) + padTop + padBottom
+            });
+        }
+    }
+
     return {
         ok: true,
         type: "flowchart",
@@ -280,7 +313,7 @@ function _layoutFlowchart(ast, measure, opts) {
         height: totalH,
         nodes: nodes,
         edges: layoutEdges,
-        subgraphs: ast.subgraphs || []
+        subgraphs: subgraphs
     };
 }
 

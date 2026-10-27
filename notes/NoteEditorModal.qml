@@ -16,6 +16,7 @@ import "EditorActions.js" as EA
 import "ListParser.js" as LP
 import "TableParser.js" as TP
 import "QuoteParser.js" as QP
+import "MermaidTemplates.js" as MermaidTemplates
 
 Item {
     id: root
@@ -838,6 +839,18 @@ Item {
                 sourceCodeEditor.forceActiveFocus();
                 root.markDirty();
             }
+            else if (action === "mermaid" || (typeof action === "string" && action.startsWith("mermaid"))) {
+                var mPos = sourceCodeEditor.cursorPosition;
+                var tpl = "```mermaid\nflowchart TD\n    A[Inicio] --> B[Fin]\n```\n";
+                if (action.startsWith("mermaid:")) {
+                    var tKey = action.substring(8);
+                    tpl = MermaidTemplates.getTemplate(tKey) + "\n";
+                }
+                sourceCodeEditor.insert(mPos, "\n" + tpl);
+                sourceCodeEditor.cursorPosition = mPos + tpl.length + 1;
+                sourceCodeEditor.forceActiveFocus();
+                root.markDirty();
+            }
             else if (action === "link") {
                 var sel = sourceCodeEditor.selectedText;
                 if (sel) {
@@ -1183,6 +1196,8 @@ Item {
             event.accepted = true;
             if (imageMenuPopup.isOpen) {
                 imageMenuPopup.isOpen = false;
+            } else if (mermaidMenuPopup.isOpen) {
+                mermaidMenuPopup.isOpen = false;
             } else if (root.isFindActive) {
                 root.closeFind();
             } else if (!root.isSourceMode && blockEditor.activeBlockBid !== -1) {
@@ -1238,6 +1253,11 @@ Item {
             }
             if (event.key === Qt.Key_T) {
                 root.applyFormatOrAction("table");
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_M) {
+                root.applyFormatOrAction("mermaid");
                 event.accepted = true;
                 return;
             }
@@ -2142,6 +2162,17 @@ Item {
                             onClicked: root.applyFormatOrAction("table")
                         }
 
+                        // 14b. Mermaid Diagram
+                        ToolbarButton {
+                            id: mermaidToolbarBtn
+                            actionId: "mermaid"
+                            disabled: root.isTxt
+                            tooltipLayer: tooltipLayer
+                            iconSource: Theme.iconsPath + "diagram.svg"
+                            active: root.isFormatActive("mermaid")
+                            onClicked: mermaidMenuPopup.isOpen = !mermaidMenuPopup.isOpen
+                        }
+
                         // 15. HR
                         ToolbarButton {
                             actionId: "hr"
@@ -2798,12 +2829,15 @@ Item {
             }
         }
 
-        // Área transparente para cerrar el popup de imagen al hacer clic fuera
+        // Área transparente para cerrar los popups al hacer clic fuera
         MouseArea {
             anchors.fill: parent
             z: 199
-            visible: imageMenuPopup.isOpen
-            onClicked: imageMenuPopup.isOpen = false
+            visible: imageMenuPopup.isOpen || mermaidMenuPopup.isOpen
+            onClicked: {
+                imageMenuPopup.isOpen = false;
+                mermaidMenuPopup.isOpen = false;
+            }
         }
 
         // Sugerencias de etiquetas: se posiciona bajo el campo vía
@@ -3005,6 +3039,117 @@ Item {
                             webUrlBar.visible = true;
                             webUrlInput.text = "";
                             webUrlInput.forceActiveFocus();
+                        }
+                    }
+                }
+            }
+        }
+
+        // Menú emergente de inserción de diagrama Mermaid
+        Rectangle {
+            id: mermaidMenuPopup
+            property bool isOpen: false
+            visible: isOpen || scale > 0.02
+            z: 200
+            width: 250
+            height: mermaidMenuCol.implicitHeight + 12
+            radius: 8
+            color: Theme.color0
+            border.width: 0
+
+            transformOrigin: Item.Top
+            scale: isOpen ? 1.0 : 0.0
+            opacity: isOpen ? 1.0 : 0.0
+
+            Behavior on scale {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation {
+                    spring: 5.5
+                    damping: 0.42
+                    epsilon: 0.01
+                }
+            }
+            Behavior on opacity {
+                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+            }
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: Qt.rgba(0, 0, 0, 0.45)
+                shadowBlur: 0.6
+                shadowVerticalOffset: 3
+            }
+
+            x: {
+                if (!mermaidToolbarBtn || !mermaidMenuPopup.parent) return 0;
+                try {
+                    var pt = mermaidToolbarBtn.mapToItem(mermaidMenuPopup.parent, 0, 0);
+                    return Math.max(16, Math.min(mermaidMenuPopup.parent.width - width - 16, pt.x + (mermaidToolbarBtn.width - width) / 2));
+                } catch(e) {
+                    return Math.max(0, toolbarRect.x + toolbarRect.width - width);
+                }
+            }
+            y: {
+                if (!mermaidToolbarBtn || !mermaidMenuPopup.parent) return toolbarRect.y + toolbarRect.height + 4;
+                try {
+                    var pt = mermaidToolbarBtn.mapToItem(mermaidMenuPopup.parent, 0, 0);
+                    return pt.y + mermaidToolbarBtn.height + 6;
+                } catch(e) {
+                    return toolbarRect.y + toolbarRect.height + 4;
+                }
+            }
+
+            Column {
+                id: mermaidMenuCol
+                anchors.centerIn: parent
+                width: parent.width - 12
+                spacing: 2
+
+                Repeater {
+                    model: MermaidTemplates.getTemplateList()
+                    delegate: Rectangle {
+                        width: mermaidMenuCol.width
+                        height: 32
+                        radius: 6
+                        color: tplMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1) : "transparent"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            spacing: 8
+
+                            Image {
+                                width: 16; height: 16
+                                source: Theme.iconsPath + (modelData.icon ? (modelData.icon + ".svg") : "diagram.svg")
+                                sourceSize: Qt.size(16, 16)
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Theme.accent
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: I18n.t(modelData.labelKey, modelData.defaultLabel)
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeCaption
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        MouseArea {
+                            id: tplMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                mermaidMenuPopup.isOpen = false;
+                                root.applyFormatOrAction("mermaid:" + modelData.id);
+                            }
                         }
                     }
                 }

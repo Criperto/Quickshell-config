@@ -21,5 +21,7 @@ BlockCode          1.0 BlockCode.qml
 BlockList          1.0 BlockList.qml
 BlockTable         1.0 BlockTable.qml
 BlockImage         1.0 BlockImage.qml
+BlockMermaid       1.0 BlockMermaid.qml
+MermaidView        1.0 MermaidView.qml
 BlockRaw           1.0 BlockRaw.qml
 SpellOverlay       1.0 SpellOverlay.qml

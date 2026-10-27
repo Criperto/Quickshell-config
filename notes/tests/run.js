@@ -45,6 +45,7 @@ const SpellLogic = loadModule('SpellLogic.js');
 const MermaidParser = loadModule('MermaidParser.js');
 const MermaidShapes = loadModule('MermaidShapes.js');
 const MermaidLayout = loadModule('MermaidLayout.js');
+const MermaidTemplates = loadModule('MermaidTemplates.js');
 
 let passed = 0;
 let failed = 0;
@@ -1442,6 +1443,39 @@ runTest("F35: MermaidLayout calcula geometría determinista y respeta límites",
     assert.strictEqual(pieLayout.ok, true);
     assert.strictEqual(pieLayout.slices.length, 2);
     assert.ok(pieLayout.slices[0].path.startsWith("M "));
+});
+
+runTest("F35: BlockModel clasifica mermaid como bloque dedicado y estima altura", () => {
+    const md = "# Nota\n\n```mermaid\nflowchart TD\n    A --> B\n```\n\nTexto final";
+    const res = BlockModel.splitBlocks(md);
+    const blocks = res.blocks;
+    assert.strictEqual(blocks.length, 3);
+    assert.strictEqual(blocks[0].type, "heading");
+    assert.strictEqual(blocks[1].type, "mermaid");
+    assert.strictEqual(blocks[2].type, "paragraph");
+
+    const h = BlockModel.estimateBlockHeight("mermaid", blocks[1].raw, 600);
+    assert.strictEqual(h, 260);
+
+    // Invariante de reensamblado intacto
+    const joined = BlockModel.joinBlocks(res);
+    assert.strictEqual(joined, md);
+});
+
+runTest("F35: MermaidTemplates provee 4 plantillas completas con ids válidos", () => {
+    const list = MermaidTemplates.getTemplateList();
+    assert.strictEqual(list.length, 4);
+    const ids = Array.from(list).map(item => String(item.id));
+    assert.strictEqual(ids.join(","), "flowchart,sequence,pie,state");
+
+    for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        const tpl = MermaidTemplates.getTemplate(item.id);
+        assert.ok(tpl.startsWith("```mermaid\n"));
+        assert.ok(tpl.endsWith("```"));
+        const parsed = MermaidParser.parse(tpl);
+        assert.strictEqual(parsed.ok, true, `La plantilla ${item.id} debe compilar sin errores`);
+    }
 });
 
 console.log(`\n========================================`);
