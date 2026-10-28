@@ -336,7 +336,15 @@ Item {
             editInput.forceActiveFocus();
             if (editInput.selectionStart !== editInput.selectionEnd) return;
             if (typeof cursorPos === "object" && cursorPos !== null && typeof cursorPos.x === "number") {
-                editInput.cursorPosition = editInput.positionAt(cursorPos.x, cursorPos.y);
+                if (cursorPos.fromBottom === true || (typeof cursorPos.y === "number" && cursorPos.y > 1000)) {
+                    var lastRect = editInput.positionToRectangle(editInput.length);
+                    var targetY = lastRect.y + (lastRect.height > 0 ? lastRect.height / 2 : 10);
+                    editInput.cursorPosition = editInput.positionAt(cursorPos.x, targetY);
+                } else {
+                    var firstRect = editInput.positionToRectangle(0);
+                    var targetY0 = firstRect.y + (firstRect.height > 0 ? firstRect.height / 2 : 10);
+                    editInput.cursorPosition = editInput.positionAt(cursorPos.x, targetY0);
+                }
             } else if (cursorPos === -1 || cursorPos === undefined || cursorPos > editInput.length) {
                 editInput.cursorPosition = editInput.length;
             } else {
@@ -365,6 +373,9 @@ Item {
 
         onPressed: (mouse) => {
             _doubleClickedRecently = false;
+            if (root.editor && typeof root.editor.resetPreferredCursorX === "function") {
+                root.editor.resetPreferredCursorX();
+            }
             if (mouse.button === Qt.RightButton) {
                 var ptEditR = mapToItem(editInput, mouse.x, mouse.y);
                 var posR = editInput.positionAt(ptEditR.x, ptEditR.y);
@@ -692,6 +703,17 @@ Item {
                 return;
             }
 
+            if (event.key === Qt.Key_Left || event.key === Qt.Key_Right ||
+                event.key === Qt.Key_Home || event.key === Qt.Key_End ||
+                event.key === Qt.Key_Backspace || event.key === Qt.Key_Delete ||
+                event.key === Qt.Key_Return || event.key === Qt.Key_Enter ||
+                event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab ||
+                (event.text && event.text.length > 0)) {
+                if (root.editor && typeof root.editor.resetPreferredCursorX === "function") {
+                    root.editor.resetPreferredCursorX();
+                }
+            }
+
             if (root.editor && typeof root.editor.handleAutoPair === "function") {
                 if (root.editor.handleAutoPair(editInput, event)) {
                     return;
@@ -770,6 +792,8 @@ Item {
                 event.accepted = true;
                 return;
             }
+            var curX = editInput.positionToRectangle(editInput.cursorPosition).x;
+            var targetX = (root.editor && typeof root.editor.getPreferredCursorX === "function") ? root.editor.getPreferredCursorX(curX) : curX;
             if (event.modifiers & Qt.ShiftModifier) {
                 var curYShift = editInput.positionToRectangle(editInput.cursorPosition).y;
                 var topYShift = editInput.positionToRectangle(0).y;
@@ -793,9 +817,8 @@ Item {
             var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
             var topY = editInput.positionToRectangle(0).y;
             if (curY <= topY + 4) {
-                var curX = editInput.positionToRectangle(editInput.cursorPosition).x;
                 if (root.editor && root.blockData) {
-                    root.editor.focusPreviousBlock(root.blockData.bid, { x: curX, y: 999999 });
+                    root.editor.focusPreviousBlock(root.blockData.bid, { x: targetX, fromBottom: true });
                     event.accepted = true;
                 } else if (editInput.cursorPosition > 0) {
                     editInput.cursorPosition = 0;
@@ -815,6 +838,8 @@ Item {
                 event.accepted = true;
                 return;
             }
+            var curXDown = editInput.positionToRectangle(editInput.cursorPosition).x;
+            var targetXDown = (root.editor && typeof root.editor.getPreferredCursorX === "function") ? root.editor.getPreferredCursorX(curXDown) : curXDown;
             if (event.modifiers & Qt.ShiftModifier) {
                 var curYShiftDown = editInput.positionToRectangle(editInput.cursorPosition).y;
                 var botYShiftDown = editInput.positionToRectangle(editInput.length).y;
@@ -838,9 +863,8 @@ Item {
             var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
             var botY = editInput.positionToRectangle(editInput.length).y;
             if (curY >= botY - 4) {
-                var curX = editInput.positionToRectangle(editInput.cursorPosition).x;
                 if (root.editor && root.blockData) {
-                    root.editor.focusNextBlock(root.blockData.bid, { x: curX, y: 0 });
+                    root.editor.focusNextBlock(root.blockData.bid, { x: targetXDown, fromTop: true });
                     event.accepted = true;
                 } else if (editInput.cursorPosition < editInput.length) {
                     editInput.cursorPosition = editInput.length;
@@ -854,6 +878,9 @@ Item {
         }
 
         Keys.onLeftPressed: (event) => {
+            if (root.editor && typeof root.editor.resetPreferredCursorX === "function") {
+                root.editor.resetPreferredCursorX();
+            }
             if (event.modifiers & Qt.ShiftModifier) {
                 event.accepted = false;
                 return;
@@ -871,6 +898,9 @@ Item {
         }
 
         Keys.onRightPressed: (event) => {
+            if (root.editor && typeof root.editor.resetPreferredCursorX === "function") {
+                root.editor.resetPreferredCursorX();
+            }
             if (event.modifiers & Qt.ShiftModifier) {
                 event.accepted = false;
                 return;

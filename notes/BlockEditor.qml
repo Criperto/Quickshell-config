@@ -167,6 +167,24 @@ Flickable {
     property var tooltipLayer: null
     property var editorModal: null
 
+    // ── Memoria de columna horizontal para navegación vertical con flechas (Up/Down) ──
+    property real preferredCursorX: -1
+
+    function getPreferredCursorX(curX) {
+        if (preferredCursorX >= 0) return preferredCursorX;
+        if (typeof curX === "number" && curX >= 0) {
+            preferredCursorX = curX;
+            return curX;
+        }
+        return -1;
+    }
+
+    function resetPreferredCursorX() {
+        if (preferredCursorX !== -1) {
+            preferredCursorX = -1;
+        }
+    }
+
     // ── Selección múltiple de bloques ───────────────────────────
     property var selectedBids: ({})
     property int selAnchorBid: -1
@@ -239,6 +257,7 @@ Flickable {
     onSelectedBidsChanged: updateFormatState()
 
     function clearBlockSelection() {
+        root.resetPreferredCursorX();
         if (hasBlockSelection) {
             root._syncingSelection = true;
             for (var bid in selectedBids) {
