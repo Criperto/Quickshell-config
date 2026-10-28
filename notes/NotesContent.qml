@@ -640,7 +640,34 @@ Item {
                                     selectByMouse: true
                                     CustomTextCursor {}
 
-                                    onTextChanged: NotesService.searchQuery = text
+                                    onTextChanged: {
+                                        if (NotesService.searchQuery !== text) NotesService.searchQuery = text;
+                                    }
+
+                                    Keys.onDownPressed: (event) => {
+                                        if (root.activeNotesList.length > 0) {
+                                            root.keyboardNavActive = true;
+                                            var firstCard = root.activeNotesList[0];
+                                            root.keyboardSelectedSlug = firstCard ? (firstCard.key || firstCard.slug || firstCard.id || "") : "";
+                                            root.forceActiveFocus();
+                                            event.accepted = true;
+                                        }
+                                    }
+
+                                    Keys.onReturnPressed: (event) => {
+                                        if (root.activeNotesList.length > 0) {
+                                            var targetCard = root.activeNotesList[0];
+                                            var origin = root._findCurrentCardPosition(targetCard.key || targetCard.slug || targetCard.id);
+                                            root.openNoteWithMorph(targetCard, origin);
+                                            event.accepted = true;
+                                        } else if (text.trim() !== "") {
+                                            var originFab = fab.mapToItem(clippingRoot, 0, 0, fab.width, fab.height);
+                                            root.createNoteWithMorph("text", originFab);
+                                            NotesService.renameNote(NotesService.activeNote.slug, text.trim());
+                                            event.accepted = true;
+                                        }
+                                    }
+                                    Keys.onEnterPressed: (event) => Keys.onReturnPressed(event)
 
                                     Keys.onEscapePressed: {
                                         if (text !== "") {

@@ -94,6 +94,13 @@ Item {
         return rawEditor;
     }
 
+    function commitInlineSubEdit(textEdit, newPlain, selStart, selEnd) {
+        root._notifyCellChange(root.focusedRow, root.focusedCol, newPlain);
+        if (textEdit && typeof selStart === "number" && typeof selEnd === "number") {
+            textEdit.select(selStart, selEnd);
+        }
+    }
+
     function focusInput(cursorPos) {
         if (!_activeTable) {
             _syncFromRaw();
@@ -112,6 +119,16 @@ Item {
         var numCols = _activeTable.headers ? _activeTable.headers.length : 0;
         var numRows = _activeTable.rows ? _activeTable.rows.length : 0;
         if (numCols === 0) return;
+
+        if (typeof cursorPos === "object" && cursorPos !== null && cursorPos.x !== undefined) {
+            var col = Math.max(0, Math.min(numCols - 1, Math.floor(cursorPos.x / root.colWidth)));
+            if (cursorPos.fromBottom === true || cursorPos.y > 1000) {
+                focusCell(numRows > 0 ? numRows - 1 : -1, col, -1);
+            } else {
+                focusCell(-1, col, 0);
+            }
+            return;
+        }
 
         if (cursorPos === "data" || cursorPos === "cell_0_0") {
             if (numRows > 0) {
@@ -333,7 +350,11 @@ Item {
 
     function _handleCellReturn(r, c, event) {
         if (event.modifiers & Qt.ControlModifier) {
-            if (root.editor) root.editor.confirmActiveBlock();
+            if (root.editor && root.blockData && typeof root.editor.insertParagraphAfter === "function") {
+                root.editor.insertParagraphAfter(root.blockData.bid);
+            } else if (root.editor) {
+                root.editor.confirmActiveBlock();
+            }
             event.accepted = true;
             return;
         }
@@ -351,6 +372,21 @@ Item {
         } else if (r < numRows - 1) {
             focusCell(r + 1, c);
         } else {
+            // Si la última fila está completamente vacía, eliminarla y salir de la tabla a un párrafo debajo
+            var rowCells = _activeTable.rows[r];
+            var allEmpty = true;
+            if (rowCells) {
+                for (var k = 0; k < rowCells.length; k++) {
+                    if ((rowCells[k] || "").trim() !== "") { allEmpty = false; break; }
+                }
+            }
+            if (allEmpty && numRows > 1) {
+                removeRowAt(r);
+                if (root.editor && root.blockData && typeof root.editor.insertParagraphAfter === "function") {
+                    root.editor.insertParagraphAfter(root.blockData.bid);
+                }
+                return;
+            }
             addNewRow();
             focusCell(numRows, c);
         }

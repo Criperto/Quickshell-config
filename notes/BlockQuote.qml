@@ -19,7 +19,7 @@ Item {
 
     implicitWidth: parent ? parent.width : 400
     // F24: misma altura en vista y edición (antes +16 vs +12 → salto de 4px).
-    implicitHeight: ((isEditing || isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0)) && editInput.length > 0) ? (editInput.paintedHeight + 14) : (viewCol.implicitHeight + 14)
+    implicitHeight: ((isEditing || isSelected) && editInput.length > 0) ? (editInput.paintedHeight + 14) : (viewCol.implicitHeight + 14)
 
     readonly property string cleanQuoteText: {
         if (!blockData || !blockData.raw) return "";
@@ -383,6 +383,17 @@ Item {
         return editInput;
     }
 
+    function commitInlineSubEdit(textEdit, newPlain, selStart, selEnd) {
+        var lines = newPlain.split("\n");
+        var fullRaw = lines.map(function(l) { return "> " + l; }).join("\n");
+        if (root.blockData && root.editor) {
+            root.editor.onBlockRawChanged(root.blockData.bid, fullRaw);
+        }
+        if (textEdit && typeof selStart === "number" && typeof selEnd === "number") {
+            textEdit.select(selStart, selEnd);
+        }
+    }
+
     function focusInput(cursorPos) {
         if (editInput) {
             _syncTextFromModel();
@@ -421,7 +432,7 @@ Item {
     // Solo lectura; edición sin cambios y .md intacto (ver getRaw).
     Item {
         id: viewCol
-        visible: !root.isEditing && !root.isSelected && (!root.spellActive || !root.spellRanges || root.spellRanges.length === 0 || editInput.length === 0)
+        visible: !root.isEditing && !root.isSelected
         anchors.left: quoteBar.right
         anchors.right: parent.right
         anchors.leftMargin: 12
@@ -785,7 +796,7 @@ Item {
     // Vista de edición estilizada (sin prefijo '>' redundante y con RichText en vivo)
     TextEdit {
         id: editInput
-        visible: root.isEditing || root.isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0 && editInput.length > 0)
+        visible: root.isEditing || root.isSelected
         readOnly: !root.isEditing
         cursorVisible: activeFocus && root.isEditing
         anchors.left: quoteBar.right
@@ -1247,6 +1258,7 @@ Item {
 
     SpellOverlay {
         id: spellOverlay
+        visible: (root.isEditing || root.isSelected) && root.spellActive && root.spellRanges && root.spellRanges.length > 0
         textItem: editInput
         ranges: root.spellRanges
         active: root.spellActive

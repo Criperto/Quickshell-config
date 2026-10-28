@@ -80,6 +80,15 @@ Item {
         return rawEditor;
     }
 
+    function commitInlineSubEdit(textEdit, newPlain, selStart, selEnd) {
+        if (root.editor && root.blockData) {
+            root.editor.onBlockRawChanged(root.blockData.bid, newPlain);
+        }
+        if (textEdit && typeof selStart === "number" && typeof selEnd === "number") {
+            textEdit.select(selStart, selEnd);
+        }
+    }
+
     function focusInput(cursorPos) {
         if (root.isRawActive) {
             if (rawEditor) {
@@ -130,38 +139,68 @@ Item {
         }
 
         Keys.onLeftPressed: (event) => {
-            root.showRawSource = true;
-            Qt.callLater(() => {
-                if (rawEditor) {
-                    rawEditor.forceActiveFocus();
-                    rawEditor.cursorPosition = rawEditor.text.length;
-                }
-            });
-            event.accepted = true;
+            if (root.editor && root.blockData) {
+                root.editor.focusPreviousBlock(root.blockData.bid);
+                event.accepted = true;
+            }
         }
 
         Keys.onRightPressed: (event) => {
-            root.showRawSource = true;
-            Qt.callLater(() => {
-                if (rawEditor) {
-                    rawEditor.forceActiveFocus();
-                    rawEditor.cursorPosition = 0;
-                }
-            });
-            event.accepted = true;
+            if (root.editor && root.blockData) {
+                root.editor.focusNextBlock(root.blockData.bid);
+                event.accepted = true;
+            }
         }
 
         Keys.onReturnPressed: (event) => {
-            root.showRawSource = true;
-            Qt.callLater(() => {
-                if (rawEditor) {
-                    rawEditor.forceActiveFocus();
-                    rawEditor.cursorPosition = rawEditor.text.length;
-                }
-            });
-            event.accepted = true;
+            if (root.editor && root.blockData) {
+                root.editor.insertParagraphAfter(root.blockData.bid);
+                event.accepted = true;
+            }
         }
         Keys.onEnterPressed: (event) => Keys.onReturnPressed(event)
+
+        Keys.onEscapePressed: (event) => {
+            if (root.editor) {
+                root.editor.confirmActiveBlock();
+                event.accepted = true;
+            }
+        }
+
+        Keys.onDeletePressed: (event) => {
+            if (root.editor && root.blockData) {
+                root.editor.handleBlockDeleteAtEnd(root.blockData.bid);
+                event.accepted = true;
+            }
+        }
+
+        Keys.onPressed: (event) => {
+            if (event.key === Qt.Key_F2 || event.key === Qt.Key_E) {
+                root.showRawSource = true;
+                Qt.callLater(() => {
+                    if (rawEditor) {
+                        rawEditor.forceActiveFocus();
+                        rawEditor.cursorPosition = rawEditor.text.length;
+                    }
+                });
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_Backspace) {
+                if (root.editor && root.blockData) {
+                    root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
+                    event.accepted = true;
+                    return;
+                }
+            }
+            if ((event.modifiers & Qt.ControlModifier) && !event.isAutoRepeat) {
+                if (event.key === Qt.Key_Z && !(event.modifiers & Qt.ShiftModifier)) {
+                    if (root.editor && typeof root.editor.undo === "function") { root.editor.undo(); event.accepted = true; return; }
+                } else if (event.key === Qt.Key_Y || (event.key === Qt.Key_Z && (event.modifiers & Qt.ShiftModifier))) {
+                    if (root.editor && typeof root.editor.redo === "function") { root.editor.redo(); event.accepted = true; return; }
+                }
+            }
+        }
     }
 
     // Vista renderizada de imágenes con relación de aspecto completa
