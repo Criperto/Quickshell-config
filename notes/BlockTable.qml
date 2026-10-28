@@ -637,10 +637,26 @@ Item {
 
                     // Encabezados
                     Rectangle {
+                        id: headerContainer
                         width: root.tableColWidth
-                        height: 36
+                        readonly property real minHeaderHeight: Math.max(38, Math.round(38 * (EditorMetrics.zoom || 1.0)))
+                        property real maxHeaderHeight: minHeaderHeight
+                        height: Math.max(minHeaderHeight, maxHeaderHeight)
                         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
                         radius: 6
+
+                        function updateHeaderHeight() {
+                            var maxH = minHeaderHeight;
+                            for (var c = 0; c < headerRepeater.count; c++) {
+                                var it = headerRepeater.itemAt(c);
+                                if (it && typeof it.cellHeight === "number") {
+                                    if (it.cellHeight > maxH) maxH = it.cellHeight;
+                                }
+                            }
+                            if (headerContainer.maxHeaderHeight !== maxH) {
+                                headerContainer.maxHeaderHeight = maxH;
+                            }
+                        }
 
                         Row {
                             anchors.fill: parent
@@ -654,108 +670,142 @@ Item {
                                     property int colIndex: index
                                     property alias textInput: hInput
                                     width: root.colWidth
-                            height: parent.height
-                            color: "transparent"
-                            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                            border.width: 1
+                                    height: headerContainer.height
+                                    color: "transparent"
+                                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                                    border.width: 1
 
-                            // Modo lectura: Text con RichText y clic en enlaces
-                            Text {
-                                id: hViewText
-                                visible: !root.isEditing
-                                anchors.fill: parent
-                                anchors.leftMargin: 8
-                                anchors.rightMargin: 8
-                                verticalAlignment: Text.AlignVCenter
-                                text: Inline.inlineToHtml(modelData, {
-                                    linkColor: "" + Theme.accent, highlightBg: EditorMetrics.highlightBg,
-                                    baseFolder: root.editor ? root.editor.imgBaseFolder : "",
-                                    imageSkipMissing: true,
-                                    imageExists: root.editor ? root.editor.imageExistsFn : null,
-                                    probeTick: NotesService.imageProbeSeq,
-                                    searchQuery: root.editor ? root.editor.searchQuery : "",
-                                    searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
-                                    searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, colIndex) : "",
-                                    searchActiveOrdinal: (root.editor && root.blockData) ? root.editor.searchActiveOrdinal(root.blockData.bid, colIndex) : -1,
-                                    searchHighlightActiveFg: (root.editor && root.blockData) ? root.editor.searchActiveFg(root.blockData.bid, colIndex) : ""
-                                })
-                                textFormat: Text.RichText
-                                font.family: Theme.fontFamily
-                                font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
-                                font.bold: true
-                                color: Theme.text
-                                elide: Text.ElideRight
-                                horizontalAlignment: root._getAlignment(colIndex)
+                                    readonly property real cellHeight: Math.max(headerContainer.minHeaderHeight, (root.isEditing ? hInput.paintedHeight : hViewText.paintedHeight) + 14)
+                                    onCellHeightChanged: headerContainer.updateHeaderHeight()
+                                    Component.onCompleted: headerContainer.updateHeaderHeight()
 
-                                HoverHandler {
-                                    enabled: parent.hoveredLink !== ""
-                                    cursorShape: Qt.PointingHandCursor
-                                }
+                                    // Modo lectura: Text con RichText y clic en enlaces
+                                    Text {
+                                        id: hViewText
+                                        visible: !root.isEditing
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: Inline.inlineToHtml(modelData, {
+                                            linkColor: "" + Theme.accent, highlightBg: EditorMetrics.highlightBg,
+                                            baseFolder: root.editor ? root.editor.imgBaseFolder : "",
+                                            imageSkipMissing: true,
+                                            imageExists: root.editor ? root.editor.imageExistsFn : null,
+                                            probeTick: NotesService.imageProbeSeq,
+                                            searchQuery: root.editor ? root.editor.searchQuery : "",
+                                            searchHighlightBg: root.editor ? ("" + root.editor.searchHighlightColor) : "",
+                                            searchHighlightActiveBg: (root.editor && root.blockData) ? root.editor.searchActiveBg(root.blockData.bid, colIndex) : "",
+                                            searchActiveOrdinal: (root.editor && root.blockData) ? root.editor.searchActiveOrdinal(root.blockData.bid, colIndex) : -1,
+                                            searchHighlightActiveFg: (root.editor && root.blockData) ? root.editor.searchActiveFg(root.blockData.bid, colIndex) : ""
+                                        })
+                                        textFormat: Text.RichText
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
+                                        font.bold: true
+                                        color: Theme.text
+                                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                        horizontalAlignment: root._getAlignment(colIndex)
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: hViewText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
-                                    onClicked: (mouse) => {
-                                        var link = hViewText.linkAt(mouse.x, mouse.y);
-                                        if (link && link !== "") {
-                                            if (root.editor && typeof root.editor.handleLink === "function") {
-                                                root.editor.handleLink(link);
+                                        HoverHandler {
+                                            enabled: parent.hoveredLink !== ""
+                                            cursorShape: Qt.PointingHandCursor
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: hViewText.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
+                                            onClicked: (mouse) => {
+                                                var link = hViewText.linkAt(mouse.x, mouse.y);
+                                                if (link && link !== "") {
+                                                    if (root.editor && typeof root.editor.handleLink === "function") {
+                                                        root.editor.handleLink(link);
+                                                    }
+                                                    return;
+                                                }
+                                                if (root.editor) {
+                                                    root.editor.requestEditBlock(root.blockData.bid);
+                                                    root.focusCell(-1, colIndex);
+                                                }
                                             }
-                                            return;
-                                        }
-                                        if (root.editor) {
-                                            root.editor.requestEditBlock(root.blockData.bid);
-                                            root.focusCell(-1, colIndex);
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Modo edición: TextInput y botón de alternar alineación
-                            RowLayout {
-                                visible: root.isEditing
-                                anchors.fill: parent
-                                anchors.leftMargin: 6
-                                anchors.rightMargin: 6
-                                spacing: 4
-
-                                TextInput {
-                                    id: hInput
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    horizontalAlignment: root._getAlignment(colIndex)
-                                    text: (typeof modelData === "string") ? modelData : ""
-                                    color: Theme.text
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
-                                    font.bold: true
-                                    selectByMouse: true
-                                    activeFocusOnTab: false
-                                    CustomTextCursor {}
-
-                                    onActiveFocusChanged: {
-                                        if (activeFocus) {
-                                            root.focusedRow = -1;
-                                            root.focusedCol = colIndex;
                                         }
                                     }
 
-                                    onTextEdited: {
-                                        root._notifyCellChange(-1, colIndex, hInput.text);
-                                    }
+                                    // Modo edición: TextEdit y botón de alternar alineación
+                                    RowLayout {
+                                        visible: root.isEditing
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 6
+                                        anchors.rightMargin: 6
+                                        spacing: 4
 
-                                    Keys.onTabPressed: (event) => root._handleCellTab(-1, colIndex, event)
-                                    Keys.onBacktabPressed: (event) => root._handleCellBacktab(-1, colIndex, event)
-                                    Keys.onReturnPressed: (event) => root._handleCellReturn(-1, colIndex, event)
-                                    Keys.onEnterPressed: (event) => root._handleCellReturn(-1, colIndex, event)
-                                    Keys.onUpPressed: (event) => root._handleCellUp(-1, colIndex, event)
-                                    Keys.onDownPressed: (event) => root._handleCellDown(-1, colIndex, event)
-                                    Keys.onLeftPressed: (event) => root._handleCellLeft(-1, colIndex, hInput, event)
-                                    Keys.onRightPressed: (event) => root._handleCellRight(-1, colIndex, hInput, event)
-                                    Keys.onEscapePressed: (event) => root._handleCellEscape(event)
-                                    Keys.onPressed: (event) => root._handleCellSpecialKeys(event)
-                                }
+                                        TextEdit {
+                                            id: hInput
+                                            Layout.fillWidth: true
+                                            Layout.alignment: Qt.AlignVCenter
+                                            wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+                                            textFormat: TextEdit.PlainText
+                                            horizontalAlignment: root._getAlignment(colIndex)
+                                            text: (typeof modelData === "string") ? modelData : ""
+                                            color: Theme.text
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
+                                            font.bold: true
+                                            selectByMouse: true
+                                            activeFocusOnTab: false
+                                            CustomTextCursor {}
+
+                                            onActiveFocusChanged: {
+                                                if (activeFocus) {
+                                                    root.focusedRow = -1;
+                                                    root.focusedCol = colIndex;
+                                                }
+                                            }
+
+                                            onTextEdited: {
+                                                root._notifyCellChange(-1, colIndex, hInput.text);
+                                            }
+
+                                            Keys.onTabPressed: (event) => root._handleCellTab(-1, colIndex, event)
+                                            Keys.onBacktabPressed: (event) => root._handleCellBacktab(-1, colIndex, event)
+                                            Keys.onReturnPressed: (event) => {
+                                                if (event.modifiers & Qt.ShiftModifier) {
+                                                    hInput.insert(hInput.cursorPosition, "<br>");
+                                                    event.accepted = true;
+                                                } else {
+                                                    root._handleCellReturn(-1, colIndex, event);
+                                                }
+                                            }
+                                            Keys.onEnterPressed: (event) => {
+                                                if (event.modifiers & Qt.ShiftModifier) {
+                                                    hInput.insert(hInput.cursorPosition, "<br>");
+                                                    event.accepted = true;
+                                                } else {
+                                                    root._handleCellReturn(-1, colIndex, event);
+                                                }
+                                            }
+                                            Keys.onUpPressed: (event) => {
+                                                var curRect = hInput.positionToRectangle(hInput.cursorPosition);
+                                                if (curRect.y <= 2) {
+                                                    root._handleCellUp(-1, colIndex, event);
+                                                } else {
+                                                    event.accepted = false;
+                                                }
+                                            }
+                                            Keys.onDownPressed: (event) => {
+                                                var curRect = hInput.positionToRectangle(hInput.cursorPosition);
+                                                if (curRect.y + curRect.height >= hInput.paintedHeight - 3) {
+                                                    root._handleCellDown(-1, colIndex, event);
+                                                } else {
+                                                    event.accepted = false;
+                                                }
+                                            }
+                                            Keys.onLeftPressed: (event) => root._handleCellLeft(-1, colIndex, hInput, event)
+                                            Keys.onRightPressed: (event) => root._handleCellRight(-1, colIndex, hInput, event)
+                                            Keys.onEscapePressed: (event) => root._handleCellEscape(event)
+                                            Keys.onPressed: (event) => root._handleCellSpecialKeys(event)
+                                        }
 
                                 Rectangle {
                                     Layout.preferredWidth: 20
@@ -814,8 +864,23 @@ Item {
                     id: rowRect
                     readonly property int rowIndex: index
                     width: root.tableColWidth
-                    height: 32
+                    readonly property real minRowHeight: Math.max(34, Math.round(34 * (EditorMetrics.zoom || 1.0)))
+                    property real maxContentHeight: minRowHeight
+                    height: Math.max(minRowHeight, maxContentHeight)
                     color: rowIndex % 2 === 1 ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.03) : "transparent"
+
+                    function updateRowHeight() {
+                        var maxH = minRowHeight;
+                        for (var c = 0; c < cellRepeater.count; c++) {
+                            var it = cellRepeater.itemAt(c);
+                            if (it && typeof it.cellHeight === "number") {
+                                if (it.cellHeight > maxH) maxH = it.cellHeight;
+                            }
+                        }
+                        if (rowRect.maxContentHeight !== maxH) {
+                            rowRect.maxContentHeight = maxH;
+                        }
+                    }
 
                     function getCellDelegate(c) {
                         return cellRepeater.itemAt(c);
@@ -833,19 +898,24 @@ Item {
                                 property int colIndex: index
                                 property alias textInput: cellInput
                                 width: root.colWidth
-                                height: parent.height
+                                height: rowRect.height
                                 color: "transparent"
                                 border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
                                 border.width: 1
 
-                                // Modo lectura: RichText con detección de enlaces
+                                readonly property real cellHeight: Math.max(rowRect.minRowHeight, (root.isEditing ? cellInput.paintedHeight : cellViewText.paintedHeight) + 14)
+                                onCellHeightChanged: rowRect.updateRowHeight()
+                                Component.onCompleted: rowRect.updateRowHeight()
+
+                                // Modo lectura: RichText con detección de enlaces y wrap multilínea
                                 Text {
                                     id: cellViewText
                                     visible: !root.isEditing
-                                    anchors.fill: parent
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
                                     anchors.leftMargin: 8
                                     anchors.rightMargin: 8
-                                    verticalAlignment: Text.AlignVCenter
+                                    anchors.verticalCenter: parent.verticalCenter
                                     text: Inline.inlineToHtml(modelData, {
                                         linkColor: "" + Theme.accent, highlightBg: EditorMetrics.highlightBg,
                                         baseFolder: root.editor ? root.editor.imgBaseFolder : "",
@@ -862,7 +932,7 @@ Item {
                                     font.family: Theme.fontFamily
                                     font.pixelSize: EditorMetrics.caption
                                     color: Theme.text
-                                    elide: Text.ElideRight
+                                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                     horizontalAlignment: root._getAlignment(colIndex)
 
                                     HoverHandler {
@@ -889,15 +959,18 @@ Item {
                                     }
                                 }
 
-                                // Modo edición: TextInput interactivo
-                                TextInput {
+                                // Modo edición: TextEdit interactivo con wrap multilínea
+                                TextEdit {
                                     id: cellInput
                                     visible: root.isEditing
-                                    anchors.fill: parent
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
                                     anchors.leftMargin: 8
                                     anchors.rightMargin: 8
-                                    verticalAlignment: TextInput.AlignVCenter
+                                    anchors.verticalCenter: parent.verticalCenter
                                     horizontalAlignment: root._getAlignment(colIndex)
+                                    wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+                                    textFormat: TextEdit.PlainText
                                     text: (typeof modelData === "string") ? modelData : ""
                                     color: Theme.text
                                     font.family: Theme.fontFamily
@@ -919,10 +992,38 @@ Item {
 
                                     Keys.onTabPressed: (event) => root._handleCellTab(rowRect.rowIndex, colIndex, event)
                                     Keys.onBacktabPressed: (event) => root._handleCellBacktab(rowRect.rowIndex, colIndex, event)
-                                    Keys.onReturnPressed: (event) => root._handleCellReturn(rowRect.rowIndex, colIndex, event)
-                                    Keys.onEnterPressed: (event) => root._handleCellReturn(rowRect.rowIndex, colIndex, event)
-                                    Keys.onUpPressed: (event) => root._handleCellUp(rowRect.rowIndex, colIndex, event)
-                                    Keys.onDownPressed: (event) => root._handleCellDown(rowRect.rowIndex, colIndex, event)
+                                    Keys.onReturnPressed: (event) => {
+                                        if (event.modifiers & Qt.ShiftModifier) {
+                                            cellInput.insert(cellInput.cursorPosition, "<br>");
+                                            event.accepted = true;
+                                        } else {
+                                            root._handleCellReturn(rowRect.rowIndex, colIndex, event);
+                                        }
+                                    }
+                                    Keys.onEnterPressed: (event) => {
+                                        if (event.modifiers & Qt.ShiftModifier) {
+                                            cellInput.insert(cellInput.cursorPosition, "<br>");
+                                            event.accepted = true;
+                                        } else {
+                                            root._handleCellReturn(rowRect.rowIndex, colIndex, event);
+                                        }
+                                    }
+                                    Keys.onUpPressed: (event) => {
+                                        var curRect = cellInput.positionToRectangle(cellInput.cursorPosition);
+                                        if (curRect.y <= 2) {
+                                            root._handleCellUp(rowRect.rowIndex, colIndex, event);
+                                        } else {
+                                            event.accepted = false;
+                                        }
+                                    }
+                                    Keys.onDownPressed: (event) => {
+                                        var curRect = cellInput.positionToRectangle(cellInput.cursorPosition);
+                                        if (curRect.y + curRect.height >= cellInput.paintedHeight - 3) {
+                                            root._handleCellDown(rowRect.rowIndex, colIndex, event);
+                                        } else {
+                                            event.accepted = false;
+                                        }
+                                    }
                                     Keys.onLeftPressed: (event) => root._handleCellLeft(rowRect.rowIndex, colIndex, cellInput, event)
                                     Keys.onRightPressed: (event) => root._handleCellRight(rowRect.rowIndex, colIndex, cellInput, event)
                                     Keys.onEscapePressed: (event) => root._handleCellEscape(event)

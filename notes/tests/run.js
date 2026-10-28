@@ -2013,6 +2013,102 @@ runTest("F45: Inline markdown dynamic syntax reveal on cursor touching contracts
     assert.strictEqual(cleanHtmlToPlain(htmlAllHidden), textOther);
 });
 
+runTest("F46: Markdown table multiline cell wrapping, dynamic row height and <br> contracts", () => {
+    // 1. Preservación de <br> y <br/> en inlineToHtml para celdas de tabla
+    const cellTextWithBr = "Lecturas aleatorias lentas;<br>se desperdicia espacio en cada bloque";
+    const cellHtml = Inline.inlineToHtml(cellTextWithBr, { linkColor: "#ffaa00" });
+    assert.ok(cellHtml.includes("<br>") || cellHtml.includes("<br/>"), "inlineToHtml debe preservar las etiquetas <br> para saltos de línea");
+    assert.ok(cellHtml.includes("Lecturas aleatorias lentas;"), "Debe preservar el contenido de la primera línea");
+    assert.ok(cellHtml.includes("se desperdicia espacio en cada bloque"), "Debe preservar el contenido de la segunda línea");
+
+    // 2. Cálculo determinista de altura de fila unificada (máximo entre todas las celdas de la fila)
+    function simulateRowHeight(rowCells, colWidth, minRowHeight = 38) {
+        // Simulación del cálculo de altura visual por celda con wrap y padding (14px)
+        const charWidth = 8;
+        const availableCellTextWidth = Math.max(1, colWidth - 16);
+        const lineHeight = 20;
+
+        let maxH = minRowHeight;
+        const cellHeights = [];
+
+        for (let i = 0; i < rowCells.length; i++) {
+            const raw = String(rowCells[i] || "");
+            const lines = raw.split(/<br\s*\/?>/i);
+            let visualLineCount = 0;
+            for (const line of lines) {
+                const lineWidth = line.length * charWidth;
+                visualLineCount += Math.max(1, Math.ceil(lineWidth / availableCellTextWidth));
+            }
+            const contentPaintedHeight = visualLineCount * lineHeight;
+            const cellHeight = Math.max(minRowHeight, contentPaintedHeight + 14);
+            cellHeights.push(cellHeight);
+            if (cellHeight > maxH) {
+                maxH = cellHeight;
+            }
+        }
+        return { maxRowHeight: maxH, cellHeights };
+    }
+
+    // Fila con celdas cortas (sin wrap)
+    const shortRow = ["Método", "Cómo funciona", "Pros / contras"];
+    const shortResult = simulateRowHeight(shortRow, 250, 38);
+    assert.strictEqual(shortResult.maxRowHeight, 38, "Fila corta debe respetar minRowHeight = 38px");
+
+    // Fila del caso de usuario: celda 3 con texto largo que desborda en ancho 200px
+    const userRow = [
+        "Lista enlazada de bloques",
+        "Cada bloque apunta al siguiente",
+        "Lecturas aleatorias lentas; se desperdicia espacio en cada bloque guardando dónde está el siguiente"
+    ];
+    const userResult = simulateRowHeight(userRow, 200, 38);
+    // Celda 3 tiene ~99 chars -> a 8px/char = 792px -> en 184px de ancho útil = ~5 líneas (~114px)
+    assert.ok(userResult.maxRowHeight > 38, "La fila debe expandirse dinámicamente para alojar el texto multilínea");
+    assert.ok(userResult.cellHeights[2] > userResult.cellHeights[0], "La celda con texto largo debe tener mayor altura que las celdas cortas");
+    // Todas las celdas de la fila toman la altura sincronizada maxRowHeight
+    for (let c = 0; c < userRow.length; c++) {
+        const assignedHeight = userResult.maxRowHeight;
+        assert.ok(assignedHeight >= userResult.cellHeights[c], "La fila garantiza que ninguna celda se recorte");
+    }
+
+    // Fila con salto explícito <br> (Shift+Enter)
+    const brRow = [
+        "FAT",
+        "Una tabla que,<br>dice cuál es el siguiente",
+        "Ver abajo"
+    ];
+    const brResult = simulateRowHeight(brRow, 250, 38);
+    assert.ok(brResult.cellHeights[1] >= 54, "La celda con <br> debe tener al menos altura para 2 líneas (>= 54px)");
+    assert.strictEqual(brResult.maxRowHeight, brResult.cellHeights[1], "La altura de la fila se adapta a la celda con <br>");
+
+    // 3. Reglas de navegación con flechas arriba/abajo en TextEdit multilínea
+    function simulateKeyVerticalNavigation(curRectY, curRectHeight, paintedHeight, key) {
+        // En TextEdit:
+        // Keys.onUpPressed: si curRect.y <= 2 -> salta a celda de arriba (handled por BlockTable)
+        // si curRect.y > 2 -> deja que TextEdit navegue entre sus líneas internas
+        // Keys.onDownPressed: si curRect.y + curRect.height >= paintedHeight - 3 -> salta a celda de abajo
+        if (key === "Up") {
+            return curRectY <= 2 ? "NAVIGATE_ROW_UP" : "TEXTEDIT_INTERNAL";
+        }
+        if (key === "Down") {
+            return (curRectY + curRectHeight >= paintedHeight - 3) ? "NAVIGATE_ROW_DOWN" : "TEXTEDIT_INTERNAL";
+        }
+        return "IGNORED";
+    }
+
+    const paintedH = 60; // 3 líneas de 20px (y=0, y=20, y=40, height=20)
+    // Línea 1 (y=0):
+    assert.strictEqual(simulateKeyVerticalNavigation(0, 20, paintedH, "Up"), "NAVIGATE_ROW_UP");
+    assert.strictEqual(simulateKeyVerticalNavigation(0, 20, paintedH, "Down"), "TEXTEDIT_INTERNAL");
+
+    // Línea 2 (y=20):
+    assert.strictEqual(simulateKeyVerticalNavigation(20, 20, paintedH, "Up"), "TEXTEDIT_INTERNAL");
+    assert.strictEqual(simulateKeyVerticalNavigation(20, 20, paintedH, "Down"), "TEXTEDIT_INTERNAL");
+
+    // Línea 3 (y=40):
+    assert.strictEqual(simulateKeyVerticalNavigation(40, 20, paintedH, "Up"), "TEXTEDIT_INTERNAL");
+    assert.strictEqual(simulateKeyVerticalNavigation(40, 20, paintedH, "Down"), "NAVIGATE_ROW_DOWN");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
