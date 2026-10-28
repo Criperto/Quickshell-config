@@ -552,76 +552,114 @@ function _collectInlineSpans(src) {
     var spans = [];
     if (!src || typeof src !== "string") return spans;
 
+    // Enmascarar caracteres escapados con barra invertida para que no activen delimitadores falsos
+    var maskedSrc = src.replace(/\\([*_[\]~=\\`!#])/g, "\uE000\uE000");
+
     // 1. Código inline: `...`
     var codeRegex = /`([^`\r\n]+)`/g;
     var m;
-    while ((m = codeRegex.exec(src)) !== null) {
-        spans.push({ type: "code", start: m.index, end: m.index + m[0].length, openDelim: "`", closeDelim: "`", inner: m[1] });
+    while ((m = codeRegex.exec(maskedSrc)) !== null) {
+        spans.push({ type: "code", start: m.index, end: m.index + m[0].length, openDelim: "`", closeDelim: "`", inner: src.substring(m.index + 1, m.index + m[0].length - 1) });
     }
 
-    // 2. Enlaces markdown: [label](url)
-    var linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
-    while ((m = linkRegex.exec(src)) !== null) {
-        spans.push({ type: "link", start: m.index, end: m.index + m[0].length, openDelim: "[", closeDelim: "](" + m[2] + ")", inner: m[1], url: m[2] });
+    // 2. Imágenes markdown: ![alt](url)
+    var imgRegex = /!\[([^\]]*)\]\(([^)]+)\)/g;
+    while ((m = imgRegex.exec(maskedSrc)) !== null) {
+        var alt = m[1];
+        var url = m[2];
+        spans.push({ type: "image", start: m.index, end: m.index + m[0].length, openDelim: "![", closeDelim: "](" + url + ")", inner: alt, url: url });
     }
 
-    // 3. Negrita + Cursiva: ***...*** o ___...___
+    // 3. Wikilinks: [[nota]] o [[nota|alias]]
+    var wikiRegex = /\[\[([^\]\r\n]+)\]\]/g;
+    while ((m = wikiRegex.exec(maskedSrc)) !== null) {
+        var full = m[1];
+        var pipeIdx = full.indexOf("|");
+        var target = pipeIdx !== -1 ? full.substring(0, pipeIdx) : full;
+        var label = pipeIdx !== -1 ? full.substring(pipeIdx + 1) : full;
+        spans.push({
+            type: "wikilink",
+            start: m.index,
+            end: m.index + m[0].length,
+            openDelim: pipeIdx !== -1 ? "[[" + target + "|" : "[[",
+            closeDelim: "]]",
+            inner: label,
+            target: target
+        });
+    }
+
+    // 4. Enlaces markdown: [label](url) (no precedidos por !)
+    var linkRegex = /(^|[^!])\[([^\]]+)\]\(([^)]+)\)/g;
+    while ((m = linkRegex.exec(maskedSrc)) !== null) {
+        var pfxLen = m[1].length;
+        var s = m.index + pfxLen;
+        var label = m[2];
+        var url = m[3];
+        var matchLen = m[0].length - pfxLen;
+        spans.push({ type: "link", start: s, end: s + matchLen, openDelim: "[", closeDelim: "](" + url + ")", inner: label, url: url });
+    }
+
+    // 5. Negrita + Cursiva: ***...*** o ___...___
     var biRegex = /\*\*\*([^\s*]|[^\s*][\s\S]*?[^\s*])\*\*\*/g;
-    while ((m = biRegex.exec(src)) !== null) {
-        spans.push({ type: "bold_italic", start: m.index, end: m.index + m[0].length, openDelim: "***", closeDelim: "***", inner: m[1] });
+    while ((m = biRegex.exec(maskedSrc)) !== null) {
+        spans.push({ type: "bold_italic", start: m.index, end: m.index + m[0].length, openDelim: "***", closeDelim: "***", inner: src.substring(m.index + 3, m.index + m[0].length - 3) });
     }
     var biUnderRegex = /(?:^|[^\w])___([^\s_]|[^\s_][\s\S]*?[^\s_])___(?=[^\w]|$)/g;
-    while ((m = biUnderRegex.exec(src)) !== null) {
+    while ((m = biUnderRegex.exec(maskedSrc)) !== null) {
         var pfxLen = m[0].startsWith("___") ? 0 : 1;
         var s = m.index + pfxLen;
-        spans.push({ type: "bold_italic", start: s, end: s + m[0].length - pfxLen, openDelim: "___", closeDelim: "___", inner: m[1] });
+        var innerLen = m[0].length - pfxLen - 6;
+        spans.push({ type: "bold_italic", start: s, end: s + m[0].length - pfxLen, openDelim: "___", closeDelim: "___", inner: src.substring(s + 3, s + 3 + innerLen) });
     }
 
-    // 4. Negrita: **...** o __...__
-    var boldRegex = /\*\*([^\s*]|[^\s*][\s\S]*?[^\s*])\*\*/g;
-    while ((m = boldRegex.exec(src)) !== null) {
-        spans.push({ type: "bold", start: m.index, end: m.index + m[0].length, openDelim: "**", closeDelim: "**", inner: m[1] });
+    // 6. Negrita: **...** o __...__
+    var boldRegex = /\*\*([^\s*][\s\S]*?)\*\*(?!\*)/g;
+    while ((m = boldRegex.exec(maskedSrc)) !== null) {
+        spans.push({ type: "bold", start: m.index, end: m.index + m[0].length, openDelim: "**", closeDelim: "**", inner: src.substring(m.index + 2, m.index + m[0].length - 2) });
     }
     var boldUnderRegex = /(?:^|[^\w])__([^\s_]|[^\s_][\s\S]*?[^\s_])__(?=[^\w]|$)/g;
-    while ((m = boldUnderRegex.exec(src)) !== null) {
+    while ((m = boldUnderRegex.exec(maskedSrc)) !== null) {
         var pfxLen = m[0].startsWith("__") ? 0 : 1;
         var s = m.index + pfxLen;
-        spans.push({ type: "bold", start: s, end: s + m[0].length - pfxLen, openDelim: "__", closeDelim: "__", inner: m[1] });
+        var innerLen = m[0].length - pfxLen - 4;
+        spans.push({ type: "bold", start: s, end: s + m[0].length - pfxLen, openDelim: "__", closeDelim: "__", inner: src.substring(s + 2, s + 2 + innerLen) });
     }
 
-    // 5. Cursiva: *...* o _..._
+    // 7. Cursiva: *...* o _..._
     var italicRegex = /(?:^|[^\*])\*([^\*\s][^\*]*?)\*(?=[^\*]|$)/g;
-    while ((m = italicRegex.exec(src)) !== null) {
+    while ((m = italicRegex.exec(maskedSrc)) !== null) {
         var pfxLen = m[0].startsWith("*") ? 0 : 1;
         var s = m.index + pfxLen;
-        spans.push({ type: "italic", start: s, end: s + m[0].length - pfxLen, openDelim: "*", closeDelim: "*", inner: m[1] });
+        var innerLen = m[0].length - pfxLen - 2;
+        spans.push({ type: "italic", start: s, end: s + m[0].length - pfxLen, openDelim: "*", closeDelim: "*", inner: src.substring(s + 1, s + 1 + innerLen) });
     }
     var italicUnderRegex = /(^|[^\w])_([^\s_]|[^\s_][\s\S]*?[^\s_])_([^\w]|$)/g;
-    while ((m = italicUnderRegex.exec(src)) !== null) {
+    while ((m = italicUnderRegex.exec(maskedSrc)) !== null) {
         var pfxLen = m[1].length;
         var s = m.index + pfxLen;
         var matchLen = m[0].length - pfxLen - m[3].length;
-        spans.push({ type: "italic", start: s, end: s + matchLen, openDelim: "_", closeDelim: "_", inner: m[2] });
+        var innerLen = matchLen - 2;
+        spans.push({ type: "italic", start: s, end: s + matchLen, openDelim: "_", closeDelim: "_", inner: src.substring(s + 1, s + 1 + innerLen) });
     }
 
-    // 6. Tachado: ~~...~~
+    // 8. Tachado: ~~...~~
     var strikeRegex = /~~([^\s~]|[^\s~][\s\S]*?[^\s~])~~/g;
-    while ((m = strikeRegex.exec(src)) !== null) {
-        spans.push({ type: "strike", start: m.index, end: m.index + m[0].length, openDelim: "~~", closeDelim: "~~", inner: m[1] });
+    while ((m = strikeRegex.exec(maskedSrc)) !== null) {
+        spans.push({ type: "strike", start: m.index, end: m.index + m[0].length, openDelim: "~~", closeDelim: "~~", inner: src.substring(m.index + 2, m.index + m[0].length - 2) });
     }
 
-    // 7. Subrayado: <u>...</u> o &lt;u&gt;...&lt;/u&gt;
+    // 9. Subrayado: <u>...</u> o &lt;u&gt;...&lt;/u&gt;
     var uRegex = /<u>([\s\S]*?)<\/u>|&lt;u&gt;([\s\S]*?)&lt;\/u&gt;/gi;
-    while ((m = uRegex.exec(src)) !== null) {
+    while ((m = uRegex.exec(maskedSrc)) !== null) {
         var inner = m[1] !== undefined ? m[1] : m[2];
         var isEsc = (m[0].indexOf("&lt;") !== -1);
         spans.push({ type: "underline", start: m.index, end: m.index + m[0].length, openDelim: isEsc ? "&lt;u&gt;" : "<u>", closeDelim: isEsc ? "&lt;/u&gt;" : "</u>", inner: inner });
     }
 
-    // 8. Resaltado: ==...==
+    // 10. Resaltado: ==...==
     var hlRegex = /==([^\s=]|[^\s=][\s\S]*?[^\s=])==/g;
-    while ((m = hlRegex.exec(src)) !== null) {
-        spans.push({ type: "highlight", start: m.index, end: m.index + m[0].length, openDelim: "==", closeDelim: "==", inner: m[1] });
+    while ((m = hlRegex.exec(maskedSrc)) !== null) {
+        spans.push({ type: "highlight", start: m.index, end: m.index + m[0].length, openDelim: "==", closeDelim: "==", inner: src.substring(m.index + 2, m.index + m[0].length - 2) });
     }
 
     // Ordenar spans por start ascendente, y los más largos primero
@@ -718,7 +756,20 @@ function formatForLiveEditing(src, opts) {
             ? ('<font color="' + dimColor + '">' + escapeHtml(sp.closeDelim) + '</font>')
             : ('<span style="font-size: 1px; color: transparent;">' + escapeHtml(sp.closeDelim) + '</span>');
 
-        var innerHtml = escapeHtml(sp.inner);
+        var innerHtml = "";
+        if (sp.type === "code" || sp.type === "link" || sp.type === "image" || sp.type === "wikilink") {
+            innerHtml = escapeHtml(sp.inner);
+        } else {
+            // Formatear recursivamente el contenido interno (soporta formatos anidados como **negrita *cursiva***)
+            var innerOpts = {};
+            for (var k in options) innerOpts[k] = options[k];
+            var innerOffset = sp.start + sp.openDelim.length;
+            innerOpts.cursorPos = (cur >= 0) ? Math.max(-1, cur - innerOffset) : -1;
+            innerOpts.selStart = (s >= 0) ? Math.max(-1, s - innerOffset) : -1;
+            innerOpts.selEnd = (e >= 0) ? Math.max(-1, e - innerOffset) : -1;
+            innerHtml = formatForLiveEditing(sp.inner, innerOpts);
+            innerHtml = innerHtml.replace(/^<span style="white-space: pre-wrap;">([\s\S]*)<\/span>$/, "$1");
+        }
 
         switch (sp.type) {
             case "bold":
@@ -744,6 +795,12 @@ function formatForLiveEditing(src, opts) {
                 break;
             case "link":
                 out += '<span style="color: ' + linkColor + '; text-decoration: underline;">' + openHtml + innerHtml + closeHtml + '</span>';
+                break;
+            case "wikilink":
+                out += '<span style="color: ' + linkColor + '; text-decoration: underline;">' + openHtml + innerHtml + closeHtml + '</span>';
+                break;
+            case "image":
+                out += '<span style="color: ' + linkColor + ';">' + openHtml + (innerHtml ? ('🖼️ ' + innerHtml) : '🖼️') + closeHtml + '</span>';
                 break;
             default:
                 out += openHtml + innerHtml + closeHtml;

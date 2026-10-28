@@ -233,7 +233,9 @@ Item {
         var formatted = Inline.formatForLiveEditing(root.cleanQuoteText, {
             cursorPos: curPos,
             selStart: editInput ? editInput.selectionStart : -1,
-            selEnd: editInput ? editInput.selectionEnd : -1
+            selEnd: editInput ? editInput.selectionEnd : -1,
+            dimColor: "" + Theme.muted,
+            linkColor: "" + Theme.accent
         });
         var curRaw = Inline.plainText(editInput);
         if (curRaw !== root.cleanQuoteText || editInput.text === "") {
@@ -255,7 +257,9 @@ Item {
         var newFormatted = Inline.formatForLiveEditing(clean, {
             cursorPos: editInput.cursorPosition,
             selStart: editInput.selectionStart,
-            selEnd: editInput.selectionEnd
+            selEnd: editInput.selectionEnd,
+            dimColor: "" + Theme.muted,
+            linkColor: "" + Theme.accent
         });
         if (oldFormatted !== newFormatted) {
             var s = editInput.selectionStart;

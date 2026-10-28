@@ -1117,7 +1117,9 @@ Item {
                     var base = Inline.formatForLiveEditing(sp.content, {
                         cursorPos: curPos,
                         selStart: sStart,
-                        selEnd: sEnd
+                        selEnd: sEnd,
+                        dimColor: "" + Theme.muted,
+                        linkColor: "" + Theme.accent
                     });
                     if (sp.level > 0 && root.headingSizes && root.headingSizes[sp.level]) {
                         return '<span style="font-size: ' + root.headingSizes[sp.level] + 'px;"><b>' + base + '</b></span>';
