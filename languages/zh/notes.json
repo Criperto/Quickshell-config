@@ -140,5 +140,11 @@
     "notes.mermaid.template.flow": "流程图 (Flowchart)",
     "notes.mermaid.template.sequence": "时序图",
     "notes.mermaid.template.pie": "饼图 (Pie Chart)",
-    "notes.mermaid.template.state": "状态图"
+    "notes.mermaid.template.state": "状态图",
+    "preview": {
+        "badge": "预览 · 只读",
+        "banner_text": "外部文件已在只读模式下打开。",
+        "action_edit_inplace": "在此编辑",
+        "action_import": "导入到笔记"
+    }
 }

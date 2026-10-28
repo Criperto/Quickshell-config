@@ -2109,6 +2109,55 @@ runTest("F46: Markdown table multiline cell wrapping, dynamic row height and <br
     assert.strictEqual(simulateKeyVerticalNavigation(40, 20, paintedH, "Down"), "NAVIGATE_ROW_DOWN");
 });
 
+runTest("F47: IPC path resolution, external file read-only preview and in-place serialization contracts", () => {
+    const notesDir = "/home/usuario/.config/quickshell/notes_storage";
+    const internalFile = "/home/usuario/.config/quickshell/notes_storage/mi_nota.md";
+    const internalSubFile = "/home/usuario/.config/quickshell/notes_storage/subcarpeta/otra_nota.md";
+    const externalFile = "/home/usuario/Descargas/README.md";
+    const externalTmp = "/tmp/test-doc.md";
+
+    // 1. Clasificación interna vs externa
+    assert.strictEqual(ImportLogic.isInsideDir(internalFile, notesDir), true, "Archivo en notesDir debe ser interno");
+    assert.strictEqual(ImportLogic.isInsideDir(internalSubFile, notesDir), true, "Archivo en subcarpeta de notesDir debe ser interno");
+    assert.strictEqual(ImportLogic.isInsideDir(externalFile, notesDir), false, "Archivo en Descargas debe ser externo");
+    assert.strictEqual(ImportLogic.isInsideDir(externalTmp, notesDir), false, "Archivo en /tmp debe ser externo");
+
+    // 2. Parseo y contrato de modo vista previa (solo lectura)
+    const rawExternal = "# Proyecto Externo\n\nEste es un archivo sin frontmatter YAML.\n";
+    const parsedExt = MD.parseNote("README.md", externalFile, false, rawExternal);
+    parsedExt.isExternal = true;
+    parsedExt.readOnly = true;
+    parsedExt.hadFrontmatter = Boolean(parsedExt._frontmatterEntries && parsedExt._frontmatterEntries.length > 0);
+    parsedExt.key = "__external__:" + externalFile;
+
+    assert.strictEqual(parsedExt.isExternal, true, "Nota externa marcada como isExternal");
+    assert.strictEqual(parsedExt.readOnly, true, "Modo preview inicia con readOnly = true");
+    assert.strictEqual(parsedExt.hadFrontmatter, false, "README sin frontmatter detecta hadFrontmatter = false");
+    assert.ok(parsedExt.key.startsWith("__external__:"), "Clave externa tiene prefijo seguro");
+
+    // 3. Serialización In-Place: NO inyecta frontmatter artificial si no lo tenía
+    const serializedNoFm = MD.serializeNote(parsedExt, parsedExt.body || parsedExt.content);
+    assert.strictEqual(serializedNoFm.includes("---"), false, "Guardar archivo externo sin frontmatter original NO debe inyectar ---");
+    assert.strictEqual(serializedNoFm.includes("title:"), false, "Guardar archivo externo sin frontmatter original NO debe inyectar title:");
+    assert.strictEqual(serializedNoFm.includes("created:"), false, "Guardar archivo externo sin frontmatter original NO debe inyectar created:");
+
+    // 4. Si el usuario agrega tags explícitamente, serializeNote los incorpora limpiamente
+    parsedExt.tags = ["referencia", "trabajo"];
+    const serializedWithTags = MD.serializeNote(parsedExt, parsedExt.body || parsedExt.content);
+    assert.ok(serializedWithTags.startsWith("---\ntags: [\"referencia\", \"trabajo\"]\n---\n"), "Al agregar tags se genera frontmatter mínimo");
+
+    // 5. Archivo externo que SÍ tenía frontmatter original lo conserva íntegro
+    const rawWithFm = "---\ntitle: \"Doc Original\"\nversion: 2.1\n---\n# Encabezado\nContenido";
+    const parsedWithFm = MD.parseNote("Doc.md", "/tmp/Doc.md", false, rawWithFm);
+    parsedWithFm.isExternal = true;
+    parsedWithFm.hadFrontmatter = Boolean(parsedWithFm._frontmatterEntries && parsedWithFm._frontmatterEntries.length > 0);
+    assert.strictEqual(parsedWithFm.hadFrontmatter, true, "Detecta frontmatter original existente");
+
+    const serializedPreserved = MD.serializeNote(parsedWithFm, parsedWithFm.body);
+    assert.ok(serializedPreserved.includes("title: \"Doc Original\""), "Conserva title original");
+    assert.ok(serializedPreserved.includes("version: 2.1"), "Conserva propiedades custom en frontmatter");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

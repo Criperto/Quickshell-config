@@ -1,0 +1,115 @@
+#!/bin/bash
+# qs-notes — Lanzador e interfaz IPC para Quickshell Notes
+# Soporta apertura de notas específicas, URLs file://, y modo preview de archivos .md
+
+set -e
+
+QS_NOTES_SHELL="$HOME/.config/quickshell/notes/shell.qml"
+
+show_help() {
+    cat << 'EOF'
+Uso: qs-notes [OPCIONES] [ARCHIVO | RUTA | URI]
+
+Lanzador y controlador IPC para la aplicación de Notas de Quickshell.
+
+Opciones:
+  -h, --help            Muestra esta ayuda y sale
+  -n, --new [TITULO]    Crea una nueva nota (con título inicial opcional)
+  --note SLUG           Abre una nota existente por su slug o clave
+  --preview ARCHIVO     Fuerza la apertura de un archivo .md en modo vista previa (solo lectura)
+  ARCHIVO               Abre un archivo Markdown (.md / .txt) o URI file://
+                        (archivos dentro de notesDir abren en edición; externos en preview)
+
+Ejemplos:
+  qs-notes                               # Alterna / enfoca la aplicación de notas
+  qs-notes apunte.md                     # Abre o previsualiza apunte.md
+  qs-notes --new "Reunión de equipo"     # Crea y abre una nueva nota
+  qs-notes --note compras_semana         # Abre la nota por slug
+EOF
+}
+
+# Decodifica URIs tipo file:// y resuelve ruta canónica absoluta
+decode_path() {
+    local raw="$1"
+    if [[ "$raw" =~ ^file:// ]]; then
+        python3 -B -c "import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1][7:]))" "$raw"
+    else
+        echo "$raw"
+    fi
+}
+
+resolve_abs_path() {
+    local target
+    target="$(decode_path "$1")"
+    if [[ -e "$target" ]]; then
+        realpath "$target" 2>/dev/null || readlink -f "$target" 2>/dev/null || echo "$target"
+    else
+        # Si no existe en el directorio de trabajo, conservar como ruta absoluta si empieza con /
+        if [[ "$target" = /* ]]; then
+            echo "$target"
+        else
+            echo "$(pwd)/$target"
+        fi
+    fi
+}
+
+launch_fallback() {
+    local action="$1"
+    local target="$2"
+    if [[ -n "$action" ]]; then
+        QS_NOTES_INITIAL_ACTION="$action" QS_NOTES_INITIAL_TARGET="$target" \
+            qs --no-duplicate --log-rules qt.qpa.wayland.textinput.warning=false -p "$QS_NOTES_SHELL" &
+    else
+        qs --no-duplicate --log-rules qt.qpa.wayland.textinput.warning=false -p "$QS_NOTES_SHELL" &
+    fi
+}
+
+call_ipc() {
+    local fn="$1"
+    local arg="$2"
+
+    # Intentar primero por IPC al daemon principal de Quickshell
+    if qs ipc call notes "$fn" "$arg" 2>/dev/null; then
+        return 0
+    fi
+
+    # Si el IPC falló (el shell raíz no tiene target notes o no está activo),
+    # lanzar directamente la aplicación de notas pasando las variables de entorno
+    launch_fallback "$fn" "$arg"
+}
+
+# Procesar argumentos
+case "$1" in
+    "")
+        call_ipc "toggle" ""
+        ;;
+    -h|--help)
+        show_help
+        exit 0
+        ;;
+    -n|--new)
+        shift
+        call_ipc "createNote" "$*"
+        ;;
+    --note)
+        shift
+        if [[ -z "$1" ]]; then
+            echo "Error: Se requiere el slug o clave de la nota." >&2
+            exit 1
+        fi
+        call_ipc "openNote" "$1"
+        ;;
+    --preview)
+        shift
+        if [[ -z "$1" ]]; then
+            echo "Error: Se requiere la ruta del archivo a previsualizar." >&2
+            exit 1
+        fi
+        ABS_PATH="$(resolve_abs_path "$1")"
+        call_ipc "previewFile" "$ABS_PATH"
+        ;;
+    *)
+        ABS_PATH="$(resolve_abs_path "$1")"
+        call_ipc "openPath" "$ABS_PATH"
+        ;;
+esac

@@ -22,6 +22,8 @@ Item {
     id: root
 
     property var noteData: null
+    readonly property bool isPreviewMode: Boolean(noteData && noteData.readOnly)
+    readonly property bool isExternalNote: Boolean(noteData && noteData.isExternal)
     property string loadedSlug: ""
     property bool isPinned: false
     // Las .txt se editan como texto plano (sin Markdown) en modo fuente forzado.
@@ -1504,6 +1506,7 @@ Item {
                         font.pixelSize: Theme.fontSizeTitleLarge
                         font.bold: true
                         selectByMouse: true
+                        readOnly: root.isPreviewMode
                         CustomTextCursor {}
 
                         Text {
@@ -1544,6 +1547,11 @@ Item {
                         // Nombre real del archivo (con su extensión .md/.txt).
                         // Se resuelve por clave: loadedSlug cambia en rename/convert.
                         text: {
+                            if (root.isExternalNote) {
+                                var home = (Quickshell.env("HOME") || "");
+                                var fp = (root.noteData && root.noteData.filePath) ? root.noteData.filePath : "";
+                                return (home !== "" && fp.startsWith(home + "/")) ? "~/" + fp.substring(home.length + 1) : fp;
+                            }
                             // Dependencia reactiva: promote/rename/convert mutan la
                             // nota en el lugar (sin señal) y hay que repintar igual.
                             NotesService.filesVersion;
@@ -1565,7 +1573,7 @@ Item {
                     height: 34
                     radius: 10
                     opacity: root.isExpanded ? 1.0 : 0.0
-                    visible: opacity > 0.0
+                    visible: opacity > 0.0 && !root.isPreviewMode
                     color: root.isPinned
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
                         : (pinBtnMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent")
@@ -1611,7 +1619,7 @@ Item {
                     height: 34
                     radius: 10
                     opacity: root.isExpanded ? 1.0 : 0.0
-                    visible: opacity > 0.0
+                    visible: opacity > 0.0 && !root.isPreviewMode
                     color: delBtnMa.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.22) : "transparent"
 
                     Behavior on color {
@@ -1671,6 +1679,7 @@ Item {
                             height: 6
                             radius: 3
                             color: {
+                                if (root.isPreviewMode) return Theme.accent;
                                 if (NotesService.saveState === "error") return Theme.danger;
                                 if (NotesService.saveState === "conflict" || root.hasConflict) return Theme.warning;
                                 if (NotesService.saveState === "saving") return Theme.accent;
@@ -1681,6 +1690,7 @@ Item {
 
                         Text {
                             text: {
+                                if (root.isPreviewMode) return I18n.t("notes.preview.badge", "Vista previa · Solo lectura");
                                 if (NotesService.saveState === "error") return I18n.t("notes.editor.error", "Error al guardar");
                                 if (NotesService.saveState === "conflict" || root.hasConflict) return I18n.t("notes.editor.conflict", "Conflicto");
                                 if (NotesService.saveState === "saving") return I18n.t("notes.editor.saving", "Guardando...");
@@ -1688,6 +1698,7 @@ Item {
                                 return I18n.t("notes.editor.saved", "Guardado");
                             }
                             color: {
+                                if (root.isPreviewMode) return Theme.text;
                                 if (NotesService.saveState === "error") return Theme.danger;
                                 if (NotesService.saveState === "conflict" || root.hasConflict) return Theme.warning;
                                 return Theme.muted;
@@ -1730,7 +1741,7 @@ Item {
                 id: tagsRow
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.isTxt ? 0 : 30
-                visible: !root.isTxt && root.isExpanded
+                visible: !root.isTxt && root.isExpanded && (!root.isPreviewMode || (root.editTags && root.editTags.length > 0))
                 opacity: root.isExpanded ? 1.0 : 0.0
                 spacing: 6
                 clip: true
@@ -1744,7 +1755,7 @@ Item {
                     model: root.editTags
                     Rectangle {
                         Layout.preferredHeight: 22
-                        Layout.preferredWidth: tagChipLabel.implicitWidth + 30
+                        Layout.preferredWidth: tagChipLabel.implicitWidth + (root.isPreviewMode ? 16 : 30)
                         radius: 11
                         color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
                         border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
@@ -1753,7 +1764,7 @@ Item {
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 8
-                            anchors.rightMargin: 6
+                            anchors.rightMargin: root.isPreviewMode ? 8 : 6
                             spacing: 4
 
                             Text {
@@ -1769,6 +1780,7 @@ Item {
 
                             Text {
                                 text: "×"
+                                visible: !root.isPreviewMode
                                 color: Theme.muted
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.fontSizeBody - 1
@@ -1787,6 +1799,7 @@ Item {
                 // Campo para agregar (Enter o coma; Backspace en vacío no borra)
                 Rectangle {
                     id: tagInputBox
+                    visible: !root.isPreviewMode
                     Layout.preferredHeight: 26
                     Layout.preferredWidth: 150
                     radius: 8
@@ -1969,6 +1982,134 @@ Item {
                 }
             }
 
+            // ── Barra de aviso para Modo Vista Previa (Solo Lectura) ────────
+            Rectangle {
+                id: previewBanner
+                Layout.fillWidth: true
+                height: 44
+                radius: 10
+                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
+                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                border.width: 1
+                visible: root.isPreviewMode && root.isExpanded
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 10
+
+                    Image {
+                        width: 18
+                        height: 18
+                        source: Theme.iconsPath + "info.svg"
+                        sourceSize: Qt.size(18, 18)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.accent
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: I18n.t("notes.preview.banner_text", "Archivo externo abierto en modo de solo lectura.")
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSmall
+                        elide: Text.ElideRight
+                    }
+
+                    // Botón "Editar aquí"
+                    Rectangle {
+                        height: 30
+                        radius: 8
+                        color: editInPlaceMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+                        Layout.preferredWidth: editInPlaceRow.implicitWidth + 20
+
+                        RowLayout {
+                            id: editInPlaceRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            Image {
+                                width: 14
+                                height: 14
+                                source: Theme.iconsPath + "edit.svg"
+                                sourceSize: Qt.size(14, 14)
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Theme.text
+                                }
+                            }
+
+                            Text {
+                                text: I18n.t("notes.preview.action_edit_inplace", "Editar aquí")
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSmall
+                                font.bold: true
+                            }
+                        }
+
+                        MouseArea {
+                            id: editInPlaceMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                NotesService.unlockExternalInPlace();
+                            }
+                        }
+                    }
+
+                    // Botón "Importar a Notas"
+                    Rectangle {
+                        height: 30
+                        radius: 8
+                        color: importMa.containsMouse ? Qt.darker(Theme.accent, 1.15) : Theme.accent
+                        Layout.preferredWidth: importRow.implicitWidth + 20
+
+                        RowLayout {
+                            id: importRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            Image {
+                                width: 14
+                                height: 14
+                                source: Theme.iconsPath + "download.svg"
+                                sourceSize: Qt.size(14, 14)
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Theme.contrastText
+                                }
+                            }
+
+                            Text {
+                                text: I18n.t("notes.preview.action_import", "Importar a Notas")
+                                color: Theme.contrastText
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSmall
+                                font.bold: true
+                            }
+                        }
+
+                        MouseArea {
+                            id: importMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                NotesService.importExternalAndEdit();
+                            }
+                        }
+                    }
+                }
+            }
+
             // ── Barra de herramientas de formato Markdown ─────────────────
             Rectangle {
                 id: toolbarRect
@@ -1977,7 +2118,7 @@ Item {
                 radius: 10
                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
                 opacity: root.isExpanded ? 1.0 : 0.0
-                visible: opacity > 0.0
+                visible: !root.isPreviewMode && opacity > 0.0
 
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -2806,6 +2947,7 @@ Item {
                 id: blockEditor
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                readOnly: root.isPreviewMode
                 visible: !root.isSourceMode
                 freezeLayout: !root.isExpanded || !root.morphReady
                 searchQuery: root.isFindActive ? root.findQuery : ""

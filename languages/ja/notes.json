@@ -140,5 +140,11 @@
     "notes.mermaid.template.flow": "フローチャート (Flowchart)",
     "notes.mermaid.template.sequence": "シーケンス図",
     "notes.mermaid.template.pie": "円グラフ (Pie Chart)",
-    "notes.mermaid.template.state": "状態遷移図"
+    "notes.mermaid.template.state": "状態遷移図",
+    "preview": {
+        "badge": "プレビュー · 読み取り専用",
+        "banner_text": "外部ファイルが読み取り専用モードで開かれました。",
+        "action_edit_inplace": "ここで編集",
+        "action_import": "ノートにインポート"
+    }
 }

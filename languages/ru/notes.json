@@ -140,5 +140,11 @@
     "notes.mermaid.template.flow": "Блок-схема (Flowchart)",
     "notes.mermaid.template.sequence": "Диаграмма последовательности",
     "notes.mermaid.template.pie": "Круговая диаграмма (Pie Chart)",
-    "notes.mermaid.template.state": "Диаграмма состояний"
+    "notes.mermaid.template.state": "Диаграмма состояний",
+    "preview": {
+        "badge": "Предпросмотр · Только чтение",
+        "banner_text": "Внешний файл открыт в режиме только для чтения.",
+        "action_edit_inplace": "Редактировать здесь",
+        "action_import": "Импортировать в Заметки"
+    }
 }

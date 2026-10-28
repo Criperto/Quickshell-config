@@ -140,5 +140,11 @@
     "notes.mermaid.template.flow": "Organigramme (Flowchart)",
     "notes.mermaid.template.sequence": "Diagramme de séquence",
     "notes.mermaid.template.pie": "Graphique circulaire (Pie Chart)",
-    "notes.mermaid.template.state": "Diagramme d'états"
+    "notes.mermaid.template.state": "Diagramme d'états",
+    "preview": {
+        "badge": "Aperçu · Lecture seule",
+        "banner_text": "Fichier externe ouvert en lecture seule.",
+        "action_edit_inplace": "Modifier ici",
+        "action_import": "Importer dans Notes"
+    }
 }

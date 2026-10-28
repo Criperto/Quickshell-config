@@ -140,5 +140,11 @@
     "notes.mermaid.template.flow": "Flussdiagramm (Flowchart)",
     "notes.mermaid.template.sequence": "Sequenzdiagramm",
     "notes.mermaid.template.pie": "Kreisdiagramm (Pie Chart)",
-    "notes.mermaid.template.state": "Zustandsdiagramm"
+    "notes.mermaid.template.state": "Zustandsdiagramm",
+    "preview": {
+        "badge": "Vorschau · Schreibgeschützt",
+        "banner_text": "Externe Datei im schreibgeschützten Modus geöffnet.",
+        "action_edit_inplace": "Hier bearbeiten",
+        "action_import": "In Notizen importieren"
+    }
 }

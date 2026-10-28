@@ -140,5 +140,11 @@
     "notes.mermaid.template.flow": "Flowchart",
     "notes.mermaid.template.sequence": "Sequence Diagram",
     "notes.mermaid.template.pie": "Pie Chart",
-    "notes.mermaid.template.state": "State Diagram"
+    "notes.mermaid.template.state": "State Diagram",
+    "preview": {
+        "badge": "Preview · Read-only",
+        "banner_text": "External file opened in read-only mode.",
+        "action_edit_inplace": "Edit here",
+        "action_import": "Import to Notes"
+    }
 }

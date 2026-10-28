@@ -151,6 +151,14 @@ ShellRoot {
                 "│    emoji                 Selector de emojis                │",
                 "├─ TARGET: mixer ────────────────────────────────────────────┤",
                 "│    open                  Abre el mixer de audio            │",
+                "├─ TARGET: notes ────────────────────────────────────────────┤",
+                "│    toggle                Alterna la app de notas           │",
+                "│    open                  Abre o enfoca la app de notas     │",
+                "│    close                 Cierra la app de notas            │",
+                "│    openNote <slug>       Abre una nota específica          │",
+                "│    openPath <ruta>       Abre o previsualiza archivo .md   │",
+                "│    previewFile <ruta>    Previsualiza .md en solo lectura  │",
+                "│    createNote [titulo]   Crea y abre una nueva nota        │",
                 "├─ Uso ──────────────────────────────────────────────────────┤",
                 "│  qs ipc call <target> <función> [args]                     │",
                 "╰────────────────────────────────────────────────────────────╯"
@@ -259,6 +267,41 @@ ShellRoot {
                 return
             }
             configApp.openMixer()
+        }
+    }
+
+    // ── IPC: control de la aplicación de Notas (qs-notes) ─────────────────
+    // Uso: qs ipc call notes <funcion> [args]
+    //   toggle | open | close | openNote <slug> | openPath <path> | previewFile <path> | createNote [title]
+    IpcHandler {
+        target: "notes"
+
+        function toggle() {
+            AppService.launchNotes("toggle", "")
+        }
+
+        function open() {
+            AppService.launchNotes("open", "")
+        }
+
+        function close() {
+            AppService.launchNotes("close", "")
+        }
+
+        function openNote(slugOrKey: string) {
+            AppService.launchNotes("openNote", slugOrKey || "")
+        }
+
+        function openPath(filePath: string) {
+            AppService.launchNotes("openPath", filePath || "")
+        }
+
+        function previewFile(filePath: string) {
+            AppService.launchNotes("previewFile", filePath || "")
+        }
+
+        function createNote(title: string) {
+            AppService.launchNotes("createNote", title || "")
         }
     }
 

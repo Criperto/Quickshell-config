@@ -822,9 +822,13 @@ done
         }
     }
 
-    function launchNotes() {
+    function launchNotes(action, target) {
         var notesPath = Quickshell.shellDir.toString().replace("file://", "") + "/notes/shell.qml"
+        var act = (action && typeof action === "string") ? action : "toggle"
+        var tgt = (target !== undefined && target !== null) ? String(target) : ""
         var isRunning = false
+        var curWs = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id !== undefined) ? Hyprland.focusedWorkspace.id : -1
+
         if (root.isHyprland) {
             var tls = Hyprland.toplevels ? Hyprland.toplevels.values : []
             for (var i = 0; i < tls.length; i++) {
@@ -835,20 +839,42 @@ done
                     isRunning = true
                     var a = t.address || ""
                     if (a && !a.startsWith("0x")) a = "0x" + a
+                    var tlWs = (t.workspace && t.workspace.id !== undefined) ? t.workspace.id : -1
+
+                    if (act === "toggle" && tlWs === curWs) {
+                        Quickshell.execDetached(["/usr/bin/qs", "-p", notesPath, "ipc", "call", "notes", "close"])
+                        return
+                    }
+
+                    // Mover al workspace actual si difiere y enfocar
+                    if (curWs !== -1 && tlWs !== curWs && a) {
+                        Hyprland.dispatch("hl.dsp.window.move({workspace=" + curWs + ",window=\"address:" + a + "\"})")
+                    }
                     if (a) {
                         Hyprland.dispatch("hl.dsp.focus({window=\"address:" + a + "\"})")
                     } else {
                         Hyprland.dispatch("hl.dsp.focus({window=\"title:qs-notes\"})")
                     }
-                    break
+
+                    if (act !== "toggle") {
+                        if (tgt !== "") {
+                            Quickshell.execDetached(["/usr/bin/qs", "-p", notesPath, "ipc", "call", "notes", act, tgt])
+                        } else {
+                            Quickshell.execDetached(["/usr/bin/qs", "-p", notesPath, "ipc", "call", "notes", act])
+                        }
+                    }
+                    return
                 }
             }
         }
 
         if (!isRunning) {
-            // F7-notas: silencia solo la categoría propia del warning inofensivo
-            // de textinput en Wayland (no toca "scene": los warnings reales siguen).
-            Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "--log-rules", "qt.qpa.wayland.textinput.warning=false", "-p", notesPath])
+            // Cold start: lanzar la app pasando variables de entorno si hay acción específica
+            if (act && act !== "toggle") {
+                Quickshell.execDetached(["env", "QS_NOTES_INITIAL_ACTION=" + act, "QS_NOTES_INITIAL_TARGET=" + tgt, "/usr/bin/qs", "--no-duplicate", "--log-rules", "qt.qpa.wayland.textinput.warning=false", "-p", notesPath])
+            } else {
+                Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "--log-rules", "qt.qpa.wayland.textinput.warning=false", "-p", notesPath])
+            }
         }
     }
 
@@ -940,47 +966,6 @@ done
             entry: wsEntry,
             meta: wsMeta,
             aliases: ["qs-wallpaper-searcher.desktop", "quickshell-wallpaper-searcher", "qs-wallpaper-searcher", "wallpaper-searcher"]
-        })
-
-        // ── Notes App Virtual Desktop Entry ──
-        var notesPath = Quickshell.shellDir.toString().replace("file://", "") + "/notes/shell.qml"
-        var notesName = I18n.t("notes.header.title", "Notas")
-        var notesGeneric = I18n.t("notes.header.subtitle", "Editor y visor de notas en Markdown")
-        var notesComment = I18n.t("notes.comment", "Aplicación de notas en Markdown con tarjetas interactivas")
-
-        var notesEntry = {
-            id: "quickshell-notes.desktop",
-            name: notesName,
-            generic: notesGeneric,
-            comment: notesComment,
-            icon: "document-edit",
-            command: ["qs", "--no-duplicate", "--log-rules", "qt.qpa.wayland.textinput.warning=false", "-p", notesPath],
-            exec: "qs --no-duplicate --log-rules \"qt.qpa.wayland.textinput.warning=false\" -p " + notesPath,
-            startupClass: "qs-notes",
-            noDisplay: false,
-            runInTerminal: false,
-            isVirtual: true,
-            execute: function() {
-                root.launchNotes()
-            },
-            actions: []
-        }
-
-        var notesMeta = {
-            id: "quickshell-notes.desktop",
-            name: notesName,
-            generic: notesGeneric,
-            cats: ["Office", "Utility", "TextEditor"],
-            kw: ["notas", "notes", "markdown", "md", "apuntes", "editor", "texto", "checklist", "tareas", "qs-notes"],
-            icon: "document-edit",
-            startup_class: "qs-notes",
-            is_local: true
-        }
-
-        vEntries.push({
-            entry: notesEntry,
-            meta: notesMeta,
-            aliases: ["qs-notes.desktop", "quickshell-notes", "qs-notes", "notes"]
         })
 
         return vEntries
