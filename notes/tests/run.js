@@ -1632,6 +1632,32 @@ runTest("F37: NotesService lote de múltiples notas borradas y deshacer acumulat
     assert.deepStrictEqual(trashedNotes, ["nota1:md", "nota2:md"]);
 });
 
+runTest("F38: fenceExit detecta salida del bloque sólo al final de la valla de cierre", () => {
+    const raw = "```mermaid\ngraph TD\n    A --> B\n```";
+    // Cursor al final del bloque
+    const atEnd = BlockModel.fenceExit(raw, raw.length);
+    assert.strictEqual(atEnd.exit, true);
+    assert.strictEqual(atEnd.raw, raw);
+
+    // Cursor con espacios/saltos finales extra
+    const withExtra = raw + "\n\n";
+    const atEndExtra = BlockModel.fenceExit(withExtra, withExtra.length);
+    assert.strictEqual(atEndExtra.exit, true);
+    assert.strictEqual(atEndExtra.raw, raw, "debe limpiar saltos de línea sobrantes");
+
+    // Cursor en el cuerpo del bloque (no en la valla de cierre)
+    const inside = BlockModel.fenceExit(raw, 15);
+    assert.strictEqual(inside.exit, false);
+
+    // Sin valla de cierre completa
+    const noClose = "```mermaid\ngraph TD\n    A --> B\n";
+    const noCloseRes = BlockModel.fenceExit(noClose, noClose.length);
+    assert.strictEqual(noCloseRes.exit, false);
+
+    // Texto de una sola línea
+    assert.strictEqual(BlockModel.fenceExit("```", 3).exit, false);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

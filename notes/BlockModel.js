@@ -673,3 +673,15 @@ function estimateBlockHeight(type, raw, pageW) {
     }
 }
 
+// Detecta si al presionar Enter el cursor está al final de la línea de cierre de un fence (``` o ~~~)
+// para salir del bloque hacia un nuevo párrafo normal, limpiando posibles \n sobrantes.
+function fenceExit(text, cursor) {
+    if (typeof text !== "string") return { exit: false };
+    var trimmed = text.replace(/[ \t\r\n]+$/, "");
+    var lines = trimmed.split(/\r?\n/);
+    if (lines.length < 2) return { exit: false };
+    var open = /^[ \t]*(`{3,}|~{3,})/.test(lines[0]);
+    var close = /^[ \t]*(`{3,}|~{3,})[ \t]*$/.test(lines[lines.length - 1]);
+    return { exit: open && close && cursor >= trimmed.length, raw: trimmed };
+}
+
