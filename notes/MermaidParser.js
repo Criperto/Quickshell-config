@@ -177,17 +177,24 @@ function _parseFlowchart(raw, lines, title) {
         var line = lineObj.text;
         lineIndex = lineObj.lineNum;
 
-        // Subgraph start: subgraph id [title] o subgraph title
-        var subStart = line.match(/^subgraph[ \t]+([a-zA-Z0-9_-]+)(?:\[(.*)\])?[ \t]*$/i);
-        if (!subStart) {
-            subStart = line.match(/^subgraph[ \t]+(?:["'](.*)["']|(.*))$/i);
-        }
-        if (subStart) {
-            var subId = subStart[1] || ("sub_" + subgraphs.length);
-            var subTitle = subStart[2] || subStart[1] || subId;
+        // Subgraph start: subgraph id [title], subgraph id[title] o subgraph title
+        var subStart = line.match(/^subgraph[ \t]+([a-zA-Z0-9_-]+)[ \t]*(?:\[(.*)\])?[ \t]*$/i);
+        if (subStart && subStart[1]) {
+            var subId = subStart[1];
+            var subTitle = subStart[2] ? subStart[2].trim() : subId;
             var newSub = { id: subId, title: sanitizeLabel(subTitle), nodeIds: [] };
             subgraphs.push(newSub);
             currentSub = newSub;
+            continue;
+        }
+        var subStartFallback = line.match(/^subgraph[ \t]+(?:"([^"]+)"|'([^']+)'|([^[\]\r\n]+))[ \t]*$/i);
+        if (subStartFallback) {
+            var rawTitle = subStartFallback[1] || subStartFallback[2] || subStartFallback[3] || ("sub_" + subgraphs.length);
+            rawTitle = rawTitle.trim();
+            var fallbackId = rawTitle.replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase();
+            var newSub2 = { id: fallbackId, title: sanitizeLabel(rawTitle), nodeIds: [] };
+            subgraphs.push(newSub2);
+            currentSub = newSub2;
             continue;
         }
 
