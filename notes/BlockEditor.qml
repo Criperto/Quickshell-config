@@ -1692,7 +1692,7 @@ Flickable {
                             var wrapRes = Inline.toggleWrap(pTxt, sPos, ePos, marker);
                             newRaw = wrapRes.text;
                             if (te) {
-                                if (te.textFormat === TextEdit.RichText) te.text = Inline.formatForLiveEditing(wrapRes.text);
+                                if (te.textFormat === TextEdit.RichText) te.text = Inline.formatForLiveEditing(wrapRes.text, { cursorPos: te.cursorPosition, selStart: wrapRes.newSelStart, selEnd: wrapRes.newSelEnd });
                                 else te.text = wrapRes.text;
                                 te.select(wrapRes.newSelStart, wrapRes.newSelEnd);
                             }
@@ -1710,7 +1710,7 @@ Flickable {
                             var wrapRes = Inline.toggleWrap(hBody, sPos, ePos, marker);
                             newRaw = hPrefix + wrapRes.text;
                             if (te) {
-                                if (te.textFormat === TextEdit.RichText) te.text = Inline.formatForLiveEditing(wrapRes.text);
+                                if (te.textFormat === TextEdit.RichText) te.text = Inline.formatForLiveEditing(wrapRes.text, { cursorPos: te.cursorPosition, selStart: wrapRes.newSelStart, selEnd: wrapRes.newSelEnd });
                                 else te.text = wrapRes.text;
                                 te.select(wrapRes.newSelStart, wrapRes.newSelEnd);
                             }
@@ -1729,7 +1729,7 @@ Flickable {
                             newRaw = wrappedLines.join("\n");
                             if (te) {
                                 var cleanQ = newRaw.replace(/^[ \t]*>[ \t]?/gm, "");
-                                if (te.textFormat === TextEdit.RichText) te.text = Inline.formatForLiveEditing(cleanQ);
+                                if (te.textFormat === TextEdit.RichText) te.text = Inline.formatForLiveEditing(cleanQ, { cursorPos: te.cursorPosition, selStart: te.selectionStart, selEnd: te.selectionEnd });
                                 else te.text = cleanQ;
                             }
                         } else if (bType === "list") {
@@ -1922,7 +1922,11 @@ Flickable {
                 var plainTxt = _getPlainText(textEdit);
                 var res = Inline.toggleWrap(plainTxt, s, e, marker);
                 if (textEdit.textFormat === TextEdit.RichText) {
-                    textEdit.text = Inline.formatForLiveEditing(res.text);
+                    textEdit.text = Inline.formatForLiveEditing(res.text, {
+                        cursorPos: textEdit.cursorPosition,
+                        selStart: res.newSelStart,
+                        selEnd: res.newSelEnd
+                    });
                 } else {
                     textEdit.text = res.text;
                 }

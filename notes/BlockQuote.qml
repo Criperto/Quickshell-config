@@ -229,7 +229,12 @@ Item {
 
     function _syncTextFromModel() {
         if (!root.blockData) return;
-        var formatted = Inline.formatForLiveEditing(root.cleanQuoteText);
+        var curPos = editInput ? editInput.cursorPosition : -1;
+        var formatted = Inline.formatForLiveEditing(root.cleanQuoteText, {
+            cursorPos: curPos,
+            selStart: editInput ? editInput.selectionStart : -1,
+            selEnd: editInput ? editInput.selectionEnd : -1
+        });
         var curRaw = Inline.plainText(editInput);
         if (curRaw !== root.cleanQuoteText || editInput.text === "") {
             var oldPos = editInput.cursorPosition;
@@ -237,6 +242,33 @@ Item {
             editInput.text = formatted;
             root._syncingModel = false;
             editInput.cursorPosition = Math.min(editInput.length, oldPos);
+        }
+    }
+
+    function _updateLiveFormatting() {
+        if (!root.isEditing || root._syncingModel || !editInput) return;
+        if (editInput.inputMethodComposing) return;
+        var clean = Inline.plainText(editInput);
+        if (!clean || !/[*_~=`<\[]/.test(clean)) return;
+
+        var oldFormatted = editInput.text;
+        var newFormatted = Inline.formatForLiveEditing(clean, {
+            cursorPos: editInput.cursorPosition,
+            selStart: editInput.selectionStart,
+            selEnd: editInput.selectionEnd
+        });
+        if (oldFormatted !== newFormatted) {
+            var s = editInput.selectionStart;
+            var e = editInput.selectionEnd;
+            var curPos = editInput.cursorPosition;
+            root._syncingModel = true;
+            editInput.text = newFormatted;
+            root._syncingModel = false;
+            if (s !== e) {
+                editInput.select(Math.min(editInput.length, s), Math.min(editInput.length, e));
+            } else {
+                editInput.cursorPosition = Math.min(editInput.length, curPos);
+            }
         }
     }
 
@@ -371,6 +403,7 @@ Item {
             } else {
                 editInput.cursorPosition = Math.max(0, Math.min(editInput.length, cursorPos));
             }
+            root._updateLiveFormatting();
         }
     }
 
@@ -785,6 +818,9 @@ Item {
                 }
                 if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
             }
+            if (root.isEditing && !root._syncingModel) {
+                root._updateLiveFormatting();
+            }
         }
         onSelectionEndChanged: {
             if (root.editor && !root.editor._syncingSelection) {
@@ -793,6 +829,9 @@ Item {
                 }
                 if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
             }
+            if (root.isEditing && !root._syncingModel) {
+                root._updateLiveFormatting();
+            }
         }
         onCursorPositionChanged: {
             if (root.editor && !root.editor._syncingSelection) {
@@ -800,6 +839,9 @@ Item {
                     root.editor.notifySingleInputSelection(root.blockData.bid);
                 }
                 if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
+            }
+            if (root.isEditing && !root._syncingModel) {
+                root._updateLiveFormatting();
             }
         }
 

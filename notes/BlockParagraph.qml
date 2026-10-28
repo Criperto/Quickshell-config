@@ -200,37 +200,48 @@ Item {
         spellCheckTimer.restart();
     }
 
-    Timer {
-        id: liveFormatTimer
-        interval: 250
-        repeat: false
-        onTriggered: {
-            if (!root.liveFormattingEnabled || !root.isEditing || root._syncingModel || !editInput) return;
-            if (editInput.inputMethodComposing) return;
-            var raw = Inline.plainText(editInput);
-            if (!raw || !/[*_~=`]/.test(raw)) return;
+    function _updateLiveFormatting() {
+        if (!root.liveFormattingEnabled || !root.isEditing || root._syncingModel || !editInput) return;
+        if (editInput.inputMethodComposing) return;
+        var raw = Inline.plainText(editInput);
+        if (!raw || !/[*_~=`<\[]/.test(raw)) return;
 
-            var oldFormatted = editInput.text;
-            var newFormatted = Inline.formatForLiveEditing(raw);
-            if (oldFormatted !== newFormatted) {
-                var s = editInput.selectionStart;
-                var e = editInput.selectionEnd;
-                var curPos = editInput.cursorPosition;
-                root._syncingModel = true;
-                editInput.text = newFormatted;
-                root._syncingModel = false;
-                if (s !== e) {
-                    editInput.select(Math.min(editInput.length, s), Math.min(editInput.length, e));
-                } else {
-                    editInput.cursorPosition = Math.min(editInput.length, curPos);
-                }
+        var oldFormatted = editInput.text;
+        var newFormatted = Inline.formatForLiveEditing(raw, {
+            cursorPos: editInput.cursorPosition,
+            selStart: editInput.selectionStart,
+            selEnd: editInput.selectionEnd
+        });
+        if (oldFormatted !== newFormatted) {
+            var s = editInput.selectionStart;
+            var e = editInput.selectionEnd;
+            var curPos = editInput.cursorPosition;
+            root._syncingModel = true;
+            editInput.text = newFormatted;
+            root._syncingModel = false;
+            if (s !== e) {
+                editInput.select(Math.min(editInput.length, s), Math.min(editInput.length, e));
+            } else {
+                editInput.cursorPosition = Math.min(editInput.length, curPos);
             }
         }
     }
 
+    Timer {
+        id: liveFormatTimer
+        interval: 250
+        repeat: false
+        onTriggered: root._updateLiveFormatting()
+    }
+
     function _syncTextFromModel() {
         if (!root.blockData) return;
-        var formatted = Inline.formatForLiveEditing(root.blockData.raw);
+        var curPos = editInput ? editInput.cursorPosition : -1;
+        var formatted = Inline.formatForLiveEditing(root.blockData.raw, {
+            cursorPos: curPos,
+            selStart: editInput ? editInput.selectionStart : -1,
+            selEnd: editInput ? editInput.selectionEnd : -1
+        });
         var curRaw = Inline.plainText(editInput);
         if (curRaw !== root.blockData.raw || editInput.text === "") {
             var oldPos = editInput.cursorPosition;
@@ -352,6 +363,7 @@ Item {
             } else {
                 editInput.cursorPosition = Math.max(0, Math.min(editInput.length, cursorPos));
             }
+            root._updateLiveFormatting();
         }
     }
 
@@ -583,6 +595,9 @@ Item {
                 }
                 if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
             }
+            if (root.isEditing && !root._syncingModel && root.liveFormattingEnabled) {
+                root._updateLiveFormatting();
+            }
         }
         onSelectionEndChanged: {
             if (root.editor && !root.editor._syncingSelection) {
@@ -591,6 +606,9 @@ Item {
                 }
                 if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
             }
+            if (root.isEditing && !root._syncingModel && root.liveFormattingEnabled) {
+                root._updateLiveFormatting();
+            }
         }
         onCursorPositionChanged: {
             if (root.editor && !root.editor._syncingSelection) {
@@ -598,6 +616,9 @@ Item {
                     root.editor.notifySingleInputSelection(root.blockData.bid);
                 }
                 if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
+            }
+            if (root.isEditing && !root._syncingModel && root.liveFormattingEnabled) {
+                root._updateLiveFormatting();
             }
         }
 
