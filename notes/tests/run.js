@@ -1926,6 +1926,93 @@ runTest("F44: Markdown table dynamic column width & horizontal scroll contracts"
     assert.ok(maxScrollX > 0);
 });
 
+runTest("F45: Inline markdown dynamic syntax reveal on cursor touching contracts (Typora style)", () => {
+    // 1. Un solo tramo formateado: "**negrita** texto blabla"
+    const text1 = "**negrita** texto blabla"; // length: 24, span: [0, 11]
+
+    // Caso 1A: Cursor al final (pos 24) -> Delimitadores ** ocultos
+    const htmlEnd = Inline.formatForLiveEditing(text1, { cursorPos: 24 });
+    assert.ok(htmlEnd.includes('style="font-size: 1px; color: transparent;">**</span>'), "Los ** deben estar colapsados y transparentes");
+    assert.ok(!htmlEnd.includes('<font color="#888888">**</font>'), "Los ** NO deben mostrarse en gris cuando el cursor está al final");
+
+    // Caso 1B: Cursor tocando al final ("**negrita**|", pos 11) -> Delimitadores ** visibles
+    const htmlTouchEnd = Inline.formatForLiveEditing(text1, { cursorPos: 11 });
+    assert.ok(htmlTouchEnd.includes('<font color="#888888">**</font>'), "Los ** deben revelarse cuando el cursor toca el final de la palabra");
+    assert.ok(!htmlTouchEnd.includes('style="font-size: 1px; color: transparent;">**</span>'));
+
+    // Caso 1C: Cursor tocando al inicio ("|**negrita**", pos 0) -> Delimitadores ** visibles
+    const htmlTouchStart = Inline.formatForLiveEditing(text1, { cursorPos: 0 });
+    assert.ok(htmlTouchStart.includes('<font color="#888888">**</font>'), "Los ** deben revelarse al tocar el inicio");
+
+    // Caso 1D: Cursor dentro de la palabra ("**neg|rita**", pos 5) -> Delimitadores ** visibles
+    const htmlInside = Inline.formatForLiveEditing(text1, { cursorPos: 5 });
+    assert.ok(htmlInside.includes('<font color="#888888">**</font>'), "Los ** deben revelarse dentro de la palabra");
+
+    // Caso 1E: Cursor en el espacio fuera de contacto (pos 12) -> Delimitadores ** ocultos
+    const htmlOutside = Inline.formatForLiveEditing(text1, { cursorPos: 12 });
+    assert.ok(htmlOutside.includes('style="font-size: 1px; color: transparent;">**</span>'));
+
+    // 2. Múltiples formatos en una misma línea: "**negrita** y *cursiva* y ~~tachado~~"
+    const textMulti = "**negrita** y *cursiva* y ~~tachado~~";
+    // bold: [0, 11], italic: [14, 23], strike: [26, 37]
+
+    // Cursor tocando negrita (pos 11)
+    const htmlBoldActive = Inline.formatForLiveEditing(textMulti, { cursorPos: 11 });
+    assert.ok(htmlBoldActive.includes('<font color="#888888">**</font>'), "Bold debe estar visible");
+    assert.ok(htmlBoldActive.includes('style="font-size: 1px; color: transparent;">*</span>'), "Italic debe estar oculto");
+    assert.ok(htmlBoldActive.includes('style="font-size: 1px; color: transparent;">~~</span>'), "Strike debe estar oculto");
+
+    // Cursor tocando cursiva (pos 19)
+    const htmlItalicActive = Inline.formatForLiveEditing(textMulti, { cursorPos: 19 });
+    assert.ok(htmlItalicActive.includes('style="font-size: 1px; color: transparent;">**</span>'), "Bold debe estar oculto");
+    assert.ok(htmlItalicActive.includes('<font color="#888888">*</font>'), "Italic debe estar visible");
+    assert.ok(htmlItalicActive.includes('style="font-size: 1px; color: transparent;">~~</span>'), "Strike debe estar oculto");
+
+    // Cursor tocando tachado (pos 37)
+    const htmlStrikeActive = Inline.formatForLiveEditing(textMulti, { cursorPos: 37 });
+    assert.ok(htmlStrikeActive.includes('style="font-size: 1px; color: transparent;">**</span>'), "Bold debe estar oculto");
+    assert.ok(htmlStrikeActive.includes('style="font-size: 1px; color: transparent;">*</span>'), "Italic debe estar oculto");
+    assert.ok(htmlStrikeActive.includes('<font color="#888888">~~</font>'), "Strike debe estar visible");
+
+    // 3. Otros tipos de formato: código inline, enlace, subrayado, resaltado
+    const textOther = "`codigo` y [enlace](https://test.com) y <u>sub</u> y ==res==";
+    // Fuera de contacto (pos 0..0 sin foco o cursor = -1)
+    const htmlAllHidden = Inline.formatForLiveEditing(textOther, { cursorPos: -1 });
+    assert.ok(htmlAllHidden.includes('style="font-size: 1px; color: transparent;">`</span>'), "Código inline oculto");
+    assert.ok(htmlAllHidden.includes('style="font-size: 1px; color: transparent;">]('), "URL del enlace oculta");
+    assert.ok(htmlAllHidden.includes('style="font-size: 1px; color: transparent;">&lt;u&gt;</span>'), "Tag <u> oculto");
+    assert.ok(htmlAllHidden.includes('style="font-size: 1px; color: transparent;">==</span>'), "Delimitador == oculto");
+
+    // Tocando el enlace
+    const linkStart = textOther.indexOf("[enlace");
+    const htmlLinkActive = Inline.formatForLiveEditing(textOther, { cursorPos: linkStart });
+    assert.ok(htmlLinkActive.includes('<font color="#888888">[</font>'), "Delimitador [ debe ser visible");
+    assert.ok(htmlLinkActive.includes('<font color="#888888">](https://test.com)</font>'), "URL completa debe ser visible al tocar");
+
+    // 4. Selección activa revela el tramo seleccionado
+    const htmlSelected = Inline.formatForLiveEditing(text1, { selStart: 2, selEnd: 8 });
+    assert.ok(htmlSelected.includes('<font color="#888888">**</font>'), "Selección activa dentro de negrita revela **");
+
+    // 5. Integridad de datos crudos: el texto limpio de tags HTML preserva exactamente el markdown original
+    function cleanHtmlToPlain(html) {
+        return html
+            .replace(/^<span style="white-space: pre-wrap;">/, '')
+            .replace(/<\/span>$/, '')
+            .replace(/<br\s*\/?>/g, '\n')
+            .replace(/<[^>]+>/g, '')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'");
+    }
+
+    assert.strictEqual(cleanHtmlToPlain(htmlEnd), text1, "El texto crudo debe ser 100% idéntico cuando está oculto");
+    assert.strictEqual(cleanHtmlToPlain(htmlTouchEnd), text1, "El texto crudo debe ser 100% idéntico cuando está visible");
+    assert.strictEqual(cleanHtmlToPlain(htmlBoldActive), textMulti);
+    assert.strictEqual(cleanHtmlToPlain(htmlAllHidden), textOther);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

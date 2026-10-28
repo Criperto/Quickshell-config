@@ -1098,7 +1098,15 @@ Item {
                 // Texto vivo del editor: contenido sin `##`, con tamaño de encabezado.
                 function liveDisplayText(raw) {
                     var sp = LH.splitHeading(raw || "");
-                    var base = Inline.formatForLiveEditing(sp.content);
+                    var isItemActive = (root.isEditing && root.activeItemIndex === itemRow.index && lineEdit);
+                    var curPos = isItemActive ? lineEdit.cursorPosition : -1;
+                    var sStart = isItemActive ? lineEdit.selectionStart : -1;
+                    var sEnd = isItemActive ? lineEdit.selectionEnd : -1;
+                    var base = Inline.formatForLiveEditing(sp.content, {
+                        cursorPos: curPos,
+                        selStart: sStart,
+                        selEnd: sEnd
+                    });
                     if (sp.level > 0 && root.headingSizes && root.headingSizes[sp.level]) {
                         return '<span style="font-size: ' + root.headingSizes[sp.level] + 'px;"><b>' + base + '</b></span>';
                     }
@@ -1339,6 +1347,9 @@ Item {
                             }
                             if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
                         }
+                        if (root.isEditing && !lineEdit._syncingLocal && root.activeItemIndex === itemRow.index) {
+                            lineEdit._updateLiveFormatting();
+                        }
                     }
                     onSelectionEndChanged: {
                         if (root.editor && !root.editor._syncingSelection) {
@@ -1350,6 +1361,9 @@ Item {
                             }
                             if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
                         }
+                        if (root.isEditing && !lineEdit._syncingLocal && root.activeItemIndex === itemRow.index) {
+                            lineEdit._updateLiveFormatting();
+                        }
                     }
                     onCursorPositionChanged: {
                         if (root.editor && !root.editor._syncingSelection) {
@@ -1360,6 +1374,9 @@ Item {
                                 }
                             }
                             if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
+                        }
+                        if (root.isEditing && !lineEdit._syncingLocal && root.activeItemIndex === itemRow.index) {
+                            lineEdit._updateLiveFormatting();
                         }
                     }
 
@@ -1478,18 +1495,13 @@ Item {
                         }
                     }
 
-                    // Re-aplica el formato en vivo sobre el CONTENIDO (display), manteniendo
-                    // el tamaño de encabezado sin mostrar `##` (F21).
-                    Timer {
-                        id: liveFormatTimer
-                        interval: 250
-                        repeat: false
-                        onTriggered: {
-                            if (!root.isEditing || lineEdit._syncingLocal || root._loadingModel) return;
-                            if (lineEdit.inputMethodComposing) return;
-                            var dispRaw = Inline.plainText(lineEdit);
-                            if (!dispRaw || !/[#*_~=`\[]/.test(dispRaw)) return;
-                            var newFormatted = itemRow.liveDisplayText(itemRow.displayToRaw(dispRaw));
+                    function _updateLiveFormatting() {
+                        if (!root.isEditing || lineEdit._syncingLocal || root._loadingModel || root.activeItemIndex !== itemRow.index) return;
+                        if (lineEdit.inputMethodComposing) return;
+                        var dispRaw = Inline.plainText(lineEdit);
+                        if (!dispRaw || !/[#*_~=`<\[]/.test(dispRaw)) return;
+                        var newFormatted = itemRow.liveDisplayText(itemRow.displayToRaw(dispRaw));
+                        if (lineEdit.text !== newFormatted) {
                             var s = lineEdit.selectionStart;
                             var e = lineEdit.selectionEnd;
                             var curPos = lineEdit.cursorPosition;
@@ -1502,6 +1514,15 @@ Item {
                                 lineEdit.cursorPosition = Math.min(lineEdit.length, curPos);
                             }
                         }
+                    }
+
+                    // Re-aplica el formato en vivo sobre el CONTENIDO (display), manteniendo
+                    // el tamaño de encabezado sin mostrar `##` (F21).
+                    Timer {
+                        id: liveFormatTimer
+                        interval: 250
+                        repeat: false
+                        onTriggered: lineEdit._updateLiveFormatting()
                     }
 
                     Keys.onReturnPressed: (event) => {

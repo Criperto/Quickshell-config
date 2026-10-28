@@ -547,69 +547,218 @@ function _toggleAsteriskOrUnderscore(text, s, e, marker) {
     }
 }
 
+// Helper interno: recolecta todos los tramos de formato inline con sus rangos [start, end] en `src`
+function _collectInlineSpans(src) {
+    var spans = [];
+    if (!src || typeof src !== "string") return spans;
+
+    // 1. Código inline: `...`
+    var codeRegex = /`([^`\r\n]+)`/g;
+    var m;
+    while ((m = codeRegex.exec(src)) !== null) {
+        spans.push({ type: "code", start: m.index, end: m.index + m[0].length, openDelim: "`", closeDelim: "`", inner: m[1] });
+    }
+
+    // 2. Enlaces markdown: [label](url)
+    var linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
+    while ((m = linkRegex.exec(src)) !== null) {
+        spans.push({ type: "link", start: m.index, end: m.index + m[0].length, openDelim: "[", closeDelim: "](" + m[2] + ")", inner: m[1], url: m[2] });
+    }
+
+    // 3. Negrita + Cursiva: ***...*** o ___...___
+    var biRegex = /\*\*\*([^\s*]|[^\s*][\s\S]*?[^\s*])\*\*\*/g;
+    while ((m = biRegex.exec(src)) !== null) {
+        spans.push({ type: "bold_italic", start: m.index, end: m.index + m[0].length, openDelim: "***", closeDelim: "***", inner: m[1] });
+    }
+    var biUnderRegex = /(?:^|[^\w])___([^\s_]|[^\s_][\s\S]*?[^\s_])___(?=[^\w]|$)/g;
+    while ((m = biUnderRegex.exec(src)) !== null) {
+        var pfxLen = m[0].startsWith("___") ? 0 : 1;
+        var s = m.index + pfxLen;
+        spans.push({ type: "bold_italic", start: s, end: s + m[0].length - pfxLen, openDelim: "___", closeDelim: "___", inner: m[1] });
+    }
+
+    // 4. Negrita: **...** o __...__
+    var boldRegex = /\*\*([^\s*]|[^\s*][\s\S]*?[^\s*])\*\*/g;
+    while ((m = boldRegex.exec(src)) !== null) {
+        spans.push({ type: "bold", start: m.index, end: m.index + m[0].length, openDelim: "**", closeDelim: "**", inner: m[1] });
+    }
+    var boldUnderRegex = /(?:^|[^\w])__([^\s_]|[^\s_][\s\S]*?[^\s_])__(?=[^\w]|$)/g;
+    while ((m = boldUnderRegex.exec(src)) !== null) {
+        var pfxLen = m[0].startsWith("__") ? 0 : 1;
+        var s = m.index + pfxLen;
+        spans.push({ type: "bold", start: s, end: s + m[0].length - pfxLen, openDelim: "__", closeDelim: "__", inner: m[1] });
+    }
+
+    // 5. Cursiva: *...* o _..._
+    var italicRegex = /(?:^|[^\*])\*([^\*\s][^\*]*?)\*(?=[^\*]|$)/g;
+    while ((m = italicRegex.exec(src)) !== null) {
+        var pfxLen = m[0].startsWith("*") ? 0 : 1;
+        var s = m.index + pfxLen;
+        spans.push({ type: "italic", start: s, end: s + m[0].length - pfxLen, openDelim: "*", closeDelim: "*", inner: m[1] });
+    }
+    var italicUnderRegex = /(^|[^\w])_([^\s_]|[^\s_][\s\S]*?[^\s_])_([^\w]|$)/g;
+    while ((m = italicUnderRegex.exec(src)) !== null) {
+        var pfxLen = m[1].length;
+        var s = m.index + pfxLen;
+        var matchLen = m[0].length - pfxLen - m[3].length;
+        spans.push({ type: "italic", start: s, end: s + matchLen, openDelim: "_", closeDelim: "_", inner: m[2] });
+    }
+
+    // 6. Tachado: ~~...~~
+    var strikeRegex = /~~([^\s~]|[^\s~][\s\S]*?[^\s~])~~/g;
+    while ((m = strikeRegex.exec(src)) !== null) {
+        spans.push({ type: "strike", start: m.index, end: m.index + m[0].length, openDelim: "~~", closeDelim: "~~", inner: m[1] });
+    }
+
+    // 7. Subrayado: <u>...</u> o &lt;u&gt;...&lt;/u&gt;
+    var uRegex = /<u>([\s\S]*?)<\/u>|&lt;u&gt;([\s\S]*?)&lt;\/u&gt;/gi;
+    while ((m = uRegex.exec(src)) !== null) {
+        var inner = m[1] !== undefined ? m[1] : m[2];
+        var isEsc = (m[0].indexOf("&lt;") !== -1);
+        spans.push({ type: "underline", start: m.index, end: m.index + m[0].length, openDelim: isEsc ? "&lt;u&gt;" : "<u>", closeDelim: isEsc ? "&lt;/u&gt;" : "</u>", inner: inner });
+    }
+
+    // 8. Resaltado: ==...==
+    var hlRegex = /==([^\s=]|[^\s=][\s\S]*?[^\s=])==/g;
+    while ((m = hlRegex.exec(src)) !== null) {
+        spans.push({ type: "highlight", start: m.index, end: m.index + m[0].length, openDelim: "==", closeDelim: "==", inner: m[1] });
+    }
+
+    // Ordenar spans por start ascendente, y los más largos primero
+    spans.sort(function(a, b) {
+        if (a.start !== b.start) return a.start - b.start;
+        return (b.end - b.start) - (a.end - a.start);
+    });
+
+    // Descartar solapamientos conflictivos
+    var nonOverlapping = [];
+    var lastEnd = 0;
+    for (var i = 0; i < spans.length; i++) {
+        var sp = spans[i];
+        if (sp.start >= lastEnd) {
+            nonOverlapping.push(sp);
+            lastEnd = sp.end;
+        }
+    }
+    return nonOverlapping;
+}
+
 // Formatea texto markdown para edición en vivo estilo Typora:
 // Mantiene activos los formatos visuales (tachado, negrita, cursiva, subrayado)
-// mientras muestra los caracteres de sintaxis (~~, **, *, <u>) en color atenuado.
+// mientras muestra los caracteres de sintaxis (~~, **, *, <u>) en color atenuado
+// EXCLUSIVAMENTE cuando el cursor_text o selección está tocando la palabra formatada.
+// Si el cursor está fuera, los caracteres de sintaxis se ocultan visualmente (font-size: 1px; color: transparent;)
+// preservando 100% el texto crudo y su integridad al guardar.
 function formatForLiveEditing(src, opts) {
     if (!src || typeof src !== "string") return "";
 
-    var dimColor = (opts && opts.dimColor) ? opts.dimColor : "#888888";
-    var codeBg = (opts && opts.codeBg) ? opts.codeBg : "rgba(255, 255, 255, 0.12)";
-    var codeColor = (opts && opts.codeColor) ? opts.codeColor : "#f0f0f0";
-    var linkColor = (opts && opts.linkColor) ? opts.linkColor : "#5294e2";
-    var text = escapeHtml(src);
+    var options = opts || {};
+    var dimColor = options.dimColor || "#888888";
+    var codeBg = options.codeBg || "rgba(255, 255, 255, 0.12)";
+    var codeColor = options.codeColor || "#f0f0f0";
+    var linkColor = options.linkColor || "#5294e2";
+    var highlightBg = options.highlightBg || _defaultHighlightBg;
+    var alwaysRevealAll = !!options.alwaysRevealAll;
+
+    var s = (typeof options.selStart === "number") ? options.selStart : -1;
+    var e = (typeof options.selEnd === "number") ? options.selEnd : -1;
+    var cur = (typeof options.cursorPos === "number") ? options.cursorPos : -1;
+
+    var hasSel = (s >= 0 && e >= 0 && s !== e);
+    var selMin = hasSel ? Math.min(s, e) : cur;
+    var selMax = hasSel ? Math.max(s, e) : cur;
+
+    // Encabezados con numerales (# a ######).
+    var hm = src.match(/^(#{1,6}) ([\s\S]*)$/);
+    if (hm) {
+        var hashes = hm[1];
+        var title = hm[2];
+        var pfxLen = hashes.length + 1;
+        var isPfxTouching = alwaysRevealAll || (hasSel ? (selMin <= pfxLen && selMax >= 0) : (cur >= 0 && cur <= pfxLen));
+        var pfxHtml = isPfxTouching
+            ? ('<font color="' + dimColor + '">' + hashes + ' </font>')
+            : ('<span style="font-size: 1px; color: transparent;">' + hashes + ' </span>');
+
+        var titleOpts = {};
+        for (var k in options) titleOpts[k] = options[k];
+        titleOpts.cursorPos = (cur >= 0) ? Math.max(-1, cur - pfxLen) : -1;
+        titleOpts.selStart = (s >= 0) ? Math.max(-1, s - pfxLen) : -1;
+        titleOpts.selEnd = (e >= 0) ? Math.max(-1, e - pfxLen) : -1;
+        delete titleOpts.headingSizes;
+
+        var formattedTitle = formatForLiveEditing(title, titleOpts);
+        // Quitar envoltura externa pre-wrap de formattedTitle para anidarla limpiamente
+        formattedTitle = formattedTitle.replace(/^<span style="white-space: pre-wrap;">([\s\S]*)<\/span>$/, "$1");
+
+        var sz = (options.headingSizes && options.headingSizes[hashes.length]) ? options.headingSizes[hashes.length] : 0;
+        var fullHeading = '<b>' + pfxHtml + formattedTitle + '</b>';
+        if (sz > 0) fullHeading = '<span style="font-size: ' + sz + 'px;">' + fullHeading + '</span>';
+        return '<span style="white-space: pre-wrap;">' + fullHeading + '</span>';
+    }
+
+    var spans = _collectInlineSpans(src);
+    var out = "";
+    var curIdx = 0;
+
+    for (var i = 0; i < spans.length; i++) {
+        var sp = spans[i];
+        if (sp.start > curIdx) {
+            out += escapeHtml(src.substring(curIdx, sp.start));
+        }
+
+        var isTouching = alwaysRevealAll || (hasSel
+            ? (selMin <= sp.end && selMax >= sp.start)
+            : (cur >= 0 && cur >= sp.start && cur <= sp.end));
+
+        var openHtml = isTouching
+            ? ('<font color="' + dimColor + '">' + escapeHtml(sp.openDelim) + '</font>')
+            : ('<span style="font-size: 1px; color: transparent;">' + escapeHtml(sp.openDelim) + '</span>');
+
+        var closeHtml = isTouching
+            ? ('<font color="' + dimColor + '">' + escapeHtml(sp.closeDelim) + '</font>')
+            : ('<span style="font-size: 1px; color: transparent;">' + escapeHtml(sp.closeDelim) + '</span>');
+
+        var innerHtml = escapeHtml(sp.inner);
+
+        switch (sp.type) {
+            case "bold":
+                out += '<b>' + openHtml + innerHtml + closeHtml + '</b>';
+                break;
+            case "italic":
+                out += '<i>' + openHtml + innerHtml + closeHtml + '</i>';
+                break;
+            case "bold_italic":
+                out += '<b><i>' + openHtml + innerHtml + closeHtml + '</i></b>';
+                break;
+            case "strike":
+                out += '<s>' + openHtml + innerHtml + closeHtml + '</s>';
+                break;
+            case "underline":
+                out += '<u>' + openHtml + innerHtml + closeHtml + '</u>';
+                break;
+            case "highlight":
+                out += '<span style="background-color: ' + highlightBg + '; padding: 0 3px; border-radius: 3px;">' + openHtml + innerHtml + closeHtml + '</span>';
+                break;
+            case "code":
+                out += '<span style="font-family: monospace; background-color: ' + codeBg + '; color: ' + codeColor + '; border-radius: 4px; padding: 1px 4px;">' + openHtml + innerHtml + closeHtml + '</span>';
+                break;
+            case "link":
+                out += '<span style="color: ' + linkColor + '; text-decoration: underline;">' + openHtml + innerHtml + closeHtml + '</span>';
+                break;
+            default:
+                out += openHtml + innerHtml + closeHtml;
+        }
+
+        curIdx = sp.end;
+    }
+
+    if (curIdx < src.length) {
+        out += escapeHtml(src.substring(curIdx));
+    }
 
     // Convert newlines to <br/> so RichText preserves line breaks
-    text = text.replace(/\r?\n/g, "<br/>");
-
-    // Re-habilitar etiquetas <u>
-    text = text.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, function(m, inner) {
-        return '<u><font color="' + dimColor + '">&lt;u&gt;</font>' + inner + '<font color="' + dimColor + '">&lt;/u&gt;</font></u>';
-    });
-
-    // Encabezados (# a ######). Con opts.headingSizes (p.ej. ítems de lista) se escala el tamaño como Typora.
-    text = text.replace(/^(#{1,6}) (.*)$/, function(m, hashes, title) {
-        var inner = '<font color="' + dimColor + '">' + hashes + ' </font><b>' + title + '</b>';
-        var sz = (opts && opts.headingSizes) ? opts.headingSizes[hashes.length] : 0;
-        return sz ? '<span style="font-size: ' + sz + 'px;">' + inner + '</span>' : inner;
-    });
-
-    // Strikethrough: ~~texto~~
-    text = text.replace(/~~(.*?)~~/g, function(m, inner) {
-        return '<s><font color="' + dimColor + '">~~</font>' + inner + '<font color="' + dimColor + '">~~</font></s>';
-    });
-
-    // Negrita + Cursiva: ***texto***
-    text = text.replace(/\*\*\*(.*?)\*\*\*/g, function(m, inner) {
-        return '<b><i><font color="' + dimColor + '">***</font>' + inner + '<font color="' + dimColor + '">***</font></i></b>';
-    });
-
-    // Negrita: **texto**
-    text = text.replace(/\*\*(.*?)\*\*/g, function(m, inner) {
-        return '<b><font color="' + dimColor + '">**</font>' + inner + '<font color="' + dimColor + '">**</font></b>';
-    });
-
-    // Cursiva: *texto*
-    text = text.replace(/(^|[^\*])\*([^\*\s][^\*]*?)\*([^\*]|$)/g, function(m, pfx, inner, sfx) {
-        return pfx + '<i><font color="' + dimColor + '">*</font>' + inner + '<font color="' + dimColor + '">*</font></i>' + sfx;
-    });
-
-    // Código inline: `código` (usando span monospace y badge de fondo para Qt Quick TextEdit)
-    text = text.replace(/`([^`]+)`/g, function(m, inner) {
-        return '<span style="font-family: monospace; background-color: ' + codeBg + '; color: ' + codeColor + '; border-radius: 4px; padding: 1px 4px;"><font color="' + dimColor + '">&#96;</font>' + inner + '<font color="' + dimColor + '">&#96;</font></span>';
-    });
-
-    // Enlaces markdown: [texto](url)
-    text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function(m, label, url) {
-        return '<span style="color: ' + linkColor + '; text-decoration: underline;"><font color="' + dimColor + '">[</font>' + label + '<font color="' + dimColor + '">](' + url + ')</font></span>';
-    });
-
-    // Resaltado: ==texto==
-    text = text.replace(/==(.*?)==/g, function(m, inner) {
-        return '<span style="background-color: ' + ((opts && opts.highlightBg) ? opts.highlightBg : _defaultHighlightBg) + '; padding: 0 3px; border-radius: 3px;"><font color="' + dimColor + '">==</font>' + inner + '<font color="' + dimColor + '">==</font></span>';
-    });
-
-    return '<span style="white-space: pre-wrap;">' + text + '</span>';
+    out = out.replace(/\r?\n/g, "<br/>");
+    return '<span style="white-space: pre-wrap;">' + out + '</span>';
 }
 
 // Detección de formatos inline activos para un rango de texto o posición de cursor
