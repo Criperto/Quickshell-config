@@ -31,6 +31,28 @@ Item {
     property int focusedRow: -1 // -1 = header, 0..N-1 = data rows
     property int focusedCol: 0
 
+    // ── Dimensiones dinámicas de columnas y tabla ─────────────────────────
+    readonly property real minColWidth: Math.max(96, Math.round(96 * (EditorMetrics.zoom || 1.0)))
+    readonly property int colCount: (root.parsedTable && root.parsedTable.headers) ? Math.max(1, root.parsedTable.headers.length) : 1
+    readonly property real availableTableWidth: Math.max(100, (tableFlickable ? tableFlickable.width : 400) - (addColDot ? (addColDot.width + 12) : 34))
+    readonly property real colWidth: Math.max(minColWidth, Math.floor(availableTableWidth / colCount))
+    readonly property real tableColWidth: colCount * colWidth
+
+    function ensureCellVisible(colIndex) {
+        if (colIndex < 0 || !tableFlickable) return;
+        var cellLeft = colIndex * root.colWidth;
+        var cellRight = cellLeft + root.colWidth;
+        var viewLeft = tableFlickable.contentX;
+        var viewRight = viewLeft + tableFlickable.width;
+
+        if (cellLeft < viewLeft) {
+            tableFlickable.contentX = Math.max(0, cellLeft);
+        } else if (cellRight > viewRight) {
+            var targetX = cellRight - tableFlickable.width + (addColDot ? (addColDot.width + 16) : 34);
+            tableFlickable.contentX = Math.max(0, Math.min(tableFlickable.contentWidth - tableFlickable.width, targetX));
+        }
+    }
+
     implicitWidth: parent ? parent.width : 400
     implicitHeight: (root.parsedTable !== null)
         ? (tableContainer.implicitHeight + 8)
@@ -120,6 +142,7 @@ Item {
         c = Math.max(0, Math.min(numCols - 1, c));
         root.focusedRow = r;
         root.focusedCol = c;
+        root.ensureCellVisible(c);
         Qt.callLater(() => {
             var input = _getCellInput(r, c);
             if (input) {
@@ -205,6 +228,13 @@ Item {
         if (root.editor && root.blockData) {
             root.editor.onBlockRawChanged(root.blockData.bid, newRaw);
         }
+        Qt.callLater(() => {
+            if (tableFlickable) {
+                tableFlickable.contentX = Math.max(0, tableFlickable.contentWidth - tableFlickable.width);
+            }
+            var newColIdx = (root._activeTable && root._activeTable.headers) ? (root._activeTable.headers.length - 1) : 0;
+            root.focusCell(root.focusedRow >= 0 ? root.focusedRow : -1, newColIdx);
+        });
     }
 
     function removeColAt(index) {
@@ -217,6 +247,11 @@ Item {
         if (root.editor && root.blockData) {
             root.editor.onBlockRawChanged(root.blockData.bid, newRaw);
         }
+        Qt.callLater(() => {
+            if (tableFlickable) {
+                tableFlickable.contentX = Math.max(0, Math.min(tableFlickable.contentWidth - tableFlickable.width, tableFlickable.contentX));
+            }
+        });
     }
 
     function toggleAlignment(c) {
@@ -491,13 +526,13 @@ Item {
         id: tableContainer
         visible: root.parsedTable !== null
         width: parent.width
-        implicitHeight: tableCol.implicitHeight + 28 + 36
+        implicitHeight: tableFlickable.height + 28 + (addRowDot ? 26 : 0)
 
         // Botón para borrar la tabla (por fuera arriba a la derecha)
         Rectangle {
             id: deleteTableBtn
-            anchors.right: tableCol.right
-            anchors.bottom: tableCol.top
+            anchors.right: tableFlickable.right
+            anchors.bottom: tableFlickable.top
             anchors.bottomMargin: 4
             width: 22
             height: 22
@@ -551,32 +586,74 @@ Item {
             }
         }
 
-        Column {
-            id: tableCol
-            width: parent.width - 24
-            x: 12
+        // ── Flickable horizontal para columnas dinámicas sin compresión visual ──
+        Flickable {
+            id: tableFlickable
+            anchors.left: parent.left
+            anchors.leftMargin: 12
+            anchors.right: parent.right
+            anchors.rightMargin: 12
             y: 26
-            spacing: 0
+            height: tableContentItem.implicitHeight + (hScrollBar.isShowing ? hScrollBar.reservedSpace : 0)
+            contentWidth: tableContentItem.width
+            contentHeight: height
+            clip: true
+            flickableDirection: Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
 
-            // Encabezados
-            Rectangle {
-                width: parent.width
-                height: 36
-                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                radius: 6
+            ScrollBar.horizontal: CustomScrollBar {
+                id: hScrollBar
+                orientation: Qt.Horizontal
+            }
 
-                Row {
-                    anchors.fill: parent
+            WheelHandler {
+                target: null
+                acceptedDevices: PointerDevice.AllDevices
+                onWheel: (event) => {
+                    var deltaX = event.angleDelta ? event.angleDelta.x : 0;
+                    var deltaY = event.angleDelta ? event.angleDelta.y : 0;
+                    if (event.modifiers & Qt.ShiftModifier) {
+                        var scrollStep = (deltaY !== 0 ? deltaY : deltaX) * -0.6;
+                        tableFlickable.contentX = Math.max(0, Math.min(tableFlickable.contentWidth - tableFlickable.width, tableFlickable.contentX + scrollStep));
+                        event.accepted = true;
+                    } else if (deltaX !== 0 && Math.abs(deltaX) > Math.abs(deltaY)) {
+                        tableFlickable.contentX = Math.max(0, Math.min(tableFlickable.contentWidth - tableFlickable.width, tableFlickable.contentX - deltaX * 0.6));
+                        event.accepted = true;
+                    } else {
+                        event.accepted = false;
+                    }
+                }
+            }
 
-                    Repeater {
-                        id: headerRepeater
-                        model: root.parsedTable ? root.parsedTable.headers : []
+            Item {
+                id: tableContentItem
+                width: tableCol.width + (addColDot ? (addColDot.width + 12) : 34)
+                implicitHeight: tableCol.implicitHeight
 
-                        delegate: Rectangle {
-                            id: headerCell
-                            property int colIndex: index
-                            property alias textInput: hInput
-                            width: tableCol.width / Math.max(1, root.parsedTable.headers.length)
+                Column {
+                    id: tableCol
+                    width: root.tableColWidth
+                    spacing: 0
+
+                    // Encabezados
+                    Rectangle {
+                        width: root.tableColWidth
+                        height: 36
+                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                        radius: 6
+
+                        Row {
+                            anchors.fill: parent
+
+                            Repeater {
+                                id: headerRepeater
+                                model: root.parsedTable ? root.parsedTable.headers : []
+
+                                delegate: Rectangle {
+                                    id: headerCell
+                                    property int colIndex: index
+                                    property alias textInput: hInput
+                                    width: root.colWidth
                             height: parent.height
                             color: "transparent"
                             border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
@@ -736,7 +813,7 @@ Item {
                 delegate: Rectangle {
                     id: rowRect
                     readonly property int rowIndex: index
-                    width: tableCol.width
+                    width: root.tableColWidth
                     height: 32
                     color: rowIndex % 2 === 1 ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.03) : "transparent"
 
@@ -755,7 +832,7 @@ Item {
                                 id: dataCell
                                 property int colIndex: index
                                 property alias textInput: cellInput
-                                width: tableCol.width / Math.max(1, root.parsedTable.headers.length)
+                                width: root.colWidth
                                 height: parent.height
                                 color: "transparent"
                                 border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
@@ -858,64 +935,11 @@ Item {
             }
         }
 
-        // ── Puntitos interactivos para agregar/quitar filas y columnas ──────
-        // Puntito inferior para agregar/quitar fila
-        Rectangle {
-            id: addRowDot
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: tableCol.bottom
-            anchors.topMargin: 4
-            width: 22
-            height: 22
-            radius: 11
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: 6; height: 6; radius: 3
-                color: Theme.accent
-            }
-
-            MouseArea {
-                id: addRowMa
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                cursorShape: Qt.PointingHandCursor
-                onEntered: {
-                    if (root.editor && root.editor.tooltipLayer) {
-                        root.editor.tooltipLayer.showTooltip(addRowDot, I18n.t("notes.table_dots_hint", "Click: agregar · Click derecho: quitar"), "");
-                    }
-                }
-                onExited: {
-                    if (root.editor && root.editor.tooltipLayer) {
-                        root.editor.tooltipLayer.hideTooltip();
-                    }
-                }
-                onClicked: (mouse) => {
-                    if (root.editor && root.editor.tooltipLayer) {
-                        root.editor.tooltipLayer.hideTooltip();
-                    }
-                    if (!root._activeTable) return;
-                    if (mouse.button === Qt.LeftButton) {
-                        root.addNewRow();
-                    } else if (mouse.button === Qt.RightButton) {
-                        root.removeRowAt(root._activeTable.rows.length - 1);
-                    }
-                }
-            }
-
-            EditorToolTip {
-                label: I18n.t("notes.table_dots_hint", "Click: agregar · Click derecho: quitar")
-                show: addRowMa.containsMouse && (!root.editor || !root.editor.tooltipLayer)
-            }
-        }
-
-        // Puntito lateral derecho para agregar/quitar columna
+        // Puntito lateral derecho para agregar/quitar columna (dentro del flickable al extremo derecho de la tabla)
         Rectangle {
             id: addColDot
             anchors.left: tableCol.right
-            anchors.leftMargin: 4
+            anchors.leftMargin: 6
             anchors.verticalCenter: tableCol.verticalCenter
             width: 22
             height: 22
@@ -960,6 +984,60 @@ Item {
             EditorToolTip {
                 label: I18n.t("notes.table_dots_hint", "Click: agregar · Click derecho: quitar")
                 show: addColMa.containsMouse && (!root.editor || !root.editor.tooltipLayer)
+            }
+        }
+    } // tableContentItem
+} // tableFlickable
+
+        // ── Puntito interactivo inferior para agregar/quitar fila ──
+        Rectangle {
+            id: addRowDot
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: tableFlickable.bottom
+            anchors.topMargin: 4
+            width: 22
+            height: 22
+            radius: 11
+            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 6; height: 6; radius: 3
+                color: Theme.accent
+            }
+
+            MouseArea {
+                id: addRowMa
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                cursorShape: Qt.PointingHandCursor
+                onEntered: {
+                    if (root.editor && root.editor.tooltipLayer) {
+                        root.editor.tooltipLayer.showTooltip(addRowDot, I18n.t("notes.table_dots_hint", "Click: agregar · Click derecho: quitar"), "");
+                    }
+                }
+                onExited: {
+                    if (root.editor && root.editor.tooltipLayer) {
+                        root.editor.tooltipLayer.hideTooltip();
+                    }
+                }
+                onClicked: (mouse) => {
+                    if (root.editor && root.editor.tooltipLayer) {
+                        root.editor.tooltipLayer.hideTooltip();
+                    }
+                    if (!root._activeTable) return;
+                    if (mouse.button === Qt.LeftButton) {
+                        root.addNewRow();
+                    } else if (mouse.button === Qt.RightButton) {
+                        root.removeRowAt(root._activeTable.rows.length - 1);
+                    }
+                }
+            }
+
+            EditorToolTip {
+                label: I18n.t("notes.table_dots_hint", "Click: agregar · Click derecho: quitar")
+                show: addRowMa.containsMouse && (!root.editor || !root.editor.tooltipLayer)
             }
         }
     }
