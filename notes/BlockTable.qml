@@ -97,7 +97,7 @@ Item {
             } else {
                 focusCell(-1, 0, 0);
             }
-        } else if (cursorPos === -1) {
+        } else if (cursorPos === -1 || (typeof cursorPos === "object" && cursorPos !== null && (cursorPos.fromBottom === true || cursorPos.y > 1000))) {
             // Navegación desde abajo: enfocar última celda
             if (numRows > 0) {
                 focusCell(numRows - 1, numCols - 1, -1);

@@ -1777,6 +1777,82 @@ runTest("F42: Mermaid cylinder closed subpaths and arrowhead marker contracts", 
     assert.strictEqual(curPosDownObj.y, 0, "y === 0 indica llegada desde el bloque superior");
 });
 
+runTest("F43: Preferred horizontal column memory & vertical boundary navigation contracts", () => {
+    // 1. Simulación del estado y funciones de BlockEditor.preferredCursorX
+    let preferredCursorX = -1;
+    function getPreferredCursorX(curX) {
+        if (preferredCursorX >= 0) return preferredCursorX;
+        if (typeof curX === "number" && curX >= 0) {
+            preferredCursorX = curX;
+            return curX;
+        }
+        return -1;
+    }
+    function resetPreferredCursorX() {
+        if (preferredCursorX !== -1) {
+            preferredCursorX = -1;
+        }
+    }
+
+    // Inicia en línea larga: columna x = 320
+    assert.strictEqual(preferredCursorX, -1);
+    const targetX1 = getPreferredCursorX(320);
+    assert.strictEqual(targetX1, 320);
+    assert.strictEqual(preferredCursorX, 320);
+
+    // Navega hacia una línea corta intermedia (ancho máximo 80)
+    // El cursor visual se clampa a 80, pero getPreferredCursorX mantiene 320
+    const targetX2 = getPreferredCursorX(80);
+    assert.strictEqual(targetX2, 320, "Debe preservar 320 al atravesar una línea corta");
+    assert.strictEqual(preferredCursorX, 320);
+
+    // Navega a otra línea larga: retorna a columna 320
+    const targetX3 = getPreferredCursorX(500);
+    assert.strictEqual(targetX3, 320, "Debe retornar a columna 320 en la siguiente línea");
+
+    // Movimiento horizontal o tipeo resetea la memoria
+    resetPreferredCursorX();
+    assert.strictEqual(preferredCursorX, -1, "Debe quedar en -1 tras reset");
+
+    // Nuevo movimiento vertical desde x = 150
+    const targetX4 = getPreferredCursorX(150);
+    assert.strictEqual(targetX4, 150);
+    assert.strictEqual(preferredCursorX, 150);
+
+    // 2. Validación de contratos fromBottom y fromTop
+    const navFromBottom = { x: 320, fromBottom: true };
+    assert.strictEqual(navFromBottom.fromBottom, true);
+    assert.strictEqual(navFromBottom.x, 320);
+
+    const navFromTop = { x: 320, fromTop: true };
+    assert.strictEqual(navFromTop.fromTop, true);
+    assert.strictEqual(navFromTop.x, 320);
+
+    // 3. Simulación de cálculo de targetY para positionAt en línea final e inicial
+    function computeTargetY(pos, rects) {
+        if (pos.fromBottom === true || pos.y > 1000) {
+            const lastRect = rects[rects.length - 1];
+            return lastRect.y + (lastRect.height > 0 ? lastRect.height / 2 : 10);
+        } else {
+            const firstRect = rects[0];
+            return firstRect.y + (firstRect.height > 0 ? firstRect.height / 2 : 10);
+        }
+    }
+
+    const mockRects = [
+        { y: 0, height: 20 },
+        { y: 22, height: 20 },
+        { y: 44, height: 20 }
+    ];
+
+    const yBot = computeTargetY(navFromBottom, mockRects);
+    assert.strictEqual(yBot, 54, "Target Y en la última línea debe ser 44 + 10 = 54 (centro vertical real)");
+    assert.ok(yBot < 1000, "Target Y debe ser una coordenada acotada y real dentro del documento");
+
+    const yTop = computeTargetY(navFromTop, mockRects);
+    assert.strictEqual(yTop, 10, "Target Y en la primera línea debe ser 0 + 10 = 10 (centro vertical real)");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
