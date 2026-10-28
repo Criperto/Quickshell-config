@@ -54,6 +54,7 @@ PanelWindow {
     function open(targetInput, customItems) {
         closeTimer.stop()
         isClosing = false
+        highlightedNavIndex = -1
         target = targetInput
         extraItems = (customItems && Array.isArray(customItems)) ? customItems : []
         cursorposProc.running = false
@@ -61,11 +62,114 @@ PanelWindow {
     }
 
     property var _cursorTextRelativePt: null
+    property int highlightedNavIndex: -1
+
+    function getActionableItems() {
+        var list = [];
+        if (extraItems && Array.isArray(extraItems)) {
+            for (var i = 0; i < extraItems.length; i++) {
+                var it = extraItems[i];
+                if (!it || it.kind === "separator" || it.kind === "header") continue;
+                if (it.enabled === false) continue;
+                (function(itemObj, itemIndex) {
+                    list.push({
+                        type: "extra",
+                        index: itemIndex,
+                        trigger: function() {
+                            if (typeof itemObj.onTriggered === "function") {
+                                itemObj.onTriggered();
+                            }
+                            menuWindow.extraItemTriggered(itemObj);
+                            menuWindow.close();
+                        }
+                    });
+                })(it, i);
+            }
+        }
+        if (target && !target.readOnly && target.canUndo) {
+            list.push({ type: "standard", id: "undo", trigger: function() { if (target) target.undo(); menuWindow.close(); } });
+        }
+        if (target && !target.readOnly && target.canRedo) {
+            list.push({ type: "standard", id: "redo", trigger: function() { if (target) target.redo(); menuWindow.close(); } });
+        }
+        if (target && !target.readOnly && target.selectedText !== "") {
+            list.push({ type: "standard", id: "cut", trigger: function() { if (target) target.cut(); menuWindow.close(); } });
+        }
+        if (target && target.selectedText !== "") {
+            list.push({ type: "standard", id: "copy", trigger: function() { if (target) target.copy(); menuWindow.close(); } });
+        }
+        if (target && !target.readOnly && target.canPaste) {
+            list.push({ type: "standard", id: "paste", trigger: function() { if (target) target.paste(); menuWindow.close(); } });
+        }
+        if (target && !target.readOnly && target.selectedText !== "") {
+            list.push({ type: "standard", id: "delete", trigger: function() { if (target) target.remove(target.selectionStart, target.selectionEnd); menuWindow.close(); } });
+        }
+        if (target && target.text !== "") {
+            list.push({ type: "standard", id: "selectAll", trigger: function() { if (target) target.selectAll(); menuWindow.close(); } });
+        }
+        return list;
+    }
+
+    function isItemHighlighted(type, idOrIndex) {
+        if (highlightedNavIndex < 0) return false;
+        var items = getActionableItems();
+        if (highlightedNavIndex >= items.length) return false;
+        var cur = items[highlightedNavIndex];
+        if (!cur) return false;
+        if (cur.type !== type) return false;
+        if (type === "extra") return cur.index === idOrIndex;
+        return cur.id === idOrIndex;
+    }
+
+    function selectNextItem() {
+        var items = getActionableItems();
+        if (items.length === 0) {
+            highlightedNavIndex = -1;
+            return;
+        }
+        if (highlightedNavIndex < 0) {
+            highlightedNavIndex = 0;
+        } else {
+            highlightedNavIndex = (highlightedNavIndex + 1) % items.length;
+        }
+    }
+
+    function selectPreviousItem() {
+        var items = getActionableItems();
+        if (items.length === 0) {
+            highlightedNavIndex = -1;
+            return;
+        }
+        if (highlightedNavIndex <= 0) {
+            highlightedNavIndex = items.length - 1;
+        } else {
+            highlightedNavIndex = (highlightedNavIndex - 1) % items.length;
+        }
+    }
+
+    function triggerSelectedItem() {
+        var items = getActionableItems();
+        if (highlightedNavIndex >= 0 && highlightedNavIndex < items.length) {
+            items[highlightedNavIndex].trigger();
+            return true;
+        }
+        return false;
+    }
+
+    function toggleAtTextCursor(targetInput, customItems) {
+        if (visible && !isClosing) {
+            close();
+        } else {
+            openAtTextCursor(targetInput, customItems);
+            highlightedNavIndex = 0;
+        }
+    }
 
     function openAtTextCursor(targetInput, customItems) {
         if (!targetInput) return;
         closeTimer.stop();
         isClosing = false;
+        highlightedNavIndex = -1;
         target = targetInput;
         extraItems = (customItems && Array.isArray(customItems)) ? customItems : [];
 
@@ -90,6 +194,7 @@ PanelWindow {
 
     function close() {
         if (!visible || isClosing) return
+        highlightedNavIndex = -1
         if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
             forceClose()
             return
@@ -107,6 +212,7 @@ PanelWindow {
         target = null
         targetScreen = null
         extraItems = []
+        highlightedNavIndex = -1
     }
 
     Timer {
@@ -119,6 +225,7 @@ PanelWindow {
             menuWindow.targetScreen = null
             menuWindow.isClosing = false
             menuWindow.extraItems = []
+            menuWindow.highlightedNavIndex = -1
         }
     }
 
@@ -405,6 +512,7 @@ PanelWindow {
                     readonly property bool isHeader: itemData && itemData.kind === "header"
                     readonly property bool isAction: !isSeparator && !isHeader
                     readonly property bool isEnabled: itemData && itemData.enabled !== false
+                    readonly property bool isItemActive: (extraMA.containsMouse || menuWindow.isItemHighlighted("extra", index)) && isEnabled
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: isSeparator ? 9 : (isHeader ? 26 : 34)
@@ -439,8 +547,8 @@ PanelWindow {
                     // Ítem de acción
                     Rectangle {
                         radius: 6
-                        color: extraMA.containsMouse && extraDelegate.isEnabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                        border.color: extraMA.containsMouse && extraDelegate.isEnabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                        color: extraDelegate.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                        border.color: extraDelegate.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
                         border.width: 1
                         visible: extraDelegate.isAction
 
@@ -469,14 +577,14 @@ PanelWindow {
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                             font.bold: !!(itemData && itemData.bold)
-                            color: extraMA.containsMouse && extraDelegate.isEnabled ? Theme.accent : Theme.text
+                            color: extraDelegate.isItemActive ? Theme.accent : Theme.text
                             elide: Text.ElideRight
                             opacity: extraDelegate.isEnabled ? 1.0 : 0.4
                         }
 
                         Text {
                             text: (itemData && itemData.shortcut) ? itemData.shortcut : ""
-                            color: extraMA.containsMouse && extraDelegate.isEnabled ? Theme.accent : Theme.muted
+                            color: extraDelegate.isItemActive ? Theme.accent : Theme.muted
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
                             visible: text !== ""
@@ -517,14 +625,15 @@ PanelWindow {
                 id: undoItem
                 visible: target ? !target.readOnly : false
                 enabled: target ? target.canUndo : false
+                readonly property bool isItemActive: (undoMA.containsMouse || menuWindow.isItemHighlighted("standard", "undo")) && undoItem.enabled
                 opacity: enabled ? 1.0 : 0.4
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
                 Rectangle {
                     radius: 6
-                    color: undoMA.containsMouse && undoItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: undoMA.containsMouse && undoItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                    color: undoItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                    border.color: undoItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
                     border.width: 1
 
                     anchors {
@@ -554,7 +663,7 @@ PanelWindow {
                         layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: undoMA.containsMouse && undoItem.enabled ? Theme.accent : Theme.text
+                            colorizationColor: undoItem.isItemActive ? Theme.accent : Theme.text
                         }
                     }
 
@@ -570,7 +679,7 @@ PanelWindow {
                         property real offset: 0
 
                         SequentialAnimation on offset {
-                            running: undoTextClip.overflows && undoMA.containsMouse
+                            running: undoTextClip.overflows && undoItem.isItemActive
                             loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                             PauseAnimation { duration: 1000 }
                             NumberAnimation {
@@ -593,7 +702,7 @@ PanelWindow {
                             x: undoTextClip.offset
                             anchors.verticalCenter: parent.verticalCenter
                             text: I18n.t("common.actions.undo", "Deshacer")
-                            color: undoMA.containsMouse && undoItem.enabled ? Theme.accent : Theme.text
+                            color: undoItem.isItemActive ? Theme.accent : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 13 }
                         }
 
@@ -609,7 +718,7 @@ PanelWindow {
 
                     Text {
                         text: "Ctrl+Z"
-                        color: undoMA.containsMouse && undoItem.enabled ? Theme.accent : Theme.muted
+                        color: undoItem.isItemActive ? Theme.accent : Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 11 }
                     }
                 }
@@ -631,14 +740,15 @@ PanelWindow {
                 id: redoItem
                 visible: target ? !target.readOnly : false
                 enabled: target ? target.canRedo : false
+                readonly property bool isItemActive: (redoMA.containsMouse || menuWindow.isItemHighlighted("standard", "redo")) && redoItem.enabled
                 opacity: enabled ? 1.0 : 0.4
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
                 Rectangle {
                     radius: 6
-                    color: redoMA.containsMouse && redoItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: redoMA.containsMouse && redoItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                    color: redoItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                    border.color: redoItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
                     border.width: 1
 
                     anchors {
@@ -668,7 +778,7 @@ PanelWindow {
                         layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: redoMA.containsMouse && redoItem.enabled ? Theme.accent : Theme.text
+                            colorizationColor: redoItem.isItemActive ? Theme.accent : Theme.text
                         }
                     }
 
@@ -684,7 +794,7 @@ PanelWindow {
                         property real offset: 0
 
                         SequentialAnimation on offset {
-                            running: redoTextClip.overflows && redoMA.containsMouse
+                            running: redoTextClip.overflows && redoItem.isItemActive
                             loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                             PauseAnimation { duration: 1000 }
                             NumberAnimation {
@@ -707,7 +817,7 @@ PanelWindow {
                             x: redoTextClip.offset
                             anchors.verticalCenter: parent.verticalCenter
                             text: I18n.t("common.actions.redo", "Rehacer")
-                            color: redoMA.containsMouse && redoItem.enabled ? Theme.accent : Theme.text
+                            color: redoItem.isItemActive ? Theme.accent : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 13 }
                         }
 
@@ -723,7 +833,7 @@ PanelWindow {
 
                     Text {
                         text: "Ctrl+Shift+Z"
-                        color: redoMA.containsMouse && redoItem.enabled ? Theme.accent : Theme.muted
+                        color: redoItem.isItemActive ? Theme.accent : Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 11 }
                     }
                 }
@@ -757,14 +867,15 @@ PanelWindow {
                 id: cutItem
                 visible: target ? !target.readOnly : false
                 enabled: target ? target.selectedText !== "" : false
+                readonly property bool isItemActive: (cutMA.containsMouse || menuWindow.isItemHighlighted("standard", "cut")) && cutItem.enabled
                 opacity: enabled ? 1.0 : 0.4
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
                 Rectangle {
                     radius: 6
-                    color: cutMA.containsMouse && cutItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: cutMA.containsMouse && cutItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                    color: cutItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                    border.color: cutItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
                     border.width: 1
 
                     anchors {
@@ -794,7 +905,7 @@ PanelWindow {
                         layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: cutMA.containsMouse && cutItem.enabled ? Theme.accent : Theme.text
+                            colorizationColor: cutItem.isItemActive ? Theme.accent : Theme.text
                         }
                     }
 
@@ -810,7 +921,7 @@ PanelWindow {
                         property real offset: 0
 
                         SequentialAnimation on offset {
-                            running: cutTextClip.overflows && cutMA.containsMouse
+                            running: cutTextClip.overflows && cutItem.isItemActive
                             loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                             PauseAnimation { duration: 1000 }
                             NumberAnimation {
@@ -833,7 +944,7 @@ PanelWindow {
                             x: cutTextClip.offset
                             anchors.verticalCenter: parent.verticalCenter
                             text: I18n.t("common.actions.cut", "Cortar")
-                            color: cutMA.containsMouse && cutItem.enabled ? Theme.accent : Theme.text
+                            color: cutItem.isItemActive ? Theme.accent : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 13 }
                         }
 
@@ -849,7 +960,7 @@ PanelWindow {
 
                     Text {
                         text: "Ctrl+X"
-                        color: cutMA.containsMouse && cutItem.enabled ? Theme.accent : Theme.muted
+                        color: cutItem.isItemActive ? Theme.accent : Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 11 }
                     }
                 }
@@ -870,14 +981,15 @@ PanelWindow {
             Item {
                 id: copyItem
                 enabled: target ? target.selectedText !== "" : false
+                readonly property bool isItemActive: (copyMA.containsMouse || menuWindow.isItemHighlighted("standard", "copy")) && copyItem.enabled
                 opacity: enabled ? 1.0 : 0.4
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
                 Rectangle {
                     radius: 6
-                    color: copyMA.containsMouse && copyItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: copyMA.containsMouse && copyItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                    color: copyItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                    border.color: copyItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
                     border.width: 1
 
                     anchors {
@@ -907,7 +1019,7 @@ PanelWindow {
                         layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: copyMA.containsMouse && copyItem.enabled ? Theme.accent : Theme.text
+                            colorizationColor: copyItem.isItemActive ? Theme.accent : Theme.text
                         }
                     }
 
@@ -923,7 +1035,7 @@ PanelWindow {
                         property real offset: 0
 
                         SequentialAnimation on offset {
-                            running: copyTextClip.overflows && copyMA.containsMouse
+                            running: copyTextClip.overflows && copyItem.isItemActive
                             loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                             PauseAnimation { duration: 1000 }
                             NumberAnimation {
@@ -946,7 +1058,7 @@ PanelWindow {
                             x: copyTextClip.offset
                             anchors.verticalCenter: parent.verticalCenter
                             text: I18n.t("common.actions.copy", "Copiar")
-                            color: copyMA.containsMouse && copyItem.enabled ? Theme.accent : Theme.text
+                            color: copyItem.isItemActive ? Theme.accent : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 13 }
                         }
 
@@ -962,7 +1074,7 @@ PanelWindow {
 
                     Text {
                         text: "Ctrl+C"
-                        color: copyMA.containsMouse && copyItem.enabled ? Theme.accent : Theme.muted
+                        color: copyItem.isItemActive ? Theme.accent : Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 11 }
                     }
                 }
@@ -984,14 +1096,15 @@ PanelWindow {
                 id: pasteItem
                 visible: target ? !target.readOnly : false
                 enabled: target ? target.canPaste : false
+                readonly property bool isItemActive: (pasteMA.containsMouse || menuWindow.isItemHighlighted("standard", "paste")) && pasteItem.enabled
                 opacity: enabled ? 1.0 : 0.4
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
                 Rectangle {
                     radius: 6
-                    color: pasteMA.containsMouse && pasteItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: pasteMA.containsMouse && pasteItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                    color: pasteItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                    border.color: pasteItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
                     border.width: 1
 
                     anchors {
@@ -1021,7 +1134,7 @@ PanelWindow {
                         layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: pasteMA.containsMouse && pasteItem.enabled ? Theme.accent : Theme.text
+                            colorizationColor: pasteItem.isItemActive ? Theme.accent : Theme.text
                         }
                     }
 
@@ -1037,7 +1150,7 @@ PanelWindow {
                         property real offset: 0
 
                         SequentialAnimation on offset {
-                            running: pasteTextClip.overflows && pasteMA.containsMouse
+                            running: pasteTextClip.overflows && pasteItem.isItemActive
                             loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                             PauseAnimation { duration: 1000 }
                             NumberAnimation {
@@ -1060,7 +1173,7 @@ PanelWindow {
                             x: pasteTextClip.offset
                             anchors.verticalCenter: parent.verticalCenter
                             text: I18n.t("common.actions.paste", "Pegar")
-                            color: pasteMA.containsMouse && pasteItem.enabled ? Theme.accent : Theme.text
+                            color: pasteItem.isItemActive ? Theme.accent : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 13 }
                         }
 
@@ -1076,7 +1189,7 @@ PanelWindow {
 
                     Text {
                         text: "Ctrl+V"
-                        color: pasteMA.containsMouse && pasteItem.enabled ? Theme.accent : Theme.muted
+                        color: pasteItem.isItemActive ? Theme.accent : Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 11 }
                     }
                 }
@@ -1098,14 +1211,15 @@ PanelWindow {
                 id: deleteItem
                 visible: target ? !target.readOnly : false
                 enabled: target ? target.selectedText !== "" : false
+                readonly property bool isItemActive: (deleteMA.containsMouse || menuWindow.isItemHighlighted("standard", "delete")) && deleteItem.enabled
                 opacity: enabled ? 1.0 : 0.4
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
                 Rectangle {
                     radius: 6
-                    color: deleteMA.containsMouse && deleteItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: deleteMA.containsMouse && deleteItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                    color: deleteItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                    border.color: deleteItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
                     border.width: 1
 
                     anchors {
@@ -1135,7 +1249,7 @@ PanelWindow {
                         layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: deleteMA.containsMouse && deleteItem.enabled ? Theme.accent : "#ff6b6b"
+                            colorizationColor: deleteItem.isItemActive ? Theme.accent : "#ff6b6b"
                         }
                     }
 
@@ -1151,7 +1265,7 @@ PanelWindow {
                         property real offset: 0
 
                         SequentialAnimation on offset {
-                            running: deleteTextClip.overflows && deleteMA.containsMouse
+                            running: deleteTextClip.overflows && deleteItem.isItemActive
                             loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                             PauseAnimation { duration: 1000 }
                             NumberAnimation {
@@ -1174,7 +1288,7 @@ PanelWindow {
                             x: deleteTextClip.offset
                             anchors.verticalCenter: parent.verticalCenter
                             text: I18n.t("common.actions.delete", "Borrar")
-                            color: deleteMA.containsMouse && deleteItem.enabled ? Theme.accent : Theme.text
+                            color: deleteItem.isItemActive ? Theme.accent : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 13 }
                         }
 
@@ -1190,7 +1304,7 @@ PanelWindow {
 
                     Text {
                         text: "Supr"
-                        color: deleteMA.containsMouse && deleteItem.enabled ? Theme.accent : Theme.muted
+                        color: deleteItem.isItemActive ? Theme.accent : Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 11 }
                     }
                 }
@@ -1223,14 +1337,15 @@ PanelWindow {
             Item {
                 id: selectAllItem
                 enabled: target ? target.text !== "" : false
+                readonly property bool isItemActive: (selectAllMA.containsMouse || menuWindow.isItemHighlighted("standard", "selectAll")) && selectAllItem.enabled
                 opacity: enabled ? 1.0 : 0.4
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
                 Rectangle {
                     radius: 6
-                    color: selectAllMA.containsMouse && selectAllItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: selectAllMA.containsMouse && selectAllItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                    color: selectAllItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                    border.color: selectAllItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
                     border.width: 1
 
                     anchors {
@@ -1260,7 +1375,7 @@ PanelWindow {
                         layer.enabled: menuWindow.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: selectAllMA.containsMouse && selectAllItem.enabled ? Theme.accent : Theme.text
+                            colorizationColor: selectAllItem.isItemActive ? Theme.accent : Theme.text
                         }
                     }
 
@@ -1276,7 +1391,7 @@ PanelWindow {
                         property real offset: 0
 
                         SequentialAnimation on offset {
-                            running: selectAllTextClip.overflows && selectAllMA.containsMouse
+                            running: selectAllTextClip.overflows && selectAllItem.isItemActive
                             loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                             PauseAnimation { duration: 1000 }
                             NumberAnimation {
@@ -1299,7 +1414,7 @@ PanelWindow {
                             x: selectAllTextClip.offset
                             anchors.verticalCenter: parent.verticalCenter
                             text: I18n.t("common.actions.select_all", "Seleccionar todo")
-                            color: selectAllMA.containsMouse && selectAllItem.enabled ? Theme.accent : Theme.text
+                            color: selectAllItem.isItemActive ? Theme.accent : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 13 }
                         }
 
@@ -1315,7 +1430,7 @@ PanelWindow {
 
                     Text {
                         text: "Ctrl+A"
-                        color: selectAllMA.containsMouse && selectAllItem.enabled ? Theme.accent : Theme.muted
+                        color: selectAllItem.isItemActive ? Theme.accent : Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 11 }
                     }
                 }

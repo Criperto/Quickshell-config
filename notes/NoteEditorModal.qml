@@ -2727,9 +2727,43 @@ Item {
                     // F23: Ctrl+Shift+V fuerza imagen; Ctrl+V decide por MIME real (Wayland).
                     // (inserta la etiqueta ![…](…) en el cursor). Con texto, pegado nativo.
                     Keys.onPressed: (event) => {
+                        var cm = editorContextMenu;
+                        if (cm && cm.visible && !cm.isClosing) {
+                            if (event.key === Qt.Key_Menu || event.nativeScanCode === 135 || event.key === Qt.Key_Escape) {
+                                cm.close();
+                                event.accepted = true;
+                                return;
+                            }
+                            if (event.key === Qt.Key_Up) {
+                                cm.selectPreviousItem();
+                                event.accepted = true;
+                                return;
+                            }
+                            if (event.key === Qt.Key_Down) {
+                                cm.selectNextItem();
+                                event.accepted = true;
+                                return;
+                            }
+                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                if (cm.triggerSelectedItem()) {
+                                    event.accepted = true;
+                                    return;
+                                }
+                                cm.close();
+                                event.accepted = true;
+                                return;
+                            }
+                            if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
+                                event.accepted = true;
+                                return;
+                            }
+                        }
+
                         if (event.key === Qt.Key_Menu || event.nativeScanCode === 135) {
                             if (editorContextMenu) {
-                                if (typeof editorContextMenu.openAtTextCursor === "function") {
+                                if (typeof editorContextMenu.toggleAtTextCursor === "function") {
+                                    editorContextMenu.toggleAtTextCursor(sourceCodeEditor);
+                                } else if (typeof editorContextMenu.openAtTextCursor === "function") {
                                     editorContextMenu.openAtTextCursor(sourceCodeEditor);
                                 } else {
                                     editorContextMenu.open(sourceCodeEditor);
