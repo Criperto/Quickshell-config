@@ -2042,12 +2042,41 @@ Singleton {
         Component.onDestruction: { running = false; }
     }
 
-    // Lector síncrono/inmediato para archivos externos o apertura rápida
-    FileView {
-        id: directFileReader
-        preload: false
-        watchChanges: false
-        printErrors: false
+    // Proceso para lectura asíncrona pero casi instantánea (<3ms) de archivos externos o directos
+    Process {
+        id: directFileReadProc
+        property var pendingCallback: null
+        property string accumulatedText: ""
+        running: false
+
+        stdout: SplitParser {
+            splitMarker: ""
+            onRead: chunk => {
+                directFileReadProc.accumulatedText += chunk;
+            }
+        }
+
+        onExited: exitCode => {
+            var cb = directFileReadProc.pendingCallback;
+            var text = directFileReadProc.accumulatedText;
+            directFileReadProc.pendingCallback = null;
+            directFileReadProc.accumulatedText = "";
+            if (typeof cb === "function") {
+                cb(exitCode === 0, text);
+            }
+        }
+
+        Component.onDestruction: { running = false; }
+    }
+
+    function _readDiskFile(filePath, callback) {
+        if (!filePath) {
+            if (typeof callback === "function") callback(false, "");
+            return;
+        }
+        directFileReadProc.pendingCallback = callback;
+        directFileReadProc.accumulatedText = "";
+        directFileReadProc.exec(["cat", "--", filePath]);
     }
 
     // Proceso aislado para importación in-place a la biblioteca
@@ -2066,41 +2095,47 @@ Singleton {
         Component.onDestruction: { running = false; }
     }
 
-    function openExternalFile(absPath, previewOnly) {
-        if (!absPath) return null;
+    function openExternalFile(absPath, previewOnly, callback) {
+        if (!absPath) {
+            if (typeof callback === "function") callback(null);
+            return null;
+        }
         var p = absPath.toString().replace(/^file:\/\//, "");
         try {
             p = decodeURIComponent(p);
         } catch (e) {}
 
         root.log("[NotesService - openExternalFile] Abriendo archivo externo:", p, "previewOnly:", previewOnly);
-        directFileReader.path = p;
-        var raw = "";
-        try {
-            raw = directFileReader.text();
-        } catch (err) {
-            console.error("[NotesService] Error leyendo archivo externo:", p, err);
-            return null;
-        }
-
         var slash = p.lastIndexOf("/");
         var fileName = slash !== -1 ? p.substring(slash + 1) : p;
         var baseFolder = slash !== -1 ? p.substring(0, slash) : "";
 
-        var noteObj = MD.parseNote(fileName, p, false, raw);
-        noteObj.isExternal = true;
-        noteObj.readOnly = (previewOnly !== false);
-        noteObj.hadFrontmatter = Boolean(noteObj._frontmatterEntries && noteObj._frontmatterEntries.length > 0);
-        noteObj.key = "__external__:" + p;
-        noteObj.slug = "__external__:" + fileName;
-        noteObj.baseFolder = baseFolder;
+        _readDiskFile(p, function(success, raw) {
+            if (!success) {
+                console.error("[NotesService] Error leyendo archivo externo:", p);
+                if (typeof callback === "function") callback(null);
+                return;
+            }
 
-        root.openNote(noteObj);
+            var noteObj = MD.parseNote(fileName, p, false, raw);
+            noteObj.isExternal = true;
+            noteObj.readOnly = (previewOnly !== false);
+            noteObj.hadFrontmatter = Boolean(noteObj._frontmatterEntries && noteObj._frontmatterEntries.length > 0);
+            noteObj.key = "__external__:" + p;
+            noteObj.slug = "__external__:" + fileName;
+            noteObj.baseFolder = baseFolder;
 
-        if (typeof root.probeExternalImages === "function") {
-            root.probeExternalImages(noteObj.baseFolder);
-        }
-        return noteObj;
+            if (typeof root.probeExternalImages === "function") {
+                root.probeExternalImages(noteObj.baseFolder);
+            }
+
+            if (typeof callback === "function") {
+                callback(noteObj);
+            } else {
+                root.openNote(noteObj);
+            }
+        });
+        return null;
     }
 
     function unlockExternalInPlace() {
@@ -2137,34 +2172,36 @@ Singleton {
         root.log("[NotesService - importExternalAndEdit] Importando:", src, "->", targetPath, "modo:", mode);
         directImportProc.pendingCallback = function(success, dst) {
             if (success) {
-                directFileReader.path = targetPath;
-                var raw = directFileReader.text();
-                var parsed = MD.parseNote(targetFileName, targetPath, false, raw);
-                var slug = root._canonSlug(parsed.slug || parsed.id || targetFileName.replace(/\.(md|txt)$/i, ""));
-                var ext = root._canonExt(targetFileName);
-                var key = root._dictKey(slug, ext);
-                parsed.slug = slug;
-                parsed.id = slug;
-                parsed.key = key;
-                parsed.isExternal = false;
-                parsed.readOnly = false;
-                parsed.baseFolder = root.resolveNoteBaseDir(parsed);
-                root._notesDict[key] = parsed;
-                root._rebuildNotes();
-                root.openNote(parsed);
-                if (typeof callback === "function") callback(true, parsed);
+                _readDiskFile(targetPath, function(readOk, raw) {
+                    var parsed = MD.parseNote(targetFileName, targetPath, false, readOk ? raw : "");
+                    var slug = root._canonSlug(parsed.slug || parsed.id || targetFileName.replace(/\.(md|txt)$/i, ""));
+                    var ext = root._canonExt(targetFileName);
+                    var key = root._dictKey(slug, ext);
+                    parsed.slug = slug;
+                    parsed.id = slug;
+                    parsed.key = key;
+                    parsed.isExternal = false;
+                    parsed.readOnly = false;
+                    parsed.baseFolder = root.resolveNoteBaseDir(parsed);
+                    root._notesDict[key] = parsed;
+                    root._rebuildNotes();
+                    root.openNote(parsed);
+                    if (typeof callback === "function") callback(true, parsed);
+                });
             } else {
                 console.error("[NotesService - importExternalAndEdit] Falló importación de", src);
                 if (typeof callback === "function") callback(false);
             }
         };
         directImportProc.pendingDst = targetPath;
-        directImportProc.command = ["env", "LC_ALL=C", cmd, "--", src, targetPath];
-        directImportProc.running = true;
+        directImportProc.exec(["env", "LC_ALL=C", cmd, "--", src, targetPath]);
     }
 
-    function openPath(absPath, previewOnly) {
-        if (!absPath) return null;
+    function openPath(absPath, previewOnly, callback) {
+        if (!absPath) {
+            if (typeof callback === "function") callback(null);
+            return null;
+        }
         var p = absPath.toString().replace(/^file:\/\//, "");
         try {
             p = decodeURIComponent(p);
@@ -2175,30 +2212,37 @@ Singleton {
                 var n = root._notesDict[k];
                 if (n && n.filePath === p) {
                     root.openNote(n);
+                    if (typeof callback === "function") callback(n);
                     return n;
                 }
             }
-            directFileReader.path = p;
-            var raw = directFileReader.text();
-            if (raw !== undefined && raw !== null) {
-                var slash = p.lastIndexOf("/");
-                var fileName = slash !== -1 ? p.substring(slash + 1) : p;
-                var parsed = MD.parseNote(fileName, p, false, raw);
-                var slug = root._canonSlug(parsed.slug || parsed.id || fileName.replace(/\.(md|txt)$/i, ""));
-                var ext = root._canonExt(fileName);
-                var key = root._dictKey(slug, ext);
-                parsed.slug = slug;
-                parsed.id = slug;
-                parsed.key = key;
-                parsed.isExternal = false;
-                parsed.readOnly = false;
-                parsed.baseFolder = root.resolveNoteBaseDir(parsed);
-                root._notesDict[key] = parsed;
-                root.openNote(parsed);
-                return parsed;
-            }
+            _readDiskFile(p, function(success, raw) {
+                if (success) {
+                    var slash = p.lastIndexOf("/");
+                    var fileName = slash !== -1 ? p.substring(slash + 1) : p;
+                    var parsed = MD.parseNote(fileName, p, false, raw);
+                    var slug = root._canonSlug(parsed.slug || parsed.id || fileName.replace(/\.(md|txt)$/i, ""));
+                    var ext = root._canonExt(fileName);
+                    var key = root._dictKey(slug, ext);
+                    parsed.slug = slug;
+                    parsed.id = slug;
+                    parsed.key = key;
+                    parsed.isExternal = false;
+                    parsed.readOnly = false;
+                    parsed.baseFolder = root.resolveNoteBaseDir(parsed);
+                    root._notesDict[key] = parsed;
+                    if (typeof callback === "function") {
+                        callback(parsed);
+                    } else {
+                        root.openNote(parsed);
+                    }
+                } else {
+                    if (typeof callback === "function") callback(null);
+                }
+            });
+            return null;
         }
-        return root.openExternalFile(p, previewOnly !== false);
+        return root.openExternalFile(p, previewOnly !== false, callback);
     }
 
     function importDroppedUrls(urls) {

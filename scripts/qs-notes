@@ -67,14 +67,23 @@ launch_fallback() {
 call_ipc() {
     local fn="$1"
     local arg="$2"
+    local out
 
-    # Intentar primero por IPC al daemon principal de Quickshell
-    if qs ipc call notes "$fn" "$arg" 2>/dev/null; then
+    # 1. Intentar primero por IPC al daemon principal de Quickshell (donde AppService gestiona ventanas y foco)
+    out=$(qs ipc call notes "$fn" "$arg" 2>&1 || true)
+    if [[ -z "$out" || "$out" == *"OK"* || "$out" == *"ok"* ]] && \
+       [[ "$out" != *"Target not found"* && "$out" != *"Function not found"* && "$out" != *"No running instances"* && "$out" != *"Error"* && "$out" != *"error"* ]]; then
         return 0
     fi
 
-    # Si el IPC falló (el shell raíz no tiene target notes o no está activo),
-    # lanzar directamente la aplicación de notas pasando las variables de entorno
+    # 2. Intentar IPC directamente a la instancia viva de Notas (qs-notes) si ya corre
+    out=$(qs -p "$QS_NOTES_SHELL" ipc call notes "$fn" "$arg" 2>&1 || true)
+    if [[ -z "$out" || "$out" == *"OK"* || "$out" == *"ok"* ]] && \
+       [[ "$out" != *"Target not found"* && "$out" != *"Function not found"* && "$out" != *"No running instances"* && "$out" != *"Error"* && "$out" != *"error"* ]]; then
+        return 0
+    fi
+
+    # 3. Si ambos fallan o no hay ninguna instancia viva, lanzar fallback como proceso nuevo
     launch_fallback "$fn" "$arg"
 }
 
@@ -110,6 +119,29 @@ case "$1" in
         ;;
     *)
         ABS_PATH="$(resolve_abs_path "$1")"
-        call_ipc "openPath" "$ABS_PATH"
+        # Resolver directorio de la biblioteca de notas
+        notes_dir=""
+        if [[ -f "$HOME/.config/quickshell/config/notes.conf" ]]; then
+            notes_dir=$(grep '^notesDir=' "$HOME/.config/quickshell/config/notes.conf" 2>/dev/null | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
+        fi
+        docs="${XDG_DOCUMENTS_DIR:-$HOME/Documents}"
+        if [[ -f "$HOME/.config/user-dirs.dirs" ]]; then
+            eval "$(grep '^XDG_DOCUMENTS_DIR' "$HOME/.config/user-dirs.dirs" 2>/dev/null || true)"
+            docs="${XDG_DOCUMENTS_DIR:-$HOME/Documents}"
+        fi
+        if [[ -z "$notes_dir" ]]; then
+            notes_dir="$docs/notes"
+        else
+            notes_dir="${notes_dir//\$XDG_DOCUMENTS_DIR/$docs}"
+            notes_dir="${notes_dir//\$HOME/$HOME}"
+            notes_dir="${notes_dir//\~/$HOME}"
+        fi
+
+        # Si el archivo está dentro de la biblioteca de notas, abrir en edición; si es externo, en preview
+        if [[ -n "$notes_dir" && "$ABS_PATH" == "$notes_dir"* ]]; then
+            call_ipc "openPath" "$ABS_PATH"
+        else
+            call_ipc "previewFile" "$ABS_PATH"
+        fi
         ;;
 esac

@@ -31,6 +31,18 @@ ShellRoot {
     readonly property int  cardW:            Math.min(1080, Math.round(monLogicalWidth * 0.86))
     readonly property int  cardH:            Math.min(760, Math.round(monLogicalHeight * 0.84))
 
+    property string _pendingIpcAction: ""
+    property string _pendingIpcTarget: ""
+
+    function _dispatchIpc(act, tgt) {
+        if (winLoader.item && winLoader.item.contentItem) {
+            winLoader.item.contentItem.handleIpcAction(act, tgt);
+        } else {
+            shellRoot._pendingIpcAction = act;
+            shellRoot._pendingIpcTarget = tgt;
+        }
+    }
+
     // ── IPC interno para llamadas sobre instancia viva ──────────────────
     IpcHandler {
         target: "notes"
@@ -41,27 +53,19 @@ ShellRoot {
         }
 
         function openNote(slugOrKey: string) {
-            if (winLoader.item && winLoader.item.contentItem) {
-                winLoader.item.contentItem.handleIpcAction("openNote", slugOrKey || "");
-            }
+            shellRoot._dispatchIpc("openNote", slugOrKey || "");
         }
 
         function openPath(filePath: string) {
-            if (winLoader.item && winLoader.item.contentItem) {
-                winLoader.item.contentItem.handleIpcAction("openPath", filePath || "");
-            }
+            shellRoot._dispatchIpc("openPath", filePath || "");
         }
 
         function previewFile(filePath: string) {
-            if (winLoader.item && winLoader.item.contentItem) {
-                winLoader.item.contentItem.handleIpcAction("previewFile", filePath || "");
-            }
+            shellRoot._dispatchIpc("previewFile", filePath || "");
         }
 
         function createNote(title: string) {
-            if (winLoader.item && winLoader.item.contentItem) {
-                winLoader.item.contentItem.handleIpcAction("createNote", title || "");
-            }
+            shellRoot._dispatchIpc("createNote", title || "");
         }
     }
 
@@ -112,7 +116,18 @@ ShellRoot {
         interval: 80
         repeat: false
         property bool _fired: false
-        onTriggered: _fired = true
+        onTriggered: {
+            _fired = true;
+            if (shellRoot._pendingIpcAction !== "") {
+                Qt.callLater(function() {
+                    if (winLoader.item && winLoader.item.contentItem) {
+                        winLoader.item.contentItem.handleIpcAction(shellRoot._pendingIpcAction, shellRoot._pendingIpcTarget);
+                        shellRoot._pendingIpcAction = "";
+                        shellRoot._pendingIpcTarget = "";
+                    }
+                });
+            }
+        }
     }
 
     Process {

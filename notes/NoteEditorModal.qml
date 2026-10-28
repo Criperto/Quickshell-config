@@ -47,7 +47,7 @@ Item {
     onMorphReadyChanged: {
         if (root.morphReady) {
             root._flushPendingBody();
-            if (!root.isTxt && !root.isSourceMode && !root.isExternalPreview) {
+            if (!root.isTxt && !root.isSourceMode && !root.isPreviewMode) {
                 if (typeof blockEditor !== "undefined" && blockEditor) {
                     blockEditor.forceActiveFocus();
                 }
