@@ -1392,6 +1392,10 @@ Flickable {
         root.safeFocusDelegate(nextBid, 0);
     }
 
+    function exitFenceBlock(bid) {
+        insertParagraphAfter(bid);
+    }
+
     function deleteBlock(bid) {
         var idx = _findBlockIndex(bid);
         if (idx === -1) return;

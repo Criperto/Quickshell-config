@@ -348,10 +348,19 @@ Rectangle {
                     root.editor.confirmActiveBlock();
                     event.accepted = true;
                 }
-            } else {
-                editInput.insert(editInput.cursorPosition, "\n");
-                event.accepted = true;
+                return;
             }
+            var ex = BlockModel.fenceExit(editInput.text, editInput.cursorPosition);
+            if (ex.exit && root.editor && root.blockData && typeof root.editor.exitFenceBlock === "function") {
+                root._syncingModel = true;
+                editInput.text = ex.raw;
+                root._syncingModel = false;
+                root.editor.exitFenceBlock(root.blockData.bid);
+                event.accepted = true;
+                return;
+            }
+            editInput.insert(editInput.cursorPosition, "\n");
+            event.accepted = true;
         }
 
         Keys.onEnterPressed: (event) => {

@@ -2,9 +2,11 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import QtQuick.Controls
+import Quickshell
 import quickshell 1.0
 import "Inline.js" as Inline
 import "MermaidParser.js" as MermaidParser
+import "BlockModel.js" as BlockModel
 import "."
 
 Rectangle {
@@ -188,129 +190,194 @@ Rectangle {
                 }
             }
 
-            // Botón Editar / Confirmar
-            Rectangle {
-                width: editBtnRow.implicitWidth + 12
-                height: 22
-                radius: 6
-                color: editMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+            // Botones alineados a la derecha: sólo "Listo" muestra texto
+            RowLayout {
+                spacing: 6
+                Layout.alignment: Qt.AlignRight
 
-                RowLayout {
-                    id: editBtnRow
-                    anchors.centerIn: parent
-                    spacing: 4
+                // Botón Listo (sólo en modo edición: icono + texto "Listo")
+                Rectangle {
+                    id: doneBtn
+                    visible: root.isEditing
+                    Layout.preferredWidth: doneBtnRow.implicitWidth + 14
+                    Layout.preferredHeight: 24
+                    radius: 6
+                    color: doneMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                                : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, doneMa.containsMouse ? 0.45 : 0.25)
+                    border.width: 1
 
-                    Image {
-                        width: 12; height: 12
-                        source: Theme.iconsPath + (root.isEditing ? "check.svg" : "edit.svg")
-                        sourceSize: Qt.size(12, 12)
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: root.isEditing ? Theme.accent : Theme.muted
+                    RowLayout {
+                        id: doneBtnRow
+                        anchors.centerIn: parent
+                        spacing: 5
+
+                        Image {
+                            Layout.preferredWidth: 12
+                            Layout.preferredHeight: 12
+                            source: Theme.iconsPath + "check.svg"
+                            sourceSize: Qt.size(12, 12)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
+                        }
+
+                        Text {
+                            text: I18n.t("notes.mermaid.done", "Listo")
+                            color: Theme.accent
+                            font.family: Theme.fontFamily
+                            font.bold: true
+                            font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption - 1)
                         }
                     }
 
-                    Text {
-                        text: root.isEditing ? I18n.t("notes.mermaid.done", "Listo") : I18n.t("notes.mermaid.edit", "Editar")
-                        color: root.isEditing ? Theme.accent : Theme.muted
-                        font.family: Theme.fontFamily
-                        font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption - 1)
+                    MouseArea {
+                        id: doneMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.editor) root.editor.confirmActiveBlock();
+                        }
                     }
                 }
 
-                MouseArea {
-                    id: editMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.isEditing) {
-                            if (root.editor) root.editor.confirmActiveBlock();
-                        } else {
+                // Botón Editar (sólo en reposo: sólo icono)
+                Rectangle {
+                    id: editBtn
+                    visible: !root.isEditing
+                    Layout.preferredWidth: 26
+                    Layout.preferredHeight: 24
+                    radius: 6
+                    color: editMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                                                : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 13; height: 13
+                        source: Theme.iconsPath + "edit.svg"
+                        sourceSize: Qt.size(13, 13)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: editMa.containsMouse ? Theme.accent : Theme.muted
+                        }
+                    }
+
+                    MouseArea {
+                        id: editMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: {
+                            if (root.editor && root.editor.tooltipLayer) {
+                                root.editor.tooltipLayer.showTooltip(editBtn, I18n.t("notes.mermaid.edit", "Editar"), "");
+                            }
+                        }
+                        onExited: {
+                            if (root.editor && root.editor.tooltipLayer) root.editor.tooltipLayer.hideTooltip();
+                        }
+                        onClicked: {
+                            if (root.editor && root.editor.tooltipLayer) root.editor.tooltipLayer.hideTooltip();
                             if (root.editor && root.blockData) {
                                 root.editor.requestEditBlock(root.blockData.bid);
                             }
                         }
                     }
                 }
-            }
 
-            // Botón Copiar código
-            Rectangle {
-                width: copyRow.implicitWidth + 12
-                height: 22
-                radius: 6
-                color: copyMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
-
-                RowLayout {
-                    id: copyRow
-                    anchors.centerIn: parent
-                    spacing: 4
+                // Botón Copiar código (sólo icono)
+                Rectangle {
+                    id: copyBtn
+                    Layout.preferredWidth: 26
+                    Layout.preferredHeight: 24
+                    radius: 6
+                    color: copyMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                                                : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
 
                     Image {
-                        width: 12; height: 12
+                        anchors.centerIn: parent
+                        width: 13; height: 13
                         source: Theme.iconsPath + (root.copiedRecently ? "check.svg" : "content-copy.svg")
-                        sourceSize: Qt.size(12, 12)
+                        sourceSize: Qt.size(13, 13)
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: root.copiedRecently ? Theme.success : Theme.muted
+                            colorizationColor: root.copiedRecently ? Theme.success : (copyMa.containsMouse ? Theme.accent : Theme.muted)
                         }
                     }
 
-                    Text {
-                        text: root.copiedRecently ? I18n.t("notes.editor.copied", "Copiado") : I18n.t("notes.editor.copy", "Copiar")
-                        color: root.copiedRecently ? Theme.success : Theme.muted
-                        font.family: Theme.fontFamily
-                        font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption - 1)
-                    }
-                }
-
-                MouseArea {
-                    id: copyMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.editor && typeof root.editor.copyText === "function") {
-                            root.editor.copyText(root.pureCodeText);
-                        } else {
-                            Quickshell.execDetached(["wl-copy", "--", root.pureCodeText]);
+                    MouseArea {
+                        id: copyMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: {
+                            if (root.editor && root.editor.tooltipLayer) {
+                                root.editor.tooltipLayer.showTooltip(copyBtn,
+                                    root.copiedRecently ? I18n.t("notes.editor.copied", "Copiado")
+                                                        : I18n.t("notes.mermaid.copy_code", "Copiar código"), "");
+                            }
                         }
-                        root.copiedRecently = true;
-                        copiedTimer.restart();
-                    }
-                }
-            }
-
-            // Botón Eliminar diagrama
-            Rectangle {
-                width: 22
-                height: 22
-                radius: 6
-                color: delMa.containsMouse ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.2) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
-
-                Image {
-                    anchors.centerIn: parent
-                    width: 12; height: 12
-                    source: Theme.iconsPath + "delete.svg"
-                    sourceSize: Qt.size(12, 12)
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: delMa.containsMouse ? Theme.danger : Theme.muted
+                        onExited: {
+                            if (root.editor && root.editor.tooltipLayer) root.editor.tooltipLayer.hideTooltip();
+                        }
+                        onClicked: {
+                            if (root.editor && typeof root.editor.copyText === "function") {
+                                root.editor.copyText(root.pureCodeText);
+                            } else {
+                                Quickshell.execDetached(["wl-copy", "--", root.pureCodeText]);
+                            }
+                            root.copiedRecently = true;
+                            copiedTimer.restart();
+                            if (root.editor && root.editor.tooltipLayer) {
+                                root.editor.tooltipLayer.showTooltip(copyBtn, I18n.t("notes.editor.copied", "Copiado"), "");
+                            }
+                        }
                     }
                 }
 
-                MouseArea {
-                    id: delMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.editor && root.blockData && typeof root.editor.deleteBlock === "function") {
-                            root.editor.deleteBlock(root.blockData.bid);
+                // Botón Eliminar diagrama (sólo icono)
+                Rectangle {
+                    id: delBtn
+                    Layout.preferredWidth: 26
+                    Layout.preferredHeight: 24
+                    radius: 6
+                    color: delMa.containsMouse ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.2)
+                                               : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 13; height: 13
+                        source: Theme.iconsPath + "delete.svg"
+                        sourceSize: Qt.size(13, 13)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: delMa.containsMouse ? Theme.danger : Theme.muted
+                        }
+                    }
+
+                    MouseArea {
+                        id: delMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: {
+                            if (root.editor && root.editor.tooltipLayer) {
+                                root.editor.tooltipLayer.showTooltip(delBtn, I18n.t("notes.mermaid.delete", "Eliminar diagrama"), "");
+                            }
+                        }
+                        onExited: {
+                            if (root.editor && root.editor.tooltipLayer) root.editor.tooltipLayer.hideTooltip();
+                        }
+                        onClicked: {
+                            if (root.editor && root.editor.tooltipLayer) root.editor.tooltipLayer.hideTooltip();
+                            if (root.editor && root.blockData && typeof root.editor.deleteBlock === "function") {
+                                root.editor.deleteBlock(root.blockData.bid);
+                            }
                         }
                     }
                 }
@@ -330,14 +397,52 @@ Rectangle {
                 liveEditMode: root.isEditing
             }
 
-            // Al hacer clic sobre el diagrama cuando está en reposo, activar edición
+            // Interacción sobre el diagrama en reposo (clic izquierdo: editar; clic derecho: menú contextual)
             MouseArea {
                 anchors.fill: parent
                 visible: !root.isEditing
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (root.editor && root.blockData) {
-                        root.editor.requestEditBlock(root.blockData.bid);
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.RightButton) {
+                        if (root.editor && root.editor.contextMenu) {
+                            root._syncTextFromModel();
+                            var extras = [
+                                {
+                                    text: I18n.t("notes.mermaid.edit", "Editar"),
+                                    onTriggered: function() {
+                                        if (root.editor && root.blockData) {
+                                            root.editor.requestEditBlock(root.blockData.bid);
+                                        }
+                                    }
+                                },
+                                {
+                                    text: I18n.t("notes.mermaid.copy_code", "Copiar código"),
+                                    onTriggered: function() {
+                                        if (root.editor && typeof root.editor.copyText === "function") {
+                                            root.editor.copyText(root.pureCodeText);
+                                        } else {
+                                            Quickshell.execDetached(["wl-copy", "--", root.pureCodeText]);
+                                        }
+                                        root.copiedRecently = true;
+                                        copiedTimer.restart();
+                                    }
+                                },
+                                {
+                                    text: I18n.t("notes.mermaid.delete", "Eliminar diagrama"),
+                                    onTriggered: function() {
+                                        if (root.editor && root.blockData && typeof root.editor.deleteBlock === "function") {
+                                            root.editor.deleteBlock(root.blockData.bid);
+                                        }
+                                    }
+                                }
+                            ];
+                            root.editor.contextMenu.open(editInput, extras);
+                        }
+                    } else {
+                        if (root.editor && root.blockData) {
+                            root.editor.requestEditBlock(root.blockData.bid);
+                        }
                     }
                 }
             }
@@ -374,10 +479,19 @@ Rectangle {
                         root.editor.confirmActiveBlock();
                         event.accepted = true;
                     }
-                } else {
-                    editInput.insert(editInput.cursorPosition, "\n");
-                    event.accepted = true;
+                    return;
                 }
+                var ex = BlockModel.fenceExit(editInput.text, editInput.cursorPosition);
+                if (ex.exit && root.editor && root.blockData && typeof root.editor.exitFenceBlock === "function") {
+                    root._syncingModel = true;
+                    editInput.text = ex.raw;
+                    root._syncingModel = false;
+                    root.editor.exitFenceBlock(root.blockData.bid);
+                    event.accepted = true;
+                    return;
+                }
+                editInput.insert(editInput.cursorPosition, "\n");
+                event.accepted = true;
             }
             Keys.onEnterPressed: (event) => Keys.onReturnPressed(event)
 
@@ -388,24 +502,136 @@ Rectangle {
                 }
             }
 
+            Keys.onPressed: (event) => {
+                // Pegado
+                if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
+                    if (root.editor && root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
+                        root.editor.editorModal.pasteClipboardImage();
+                        event.accepted = true;
+                        return;
+                    }
+                }
+                if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
+                    ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
+                    if (root.editor && typeof root.editor.handlePaste === "function") {
+                        if (root.editor.handlePaste(editInput)) {
+                            event.accepted = true;
+                            return;
+                        }
+                    }
+                }
+
+                // Deshacer / Rehacer
+                if (event.modifiers & Qt.ControlModifier) {
+                    if (event.key === Qt.Key_Z) {
+                        if (root.editor) {
+                            if (event.modifiers & Qt.ShiftModifier) {
+                                root.editor.redo();
+                            } else {
+                                root.editor.undo();
+                            }
+                        }
+                        event.accepted = true;
+                        return;
+                    }
+                    if (event.key === Qt.Key_Y) {
+                        if (root.editor) root.editor.redo();
+                        event.accepted = true;
+                        return;
+                    }
+                }
+
+                // Backspace al inicio
+                if (event.key === Qt.Key_Backspace) {
+                    if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
+                        if (root.editor && typeof root.editor.handleBlockBackspaceAtStart === "function" && root.blockData) {
+                            root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
+                            event.accepted = true;
+                        }
+                    }
+                }
+            }
+
             Keys.onUpPressed: (event) => {
+                if (event.modifiers & Qt.ShiftModifier) {
+                    event.accepted = false;
+                    return;
+                }
                 var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
                 var topY = editInput.positionToRectangle(0).y;
                 if (curY <= topY + 4) {
                     if (root.editor && root.blockData) {
                         root.editor.focusPreviousBlock(root.blockData.bid);
                         event.accepted = true;
+                    } else {
+                        event.accepted = false;
                     }
+                } else {
+                    event.accepted = false;
                 }
             }
 
             Keys.onDownPressed: (event) => {
+                if (event.modifiers & Qt.ShiftModifier) {
+                    event.accepted = false;
+                    return;
+                }
                 var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
                 var botY = editInput.positionToRectangle(editInput.length).y;
                 if (curY >= botY - 4) {
                     if (root.editor && root.blockData) {
                         root.editor.focusNextBlock(root.blockData.bid);
                         event.accepted = true;
+                    } else {
+                        event.accepted = false;
+                    }
+                } else {
+                    event.accepted = false;
+                }
+            }
+
+            Keys.onLeftPressed: (event) => {
+                if (event.modifiers & Qt.ShiftModifier) {
+                    event.accepted = false;
+                    return;
+                }
+                if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
+                    if (root.editor && root.blockData) {
+                        root.editor.focusPreviousBlock(root.blockData.bid);
+                        event.accepted = true;
+                    } else {
+                        event.accepted = false;
+                    }
+                } else {
+                    event.accepted = false;
+                }
+            }
+
+            Keys.onRightPressed: (event) => {
+                if (event.modifiers & Qt.ShiftModifier) {
+                    event.accepted = false;
+                    return;
+                }
+                if (editInput.cursorPosition === editInput.length && editInput.selectionStart === editInput.selectionEnd) {
+                    if (root.editor && root.blockData) {
+                        root.editor.focusNextBlock(root.blockData.bid);
+                        event.accepted = true;
+                    } else {
+                        event.accepted = false;
+                    }
+                } else {
+                    event.accepted = false;
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+                propagateComposedEvents: true
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.RightButton && root.editor && root.editor.contextMenu) {
+                        editInput.forceActiveFocus();
+                        root.editor.contextMenu.open(editInput);
                     }
                 }
             }
