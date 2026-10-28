@@ -275,7 +275,7 @@ Item {
                                 // Curva Bézier de la arista
                                 ShapePath {
                                     strokeColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.45)
-                                    strokeWidth: 1.6
+                                    strokeWidth: modelData.thick ? 2.8 : 1.6
                                     fillColor: "transparent"
                                     strokeStyle: modelData.strokeDash ? ShapePath.DashLine : ShapePath.SolidLine
                                     dashPattern: [4, 4]

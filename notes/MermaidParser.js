@@ -296,7 +296,7 @@ function _ensureNode(nodes, id, currentSub) {
 function _parseFlowchartStatement(line, nodes, edges, currentSub, classes) {
     // Regex para operadores de flecha Mermaid, con posible etiqueta pipe |texto|
     // Orden prioritario: expresiones con etiqueta inline primero, seguidas de flechas compuestas y simples
-    var edgeRegex = /(--[ \t]*[^\->\s|].*?[ \t]*-->|==[ \t]*[^\=>\s|].*?[ \t]*==>|-\.[ \t]*[^\.\s|].*?[ \t]*\.->|--[ \t]*[^\->\s|].*?[ \t]*---|==[ \t]*[^\=>\s|].*?[ \t]*===|-\.[ \t]*[^\.\s|].*?[ \t]*\.-\.|<-->|o--o|x--x|--o|--x|==+>|===+|-\.->|-\.-+|--+>|---+)(?:\|([^|]+)\|)?/g;
+    var edgeRegex = /(--[ \t]*[^\->\s|].*?[ \t]*-->|==[ \t]*[^\=>\s|].*?[ \t]*==>|-\.[ \t]*[^\.\s|].*?[ \t]*\.->|--[ \t]*[^\->\s|].*?[ \t]*---|==[ \t]*[^\=>\s|].*?[ \t]*===|-\.[ \t]*[^\.\s|].*?[ \t]*\.-\.|<-->|o--o|x--x|--o|--x|==+>|==+|-\.->|-\.-+|--+>|--+)(?:\|([^|]+)\|)?/g;
 
     var parts = [];
     var lastIdx = 0;
