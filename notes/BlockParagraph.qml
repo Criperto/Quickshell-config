@@ -112,7 +112,7 @@ Item {
         });
     }
 
-    function _openContextMenuAt(targetItem, clickPos) {
+    function _openContextMenuAt(targetItem, clickPos, fromKeyboard) {
         if (!root.editor || !root.editor.contextMenu) return;
         var pos = (clickPos !== undefined && clickPos >= 0) ? clickPos : (editInput ? editInput.cursorPosition : -1);
         var err = SpellLogic.findRangeAt(root.spellRanges, pos);
@@ -160,7 +160,11 @@ Item {
                 }
             });
         }
-        root.editor.contextMenu.open(targetItem, extras);
+        if (fromKeyboard && typeof root.editor.contextMenu.openAtTextCursor === "function") {
+            root.editor.contextMenu.openAtTextCursor(targetItem, extras);
+        } else {
+            root.editor.contextMenu.open(targetItem, extras);
+        }
     }
 
     function _replaceWordAtRange(range, replacement) {
@@ -664,6 +668,12 @@ Item {
         }
 
         Keys.onPressed: (event) => {
+            if (event.key === Qt.Key_Menu || event.nativeScanCode === 135) {
+                _openContextMenuAt(editInput, editInput.cursorPosition, true);
+                event.accepted = true;
+                return;
+            }
+
             if (root.editor && typeof root.editor.handleAutoPair === "function") {
                 if (root.editor.handleAutoPair(editInput, event)) {
                     return;
@@ -750,6 +760,11 @@ Item {
             var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
             var topY = editInput.positionToRectangle(0).y;
             if (curY <= topY + 4) {
+                if (editInput.cursorPosition > 0) {
+                    editInput.cursorPosition = 0;
+                    event.accepted = true;
+                    return;
+                }
                 if (root.editor && root.blockData) {
                     root.editor.focusPreviousBlock(root.blockData.bid);
                     event.accepted = true;
@@ -785,6 +800,11 @@ Item {
             var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
             var botY = editInput.positionToRectangle(editInput.length).y;
             if (curY >= botY - 4) {
+                if (editInput.cursorPosition < editInput.length) {
+                    editInput.cursorPosition = editInput.length;
+                    event.accepted = true;
+                    return;
+                }
                 if (root.editor && root.blockData) {
                     root.editor.focusNextBlock(root.blockData.bid);
                     event.accepted = true;

@@ -239,7 +239,7 @@ Item {
                                 anchors.top: parent.top
                                 anchors.topMargin: 4
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: Math.min(parent.width - 16, subTitleText.implicitWidth + 16)
+                                width: Math.min(parent.width - 12, subTitleText.implicitWidth + 16)
                                 height: 20
                                 radius: 4
                                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.85)
@@ -249,13 +249,11 @@ Item {
                                 Text {
                                     id: subTitleText
                                     anchors.centerIn: parent
-                                    width: parent.width - 10
                                     text: modelData.title || modelData.id
                                     color: Theme.text
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.bold: true
-                                    elide: Text.ElideRight
                                     horizontalAlignment: Text.AlignHCenter
                                 }
                             }
@@ -321,6 +319,7 @@ Item {
                                 color: Theme.text
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.fontSizeCaption
+                                horizontalAlignment: Text.AlignHCenter
                             }
                         }
                     }

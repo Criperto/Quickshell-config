@@ -107,7 +107,7 @@ stateDiagram-v2
     Reposo --> Editando: Clic en bloque
     Editando --> Validando: Modificar código
     Validando --> Editando: Error de sintaxis
-    Validando --> Reposo: Ctrl+Enter / Confirmar
+    Validando --> Reposo: Ctrl+Enter /<br/>Confirmar
     Reposo --> [*]: Cerrar nota
 ```
 

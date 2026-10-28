@@ -80,13 +80,19 @@ function subroutinePath(w, h) {
 }
 
 function cylinderPath(w, h) {
-    var ry = Math.min(8, Math.max(5, Math.round(h * 0.16)));
-    return "M 0 " + ry + " " +
-           "A " + (w / 2) + " " + ry + " 0 0 1 " + w + " " + ry + " " +
-           "L " + w + " " + (h - ry) + " " +
-           "A " + (w / 2) + " " + ry + " 0 0 1 0 " + (h - ry) + " Z " +
-           "M 0 " + ry + " " +
-           "A " + (w / 2) + " " + ry + " 0 0 0 " + w + " " + ry;
+    var pad = 1;
+    var x0 = pad;
+    var x1 = Math.max(x0 + 4, w - pad);
+    var y0 = pad;
+    var y1 = Math.max(y0 + 4, h - pad);
+    var rx = (x1 - x0) / 2;
+    var ry = Math.min(8, Math.max(5, Math.round((y1 - y0) * 0.16)));
+    return "M " + x0 + " " + (y0 + ry) + " " +
+           "A " + rx + " " + ry + " 0 0 1 " + x1 + " " + (y0 + ry) + " " +
+           "L " + x1 + " " + (y1 - ry) + " " +
+           "A " + rx + " " + ry + " 0 0 1 " + x0 + " " + (y1 - ry) + " Z " +
+           "M " + x0 + " " + (y0 + ry) + " " +
+           "A " + rx + " " + ry + " 0 0 0 " + x1 + " " + (y0 + ry);
 }
 
 function circlePath(d) {

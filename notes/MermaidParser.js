@@ -143,8 +143,9 @@ function sanitizeLabel(text) {
          .replace(/#38;/gi, '&')
          .replace(/#9829;/gi, '♥');
 
-    // Saltos de línea HTML
-    s = s.replace(/<br\s*\/?>/gi, "\n");
+    // Saltos de línea HTML y escapados
+    s = s.replace(/<br\s*\/?>/gi, "\n")
+         .replace(/\\n/g, "\n");
 
     // Eliminar etiquetas script/style y atributos peligrosos
     s = s.replace(/<\/?(script|style|iframe|object|embed)[^>]*>/gi, "");
