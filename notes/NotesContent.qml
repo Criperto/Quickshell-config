@@ -2475,31 +2475,41 @@ Item {
                 if (morphContainer.isExpanded) {
                     NotesService.openNote(n);
                 } else {
-                    root.openNoteWithMorph(n, null);
+                    root.openNoteImmediate(n);
                 }
             } else {
                 NotesService.openNoteBySlug(tgt);
+                var n2 = NotesService.activeNote;
+                if (n2 && !morphContainer.isExpanded) {
+                    root.openNoteImmediate(n2);
+                }
             }
             return;
         }
         if (act === "openPath") {
-            var note = NotesService.openPath(tgt, false);
-            if (note) {
-                if (note.isExternal) root.launchedForExternal = true;
-                if (!morphContainer.isExpanded) {
-                    root.openNoteWithMorph(note, null);
+            NotesService.openPath(tgt, false, function(note) {
+                if (note) {
+                    if (note.isExternal) root.launchedForExternal = true;
+                    if (morphContainer.isExpanded) {
+                        NotesService.openNote(note);
+                    } else {
+                        root.openNoteImmediate(note);
+                    }
                 }
-            }
+            });
             return;
         }
         if (act === "previewFile") {
-            var pNote = NotesService.openPath(tgt, true);
-            if (pNote) {
-                if (pNote.isExternal) root.launchedForExternal = true;
-                if (!morphContainer.isExpanded) {
-                    root.openNoteWithMorph(pNote, null);
+            NotesService.openPath(tgt, true, function(pNote) {
+                if (pNote) {
+                    if (pNote.isExternal) root.launchedForExternal = true;
+                    if (morphContainer.isExpanded) {
+                        NotesService.openNote(pNote);
+                    } else {
+                        root.openNoteImmediate(pNote);
+                    }
                 }
-            }
+            });
             return;
         }
         if (act === "createNote") {

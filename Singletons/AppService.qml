@@ -871,7 +871,7 @@ done
         if (!isRunning) {
             // Cold start: lanzar la app pasando variables de entorno si hay acción específica
             if (act && act !== "toggle") {
-                Quickshell.execDetached(["env", "QS_NOTES_INITIAL_ACTION=" + act, "QS_NOTES_INITIAL_TARGET=" + tgt, "/usr/bin/qs", "--no-duplicate", "--log-rules", "qt.qpa.wayland.textinput.warning=false", "-p", notesPath])
+                Quickshell.execDetached(["/usr/bin/env", "QS_NOTES_INITIAL_ACTION=" + act, "QS_NOTES_INITIAL_TARGET=" + tgt, "/usr/bin/qs", "--no-duplicate", "--log-rules", "qt.qpa.wayland.textinput.warning=false", "-p", notesPath])
             } else {
                 Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "--log-rules", "qt.qpa.wayland.textinput.warning=false", "-p", notesPath])
             }
