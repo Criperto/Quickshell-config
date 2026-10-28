@@ -140,5 +140,11 @@
     "notes.mermaid.template.flow": "Fluxograma (Flowchart)",
     "notes.mermaid.template.sequence": "Diagrama de Sequência",
     "notes.mermaid.template.pie": "Gráfico de Pizza (Pie Chart)",
-    "notes.mermaid.template.state": "Diagrama de Estados"
+    "notes.mermaid.template.state": "Diagrama de Estados",
+    "preview": {
+        "badge": "Pré-visualização · Apenas leitura",
+        "banner_text": "Ficheiro externo aberto em modo de apenas leitura.",
+        "action_edit_inplace": "Editar aqui",
+        "action_import": "Importar para Notas"
+    }
 }

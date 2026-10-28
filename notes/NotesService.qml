@@ -1096,6 +1096,48 @@ Singleton {
 
     function saveNote(noteData, callback) {
         if (!noteData) return;
+        if (noteData.readOnly) {
+            root.log("[NotesService - saveNote] Ignorando guardado para nota en solo lectura:", noteData.filePath || noteData.title);
+            if (typeof callback === "function") callback(false);
+            return;
+        }
+
+        if (noteData.isExternal) {
+            var extPath = noteData.filePath;
+            if (!extPath) {
+                if (typeof callback === "function") callback(false);
+                return;
+            }
+            var extBody = (noteData.body !== undefined && noteData.body !== null) ? noteData.body : (noteData.content || "");
+            var extSerialized = MD.serializeNote(noteData, extBody);
+            var extKey = noteData.key || ("__external__:" + extPath);
+            root._markWritingSlug(extKey, 2000);
+            root._lastContentHash[extKey] = _contentHash(extSerialized);
+
+            var extParsed = MD.parseNote(noteData.fileName || extPath.substring(extPath.lastIndexOf("/") + 1), extPath, false, extSerialized);
+            extParsed.isExternal = true;
+            extParsed.readOnly = false;
+            extParsed.hadFrontmatter = noteData.hadFrontmatter;
+            extParsed.key = extKey;
+            extParsed.baseFolder = root.resolveNoteBaseDir(extParsed);
+
+            if (root.activeNote && (root.activeNote.key === extKey || root.activeNote.filePath === extPath)) {
+                Object.assign(root.activeNote, extParsed);
+            }
+
+            _enqueueWrite({
+                slug: extKey,
+                key: extKey,
+                targetPath: extPath,
+                serialized: extSerialized,
+                parsed: extParsed,
+                callback: function(savedParsed) {
+                    if (typeof callback === "function") callback(savedParsed);
+                }
+            });
+            return;
+        }
+
         var slug = root._canonSlug(noteData.slug || noteData.id || "nota");
 
         var targetPath = noteData.filePath;
@@ -1247,6 +1289,12 @@ Singleton {
     // oldSlug puede ser clave compuesta (slug+ext) o slug plano (+extHint).
     // Los callbacks siempre reciben CLAVES. La extensión se conserva.
     function renameNote(oldSlug, newTitle, callback, extHint) {
+        if (!oldSlug || !newTitle) return;
+        if (String(oldSlug).startsWith("__external__:") || (root.activeNote && root.activeNote.isExternal)) {
+            root.log("[NotesService - renameNote] Bloqueando renombrado en disco de nota externa:", oldSlug);
+            if (typeof callback === "function") callback(oldSlug, false);
+            return;
+        }
         var oldKey = ((oldSlug || "").indexOf(root._keySep()) !== -1) ? oldSlug : null;
         var oldCanon = oldKey ? root._slugOfKey(oldKey) : root._canonSlug(oldSlug);
         if (!oldCanon) {
@@ -1540,6 +1588,11 @@ Singleton {
 
     // slug puede ser clave compuesta o slug plano (se resuelve md primero)
     function deleteNote(slug) {
+        if (!slug) return;
+        if (String(slug).startsWith("__external__:") || (root.activeNote && root.activeNote.isExternal && (root.activeNote.slug === slug || root.activeNote.key === slug))) {
+            root.log("[NotesService - deleteNote] Ignorando borrado para nota externa:", slug);
+            return;
+        }
         var key = root._resolveSaveKey(slug);
         var canon = root._slugOfKey(key);
         if (!canon) return;
@@ -1706,6 +1759,11 @@ Singleton {
 
     // ── Gestión de lote de eliminaciones pendientes con ventana de deshacer ───
     function queueDelete(slug, noteData) {
+        if (!slug) return;
+        if (String(slug).startsWith("__external__:") || (noteData && (noteData.isExternal || noteData.readOnly))) {
+            root.log("[NotesService - queueDelete] Ignorando borrado para nota externa o solo lectura:", slug);
+            return;
+        }
         var key = root._resolveSaveKey(slug);
         if (!key) return;
 
@@ -1819,7 +1877,7 @@ Singleton {
     }
 
     function togglePin(note) {
-        if (!note) return;
+        if (!note || note.readOnly || note.isExternal) return;
         root.log("[NotesService - togglePin] Alternando pin para:", note.slug, "nuevo estado:", !note.pinned);
         var updated = Object.assign({}, note, {
             pinned: !note.pinned,
@@ -1982,6 +2040,165 @@ Singleton {
         running: false
         onExited: exitCode => root._onImportFileDone(exitCode)
         Component.onDestruction: { running = false; }
+    }
+
+    // Lector síncrono/inmediato para archivos externos o apertura rápida
+    FileView {
+        id: directFileReader
+        preload: false
+        watchChanges: false
+        printErrors: false
+    }
+
+    // Proceso aislado para importación in-place a la biblioteca
+    Process {
+        id: directImportProc
+        property var pendingCallback: null
+        property string pendingDst: ""
+        running: false
+        onExited: exitCode => {
+            var cb = directImportProc.pendingCallback;
+            var dst = directImportProc.pendingDst;
+            directImportProc.pendingCallback = null;
+            directImportProc.pendingDst = "";
+            if (typeof cb === "function") cb(exitCode === 0, dst);
+        }
+        Component.onDestruction: { running = false; }
+    }
+
+    function openExternalFile(absPath, previewOnly) {
+        if (!absPath) return null;
+        var p = absPath.toString().replace(/^file:\/\//, "");
+        try {
+            p = decodeURIComponent(p);
+        } catch (e) {}
+
+        root.log("[NotesService - openExternalFile] Abriendo archivo externo:", p, "previewOnly:", previewOnly);
+        directFileReader.path = p;
+        var raw = "";
+        try {
+            raw = directFileReader.text();
+        } catch (err) {
+            console.error("[NotesService] Error leyendo archivo externo:", p, err);
+            return null;
+        }
+
+        var slash = p.lastIndexOf("/");
+        var fileName = slash !== -1 ? p.substring(slash + 1) : p;
+        var baseFolder = slash !== -1 ? p.substring(0, slash) : "";
+
+        var noteObj = MD.parseNote(fileName, p, false, raw);
+        noteObj.isExternal = true;
+        noteObj.readOnly = (previewOnly !== false);
+        noteObj.hadFrontmatter = Boolean(noteObj._frontmatterEntries && noteObj._frontmatterEntries.length > 0);
+        noteObj.key = "__external__:" + p;
+        noteObj.slug = "__external__:" + fileName;
+        noteObj.baseFolder = baseFolder;
+
+        root.openNote(noteObj);
+
+        if (typeof root.probeExternalImages === "function") {
+            root.probeExternalImages(noteObj.baseFolder);
+        }
+        return noteObj;
+    }
+
+    function unlockExternalInPlace() {
+        if (!root.activeNote || !root.activeNote.isExternal) return;
+        root.log("[NotesService - unlockExternalInPlace] Desbloqueando edición in-place para:", root.activeNote.filePath);
+        var clone = Object.assign({}, root.activeNote);
+        clone.readOnly = false;
+        root.activeNote = clone;
+    }
+
+    function importExternalAndEdit(callback) {
+        if (!root.activeNote || !root.activeNote.isExternal) {
+            if (typeof callback === "function") callback(false);
+            return;
+        }
+        var src = root.activeNote.filePath;
+        if (!src) {
+            if (typeof callback === "function") callback(false);
+            return;
+        }
+        var slash = src.lastIndexOf("/");
+        var rawName = slash !== -1 ? src.substring(slash + 1) : "nota.md";
+        var existingNames = [];
+        for (var k in root._notesDict) {
+            if (root._notesDict[k] && root._notesDict[k].fileName) {
+                existingNames.push(root._notesDict[k].fileName);
+            }
+        }
+        var targetFileName = ImportLogic.uniqueFileName(rawName, existingNames);
+        var targetPath = root.notesDir + "/" + targetFileName;
+        var mode = NotesConfig.effectiveImportMode();
+        var cmd = (mode === "move") ? "mv" : "cp";
+
+        root.log("[NotesService - importExternalAndEdit] Importando:", src, "->", targetPath, "modo:", mode);
+        directImportProc.pendingCallback = function(success, dst) {
+            if (success) {
+                directFileReader.path = targetPath;
+                var raw = directFileReader.text();
+                var parsed = MD.parseNote(targetFileName, targetPath, false, raw);
+                var slug = root._canonSlug(parsed.slug || parsed.id || targetFileName.replace(/\.(md|txt)$/i, ""));
+                var ext = root._canonExt(targetFileName);
+                var key = root._dictKey(slug, ext);
+                parsed.slug = slug;
+                parsed.id = slug;
+                parsed.key = key;
+                parsed.isExternal = false;
+                parsed.readOnly = false;
+                parsed.baseFolder = root.resolveNoteBaseDir(parsed);
+                root._notesDict[key] = parsed;
+                root._rebuildNotes();
+                root.openNote(parsed);
+                if (typeof callback === "function") callback(true, parsed);
+            } else {
+                console.error("[NotesService - importExternalAndEdit] Falló importación de", src);
+                if (typeof callback === "function") callback(false);
+            }
+        };
+        directImportProc.pendingDst = targetPath;
+        directImportProc.command = ["env", "LC_ALL=C", cmd, "--", src, targetPath];
+        directImportProc.running = true;
+    }
+
+    function openPath(absPath, previewOnly) {
+        if (!absPath) return null;
+        var p = absPath.toString().replace(/^file:\/\//, "");
+        try {
+            p = decodeURIComponent(p);
+        } catch (e) {}
+
+        if (ImportLogic.isInsideDir(p, root.notesDir)) {
+            for (var k in root._notesDict) {
+                var n = root._notesDict[k];
+                if (n && n.filePath === p) {
+                    root.openNote(n);
+                    return n;
+                }
+            }
+            directFileReader.path = p;
+            var raw = directFileReader.text();
+            if (raw !== undefined && raw !== null) {
+                var slash = p.lastIndexOf("/");
+                var fileName = slash !== -1 ? p.substring(slash + 1) : p;
+                var parsed = MD.parseNote(fileName, p, false, raw);
+                var slug = root._canonSlug(parsed.slug || parsed.id || fileName.replace(/\.(md|txt)$/i, ""));
+                var ext = root._canonExt(fileName);
+                var key = root._dictKey(slug, ext);
+                parsed.slug = slug;
+                parsed.id = slug;
+                parsed.key = key;
+                parsed.isExternal = false;
+                parsed.readOnly = false;
+                parsed.baseFolder = root.resolveNoteBaseDir(parsed);
+                root._notesDict[key] = parsed;
+                root.openNote(parsed);
+                return parsed;
+            }
+        }
+        return root.openExternalFile(p, previewOnly !== false);
     }
 
     function importDroppedUrls(urls) {
@@ -2368,16 +2585,18 @@ Singleton {
             if (root._pendingImportOpen !== "" && nkey !== root._pendingImportOpen) {
                 root._pendingImportOpen = "";
             }
-            var cs = root._canonSlug(note.slug || note.id);
-            var nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
-            note.lastOpened = nowStr;
-            if (root._notesDict && root._notesDict[nkey]) {
-                root._notesDict[nkey].lastOpened = nowStr;
+            if (!note.isExternal) {
+                var cs = root._canonSlug(note.slug || note.id);
+                var nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
+                note.lastOpened = nowStr;
+                if (root._notesDict && root._notesDict[nkey]) {
+                    root._notesDict[nkey].lastOpened = nowStr;
+                }
+                var lom = Object.assign({}, root.lastOpenedMap);
+                lom[cs] = nowStr;
+                root.lastOpenedMap = lom;
+                root._persistState();
             }
-            var lom = Object.assign({}, root.lastOpenedMap);
-            lom[cs] = nowStr;
-            root.lastOpenedMap = lom;
-            root._persistState();
         }
         root.activeNote = note;
         root.isEditing = true;
@@ -2386,9 +2605,12 @@ Singleton {
     function closeNote() {
         root.log("[NotesService - closeNote] Cerrando editor de notas");
         root.flushPendingSave();
+        var wasExternal = root.activeNote && root.activeNote.isExternal;
         root.activeNote = null;
         root.isEditing = false;
-        root._rebuildNotes();
+        if (!wasExternal) {
+            root._rebuildNotes();
+        }
     }
 
     // Suelta reintentos pendientes de una ruta vieja (el contenido vive en el

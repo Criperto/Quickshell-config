@@ -19,6 +19,8 @@ ShellRoot {
         return "/dev/shm/qs-notes-" + user + ".lock";
     }
     readonly property string winTitle: "qs-notes"
+    readonly property string initialAction: Quickshell.env("QS_NOTES_INITIAL_ACTION") || ""
+    readonly property string initialTarget: Quickshell.env("QS_NOTES_INITIAL_TARGET") || ""
 
     // Monitor activo y dimensiones lógicas escaladas
     readonly property var  activeMonitor:    Hyprland.focusedMonitor ?? null
@@ -29,12 +31,49 @@ ShellRoot {
     readonly property int  cardW:            Math.min(1080, Math.round(monLogicalWidth * 0.86))
     readonly property int  cardH:            Math.min(760, Math.round(monLogicalHeight * 0.84))
 
+    // ── IPC interno para llamadas sobre instancia viva ──────────────────
+    IpcHandler {
+        target: "notes"
+
+        function close() {
+            NotesService.prepareToQuit();
+            lockRemove.running = true;
+        }
+
+        function openNote(slugOrKey: string) {
+            if (winLoader.item && winLoader.item.contentItem) {
+                winLoader.item.contentItem.handleIpcAction("openNote", slugOrKey || "");
+            }
+        }
+
+        function openPath(filePath: string) {
+            if (winLoader.item && winLoader.item.contentItem) {
+                winLoader.item.contentItem.handleIpcAction("openPath", filePath || "");
+            }
+        }
+
+        function previewFile(filePath: string) {
+            if (winLoader.item && winLoader.item.contentItem) {
+                winLoader.item.contentItem.handleIpcAction("previewFile", filePath || "");
+            }
+        }
+
+        function createNote(title: string) {
+            if (winLoader.item && winLoader.item.contentItem) {
+                winLoader.item.contentItem.handleIpcAction("createNote", title || "");
+            }
+        }
+    }
+
     // ── Lock + toggle (PID-aware) ─────────────────────────────────────────
     Process {
         id: lockCheck
         running: true
         command: ["/bin/sh", "-c",
             "L='" + shellRoot.lockFile + "'; " +
+            "ACT='" + shellRoot.initialAction + "'; " +
+            "TGT='" + shellRoot.initialTarget + "'; " +
+            "CONF='" + Quickshell.shellDir.toString().replace("file://", "") + "/notes/shell.qml'; " +
             "if [ -f \"$L\" ] && PID=$(cat \"$L\" 2>/dev/null) && [ -n \"$PID\" ] " +
             "&& kill -0 \"$PID\" 2>/dev/null && grep -q 'notes/shell.qml' \"/proc/$PID/cmdline\" 2>/dev/null; then " +
             "  WIN=$(hyprctl clients -j 2>/dev/null | jq -r --arg P \"$PID\" " +
@@ -47,7 +86,12 @@ ShellRoot {
             "    WA=$(echo \"$WIN\" | awk '{print $1}'); " +
             "    WW=$(echo \"$WIN\" | awk '{print $2}'); " +
             "    AW=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id'); " +
-            "    if [ \"$WW\" = \"$AW\" ]; then rm -f \"$L\"; " +
+            "    if [ -n \"$ACT\" ]; then " +
+            "      if [ \"$WW\" != \"$AW\" ]; then hyprctl dispatch \"hl.dsp.window.move({workspace=$AW,window=\\\"address:$WA\\\"})\" >/dev/null; fi; " +
+            "      hyprctl dispatch \"hl.dsp.focus({window=\\\"address:$WA\\\"})\" >/dev/null; " +
+            "      if [ -n \"$TGT\" ]; then qs -p \"$CONF\" ipc call notes \"$ACT\" \"$TGT\" >/dev/null 2>&1; " +
+            "      else qs -p \"$CONF\" ipc call notes \"$ACT\" >/dev/null 2>&1; fi; " +
+            "    elif [ \"$WW\" = \"$AW\" ]; then rm -f \"$L\"; " +
             "    else hyprctl dispatch \"hl.dsp.window.move({workspace=$AW,window=\\\"address:$WA\\\"})\" >/dev/null; " +
             "      hyprctl dispatch \"hl.dsp.focus({window=\\\"address:$WA\\\"})\" >/dev/null; fi; " +
             "    echo exists; " +
@@ -98,6 +142,7 @@ ShellRoot {
             visible:        true
 
             property bool _wasShown: false
+            property alias contentItem: notesContent
 
             onVisibleChanged: {
                 if (visible) {
@@ -120,7 +165,10 @@ ShellRoot {
             }
 
             NotesContent {
+                id: notesContent
                 anchors.fill: parent
+                initialAction: shellRoot.initialAction
+                initialTarget: shellRoot.initialTarget
                 onCloseRequested: {
                     NotesService.prepareToQuit();
                     lockRemove.running = true

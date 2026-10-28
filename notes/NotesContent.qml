@@ -27,6 +27,9 @@ Item {
     property alias undoToast: undoToast
     property string keyboardSelectedSlug: ""
     property bool keyboardNavActive: false
+    property string initialAction: ""
+    property string initialTarget: ""
+    property bool launchedForExternal: false
 
     function showUndoToast(key, noteData) {
         if (key) NotesService.queueDelete(key, noteData);
@@ -2399,6 +2402,92 @@ Item {
         });
     }
 
+    function openNoteImmediate(noteData) {
+        if (!noteData) return;
+        root.commitUndoToast();
+        root.keyboardNavActive = false;
+        root.keyboardSelectedSlug = "";
+        root.isCardMorph = true;
+        root.activeMorphSlug = noteData.key || noteData.slug || noteData.id || "";
+        root.morphingNoteData = noteData;
+
+        morphContainer.springEnabled = false;
+        morphContainer.startX = 0;
+        morphContainer.startY = 0;
+        morphContainer.startW = width;
+        morphContainer.startH = height;
+        morphContainer.startRadius = 0;
+        morphContainer.startColor = root.cardBaseColor;
+        morphContainer.startBorderColor = "transparent";
+        morphContainer.startBorderWidth = 0;
+        morphContainer.isVisible = true;
+        morphContainer.isExpanded = true;
+        morphContainer.scale = 1;
+        morphContainer.opacity = 1;
+
+        editorModal.morphReady = true;
+        NotesService.openNote(noteData);
+    }
+
+    function handleIpcAction(act, tgt) {
+        if (!act) return;
+        if (act === "close") {
+            if (morphContainer.isExpanded) {
+                root.closeNoteWithMorph();
+            } else {
+                root.closeRequested();
+            }
+            return;
+        }
+        if (act === "open") {
+            return;
+        }
+        if (act === "openNote") {
+            var n = NotesService.getNote(tgt);
+            if (n) {
+                if (morphContainer.isExpanded) {
+                    NotesService.openNote(n);
+                } else {
+                    root.openNoteWithMorph(n, null);
+                }
+            } else {
+                NotesService.openNoteBySlug(tgt);
+            }
+            return;
+        }
+        if (act === "openPath") {
+            var note = NotesService.openPath(tgt, false);
+            if (note) {
+                if (note.isExternal) root.launchedForExternal = true;
+                if (!morphContainer.isExpanded) {
+                    root.openNoteWithMorph(note, null);
+                }
+            }
+            return;
+        }
+        if (act === "previewFile") {
+            var pNote = NotesService.openPath(tgt, true);
+            if (pNote) {
+                if (pNote.isExternal) root.launchedForExternal = true;
+                if (!morphContainer.isExpanded) {
+                    root.openNoteWithMorph(pNote, null);
+                }
+            }
+            return;
+        }
+        if (act === "createNote") {
+            if (morphContainer.isExpanded) {
+                root.closeNoteWithMorph();
+            }
+            var origin = fab.mapToItem(clippingRoot, 0, 0, fab.width, fab.height);
+            root.createNoteWithMorph("text", origin);
+            if (tgt) {
+                NotesService.renameNote(NotesService.activeNote.slug, tgt);
+            }
+            return;
+        }
+    }
+
     function requestNewNote() {
         if (root._morphTransitioning || morphContainer.isVisible || NotesService.isEditing) return; // evita doble clic
         var origin = fab.mapToItem(clippingRoot, 0, 0, fab.width, fab.height);
@@ -2505,6 +2594,9 @@ Item {
             root.morphingNoteData = null;
             root.isCardMorph = false;
             NotesService.closeNote();
+            if (root.launchedForExternal) {
+                root.closeRequested();
+            }
             return;
         }
 
@@ -2618,6 +2710,9 @@ Item {
             root.isCardMorph = false;
             editorModal.clearClosedNote();
             NotesService.closeNote();
+            if (root.launchedForExternal) {
+                root.closeRequested();
+            }
         }
     }
 
@@ -2702,6 +2797,14 @@ Item {
 
         Component.onDestruction: {
             running = false;
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.initialAction !== "") {
+            Qt.callLater(function() {
+                root.handleIpcAction(root.initialAction, root.initialTarget);
+            });
         }
     }
 

@@ -17,6 +17,7 @@ import "MermaidTemplates.js" as MermaidTemplates
 Flickable {
     id: root
 
+    property bool readOnly: false
     property string markdown: ""
     signal markdownEdited(string md)
     signal contentModified()
@@ -1116,6 +1117,7 @@ Flickable {
     }
 
     function requestEditBlock(bid, cursorPos) {
+        if (root.readOnly) return;
         root.clearBlockSelection();
         if (root.activeBlockBid === bid) {
             if (cursorPos !== undefined) {
@@ -2857,7 +2859,7 @@ Flickable {
         id: emptyAreaMa
         anchors.fill: parent
         z: -1
-        cursorShape: Qt.IBeamCursor
+        cursorShape: root.readOnly ? Qt.ArrowCursor : Qt.IBeamCursor
 
         property bool selecting: false
         property real startY: 0
@@ -2865,6 +2867,7 @@ Flickable {
         preventStealing: selecting
 
         onPressed: (mouse) => {
+            if (root.readOnly) return;
             root.clearBlockSelection();
             startY = mouse.y;
             lastMouseY = mouse.y;
@@ -2875,6 +2878,7 @@ Flickable {
         }
 
         onPositionChanged: (mouse) => {
+            if (root.readOnly) return;
             lastMouseY = mouse.y;
             if (!(mouse.buttons & Qt.LeftButton)) return;
             if (!selecting && Math.abs(mouse.y - startY) < 4) return;
@@ -2888,6 +2892,7 @@ Flickable {
         }
 
         onReleased: (mouse) => {
+            if (root.readOnly) return;
             root.interactive = true;
             if (!selecting) {
                 root._focusFromEmptyArea(mouse.x, mouse.y);

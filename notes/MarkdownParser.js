@@ -498,16 +498,17 @@ function serializeNote(meta, body) {
             fmLines.push("tags: [" + meta.tags.map(function(t) { return '"' + t + '"'; }).join(", ") + "]");
         }
     } else {
-        if (meta.title && typeof meta.title === "string" && meta.title.trim().length > 0 && meta.title !== derived.title) {
+        var allowAutoFm = (!meta.isExternal || meta.hadFrontmatter === true);
+        if (allowAutoFm && meta.title && typeof meta.title === "string" && meta.title.trim().length > 0 && meta.title !== derived.title) {
             fmLines.push('title: "' + meta.title.trim().replace(/"/g, '\\"') + '"');
         }
-        if (meta.pinned === true) {
+        if (allowAutoFm && meta.pinned === true) {
             fmLines.push("pinned: true");
         }
         if (meta.tags && Array.isArray(meta.tags) && meta.tags.length > 0) {
             fmLines.push("tags: [" + meta.tags.map(function(t) { return '"' + t + '"'; }).join(", ") + "]");
         }
-        if (meta.created && typeof meta.created === "string" && meta.created.trim().length > 0) {
+        if (allowAutoFm && meta.created && typeof meta.created === "string" && meta.created.trim().length > 0) {
             fmLines.push('created: "' + meta.created.trim().replace(/"/g, '\\"') + '"');
         }
     }
