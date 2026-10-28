@@ -2157,13 +2157,13 @@ Item {
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
-                                    colorizationColor: Theme.contrastText
+                                    colorizationColor: Theme.textOn(Theme.accent)
                                 }
                             }
 
                             Text {
                                 text: I18n.t("notes.preview.action_import", "Importar a Notas")
-                                color: Theme.contrastText
+                                color: Theme.textOn(Theme.accent)
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.fontSizeSmall
                                 font.bold: true
