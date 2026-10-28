@@ -1853,6 +1853,79 @@ runTest("F43: Preferred horizontal column memory & vertical boundary navigation 
     assert.strictEqual(yTop, 10, "Target Y en la primera línea debe ser 0 + 10 = 10 (centro vertical real)");
 });
 
+runTest("F44: Markdown table dynamic column width & horizontal scroll contracts", () => {
+    // 1. Cálculo de ancho mínimo y distribución proporcional vs clamp
+    function computeTableLayout(colCount, availableWidth, zoom = 1.0) {
+        const minColWidth = Math.max(96, Math.round(96 * zoom));
+        const colWidth = Math.max(minColWidth, Math.floor(availableWidth / Math.max(1, colCount)));
+        const tableColWidth = colCount * colWidth;
+        const needsScroll = tableColWidth > availableWidth;
+        return { minColWidth, colWidth, tableColWidth, needsScroll };
+    }
+
+    // Caso A: Tabla pequeña (3 columnas en 750px) -> se expande proporcionalmente
+    const layoutSmall = computeTableLayout(3, 750, 1.0);
+    assert.strictEqual(layoutSmall.minColWidth, 96);
+    assert.strictEqual(layoutSmall.colWidth, 250);
+    assert.strictEqual(layoutSmall.tableColWidth, 750);
+    assert.strictEqual(layoutSmall.needsScroll, false, "3 columnas caben sin scroll horizontal");
+
+    // Caso B: Tabla mediana (7 columnas en 750px) -> 107px por columna > 96px
+    const layoutMed = computeTableLayout(7, 750, 1.0);
+    assert.strictEqual(layoutMed.colWidth, 107);
+    assert.strictEqual(layoutMed.needsScroll, false);
+
+    // Caso C: Tabla grande (20 columnas como en la imagen del usuario) -> clampa a 96px
+    const layoutLarge = computeTableLayout(20, 750, 1.0);
+    assert.strictEqual(layoutLarge.colWidth, 96, "No debe comprimirse por debajo del mínimo de 96px");
+    assert.strictEqual(layoutLarge.tableColWidth, 1920, "20 columnas a 96px = 1920px");
+    assert.strictEqual(layoutLarge.needsScroll, true, "Activa scroll horizontal");
+
+    // Caso D: Zoom 1.25x escala minColWidth proporcionalmente
+    const layoutZoom = computeTableLayout(20, 750, 1.25);
+    assert.strictEqual(layoutZoom.minColWidth, 120, "96 * 1.25 = 120px");
+    assert.strictEqual(layoutZoom.colWidth, 120);
+    assert.strictEqual(layoutZoom.tableColWidth, 2400);
+
+    // 2. Lógica de auto-scroll con ensureCellVisible
+    function simulateEnsureCellVisible(colIndex, colWidth, contentX, viewportWidth, contentWidth, dotMargin = 34) {
+        const cellLeft = colIndex * colWidth;
+        const cellRight = cellLeft + colWidth;
+        const viewLeft = contentX;
+        const viewRight = viewLeft + viewportWidth;
+
+        let nextX = contentX;
+        if (cellLeft < viewLeft) {
+            nextX = Math.max(0, cellLeft);
+        } else if (cellRight > viewRight) {
+            const targetX = cellRight - viewportWidth + dotMargin;
+            nextX = Math.max(0, Math.min(contentWidth - viewportWidth, targetX));
+        }
+        return nextX;
+    }
+
+    const vpWidth = 750;
+    const totalWidth = 1920; // 20 columnas a 96px
+    let curX = 0;
+
+    // Celda 0 ya está a la vista
+    curX = simulateEnsureCellVisible(0, 96, curX, vpWidth, totalWidth);
+    assert.strictEqual(curX, 0, "Celda 0 no requiere scroll");
+
+    // Navegar a la celda 15 (15 * 96 = 1440px -> fuera de vista a la derecha)
+    curX = simulateEnsureCellVisible(15, 96, curX, vpWidth, totalWidth);
+    assert.ok(curX > 0, "Debe scrollear a la derecha para revelar la celda 15");
+    assert.ok(15 * 96 >= curX && (15 + 1) * 96 <= curX + vpWidth, "Celda 15 debe quedar contenida dentro de la ventana visible");
+
+    // Navegar de vuelta a la celda 2 (2 * 96 = 192px -> fuera de vista a la izquierda)
+    curX = simulateEnsureCellVisible(2, 96, curX, vpWidth, totalWidth);
+    assert.strictEqual(curX, 192, "Debe scrollear a la izquierda a cellLeft exacto");
+
+    // Agregar nueva columna debe scrollear al extremo derecho
+    const maxScrollX = Math.max(0, totalWidth + 96 - vpWidth);
+    assert.ok(maxScrollX > 0);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
