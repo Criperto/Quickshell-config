@@ -1658,6 +1658,15 @@ runTest("F38: fenceExit detecta salida del bloque sólo al final de la valla de 
     assert.strictEqual(BlockModel.fenceExit("```", 3).exit, false);
 });
 
+runTest("F39: MermaidParser subgrafos con espacios antes de corchetes", () => {
+    const src = `flowchart TD\nsubgraph Frontend [Capa de Usuario]\nA[Web]\nend`;
+    const parsed = MermaidParser.parse(src);
+    assert.strictEqual(parsed.ok, true);
+    assert.strictEqual(parsed.ast.subgraphs.length, 1);
+    assert.strictEqual(parsed.ast.subgraphs[0].id, "Frontend");
+    assert.strictEqual(parsed.ast.subgraphs[0].title, "Capa de Usuario");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

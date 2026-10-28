@@ -585,12 +585,19 @@ function _layoutPie(ast, measure, opts) {
         var pathStr = "M " + cx + " " + cy + " L " + x1 + " " + y1 + " " +
                       "A " + radius + " " + radius + " 0 " + largeArc + " 1 " + x2 + " " + y2 + " Z";
 
+        var midAngle = currentAngle + angleSpan / 2;
+        var labelR = radius * 0.68;
+        var labelX = Math.round(cx + labelR * Math.cos(midAngle));
+        var labelY = Math.round(cy + labelR * Math.sin(midAngle));
+
         layoutSlices.push({
             label: sl.label,
             value: sl.value,
             percent: percent,
             color: palette[i % palette.length],
-            path: pathStr
+            path: pathStr,
+            labelX: labelX,
+            labelY: labelY
         });
 
         currentAngle = endAngle;
