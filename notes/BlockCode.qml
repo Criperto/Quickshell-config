@@ -299,22 +299,32 @@ Rectangle {
         }
     }
 
-    // Vista de edición cruda
-    TextEdit {
-        id: editInput
+    // Vista de edición cruda con scroll horizontal sin desborde
+    Flickable {
+        id: editFlickable
         visible: root.isEditing || root.isSelected
-        readOnly: !root.isEditing
-        cursorVisible: activeFocus && root.isEditing
         anchors.fill: parent
         anchors.margins: 12
-        textFormat: TextEdit.PlainText
-        text: ""
-        color: Theme.text
-        font.family: Theme.fontFamilyMonospace || "monospace"
-        font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
-        wrapMode: TextEdit.NoWrap
-        selectByMouse: true
-        activeFocusOnTab: false
+        clip: true
+        flickableDirection: Flickable.HorizontalFlick
+        contentWidth: Math.max(width, editInput.paintedWidth + 24)
+        contentHeight: Math.max(height, editInput.paintedHeight)
+
+        ScrollBar.horizontal: CustomScrollBar {}
+
+        TextEdit {
+            id: editInput
+            width: Math.max(editFlickable.width, paintedWidth + 20)
+            readOnly: !root.isEditing
+            cursorVisible: activeFocus && root.isEditing
+            textFormat: TextEdit.PlainText
+            text: ""
+            color: Theme.text
+            font.family: Theme.fontFamilyMonospace || "monospace"
+            font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
+            wrapMode: TextEdit.NoWrap
+            selectByMouse: true
+            activeFocusOnTab: false
         CustomTextCursor {
             multiSelectionMode: root.editor ? root.editor.hasBlockSelection : false
             showStartBoundary: !root.editor || !root.editor.hasBlockSelection || root.editor.isSelectionStartBlock(root.blockData ? root.blockData.bid : -1)
@@ -348,6 +358,12 @@ Rectangle {
                     root.editor.notifySingleInputSelection(root.blockData.bid);
                 }
                 if (typeof root.editor.updateFormatState === "function") root.editor.updateFormatState();
+            }
+            var cr = editInput.cursorRectangle;
+            if (cr.x < editFlickable.contentX) {
+                editFlickable.contentX = Math.max(0, cr.x - 20);
+            } else if (cr.x + cr.width > editFlickable.contentX + editFlickable.width) {
+                editFlickable.contentX = Math.min(editFlickable.contentWidth - editFlickable.width, cr.x + cr.width - editFlickable.width + 20);
             }
         }
 
@@ -670,4 +686,5 @@ Rectangle {
             }
         }
     }
+}
 }

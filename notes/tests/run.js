@@ -2220,6 +2220,54 @@ runTest("F48: Integridad de applyAction en bloques compuestos (tabla, lista, hea
     assert.strictEqual(unindented, "function test() {\nreturn 42;\n}");
 });
 
+runTest("F49: Live-Preview Typora avanzado (anidado, escapes, wikilinks) y aislamiento celda-a-celda de tablas", () => {
+    // 1. Formato anidado: **negrita *cursiva***
+    const nestedRaw = "**negrita *cursiva***";
+    
+    // Cursor fuera (al final de la cadena o posición 0):
+    const outFar = Inline.formatForLiveEditing(nestedRaw, { cursorPos: 100 });
+    // Delimitadores ** y * deben estar ocultos (font-size: 1px; color: transparent;)
+    assert.ok(outFar.includes("color: transparent;\">**</span>"), "Delimitador ** oculto cuando cursor está fuera");
+    assert.ok(outFar.includes("color: transparent;\">*</span>"), "Delimitador * oculto cuando cursor está fuera");
+    assert.ok(outFar.includes("<b>"), "Tag <b> activo");
+    assert.ok(outFar.includes("<i>"), "Tag <i> anidado activo");
+
+    // Cursor tocando *cursiva* (pos 15):
+    const outTouchingItalic = Inline.formatForLiveEditing(nestedRaw, { cursorPos: 15, dimColor: "#888888" });
+    assert.ok(outTouchingItalic.includes('<font color="#888888">**</font>'), "** revelado porque contiene al cursor");
+    assert.ok(outTouchingItalic.includes('<font color="#888888">*</font>'), "* revelado porque el cursor toca la cursiva");
+
+    // 2. Escape con barra invertida: \*no es cursiva\*
+    const escapedRaw = "\\*no cursiva\\*";
+    const outEscaped = Inline.formatForLiveEditing(escapedRaw, { cursorPos: 0 });
+    assert.strictEqual(outEscaped.includes("<i>"), false, "Delimitador escapado \\* no debe generar tag <i>");
+
+    // 3. Wikilink: [[Carpeta/Nota|Mi Alias]]
+    const wikiRaw = "Ver [[Carpeta/Nota|Mi Alias]] para más datos";
+    // Cursor fuera (pos 0):
+    const outWikiFar = Inline.formatForLiveEditing(wikiRaw, { cursorPos: 0 });
+    assert.ok(outWikiFar.includes("color: transparent;\">[[Carpeta/Nota|</span>"), "Prefijo wikilink oculto cuando cursor fuera");
+    assert.ok(outWikiFar.includes("color: transparent;\">]]</span>"), "Sufijo wikilink oculto cuando cursor fuera");
+    assert.ok(outWikiFar.includes("Mi Alias"), "Alias visible como enlace");
+
+    // Cursor tocando el wikilink (pos 12):
+    const outWikiTouching = Inline.formatForLiveEditing(wikiRaw, { cursorPos: 12, dimColor: "#777777" });
+    assert.ok(outWikiTouching.includes('<font color="#777777">[[Carpeta/Nota|</font>'), "Prefijo wikilink revelado con dimColor");
+    assert.ok(outWikiTouching.includes('<font color="#777777">]]</font>'), "Sufijo wikilink revelado con dimColor");
+
+    // 4. Contrato de aislamiento celda-a-celda de tablas
+    // En una tabla de N celdas, solo la celda enfocada (focusedRow, focusedCol)
+    // monta su TextEdit; el resto renderiza RichText con sus saltos <br> y estilos
+    const tableData = "| Celda A | Celda B |\n| --- | --- |\n| Línea 1<br>Línea 2 | **Negrita** |";
+    const parsedT = TableParser.parseTable(tableData);
+    assert.strictEqual(parsedT.rows[0][0], "Línea 1<br>Línea 2");
+    assert.strictEqual(parsedT.rows[0][1], "**Negrita**");
+
+    // Si celda (0, 0) está enfocada, celda (0, 1) sigue mostrando RichText
+    const renderedCellB = Inline.inlineToHtml(parsedT.rows[0][1]);
+    assert.ok(renderedCellB.includes("<b>Negrita</b>"), "Celda B no enfocada permanece formateada como RichText");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

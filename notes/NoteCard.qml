@@ -381,10 +381,10 @@ Rectangle {
                     readonly property string dedupPreview: root.isTxt ? rawPreview : PreviewLogic.stripDuplicateLead(rawPreview, root.noteData ? (root.noteData.subtitle || "") : "")
                     readonly property string paintPreview: root.isTxt ? Inline.escapeHtml(dedupPreview) : PreviewLogic.cleanCardText(dedupPreview)
                     readonly property bool hasGridQuery: NotesService.searchQuery && NotesService.searchQuery.trim() !== ""
-                    text: root.hasGridQuery
+                    text: previewTextItem.hasGridQuery
                         ? Inline.highlightInHtml(paintPreview, NotesService.searchQuery, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
                         : paintPreview
-                    textFormat: root.isTxt ? Text.RichText : Text.MarkdownText
+                    textFormat: (previewTextItem.hasGridQuery || root.isTxt) ? Text.RichText : Text.MarkdownText
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.85)
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSmall

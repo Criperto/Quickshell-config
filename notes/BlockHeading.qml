@@ -230,7 +230,9 @@ Item {
         var formatted = Inline.formatForLiveEditing(clean, {
             cursorPos: curPos,
             selStart: editInput ? editInput.selectionStart : -1,
-            selEnd: editInput ? editInput.selectionEnd : -1
+            selEnd: editInput ? editInput.selectionEnd : -1,
+            dimColor: "" + Theme.muted,
+            linkColor: "" + Theme.accent
         });
         var curRaw = Inline.plainText(editInput);
         if (curRaw !== clean || editInput.text === "") {
@@ -252,7 +254,9 @@ Item {
         var newFormatted = Inline.formatForLiveEditing(clean, {
             cursorPos: editInput.cursorPosition,
             selStart: editInput.selectionStart,
-            selEnd: editInput.selectionEnd
+            selEnd: editInput.selectionEnd,
+            dimColor: "" + Theme.muted,
+            linkColor: "" + Theme.accent
         });
         if (oldFormatted !== newFormatted) {
             var s = editInput.selectionStart;
@@ -571,6 +575,32 @@ Item {
         HoverHandler {
             enabled: parent.hoveredLink !== ""
             cursorShape: Qt.PointingHandCursor
+        }
+    }
+
+    // Insignia H1-H6 visible durante foco / edición para feedback visual inmediato
+    Rectangle {
+        id: headingBadge
+        visible: root.isEditing || root.isSelected
+        anchors.right: parent.left
+        anchors.rightMargin: 8
+        anchors.verticalCenter: parent.top
+        anchors.verticalCenterOffset: root.headingFontSize * 0.7
+        width: 22
+        height: 16
+        radius: 4
+        z: 10
+        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+        border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28)
+        border.width: 1
+
+        Text {
+            anchors.centerIn: parent
+            text: "H" + root.level
+            color: Theme.accent
+            font.family: Theme.fontFamilyMonospace || "monospace"
+            font.pixelSize: 10
+            font.bold: true
         }
     }
 

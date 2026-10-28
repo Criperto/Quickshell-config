@@ -157,6 +157,11 @@ Item {
 
         r = Math.max(-1, Math.min(numRows - 1, r));
         c = Math.max(0, Math.min(numCols - 1, c));
+        if ((r !== root.focusedRow || c !== root.focusedCol) && _activeTable) {
+            var rsync = TP.serializeTable(_activeTable);
+            _lastSyncedRaw = rsync;
+            _activeTable = TP.parseTable(rsync);
+        }
         root.focusedRow = r;
         root.focusedCol = c;
         root.ensureCellVisible(c);
@@ -705,20 +710,21 @@ Item {
                                     id: headerCell
                                     property int colIndex: index
                                     property alias textInput: hInput
+                                    readonly property bool isCurrentCell: root.isEditing && root.focusedRow === -1 && root.focusedCol === colIndex
                                     width: root.colWidth
                                     height: headerContainer.height
                                     color: "transparent"
-                                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                                    border.width: 1
+                                    border.color: isCurrentCell ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                                    border.width: isCurrentCell ? 1.5 : 1
 
-                                    readonly property real cellHeight: Math.max(headerContainer.minHeaderHeight, (root.isEditing ? hInput.paintedHeight : hViewText.paintedHeight) + 14)
+                                    readonly property real cellHeight: Math.max(headerContainer.minHeaderHeight, (isCurrentCell ? hInput.paintedHeight : hViewText.paintedHeight) + 14)
                                     onCellHeightChanged: headerContainer.updateHeaderHeight()
                                     Component.onCompleted: headerContainer.updateHeaderHeight()
 
                                     // Modo lectura: Text con RichText y clic en enlaces
                                     Text {
                                         id: hViewText
-                                        visible: !root.isEditing
+                                        visible: !headerCell.isCurrentCell
                                         anchors.left: parent.left
                                         anchors.right: parent.right
                                         anchors.leftMargin: 8
@@ -770,7 +776,7 @@ Item {
 
                                     // Modo edición: TextEdit y botón de alternar alineación
                                     RowLayout {
-                                        visible: root.isEditing
+                                        visible: headerCell.isCurrentCell
                                         anchors.fill: parent
                                         anchors.leftMargin: 6
                                         anchors.rightMargin: 6
@@ -933,20 +939,21 @@ Item {
                                 id: dataCell
                                 property int colIndex: index
                                 property alias textInput: cellInput
+                                readonly property bool isCurrentCell: root.isEditing && root.focusedRow === rowRect.rowIndex && root.focusedCol === colIndex
                                 width: root.colWidth
                                 height: rowRect.height
                                 color: "transparent"
-                                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
-                                border.width: 1
+                                border.color: isCurrentCell ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+                                border.width: isCurrentCell ? 1.5 : 1
 
-                                readonly property real cellHeight: Math.max(rowRect.minRowHeight, (root.isEditing ? cellInput.paintedHeight : cellViewText.paintedHeight) + 14)
+                                readonly property real cellHeight: Math.max(rowRect.minRowHeight, (isCurrentCell ? cellInput.paintedHeight : cellViewText.paintedHeight) + 14)
                                 onCellHeightChanged: rowRect.updateRowHeight()
                                 Component.onCompleted: rowRect.updateRowHeight()
 
                                 // Modo lectura: RichText con detección de enlaces y wrap multilínea
                                 Text {
                                     id: cellViewText
-                                    visible: !root.isEditing
+                                    visible: !dataCell.isCurrentCell
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.leftMargin: 8
@@ -998,7 +1005,7 @@ Item {
                                 // Modo edición: TextEdit interactivo con wrap multilínea
                                 TextEdit {
                                     id: cellInput
-                                    visible: root.isEditing
+                                    visible: dataCell.isCurrentCell
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.leftMargin: 8
