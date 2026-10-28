@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Controls
 import quickshell 1.0
 import "."
 import "TableParser.js" as TP
