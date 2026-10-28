@@ -939,7 +939,7 @@ Item {
                     });
                 }
 
-                function _openContextMenuAt(targetItem, clickPos) {
+                function _openContextMenuAt(targetItem, clickPos, fromKeyboard) {
                     var r = itemRow.rootBlock || (typeof root !== "undefined" ? root : null);
                     if (!r || !r.editor || !r.editor.contextMenu) return;
                     var pos = (clickPos !== undefined && clickPos >= 0) ? clickPos : (lineEdit ? lineEdit.cursorPosition : -1);
@@ -988,7 +988,11 @@ Item {
                             }
                         });
                     }
-                    r.editor.contextMenu.open(targetItem, extras);
+                    if (fromKeyboard && typeof r.editor.contextMenu.openAtTextCursor === "function") {
+                        r.editor.contextMenu.openAtTextCursor(targetItem, extras);
+                    } else {
+                        r.editor.contextMenu.open(targetItem, extras);
+                    }
                 }
 
                 function _replaceWordAtRange(range, replacement) {
@@ -1552,6 +1556,12 @@ Item {
                     }
 
                     Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_Menu || event.nativeScanCode === 135) {
+                            itemRow._openContextMenuAt(lineEdit, lineEdit.cursorPosition, true);
+                            event.accepted = true;
+                            return;
+                        }
+
                         var rEditor = itemRow.rootBlock ? itemRow.rootBlock.editor : (root.editor || null);
                         if (root.hasMultiItemSelection) {
                             if (event.key === Qt.Key_Backspace || event.key === Qt.Key_Delete) {
@@ -1695,6 +1705,11 @@ Item {
                                     root._focusItem(itemRow.index - 1, -1);
                                     event.accepted = true;
                                 } else if (itemRow.index === 0) {
+                                    if (lineEdit.cursorPosition > 0) {
+                                        lineEdit.cursorPosition = 0;
+                                        event.accepted = true;
+                                        return;
+                                    }
                                     if (root.editor && root.blockData) root.editor.focusPreviousBlock(root.blockData.bid);
                                     event.accepted = true;
                                 }
@@ -1732,6 +1747,11 @@ Item {
                                     root._focusItem(itemRow.index + 1, 0);
                                     event.accepted = true;
                                 } else if (itemRow.index === root._itemsRawArray.length - 1) {
+                                    if (lineEdit.cursorPosition < lineEdit.length) {
+                                        lineEdit.cursorPosition = lineEdit.length;
+                                        event.accepted = true;
+                                        return;
+                                    }
                                     if (root.editor && root.blockData) root.editor.focusNextBlock(root.blockData.bid);
                                     event.accepted = true;
                                 }

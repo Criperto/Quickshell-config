@@ -2727,6 +2727,18 @@ Item {
                     // F23: Ctrl+Shift+V fuerza imagen; Ctrl+V decide por MIME real (Wayland).
                     // (inserta la etiqueta ![…](…) en el cursor). Con texto, pegado nativo.
                     Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_Menu || event.nativeScanCode === 135) {
+                            if (editorContextMenu) {
+                                if (typeof editorContextMenu.openAtTextCursor === "function") {
+                                    editorContextMenu.openAtTextCursor(sourceCodeEditor);
+                                } else {
+                                    editorContextMenu.open(sourceCodeEditor);
+                                }
+                            }
+                            event.accepted = true;
+                            return;
+                        }
+
                         if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
                             root.pasteClipboardImage();
                             event.accepted = true;

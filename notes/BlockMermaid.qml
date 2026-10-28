@@ -503,6 +503,18 @@ Rectangle {
             }
 
             Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Menu || event.nativeScanCode === 135) {
+                    if (root.editor && root.editor.contextMenu) {
+                        if (typeof root.editor.contextMenu.openAtTextCursor === "function") {
+                            root.editor.contextMenu.openAtTextCursor(editInput);
+                        } else {
+                            root.editor.contextMenu.open(editInput);
+                        }
+                    }
+                    event.accepted = true;
+                    return;
+                }
+
                 // Pegado
                 if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
                     if (root.editor && root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
@@ -560,6 +572,11 @@ Rectangle {
                 var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
                 var topY = editInput.positionToRectangle(0).y;
                 if (curY <= topY + 4) {
+                    if (editInput.cursorPosition > 0) {
+                        editInput.cursorPosition = 0;
+                        event.accepted = true;
+                        return;
+                    }
                     if (root.editor && root.blockData) {
                         root.editor.focusPreviousBlock(root.blockData.bid);
                         event.accepted = true;
@@ -579,6 +596,11 @@ Rectangle {
                 var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
                 var botY = editInput.positionToRectangle(editInput.length).y;
                 if (curY >= botY - 4) {
+                    if (editInput.cursorPosition < editInput.length) {
+                        editInput.cursorPosition = editInput.length;
+                        event.accepted = true;
+                        return;
+                    }
                     if (root.editor && root.blockData) {
                         root.editor.focusNextBlock(root.blockData.bid);
                         event.accepted = true;

@@ -1711,6 +1711,49 @@ F ==|Línea gruesa sin flecha| G`;
     assert.strictEqual(fg.thick, true);
 });
 
+runTest("F41: Cylinder inset, Subgraph title width, Multi-layer vertical tangents and State diagram label clearance", () => {
+    // 1. Cilindro con inset para no recortar arco inferior
+    const cylPath = MermaidShapes.getShapePath("cylinder", 100, 50);
+    assert.ok(cylPath.indexOf("M 1 ") !== -1, "El cilindro debe iniciar con pad 1px en x");
+    assert.ok(cylPath.indexOf("L 99 ") !== -1, "El cilindro debe respetar el límite derecho con pad");
+
+    // 2. Subgrafo con título largo ensancha el contenedor
+    const subSrc = `flowchart TB\n subgraph Backend [Servicios del Sistema Super Largos]\n Core[NotesService]\n end`;
+    const subParsed = MermaidParser.parse(subSrc);
+    const subLayout = MermaidLayout.layout(subParsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(subLayout.ok, true);
+    assert.strictEqual(subLayout.subgraphs.length, 1);
+    const sg = subLayout.subgraphs[0];
+    assert.ok(sg.w >= 280, `Subgrafo debe tener ancho suficiente para el título: ${sg.w}`);
+
+    // 3. Aristas multi-capa: llegada vertical congruente con endAngle 90°
+    const multiSrc = `flowchart TD\n A --> B\n B --> C\n C --> D\n A & B --> C & D`;
+    const multiParsed = MermaidParser.parse(multiSrc);
+    const multiLayout = MermaidLayout.layout(multiParsed, (t) => ({ width: 60, height: 20 }));
+    const adEdge = multiLayout.edges.find(e => e.from === "A" && e.to === "D");
+    assert.ok(adEdge, "Debe existir arista A->D");
+    assert.strictEqual(adEdge.endAngle, Math.PI / 2, "El ángulo de llegada debe ser exactamente 90°");
+    // Verificar que el último punto de control de Bézier tenga x igual al punto final (derivada vertical pura)
+    const matchC = adEdge.path.match(/C\s+[\d\.\-]+\s+[\d\.\-]+,\s*([\d\.\-]+)\s+([\d\.\-]+),\s*([\d\.\-]+)\s+([\d\.\-]+)$/);
+    assert.ok(matchC, "Debe terminar en comando C de Bézier cúbica");
+    const cp4X = Math.round(parseFloat(matchC[1]));
+    const endX = Math.round(parseFloat(matchC[3]));
+    assert.strictEqual(cp4X, endX, `cp4.x (${cp4X}) debe ser igual a end.x (${endX}) para entrada vertical`);
+
+    // 4. Diagrama de estado con salto de línea y etiquetas recíprocas escalonadas
+    const stateSrc = `stateDiagram-v2\n [*] --> Reposo\n Reposo --> Editando: Clic\n Editando --> Validando: Modificar\n Validando --> Editando: Error\n Validando --> Reposo: Ctrl+Enter /<br/>Confirmar`;
+    const stateParsed = MermaidParser.parse(stateSrc);
+    const stateLayout = MermaidLayout.layout(stateParsed, (t) => ({ width: t.length * 7, height: 14 }));
+    assert.strictEqual(stateLayout.ok, true);
+    const eFwd = stateLayout.edges.find(e => e.from === "Editando" && e.to === "Validando");
+    const eRev = stateLayout.edges.find(e => e.from === "Validando" && e.to === "Editando");
+    assert.ok(eFwd && eRev, "Deben existir aristas Editando <-> Validando");
+    assert.notStrictEqual(Math.round(eFwd.labelY), Math.round(eRev.labelY), "Las etiquetas recíprocas no deben solaparse en el mismo Y");
+    const backEdge = stateLayout.edges.find(e => e.from === "Validando" && e.to === "Reposo");
+    assert.ok(backEdge, "Debe existir back-edge Validando -> Reposo");
+    assert.ok(backEdge.label.indexOf("\n") !== -1, "La etiqueta debe contener salto de línea convertido desde <br/>");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

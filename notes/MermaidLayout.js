@@ -257,6 +257,7 @@ function _layoutFlowchart(ast, measure, opts) {
     // G. Ruteo de aristas con curvas cúbicas suaves y canales de bypass para multi-capa
     var layoutEdges = [];
     var multiLayerCounter = 0;
+    var incomingMultiCounts = {};
 
     for (var e = 0; e < rawEdges.length; e++) {
         var origEdge = rawEdges[e];
@@ -285,21 +286,27 @@ function _layoutFlowchart(ast, measure, opts) {
                 }
             }
 
-            var corridorX = maxRight + 32 + (multiLayerCounter * 22);
+            var corridorX = maxRight + 26 + (multiLayerCounter * 18);
             multiLayerCounter++;
 
-            var startPtMulti = { x: nFrom.x + nFrom.w * 0.82, y: nFrom.y + nFrom.h };
-            var endPtMulti = { x: nTo.x + nTo.w * 0.82, y: nTo.y };
+            var incIdx = incomingMultiCounts[origEdge.to] || 0;
+            incomingMultiCounts[origEdge.to] = incIdx + 1;
+            var targetFraction = Math.min(0.90, 0.68 + (incIdx * 0.12));
+
+            var startPtMulti = { x: nFrom.x + nFrom.w * 0.76, y: nFrom.y + nFrom.h };
+            var endPtMulti = { x: nTo.x + nTo.w * targetFraction, y: nTo.y };
             var midYMulti = (startPtMulti.y + endPtMulti.y) / 2;
 
-            var cp1xMulti = corridorX;
-            var cp1yMulti = startPtMulti.y + (midYMulti - startPtMulti.y) * 0.4;
+            // Puntos de control garantizando tangentes puramente verticales en salida y llegada
+            var cp1xMulti = startPtMulti.x;
+            var cp1yMulti = startPtMulti.y + Math.min(36, (midYMulti - startPtMulti.y) * 0.5);
             var cp2xMulti = corridorX;
-            var cp2yMulti = midYMulti;
+            var cp2yMulti = startPtMulti.y + Math.min(54, (midYMulti - startPtMulti.y) * 0.7);
+
             var cp3xMulti = corridorX;
-            var cp3yMulti = midYMulti;
-            var cp4xMulti = corridorX;
-            var cp4yMulti = endPtMulti.y - (endPtMulti.y - midYMulti) * 0.4;
+            var cp3yMulti = endPtMulti.y - Math.min(54, (endPtMulti.y - midYMulti) * 0.7);
+            var cp4xMulti = endPtMulti.x;
+            var cp4yMulti = endPtMulti.y - Math.min(36, (endPtMulti.y - midYMulti) * 0.5);
 
             var pathStrMulti = "M " + Math.round(startPtMulti.x) + " " + Math.round(startPtMulti.y) + " " +
                                "C " + Math.round(cp1xMulti) + " " + Math.round(cp1yMulti) + ", " +
@@ -357,9 +364,24 @@ function _layoutFlowchart(ast, measure, opts) {
 
         var curveOffset = 0;
         if (hasReverse) {
-            curveOffset = (origEdge.from < origEdge.to) ? 42 : -42;
+            curveOffset = (origEdge.from < origEdge.to) ? 58 : -58;
         } else if (isBackEdge) {
-            curveOffset = -54;
+            if (layerDiff > 1) {
+                var minLeft = Math.min(nFrom.x, nTo.x);
+                var lStart = Math.min(fromLayer, toLayer);
+                var lEnd = Math.max(fromLayer, toLayer);
+                for (var lk2 = lStart + 1; lk2 < lEnd; lk2++) {
+                    var lNodes = layers[lk2] || [];
+                    for (var lni = 0; lni < lNodes.length; lni++) {
+                        var mnd = nodes[lNodes[lni]];
+                        if (mnd && mnd.x < minLeft) minLeft = mnd.x;
+                    }
+                }
+                var clearance = Math.max(88, (nFrom.x - minLeft) + 70 + (eLabelDim.width / 2));
+                curveOffset = -clearance;
+            } else {
+                curveOffset = -54;
+            }
         }
 
         var dx = endPt.x - startPt.x;
@@ -393,8 +415,19 @@ function _layoutFlowchart(ast, measure, opts) {
                              Math.round(cp2x) + " " + Math.round(cp2y) + ", " +
                              Math.round(endPt.x) + " " + Math.round(endPt.y);
 
-        var midX = (startPt.x + endPt.x) / 2 + (isHorizontal ? 0 : curveOffset);
-        var midY = (startPt.y + endPt.y) / 2 + (isHorizontal ? curveOffset : (Math.abs(dy) < 14 ? -26 : 0));
+        var midX, midY;
+        if (hasReverse) {
+            // Evaluar a t=0.33 a lo largo de cada curva: dado que fluyen en sentidos opuestos,
+            // una etiqueta queda cerca del nodo superior y la otra cerca del nodo inferior,
+            // logrando separación vertical completa sin colisiones.
+            var tPos = 0.33;
+            var mt = 1 - tPos;
+            midX = mt * mt * mt * startPt.x + 3 * mt * mt * tPos * cp1x + 3 * mt * tPos * tPos * cp2x + tPos * tPos * tPos * endPt.x;
+            midY = mt * mt * mt * startPt.y + 3 * mt * mt * tPos * cp1y + 3 * mt * tPos * tPos * cp2y + tPos * tPos * tPos * endPt.y;
+        } else {
+            midX = (startPt.x + endPt.x) / 2 + (isHorizontal ? 0 : curveOffset);
+            midY = (startPt.y + endPt.y) / 2 + (isHorizontal ? curveOffset : (Math.abs(dy) < 14 ? -26 : 0));
+        }
 
         layoutEdges.push({
             path: pathStr,
@@ -435,9 +468,18 @@ function _layoutFlowchart(ast, measure, opts) {
             var padH = 18;
             var padTop = 32;
             var padBottom = 16;
+            var subTitle = sub.title || sub.id;
+            var titleDim = measure(subTitle);
+            var contentW = (sMaxX - sMinX) + padH * 2;
+            var minSubW = Math.max(contentW, (titleDim ? titleDim.width : 50) + 44);
+            if (minSubW > contentW) {
+                var diff = minSubW - contentW;
+                sMinX -= diff / 2;
+                sMaxX += diff / 2;
+            }
             subgraphs.push({
                 id: sub.id,
-                title: sub.title || sub.id,
+                title: subTitle,
                 x: sMinX - padH,
                 y: sMinY - padTop,
                 w: (sMaxX - sMinX) + padH * 2,

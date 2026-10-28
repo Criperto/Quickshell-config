@@ -60,6 +60,34 @@ PanelWindow {
         cursorposProc.running = true
     }
 
+    property var _cursorTextRelativePt: null
+
+    function openAtTextCursor(targetInput, customItems) {
+        if (!targetInput) return;
+        closeTimer.stop();
+        isClosing = false;
+        target = targetInput;
+        extraItems = (customItems && Array.isArray(customItems)) ? customItems : [];
+
+        var curPos = (typeof targetInput.cursorPosition === "number") ? targetInput.cursorPosition : 0;
+        var rect = (typeof targetInput.positionToRectangle === "function") ? targetInput.positionToRectangle(curPos) : Qt.rect(0, 0, 0, 20);
+        var pt = targetInput.mapToItem(null, rect.x, rect.y + rect.height);
+        _cursorTextRelativePt = pt;
+
+        // Si es un PanelWindow en capa layer-shell, sus coordenadas son relativas a la pantalla
+        if (targetInput.Window && targetInput.Window.window && typeof targetInput.Window.window.exclusionMode !== "undefined") {
+            var scr = targetInput.Window.window.screen || resolveFocusedScreen();
+            var screenX = scr ? scr.x : 0;
+            var screenY = scr ? scr.y : 0;
+            _applyCoordinates(screenX + pt.x, screenY + pt.y);
+            return;
+        }
+
+        // Para ventanas flotantes XDG Toplevel, consultar posición de la ventana activa en Hyprland
+        activeWinPosProc.running = false;
+        activeWinPosProc.running = true;
+    }
+
     function close() {
         if (!visible || isClosing) return
         if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
@@ -150,6 +178,89 @@ PanelWindow {
 
     Component.onDestruction: {
         cursorposProc.running = false
+        activeWinPosProc.running = false
+    }
+
+    function _applyCoordinates(gx, gy) {
+        var scr = menuWindow.resolveScreenForPoint(gx, gy)
+        menuWindow.targetScreen = scr
+
+        var screenWidth = scr ? scr.width : 1920
+        var screenHeight = scr ? scr.height : 1080
+        var screenX = scr ? scr.x : 0
+        var screenY = scr ? scr.y : 0
+
+        // Convertir de coordenadas globales del compositor a locales de la pantalla
+        var cx = gx - screenX
+        var cy = gy - screenY
+
+        var menuWidth = menuWindow.targetMenuWidth
+        var menuHeight = menuWindow.targetMenuHeight
+        var margin = menuWindow.edgeMargin
+
+        // Detección horizontal adaptativa:
+        // ¿Hay espacio hacia la derecha?
+        var canRight = (cx + menuWidth + margin <= screenWidth)
+        var canLeft = (cx - menuWidth - margin >= 0)
+        var shouldFlipH = false
+
+        if (!canRight) {
+            if (canLeft) {
+                shouldFlipH = true
+            } else {
+                // Si en ningún lado cabe completo, elegir el lado que tenga mayor espacio disponible
+                shouldFlipH = (cx > (screenWidth - cx))
+            }
+        } else {
+            shouldFlipH = false
+        }
+
+        // Detección vertical adaptativa:
+        // ¿Hay espacio hacia abajo?
+        var canDown = (cy + menuHeight + margin <= screenHeight)
+        var canUp = (cy - menuHeight - margin >= 0)
+        var shouldFlipV = false
+
+        if (!canDown) {
+            if (canUp) {
+                shouldFlipV = true
+            } else {
+                // Si en ningún lado cabe completo, elegir el lado que tenga mayor espacio disponible
+                shouldFlipV = (cy > (screenHeight - cy))
+            }
+        } else {
+            shouldFlipV = false
+        }
+
+        menuWindow.flipH = shouldFlipH
+        menuWindow.flipV = shouldFlipV
+
+        // Cálculo del punto de anclaje (en coordenadas locales de pantalla):
+        if (!shouldFlipH) {
+            menuWindow.anchorX = Math.max(margin, Math.min(screenWidth - menuWidth - margin, cx))
+        } else {
+            menuWindow.anchorX = Math.max(margin + menuWidth, Math.min(screenWidth - margin, cx))
+        }
+
+        if (!shouldFlipV) {
+            menuWindow.anchorY = Math.max(margin, Math.min(screenHeight - menuHeight - margin, cy))
+        } else {
+            menuWindow.anchorY = Math.max(margin + menuHeight, Math.min(screenHeight - margin, cy))
+        }
+
+        menuWindow.menuX = shouldFlipH ? (menuWindow.anchorX - menuWidth) : menuWindow.anchorX
+        menuWindow.menuY = shouldFlipV ? (menuWindow.anchorY - menuHeight) : menuWindow.anchorY
+
+        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+            menuWindow.isExpanded = true
+            menuWindow.visible = true
+        } else {
+            menuWindow.isExpanded = false
+            menuWindow.visible = true
+            Qt.callLater(function() {
+                menuWindow.isExpanded = true
+            })
+        }
     }
 
     Process {
@@ -164,86 +275,30 @@ PanelWindow {
                 if (parts.length === 2) {
                     var gx = parseInt(parts[0].trim())
                     var gy = parseInt(parts[1].trim())
+                    menuWindow._applyCoordinates(gx, gy)
+                }
+            }
+        }
+    }
 
-                    var scr = menuWindow.resolveScreenForPoint(gx, gy)
-                    menuWindow.targetScreen = scr
-
-                    var screenWidth = scr ? scr.width : 1920
-                    var screenHeight = scr ? scr.height : 1080
-                    var screenX = scr ? scr.x : 0
-                    var screenY = scr ? scr.y : 0
-
-                    // Convertir de coordenadas globales del compositor a locales de la pantalla
-                    var cx = gx - screenX
-                    var cy = gy - screenY
-
-                    var menuWidth = menuWindow.targetMenuWidth
-                    var menuHeight = menuWindow.targetMenuHeight
-                    var margin = menuWindow.edgeMargin
-
-                    // Detección horizontal adaptativa:
-                    // ¿Hay espacio hacia la derecha?
-                    var canRight = (cx + menuWidth + margin <= screenWidth)
-                    var canLeft = (cx - menuWidth - margin >= 0)
-                    var shouldFlipH = false
-
-                    if (!canRight) {
-                        if (canLeft) {
-                            shouldFlipH = true
-                        } else {
-                            // Si en ningún lado cabe completo, elegir el lado que tenga mayor espacio disponible
-                            shouldFlipH = (cx > (screenWidth - cx))
-                        }
-                    } else {
-                        shouldFlipH = false
-                    }
-
-                    // Detección vertical adaptativa:
-                    // ¿Hay espacio hacia abajo?
-                    var canDown = (cy + menuHeight + margin <= screenHeight)
-                    var canUp = (cy - menuHeight - margin >= 0)
-                    var shouldFlipV = false
-
-                    if (!canDown) {
-                        if (canUp) {
-                            shouldFlipV = true
-                        } else {
-                            // Si en ningún lado cabe completo, elegir el lado que tenga mayor espacio disponible
-                            shouldFlipV = (cy > (screenHeight - cy))
-                        }
-                    } else {
-                        shouldFlipV = false
-                    }
-
-                    menuWindow.flipH = shouldFlipH
-                    menuWindow.flipV = shouldFlipV
-
-                    // Cálculo del punto de anclaje (en coordenadas locales de pantalla):
-                    if (!shouldFlipH) {
-                        menuWindow.anchorX = Math.max(margin, Math.min(screenWidth - menuWidth - margin, cx))
-                    } else {
-                        menuWindow.anchorX = Math.max(margin + menuWidth, Math.min(screenWidth - margin, cx))
-                    }
-
-                    if (!shouldFlipV) {
-                        menuWindow.anchorY = Math.max(margin, Math.min(screenHeight - menuHeight - margin, cy))
-                    } else {
-                        menuWindow.anchorY = Math.max(margin + menuHeight, Math.min(screenHeight - margin, cy))
-                    }
-
-                    menuWindow.menuX = shouldFlipH ? (menuWindow.anchorX - menuWidth) : menuWindow.anchorX
-                    menuWindow.menuY = shouldFlipV ? (menuWindow.anchorY - menuHeight) : menuWindow.anchorY
-
-                    if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
-                        menuWindow.isExpanded = true
-                        menuWindow.visible = true
-                    } else {
-                        menuWindow.isExpanded = false
-                        menuWindow.visible = true
-                        Qt.callLater(function() {
-                            menuWindow.isExpanded = true
-                        })
-                    }
+    Process {
+        id: activeWinPosProc
+        command: ["hyprctl", "activewindow", "-j"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!target) return
+                try {
+                    var info = JSON.parse(text)
+                    var winX = (info.at && info.at.length > 0) ? info.at[0] : 0
+                    var winY = (info.at && info.at.length > 1) ? info.at[1] : 0
+                    var rel = menuWindow._cursorTextRelativePt || { x: 0, y: 0 }
+                    var gx = winX + rel.x
+                    var gy = winY + rel.y
+                    menuWindow._applyCoordinates(gx, gy)
+                } catch (err) {
+                    cursorposProc.running = false
+                    cursorposProc.running = true
                 }
             }
         }
