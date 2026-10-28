@@ -514,8 +514,10 @@ Item {
 
     function focusInput(cursorPos) {
         var targetIdx = 0;
-        if (cursorPos === -1 && itemsRepeater.count > 0) {
+        if ((cursorPos === -1 || (typeof cursorPos === "object" && cursorPos !== null && cursorPos.y > 1000)) && itemsRepeater.count > 0) {
             targetIdx = itemsRepeater.count - 1;
+        } else if (typeof cursorPos === "object" && cursorPos !== null && cursorPos.y === 0) {
+            targetIdx = 0;
         } else if (root.activeItemIndex >= 0 && (itemsRepeater.count === 0 || root.activeItemIndex < itemsRepeater.count)) {
             targetIdx = root.activeItemIndex;
         }
@@ -988,7 +990,9 @@ Item {
                             }
                         });
                     }
-                    if (fromKeyboard && typeof r.editor.contextMenu.openAtTextCursor === "function") {
+                    if (fromKeyboard && typeof r.editor.contextMenu.toggleAtTextCursor === "function") {
+                        r.editor.contextMenu.toggleAtTextCursor(targetItem, extras);
+                    } else if (fromKeyboard && typeof r.editor.contextMenu.openAtTextCursor === "function") {
                         r.editor.contextMenu.openAtTextCursor(targetItem, extras);
                     } else {
                         r.editor.contextMenu.open(targetItem, extras);
@@ -1556,6 +1560,38 @@ Item {
                     }
 
                     Keys.onPressed: (event) => {
+                        var cm = (itemRow.rootBlock && itemRow.rootBlock.editor) ? itemRow.rootBlock.editor.contextMenu : (root.editor ? root.editor.contextMenu : null);
+                        if (cm && cm.visible && !cm.isClosing) {
+                            if (event.key === Qt.Key_Menu || event.nativeScanCode === 135 || event.key === Qt.Key_Escape) {
+                                cm.close();
+                                event.accepted = true;
+                                return;
+                            }
+                            if (event.key === Qt.Key_Up) {
+                                cm.selectPreviousItem();
+                                event.accepted = true;
+                                return;
+                            }
+                            if (event.key === Qt.Key_Down) {
+                                cm.selectNextItem();
+                                event.accepted = true;
+                                return;
+                            }
+                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                if (cm.triggerSelectedItem()) {
+                                    event.accepted = true;
+                                    return;
+                                }
+                                cm.close();
+                                event.accepted = true;
+                                return;
+                            }
+                            if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
+                                event.accepted = true;
+                                return;
+                            }
+                        }
+
                         if (event.key === Qt.Key_Menu || event.nativeScanCode === 135) {
                             itemRow._openContextMenuAt(lineEdit, lineEdit.cursorPosition, true);
                             event.accepted = true;
@@ -1701,17 +1737,18 @@ Item {
                             var curUpY = lineEdit.positionToRectangle(lineEdit.cursorPosition).y;
                             var topY = lineEdit.positionToRectangle(0).y;
                             if (curUpY <= topY + 4) {
+                                var curX = lineEdit.positionToRectangle(lineEdit.cursorPosition).x;
                                 if (itemRow.index > 0) {
-                                    root._focusItem(itemRow.index - 1, -1);
+                                    root._focusItem(itemRow.index - 1, { x: curX, y: 999999 });
                                     event.accepted = true;
                                 } else if (itemRow.index === 0) {
-                                    if (lineEdit.cursorPosition > 0) {
+                                    if (root.editor && root.blockData) {
+                                        root.editor.focusPreviousBlock(root.blockData.bid, { x: curX, y: 999999 });
+                                        event.accepted = true;
+                                    } else if (lineEdit.cursorPosition > 0) {
                                         lineEdit.cursorPosition = 0;
                                         event.accepted = true;
-                                        return;
                                     }
-                                    if (root.editor && root.blockData) root.editor.focusPreviousBlock(root.blockData.bid);
-                                    event.accepted = true;
                                 }
                             }
                         } else if (event.key === Qt.Key_Down) {
@@ -1743,17 +1780,18 @@ Item {
                             var curDownY = lineEdit.positionToRectangle(lineEdit.cursorPosition).y;
                             var botY = lineEdit.positionToRectangle(lineEdit.length).y;
                             if (curDownY >= botY - 4) {
+                                var curX = lineEdit.positionToRectangle(lineEdit.cursorPosition).x;
                                 if (itemRow.index < root._itemsRawArray.length - 1) {
-                                    root._focusItem(itemRow.index + 1, 0);
+                                    root._focusItem(itemRow.index + 1, { x: curX, y: 0 });
                                     event.accepted = true;
                                 } else if (itemRow.index === root._itemsRawArray.length - 1) {
-                                    if (lineEdit.cursorPosition < lineEdit.length) {
+                                    if (root.editor && root.blockData) {
+                                        root.editor.focusNextBlock(root.blockData.bid, { x: curX, y: 0 });
+                                        event.accepted = true;
+                                    } else if (lineEdit.cursorPosition < lineEdit.length) {
                                         lineEdit.cursorPosition = lineEdit.length;
                                         event.accepted = true;
-                                        return;
                                     }
-                                    if (root.editor && root.blockData) root.editor.focusNextBlock(root.blockData.bid);
-                                    event.accepted = true;
                                 }
                             }
                         }

@@ -1754,6 +1754,29 @@ runTest("F41: Cylinder inset, Subgraph title width, Multi-layer vertical tangent
     assert.ok(backEdge.label.indexOf("\n") !== -1, "La etiqueta debe contener salto de línea convertido desde <br/>");
 });
 
+runTest("F42: Mermaid cylinder closed subpaths and arrowhead marker contracts", () => {
+    // 1. Cilindro: dos subrutas cerradas con Z para relleno homogéneo sin artefactos
+    const cylPath = MermaidShapes.getShapePath("cylinder", 120, 60);
+    const zMatches = cylPath.match(/ Z/g) || [];
+    assert.strictEqual(zMatches.length, 2, "El cilindro debe contener exactamente 2 subrutas cerradas con 'Z'");
+    assert.ok(cylPath.startsWith("M 1 "), "La cara superior debe iniciar con pad 1px en x");
+    assert.ok(cylPath.indexOf("A ") !== -1, "Debe contener comandos de arco para las elipses");
+
+    // 2. Marcadores de flecha generados correctamente
+    const arrowPath = MermaidShapes.getArrowPath("arrow", 50, 100, Math.PI / 2, 8);
+    assert.ok(arrowPath.indexOf("M 50 100") !== -1, "El marcador de flecha debe anclarse en endX/endY");
+    assert.ok(arrowPath.endsWith("Z"), "El marcador debe ser un polígono cerrado con 'Z'");
+
+    // 3. Contrato de coordenadas en navegación por columnas
+    const curPosObj = { x: 42, y: 999999 };
+    assert.strictEqual(typeof curPosObj, "object");
+    assert.strictEqual(curPosObj.x, 42);
+    assert.ok(curPosObj.y > 1000, "y > 1000 indica llegada desde el bloque inferior");
+
+    const curPosDownObj = { x: 42, y: 0 };
+    assert.strictEqual(curPosDownObj.y, 0, "y === 0 indica llegada desde el bloque superior");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

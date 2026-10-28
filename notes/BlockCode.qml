@@ -350,6 +350,16 @@ Rectangle {
                 }
                 return;
             }
+            var cm = root.editor ? root.editor.contextMenu : null;
+            if (cm && cm.visible && !cm.isClosing) {
+                if (cm.triggerSelectedItem()) {
+                    event.accepted = true;
+                    return;
+                }
+                cm.close();
+                event.accepted = true;
+                return;
+            }
             var ex = BlockModel.fenceExit(editInput.text, editInput.cursorPosition);
             if (ex.exit && root.editor && root.blockData && typeof root.editor.exitFenceBlock === "function") {
                 root._syncingModel = true;
@@ -368,9 +378,43 @@ Rectangle {
         }
 
         Keys.onPressed: (event) => {
+            var cm = root.editor ? root.editor.contextMenu : null;
+            if (cm && cm.visible && !cm.isClosing) {
+                if (event.key === Qt.Key_Menu || event.nativeScanCode === 135 || event.key === Qt.Key_Escape) {
+                    cm.close();
+                    event.accepted = true;
+                    return;
+                }
+                if (event.key === Qt.Key_Up) {
+                    cm.selectPreviousItem();
+                    event.accepted = true;
+                    return;
+                }
+                if (event.key === Qt.Key_Down) {
+                    cm.selectNextItem();
+                    event.accepted = true;
+                    return;
+                }
+                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    if (cm.triggerSelectedItem()) {
+                        event.accepted = true;
+                        return;
+                    }
+                    cm.close();
+                    event.accepted = true;
+                    return;
+                }
+                if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
+                    event.accepted = true;
+                    return;
+                }
+            }
+
             if (event.key === Qt.Key_Menu || event.nativeScanCode === 135) {
                 if (root.editor && root.editor.contextMenu) {
-                    if (typeof root.editor.contextMenu.openAtTextCursor === "function") {
+                    if (typeof root.editor.contextMenu.toggleAtTextCursor === "function") {
+                        root.editor.contextMenu.toggleAtTextCursor(editInput);
+                    } else if (typeof root.editor.contextMenu.openAtTextCursor === "function") {
                         root.editor.contextMenu.openAtTextCursor(editInput);
                     } else {
                         root.editor.contextMenu.open(editInput);
@@ -427,6 +471,12 @@ Rectangle {
         }
 
         Keys.onUpPressed: (event) => {
+            var cm = root.editor ? root.editor.contextMenu : null;
+            if (cm && cm.visible && !cm.isClosing) {
+                cm.selectPreviousItem();
+                event.accepted = true;
+                return;
+            }
             if (event.modifiers & Qt.ShiftModifier) {
                 event.accepted = false;
                 return;
@@ -434,13 +484,12 @@ Rectangle {
             var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
             var topY = editInput.positionToRectangle(0).y;
             if (curY <= topY + 4) {
-                if (editInput.cursorPosition > 0) {
-                    editInput.cursorPosition = 0;
-                    event.accepted = true;
-                    return;
-                }
+                var curX = editInput.positionToRectangle(editInput.cursorPosition).x;
                 if (root.editor && root.blockData) {
-                    root.editor.focusPreviousBlock(root.blockData.bid);
+                    root.editor.focusPreviousBlock(root.blockData.bid, { x: curX, y: 999999 });
+                    event.accepted = true;
+                } else if (editInput.cursorPosition > 0) {
+                    editInput.cursorPosition = 0;
                     event.accepted = true;
                 } else {
                     event.accepted = false;
@@ -451,6 +500,12 @@ Rectangle {
         }
 
         Keys.onDownPressed: (event) => {
+            var cm = root.editor ? root.editor.contextMenu : null;
+            if (cm && cm.visible && !cm.isClosing) {
+                cm.selectNextItem();
+                event.accepted = true;
+                return;
+            }
             if (event.modifiers & Qt.ShiftModifier) {
                 event.accepted = false;
                 return;
@@ -458,13 +513,12 @@ Rectangle {
             var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
             var botY = editInput.positionToRectangle(editInput.length).y;
             if (curY >= botY - 4) {
-                if (editInput.cursorPosition < editInput.length) {
-                    editInput.cursorPosition = editInput.length;
-                    event.accepted = true;
-                    return;
-                }
+                var curX = editInput.positionToRectangle(editInput.cursorPosition).x;
                 if (root.editor && root.blockData) {
-                    root.editor.focusNextBlock(root.blockData.bid);
+                    root.editor.focusNextBlock(root.blockData.bid, { x: curX, y: 0 });
+                    event.accepted = true;
+                } else if (editInput.cursorPosition < editInput.length) {
+                    editInput.cursorPosition = editInput.length;
                     event.accepted = true;
                 } else {
                     event.accepted = false;

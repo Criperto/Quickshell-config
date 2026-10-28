@@ -260,7 +260,7 @@ Item {
                         }
                     }
 
-                    // B. Aristas y Flechas (Líneas, Curvas Bézier y Marcadores)
+                    // B. Aristas (Líneas y Curvas Bézier detrás de los nodos)
                     Repeater {
                         model: (flowchartGroup.visible && root.layoutResult && root.layoutResult.edges) ? root.layoutResult.edges : []
                         delegate: Item {
@@ -283,48 +283,11 @@ Item {
                                         path: modelData.path
                                     }
                                 }
-
-                                // Marcador flecha en extremo
-                                ShapePath {
-                                    strokeColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.55)
-                                    strokeWidth: 1.2
-                                    fillColor: (modelData.type === "arrow" || modelData.type === "circle") ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.6) : "transparent"
-
-                                    PathSvg {
-                                        path: MermaidShapes.getArrowPath(modelData.type, modelData.endX, modelData.endY, modelData.endAngle, 8)
-                                    }
-                                }
                             }
                         }
                     }
 
-                    // C. Etiquetas de aristas
-                    Repeater {
-                        model: (flowchartGroup.visible && root.layoutResult && root.layoutResult.edges) ? root.layoutResult.edges : []
-                        delegate: Rectangle {
-                            visible: !!(modelData.label && modelData.label.trim() !== "")
-                            x: modelData.labelX - width / 2
-                            y: modelData.labelY - height / 2
-                            width: edgeText.implicitWidth + 10
-                            height: edgeText.implicitHeight + 4
-                            radius: 4
-                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.95)
-                            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.2)
-                            border.width: 1
-
-                            Text {
-                                id: edgeText
-                                anchors.centerIn: parent
-                                text: modelData.label || ""
-                                color: Theme.text
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeCaption
-                                horizontalAlignment: Text.AlignHCenter
-                            }
-                        }
-                    }
-
-                    // D. Nodos del grafo
+                    // C. Nodos del grafo
                     Repeater {
                         model: {
                             if (!flowchartGroup.visible || !root.layoutResult || !root.layoutResult.nodes) return [];
@@ -396,6 +359,55 @@ Item {
                                 verticalAlignment: Text.AlignVCenter
                                 wrapMode: Text.Wrap
                                 elide: Text.ElideRight
+                            }
+                        }
+                    }
+
+                    // D. Marcadores de flecha en extremos (renderizados sobre el borde de los nodos)
+                    Repeater {
+                        model: (flowchartGroup.visible && root.layoutResult && root.layoutResult.edges) ? root.layoutResult.edges : []
+                        delegate: Item {
+                            anchors.fill: parent
+                            Shape {
+                                anchors.fill: parent
+                                preferredRendererType: Shape.CurveRenderer
+                                antialiasing: true
+
+                                ShapePath {
+                                    strokeColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.75)
+                                    strokeWidth: 1.2
+                                    fillColor: (modelData.type === "arrow" || modelData.type === "circle") ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.75) : "transparent"
+
+                                    PathSvg {
+                                        path: MermaidShapes.getArrowPath(modelData.type, modelData.endX, modelData.endY, modelData.endAngle, 8)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // E. Etiquetas de aristas
+                    Repeater {
+                        model: (flowchartGroup.visible && root.layoutResult && root.layoutResult.edges) ? root.layoutResult.edges : []
+                        delegate: Rectangle {
+                            visible: !!(modelData.label && modelData.label.trim() !== "")
+                            x: modelData.labelX - width / 2
+                            y: modelData.labelY - height / 2
+                            width: edgeText.implicitWidth + 10
+                            height: edgeText.implicitHeight + 4
+                            radius: 4
+                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.95)
+                            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.2)
+                            border.width: 1
+
+                            Text {
+                                id: edgeText
+                                anchors.centerIn: parent
+                                text: modelData.label || ""
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeCaption
+                                horizontalAlignment: Text.AlignHCenter
                             }
                         }
                     }

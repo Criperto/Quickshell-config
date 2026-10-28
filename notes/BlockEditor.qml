@@ -1613,23 +1613,25 @@ Flickable {
         root.safeFocusDelegate(currentItem.bid, curLen);
     }
 
-    function focusPreviousBlock(bid) {
+    function focusPreviousBlock(bid, targetPos) {
         var idx = _findBlockIndex(bid);
         if (idx > 0) {
             root.confirmActiveBlock();
             var prev = blocksModel.get(idx - 1);
             root.activeBlockBid = prev.bid;
-            root.safeFocusDelegate(prev.bid, -1);
+            var pos = (targetPos !== undefined) ? targetPos : -1;
+            root.safeFocusDelegate(prev.bid, pos);
         }
     }
 
-    function focusNextBlock(bid) {
+    function focusNextBlock(bid, targetPos) {
         var idx = _findBlockIndex(bid);
         if (idx !== -1 && idx < blocksModel.count - 1) {
             root.confirmActiveBlock();
             var next = blocksModel.get(idx + 1);
             root.activeBlockBid = next.bid;
-            root.safeFocusDelegate(next.bid, 0);
+            var pos = (targetPos !== undefined) ? targetPos : 0;
+            root.safeFocusDelegate(next.bid, pos);
         }
     }
 
