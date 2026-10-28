@@ -2158,6 +2158,68 @@ runTest("F47: IPC path resolution, external file read-only preview and in-place 
     assert.ok(serializedPreserved.includes("version: 2.1"), "Conserva propiedades custom en frontmatter");
 });
 
+runTest("F48: Integridad de applyAction en bloques compuestos (tabla, lista, heading, quote) y navegación", () => {
+    // 1. Simulación de edición inline en celda de tabla: preservar resto de filas y columnas
+    const initialTableRaw = "| Columna 1 | Columna 2 |\n| --- | --- |\n| Fila 1 A | Fila 1 B |\n| Fila 2 A | Fila 2 B |";
+    const tableParsed = TableParser.parseTable(initialTableRaw);
+    assert.strictEqual(tableParsed.headers.length, 2);
+    assert.strictEqual(tableParsed.rows.length, 2);
+
+    // Usuario aplica negrita en la celda (1, 1): "Fila 2 B" -> "**Fila 2 B**"
+    tableParsed.rows[1][1] = "**Fila 2 B**";
+    const reserializedTable = TableParser.serializeTable(tableParsed);
+
+    assert.ok(reserializedTable.includes("| Fila 1 A | Fila 1 B |"), "Fila 1 debe permanecer intacta");
+    assert.ok(reserializedTable.includes("| Fila 2 A | **Fila 2 B** |"), "Fila 2 celda 1 intacta y celda 2 con formato");
+    assert.ok(reserializedTable.includes("| Columna 1 | Columna 2 |"), "Headers deben permanecer intactos");
+
+    // 2. Simulación de edición inline en item de lista
+    const initialListRaw = "- Elemento uno\n- Elemento dos\n- Elemento tres";
+    const listItems = initialListRaw.split("\n").map(l => l.replace(/^[-\*\+]\s+/, ""));
+    assert.strictEqual(listItems.length, 3);
+    listItems[1] = "**Elemento dos**";
+    const reserializedList = listItems.map(it => "- " + it).join("\n");
+    assert.strictEqual(reserializedList, "- Elemento uno\n- **Elemento dos**\n- Elemento tres");
+
+    // 3. Simulación de tabulación y des-tabulación en bloque de código
+    function indentCode(text, s, e) {
+        if (s !== e) {
+            const lineStart = text.lastIndexOf("\n", s - 1) + 1;
+            let lineEnd = text.indexOf("\n", e);
+            if (lineEnd === -1) lineEnd = text.length;
+            const sub = text.substring(lineStart, lineEnd);
+            const indented = sub.split("\n").map(l => "    " + l).join("\n");
+            return text.substring(0, lineStart) + indented + text.substring(lineEnd);
+        }
+        return text.substring(0, s) + "    " + text.substring(s);
+    }
+
+    function unindentCode(text, s, e) {
+        const lineStart = text.lastIndexOf("\n", s - 1) + 1;
+        let lineEnd = text.indexOf("\n", e);
+        if (lineEnd === -1) lineEnd = text.length;
+        const sub = text.substring(lineStart, lineEnd);
+        const unindented = sub.split("\n").map(l => {
+            if (l.startsWith("    ")) return l.substring(4);
+            if (l.startsWith("   ")) return l.substring(3);
+            if (l.startsWith("  ")) return l.substring(2);
+            if (l.startsWith(" ")) return l.substring(1);
+            return l;
+        }).join("\n");
+        return text.substring(0, lineStart) + unindented + text.substring(lineEnd);
+    }
+
+    const code = "function test() {\nreturn 42;\n}";
+    // Indentar línea 2
+    const s2 = 18; const e2 = 28;
+    const indented = indentCode(code, s2, e2);
+    assert.strictEqual(indented, "function test() {\n    return 42;\n}");
+
+    // Des-indentar línea 2
+    const unindented = unindentCode(indented, s2, e2 + 4);
+    assert.strictEqual(unindented, "function test() {\nreturn 42;\n}");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

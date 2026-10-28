@@ -135,7 +135,22 @@ Rectangle {
         return editInput;
     }
 
+    function commitInlineSubEdit(textEdit, newText, selStart, selEnd) {
+        if (!editInput) return;
+        editInput.text = newText;
+        if (typeof selStart === "number" && typeof selEnd === "number") {
+            editInput.select(selStart, selEnd);
+        }
+        if (root.editor && root.blockData) {
+            root.editor.onBlockRawChanged(root.blockData.bid, newText);
+        }
+    }
+
     function focusInput(cursorPos) {
+        if (!root.isEditing && root.editor && root.blockData) {
+            root.editor.requestEditBlock(root.blockData.bid, cursorPos);
+            return;
+        }
         if (editInput) {
             _syncTextFromModel();
             editInput.forceActiveFocus();
@@ -493,11 +508,15 @@ Rectangle {
                     return;
                 }
                 if (event.modifiers & Qt.ControlModifier) {
-                    if (root.editor) {
+                    if (root.editor && root.blockData && typeof root.editor.insertParagraphAfter === "function") {
+                        root.editor.insertParagraphAfter(root.blockData.bid);
+                        event.accepted = true;
+                        return;
+                    } else if (root.editor) {
                         root.editor.confirmActiveBlock();
                         event.accepted = true;
+                        return;
                     }
-                    return;
                 }
                 var ex = BlockModel.fenceExit(editInput.text, editInput.cursorPosition);
                 if (ex.exit && root.editor && root.blockData && typeof root.editor.exitFenceBlock === "function") {
@@ -512,6 +531,53 @@ Rectangle {
                 event.accepted = true;
             }
             Keys.onEnterPressed: (event) => Keys.onReturnPressed(event)
+
+            Keys.onTabPressed: (event) => {
+                if (editInput.selectionStart !== editInput.selectionEnd) {
+                    var s = editInput.selectionStart;
+                    var e = editInput.selectionEnd;
+                    var t = editInput.text;
+                    var lineStart = t.lastIndexOf("\n", s - 1) + 1;
+                    var lineEnd = t.indexOf("\n", e);
+                    if (lineEnd === -1) lineEnd = t.length;
+                    var sub = t.substring(lineStart, lineEnd);
+                    var indented = sub.split("\n").map(function(l) { return "    " + l; }).join("\n");
+                    editInput.remove(lineStart, lineEnd);
+                    editInput.insert(lineStart, indented);
+                    editInput.select(s + 4, e + (indented.length - sub.length));
+                } else {
+                    editInput.insert(editInput.cursorPosition, "    ");
+                }
+                event.accepted = true;
+            }
+
+            Keys.onBacktabPressed: (event) => {
+                var s = editInput.selectionStart;
+                var e = editInput.selectionEnd;
+                var t = editInput.text;
+                var lineStart = t.lastIndexOf("\n", s - 1) + 1;
+                var lineEnd = t.indexOf("\n", e);
+                if (lineEnd === -1) lineEnd = t.length;
+                var sub = t.substring(lineStart, lineEnd);
+                var lines = sub.split("\n");
+                var diff = 0;
+                var firstLineDiff = 0;
+                var unindented = lines.map(function(l, idx) {
+                    var cut = 0;
+                    if (l.startsWith("    ")) cut = 4;
+                    else if (l.startsWith("   ")) cut = 3;
+                    else if (l.startsWith("  ")) cut = 2;
+                    else if (l.startsWith(" ")) cut = 1;
+                    else if (l.startsWith("\t")) cut = 1;
+                    diff += cut;
+                    if (idx === 0) firstLineDiff = cut;
+                    return l.substring(cut);
+                }).join("\n");
+                editInput.remove(lineStart, lineEnd);
+                editInput.insert(lineStart, unindented);
+                editInput.select(Math.max(lineStart, s - firstLineDiff), Math.max(lineStart, e - diff));
+                event.accepted = true;
+            }
 
             Keys.onEscapePressed: (event) => {
                 var cm = root.editor ? root.editor.contextMenu : null;

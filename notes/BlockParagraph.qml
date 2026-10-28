@@ -17,7 +17,7 @@ Item {
 
     implicitWidth: parent ? parent.width : 400
     // F24: misma altura en vista y edición (antes +12 vs +8 → salto de 4px).
-    implicitHeight: ((isEditing || isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0)) && editInput.length > 0) ? (editInput.paintedHeight + 10) : (viewText.paintedHeight + 10)
+    implicitHeight: ((isEditing || isSelected) && editInput.length > 0) ? (editInput.paintedHeight + 10) : (viewText.paintedHeight + 10)
 
     property bool _syncingModel: false
     property bool liveFormattingEnabled: true
@@ -295,6 +295,15 @@ Item {
         return editInput;
     }
 
+    function commitInlineSubEdit(textEdit, newPlain, selStart, selEnd) {
+        if (root.blockData && root.editor) {
+            root.editor.onBlockRawChanged(root.blockData.bid, newPlain);
+        }
+        if (textEdit && typeof selStart === "number" && typeof selEnd === "number") {
+            textEdit.select(selStart, selEnd);
+        }
+    }
+
     function selectRange(start, end) {
         if (!editInput) return;
         if (editInput.text === "") _syncTextFromModel();
@@ -509,7 +518,7 @@ Item {
     // Vista renderizada (no edición)
     Text {
         id: viewText
-        visible: !root.isEditing && !root.isSelected && (!root.spellActive || !root.spellRanges || root.spellRanges.length === 0 || editInput.length === 0)
+        visible: !root.isEditing && !root.isSelected
         width: parent.width
         textFormat: Text.RichText
         text: root.blockData ? Inline.inlineToHtml(root.blockData.raw, {
@@ -565,7 +574,7 @@ Item {
     // Vista de edición en vivo (estilo Typora)
     TextEdit {
         id: editInput
-        visible: root.isEditing || root.isSelected || (root.spellActive && root.spellRanges && root.spellRanges.length > 0 && editInput.length > 0)
+        visible: root.isEditing || root.isSelected
         readOnly: !root.isEditing
         cursorVisible: activeFocus && root.isEditing
         width: parent.width
@@ -978,6 +987,7 @@ Item {
 
     SpellOverlay {
         id: spellOverlay
+        visible: (root.isEditing || root.isSelected) && root.spellActive && root.spellRanges && root.spellRanges.length > 0
         textItem: editInput
         ranges: root.spellRanges
         active: root.spellActive

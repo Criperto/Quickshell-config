@@ -69,6 +69,15 @@ Item {
         return root.blockData ? (root.blockData.raw || "") : "";
     }
 
+    function commitInlineSubEdit(textEdit, newPlain, selStart, selEnd) {
+        if (root.editor && root.blockData) {
+            root.editor.onBlockRawChanged(root.blockData.bid, newPlain);
+        }
+        if (textEdit && typeof selStart === "number" && typeof selEnd === "number") {
+            textEdit.select(selStart, selEnd);
+        }
+    }
+
     function getTextEdit() {
         return editInput;
     }
@@ -77,7 +86,17 @@ Item {
         if (editInput) {
             editInput.forceActiveFocus();
             if (editInput.selectionStart !== editInput.selectionEnd) return;
-            if (cursorPos !== undefined && cursorPos >= 0) {
+            if (typeof cursorPos === "object" && cursorPos !== null) {
+                if (cursorPos.fromBottom) {
+                    var lastRect = editInput.positionToRectangle(editInput.length);
+                    var targetY = Math.max(0, lastRect.y + (lastRect.height / 2));
+                    editInput.cursorPosition = editInput.positionAt(cursorPos.x !== undefined ? cursorPos.x : 0, targetY);
+                } else {
+                    var firstRect = editInput.positionToRectangle(0);
+                    var targetY0 = Math.max(0, firstRect.y + (firstRect.height / 2));
+                    editInput.cursorPosition = editInput.positionAt(cursorPos.x !== undefined ? cursorPos.x : 0, targetY0);
+                }
+            } else if (cursorPos !== undefined && cursorPos >= 0) {
                 editInput.cursorPosition = Math.min(editInput.text.length, cursorPos);
             } else {
                 editInput.cursorPosition = editInput.text.length;
@@ -99,7 +118,7 @@ Item {
                 root.editor.searchActiveFg(root.blockData.bid, 0))
             : (root.blockData ? Inline.escapeHtml(root.blockData.raw || "") : "")
         color: Theme.text
-        font.family: "monospace"
+        font.family: Theme.fontFamilyMonospace || "monospace"
         font.pixelSize: EditorMetrics.body
         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         lineHeight: EditorMetrics.lineHeight
@@ -124,7 +143,7 @@ Item {
         textFormat: TextEdit.PlainText
         text: (root.blockData && typeof root.blockData.raw === "string") ? root.blockData.raw : ""
         color: Theme.text
-        font.family: "monospace"
+        font.family: Theme.fontFamilyMonospace || "monospace"
         font.pixelSize: EditorMetrics.body
         wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
         selectByMouse: true
@@ -134,6 +153,48 @@ Item {
         onTextChanged: {
             if (root.isEditing && root.editor && root.blockData) {
                 root.editor.onBlockRawChanged(root.blockData.bid, editInput.text);
+            }
+        }
+
+        Keys.onUpPressed: (event) => {
+            if (event.modifiers & Qt.ShiftModifier) {
+                event.accepted = false;
+                return;
+            }
+            var curY = editInput.positionToRectangle(editInput.cursorPosition).y;
+            var topY = editInput.positionToRectangle(0).y;
+            if (curY <= topY + 2) {
+                if (root.editor && root.blockData) {
+                    var curX = editInput.positionToRectangle(editInput.cursorPosition).x;
+                    root.editor.preferredCursorX = curX;
+                    root.editor.focusPreviousBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
+            }
+        }
+
+        Keys.onDownPressed: (event) => {
+            if (event.modifiers & Qt.ShiftModifier) {
+                event.accepted = false;
+                return;
+            }
+            var curYDown = editInput.positionToRectangle(editInput.cursorPosition).y;
+            var botYDown = editInput.positionToRectangle(editInput.length).y;
+            if (curYDown >= botYDown - 2) {
+                if (root.editor && root.blockData) {
+                    var curXDown = editInput.positionToRectangle(editInput.cursorPosition).x;
+                    root.editor.preferredCursorX = curXDown;
+                    root.editor.focusNextBlock(root.blockData.bid);
+                    event.accepted = true;
+                } else {
+                    event.accepted = false;
+                }
+            } else {
+                event.accepted = false;
             }
         }
 
@@ -154,6 +215,13 @@ Item {
         }
 
         Keys.onPressed: (event) => {
+            if ((event.modifiers & Qt.ControlModifier) && !event.isAutoRepeat) {
+                if (event.key === Qt.Key_Z && !(event.modifiers & Qt.ShiftModifier)) {
+                    if (root.editor && typeof root.editor.undo === "function") { root.editor.undo(); event.accepted = true; return; }
+                } else if (event.key === Qt.Key_Y || (event.key === Qt.Key_Z && (event.modifiers & Qt.ShiftModifier))) {
+                    if (root.editor && typeof root.editor.redo === "function") { root.editor.redo(); event.accepted = true; return; }
+                }
+            }
             // F23: Ctrl+Shift+V fuerza imagen; Ctrl+V decide por MIME real.
             if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
                 if (root.editor && root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
@@ -177,6 +245,15 @@ Item {
                         root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
                         event.accepted = true;
                     }
+                }
+            }
+        }
+
+        Keys.onDeletePressed: (event) => {
+            if (editInput.cursorPosition === editInput.text.length && editInput.selectionStart === editInput.selectionEnd) {
+                if (root.editor && typeof root.editor.handleBlockDeleteAtEnd === "function") {
+                    root.editor.handleBlockDeleteAtEnd(root.blockData.bid);
+                    event.accepted = true;
                 }
             }
         }

@@ -45,7 +45,14 @@ Item {
     }
 
     onMorphReadyChanged: {
-        if (root.morphReady) root._flushPendingBody();
+        if (root.morphReady) {
+            root._flushPendingBody();
+            if (!root.isTxt && !root.isSourceMode && !root.isExternalPreview) {
+                if (typeof blockEditor !== "undefined" && blockEditor) {
+                    blockEditor.forceActiveFocus();
+                }
+            }
+        }
     }
     // Etiquetas del front matter (edición local hasta guardar)
     property var editTags: []
@@ -285,6 +292,13 @@ Item {
         } else {
             root._pendingBody = "";
             blockEditor.loadMarkdown(cleanBody);
+        }
+    }
+
+    function focusTitleInput() {
+        if (titleInput && !root.isPreviewMode) {
+            titleInput.forceActiveFocus();
+            titleInput.cursorPosition = titleInput.text.length;
         }
     }
 
@@ -1187,6 +1201,17 @@ Item {
         var isShift = !!(event.modifiers & Qt.ShiftModifier);
         var isAlt = !!(event.modifiers & Qt.AltModifier);
 
+        if (event.key === Qt.Key_F3 || (isCtrl && event.key === Qt.Key_G)) {
+            if (root.isFindActive) {
+                if (isShift) root._findPrev();
+                else root._findNext();
+            } else {
+                root.openFind();
+            }
+            event.accepted = true;
+            return;
+        }
+
         // Escape: Si el popup de imagen está abierto, lo cierra; si la barra de búsqueda está activa, la cierra; si hay bloque en edición, confirma; si no, cierra la nota
         if (event.key === Qt.Key_F7) {
             blockEditor.toggleSpellCheck();
@@ -1233,7 +1258,7 @@ Item {
                 event.accepted = true;
                 return;
             }
-            if (event.key === Qt.Key_7) {
+            if (event.key === Qt.Key_7 && event.text !== "/") {
                 root.applyFormatOrAction("ordered_list");
                 event.accepted = true;
                 return;
@@ -1528,6 +1553,34 @@ Item {
 
                         onAccepted: root._confirmTitleRename()
                         onActiveFocusChanged: if (!activeFocus) root._confirmTitleRename()
+
+                        Keys.onDownPressed: (event) => {
+                            root._confirmTitleRename();
+                            if (blockEditor && blockEditor.blocksModel.count > 0) {
+                                blockEditor.requestEditBlock(blockEditor.blocksModel.get(0).bid, 0);
+                                event.accepted = true;
+                            }
+                        }
+
+                        Keys.onReturnPressed: (event) => {
+                            root._confirmTitleRename();
+                            if (blockEditor && blockEditor.blocksModel.count > 0) {
+                                blockEditor.requestEditBlock(blockEditor.blocksModel.get(0).bid, 0);
+                                event.accepted = true;
+                            }
+                        }
+
+                        Keys.onEnterPressed: (event) => Keys.onReturnPressed(event)
+
+                        Keys.onTabPressed: (event) => {
+                            if (tagsRow.visible && tagInputBox.visible && tagInput) {
+                                tagInput.forceActiveFocus();
+                                event.accepted = true;
+                            } else if (blockEditor && blockEditor.blocksModel.count > 0) {
+                                blockEditor.requestEditBlock(blockEditor.blocksModel.get(0).bid, 0);
+                                event.accepted = true;
+                            }
+                        }
 
                         MouseArea {
                             anchors.fill: parent
@@ -1842,20 +1895,40 @@ Item {
                         }
 
                         Keys.onReturnPressed: (event) => {
+                            if (tagInput.text.trim() === "") {
+                                if (blockEditor && blockEditor.blocksModel.count > 0) {
+                                    blockEditor.requestEditBlock(blockEditor.blocksModel.get(0).bid, 0);
+                                    event.accepted = true;
+                                    return;
+                                }
+                            }
                             root.confirmTagInput();
                             event.accepted = true;
                         }
-                        Keys.onEnterPressed: (event) => {
-                            root.confirmTagInput();
-                            event.accepted = true;
-                        }
+                        Keys.onEnterPressed: (event) => Keys.onReturnPressed(event)
                         Keys.onUpPressed: (event) => {
-                            root.moveTagSugg(-1);
-                            event.accepted = true;
+                            if (root.tagSuggestions.length > 0) {
+                                root.moveTagSugg(-1);
+                                event.accepted = true;
+                            } else {
+                                root.focusTitleInput();
+                                event.accepted = true;
+                            }
                         }
                         Keys.onDownPressed: (event) => {
-                            root.moveTagSugg(1);
-                            event.accepted = true;
+                            if (root.tagSuggestions.length > 0) {
+                                root.moveTagSugg(1);
+                                event.accepted = true;
+                            } else if (blockEditor && blockEditor.blocksModel.count > 0) {
+                                blockEditor.requestEditBlock(blockEditor.blocksModel.get(0).bid, 0);
+                                event.accepted = true;
+                            }
+                        }
+                        Keys.onTabPressed: (event) => {
+                            if (blockEditor && blockEditor.blocksModel.count > 0) {
+                                blockEditor.requestEditBlock(blockEditor.blocksModel.get(0).bid, 0);
+                                event.accepted = true;
+                            }
                         }
                         Keys.onEscapePressed: (event) => {
                             if (root.tagSuggestions.length > 0) {
@@ -2624,20 +2697,17 @@ Item {
                         }
 
                         Keys.onReturnPressed: (event) => {
-                            if (event.modifiers & Qt.ShiftModifier) {
+                            if (event.modifiers & Qt.ControlModifier) {
+                                root._confirmActiveMatch();
+                            } else if (event.modifiers & Qt.ShiftModifier) {
                                 root._findPrev();
                             } else {
-                                root._confirmActiveMatch();
+                                root._findNext();
                             }
                             event.accepted = true;
                         }
                         Keys.onEnterPressed: (event) => {
-                            if (event.modifiers & Qt.ShiftModifier) {
-                                root._findPrev();
-                            } else {
-                                root._confirmActiveMatch();
-                            }
-                            event.accepted = true;
+                            Keys.onReturnPressed(event);
                         }
                         Keys.onUpPressed: (event) => {
                             root._findPrev();

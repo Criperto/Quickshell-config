@@ -67,6 +67,79 @@ Flickable {
         }
     }
 
+    function ensureBlockAndRectVisible(bid, localRect) {
+        var idx = _findBlockIndex(bid);
+        if (idx === -1) return;
+        var loader = blocksRepeater.itemAt(idx);
+        if (!loader) return;
+
+        var blockY = blocksColumn.y + loader.y;
+        var curY = localRect ? (blockY + localRect.y) : blockY;
+        var curH = localRect ? (localRect.height || 24) : 24;
+
+        var topMargin = 28;
+        var bottomMargin = 48;
+
+        if (curY < root.contentY + topMargin) {
+            root.contentY = Math.max(0, curY - topMargin);
+        } else if (curY + curH > root.contentY + root.height - bottomMargin) {
+            var maxScroll = Math.max(0, (blocksColumn.implicitHeight + 120) - root.height);
+            root.contentY = Math.min(maxScroll, curY + curH - root.height + bottomMargin);
+        }
+    }
+
+    function goToDocumentStart() {
+        if (blocksModel.count === 0) return;
+        var firstBid = blocksModel.get(0).bid;
+        root.contentY = 0;
+        root.requestEditBlock(firstBid, 0);
+    }
+
+    function goToDocumentEnd() {
+        if (blocksModel.count === 0) return;
+        var lastBid = blocksModel.get(blocksModel.count - 1).bid;
+        var maxScroll = Math.max(0, (blocksColumn.implicitHeight + 120) - root.height);
+        root.contentY = maxScroll;
+        root.requestEditBlock(lastBid, -1);
+    }
+
+    function pageUp() {
+        var pageStep = root.height * 0.85;
+        root.contentY = Math.max(0, root.contentY - pageStep);
+        var targetY = root.contentY + 40;
+        var bid = root._findBlockNearY(targetY);
+        if (bid !== -1) {
+            root.requestEditBlock(bid, { x: root.preferredCursorX, y: 0 });
+        }
+    }
+
+    function pageDown() {
+        var pageStep = root.height * 0.85;
+        var maxScroll = Math.max(0, (blocksColumn.implicitHeight + 120) - root.height);
+        root.contentY = Math.min(maxScroll, root.contentY + pageStep);
+        var targetY = root.contentY + 40;
+        var bid = root._findBlockNearY(targetY);
+        if (bid !== -1) {
+            root.requestEditBlock(bid, { x: root.preferredCursorX, y: 0 });
+        }
+    }
+
+    function _commitInlineFormattedSubEdit(bid, textEdit, newPlainText, newSelStart, newSelEnd) {
+        var loader = root._getDelegateItemForBid(bid);
+        if (loader && loader.item && typeof loader.item.commitInlineSubEdit === "function") {
+            loader.item.commitInlineSubEdit(textEdit, newPlainText, newSelStart, newSelEnd);
+        } else if (loader && loader.item && typeof loader.item.onRawEdited === "function") {
+            loader.item.onRawEdited(newPlainText);
+        } else {
+            root.onBlockRawChanged(bid, newPlainText);
+        }
+        if (textEdit) {
+            if (typeof newSelStart === "number" && typeof newSelEnd === "number") {
+                textEdit.select(newSelStart, newSelEnd);
+            }
+        }
+    }
+
     Timer {
         id: chunkWindowTimer
         interval: 32
@@ -487,7 +560,8 @@ Flickable {
     }
 
     function extendKeyboardSelectionDown(fromBid, fromPos) {
-        var fromIdx = _findBlockIndex(fromBid);
+        var baseBid = (root.hasBlockSelection && root.selCurrentBid !== -1) ? root.selCurrentBid : fromBid;
+        var fromIdx = _findBlockIndex(baseBid);
         if (fromIdx === -1 || fromIdx >= blocksModel.count - 1) return;
         var nextBlock = blocksModel.get(fromIdx + 1);
         if (!nextBlock) return;
@@ -495,6 +569,8 @@ Flickable {
         if (!root.hasBlockSelection) {
             root.selAnchorBid = fromBid;
             root.selAnchorPos = (typeof fromPos === "number") ? fromPos : 0;
+            root.confirmActiveBlock();
+            root.forceActiveFocus();
         }
         root.selCurrentBid = nextBlock.bid;
         var nextLoader = _getDelegateItemForBid(nextBlock.bid);
@@ -525,7 +601,8 @@ Flickable {
     }
 
     function extendKeyboardSelectionUp(fromBid, fromPos) {
-        var fromIdx = _findBlockIndex(fromBid);
+        var baseBid = (root.hasBlockSelection && root.selCurrentBid !== -1) ? root.selCurrentBid : fromBid;
+        var fromIdx = _findBlockIndex(baseBid);
         if (fromIdx <= 0) return;
         var prevBlock = blocksModel.get(fromIdx - 1);
         if (!prevBlock) return;
@@ -533,6 +610,8 @@ Flickable {
         if (!root.hasBlockSelection) {
             root.selAnchorBid = fromBid;
             root.selAnchorPos = (typeof fromPos === "number") ? fromPos : 0;
+            root.confirmActiveBlock();
+            root.forceActiveFocus();
         }
         root.selCurrentBid = prevBlock.bid;
         root.selCurrentPos = 0;
@@ -934,11 +1013,54 @@ Flickable {
     }
 
     Keys.onPressed: (event) => {
-        if (!root.hasBlockSelection) return;
-
         var isCtrl = (event.modifiers & Qt.ControlModifier);
         var isShift = (event.modifiers & Qt.ShiftModifier);
         var isAlt = (event.modifiers & Qt.AltModifier);
+
+        if (isCtrl && !isShift && !isAlt && event.key === Qt.Key_Home) {
+            root.goToDocumentStart();
+            event.accepted = true;
+            return;
+        }
+        if (isCtrl && !isShift && !isAlt && event.key === Qt.Key_End) {
+            root.goToDocumentEnd();
+            event.accepted = true;
+            return;
+        }
+        if (event.key === Qt.Key_PageUp) {
+            root.pageUp();
+            event.accepted = true;
+            return;
+        }
+        if (event.key === Qt.Key_PageDown) {
+            root.pageDown();
+            event.accepted = true;
+            return;
+        }
+
+        if (!root.hasBlockSelection) return;
+
+        if (isShift && !isCtrl && !isAlt && event.key === Qt.Key_Down) {
+            root.extendKeyboardSelectionDown(root.selCurrentBid, 0);
+            event.accepted = true;
+            return;
+        }
+
+        if (isShift && !isCtrl && !isAlt && event.key === Qt.Key_Up) {
+            root.extendKeyboardSelectionUp(root.selCurrentBid, 0);
+            event.accepted = true;
+            return;
+        }
+
+        if ((isCtrl && !isShift && !isAlt && event.key === Qt.Key_V) ||
+            (isShift && !isCtrl && !isAlt && event.key === Qt.Key_Insert)) {
+            var pasteText = Quickshell.clipboardText ? Quickshell.clipboardText() : "";
+            if (pasteText && typeof root.deleteSelectedBlocks === "function") {
+                root.deleteSelectedBlocks(pasteText);
+                event.accepted = true;
+                return;
+            }
+        }
 
         if (isCtrl && !isShift && !isAlt && event.key === Qt.Key_C) {
             root.copySelectedText();
@@ -1642,6 +1764,11 @@ Flickable {
             root.activeBlockBid = prev.bid;
             var pos = (targetPos !== undefined) ? targetPos : -1;
             root.safeFocusDelegate(prev.bid, pos);
+        } else if (idx === 0) {
+            if (root.editorModal && typeof root.editorModal.focusTitleInput === "function") {
+                root.confirmActiveBlock();
+                root.editorModal.focusTitleInput();
+            }
         }
     }
 
@@ -1933,7 +2060,7 @@ Flickable {
                     textEdit.text = res.text;
                 }
                 textEdit.select(res.newSelStart, res.newSelEnd);
-                root.onBlockRawChanged(root.activeBlockBid, res.text);
+                root._commitInlineFormattedSubEdit(root.activeBlockBid, textEdit, res.text, res.newSelStart, res.newSelEnd);
             }
             root.updateFormatState();
         } else if (actionId === "h1" || actionId === "h2" || actionId === "h3" || actionId === "h4" || actionId === "h5" || actionId === "h6") {
@@ -2209,7 +2336,7 @@ Flickable {
                     textEdit.select(cPos + 1, cPos + 1 + linkPlaceholder.length);
                 }
                 var updatedRaw = _getPlainText(textEdit);
-                root.onBlockRawChanged(root.activeBlockBid, updatedRaw);
+                root._commitInlineFormattedSubEdit(root.activeBlockBid, textEdit, updatedRaw, textEdit.selectionStart, textEdit.selectionEnd);
             }
             root.updateFormatState();
         }

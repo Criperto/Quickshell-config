@@ -248,6 +248,8 @@ Item {
         if (curIndent.length >= 2) {
             var newIndent = curIndent.substring(2);
             return _setItemIndent(itemIdx, newIndent, textEditItem);
+        } else if (curIndent.length === 0) {
+            return root.handleItemBackspace(itemIdx, 0, root._itemsRawArray[itemIdx].text || "");
         }
         return false;
     }
@@ -510,6 +512,16 @@ Item {
             }
         }
         return null;
+    }
+
+    function commitInlineSubEdit(textEdit, newPlain, selStart, selEnd) {
+        if (root.activeItemIndex >= 0 && root.activeItemIndex < itemsModel.count) {
+            itemsModel.setProperty(root.activeItemIndex, "text", newPlain);
+            root._notifyRawChanged();
+            if (textEdit && typeof selStart === "number" && typeof selEnd === "number") {
+                textEdit.select(selStart, selEnd);
+            }
+        }
     }
 
     function focusInput(cursorPos) {
@@ -1526,6 +1538,14 @@ Item {
                     }
 
                     Keys.onReturnPressed: (event) => {
+                        if (event.modifiers & Qt.ControlModifier) {
+                            if (model.isTask) {
+                                itemsModel.setProperty(itemRow.index, "checked", !model.checked);
+                                root._notifyRawChanged();
+                                event.accepted = true;
+                                return;
+                            }
+                        }
                         var pos = lineEdit.cursorPosition;
                         var fullTxt = Inline.plainText(lineEdit);
                         event.accepted = true;
@@ -1533,10 +1553,35 @@ Item {
                     }
 
                     Keys.onEnterPressed: (event) => {
-                        var pos = lineEdit.cursorPosition;
-                        var fullTxt = Inline.plainText(lineEdit);
-                        event.accepted = true;
-                        root.handleItemReturn(itemRow.index, pos, fullTxt);
+                        Keys.onReturnPressed(event);
+                    }
+
+                    Keys.onEscapePressed: (event) => {
+                        if (root.editor) {
+                            root.editor.confirmActiveBlock();
+                            event.accepted = true;
+                        }
+                    }
+
+                    Keys.onDeletePressed: (event) => {
+                        if (lineEdit.cursorPosition === lineEdit.length && lineEdit.selectionStart === lineEdit.selectionEnd) {
+                            if (itemRow.index < itemsModel.count - 1) {
+                                var nextItem = root._itemsRawArray[itemRow.index + 1];
+                                var curItem = root._itemsRawArray[itemRow.index];
+                                curItem.text = (curItem.text || "") + (nextItem.text || "");
+                                itemsModel.setProperty(itemRow.index, "text", curItem.text);
+                                root._removeItem(itemRow.index + 1);
+                                root._notifyRawChanged();
+                                event.accepted = true;
+                                return;
+                            } else if (itemRow.index === itemsModel.count - 1) {
+                                if (root.editor && typeof root.editor.handleBlockDeleteAtEnd === "function") {
+                                    root.editor.handleBlockDeleteAtEnd(root.blockData.bid);
+                                    event.accepted = true;
+                                    return;
+                                }
+                            }
+                        }
                     }
 
                     Keys.onTabPressed: (event) => {

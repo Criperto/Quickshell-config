@@ -27,10 +27,25 @@ Item {
         return editInput;
     }
 
+    function commitInlineSubEdit(textEdit, newPlain, selStart, selEnd) {
+        if (root.editor && root.blockData) {
+            root.editor.onBlockRawChanged(root.blockData.bid, newPlain);
+        }
+        if (textEdit && typeof selStart === "number" && typeof selEnd === "number") {
+            textEdit.select(selStart, selEnd);
+        }
+    }
+
     function focusInput(cursorPos) {
         if (editInput) {
             editInput.forceActiveFocus();
-            if (typeof cursorPos === "number") {
+            if (typeof cursorPos === "object" && cursorPos !== null) {
+                if (cursorPos.x !== undefined) {
+                    editInput.cursorPosition = editInput.positionAt(cursorPos.x, 0);
+                } else {
+                    editInput.cursorPosition = editInput.length;
+                }
+            } else if (typeof cursorPos === "number") {
                 editInput.cursorPosition = Math.max(0, Math.min(editInput.text.length, cursorPos));
             } else {
                 editInput.cursorPosition = editInput.text.length;
@@ -80,6 +95,24 @@ Item {
             }
         }
 
+        Keys.onUpPressed: (event) => {
+            if (root.editor && root.blockData) {
+                var curX = editInput.positionToRectangle(editInput.cursorPosition).x;
+                root.editor.preferredCursorX = curX;
+                root.editor.focusPreviousBlock(root.blockData.bid);
+                event.accepted = true;
+            }
+        }
+
+        Keys.onDownPressed: (event) => {
+            if (root.editor && root.blockData) {
+                var curXDown = editInput.positionToRectangle(editInput.cursorPosition).x;
+                root.editor.preferredCursorX = curXDown;
+                root.editor.focusNextBlock(root.blockData.bid);
+                event.accepted = true;
+            }
+        }
+
         Keys.onReturnPressed: (event) => {
             if (root.editor) {
                 root.editor.handleBlockEnter(root.blockData.bid, editInput.cursorPosition);
@@ -92,6 +125,13 @@ Item {
         }
 
         Keys.onPressed: (event) => {
+            if ((event.modifiers & Qt.ControlModifier) && !event.isAutoRepeat) {
+                if (event.key === Qt.Key_Z && !(event.modifiers & Qt.ShiftModifier)) {
+                    if (root.editor && typeof root.editor.undo === "function") { root.editor.undo(); event.accepted = true; return; }
+                } else if (event.key === Qt.Key_Y || (event.key === Qt.Key_Z && (event.modifiers & Qt.ShiftModifier))) {
+                    if (root.editor && typeof root.editor.redo === "function") { root.editor.redo(); event.accepted = true; return; }
+                }
+            }
             // F23: Ctrl+Shift+V fuerza imagen; Ctrl+V decide por MIME real.
             if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) {
                 if (root.editor && root.editor.editorModal && typeof root.editor.editorModal.pasteClipboardImage === "function") {
