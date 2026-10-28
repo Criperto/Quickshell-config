@@ -43,6 +43,7 @@ function _layoutFlowchart(ast, measure, opts) {
     var dir = ast.direction || "TD";
     var isHorizontal = (dir === "LR" || dir === "RL");
     var isReverse = (dir === "BT" || dir === "RL");
+    var baseFontPx = (opts && opts.fontSize) ? opts.fontSize : 13;
 
     var nodeIds = Object.keys(rawNodes);
     if (nodeIds.length > 300 || rawEdges.length > 800) {
@@ -51,33 +52,34 @@ function _layoutFlowchart(ast, measure, opts) {
 
     // A. Medir dimensiones de cada nodo
     var nodes = {};
+    var padX = 36;
+    var padY = 20;
+
     for (var i = 0; i < nodeIds.length; i++) {
         var id = nodeIds[i];
         var n = rawNodes[id];
-        var textDim = measure(n.label || id, 13);
-        var padX = 28;
-        var padY = 16;
+        var textDim = measure(n.label || id, baseFontPx);
         if (n.shape === "start") {
             nodes[id] = Object.assign({}, n, { w: 22, h: 22, labelDim: { width: 0, height: 0 } });
         } else if (n.shape === "end") {
             nodes[id] = Object.assign({}, n, { w: 24, h: 24, labelDim: { width: 0, height: 0 } });
         } else if (n.shape === "circle" || n.shape === "doublecircle") {
-            var d = Math.max(textDim.width, textDim.height) + 24;
+            var d = Math.max(textDim.width, textDim.height) + 32;
             nodes[id] = Object.assign({}, n, { w: d, h: d, labelDim: textDim });
         } else if (n.shape === "diamond") {
-            var dw = textDim.width * 1.5 + 32;
-            var dh = textDim.height * 1.5 + 24;
+            var dw = Math.max(88, textDim.width * 1.5 + 40);
+            var dh = Math.max(52, textDim.height * 1.5 + 28);
             nodes[id] = Object.assign({}, n, { w: dw, h: dh, labelDim: textDim });
         } else if (n.shape === "cylinder") {
             nodes[id] = Object.assign({}, n, {
-                w: Math.max(76, textDim.width + padX + 8),
-                h: Math.max(46, textDim.height + padY + 12),
+                w: Math.max(84, textDim.width + padX + 8),
+                h: Math.max(50, textDim.height + padY + 14),
                 labelDim: textDim
             });
         } else {
             nodes[id] = Object.assign({}, n, {
-                w: Math.max(64, textDim.width + padX),
-                h: Math.max(36, textDim.height + padY),
+                w: Math.max(76, textDim.width + padX),
+                h: Math.max(42, textDim.height + padY),
                 labelDim: textDim
             });
         }
@@ -173,9 +175,15 @@ function _layoutFlowchart(ast, measure, opts) {
         }
     }
 
-    // F. Asignación de coordenadas X e Y
-    var nodeGap = 28;
-    var rankGap = 42;
+    // F. Medir etiquetas de aristas y asignar coordenadas X e Y
+    var edgeLabelDims = [];
+    for (var ei = 0; ei < rawEdges.length; ei++) {
+        var elbl = rawEdges[ei].label || "";
+        edgeLabelDims[ei] = (elbl && elbl.trim() !== "") ? measure(elbl, 11) : { width: 0, height: 0 };
+    }
+
+    var baseNodeGap = 44;
+    var baseRankGap = 64;
     var currentY = 24;
     var maxLayerW = 0;
 
@@ -188,7 +196,7 @@ function _layoutFlowchart(ast, measure, opts) {
             var item = nodes[layerNodes[nIdx]];
             var nw = isHorizontal ? item.h : item.w;
             var nh = isHorizontal ? item.w : item.h;
-            layerTotalW += nw + (nIdx > 0 ? nodeGap : 0);
+            layerTotalW += nw + (nIdx > 0 ? baseNodeGap : 0);
             if (nh > layerH) layerH = nh;
         }
         if (layerTotalW > maxLayerW) maxLayerW = layerTotalW;
@@ -207,9 +215,29 @@ function _layoutFlowchart(ast, measure, opts) {
                 curItem.x = currentY + (layerH - curH) / 2;
                 curItem.y = currentX;
             }
-            currentX += curW + nodeGap;
+            currentX += curW + baseNodeGap;
         }
-        currentY += layerH + rankGap;
+
+        // Espacio hacia la siguiente capa considerando etiquetas de aristas
+        var nextLayerGap = baseRankGap;
+        if (l < layers.length - 1) {
+            for (var rei = 0; rei < rawEdges.length; rei++) {
+                var reEdge = rawEdges[rei];
+                var fL = layerOf[reEdge.from];
+                var tL = layerOf[reEdge.to];
+                if ((fL === l && tL === l + 1) || (fL === l + 1 && tL === l)) {
+                    var lDim = edgeLabelDims[rei];
+                    if (lDim && lDim.height > 0) {
+                        if (!isHorizontal) {
+                            nextLayerGap = Math.max(nextLayerGap, lDim.height + 38);
+                        } else {
+                            nextLayerGap = Math.max(nextLayerGap, lDim.width + 38);
+                        }
+                    }
+                }
+            }
+        }
+        currentY += layerH + nextLayerGap;
     }
 
     // Centrar capas angostas respecto a la más ancha
@@ -226,14 +254,81 @@ function _layoutFlowchart(ast, measure, opts) {
         }
     }
 
-    // G. Ruteo de aristas con curvas cúbicas suaves
+    // G. Ruteo de aristas con curvas cúbicas suaves y canales de bypass para multi-capa
     var layoutEdges = [];
+    var multiLayerCounter = 0;
+
     for (var e = 0; e < rawEdges.length; e++) {
         var origEdge = rawEdges[e];
         var nFrom = nodes[origEdge.from];
         var nTo = nodes[origEdge.to];
         if (!nFrom || !nTo) continue;
 
+        var fromLayer = layerOf[origEdge.from] !== undefined ? layerOf[origEdge.from] : 0;
+        var toLayer = layerOf[origEdge.to] !== undefined ? layerOf[origEdge.to] : 0;
+        var layerDiff = Math.abs(toLayer - fromLayer);
+        var eLabelDim = edgeLabelDims[e] || { width: 0, height: 0 };
+
+        // Caso 1: Arista multi-capa en flujo vertical (!isHorizontal && layerDiff > 1 && hacia adelante)
+        // Se rutea por un canal lateral para no atravesar cajas intermedias (ej. A->C, A->D, B->D en 1.3)
+        if (!isHorizontal && layerDiff > 1 && toLayer > fromLayer) {
+            var minL = fromLayer;
+            var maxL = toLayer;
+            var maxRight = Math.max(nFrom.x + nFrom.w, nTo.x + nTo.w);
+            for (var lk = minL + 1; lk < maxL; lk++) {
+                var lNodesArr = layers[lk] || [];
+                for (var ln = 0; ln < lNodesArr.length; ln++) {
+                    var midNode = nodes[lNodesArr[ln]];
+                    if (midNode && midNode.x + midNode.w > maxRight) {
+                        maxRight = midNode.x + midNode.w;
+                    }
+                }
+            }
+
+            var corridorX = maxRight + 32 + (multiLayerCounter * 22);
+            multiLayerCounter++;
+
+            var startPtMulti = { x: nFrom.x + nFrom.w * 0.82, y: nFrom.y + nFrom.h };
+            var endPtMulti = { x: nTo.x + nTo.w * 0.82, y: nTo.y };
+            var midYMulti = (startPtMulti.y + endPtMulti.y) / 2;
+
+            var cp1xMulti = corridorX;
+            var cp1yMulti = startPtMulti.y + (midYMulti - startPtMulti.y) * 0.4;
+            var cp2xMulti = corridorX;
+            var cp2yMulti = midYMulti;
+            var cp3xMulti = corridorX;
+            var cp3yMulti = midYMulti;
+            var cp4xMulti = corridorX;
+            var cp4yMulti = endPtMulti.y - (endPtMulti.y - midYMulti) * 0.4;
+
+            var pathStrMulti = "M " + Math.round(startPtMulti.x) + " " + Math.round(startPtMulti.y) + " " +
+                               "C " + Math.round(cp1xMulti) + " " + Math.round(cp1yMulti) + ", " +
+                                      Math.round(cp2xMulti) + " " + Math.round(cp2yMulti) + ", " +
+                                      Math.round(corridorX) + " " + Math.round(midYMulti) + " " +
+                               "C " + Math.round(cp3xMulti) + " " + Math.round(cp3yMulti) + ", " +
+                                      Math.round(cp4xMulti) + " " + Math.round(cp4yMulti) + ", " +
+                                      Math.round(endPtMulti.x) + " " + Math.round(endPtMulti.y);
+
+            layoutEdges.push({
+                path: pathStrMulti,
+                from: origEdge.from,
+                to: origEdge.to,
+                type: origEdge.type,
+                strokeDash: origEdge.strokeDash,
+                thick: !!origEdge.thick,
+                label: origEdge.label,
+                labelDim: eLabelDim,
+                labelX: corridorX,
+                labelY: midYMulti,
+                endX: endPtMulti.x,
+                endY: endPtMulti.y,
+                endAngle: Math.PI / 2,
+                corridorX: corridorX
+            });
+            continue;
+        }
+
+        // Caso 2: Aristas estándar (adyacentes o horizontales)
         var fromCenterX = nFrom.x + nFrom.w / 2;
         var fromCenterY = nFrom.y + nFrom.h / 2;
         var toCenterX = nTo.x + nTo.w / 2;
@@ -262,12 +357,11 @@ function _layoutFlowchart(ast, measure, opts) {
 
         var curveOffset = 0;
         if (hasReverse) {
-            curveOffset = (origEdge.from < origEdge.to) ? 38 : -38;
+            curveOffset = (origEdge.from < origEdge.to) ? 42 : -42;
         } else if (isBackEdge) {
-            curveOffset = -46;
+            curveOffset = -54;
         }
 
-        // Control points para curva cúbica
         var dx = endPt.x - startPt.x;
         var dy = endPt.y - startPt.y;
         var cp1x, cp1y, cp2x, cp2y;
@@ -278,7 +372,7 @@ function _layoutFlowchart(ast, measure, opts) {
             cp2x = endPt.x + curveOffset;
             cp2y = endPt.y - dy * 0.45;
             if (Math.abs(dy) < 14) {
-                var archY = (curveOffset !== 0 ? curveOffset : -32);
+                var archY = (curveOffset !== 0 ? curveOffset : -36);
                 cp1y += archY;
                 cp2y += archY;
             }
@@ -288,7 +382,7 @@ function _layoutFlowchart(ast, measure, opts) {
             cp2x = endPt.x - dx * 0.45;
             cp2y = endPt.y + curveOffset;
             if (Math.abs(dx) < 14) {
-                var archX = (curveOffset !== 0 ? curveOffset : 32);
+                var archX = (curveOffset !== 0 ? curveOffset : 36);
                 cp1x += archX;
                 cp2x += archX;
             }
@@ -308,7 +402,9 @@ function _layoutFlowchart(ast, measure, opts) {
             to: origEdge.to,
             type: origEdge.type,
             strokeDash: origEdge.strokeDash,
+            thick: !!origEdge.thick,
             label: origEdge.label,
+            labelDim: eLabelDim,
             labelX: midX,
             labelY: midY,
             endX: endPt.x,
@@ -317,19 +413,7 @@ function _layoutFlowchart(ast, measure, opts) {
         });
     }
 
-    // Calcular límites finales del bounding box
-    var minX = 99999, minY = 99999, maxX = 0, maxY = 0;
-    for (var k in nodes) {
-        var nd = nodes[k];
-        if (nd.x < minX) minX = nd.x;
-        if (nd.y < minY) minY = nd.y;
-        if (nd.x + nd.w > maxX) maxX = nd.x + nd.w;
-        if (nd.y + nd.h > maxY) maxY = nd.y + nd.h;
-    }
-    var totalW = Math.max(160, maxX + 32);
-    var totalH = Math.max(100, maxY + 32);
-
-    // Calcular cajas delimitadoras de subgrafos
+    // Calcular cajas delimitadoras de subgrafos con márgenes generosos
     var subgraphs = [];
     var rawSubs = ast.subgraphs || [];
     for (var s = 0; s < rawSubs.length; s++) {
@@ -348,19 +432,84 @@ function _layoutFlowchart(ast, measure, opts) {
             }
         }
         if (foundAny) {
-            var padH = 12;
-            var padTop = 26;
-            var padBottom = 12;
+            var padH = 18;
+            var padTop = 32;
+            var padBottom = 16;
             subgraphs.push({
                 id: sub.id,
                 title: sub.title || sub.id,
-                x: Math.max(4, sMinX - padH),
-                y: Math.max(4, sMinY - padTop),
+                x: sMinX - padH,
+                y: sMinY - padTop,
                 w: (sMaxX - sMinX) + padH * 2,
                 h: (sMaxY - sMinY) + padTop + padBottom
             });
         }
     }
+
+    // Normalización de coordenadas y límites reales del bounding box abarcando todo el contenido
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (var k in nodes) {
+        var nd = nodes[k];
+        if (nd.x < minX) minX = nd.x;
+        if (nd.y < minY) minY = nd.y;
+        if (nd.x + nd.w > maxX) maxX = nd.x + nd.w;
+        if (nd.y + nd.h > maxY) maxY = nd.y + nd.h;
+    }
+    for (var sIdx = 0; sIdx < subgraphs.length; sIdx++) {
+        var sg = subgraphs[sIdx];
+        if (sg.x < minX) minX = sg.x;
+        if (sg.y < minY) minY = sg.y;
+        if (sg.x + sg.w > maxX) maxX = sg.x + sg.w;
+        if (sg.y + sg.h > maxY) maxY = sg.y + sg.h;
+    }
+    for (var eIdx = 0; eIdx < layoutEdges.length; eIdx++) {
+        var le = layoutEdges[eIdx];
+        if (le.label && le.label.trim() !== "") {
+            var lw = (le.labelDim ? le.labelDim.width : 50) + 12;
+            var lh = (le.labelDim ? le.labelDim.height : 16) + 6;
+            var lx1 = le.labelX - lw / 2;
+            var lx2 = le.labelX + lw / 2;
+            var ly1 = le.labelY - lh / 2;
+            var ly2 = le.labelY + lh / 2;
+            if (lx1 < minX) minX = lx1;
+            if (ly1 < minY) minY = ly1;
+            if (lx2 > maxX) maxX = lx2;
+            if (ly2 > maxY) maxY = ly2;
+        }
+        if (le.corridorX !== undefined) {
+            if (le.corridorX - 16 < minX) minX = le.corridorX - 16;
+            if (le.corridorX + 16 > maxX) maxX = le.corridorX + 16;
+        }
+    }
+
+    var targetMargin = 16;
+    var shiftX = minX < targetMargin ? (targetMargin - minX) : 0;
+    var shiftY = minY < targetMargin ? (targetMargin - minY) : 0;
+
+    if (shiftX !== 0 || shiftY !== 0) {
+        for (var k2 in nodes) {
+            nodes[k2].x += shiftX;
+            nodes[k2].y += shiftY;
+        }
+        for (var s2 = 0; s2 < subgraphs.length; s2++) {
+            subgraphs[s2].x += shiftX;
+            subgraphs[s2].y += shiftY;
+        }
+        for (var e2 = 0; e2 < layoutEdges.length; e2++) {
+            var le2 = layoutEdges[e2];
+            le2.labelX += shiftX;
+            le2.labelY += shiftY;
+            le2.endX += shiftX;
+            le2.endY += shiftY;
+            if (le2.corridorX !== undefined) le2.corridorX += shiftX;
+            le2.path = _shiftSvgPath(le2.path, shiftX, shiftY);
+        }
+        maxX += shiftX;
+        maxY += shiftY;
+    }
+
+    var totalW = Math.max(180, Math.ceil(maxX + targetMargin));
+    var totalH = Math.max(100, Math.ceil(maxY + targetMargin));
 
     return {
         ok: true,
@@ -454,11 +603,21 @@ function _layoutSequence(ast, measure, opts) {
     var events = ast.events || [];
     var autonumber = !!ast.autonumber;
 
-    var pWidth = 100;
-    var pHeight = 40;
-    var pGap = 48;
+    var pWidth = 110;
+    var pHeight = 36;
+    var pGap = 52;
     var startX = 28;
     var headerY = 24;
+
+    // Ajustar pGap si hay mensajes con texto largo para evitar solapamientos
+    for (var mi = 0; mi < events.length; mi++) {
+        if (events[mi].kind === "message") {
+            var mDim = measure(events[mi].text, 11);
+            if (mDim.width + 36 > pWidth + pGap) {
+                pGap = Math.max(pGap, mDim.width + 36 - pWidth);
+            }
+        }
+    }
 
     // Calcular posiciones X de cada participante
     var pLayout = {};
@@ -513,7 +672,7 @@ function _layoutSequence(ast, measure, opts) {
                 arrow: ev.arrow,
                 dotted: ev.dotted
             });
-            currentY += isSelf ? 52 : 38;
+            currentY += isSelf ? 54 : Math.max(46, textDim.height + 30);
         } else if (ev.kind === "note") {
             var targetP = pLayout[ev.targets[0]];
             if (targetP) {
@@ -529,13 +688,14 @@ function _layoutSequence(ast, measure, opts) {
                     h: noteH,
                     text: ev.text
                 });
-                currentY += noteH + 18;
+                currentY += noteH + 20;
             }
         }
     }
 
-    var totalW = Math.max(240, currentX + 16);
-    var totalH = Math.max(140, currentY + pHeight + 32);
+    var totalW = Math.max(260, currentX + 24);
+    var lifeLineEndY = currentY + 16;
+    var totalH = lifeLineEndY + pHeight + 24;
 
     return {
         ok: true,
@@ -546,7 +706,7 @@ function _layoutSequence(ast, measure, opts) {
         participants: pLayout,
         messages: layoutMessages,
         notes: layoutNotes,
-        lifeLineEndY: currentY + 12
+        lifeLineEndY: lifeLineEndY
     };
 }
 
@@ -671,4 +831,21 @@ function _layoutState(ast, measure, opts) {
     var res = _layoutFlowchart(flowAst, measure, opts);
     if (res.ok) res.type = "stateDiagram";
     return res;
+}
+
+function _shiftSvgPath(pathStr, sx, sy) {
+    if (!pathStr || (sx === 0 && sy === 0)) return pathStr;
+    var res = pathStr.replace(/([MCLS])\s*([^MCLS]+)/g, function(match, cmd, coords) {
+        var nums = coords.trim().split(/[\s,]+/);
+        var shifted = [];
+        for (var i = 0; i < nums.length; i += 2) {
+            if (i + 1 < nums.length) {
+                var x = parseFloat(nums[i]) + sx;
+                var y = parseFloat(nums[i + 1]) + sy;
+                shifted.push(Math.round(x) + " " + Math.round(y));
+            }
+        }
+        return cmd + " " + shifted.join(" ") + " ";
+    });
+    return res.trim();
 }

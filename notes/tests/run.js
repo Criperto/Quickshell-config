@@ -1667,6 +1667,50 @@ runTest("F39: MermaidParser subgrafos con espacios antes de corchetes", () => {
     assert.strictEqual(parsed.ast.subgraphs[0].title, "Capa de Usuario");
 });
 
+runTest("F40: MermaidLayout ruteo multi-capa y normalización de coordenadas", () => {
+    const src = `flowchart TD
+A -->|Flecha sólida con texto| B
+A --> D
+B ---|Línea sin flecha| C
+B --> D
+C -.->|Línea punteada flecha| D
+D -.-|Línea punteada sin flecha| E
+E ==>|Flecha gruesa| F
+F ==|Línea gruesa sin flecha| G`;
+    const parsed = MermaidParser.parse(src);
+    assert.strictEqual(parsed.ok, true);
+    assert.strictEqual(parsed.ast.edges.length, 8);
+
+    const layout = MermaidLayout.layout(parsed, (t) => ({ width: t.length * 7, height: 14 }));
+    assert.strictEqual(layout.ok, true);
+    assert.strictEqual(Object.keys(layout.nodes).length, 7);
+
+    // Todos los nodos deben tener x >= 16 e y >= 16
+    for (const id in layout.nodes) {
+        assert.ok(layout.nodes[id].x >= 16, `Nodo ${id} x=${layout.nodes[id].x} debe ser >= 16`);
+        assert.ok(layout.nodes[id].y >= 16, `Nodo ${id} y=${layout.nodes[id].y} debe ser >= 16`);
+    }
+
+    // Aristas multi-capa A->D y B->D deben rutear por canal lateral fuera de los nodos
+    const ad = layout.edges.find(e => e.from === "A" && e.to === "D");
+    const bd = layout.edges.find(e => e.from === "B" && e.to === "D");
+    assert.ok(ad && ad.corridorX !== undefined, "A->D debe tener canal corridorX");
+    assert.ok(bd && bd.corridorX !== undefined, "B->D debe tener canal corridorX");
+
+    const maxNodeRight = Math.max(
+        layout.nodes["B"].x + layout.nodes["B"].w,
+        layout.nodes["C"].x + layout.nodes["C"].w
+    );
+    assert.ok(ad.corridorX > maxNodeRight, `Canal A->D (${ad.corridorX}) debe estar a la derecha de nodos intermedios (${maxNodeRight})`);
+    assert.ok(bd.corridorX > maxNodeRight, `Canal B->D (${bd.corridorX}) debe estar a la derecha de nodos intermedios (${maxNodeRight})`);
+
+    // Aristas gruesas
+    const ef = layout.edges.find(e => e.from === "E" && e.to === "F");
+    const fg = layout.edges.find(e => e.from === "F" && e.to === "G");
+    assert.strictEqual(ef.thick, true);
+    assert.strictEqual(fg.thick, true);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
