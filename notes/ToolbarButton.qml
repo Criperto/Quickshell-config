@@ -55,7 +55,7 @@ Rectangle {
         height: 16
         source: tbRoot.iconSource
         sourceSize: Qt.size(16, 16)
-        layer.enabled: true
+        layer.enabled: !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
             colorization: 1.0
             colorizationColor: tbRoot.disabled ? Theme.muted : (tbRoot.active ? Theme.accent : (mouseArea.containsMouse ? Theme.accent : Theme.text))

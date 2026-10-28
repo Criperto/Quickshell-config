@@ -818,6 +818,12 @@ Item {
             }
 
             if (event.key === Qt.Key_Backspace) {
+                if (root.editor && typeof root.editor.handleBackspaceAutoPair === "function") {
+                    if (root.editor.handleBackspaceAutoPair(editInput)) {
+                        event.accepted = true;
+                        return;
+                    }
+                }
                 if (editInput.cursorPosition === 0 && editInput.selectionStart === editInput.selectionEnd) {
                     if (root.editor) {
                         root.editor.handleBlockBackspaceAtStart(root.blockData.bid);
@@ -837,6 +843,13 @@ Item {
         }
 
         Keys.onUpPressed: (event) => {
+            if (event.modifiers & Qt.AltModifier) {
+                if (root.editor && root.blockData && typeof root.editor.moveBlockUp === "function") {
+                    root.editor.moveBlockUp(root.blockData.bid);
+                    event.accepted = true;
+                    return;
+                }
+            }
             var cm = root.editor ? root.editor.contextMenu : null;
             if (cm && cm.visible && !cm.isClosing) {
                 cm.selectPreviousItem();
@@ -883,6 +896,13 @@ Item {
         }
 
         Keys.onDownPressed: (event) => {
+            if (event.modifiers & Qt.AltModifier) {
+                if (root.editor && root.blockData && typeof root.editor.moveBlockDown === "function") {
+                    root.editor.moveBlockDown(root.blockData.bid);
+                    event.accepted = true;
+                    return;
+                }
+            }
             var cm = root.editor ? root.editor.contextMenu : null;
             if (cm && cm.visible && !cm.isClosing) {
                 cm.selectNextItem();

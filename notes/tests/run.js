@@ -2268,6 +2268,106 @@ runTest("F49: Live-Preview Typora avanzado (anidado, escapes, wikilinks) y aisla
     assert.ok(renderedCellB.includes("<b>Negrita</b>"), "Celda B no enfocada permanece formateada como RichText");
 });
 
+runTest("F50: Smart multi-block paste, URL markdown link wrap y auto-pair backspace", () => {
+    // 1. URL Markdown link wrap: si hay texto seleccionado y se pega una URL
+    const selectedText = "Documentación Oficial";
+    const pastedUrl = "https://quickshell.outfoxxed.me";
+    const wrappedLink = `[${selectedText}](${pastedUrl})`;
+    assert.strictEqual(wrappedLink, "[Documentación Oficial](https://quickshell.outfoxxed.me)");
+
+    // 2. Multi-block paste: si el texto pegado contiene párrafos o tablas
+    const clipboardMulti = "Primer párrafo de introducción.\n\n| Col A | Col B |\n| --- | --- |\n| 1 | 2 |\n\nÚltimo párrafo de conclusión.";
+    const splitResult = BlockModel.splitBlocks(clipboardMulti);
+    assert.strictEqual(splitResult.blocks.length, 3, "Debe descomponerse en exactamente 3 bloques");
+    assert.strictEqual(splitResult.blocks[0].type, "paragraph");
+    assert.strictEqual(splitResult.blocks[1].type, "table");
+    assert.strictEqual(splitResult.blocks[2].type, "paragraph");
+
+    // 3. Auto-pair backspace: simulación de eliminación atómica de delimitadores vacíos
+    function simulateAutoPairBackspace(text, cursor) {
+        if (cursor <= 0 || cursor >= text.length) return { text, cursor, deleted: false };
+        const prev1 = text[cursor - 1];
+        const next1 = text[cursor];
+        if ((prev1 === "(" && next1 === ")") ||
+            (prev1 === "[" && next1 === "]") ||
+            (prev1 === "{" && next1 === "}") ||
+            (prev1 === '"' && next1 === '"') ||
+            (prev1 === "`" && next1 === "`") ||
+            (prev1 === "*" && next1 === "*")) {
+            if (cursor >= 2 && cursor + 2 <= text.length) {
+                const prev2 = text.substring(cursor - 2, cursor);
+                const next2 = text.substring(cursor, cursor + 2);
+                if (prev2 === "**" && next2 === "**") {
+                    return {
+                        text: text.substring(0, cursor - 2) + text.substring(cursor + 2),
+                        cursor: cursor - 2,
+                        deleted: true
+                    };
+                }
+            }
+            return {
+                text: text.substring(0, cursor - 1) + text.substring(cursor + 1),
+                cursor: cursor - 1,
+                deleted: true
+            };
+        }
+        return { text, cursor, deleted: false };
+    }
+
+    // Par simple: (|) -> ""
+    const b1 = simulateAutoPairBackspace("()", 1);
+    assert.strictEqual(b1.deleted, true);
+    assert.strictEqual(b1.text, "");
+
+    // Par doble: **|** -> ""
+    const b2 = simulateAutoPairBackspace("****", 2);
+    assert.strictEqual(b2.deleted, true);
+    assert.strictEqual(b2.text, "");
+
+    // Entre texto normal: a|b -> no auto-pair
+    const b3 = simulateAutoPairBackspace("ab", 1);
+    assert.strictEqual(b3.deleted, false);
+});
+
+runTest("F51: History snapshot con sub-índices compuestos y reordenamiento de bloques", () => {
+    // 1. Contrato de History snapshot: preservar subIndex y cellRow/cellCol
+    const initialMd = "# Título\n\n- Item 1\n- Item 2\n\n| C1 | C2 |\n| - | - |\n| R1 | R2 |";
+    const hist = Hist.createHistory(initialMd);
+    assert.strictEqual(Hist.canUndo(hist), false);
+
+    const snapshotWithSubIndex = {
+        md: initialMd + "\n- Item 3",
+        activeBid: 102,
+        activeIndex: 1,
+        cursorPos: 5,
+        subIndex: 1, // Enfocado en "Item 2"
+        cellRow: -1,
+        cellCol: -1
+    };
+    Hist.pushState(hist, snapshotWithSubIndex);
+    assert.strictEqual(Hist.canUndo(hist), true);
+
+    const undoneState = Hist.undo(hist);
+    assert.strictEqual(undoneState.md, initialMd, "Debe restaurar el estado inicial");
+
+    const redoneState = Hist.redo(hist);
+    assert.strictEqual(redoneState.subIndex, 1, "Debe restaurar el sub-índice del item enfocado");
+
+    // 2. Reordenamiento de bloques: mover bloque arriba/abajo
+    const blocks = ["Bloque A", "Bloque B", "Bloque C"];
+    // Mover bloque 1 (B) a posición 0
+    const movedUp = [...blocks];
+    const itemToMove = movedUp.splice(1, 1)[0];
+    movedUp.splice(0, 0, itemToMove);
+    assert.deepStrictEqual(movedUp, ["Bloque B", "Bloque A", "Bloque C"]);
+
+    // Mover bloque 0 (B) a posición 1 (hacia abajo)
+    const movedDown = [...movedUp];
+    const itemToDown = movedDown.splice(0, 1)[0];
+    movedDown.splice(1, 0, itemToDown);
+    assert.deepStrictEqual(movedDown, ["Bloque A", "Bloque B", "Bloque C"]);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

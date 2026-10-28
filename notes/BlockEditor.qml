@@ -799,6 +799,33 @@ Flickable {
                     return;
                 }
 
+                // Multi-block paste: si el texto pegado contiene múltiples párrafos o bloques compuestos
+                if (clipText.indexOf("\n\n") !== -1 || /^(?:```|~~~|\||[-*+]\s|\d+\.\s|>)/m.test(clipText)) {
+                    var curBid = root.activeBlockBid;
+                    var blockIdx = root._findBlockIndex(curBid);
+                    if (blockIdx !== -1) {
+                        var curBlock = root.blocksModel.get(blockIdx);
+                        if (curBlock && curBlock.type === "paragraph") {
+                            var fullCurrent = Inline.plainText(targetEdit);
+                            var preText = fullCurrent.substring(0, targetEdit.cursorPosition);
+                            var postText = fullCurrent.substring(targetEdit.cursorPosition);
+                            var combined = (preText ? preText + "\n\n" : "") + clipText + (postText ? "\n\n" + postText : "");
+                            var resBlocks = BlockModel.splitBlocks(combined);
+                            if (resBlocks.blocks && resBlocks.blocks.length > 1) {
+                                root._saveSnapshot();
+                                root.blocksModel.remove(blockIdx);
+                                for (var b = 0; b < resBlocks.blocks.length; b++) {
+                                    root.blocksModel.insert(blockIdx + b, resBlocks.blocks[b]);
+                                }
+                                var lastInserted = resBlocks.blocks[resBlocks.blocks.length - 1];
+                                root.safeFocusDelegate(lastInserted.bid);
+                                root._saveSnapshot();
+                                return;
+                            }
+                        }
+                    }
+                }
+
                 if (s !== e) {
                     targetEdit.remove(s, e);
                 }
@@ -868,6 +895,55 @@ Flickable {
             }
         }
 
+        return false;
+    }
+
+    function handleBackspaceAutoPair(targetEdit) {
+        if (!targetEdit) return false;
+        if (targetEdit.selectionStart !== targetEdit.selectionEnd) return false;
+        var p = targetEdit.cursorPosition;
+        if (p <= 0 || p >= targetEdit.length) return false;
+
+        var prev1 = targetEdit.getText(p - 1, p);
+        var next1 = targetEdit.getText(p, p + 1);
+
+        // Pares de 1 carácter: (), [], {}, "", '', ``, **, ~~, ==
+        if ((prev1 === "(" && next1 === ")") ||
+            (prev1 === "[" && next1 === "]") ||
+            (prev1 === "{" && next1 === "}") ||
+            (prev1 === '"' && next1 === '"') ||
+            (prev1 === "'" && next1 === "'") ||
+            (prev1 === "`" && next1 === "`") ||
+            (prev1 === "*" && next1 === "*") ||
+            (prev1 === "~" && next1 === "~") ||
+            (prev1 === "=" && next1 === "=")) {
+            // Chequear si es par doble: **|**, ~~|~~, ==|==
+            if (p >= 2 && p + 2 <= targetEdit.length) {
+                var prev2 = targetEdit.getText(p - 2, p);
+                var next2 = targetEdit.getText(p, p + 2);
+                if ((prev2 === "**" && next2 === "**") ||
+                    (prev2 === "~~" && next2 === "~~") ||
+                    (prev2 === "==" && next2 === "==")) {
+                    targetEdit.remove(p - 2, p + 2);
+                    targetEdit.cursorPosition = p - 2;
+                    return true;
+                }
+            }
+            targetEdit.remove(p - 1, p + 1);
+            targetEdit.cursorPosition = p - 1;
+            return true;
+        }
+
+        // Par HTML: <u>|</u>
+        if (p >= 3 && p + 4 <= targetEdit.length) {
+            var prevU = targetEdit.getText(p - 3, p);
+            var nextU = targetEdit.getText(p, p + 4);
+            if (prevU.toLowerCase() === "<u>" && nextU.toLowerCase() === "</u>") {
+                targetEdit.remove(p - 3, p + 4);
+                targetEdit.cursorPosition = p - 3;
+                return true;
+            }
+        }
         return false;
     }
 
@@ -1168,6 +1244,24 @@ Flickable {
         root.activeBlockBid = -1;
         root._activeBlockDirty = false;
         root.isDirty = false;
+    }
+
+    function moveBlockUp(bid) {
+        var idx = _findBlockIndex(bid);
+        if (idx <= 0) return;
+        _saveSnapshot();
+        blocksModel.move(idx, idx - 1, 1);
+        safeFocusDelegate(bid);
+        _saveSnapshot();
+    }
+
+    function moveBlockDown(bid) {
+        var idx = _findBlockIndex(bid);
+        if (idx === -1 || idx >= blocksModel.count - 1) return;
+        _saveSnapshot();
+        blocksModel.move(idx, idx + 1, 1);
+        safeFocusDelegate(bid);
+        _saveSnapshot();
     }
 
     function clearEditor() {
@@ -2668,11 +2762,24 @@ Flickable {
             cursorPos = textEdit.cursorPosition;
         }
         var activeIdx = _findBlockIndex(root.activeBlockBid);
+        var subIdx = -1;
+        var cRow = -1;
+        var cCol = -1;
+        var ldr = root._getDelegateItemForBid(root.activeBlockBid);
+        var item = ldr ? ldr.item : null;
+        if (item) {
+            if (typeof item.activeItemIndex === "number") subIdx = item.activeItemIndex;
+            if (typeof item.focusedRow === "number") cRow = item.focusedRow;
+            if (typeof item.focusedCol === "number") cCol = item.focusedCol;
+        }
         var state = {
             md: cur,
             activeBid: root.activeBlockBid,
             activeIndex: activeIdx,
             cursorPos: cursorPos,
+            subIndex: subIdx,
+            cellRow: cRow,
+            cellCol: cCol,
             contentY: root.contentY
         };
         History.pushState(root.docHistory, state);
@@ -2734,6 +2841,20 @@ Flickable {
             if (targetBid !== -1) {
                 root.activeBlockBid = targetBid;
                 root.safeFocusDelegate(targetBid, snapshot.cursorPos);
+                if ((typeof snapshot.subIndex === "number" && snapshot.subIndex >= 0) ||
+                    (typeof snapshot.cellRow === "number" && snapshot.cellRow >= -1)) {
+                    Qt.callLater(() => {
+                        var ldr2 = root._getDelegateItemForBid(targetBid);
+                        var item2 = ldr2 ? ldr2.item : null;
+                        if (item2) {
+                            if (typeof snapshot.cellRow === "number" && typeof snapshot.cellCol === "number" && typeof item2.focusCell === "function" && snapshot.cellCol >= 0) {
+                                item2.focusCell(snapshot.cellRow, snapshot.cellCol, snapshot.cursorPos);
+                            } else if (typeof snapshot.subIndex === "number" && snapshot.subIndex >= 0 && typeof item2.focusItemAt === "function") {
+                                item2.focusItemAt(snapshot.subIndex, snapshot.cursorPos);
+                            }
+                        }
+                    });
+                }
             } else {
                 root.activeBlockBid = -1;
             }
