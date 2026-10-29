@@ -192,6 +192,7 @@ Item {
 
                     required property var modelData
                     readonly property bool hasHeader: !!modelData.header
+                    readonly property bool hasSubheader: !!modelData.subheader
                     readonly property bool isVisible: {
                         if (!modelData.showIf) return true
                         var raw = modelData.showIf
@@ -234,7 +235,8 @@ Item {
                             if (curVal === undefined) curVal = false
 
                             if (targetVal !== undefined) {
-                                var matches = (String(curVal) === String(targetVal))
+                                var allowedVals = targetVal.split("|").map(function(s) { return s.trim() })
+                                var matches = (allowedVals.indexOf(String(curVal)) !== -1)
                                 if (expectedVal ? !matches : matches) return false
                             } else {
                                 if (curVal !== expectedVal) return false
@@ -264,6 +266,22 @@ Item {
                     }
 
                     Loader {
+                        id: subheaderLoader
+
+                        visible: fieldDelegateWrapper.hasSubheader && fieldDelegateWrapper.isVisible
+                        Layout.fillWidth: true
+                        sourceComponent: subheaderField
+                        onLoaded: {
+                            if (item) {
+                                item.entry = {
+                                    "subheader": fieldDelegateWrapper.modelData.subheader
+                                };
+                                item.moduleId = root.moduleId;
+                            }
+                        }
+                    }
+
+                    Loader {
                         id: fieldLoader
 
                         Layout.fillWidth: true
@@ -271,7 +289,7 @@ Item {
                             if (fieldDelegateWrapper.modelData.internal)
                                 return null;
 
-                            if (fieldDelegateWrapper.modelData.header && !fieldDelegateWrapper.modelData.type)
+                            if ((fieldDelegateWrapper.modelData.header || fieldDelegateWrapper.modelData.subheader) && !fieldDelegateWrapper.modelData.type)
                                 return null;
 
                             switch (fieldDelegateWrapper.modelData.type) {
@@ -629,13 +647,23 @@ Item {
                     anchors.rightMargin: 10
                     spacing: 10
 
-                    Rectangle {
-                        width: 20
-                        height: 20
-                        radius: 10
-                        color: cf.val
-                        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.2)
-                        border.width: 1
+                    Item {
+                        width: 22
+                        height: 22
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 11
+                            color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.25)
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 11
+                            color: cf.val
+                            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.25)
+                            border.width: 1
+                        }
                     }
 
                     Text {
@@ -659,7 +687,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        colorPickerPopup.open(cf.moduleId, cf.entry.key, cf.entry.label || cf.entry.key);
+                        colorPickerPopup.open(cf.moduleId, cf.entry.key, cf.entry.label || cf.entry.key, cf.entry ? cf.entry.alpha === true : false);
                     }
                 }
 
@@ -670,6 +698,19 @@ Item {
 
                 }
 
+            }
+
+            Text {
+                visible: text !== ""
+                text: cf.entry ? (cf.entry.help || cf.entry.comment || "") : ""
+                color: Theme.muted
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+
+                font {
+                    pixelSize: Theme.fontSizeBodySecondary
+                    family: Theme.fontFamily
+                }
             }
 
         }
@@ -861,6 +902,58 @@ Item {
             Item {
                 Layout.fillWidth: true
                 height: 4
+            }
+
+        }
+
+    }
+
+    // ── SUBHEADER: separador secundario visual para sub-grupos dinámicos ──
+    Component {
+        id: subheaderField
+
+        ColumnLayout {
+            id: shf
+
+            property var entry
+            property string moduleId
+
+            width: parent ? parent.width : implicitWidth
+            spacing: 0
+
+            Item {
+                Layout.fillWidth: true
+                height: 8
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Rectangle {
+                    width: 3
+                    height: 12
+                    radius: 1.5
+                    color: Theme.accent
+                }
+
+                Text {
+                    text: shf.entry ? (shf.entry.subheader || "") : ""
+                    color: Theme.text
+                    Layout.fillWidth: true
+
+                    font {
+                        pixelSize: Theme.fontSizeSmall
+                        bold: true
+                        family: Theme.fontFamily
+                        letterSpacing: 0.5
+                    }
+                }
+            }
+
+            Item {
+                Layout.fillWidth: true
+                height: 2
             }
 
         }
@@ -2475,18 +2568,36 @@ Item {
         property real currentHue: 0
         property real currentSaturation: 0
         property real currentValue: 0
+        property real currentAlpha: 1.0
+        property bool activeAlphaEnabled: false
         property bool _syncing: false
 
-        function open(moduleId, key, label) {
+        function _toHexColor(c, withAlpha) {
+            if (!withAlpha) {
+                var r = Math.round(c.r * 255).toString(16).padStart(2, '0');
+                var g = Math.round(c.g * 255).toString(16).padStart(2, '0');
+                var b = Math.round(c.b * 255).toString(16).padStart(2, '0');
+                return ("#" + r + g + b).toLowerCase();
+            }
+            var a = Math.round(c.a * 255).toString(16).padStart(2, '0');
+            var r8 = Math.round(c.r * 255).toString(16).padStart(2, '0');
+            var g8 = Math.round(c.g * 255).toString(16).padStart(2, '0');
+            var b8 = Math.round(c.b * 255).toString(16).padStart(2, '0');
+            return ("#" + a + r8 + g8 + b8).toLowerCase();
+        }
+
+        function open(moduleId, key, label, alphaEnabled) {
             activeModuleId = moduleId;
             activeKey = key;
             activeLabel = label;
-            var hex = ConfigRegistry.getValue(moduleId, key) || "#ffffff";
+            activeAlphaEnabled = !!alphaEnabled;
+            var hex = ConfigRegistry.getValue(moduleId, key) || (activeAlphaEnabled ? "#ffffffff" : "#ffffff");
             var c = Qt.color(hex);
             _syncing = true;
             currentHue = c.hsvHue !== -1 ? c.hsvHue : 0;
             currentSaturation = c.hsvSaturation;
             currentValue = c.hsvValue;
+            currentAlpha = c.a !== undefined ? c.a : 1.0;
             hexInputText.text = hex;
             _syncing = false;
             visible = true;
@@ -2496,6 +2607,7 @@ Item {
             visible = false;
             activeModuleId = "";
             activeKey = "";
+            activeAlphaEnabled = false;
         }
 
         function updateFromHSV() {
@@ -2503,8 +2615,8 @@ Item {
                 return ;
 
             _syncing = true;
-            var c = Qt.hsva(currentHue, currentSaturation, currentValue, 1);
-            var hex = c.toString();
+            var c = Qt.hsva(currentHue, currentSaturation, currentValue, activeAlphaEnabled ? currentAlpha : 1);
+            var hex = _toHexColor(c, activeAlphaEnabled);
             ConfigRegistry.setValue(activeModuleId, activeKey, hex);
             hexInputText.text = hex;
             _syncing = false;
@@ -2521,6 +2633,9 @@ Item {
                 currentHue = c.hsvHue !== -1 ? c.hsvHue : 0;
                 currentSaturation = c.hsvSaturation;
                 currentValue = c.hsvValue;
+                if (activeAlphaEnabled && c.a !== undefined) {
+                    currentAlpha = c.a;
+                }
                 ConfigRegistry.setValue(activeModuleId, activeKey, clean);
                 _syncing = false;
             }
@@ -2548,7 +2663,7 @@ Item {
 
             anchors.centerIn: parent
             width: 320
-            height: 380
+            height: colorPickerPopup.activeAlphaEnabled ? 446 : 380
             radius: 16
             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1)
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
@@ -2628,13 +2743,23 @@ Item {
                     Layout.fillWidth: true
                     spacing: 16
 
-                    Rectangle {
+                    Item {
                         width: 54
                         height: 54
-                        radius: 27
-                        color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, colorPickerPopup.currentValue, 1)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
-                        border.width: 1
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 27
+                            color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.25)
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 27
+                            color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, colorPickerPopup.currentValue, colorPickerPopup.activeAlphaEnabled ? colorPickerPopup.currentAlpha : 1)
+                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                            border.width: 1
+                        }
                     }
 
                     ColumnLayout {
@@ -2971,6 +3096,101 @@ Item {
 
                         }
 
+                    }
+
+                    // 4. Opacidad (Alpha)
+                    ColumnLayout {
+                        visible: colorPickerPopup.activeAlphaEnabled
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            Text {
+                                text: I18n.t("config.theme.alpha", "Opacidad (Alpha)")
+                                color: Theme.muted
+                                Layout.fillWidth: true
+
+                                font {
+                                    pixelSize: Theme.fontSizeBodySecondary
+                                    family: Theme.fontFamily
+                                }
+                            }
+
+                            Text {
+                                text: Math.round(colorPickerPopup.currentAlpha * 100) + "%"
+                                color: Theme.accent
+
+                                font {
+                                    pixelSize: Theme.fontSizeSmall
+                                    bold: true
+                                    family: Theme.fontFamilyMonospace
+                                }
+                            }
+                        }
+
+                        Item {
+                            height: 12
+                            Layout.fillWidth: true
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 6
+                                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.25)
+                            }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 6
+
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+
+                                    GradientStop {
+                                        position: 0
+                                        color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, colorPickerPopup.currentValue, 0)
+                                    }
+
+                                    GradientStop {
+                                        position: 1
+                                        color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, colorPickerPopup.currentValue, 1)
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                x: colorPickerPopup.currentAlpha * (parent.width - width)
+                                y: (parent.height - height) / 2
+                                width: 18
+                                height: 18
+                                radius: 9
+                                color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, colorPickerPopup.currentValue, colorPickerPopup.currentAlpha)
+                                border.color: "#FFFFFF"
+                                border.width: 2
+                                layer.enabled: true
+
+                                layer.effect: MultiEffect {
+                                    shadowEnabled: true
+                                    shadowBlur: 0.3
+                                }
+                            }
+
+                            MouseArea {
+                                function updateValue(mouse) {
+                                    colorPickerPopup.currentAlpha = Math.max(0, Math.min(1, mouse.x / width));
+                                    colorPickerPopup.updateFromHSV();
+                                }
+
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onPressed: updateValue(mouse)
+                                onPositionChanged: {
+                                    if (pressed)
+                                        updateValue(mouse);
+                                }
+                            }
+                        }
                     }
 
                 }
