@@ -697,6 +697,7 @@ function formatForLiveEditing(src, opts) {
     var linkColor = options.linkColor || "#5294e2";
     var highlightBg = options.highlightBg || _defaultHighlightBg;
     var alwaysRevealAll = !!options.alwaysRevealAll;
+    var hideSyntax = !!options.hideSyntax;
 
     var s = (typeof options.selStart === "number") ? options.selStart : -1;
     var e = (typeof options.selEnd === "number") ? options.selEnd : -1;
@@ -712,7 +713,7 @@ function formatForLiveEditing(src, opts) {
         var hashes = hm[1];
         var title = hm[2];
         var pfxLen = hashes.length + 1;
-        var isPfxTouching = alwaysRevealAll || (hasSel ? (selMin <= pfxLen && selMax >= 0) : (cur >= 0 && cur <= pfxLen));
+        var isPfxTouching = !hideSyntax && (alwaysRevealAll || (hasSel ? (selMin <= pfxLen && selMax >= 0) : (cur >= 0 && cur <= pfxLen)));
         var pfxHtml = isPfxTouching
             ? ('<font color="' + dimColor + '">' + hashes + ' </font>')
             : ('<span style="font-size: 1px; color: transparent;">' + hashes + ' </span>');
@@ -744,9 +745,9 @@ function formatForLiveEditing(src, opts) {
             out += escapeHtml(src.substring(curIdx, sp.start));
         }
 
-        var isTouching = alwaysRevealAll || (hasSel
+        var isTouching = !hideSyntax && (alwaysRevealAll || (hasSel
             ? (selMin <= sp.end && selMax >= sp.start)
-            : (cur >= 0 && cur >= sp.start && cur <= sp.end));
+            : (cur >= 0 && cur >= sp.start && cur <= sp.end)));
 
         var openHtml = isTouching
             ? ('<font color="' + dimColor + '">' + escapeHtml(sp.openDelim) + '</font>')

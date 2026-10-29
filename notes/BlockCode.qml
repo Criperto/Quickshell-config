@@ -315,8 +315,8 @@ Rectangle {
         TextEdit {
             id: editInput
             width: Math.max(editFlickable.width, paintedWidth + 20)
-            readOnly: !root.isEditing
-            cursorVisible: activeFocus && root.isEditing
+            readOnly: !root.isEditing || (root.editor && root.editor.readOnly)
+            cursorVisible: activeFocus && root.isEditing && (!root.editor || !root.editor.readOnly)
             textFormat: TextEdit.PlainText
             text: ""
             color: Theme.text
@@ -368,7 +368,7 @@ Rectangle {
         }
 
         onTextChanged: {
-            if (root._syncingModel) return;
+            if (root._syncingModel || (root.editor && root.editor.readOnly)) return;
             if (root.isEditing && root.editor && root.blockData) {
                 var cleanText = Inline.plainText(editInput);
                 if (cleanText !== root.blockData.raw) {
@@ -378,6 +378,10 @@ Rectangle {
         }
 
         Keys.onReturnPressed: (event) => {
+            if (root.editor && root.editor.readOnly) {
+                event.accepted = true;
+                return;
+            }
             if (event.modifiers & Qt.ControlModifier) {
                 if (root.editor && root.blockData && typeof root.editor.insertParagraphAfter === "function") {
                     root.editor.insertParagraphAfter(root.blockData.bid);
@@ -417,6 +421,10 @@ Rectangle {
         }
 
         Keys.onTabPressed: (event) => {
+            if (root.editor && root.editor.readOnly) {
+                event.accepted = true;
+                return;
+            }
             if (editInput.selectionStart !== editInput.selectionEnd) {
                 var s = editInput.selectionStart;
                 var e = editInput.selectionEnd;

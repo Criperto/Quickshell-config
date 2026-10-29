@@ -221,7 +221,7 @@ Rectangle {
                 // Botón Listo (sólo en modo edición: icono + texto "Listo")
                 Rectangle {
                     id: doneBtn
-                    visible: root.isEditing
+                    visible: root.isEditing && (!root.editor || !root.editor.readOnly)
                     Layout.preferredWidth: doneBtnRow.implicitWidth + 14
                     Layout.preferredHeight: 24
                     radius: 6
@@ -270,7 +270,7 @@ Rectangle {
                 // Botón Editar (sólo en reposo: sólo icono)
                 Rectangle {
                     id: editBtn
-                    visible: !root.isEditing
+                    visible: !root.isEditing && (!root.editor || !root.editor.readOnly)
                     Layout.preferredWidth: 26
                     Layout.preferredHeight: 24
                     radius: 6
@@ -365,6 +365,7 @@ Rectangle {
                 // Botón Eliminar diagrama (sólo icono)
                 Rectangle {
                     id: delBtn
+                    visible: !root.isEditing && (!root.editor || !root.editor.readOnly)
                     Layout.preferredWidth: 26
                     Layout.preferredHeight: 24
                     radius: 6
@@ -423,7 +424,7 @@ Rectangle {
             // Interacción sobre el diagrama en reposo (clic izquierdo: editar; clic derecho: menú contextual)
             MouseArea {
                 anchors.fill: parent
-                visible: !root.isEditing
+                visible: !root.isEditing && (!root.editor || !root.editor.readOnly)
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
                 onClicked: (mouse) => {
@@ -475,6 +476,8 @@ Rectangle {
         TextEdit {
             id: editInput
             visible: root.isEditing
+            readOnly: !root.isEditing || (root.editor && root.editor.readOnly)
+            cursorVisible: activeFocus && root.isEditing && (!root.editor || !root.editor.readOnly)
             width: parent.width
             textFormat: TextEdit.PlainText
             text: ""
@@ -487,7 +490,7 @@ Rectangle {
             CustomTextCursor {}
 
             onTextChanged: {
-                if (root._syncingModel) return;
+                if (root._syncingModel || (root.editor && root.editor.readOnly)) return;
                 if (root.isEditing && root.editor && root.blockData) {
                     var cleanText = Inline.plainText(editInput);
                     if (cleanText !== root.blockData.raw) {

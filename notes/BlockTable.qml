@@ -35,7 +35,7 @@ Item {
     // ── Dimensiones dinámicas de columnas y tabla ─────────────────────────
     readonly property real minColWidth: Math.max(96, Math.round(96 * (EditorMetrics.zoom || 1.0)))
     readonly property int colCount: (root.parsedTable && root.parsedTable.headers) ? Math.max(1, root.parsedTable.headers.length) : 1
-    readonly property real availableTableWidth: Math.max(100, (tableFlickable ? tableFlickable.width : 400) - (addColDot ? (addColDot.width + 12) : 34))
+    readonly property real availableTableWidth: Math.max(100, (tableFlickable ? tableFlickable.width : 400) - ((addColDot && addColDot.visible) ? (addColDot.width + 12) : 0))
     readonly property real colWidth: Math.max(minColWidth, Math.floor(availableTableWidth / colCount))
     readonly property real tableColWidth: colCount * colWidth
 
@@ -49,7 +49,7 @@ Item {
         if (cellLeft < viewLeft) {
             tableFlickable.contentX = Math.max(0, cellLeft);
         } else if (cellRight > viewRight) {
-            var targetX = cellRight - tableFlickable.width + (addColDot ? (addColDot.width + 16) : 34);
+            var targetX = cellRight - tableFlickable.width + ((addColDot && addColDot.visible) ? (addColDot.width + 16) : 0);
             tableFlickable.contentX = Math.max(0, Math.min(tableFlickable.contentWidth - tableFlickable.width, targetX));
         }
     }
@@ -194,7 +194,7 @@ Item {
     }
 
     function _notifyCellChange(r, c, val) {
-        if (!_activeTable) return;
+        if (!_activeTable || (root.editor && root.editor.readOnly)) return;
         if (r === -1) {
             if (_activeTable.headers && c >= 0 && c < _activeTable.headers.length) {
                 _activeTable.headers[c] = val;
@@ -217,7 +217,7 @@ Item {
     }
 
     function addNewRow(index) {
-        if (!_activeTable) return;
+        if (!_activeTable || (root.editor && root.editor.readOnly)) return;
         TP.addRow(_activeTable, index);
         var newRaw = TP.serializeTable(_activeTable);
         _lastSyncedRaw = newRaw;
@@ -229,7 +229,7 @@ Item {
     }
 
     function removeRowAt(index) {
-        if (!_activeTable || _activeTable.rows.length <= 1) return;
+        if (!_activeTable || _activeTable.rows.length <= 1 || (root.editor && root.editor.readOnly)) return;
         TP.removeRow(_activeTable, index);
         var newRaw = TP.serializeTable(_activeTable);
         _lastSyncedRaw = newRaw;
@@ -241,7 +241,7 @@ Item {
     }
 
     function addNewCol(index) {
-        if (!_activeTable) return;
+        if (!_activeTable || (root.editor && root.editor.readOnly)) return;
         var defaultHeader = I18n.t("notes.table_column", "Columna");
         TP.addCol(_activeTable, index, defaultHeader);
         var newRaw = TP.serializeTable(_activeTable);
@@ -261,7 +261,7 @@ Item {
     }
 
     function removeColAt(index) {
-        if (!_activeTable || _activeTable.headers.length <= 1) return;
+        if (!_activeTable || _activeTable.headers.length <= 1 || (root.editor && root.editor.readOnly)) return;
         TP.removeCol(_activeTable, index);
         var newRaw = TP.serializeTable(_activeTable);
         _lastSyncedRaw = newRaw;
@@ -278,7 +278,7 @@ Item {
     }
 
     function toggleAlignment(c) {
-        if (!_activeTable) return;
+        if (!_activeTable || (root.editor && root.editor.readOnly)) return;
         TP.toggleColAlign(_activeTable, c);
         var newRaw = TP.serializeTable(_activeTable);
         _lastSyncedRaw = newRaw;
@@ -568,11 +568,12 @@ Item {
         id: tableContainer
         visible: root.parsedTable !== null
         width: parent.width
-        implicitHeight: tableFlickable.height + 28 + (addRowDot ? 26 : 0)
+        implicitHeight: tableFlickable.height + 28 + ((addRowDot && addRowDot.visible) ? 26 : 0)
 
         // Botón para borrar la tabla (por fuera arriba a la derecha)
         Rectangle {
             id: deleteTableBtn
+            visible: (!root.editor || !root.editor.readOnly)
             anchors.right: tableFlickable.right
             anchors.bottom: tableFlickable.top
             anchors.bottomMargin: 4
@@ -669,7 +670,7 @@ Item {
 
             Item {
                 id: tableContentItem
-                width: tableCol.width + (addColDot ? (addColDot.width + 12) : 34)
+                width: tableCol.width + ((addColDot && addColDot.visible) ? (addColDot.width + 12) : 0)
                 implicitHeight: tableCol.implicitHeight
 
                 Column {
@@ -791,6 +792,8 @@ Item {
                                             textFormat: TextEdit.PlainText
                                             horizontalAlignment: root._getAlignment(colIndex)
                                             text: (typeof modelData === "string") ? modelData : ""
+                                            readOnly: Boolean(root.editor && root.editor.readOnly)
+                                            cursorVisible: activeFocus && (!root.editor || !root.editor.readOnly)
                                             color: Theme.text
                                             font.family: Theme.fontFamily
                                             font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
@@ -851,6 +854,7 @@ Item {
                                         }
 
                                 Rectangle {
+                                    visible: (!root.editor || !root.editor.readOnly)
                                     Layout.preferredWidth: 20
                                     Layout.preferredHeight: 20
                                     Layout.alignment: Qt.AlignVCenter
@@ -1016,6 +1020,8 @@ Item {
                                     wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
                                     textFormat: TextEdit.PlainText
                                     text: (typeof modelData === "string") ? modelData : ""
+                                    readOnly: Boolean(root.editor && root.editor.readOnly)
+                                    cursorVisible: activeFocus && (!root.editor || !root.editor.readOnly)
                                     color: Theme.text
                                     font.family: Theme.fontFamily
                                     font.pixelSize: EditorMetrics.caption
@@ -1083,6 +1089,7 @@ Item {
         // Puntito lateral derecho para agregar/quitar columna (dentro del flickable al extremo derecho de la tabla)
         Rectangle {
             id: addColDot
+            visible: (!root.editor || !root.editor.readOnly)
             anchors.left: tableCol.right
             anchors.leftMargin: 6
             anchors.verticalCenter: tableCol.verticalCenter
@@ -1137,6 +1144,7 @@ Item {
         // ── Puntito interactivo inferior para agregar/quitar fila ──
         Rectangle {
             id: addRowDot
+            visible: (!root.editor || !root.editor.readOnly)
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: tableFlickable.bottom
             anchors.topMargin: 4
@@ -1194,6 +1202,8 @@ Item {
         width: parent.width
         textFormat: TextEdit.PlainText
         text: (root.blockData && typeof root.blockData.raw === "string") ? root.blockData.raw : ""
+        readOnly: Boolean(root.editor && root.editor.readOnly)
+        cursorVisible: activeFocus && (!root.editor || !root.editor.readOnly)
         color: Theme.text
         font.family: Theme.fontFamilyMonospace || "monospace"
         font.pixelSize: EditorMetrics.fs(Theme.fontSizeCaption + 1)
@@ -1203,6 +1213,7 @@ Item {
         CustomTextCursor {}
 
         onTextChanged: {
+            if (root.editor && root.editor.readOnly) return;
             if (root.isEditing && root.editor && root.blockData) {
                 root.editor.onBlockRawChanged(root.blockData.bid, rawEditor.text);
             }

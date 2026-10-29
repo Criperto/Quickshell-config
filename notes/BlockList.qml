@@ -1119,7 +1119,8 @@ Item {
                         selStart: sStart,
                         selEnd: sEnd,
                         dimColor: "" + Theme.muted,
-                        linkColor: "" + Theme.accent
+                        linkColor: "" + Theme.accent,
+                        hideSyntax: Boolean(root.editor && root.editor.readOnly)
                     });
                     if (sp.level > 0 && root.headingSizes && root.headingSizes[sp.level]) {
                         return '<span style="font-size: ' + root.headingSizes[sp.level] + 'px;"><b>' + base + '</b></span>';
@@ -1242,8 +1243,9 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
+                        cursorShape: (root.editor && root.editor.readOnly) ? Qt.ArrowCursor : Qt.PointingHandCursor
                         onClicked: {
+                            if (root.editor && root.editor.readOnly) return;
                             var newChecked = !itemRow.checked;
                             itemsModel.setProperty(itemRow.index, "checked", newChecked);
                             root._itemsRawArray[itemRow.index].checked = newChecked;
@@ -1326,8 +1328,8 @@ Item {
                     TextEdit {
                         id: lineEdit
                         visible: root.isEditing || itemRow.isSelected || (root.spellActive && itemRow.spellRanges && itemRow.spellRanges.length > 0 && lineEdit.length > 0)
-                        readOnly: !root.isEditing
-                        cursorVisible: activeFocus && root.isEditing
+                        readOnly: !root.isEditing || (root.editor && root.editor.readOnly)
+                        cursorVisible: activeFocus && root.isEditing && (!root.editor || !root.editor.readOnly)
                         width: parent.width
                         textFormat: TextEdit.RichText
                     text: itemRow.liveDisplayText(itemRow.text)
@@ -1468,7 +1470,7 @@ Item {
                     }
 
                     onTextChanged: {
-                        if (_syncingLocal || root._loadingModel) return;
+                        if (_syncingLocal || root._loadingModel || (root.editor && root.editor.readOnly)) return;
                         itemSpellCheckTimer.restart();
                         if (itemRow.index >= 0 && itemRow.index < root._itemsRawArray.length) {
                             // F21: el TextEdit trae CONTENIDO (display); se recompone el crudo.
@@ -1540,6 +1542,10 @@ Item {
                     }
 
                     Keys.onReturnPressed: (event) => {
+                        if (root.editor && root.editor.readOnly) {
+                            event.accepted = true;
+                            return;
+                        }
                         if (event.modifiers & Qt.ControlModifier) {
                             if (model.isTask) {
                                 itemsModel.setProperty(itemRow.index, "checked", !model.checked);
@@ -1566,6 +1572,10 @@ Item {
                     }
 
                     Keys.onDeletePressed: (event) => {
+                        if (root.editor && root.editor.readOnly) {
+                            event.accepted = true;
+                            return;
+                        }
                         if (lineEdit.cursorPosition === lineEdit.length && lineEdit.selectionStart === lineEdit.selectionEnd) {
                             if (itemRow.index < itemsModel.count - 1) {
                                 var nextItem = root._itemsRawArray[itemRow.index + 1];
@@ -1587,11 +1597,19 @@ Item {
                     }
 
                     Keys.onTabPressed: (event) => {
+                        if (root.editor && root.editor.readOnly) {
+                            event.accepted = true;
+                            return;
+                        }
                         root.handleItemTab(itemRow.index, lineEdit);
                         event.accepted = true;
                     }
 
                     Keys.onBacktabPressed: (event) => {
+                        if (root.editor && root.editor.readOnly) {
+                            event.accepted = true;
+                            return;
+                        }
                         root.handleItemBacktab(itemRow.index, lineEdit);
                         event.accepted = true;
                     }

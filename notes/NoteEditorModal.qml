@@ -41,6 +41,7 @@ Item {
         var pb = root._pendingBody;
         root._pendingBody = "";
         blockEditor.loadMarkdown(pb);
+        blockEditor.contentY = 0;
         if (root.isFindActive) findRecalcTimer.restart();
     }
 
@@ -170,8 +171,10 @@ Item {
         root._originalTitle = "";
         root._currentBody = "";
         root.dirty = false;
+        if (sourceFlickable) sourceFlickable.contentY = 0;
         if (blockEditor) {
             blockEditor.clearEditor();
+            blockEditor.contentY = 0;
         }
     }
 
@@ -281,6 +284,13 @@ Item {
         root.isTxt = root.noteData.format === "txt";
         root.isSourceMode = root.isTxt;
         root.closeFind();
+        if (sourceFlickable) sourceFlickable.contentY = 0;
+        if (blockEditor) {
+            blockEditor.contentY = 0;
+            if (blockEditor.scrollAnim && blockEditor.scrollAnim.running) {
+                blockEditor.scrollAnim.stop();
+            }
+        }
         if (root.isTxt) {
             root._pendingBody = "";
             if (sourceCodeEditor) sourceCodeEditor.text = cleanBody;
@@ -426,6 +436,10 @@ Item {
     function requestClose() {
         EditorMetrics.flushZoom();
         autoSaveTimer.stop();
+        if (root.isPreviewMode) {
+            root.closeRequested();
+            return;
+        }
         if (root.isSourceMode) {
             root._currentBody = sourceCodeEditor ? sourceCodeEditor.text : root._currentBody;
         } else {

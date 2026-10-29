@@ -212,7 +212,8 @@ Item {
             selStart: editInput.selectionStart,
             selEnd: editInput.selectionEnd,
             dimColor: "" + Theme.muted,
-            linkColor: "" + Theme.accent
+            linkColor: "" + Theme.accent,
+            hideSyntax: Boolean(root.editor && root.editor.readOnly)
         });
         if (oldFormatted !== newFormatted) {
             var s = editInput.selectionStart;
@@ -244,7 +245,8 @@ Item {
             selStart: editInput ? editInput.selectionStart : -1,
             selEnd: editInput ? editInput.selectionEnd : -1,
             dimColor: "" + Theme.muted,
-            linkColor: "" + Theme.accent
+            linkColor: "" + Theme.accent,
+            hideSyntax: Boolean(root.editor && root.editor.readOnly)
         });
         var curRaw = Inline.plainText(editInput);
         if (curRaw !== root.blockData.raw || editInput.text === "") {
@@ -579,8 +581,8 @@ Item {
     TextEdit {
         id: editInput
         visible: root.isEditing || root.isSelected
-        readOnly: !root.isEditing
-        cursorVisible: activeFocus && root.isEditing
+        readOnly: !root.isEditing || (root.editor && root.editor.readOnly)
+        cursorVisible: activeFocus && root.isEditing && (!root.editor || !root.editor.readOnly)
         width: parent.width
         textFormat: TextEdit.RichText
         text: ""
@@ -669,7 +671,7 @@ Item {
         }
 
         onTextChanged: {
-            if (root._syncingModel) return;
+            if (root._syncingModel || (root.editor && root.editor.readOnly)) return;
             if (root.isEditing && root.editor && root.blockData) {
                 var rawClean = Inline.plainText(editInput);
                 if (rawClean !== root.blockData.raw) {
@@ -685,6 +687,10 @@ Item {
         }
 
         Keys.onTabPressed: (event) => {
+            if (root.editor && root.editor.readOnly) {
+                event.accepted = true;
+                return;
+            }
             var pos = editInput.cursorPosition;
             var isLineStart = (pos === 0 || editInput.text.charAt(pos - 1) === "\n");
             if (isLineStart) {
@@ -699,6 +705,10 @@ Item {
         }
 
         Keys.onReturnPressed: (event) => {
+            if (root.editor && root.editor.readOnly) {
+                event.accepted = true;
+                return;
+            }
             var cm = root.editor ? root.editor.contextMenu : null;
             if (cm && cm.visible && !cm.isClosing) {
                 if (cm.triggerSelectedItem()) {
@@ -834,6 +844,10 @@ Item {
         }
 
         Keys.onDeletePressed: (event) => {
+            if (root.editor && root.editor.readOnly) {
+                event.accepted = true;
+                return;
+            }
             if (editInput.cursorPosition === editInput.length && editInput.selectionStart === editInput.selectionEnd) {
                 if (root.editor && typeof root.editor.handleBlockDeleteAtEnd === "function") {
                     root.editor.handleBlockDeleteAtEnd(root.blockData.bid);

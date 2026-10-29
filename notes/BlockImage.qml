@@ -176,6 +176,7 @@ Item {
 
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_F2 || event.key === Qt.Key_E) {
+                if (root.editor && root.editor.readOnly) return;
                 root.showRawSource = true;
                 Qt.callLater(() => {
                     if (rawEditor) {
@@ -318,7 +319,7 @@ Item {
                     onClicked: {
                         if (modelData.link) {
                             Quickshell.execDetached(["xdg-open", modelData.link]);
-                        } else {
+                        } else if (!root.editor || !root.editor.readOnly) {
                             root.showRawSource = true;
                             if (root.editor && root.blockData) {
                                 root.editor.requestEditBlock(root.blockData.bid);
@@ -339,6 +340,8 @@ Item {
     TextEdit {
         id: rawEditor
         visible: root.isRawActive
+        readOnly: !root.isEditing || (root.editor && root.editor.readOnly)
+        cursorVisible: activeFocus && root.isEditing && (!root.editor || !root.editor.readOnly)
         width: parent.width
         textFormat: TextEdit.PlainText
         text: (root.blockData && typeof root.blockData.raw === "string") ? root.blockData.raw : ""
@@ -351,6 +354,7 @@ Item {
         CustomTextCursor {}
 
         onTextChanged: {
+            if (root.editor && root.editor.readOnly) return;
             if (root.isEditing && root.editor && root.blockData) {
                 root.editor.onBlockRawChanged(root.blockData.bid, rawEditor.text);
             }
