@@ -30,7 +30,7 @@ Item {
     property string initialAction: ""
     property string initialTarget: ""
     property bool launchedForExternal: (initialAction === "previewFile" || initialAction === "openPath")
-    property bool isReadyToShow: (initialAction === "")
+    property bool isReadyToShow: (initialAction === "" || initialAction === "toggle" || initialAction === "open")
     property bool _previewCloseAnimActive: false
     property real _previewCloseDy: 0
     property real _previewCloseScale: 0.35
@@ -1195,14 +1195,14 @@ Item {
         ClippingRectangle {
             id: morphContainer
             visible: isVisible || isExpanded
-            property bool isVisible: root.initialAction !== ""
-            property bool isExpanded: root.initialAction !== ""
+            property bool isVisible: false
+            property bool isExpanded: false
             property bool springEnabled: false
 
             property real startX: 0
             property real startY: 0
-            property real startW: root.initialAction !== "" ? clippingRoot.width : 100
-            property real startH: root.initialAction !== "" ? clippingRoot.height : 100
+            property real startW: 100
+            property real startH: 100
             property real startRadius: 16
             property color startColor: root.cardBaseColor
             property color startBorderColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
@@ -2613,8 +2613,7 @@ Item {
         var isExternalOrPreview = Boolean(
             (curNote && (curNote.isExternal || curNote.readOnly)) ||
             (editorModal && editorModal.isPreviewMode) ||
-            (root.activeMorphSlug && root.activeMorphSlug.indexOf("__external__:") === 0) ||
-            root.launchedForExternal
+            (root.activeMorphSlug && root.activeMorphSlug.indexOf("__external__:") === 0)
         );
 
         if (isExternalOrPreview) {
@@ -2650,6 +2649,11 @@ Item {
                 morphContainer.startY = foundPos.y;
                 morphContainer.startW = foundPos.width;
                 morphContainer.startH = foundPos.height;
+            } else {
+                morphContainer.startX = Math.round((clippingRoot.width - 280) / 2);
+                morphContainer.startY = Math.round((clippingRoot.height - 200) / 2);
+                morphContainer.startW = 280;
+                morphContainer.startH = 200;
             }
         }
 
@@ -2885,6 +2889,26 @@ Item {
 
     Connections {
         target: NotesService
+        function onNoteImported(parsed) {
+            root.launchedForExternal = false;
+            if (parsed) {
+                root.activeMorphSlug = parsed.key || parsed.slug;
+                root.morphingNoteData = parsed;
+                root.isCardMorph = true;
+                var foundPos = root._findCurrentCardPosition(root.activeMorphSlug);
+                if (foundPos) {
+                    morphContainer.startX = foundPos.x;
+                    morphContainer.startY = foundPos.y;
+                    morphContainer.startW = foundPos.width;
+                    morphContainer.startH = foundPos.height;
+                } else {
+                    morphContainer.startX = Math.round((clippingRoot.width - 280) / 2);
+                    morphContainer.startY = Math.round((clippingRoot.height - 200) / 2);
+                    morphContainer.startW = 280;
+                    morphContainer.startH = 200;
+                }
+            }
+        }
         function onIsEditingChanged() {
             if (root._morphTransitioning || root._deleteAnimActive || root._previewCloseAnimActive) return;
             if (NotesService.isEditing && !morphContainer.isExpanded) {

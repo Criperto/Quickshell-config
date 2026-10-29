@@ -59,6 +59,7 @@ Flickable {
         if (delta === 0 || !root) return;
         if (scrollAnim && scrollAnim.running) {
             scrollAnim.to = Math.max(0, scrollAnim.to + delta);
+            return;
         }
         var maxScroll = Math.max(0, (blocksColumn.implicitHeight + 120) - root.height);
         var targetY = Math.max(0, Math.min(root.contentY + delta, maxScroll));
@@ -2734,9 +2735,13 @@ Flickable {
         var del = _getDelegateItemForBid(bid);
         if (!del) return;
 
-        var targetY = del.y;
+        var targetY = blocksColumn.y + del.y;
         var maxScroll = Math.max(0, contentHeight - height);
         var clampedY = Math.max(0, Math.min(targetY - 10, maxScroll));
+
+        if (scrollAnim && scrollAnim.running) {
+            scrollAnim.stop();
+        }
 
         if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
             scrollAnim.to = clampedY;
@@ -2744,6 +2749,9 @@ Flickable {
             scrollAnim.restart();
         } else {
             contentY = clampedY;
+            if (blocksModel.count > 35) {
+                root._recalcChunkWindow();
+            }
         }
     }
 

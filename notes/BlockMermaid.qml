@@ -19,6 +19,12 @@ Rectangle {
     property bool isSelected: false
     property bool inViewportChunk: true
 
+    readonly property bool isReadOnly: Boolean(
+        (root.editor && root.editor.readOnly) ||
+        (NotesService.activeNote && NotesService.activeNote.readOnly) ||
+        (root.editor && root.editor.editorModal && root.editor.editorModal.isPreviewMode)
+    )
+
     readonly property string pureCodeText: {
         if (!blockData || !blockData.raw) return "";
         var lines = blockData.raw.split("\n");
@@ -221,7 +227,7 @@ Rectangle {
                 // Botón Listo (sólo en modo edición: icono + texto "Listo")
                 Rectangle {
                     id: doneBtn
-                    visible: root.isEditing && (!root.editor || !root.editor.readOnly)
+                    visible: root.isEditing && !root.isReadOnly
                     Layout.preferredWidth: doneBtnRow.implicitWidth + 14
                     Layout.preferredHeight: 24
                     radius: 6
@@ -270,7 +276,7 @@ Rectangle {
                 // Botón Editar (sólo en reposo: sólo icono)
                 Rectangle {
                     id: editBtn
-                    visible: !root.isEditing && (!root.editor || !root.editor.readOnly)
+                    visible: !root.isEditing && !root.isReadOnly
                     Layout.preferredWidth: 26
                     Layout.preferredHeight: 24
                     radius: 6
@@ -365,7 +371,7 @@ Rectangle {
                 // Botón Eliminar diagrama (sólo icono)
                 Rectangle {
                     id: delBtn
-                    visible: !root.isEditing && (!root.editor || !root.editor.readOnly)
+                    visible: !root.isEditing && !root.isReadOnly
                     Layout.preferredWidth: 26
                     Layout.preferredHeight: 24
                     radius: 6
@@ -424,7 +430,7 @@ Rectangle {
             // Interacción sobre el diagrama en reposo (clic izquierdo: editar; clic derecho: menú contextual)
             MouseArea {
                 anchors.fill: parent
-                visible: !root.isEditing && (!root.editor || !root.editor.readOnly)
+                visible: !root.isEditing && !root.isReadOnly
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
                 onClicked: (mouse) => {

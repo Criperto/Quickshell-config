@@ -175,6 +175,7 @@ Singleton {
     signal notesAboutToChange()
     signal noteSaved(var note)
     signal noteDeleted(string slug)
+    signal noteImported(var note)
     signal imagePasted(string markdownTag)
     signal externalConflictDetected(string slug, string diskContent)
     signal importFinished(var summary)
@@ -2186,6 +2187,7 @@ Singleton {
                     root._notesDict[key] = parsed;
                     root._rebuildNotes();
                     root.openNote(parsed);
+                    root.noteImported(parsed);
                     if (typeof callback === "function") callback(true, parsed);
                 });
             } else {
