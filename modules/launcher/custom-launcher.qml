@@ -971,7 +971,7 @@ ShellRoot {
 
         WlrLayershell.layer:         WlrLayer.Overlay
         WlrLayershell.keyboardFocus: (win.visible && !root._isClosing) ? (root.hasFullscreenWindow ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
-        WlrLayershell.namespace:     effectiveBgOpacity < 0.49 ? "qsf-custom-launcher" : "qs-custom-launcher"
+        WlrLayershell.namespace:     effectiveBgOpacity < 0.50 ? "qsf-custom-launcher" : "qs-custom-launcher"
         exclusionMode:               ExclusionMode.Ignore
 
         anchors { top: true; bottom: true; left: true; right: true }

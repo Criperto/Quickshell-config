@@ -1040,7 +1040,7 @@ Scope {
         // Overlay: siempre encima de todo, visible en todos los workspaces
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: (root._windowVisible && !root._isClosing) ? (root.hasFullscreenWindow ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
-        WlrLayershell.namespace: AppService.effectiveBgOpacity < 0.49 ? "qsf-app-launcher" : "qs-app-launcher"
+        WlrLayershell.namespace: AppService.effectiveBgOpacity < 0.50 ? "qsf-app-launcher" : "qs-app-launcher"
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         // Focus al input cada vez que se muestra
