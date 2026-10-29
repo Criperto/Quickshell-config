@@ -1456,7 +1456,7 @@ Item {
             property var entry
             property string moduleId
             readonly property bool isAutoLocked: ef.moduleId === "wallpaper" && ef.entry && ef.entry.key === "direction" && WallpaperConfig.autoVertical
-            readonly property string val: {
+            readonly property var val: {
                 if (!ef.entry)
                     return "";
 
@@ -1496,7 +1496,11 @@ Item {
                 property var segmentRefs: []
                 readonly property int activeIndex: {
                     var vals = ef.entry ? (ef.entry.values || []) : [];
-                    return vals.indexOf(ef.val);
+                    for (var i = 0; i < vals.length; i++) {
+                        if (vals[i] === ef.val || String(vals[i]) === String(ef.val))
+                            return i;
+                    }
+                    return -1;
                 }
                 property bool isLoaded: false
 
@@ -1578,7 +1582,7 @@ Item {
 
                             required property var modelData
                             required property int index
-                            readonly property bool selected: modelData === ef.val
+                            readonly property bool selected: modelData === ef.val || String(modelData) === String(ef.val)
                             readonly property bool disabled: {
                                 var dv = ef.entry ? (ef.entry.disabledValues || []) : [];
                                 return dv.indexOf(modelData) !== -1;
@@ -1714,7 +1718,7 @@ Item {
             property var entry
             property string moduleId
             property bool menuOpen: false
-            readonly property string val: {
+            readonly property var val: {
                 if (!cbf.entry)
                     return "";
 
@@ -1725,11 +1729,17 @@ Item {
             readonly property var labels: cbf.entry ? (cbf.entry.labels || []) : []
 
             function getActiveLabel() {
-                var idx = values.indexOf(val);
+                var idx = -1;
+                for (var i = 0; i < values.length; i++) {
+                    if (values[i] === val || String(values[i]) === String(val)) {
+                        idx = i;
+                        break;
+                    }
+                }
                 if (idx !== -1 && idx < labels.length)
                     return labels[idx];
 
-                return val;
+                return val !== undefined ? String(val) : "";
             }
 
             width: parent ? parent.width : implicitWidth
@@ -1911,7 +1921,7 @@ Item {
                                     height: 8
                                     radius: 4
                                     color: Theme.accent
-                                    visible: cbf.val === modelData
+                                    visible: cbf.val === modelData || String(cbf.val) === String(modelData)
                                 }
 
                                 MouseArea {

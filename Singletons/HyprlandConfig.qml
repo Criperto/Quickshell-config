@@ -692,8 +692,15 @@ Singleton {
         { key: "cursorNoWarps", type: "bool", default: false,
           label: I18n.t("config.hyprland.cursor_no_warps", "Desactivar saltos de cursor (No Warps)"),
           comment: I18n.t("config.hyprland.cursor_no_warps_comment", "Evita que Hyprland teletransporte el cursor al cambiar de ventana o monitor") },
-        { key: "cursorWarpOnMonitorChange", type: "int", min: -1, max: 2, default: -1,
+        { key: "cursorWarpOnMonitorChange", type: "enum", widget: "combobox", default: -1,
           showIf: "!cursorNoWarps",
+          values: [-1, 0, 1, 2],
+          labels: [
+              I18n.t("config.hyprland.val_inherit", "Heredar de workspaces (-1)"),
+              I18n.t("config.hyprland.val_disabled", "Desactivado (0)"),
+              I18n.t("config.hyprland.val_prev_focus", "Al foco anterior (1)"),
+              I18n.t("config.hyprland.val_forced", "Forzado (2)")
+          ],
           label: I18n.t("config.hyprland.cursor_warp_on_monitor_change", "Salto al cambiar de monitor (0.57)"),
           comment: I18n.t("config.hyprland.cursor_warp_on_monitor_change_comment", "-1 = heredar, 0 = desactivado, 1 = activado, 2 = forzar siempre") },
         { key: "cursorWarpOnChangeWorkspace", type: "int", min: 0, max: 2, default: 0,
@@ -730,13 +737,25 @@ Singleton {
 
         // ── 14. Renderizado, XWayland y Sistema ──
         { header: I18n.t("config.hyprland.header_render", "Renderizado, GPU y Sistema"),
-          key: "renderUseFp16", type: "int", min: 0, max: 2, default: 2,
+          key: "renderUseFp16", type: "enum", widget: "segmented", default: 2,
+          values: [0, 1, 2],
+          labels: [
+              I18n.t("config.hyprland.val_8bit", "8-bit"),
+              I18n.t("config.hyprland.val_force_fp16", "Forzar FP16"),
+              I18n.t("config.hyprland.val_auto", "Automático")
+          ],
           label: I18n.t("config.hyprland.render_use_fp16", "Renderizado en precisión FP16 (0.57)"),
           comment: I18n.t("config.hyprland.render_use_fp16_comment", "0 = 8-bit, 1 = forzar FP16 (medio punto flotante), 2 = automático para HDR/CM") },
         { key: "renderUseShaderBlurBlend", type: "bool", default: false,
           label: I18n.t("config.hyprland.render_use_shader_blur_blend", "Mezcla de blur por shader (0.57)"),
           comment: I18n.t("config.hyprland.render_use_shader_blur_blend_comment", "Requerido para el blur proporcional y transiciones visuales avanzadas") },
-        { key: "renderDirectScanout", type: "int", min: 0, max: 2, default: 0,
+        { key: "renderDirectScanout", type: "enum", widget: "segmented", default: 0,
+          values: [0, 1, 2],
+          labels: [
+              I18n.t("config.hyprland.val_disabled", "Desactivado"),
+              I18n.t("config.hyprland.val_enabled", "Activado"),
+              I18n.t("config.hyprland.val_auto", "Automático")
+          ],
           label: I18n.t("config.hyprland.render_direct_scanout", "Direct Scanout (Bypass de GPU)"),
           comment: I18n.t("config.hyprland.render_direct_scanout_comment", "0 = desactivado, 1 = activado, 2 = automático (cero latencia en juegos fullscreen)") },
         { key: "renderNewRenderScheduling", type: "bool", default: false,
@@ -745,8 +764,14 @@ Singleton {
         { key: "renderCmEnabled", type: "bool", default: true,
           label: I18n.t("config.hyprland.render_cm_enabled", "Gestión de color activa (CM)"),
           comment: I18n.t("config.hyprland.render_cm_enabled_comment", "Habilita el pipeline de gestión de color con soporte para perfiles ICC") },
-        { key: "renderCmAutoHdr", type: "int", min: 0, max: 2, default: 0,
+        { key: "renderCmAutoHdr", type: "enum", widget: "segmented", default: 0,
           showIf: "renderCmEnabled",
+          values: [0, 1, 2],
+          labels: [
+              I18n.t("config.hyprland.val_disabled", "Desactivado"),
+              I18n.t("config.hyprland.val_always", "Siempre"),
+              I18n.t("config.hyprland.val_edid", "Según EDID")
+          ],
           label: I18n.t("config.hyprland.render_cm_auto_hdr", "Auto HDR"),
           comment: I18n.t("config.hyprland.render_cm_auto_hdr_comment", "0 = desactivado, 1 = activar HDR automáticamente, 2 = según metadatos EDID") },
         { key: "debugVfr", type: "bool", default: true,
@@ -755,7 +780,13 @@ Singleton {
 
         // Binds
         { subheader: I18n.t("config.hyprland.sub_binds", "Navegación de Atajos y Workspaces"),
-          key: "bindsWorkspaceBackAndForth", type: "int", min: 0, max: 2, default: 0,
+          key: "bindsWorkspaceBackAndForth", type: "enum", widget: "segmented", default: 0,
+          values: [0, 1, 2],
+          labels: [
+              I18n.t("config.hyprland.val_disabled", "Desactivado"),
+              I18n.t("config.hyprland.val_global", "Global"),
+              I18n.t("config.hyprland.val_per_monitor", "Por monitor")
+          ],
           label: I18n.t("config.hyprland.binds_workspace_back_and_forth", "Alternancia ida y vuelta de workspaces"),
           comment: I18n.t("config.hyprland.binds_workspace_back_and_forth_comment", "Pulsar el atajo del workspace actual regresa al espacio anterior (0=no, 1=sí, 2=per-monitor)") },
         { key: "bindsAllowWorkspaceCycles", type: "bool", default: false,
