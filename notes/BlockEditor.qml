@@ -1130,6 +1130,10 @@ Flickable {
 
         if ((isCtrl && !isShift && !isAlt && event.key === Qt.Key_V) ||
             (isShift && !isCtrl && !isAlt && event.key === Qt.Key_Insert)) {
+            if (root.readOnly) {
+                event.accepted = true;
+                return;
+            }
             var pasteText = Quickshell.clipboardText ? Quickshell.clipboardText() : "";
             if (pasteText && typeof root.deleteSelectedBlocks === "function") {
                 root.deleteSelectedBlocks(pasteText);
@@ -1146,12 +1150,18 @@ Flickable {
 
         if (isCtrl && !isShift && !isAlt && event.key === Qt.Key_X) {
             root.copySelectedText();
-            root.deleteSelectedBlocks();
+            if (!root.readOnly) {
+                root.deleteSelectedBlocks();
+            }
             event.accepted = true;
             return;
         }
 
         if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
+            if (root.readOnly) {
+                event.accepted = true;
+                return;
+            }
             root.deleteSelectedBlocks();
             event.accepted = true;
             return;
@@ -1219,6 +1229,10 @@ Flickable {
     }
 
     function loadMarkdown(md) {
+        if (scrollAnim && scrollAnim.running) {
+            scrollAnim.stop();
+        }
+        root.contentY = 0;
         var res = BlockModel.splitBlocks(md);
         root.documentLead = res.lead;
         blocksModel.clear();
@@ -1244,6 +1258,9 @@ Flickable {
         root.activeBlockBid = -1;
         root._activeBlockDirty = false;
         root.isDirty = false;
+        Qt.callLater(() => {
+            root.contentY = 0;
+        });
     }
 
     function moveBlockUp(bid) {
@@ -1265,6 +1282,10 @@ Flickable {
     }
 
     function clearEditor() {
+        if (scrollAnim && scrollAnim.running) {
+            scrollAnim.stop();
+        }
+        root.contentY = 0;
         if (root.activeBlockBid !== -1) {
             root.confirmActiveBlock();
         }
@@ -1333,7 +1354,19 @@ Flickable {
     }
 
     function requestEditBlock(bid, cursorPos) {
-        if (root.readOnly) return;
+        if (root.readOnly) {
+            root.clearBlockSelection();
+            if (root.activeBlockBid === bid) {
+                if (cursorPos !== undefined) {
+                    root.safeFocusDelegate(bid, cursorPos);
+                }
+                return;
+            }
+            root.activeBlockBid = bid;
+            root._activeBlockDirty = false;
+            root.safeFocusDelegate(bid, cursorPos);
+            return;
+        }
         root.clearBlockSelection();
         if (root.activeBlockBid === bid) {
             if (cursorPos !== undefined) {
@@ -1361,6 +1394,10 @@ Flickable {
 
     function confirmActiveBlock() {
         if (root.activeBlockBid === -1) return;
+        if (root.readOnly) {
+            root.activeBlockBid = -1;
+            return;
+        }
         var idx = _findBlockIndex(root.activeBlockBid);
         if (idx === -1) {
             root.activeBlockBid = -1;
@@ -3107,7 +3144,7 @@ Flickable {
         id: emptyAreaMa
         anchors.fill: parent
         z: -1
-        cursorShape: root.readOnly ? Qt.ArrowCursor : Qt.IBeamCursor
+        cursorShape: Qt.IBeamCursor
 
         property bool selecting: false
         property real startY: 0
@@ -3115,7 +3152,6 @@ Flickable {
         preventStealing: selecting
 
         onPressed: (mouse) => {
-            if (root.readOnly) return;
             root.clearBlockSelection();
             startY = mouse.y;
             lastMouseY = mouse.y;
@@ -3126,13 +3162,16 @@ Flickable {
         }
 
         onPositionChanged: (mouse) => {
-            if (root.readOnly) return;
             lastMouseY = mouse.y;
             if (!(mouse.buttons & Qt.LeftButton)) return;
             if (!selecting && Math.abs(mouse.y - startY) < 4) return;
             if (!selecting) {
                 selecting = true;
-                root.confirmActiveBlock();
+                if (!root.readOnly) {
+                    root.confirmActiveBlock();
+                } else {
+                    root.activeBlockBid = -1;
+                }
                 root.forceActiveFocus();
                 root.interactive = false;
             }
@@ -3140,10 +3179,11 @@ Flickable {
         }
 
         onReleased: (mouse) => {
-            if (root.readOnly) return;
             root.interactive = true;
             if (!selecting) {
-                root._focusFromEmptyArea(mouse.x, mouse.y);
+                if (!root.readOnly) {
+                    root._focusFromEmptyArea(mouse.x, mouse.y);
+                }
             } else {
                 root.endCrossBlockDrag();
             }

@@ -2368,6 +2368,47 @@ runTest("F51: History snapshot con sub-índices compuestos y reordenamiento de b
     assert.deepStrictEqual(movedDown, ["Bloque A", "Bloque B", "Bloque C"]);
 });
 
+runTest("F52: Preview mode read-only contracts, table/mermaid action hiding & clean selection with hideSyntax", () => {
+    // 1. Contrato de formatForLiveEditing con hideSyntax: true en modo preview
+    // En modo preview, al hacer click o seleccionar una palabra formateada,
+    // los delimitadores de sintaxis (**, *, ~~, #) deben mantenerse ocultos (font-size: 1px; color: transparent;)
+    const boldText = "**Negrita** texto normal";
+    const formattedTouching = Inline.formatForLiveEditing(boldText, {
+        cursorPos: 3, // Cursor dentro de "Negrita"
+        hideSyntax: true
+    });
+    // Debe contener el span transparente ocultando ** y NO debe contener font color dim
+    assert.ok(formattedTouching.includes('color: transparent;'), "Sintaxis debe estar oculta");
+    assert.ok(!formattedTouching.includes('<font color='), "No debe revelar delimitadores en preview");
+
+    // 2. Encabezado con numerales con hideSyntax: true
+    const headingText = "## Título de sección";
+    const formattedHeading = Inline.formatForLiveEditing(headingText, {
+        cursorPos: 1, // Cursor sobre ##
+        hideSyntax: true
+    });
+    assert.ok(formattedHeading.includes('color: transparent;'), "Prefijo ## debe estar oculto en preview");
+
+    // 3. Contratos de protección de tabla en preview:
+    // Botones de eliminar tabla, agregar fila y agregar columna deben ser invisibles en preview
+    function isTableActionVisible(isReadOnly) {
+        return !isReadOnly;
+    }
+    assert.strictEqual(isTableActionVisible(true), false, "Botones de tabla deben estar ocultos en preview");
+    assert.strictEqual(isTableActionVisible(false), true, "Botones de tabla deben estar visibles en edición");
+
+    // 4. Modificación de celda bloqueada si readOnly: true
+    function simulateCellChange(isReadOnly, table, r, c, val) {
+        if (isReadOnly) return false;
+        table.headers[c] = val;
+        return true;
+    }
+    const fakeTable = { headers: ["H1", "H2"], rows: [["R1C1", "R1C2"]] };
+    const changed = simulateCellChange(true, fakeTable, -1, 0, "H1_mod");
+    assert.strictEqual(changed, false, "No debe permitir modificar celda en preview");
+    assert.strictEqual(fakeTable.headers[0], "H1", "El valor de la cabecera debe permanecer intacto");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

@@ -154,7 +154,7 @@ ShellRoot {
             implicitHeight: shellRoot.cardH
             minimumSize:    Qt.size(680, 500)
             color:          "transparent"
-            visible:        true
+            visible:        (shellRoot.initialAction === "") ? true : (notesContent && notesContent.isReadyToShow)
 
             property bool _wasShown: false
             property alias contentItem: notesContent
@@ -185,8 +185,10 @@ ShellRoot {
                 initialAction: shellRoot.initialAction
                 initialTarget: shellRoot.initialTarget
                 onCloseRequested: {
+                    floatWin.visible = false;
+                    winLoader.active = false;
                     NotesService.prepareToQuit();
-                    lockRemove.running = true
+                    lockRemove.running = true;
                 }
             }
         }

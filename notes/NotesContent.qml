@@ -29,7 +29,19 @@ Item {
     property bool keyboardNavActive: false
     property string initialAction: ""
     property string initialTarget: ""
-    property bool launchedForExternal: false
+    property bool launchedForExternal: (initialAction === "previewFile" || initialAction === "openPath")
+    property bool isReadyToShow: (initialAction === "")
+    property bool _previewCloseAnimActive: false
+    property real _previewCloseDy: 0
+    property real _previewCloseScale: 0.35
+
+    Timer {
+        id: readyToShowFallbackTimer
+        interval: 350
+        repeat: false
+        running: !root.isReadyToShow
+        onTriggered: root.isReadyToShow = true
+    }
 
     function showUndoToast(key, noteData) {
         if (key) NotesService.queueDelete(key, noteData);
@@ -1183,14 +1195,14 @@ Item {
         ClippingRectangle {
             id: morphContainer
             visible: isVisible || isExpanded
-            property bool isVisible: false
-            property bool isExpanded: false
+            property bool isVisible: root.initialAction !== ""
+            property bool isExpanded: root.initialAction !== ""
             property bool springEnabled: false
 
             property real startX: 0
             property real startY: 0
-            property real startW: 100
-            property real startH: 100
+            property real startW: root.initialAction !== "" ? clippingRoot.width : 100
+            property real startH: root.initialAction !== "" ? clippingRoot.height : 100
             property real startRadius: 16
             property color startColor: root.cardBaseColor
             property color startBorderColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
@@ -2484,6 +2496,7 @@ Item {
                     root.openNoteImmediate(n2);
                 }
             }
+            root.isReadyToShow = true;
             return;
         }
         if (act === "openPath") {
@@ -2496,6 +2509,7 @@ Item {
                         root.openNoteImmediate(note);
                     }
                 }
+                root.isReadyToShow = true;
             });
             return;
         }
@@ -2509,6 +2523,7 @@ Item {
                         root.openNoteImmediate(pNote);
                     }
                 }
+                root.isReadyToShow = true;
             });
             return;
         }
@@ -2591,8 +2606,22 @@ Item {
     }
 
     function closeNoteWithMorph() {
-        if (root._deleteAnimActive) return; // F18: el borrado maneja su cierre
+        if (root._deleteAnimActive || root._previewCloseAnimActive) return;
         if (NotesService.debug) console.log("[NotesContent - morph] Cerrando nota con contracción de morfismo");
+
+        var curNote = NotesService.activeNote || root.morphingNoteData;
+        var isExternalOrPreview = Boolean(
+            (curNote && (curNote.isExternal || curNote.readOnly)) ||
+            (editorModal && editorModal.isPreviewMode) ||
+            (root.activeMorphSlug && root.activeMorphSlug.indexOf("__external__:") === 0) ||
+            root.launchedForExternal
+        );
+
+        if (isExternalOrPreview) {
+            root.closeExternalPreview();
+            return;
+        }
+
         root.keyboardNavActive = false;
         root.keyboardSelectedSlug = "";
         if (editorModal && editorModal.loadedSlug) {
@@ -2639,6 +2668,36 @@ Item {
 
         morphContainer.isExpanded = false;
         settleCloseTimer.restart();
+    }
+
+    function closeExternalPreview() {
+        if (root._previewCloseAnimActive) return;
+        if (NotesService.debug) console.log("[NotesContent - preview] Cerrando preview con animación invertida hacia arriba");
+        root.keyboardNavActive = false;
+        root.keyboardSelectedSlug = "";
+
+        var useAnim = Theme.animationsEnabled && !GamemodeService.gamemodeActive && morphContainer.isExpanded;
+        if (!useAnim) {
+            morphContainer.springEnabled = false;
+            morphContainer.isExpanded = false;
+            morphContainer.isVisible = false;
+            root.activeMorphSlug = "";
+            root.morphingNoteData = null;
+            root.isCardMorph = false;
+            editorModal.clearClosedNote();
+            NotesService.closeNote();
+            if (root.launchedForExternal || (editorModal.noteData && editorModal.noteData.isExternal)) {
+                root.closeRequested();
+            }
+            return;
+        }
+
+        var tgt = PreviewLogic.deleteMorphTarget(clippingRoot.width, clippingRoot.height,
+            morphContainer.width, morphContainer.height);
+        root._previewCloseScale = tgt.scale;
+        root._previewCloseDy = -Math.abs(tgt.dy);
+        root._previewCloseAnimActive = true;
+        previewCloseAnim.restart();
     }
 
     // F18: cierre por borrado. La lista NO se toca hasta el final (la tarjeta
@@ -2794,10 +2853,40 @@ Item {
         }
     }
 
+    // Cierre invertido de preview hacia arriba (animación idéntica a borrado pero hacia arriba)
+    ParallelAnimation {
+        id: previewCloseAnim
+        NumberAnimation { target: morphContainer; property: "scale"; to: root._previewCloseScale; duration: root.deleteAnimMs; easing.type: Easing.InOutCubic }
+        NumberAnimation { target: deleteShift; property: "y"; to: root._previewCloseDy; duration: root.deleteAnimMs; easing.type: Easing.InOutCubic }
+        SequentialAnimation {
+            PauseAnimation { duration: root.deleteAnimMs * 0.55 }
+            NumberAnimation { target: morphContainer; property: "opacity"; from: 1.0; to: 0.0; duration: root.deleteAnimMs * 0.45; easing.type: Easing.OutCubic }
+        }
+        onFinished: {
+            root._previewCloseAnimActive = false;
+            morphContainer.springEnabled = false;
+            morphContainer.isExpanded = false;
+            morphContainer.isVisible = false;
+            morphContainer.scale = 1;
+            morphContainer.opacity = 1;
+            deleteShift.x = 0;
+            deleteShift.y = 0;
+            root.activeMorphSlug = "";
+            root.morphingNoteData = null;
+            root.isCardMorph = false;
+            var wasExternal = root.launchedForExternal || (editorModal.noteData && editorModal.noteData.isExternal);
+            editorModal.clearClosedNote();
+            NotesService.closeNote();
+            if (wasExternal) {
+                root.closeRequested();
+            }
+        }
+    }
+
     Connections {
         target: NotesService
         function onIsEditingChanged() {
-            if (root._morphTransitioning) return;
+            if (root._morphTransitioning || root._deleteAnimActive || root._previewCloseAnimActive) return;
             if (NotesService.isEditing && !morphContainer.isExpanded) {
                 root.openNoteWithMorph(NotesService.activeNote, null);
             } else if (!NotesService.isEditing && morphContainer.isExpanded) {

@@ -137,8 +137,8 @@ Item {
     TextEdit {
         id: editInput
         visible: root.isEditing || root.isSelected
-        readOnly: !root.isEditing
-        cursorVisible: activeFocus && root.isEditing
+        readOnly: !root.isEditing || (root.editor && root.editor.readOnly)
+        cursorVisible: activeFocus && root.isEditing && (!root.editor || !root.editor.readOnly)
         width: parent.width
         textFormat: TextEdit.PlainText
         text: (root.blockData && typeof root.blockData.raw === "string") ? root.blockData.raw : ""
@@ -151,6 +151,7 @@ Item {
         CustomTextCursor {}
 
         onTextChanged: {
+            if (root.editor && root.editor.readOnly) return;
             if (root.isEditing && root.editor && root.blockData) {
                 root.editor.onBlockRawChanged(root.blockData.bid, editInput.text);
             }
