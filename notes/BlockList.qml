@@ -1110,7 +1110,8 @@ Item {
                 // Texto base desacoplado del cursor (evita binding loops en TextEdit.text)
                 function baseDisplayText(raw) {
                     var sp = LH.splitHeading(raw || "");
-                    var base = Inline.formatForLiveEditing(sp.content, {
+                    var content = (root.editor && root.editor.readOnly) ? Inline.stripImages(sp.content) : sp.content;
+                    var base = Inline.formatForLiveEditing(content, {
                         cursorPos: -1,
                         selStart: -1,
                         selEnd: -1,
@@ -1126,11 +1127,12 @@ Item {
                 // Texto vivo del editor: contenido sin `##`, con tamaño de encabezado.
                 function liveDisplayText(raw) {
                     var sp = LH.splitHeading(raw || "");
+                    var content = (root.editor && root.editor.readOnly) ? Inline.stripImages(sp.content) : sp.content;
                     var isItemActive = (root.isEditing && root.activeItemIndex === itemRow.index && lineEdit);
                     var curPos = isItemActive ? lineEdit.cursorPosition : -1;
                     var sStart = isItemActive ? lineEdit.selectionStart : -1;
                     var sEnd = isItemActive ? lineEdit.selectionEnd : -1;
-                    var base = Inline.formatForLiveEditing(sp.content, {
+                    var base = Inline.formatForLiveEditing(content, {
                         cursorPos: curPos,
                         selStart: sStart,
                         selEnd: sEnd,
