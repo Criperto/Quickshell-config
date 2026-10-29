@@ -328,10 +328,12 @@ Item {
         }
     }
 
-    // ── Procesos para interactuar con manage_shortcuts.py ──────────────────────
+    // ── Procesos para interactuar con qs-helper shortcuts ──────────────────────
+    readonly property string qsHelperBin: Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper"
+
     Process {
         id: listShortcutsProc
-        command: ["python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/modules/settings/manage_shortcuts.py", "list"]
+        command: [root.qsHelperBin, "shortcuts", "list"]
         running: false
         property string outputText: ""
         stdout: StdioCollector {
@@ -350,7 +352,7 @@ Item {
         id: setShortcutProc
         property string targetId: ""
         property string keysStr: ""
-        command: ["python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/modules/settings/manage_shortcuts.py", "set", targetId, keysStr]
+        command: [root.qsHelperBin, "shortcuts", "set", targetId, keysStr]
         running: false
         onExited: (exitCode) => { refreshShortcuts(); }
     }
@@ -361,7 +363,7 @@ Item {
         property string nameStr: ""
         property string cmdStr: ""
         property string keysStr: ""
-        command: ["python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/modules/settings/manage_shortcuts.py", "edit_app", targetId, nameStr, cmdStr, keysStr]
+        command: [root.qsHelperBin, "shortcuts", "edit_app", targetId, nameStr, cmdStr, keysStr]
         running: false
         onExited: (exitCode) => { refreshShortcuts(); }
     }
@@ -369,7 +371,7 @@ Item {
     Process {
         id: unassignShortcutProc
         property string targetId: ""
-        command: ["python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/modules/settings/manage_shortcuts.py", "unassign", targetId]
+        command: [root.qsHelperBin, "shortcuts", "unassign", targetId]
         running: false
         onExited: (exitCode) => { refreshShortcuts(); }
     }
@@ -380,7 +382,7 @@ Item {
         property string nameStr: ""
         property string cmdStr: ""
         property string keysStr: ""
-        command: ["python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/modules/settings/manage_shortcuts.py", "add", nameStr, cmdStr, keysStr]
+        command: [root.qsHelperBin, "shortcuts", "add", nameStr, cmdStr, keysStr]
         running: false
         onExited: (exitCode) => { refreshShortcuts(); }
     }
@@ -390,7 +392,7 @@ Item {
         id: deleteCustomAppProc
         property string targetId: ""
         property string varname: ""
-        command: ["python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/modules/settings/manage_shortcuts.py", "delete", targetId, varname]
+        command: [root.qsHelperBin, "shortcuts", "delete", targetId, varname]
         running: false
         onExited: (exitCode) => { refreshShortcuts(); }
     }

@@ -8,12 +8,12 @@ Scope {
     id: monitor
 
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config"))
-    readonly property string scriptPath: {
+    readonly property string qsHelperBin: {
         var base = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ""
         if (base && base.indexOf(".gemini") === -1 && base.indexOf("quickshell") !== -1) {
-            return base + "/scripts/bluetooth-status.py"
+            return base + "/bin/qs-helper"
         }
-        return configDir + "/quickshell/scripts/bluetooth-status.py"
+        return configDir + "/quickshell/bin/qs-helper"
     }
 
     property string rawOutputBuffer: ""
@@ -53,7 +53,7 @@ Scope {
     // ── Proceso de Consulta de Estado ─────────────────────────────────────────
     Process {
         id: queryProc
-        command: ["python3", "-B", monitor.scriptPath, "--status"]
+        command: [monitor.qsHelperBin, "bluetooth", "--status"]
         running: false
 
         stdout: SplitParser {
@@ -77,7 +77,7 @@ Scope {
     Process {
         id: actionProc
         property var pendingArgs: []
-        command: ["python3", "-B", monitor.scriptPath].concat(pendingArgs)
+        command: [monitor.qsHelperBin, "bluetooth"].concat(pendingArgs)
         running: false
 
         stdout: SplitParser {
@@ -104,7 +104,7 @@ Scope {
     function runAction(args) {
         if (actionProc.running) return
         actionProc.pendingArgs = args || []
-        actionProc.command = ["python3", "-B", monitor.scriptPath].concat(actionProc.pendingArgs)
+        actionProc.command = [monitor.qsHelperBin, "bluetooth"].concat(actionProc.pendingArgs)
         actionProc.running = true
     }
 

@@ -22,7 +22,7 @@ Singleton {
         return p || (Quickshell.env("HOME") + "/.config/quickshell");
     }
 
-    readonly property string dictScriptPath: baseDir + "/scripts/spell-dict.py"
+    readonly property string qsHelperBin: baseDir + "/bin/qs-helper"
     readonly property string dictsStampPath: baseDir + "/languages/spellcheck/.dicts_stamp"
     readonly property string personalDictPath: baseDir + "/languages/spellcheck/personal.txt"
 
@@ -48,7 +48,7 @@ Singleton {
     // ── Detección de diccionarios instalados ──────────────────────────────
     Process {
         id: listDictsProc
-        command: ["python3", "-B", root.dictScriptPath, "list"]
+        command: [root.qsHelperBin, "spell", "list"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {

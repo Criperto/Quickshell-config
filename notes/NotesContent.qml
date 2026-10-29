@@ -2551,8 +2551,8 @@ Item {
     function _resolvePortalPickerPath() {
         var base = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : "";
         if (base.endsWith("/notes")) base = base.substring(0, base.length - 6);
-        if (base !== "") return base + "/scripts/portal-filepicker.py";
-        return (Quickshell.env("HOME") || "") + "/.config/quickshell/scripts/portal-filepicker.py";
+        if (base !== "") return base + "/bin/qs-helper";
+        return (Quickshell.env("HOME") || "") + "/.config/quickshell/bin/qs-helper";
     }
 
     function openImportFilePicker() {
@@ -2560,9 +2560,8 @@ Item {
         root._pickedImportPaths = [];
         var filterSpecs = ImportLogic.getFilterSpecs(I18n.t);
         var cmd = [
-            "python3",
-            "-B",
             root._resolvePortalPickerPath(),
+            "file-picker",
             "--title", I18n.t("notes.import.picker_title", "Importar notas")
         ];
         for (var i = 0; i < filterSpecs.length; i++) {

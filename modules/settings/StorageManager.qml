@@ -1011,9 +1011,9 @@ Item {
                 property string currentKey: ""
                 running: false
                 command: [
-                    "python3", "-B",
                     Quickshell.shellDir.toString().replace("file://", "")
-                    + "/scripts/portal-filepicker.py",
+                    + "/bin/qs-helper",
+                    "file-picker",
                     "--directory",
                     "--title",
                     I18n.t("config.storage.select_folder")

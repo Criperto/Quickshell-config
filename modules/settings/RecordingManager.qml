@@ -204,7 +204,7 @@ Item {
             property bool isDirectoryMode: true
 
             command: {
-                var cmd = ["python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/scripts/portal-filepicker.py"]
+                var cmd = [Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper", "file-picker"]
                 if (isDirectoryMode) {
                     cmd.push("--directory")
                 }

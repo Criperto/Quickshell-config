@@ -402,7 +402,7 @@ ShellRoot {
             property string parserAccumulator: ""
             Process {
                 id: parserProcess
-                command: [shellRoot.shellRootPath + "/shortcuts_viewer/parse_shortcuts.py", I18n.currentLanguage]
+                command: [shellRoot.shellRootPath + "/bin/qs-helper", "shortcuts", "list", I18n.currentLanguage]
                 running: false
                 stdout: SplitParser {
                     onRead: line => {

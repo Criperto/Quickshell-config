@@ -211,7 +211,7 @@ done
                 _tmpMeta    = ({})
             }
         }
-        command: ["python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/scripts/parse_xdg_desktop.py", root.currentDesktop]
+        command: [Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper", "desktop", root.currentDesktop]
         running: false
         stdout: SplitParser {
             onRead: (line) => {
