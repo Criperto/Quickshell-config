@@ -20,6 +20,7 @@ Item {
     implicitHeight: ((isEditing || isSelected) && editInput.length > 0) ? (editInput.paintedHeight + 10) : (viewText.paintedHeight + 10)
 
     property bool _syncingModel: false
+    property string _lastAppliedHtml: ""
     property bool liveFormattingEnabled: true
 
     Timer {
@@ -115,7 +116,7 @@ Item {
     function _openContextMenuAt(targetItem, clickPos, fromKeyboard) {
         if (!root.editor || !root.editor.contextMenu) return;
         var pos = (clickPos !== undefined && clickPos >= 0) ? clickPos : (editInput ? editInput.cursorPosition : -1);
-        var err = SpellLogic.findRangeAt(root.spellRanges, pos);
+        var err = (root.spellActive && (!root.editor || !root.editor.readOnly)) ? SpellLogic.findRangeAt(root.spellRanges, pos) : null;
         var extras = [];
         if (err) {
             extras.push({
@@ -202,11 +203,11 @@ Item {
 
     function _updateLiveFormatting() {
         if (!root.liveFormattingEnabled || !root.isEditing || root._syncingModel || !editInput) return;
+        if (root.editor && (root.editor.readOnly || root.editor._syncingSelection)) return;
         if (editInput.inputMethodComposing) return;
         var raw = Inline.plainText(editInput);
         if (!raw || !/[*_~=`<\[]/.test(raw)) return;
 
-        var oldFormatted = editInput.text;
         var newFormatted = Inline.formatForLiveEditing(raw, {
             cursorPos: editInput.cursorPosition,
             selStart: editInput.selectionStart,
@@ -215,18 +216,19 @@ Item {
             linkColor: "" + Theme.accent,
             hideSyntax: Boolean(root.editor && root.editor.readOnly)
         });
-        if (oldFormatted !== newFormatted) {
+        if (root._lastAppliedHtml !== newFormatted) {
+            root._lastAppliedHtml = newFormatted;
             var s = editInput.selectionStart;
             var e = editInput.selectionEnd;
             var curPos = editInput.cursorPosition;
             root._syncingModel = true;
             editInput.text = newFormatted;
-            root._syncingModel = false;
             if (s !== e) {
                 editInput.select(Math.min(editInput.length, s), Math.min(editInput.length, e));
             } else {
                 editInput.cursorPosition = Math.min(editInput.length, curPos);
             }
+            root._syncingModel = false;
         }
     }
 
@@ -252,9 +254,10 @@ Item {
         if (curRaw !== root.blockData.raw || editInput.text === "") {
             var oldPos = editInput.cursorPosition;
             root._syncingModel = true;
+            root._lastAppliedHtml = formatted;
             editInput.text = formatted;
-            root._syncingModel = false;
             editInput.cursorPosition = Math.min(editInput.length, oldPos);
+            root._syncingModel = false;
         }
     }
 

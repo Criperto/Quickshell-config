@@ -21,7 +21,7 @@ Item {
     function deleteSelectedText() {}
 
     implicitWidth: parent ? parent.width : 400
-    implicitHeight: isEditing ? (editInput.paintedHeight + 16) : 24
+    implicitHeight: (isEditing && (!root.editor || !root.editor.readOnly)) ? (editInput.paintedHeight + 16) : 24
 
     function getTextEdit() {
         return editInput;
@@ -37,6 +37,7 @@ Item {
     }
 
     function focusInput(cursorPos) {
+        if (root.editor && root.editor.readOnly) return;
         if (editInput) {
             editInput.forceActiveFocus();
             if (typeof cursorPos === "object" && cursorPos !== null) {
@@ -53,10 +54,10 @@ Item {
         }
     }
 
-    // Línea horizontal visible cuando no está en edición
+    // Línea horizontal visible cuando no está en edición (o en modo solo lectura)
     Rectangle {
         id: line
-        visible: !root.isEditing
+        visible: !root.isEditing || (root.editor && root.editor.readOnly)
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: 1
@@ -65,9 +66,10 @@ Item {
         MouseArea {
             anchors.fill: parent
             anchors.margins: -8
-            cursorShape: Qt.PointingHandCursor
+            enabled: !root.editor || !root.editor.readOnly
+            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: {
-                if (root.editor) {
+                if (root.editor && !root.editor.readOnly) {
                     root.editor.requestEditBlock(root.blockData.bid);
                 }
             }
@@ -77,7 +79,7 @@ Item {
     // Vista de edición cruda (---)
     TextEdit {
         id: editInput
-        visible: root.isEditing
+        visible: root.isEditing && (!root.editor || !root.editor.readOnly)
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         textFormat: TextEdit.PlainText

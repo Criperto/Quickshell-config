@@ -958,7 +958,7 @@ Item {
                     var r = itemRow.rootBlock || (typeof root !== "undefined" ? root : null);
                     if (!r || !r.editor || !r.editor.contextMenu) return;
                     var pos = (clickPos !== undefined && clickPos >= 0) ? clickPos : (lineEdit ? lineEdit.cursorPosition : -1);
-                    var err = SpellLogic.findRangeAt(itemRow.spellRanges, pos);
+                    var err = (r.spellActive && (!r.editor || !r.editor.readOnly)) ? SpellLogic.findRangeAt(itemRow.spellRanges, pos) : null;
                     var extras = [];
                     if (err) {
                         extras.push({
@@ -1343,6 +1343,7 @@ Item {
                     // solo revela el ítem activo con el cursor al inicio o vacío.
                     TextEdit {
                         id: lineEdit
+                        property string _lastAppliedHtml: ""
                         visible: root.isEditing || itemRow.isSelected || (root.spellActive && itemRow.spellRanges && itemRow.spellRanges.length > 0 && lineEdit.length > 0)
                         readOnly: !root.isEditing || (root.editor && root.editor.readOnly)
                         cursorVisible: activeFocus && root.isEditing && (!root.editor || !root.editor.readOnly)
@@ -1487,8 +1488,9 @@ Item {
                             if (itemRow.index >= 0 && itemRow.index < root._itemsRawArray.length) {
                                 var rawT = root._itemsRawArray[itemRow.index].text || "";
                                 var baseT = itemRow.baseDisplayText(rawT);
-                                if (lineEdit.text !== baseT) {
+                                if (lineEdit._lastAppliedHtml !== baseT && lineEdit.text !== baseT) {
                                     lineEdit._syncingLocal = true;
+                                    lineEdit._lastAppliedHtml = baseT;
                                     lineEdit.text = baseT;
                                     lineEdit._syncingLocal = false;
                                 }
@@ -1540,22 +1542,24 @@ Item {
 
                     function _updateLiveFormatting() {
                         if (!root.isEditing || lineEdit._syncingLocal || root._loadingModel || root.activeItemIndex !== itemRow.index) return;
+                        if (root.editor && (root.editor.readOnly || root.editor._syncingSelection)) return;
                         if (lineEdit.inputMethodComposing) return;
                         var dispRaw = Inline.plainText(lineEdit);
                         if (!dispRaw || !/[#*_~=`<\[]/.test(dispRaw)) return;
                         var newFormatted = itemRow.liveDisplayText(itemRow.displayToRaw(dispRaw));
-                        if (lineEdit.text !== newFormatted) {
+                        if (lineEdit._lastAppliedHtml !== newFormatted) {
+                            lineEdit._lastAppliedHtml = newFormatted;
                             var s = lineEdit.selectionStart;
                             var e = lineEdit.selectionEnd;
                             var curPos = lineEdit.cursorPosition;
                             lineEdit._syncingLocal = true;
                             lineEdit.text = newFormatted;
-                            lineEdit._syncingLocal = false;
                             if (s !== e) {
                                 lineEdit.select(Math.min(lineEdit.length, s), Math.min(lineEdit.length, e));
                             } else {
                                 lineEdit.cursorPosition = Math.min(lineEdit.length, curPos);
                             }
+                            lineEdit._syncingLocal = false;
                         }
                     }
 

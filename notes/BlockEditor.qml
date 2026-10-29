@@ -224,6 +224,7 @@ Flickable {
     property var contextMenu: null
     property bool manualSpellActive: true
     readonly property bool spellActive: {
+        if (root.readOnly) return false;
         if (typeof SpellConfig === "undefined" || !SpellConfig.enabled) return false;
         var mode = (typeof NotesConfig !== "undefined" && NotesConfig.spellcheckMode) ? NotesConfig.spellcheckMode : "auto";
         if (mode === "off") return false;
@@ -1357,6 +1358,13 @@ Flickable {
     function requestEditBlock(bid, cursorPos) {
         if (root.readOnly) {
             root.clearBlockSelection();
+            var bIdx = _findBlockIndex(bid);
+            if (bIdx !== -1) {
+                var blk = blocksModel.get(bIdx);
+                if (blk && (blk.type === "hr" || blk.type === "image" || blk.type === "table" || blk.type === "mermaid" || blk.type === "code")) {
+                    return;
+                }
+            }
             if (root.activeBlockBid === bid) {
                 if (cursorPos !== undefined) {
                     root.safeFocusDelegate(bid, cursorPos);
@@ -2475,6 +2483,7 @@ Flickable {
     }
 
     function isFormatActive(actionId) {
+        if (root.readOnly) return false;
         var _ = root.formatStateSeq;
 
         // Caso A: Múltiples bloques seleccionados

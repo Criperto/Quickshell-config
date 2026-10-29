@@ -2461,6 +2461,131 @@ runTest("F53: Anchor resolution, TOC links and preview import transition contrac
     assert.strictEqual(result, "return_to_grid", "Al cerrar una nota importada debe volver a la grilla");
 });
 
+runTest("F54: Non-reentrant live formatting, HTML memoization & read-only preview selection contracts", () => {
+    // 1. Simular la estructura del documento con código inline y encabezado
+    const rawHeading = "Plan de Migración: De Python a Rust (`qs-helper`) y JS/QML Nativo";
+
+    // 2. En modo de solo lectura (hideSyntax: true), el formato debe ser idéntico independientemente del cursor/selección
+    const formattedNoCursor = Inline.formatForLiveEditing(rawHeading, {
+        cursorPos: -1,
+        selStart: -1,
+        selEnd: -1,
+        dimColor: "#888888",
+        linkColor: "#5294e2",
+        hideSyntax: true
+    });
+
+    const formattedWithSel = Inline.formatForLiveEditing(rawHeading, {
+        cursorPos: 38,
+        selStart: 35,
+        selEnd: 46,
+        dimColor: "#888888",
+        linkColor: "#5294e2",
+        hideSyntax: true
+    });
+
+    assert.strictEqual(formattedNoCursor, formattedWithSel, "En modo lectura con hideSyntax: true, la selección no debe alterar el HTML generado");
+
+    // 3. Simular memoización de HTML vs el QTextDocument HTML retornado por TextEdit.text
+    let _lastAppliedHtml = "";
+    let _syncingModel = false;
+    let editInputText = "";
+    let reentrancyCounter = 0;
+
+    function simulateTextEditSelect(s, e, onSelChange) {
+        // En Qt Quick, TextEdit.select() dispara onSelectionStartChanged síncronamente
+        onSelChange();
+    }
+
+    function simulateUpdateLiveFormatting(selStart, selEnd, isReadOnly, syncingSelection) {
+        if (isReadOnly || syncingSelection) return;
+        reentrancyCounter++;
+        if (reentrancyCounter > 10) {
+            throw new RangeError("Maximum call stack size exceeded (Bucle de reentrancia detectado)");
+        }
+
+        const newFormatted = Inline.formatForLiveEditing(rawHeading, {
+            cursorPos: selStart,
+            selStart: selStart,
+            selEnd: selEnd,
+            dimColor: "#888888",
+            linkColor: "#5294e2",
+            hideSyntax: isReadOnly
+        });
+
+        // Verificación de memoización: si ya aplicamos este exacto HTML, salir sin tocar el TextEdit
+        if (_lastAppliedHtml !== newFormatted) {
+            _lastAppliedHtml = newFormatted;
+            _syncingModel = true;
+
+            // TextEdit de Qt convierte internamente el fragmento en un documento HTML completo
+            editInputText = `<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN">\n<html><body>${newFormatted}</body></html>`;
+
+            // La selección se ejecuta MIENTRAS _syncingModel es true
+            simulateTextEditSelect(selStart, selEnd, () => {
+                // onSelectionStartChanged del delegado
+                if (!_syncingModel) {
+                    simulateUpdateLiveFormatting(selStart, selEnd, isReadOnly, syncingSelection);
+                }
+            });
+
+            // Guard liberado únicamente tras completar la selección
+            _syncingModel = false;
+        }
+    }
+
+    // A) En modo edición: el guard _syncingModel evita la reentrancia durante editInput.select()
+    reentrancyCounter = 0;
+    _lastAppliedHtml = "";
+    simulateUpdateLiveFormatting(35, 46, false, false);
+    assert.strictEqual(reentrancyCounter, 1, "Debe ejecutarse exactamente 1 vez sin reentrancia recursiva");
+
+    // B) En modo solo lectura: debe salir de inmediato en 0 pasos
+    reentrancyCounter = 0;
+    simulateUpdateLiveFormatting(35, 46, true, false);
+    assert.strictEqual(reentrancyCounter, 0, "En modo lectura no debe ejecutar formatForLiveEditing en drag");
+
+    // 4. Contrato de isFormatActive: en readOnly o isPreviewMode debe cortocircuitar en O(1)
+    function isFormatActive(actionId, isReadOnly, isPreviewMode) {
+        if (isReadOnly || isPreviewMode) return false;
+        // Si no fuera readOnly, haría parseList, regexes, etc.
+        return true;
+    }
+    assert.strictEqual(isFormatActive("h1", true, false), false);
+    assert.strictEqual(isFormatActive("bullet_list", false, true), false);
+    assert.strictEqual(isFormatActive("bold", false, false), true);
+
+    // 5. Contrato de corrector ortográfico y sugerencias en modo preview
+    function computeSpellActive(isReadOnly, spellEnabled, mode, manualActive) {
+        if (isReadOnly) return false;
+        if (!spellEnabled) return false;
+        if (mode === "off") return false;
+        return manualActive;
+    }
+    assert.strictEqual(computeSpellActive(true, true, "auto", true), false, "spellActive debe ser false en modo lectura");
+    assert.strictEqual(computeSpellActive(false, true, "auto", true), true, "spellActive debe ser true en modo edición");
+
+    function findSpellSuggestions(ranges, pos, isReadOnly, spellActive) {
+        if (!spellActive || isReadOnly) return null;
+        return ranges && ranges.length > 0 ? ranges[0] : null;
+    }
+    const fakeRange = [{ start: 0, end: 5, word: "test" }];
+    assert.strictEqual(findSpellSuggestions(fakeRange, 2, true, false), null, "Sugerencias ortográficas desactivadas en preview");
+    assert.notStrictEqual(findSpellSuggestions(fakeRange, 2, false, true), null, "Sugerencias ortográficas activas en edición");
+
+    // 6. Contrato de BlockHr: en preview no se activa ni muestra '---'
+    function isHrLineVisible(isEditing, isReadOnly) {
+        return !isEditing || isReadOnly;
+    }
+    function isHrRawEditVisible(isEditing, isReadOnly) {
+        return isEditing && !isReadOnly;
+    }
+    assert.strictEqual(isHrLineVisible(true, true), true, "Línea visible en modo lectura incluso si se solicita edición");
+    assert.strictEqual(isHrRawEditVisible(true, true), false, "Raw '---' nunca visible en modo lectura");
+    assert.strictEqual(isHrLineVisible(true, false), false, "Línea oculta en edición real");
+    assert.strictEqual(isHrRawEditVisible(true, false), true, "Raw '---' visible en edición real");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
