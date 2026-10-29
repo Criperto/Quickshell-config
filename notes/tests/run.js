@@ -46,6 +46,7 @@ const MermaidParser = loadModule('MermaidParser.js');
 const MermaidShapes = loadModule('MermaidShapes.js');
 const MermaidLayout = loadModule('MermaidLayout.js');
 const MermaidTemplates = loadModule('MermaidTemplates.js');
+const Anchors = loadModule('Anchors.js');
 
 let passed = 0;
 let failed = 0;
@@ -2407,6 +2408,57 @@ runTest("F52: Preview mode read-only contracts, table/mermaid action hiding & cl
     const changed = simulateCellChange(true, fakeTable, -1, 0, "H1_mod");
     assert.strictEqual(changed, false, "No debe permitir modificar celda en preview");
     assert.strictEqual(fakeTable.headers[0], "H1", "El valor de la cabecera debe permanecer intacto");
+});
+
+runTest("F53: Anchor resolution, TOC links and preview import transition contracts", () => {
+    // 1. Parseo de anclas internas estilo GitHub slug
+    const curSlug = "__external__:resumen_completo_sistemas_operativos.md";
+    const link1 = "#1-archivos-y-sistemas-de-archivos-file-systems";
+    const parsed1 = Anchors.parseInternalLink(link1, curSlug);
+    assert.ok(parsed1, "Debe parsear enlace con ancla");
+    assert.strictEqual(parsed1.isSameNote, true, "Es enlace dentro de la misma nota");
+    assert.strictEqual(parsed1.anchor, "1-archivos-y-sistemas-de-archivos-file-systems");
+
+    // 2. Generación de índice de anclas a partir de bloques
+    const blocks = [
+        { bid: 10, type: "heading", raw: "## Índice Temático" },
+        { bid: 11, type: "list", raw: "1. [Archivos y Sistemas de Archivos (File Systems)](#1-archivos-y-sistemas-de-archivos-file-systems)\n2. [Virtualización](#2-virtualizacion)" },
+        { bid: 12, type: "heading", raw: "## 1. Archivos y Sistemas de Archivos (File Systems)" },
+        { bid: 13, type: "heading", raw: "## 2. Virtualización" }
+    ];
+    const index = Anchors.buildAnchorIndex(blocks);
+    assert.ok(index["1-archivos-y-sistemas-de-archivos-file-systems"], "Debe indexar el encabezado 1");
+    assert.strictEqual(index["1-archivos-y-sistemas-de-archivos-file-systems"].bid, 12);
+    assert.strictEqual(index["2-virtualización"].bid, 13);
+
+    // 3. Contrato de importación: la nota importada deja de ser preview y launchedForExternal se apaga
+    let launchedForExternal = true;
+    let isCardMorph = false;
+    let activeMorphSlug = "__external__:test.md";
+    function onNoteImported(note) {
+        launchedForExternal = false;
+        isCardMorph = true;
+        activeMorphSlug = note.key || note.slug;
+    }
+    const importedNote = {
+        key: "test.md",
+        slug: "test",
+        isExternal: false,
+        readOnly: false
+    };
+    onNoteImported(importedNote);
+    assert.strictEqual(launchedForExternal, false, "launchedForExternal debe desactivarse al importar");
+    assert.strictEqual(isCardMorph, true, "isCardMorph debe activarse para animación estándar");
+    assert.strictEqual(activeMorphSlug, "test.md");
+
+    // 4. Contrato de cierre: nota importada no debe cerrar la aplicación
+    function handleCloseRequest(isExt, launchedExt) {
+        if (isExt) return "close_preview_and_quit";
+        if (launchedExt) return "quit_app";
+        return "return_to_grid";
+    }
+    const result = handleCloseRequest(importedNote.isExternal, launchedForExternal);
+    assert.strictEqual(result, "return_to_grid", "Al cerrar una nota importada debe volver a la grilla");
 });
 
 console.log(`\n========================================`);

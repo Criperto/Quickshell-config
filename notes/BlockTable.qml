@@ -16,6 +16,12 @@ Item {
     property bool isSelected: false
     property bool inViewportChunk: true
 
+    readonly property bool isReadOnly: Boolean(
+        (root.editor && root.editor.readOnly) ||
+        (NotesService.activeNote && NotesService.activeNote.readOnly) ||
+        (root.editor && root.editor.editorModal && root.editor.editorModal.isPreviewMode)
+    )
+
     function selectRange(start, end) {}
     function selectAllText() {}
     function clearTextSelection() {}
@@ -573,7 +579,7 @@ Item {
         // Botón para borrar la tabla (por fuera arriba a la derecha)
         Rectangle {
             id: deleteTableBtn
-            visible: (!root.editor || !root.editor.readOnly)
+            visible: !root.isReadOnly
             anchors.right: tableFlickable.right
             anchors.bottom: tableFlickable.top
             anchors.bottomMargin: 4
@@ -854,7 +860,7 @@ Item {
                                         }
 
                                 Rectangle {
-                                    visible: (!root.editor || !root.editor.readOnly)
+                                    visible: !root.isReadOnly
                                     Layout.preferredWidth: 20
                                     Layout.preferredHeight: 20
                                     Layout.alignment: Qt.AlignVCenter
@@ -1089,7 +1095,7 @@ Item {
         // Puntito lateral derecho para agregar/quitar columna (dentro del flickable al extremo derecho de la tabla)
         Rectangle {
             id: addColDot
-            visible: (!root.editor || !root.editor.readOnly)
+            visible: !root.isReadOnly
             anchors.left: tableCol.right
             anchors.leftMargin: 6
             anchors.verticalCenter: tableCol.verticalCenter
@@ -1124,7 +1130,7 @@ Item {
                     if (root.editor && root.editor.tooltipLayer) {
                         root.editor.tooltipLayer.hideTooltip();
                     }
-                    if (!root._activeTable) return;
+                    if (root.isReadOnly || !root._activeTable) return;
                     if (mouse.button === Qt.LeftButton) {
                         root.addNewCol();
                     } else if (mouse.button === Qt.RightButton) {
@@ -1144,7 +1150,7 @@ Item {
         // ── Puntito interactivo inferior para agregar/quitar fila ──
         Rectangle {
             id: addRowDot
-            visible: (!root.editor || !root.editor.readOnly)
+            visible: !root.isReadOnly
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: tableFlickable.bottom
             anchors.topMargin: 4
@@ -1179,7 +1185,7 @@ Item {
                     if (root.editor && root.editor.tooltipLayer) {
                         root.editor.tooltipLayer.hideTooltip();
                     }
-                    if (!root._activeTable) return;
+                    if (root.isReadOnly || !root._activeTable) return;
                     if (mouse.button === Qt.LeftButton) {
                         root.addNewRow();
                     } else if (mouse.button === Qt.RightButton) {

@@ -76,7 +76,7 @@ Item {
         }
         root._loadingModel = false;
         Qt.callLater(function() {
-            if (root.spellActive && (root.inViewportChunk || root.isEditing || root.isSelected)) {
+            if (root && root.spellActive && (root.inViewportChunk || root.isEditing || root.isSelected) && typeof root.triggerAllSpellChecks === "function") {
                 root.triggerAllSpellChecks();
             }
         });
@@ -1107,6 +1107,22 @@ Item {
                     if (lv > 0) return LH.composeHeading(lv, d);
                     return d;
                 }
+                // Texto base desacoplado del cursor (evita binding loops en TextEdit.text)
+                function baseDisplayText(raw) {
+                    var sp = LH.splitHeading(raw || "");
+                    var base = Inline.formatForLiveEditing(sp.content, {
+                        cursorPos: -1,
+                        selStart: -1,
+                        selEnd: -1,
+                        dimColor: "" + Theme.muted,
+                        linkColor: "" + Theme.accent,
+                        hideSyntax: Boolean(root.editor && root.editor.readOnly)
+                    });
+                    if (sp.level > 0 && root.headingSizes && root.headingSizes[sp.level]) {
+                        return '<span style="font-size: ' + root.headingSizes[sp.level] + 'px;"><b>' + base + '</b></span>';
+                    }
+                    return base;
+                }
                 // Texto vivo del editor: contenido sin `##`, con tamaño de encabezado.
                 function liveDisplayText(raw) {
                     var sp = LH.splitHeading(raw || "");
@@ -1332,7 +1348,7 @@ Item {
                         cursorVisible: activeFocus && root.isEditing && (!root.editor || !root.editor.readOnly)
                         width: parent.width
                         textFormat: TextEdit.RichText
-                    text: itemRow.liveDisplayText(itemRow.text)
+                    text: itemRow.baseDisplayText(itemRow.text)
                     leftPadding: itemRow.markerReveal ? (headingMarker.implicitWidth + 5) : 0
                     color: Theme.text
                     font.family: Theme.fontFamily
@@ -1465,6 +1481,17 @@ Item {
                             root.activeItemIndex = itemRow.index;
                             if (root.editor && root.blockData && root.editor.activeBlockBid !== root.blockData.bid) {
                                 root.editor.requestEditBlock(root.blockData.bid);
+                            }
+                            lineEdit._updateLiveFormatting();
+                        } else {
+                            if (itemRow.index >= 0 && itemRow.index < root._itemsRawArray.length) {
+                                var rawT = root._itemsRawArray[itemRow.index].text || "";
+                                var baseT = itemRow.baseDisplayText(rawT);
+                                if (lineEdit.text !== baseT) {
+                                    lineEdit._syncingLocal = true;
+                                    lineEdit.text = baseT;
+                                    lineEdit._syncingLocal = false;
+                                }
                             }
                         }
                     }

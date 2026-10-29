@@ -56,7 +56,7 @@ resolve_abs_path() {
 launch_fallback() {
     local action="$1"
     local target="$2"
-    if [[ -n "$action" ]]; then
+    if [[ -n "$action" && "$action" != "toggle" && "$action" != "open" ]]; then
         QS_NOTES_INITIAL_ACTION="$action" QS_NOTES_INITIAL_TARGET="$target" \
             qs --no-duplicate --log-rules qt.qpa.wayland.textinput.warning=false -p "$QS_NOTES_SHELL" &
     else

@@ -47,6 +47,14 @@ ShellRoot {
     IpcHandler {
         target: "notes"
 
+        function toggle() {
+            // Manejado por lock / compositor
+        }
+
+        function open() {
+            // Enfocar ventana
+        }
+
         function close() {
             NotesService.prepareToQuit();
             lockRemove.running = true;

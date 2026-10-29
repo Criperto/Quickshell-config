@@ -259,8 +259,8 @@ Rectangle {
             && root.isInputFocused
             && !root.hasSelection
             && (root.targetInput ? (root.targetInput.cursorVisible !== undefined ? root.targetInput.cursorVisible : true) : false)
-        x: root.targetInput && root.targetInput.cursorRectangle ? root.targetInput.cursorRectangle.x : 0
-        y: root.targetInput && root.targetInput.cursorRectangle ? (root.targetInput.cursorRectangle.y + root.targetInput.cursorRectangle.height - root.cursorWidth) : 0
+        x: (visible && root.targetInput && root.targetInput.cursorRectangle) ? root.targetInput.cursorRectangle.x : 0
+        y: (visible && root.targetInput && root.targetInput.cursorRectangle) ? (root.targetInput.cursorRectangle.y + root.targetInput.cursorRectangle.height - root.cursorWidth) : 0
         width: root.deadKeySlotWidth
         height: root.cursorWidth
         radius: root.cursorRadius
@@ -281,10 +281,10 @@ Rectangle {
             && root.isInputFocused
             && !root.hasSelection
             && (root.targetInput ? (root.targetInput.cursorVisible !== undefined ? root.targetInput.cursorVisible : true) : false)
-        x: root.targetInput && root.targetInput.cursorRectangle ? root.targetInput.cursorRectangle.x : 0
-        y: root.targetInput && root.targetInput.cursorRectangle ? root.targetInput.cursorRectangle.y : 0
+        x: (visible && root.targetInput && root.targetInput.cursorRectangle) ? root.targetInput.cursorRectangle.x : 0
+        y: (visible && root.targetInput && root.targetInput.cursorRectangle) ? root.targetInput.cursorRectangle.y : 0
         width: root.deadKeySlotWidth
-        height: root.targetInput && root.targetInput.cursorRectangle ? Math.max(1, root.targetInput.cursorRectangle.height - root.cursorWidth) : 16
+        height: (visible && root.targetInput && root.targetInput.cursorRectangle) ? Math.max(1, root.targetInput.cursorRectangle.height - root.cursorWidth) : 16
         text: root.composingChar
         color: root.deadKeyColor
         horizontalAlignment: Text.AlignHCenter
