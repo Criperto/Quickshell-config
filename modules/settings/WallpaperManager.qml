@@ -27,7 +27,7 @@ Item {
     Process {
         id: customImagePickerProc
         command: [
-            "python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/scripts/portal-filepicker.py",
+            Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper", "file-picker",
             "--title", I18n.t("config.wallpaper.select_image_title", "Seleccionar fondo de pantalla"),
             "--filter", "Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
         ]
@@ -698,7 +698,7 @@ Item {
             property bool isDirectoryMode: true
 
             command: {
-                var cmd = ["python3", "-B", Quickshell.shellDir.toString().replace("file://", "") + "/scripts/portal-filepicker.py"]
+                var cmd = [Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper", "file-picker"]
                 if (isDirectoryMode) {
                     cmd.push("--directory")
                 }

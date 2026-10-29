@@ -214,7 +214,7 @@ Singleton {
         if (themeName === _previewedCursorTheme && Object.keys(resolvedCursors).length > 0) return
         _previewedCursorTheme = themeName
         busyResolving = true
-        var args = ["python3", "-B", extractCursorScript, themeName].concat(previewCursors)
+        var args = [root.shellRoot + "/bin/qs-helper", "cursors", themeName].concat(previewCursors)
         cursorResolveProc.command = args
         cursorResolveProc.running = false
         cursorResolveProc.running = true

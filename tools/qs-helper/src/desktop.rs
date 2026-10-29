@@ -1,0 +1,316 @@
+use serde::Serialize;
+use std::collections::{HashMap, HashSet};
+use std::env;
+use std::fs::File;
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+
+#[derive(Serialize)]
+struct ActionData {
+    id: String,
+    name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    exec: Option<String>,
+}
+
+#[derive(Serialize)]
+struct DesktopEntryOutput {
+    id: String,
+    hide: bool,
+    actions: Vec<ActionData>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    icon: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    startup_class: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    generic: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cats: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kw: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    is_local: Option<bool>,
+    path: String,
+}
+
+pub fn run(args: &[String]) {
+    let desktop_arg = args.first().cloned().unwrap_or_default();
+    let desktops: Vec<&str> = desktop_arg
+        .split(':')
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    if desktops.is_empty() {
+        return;
+    }
+
+    let lang_env = env::var("LANG").unwrap_or_default();
+    let mut langs_to_check = Vec::new();
+    if !lang_env.is_empty() {
+        let lang_full = lang_env.split('.').next().unwrap_or("");
+        let lang_base = lang_full.split('_').next().unwrap_or("");
+        if !lang_full.is_empty() {
+            langs_to_check.push(lang_full.to_string());
+        }
+        if !lang_base.is_empty() && lang_base != lang_full {
+            langs_to_check.push(lang_base.to_string());
+        }
+    }
+
+    let home = env::var("HOME").unwrap_or_default();
+    let xdg_data_home = env::var("XDG_DATA_HOME").unwrap_or_else(|_| format!("{}/.local/share", home));
+    let xdg_data_dirs = env::var("XDG_DATA_DIRS").unwrap_or_else(|_| "/usr/local/share:/usr/share".to_string());
+
+    let mut data_roots = vec![xdg_data_home.clone()];
+    for d in xdg_data_dirs.split(':') {
+        let trimmed = d.trim();
+        if !trimmed.is_empty() && !data_roots.contains(&trimmed.to_string()) {
+            data_roots.push(trimmed.to_string());
+        }
+    }
+
+    let flatpak_system = "/var/lib/flatpak/exports/share".to_string();
+    let flatpak_user = format!("{}/.local/share/flatpak/exports/share", home);
+    if !data_roots.contains(&flatpak_system) {
+        data_roots.push(flatpak_system);
+    }
+    if !data_roots.contains(&flatpak_user) {
+        data_roots.push(flatpak_user);
+    }
+
+    let mut app_dirs = Vec::new();
+    for root in &data_roots {
+        let p = Path::new(root).join("applications");
+        if !app_dirs.contains(&p) {
+            app_dirs.push(p);
+        }
+    }
+
+    let mut seen: HashSet<String> = HashSet::new();
+
+    for base_dir in app_dirs {
+        if !base_dir.is_dir() {
+            continue;
+        }
+
+        let mut entries = match std::fs::read_dir(&base_dir) {
+            Ok(rd) => rd
+                .filter_map(|res| res.ok().map(|e| e.path()))
+                .filter(|p| {
+                    p.extension().map_or(false, |ext| ext == "desktop")
+                })
+                .collect::<Vec<PathBuf>>(),
+            Err(_) => continue,
+        };
+
+        entries.sort();
+
+        for fpath in entries {
+            let fname = match fpath.file_name().and_then(|n| n.to_str()) {
+                Some(n) => n.to_string(),
+                None => continue,
+            };
+
+            if seen.contains(&fname) {
+                continue;
+            }
+            seen.insert(fname.clone());
+
+            let file = match File::open(&fpath) {
+                Ok(f) => f,
+                Err(_) => continue,
+            };
+            let reader = BufReader::new(file);
+
+            let mut only_in: Option<Vec<String>> = None;
+            let mut not_in: Option<Vec<String>> = None;
+            let mut entry_extra: HashMap<String, String> = HashMap::new();
+            let mut actions_list: Vec<(String, HashMap<String, String>)> = Vec::new();
+
+            let mut in_entry = false;
+            let mut in_action: Option<String> = None;
+            let mut action_data: HashMap<String, String> = HashMap::new();
+
+            for line_res in reader.lines() {
+                let raw = match line_res {
+                    Ok(l) => l,
+                    Err(_) => continue,
+                };
+                let s = raw.trim();
+
+                if s.starts_with("[Desktop Action ") && s.ends_with(']') {
+                    if let Some(act_id) = in_action.take() {
+                        if !action_data.is_empty() {
+                            actions_list.push((act_id, action_data));
+                        }
+                    }
+                    let act_id = s[16..s.len() - 1].trim().to_string();
+                    action_data = HashMap::new();
+                    action_data.insert("id".to_string(), act_id.clone());
+                    in_action = Some(act_id);
+                    in_entry = false;
+                    continue;
+                } else if s.starts_with('[') {
+                    if let Some(act_id) = in_action.take() {
+                        if !action_data.is_empty() {
+                            actions_list.push((act_id, action_data));
+                        }
+                    }
+                    action_data = HashMap::new();
+                    in_entry = s == "[Desktop Entry]";
+                    continue;
+                }
+
+                if in_entry {
+                    if let Some(rest) = s.strip_prefix("OnlyShowIn=") {
+                        only_in = Some(
+                            rest.split(';')
+                                .map(|x| x.trim().to_string())
+                                .filter(|x| !x.is_empty())
+                                .collect(),
+                        );
+                    } else if let Some(rest) = s.strip_prefix("NotShowIn=") {
+                        not_in = Some(
+                            rest.split(';')
+                                .map(|x| x.trim().to_string())
+                                .filter(|x| !x.is_empty())
+                                .collect(),
+                        );
+                    } else if let Some((k, v)) = s.split_once('=') {
+                        let k = k.trim();
+                        let v = v.trim();
+                        if k == "GenericName"
+                            || k == "Categories"
+                            || k == "Keywords"
+                            || k == "Icon"
+                            || k == "StartupWMClass"
+                            || k == "Name"
+                            || k == "Exec"
+                            || k.starts_with("GenericName[")
+                            || k.starts_with("Keywords[")
+                            || k.starts_with("Name[")
+                        {
+                            entry_extra.insert(k.to_string(), v.to_string());
+                        }
+                    }
+                } else if in_action.is_some() {
+                    if let Some((k, v)) = s.split_once('=') {
+                        let k = k.trim();
+                        let v = v.trim();
+                        if k.starts_with("Name") {
+                            action_data.insert(k.to_string(), v.to_string());
+                        } else if k == "Exec" {
+                            action_data.insert("exec".to_string(), v.to_string());
+                        }
+                    }
+                }
+            }
+
+            if let Some(act_id) = in_action.take() {
+                if !action_data.is_empty() {
+                    actions_list.push((act_id, action_data));
+                }
+            }
+
+            let mut final_actions = Vec::new();
+            for (act_id, act_map) in actions_list {
+                let mut best_name = act_map.get("Name").cloned().unwrap_or_else(|| act_id.clone());
+                for l in langs_to_check.iter().rev() {
+                    let lk = format!("Name[{}]", l);
+                    if let Some(val) = act_map.get(&lk) {
+                        best_name = val.clone();
+                    }
+                }
+                let exec = act_map.get("exec").cloned();
+                final_actions.push(ActionData {
+                    id: act_id,
+                    name: best_name,
+                    exec,
+                });
+            }
+
+            let mut name = entry_extra.get("Name").cloned().unwrap_or_default();
+            for l in langs_to_check.iter().rev() {
+                let lk = format!("Name[{}]", l);
+                if let Some(val) = entry_extra.get(&lk) {
+                    name = val.clone();
+                }
+            }
+
+            let mut generic = entry_extra.get("GenericName").cloned().unwrap_or_default();
+            for l in langs_to_check.iter().rev() {
+                let lk = format!("GenericName[{}]", l);
+                if let Some(val) = entry_extra.get(&lk) {
+                    generic = val.clone();
+                }
+            }
+
+            let cats = entry_extra.get("Categories").map(|cats_raw| {
+                cats_raw
+                    .split(';')
+                    .map(|x| x.trim().to_string())
+                    .filter(|x| !x.is_empty())
+                    .collect::<Vec<String>>()
+            });
+
+            let mut kw_raw = entry_extra.get("Keywords").cloned().unwrap_or_default();
+            for l in langs_to_check.iter().rev() {
+                let lk = format!("Keywords[{}]", l);
+                if let Some(val) = entry_extra.get(&lk) {
+                    kw_raw = val.clone();
+                }
+            }
+            let kw = if !kw_raw.is_empty() {
+                Some(
+                    kw_raw
+                        .split(';')
+                        .map(|x| x.trim().to_string())
+                        .filter(|x| !x.is_empty())
+                        .collect::<Vec<String>>(),
+                )
+            } else {
+                None
+            };
+
+            let app_id = fname.strip_suffix(".desktop").unwrap_or(&fname).to_string();
+
+            let mut hide = false;
+            if let Some(ref o) = only_in {
+                if !desktops.iter().any(|d| o.iter().any(|x| x == d)) {
+                    hide = true;
+                }
+            }
+            if let Some(ref n) = not_in {
+                if desktops.iter().any(|d| n.iter().any(|x| x == d)) {
+                    hide = true;
+                }
+            }
+
+            let path_str = fpath.to_string_lossy().to_string();
+            let is_local = path_str.starts_with(&xdg_data_home) || (!home.is_empty() && path_str.starts_with(&home));
+            let icon = entry_extra.get("Icon").filter(|s| !s.is_empty()).cloned();
+            let startup_class = entry_extra.get("StartupWMClass").filter(|s| !s.is_empty()).cloned();
+
+            let out = DesktopEntryOutput {
+                id: app_id,
+                hide,
+                actions: final_actions,
+                icon,
+                startup_class,
+                name: if !name.is_empty() { Some(name) } else { None },
+                generic: if !generic.is_empty() { Some(generic) } else { None },
+                cats,
+                kw,
+                is_local: if is_local { Some(true) } else { None },
+                path: path_str,
+            };
+
+            if let Ok(json_line) = serde_json::to_string(&out) {
+                println!("{}", json_line);
+            }
+        }
+    }
+}

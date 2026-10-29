@@ -417,9 +417,9 @@ Singleton {
             console.log("[UsersState] openFilePicker: ya hay un picker corriendo, ignorando")
             return
         }
-        var script = Quickshell.env("HOME") + "/.config/quickshell/scripts/portal-filepicker.py"
-        console.log("[UsersState] openFilePicker invoking:", script)
-        pickerProc.command = ["python3", "-B", script, "Seleccionar imagen"]
+        var binPath = (Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : (Quickshell.env("HOME") + "/.config/quickshell")) + "/bin/qs-helper"
+        console.log("[UsersState] openFilePicker invoking:", binPath)
+        pickerProc.command = [binPath, "file-picker", "--title", "Seleccionar imagen"]
         pickerProc.running = true
     }
 

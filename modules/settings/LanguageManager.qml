@@ -54,8 +54,7 @@ Item {
         }
         return p || (Quickshell.env("HOME") + "/.config/quickshell");
     }
-    readonly property string spellDictScriptPath: baseConfigDir + "/scripts/spell-dict.py"
-    readonly property string portalFilePickerScriptPath: baseConfigDir + "/scripts/portal-filepicker.py"
+    readonly property string qsHelperBin: baseConfigDir + "/bin/qs-helper"
 
     property string spellInstallingCode: ""
     property int spellInstallProgress: 0
@@ -166,7 +165,7 @@ Item {
     Process {
         id: dictPickerProc
         command: [
-            "python3", "-B", root.portalFilePickerScriptPath,
+            root.qsHelperBin, "file-picker",
             "--title", "Importar diccionario (.dic, .aff, .oxt, .zip)",
             "--filter", "Diccionarios Hunspell (*.dic, *.aff, *.oxt, *.zip):*.dic:*.aff:*.oxt:*.zip"
         ]
@@ -176,7 +175,7 @@ Item {
             onRead: (line) => {
                 var p = line.trim();
                 if (p) {
-                    spellImportProc.command = ["python3", "-B", root.spellDictScriptPath, "import", p];
+                    spellImportProc.command = [root.qsHelperBin, "spell", "import", p];
                     spellImportProc.running = true;
                 }
             }
@@ -2460,7 +2459,7 @@ Item {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
-                                                spellRemoveProc.command = ["python3", "-B", root.spellDictScriptPath, "remove", modelData.code];
+                                                spellRemoveProc.command = [root.qsHelperBin, "spell", "remove", modelData.code];
                                                 spellRemoveProc.running = true;
                                             }
                                         }
@@ -2547,7 +2546,7 @@ Item {
                                                 root.spellInstallingCode = modelData.code;
                                                 root.spellInstallProgress = 5;
                                                 root.spellInstallStage = "start";
-                                                spellInstallProc.command = ["python3", "-B", root.spellDictScriptPath, "install", modelData.code];
+                                                spellInstallProc.command = [root.qsHelperBin, "spell", "install", modelData.code];
                                                 spellInstallProc.running = true;
                                             }
                                         }

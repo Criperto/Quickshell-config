@@ -60,9 +60,12 @@ Para guías detalladas, arquitectura y tablas de parámetros completas, consulta
 16. **Rendimiento Reactivo en Workspaces (Cero Subprocesos):** Prohibido llamar subprocesos (`hyprctl activeworkspace -j`). Usar propiedades nativas `HyprlandWorkspace.hasFullscreen`, `Hyprland.focusedWorkspace` y `monitor.activeWorkspace`. Memoizar mapas `O(1)` en delegados de repeaters.
 17. **Integración Wayland:** Usar `Quickshell.Wayland` (`WlSessionLock`, `WlSessionLockSurface`, `WlrLayershell`, `IdleMonitor`). En `ScreencopyView`, fijar `live: false` y `captureSource: null` cuando esté cerrado/oculto.
 18. **Nitidez de Iconos en `ClippingRectangle` (`renderScale` y `mipmap`):** Para iconos escalados por GPU (zoom dock/overview), asignar `property real renderScale: 2.0+`, dimensionar el contenedor base a `baseSize * renderScale`, compensar con `scale: 1.0 / renderScale`, y asignar `sourceSize: Qt.size(256, 256)` con `mipmap: true` en la imagen.
-19. **Cero Bytecode Python (Prohibido `__pycache__`):**
-    - Todo `.py` debe iniciar con `#!/usr/bin/env -S python3 -B` y `sys.dont_write_bytecode = True`.
-    - Toda invocación en QML o Bash debe incluir `-B`: `["python3", "-B", scriptPath]`.
+19. **Prohibición de Python en Runtime (Preferencia por Rust y JS/QML Nativo):**
+    - Queda prohibido el uso de Python para scripts de runtime en Quickshell (evita la penalización de cold-start de 40-60ms y consumo extra de RAM).
+    - Para tareas ligeras o parseo de texto directo, usar **JavaScript / QML nativo**.
+    - Para tareas pesadas de I/O, D-Bus o parseo de archivos (desktop entries, cursores, icon-index, portal file-picker, atajos, diccionarios), usar el binario compilado de Rust **`bin/qs-helper`** (fuente en `tools/qs-helper/`).
+    - **Enlaces simbólicos forzados (`ln -sf`):** Todo binario o artefacto generado fuera del árbol directo de quickshell (como `tools/qs-helper/target/release/qs-helper`) debe enlazarse a `bin/` y `~/.local/bin/` exclusivamente mediante `ln -sf` (usar `scripts/build-helper.sh`), nunca copiarse.
+    - **Única excepción para Python:** Modelos de Machine Learning pesados en segundo plano como `rembg_runner.py` (aislado en su venv `~/.local/share/quickshell/rembg_venv`) y scripts de CI/auditoría como `check_translations.py`. Cualquier `.py` residual debe iniciar obligatoriamente con `#!/usr/bin/env -S python3 -B` y `sys.dont_write_bytecode = True`.
 20. **Scroll Unificado (`CustomScrollBar`):** Prohibido `ScrollBar` inline. Usar exclusivamente `CustomScrollBar` (`import quickshell 1.0`), respetando `Theme.hideScrollbars` y restando `vbar.reservedSpace` del ancho del contenido en layouts.
 21. **Manejo Defensivo de Eventos Pointer/Wheel:** No usar `Qt.KeyboardModifierMask` indiscriminado. En `onWheel`, si las condiciones no coinciden, asignar explícitamente `event.accepted = false` en ramas `else` para permitir que el scroll burbujee.
 22. **Presupuesto de Texturas en `Image`:** Portadas MPRIS o fondos dinámicos deben definir `sourceSize` acotado al display y `cache: false` para evitar saturación de memoria en `QQuickPixmapCache`.

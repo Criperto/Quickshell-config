@@ -1,0 +1,43 @@
+mod bluetooth;
+mod cursors;
+mod desktop;
+mod file_picker;
+mod icons;
+mod shortcuts;
+mod spell;
+
+use std::env;
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    if args.len() < 2 {
+        eprintln!("Uso: qs-helper <desktop | file-picker | icons | cursors | shortcuts | spell | bluetooth> [args...]");
+        std::process::exit(1);
+    }
+
+    let subcmd = args[1].as_str();
+    match subcmd {
+        "desktop" => desktop::run(&args[2..]),
+        "file-picker" | "portal-filepicker" => file_picker::run(&args[2..]),
+        "icons" => icons::run(&args[2..]),
+        "cursors" => cursors::run(&args[2..]),
+        "shortcuts" => shortcuts::run(&args[2..]),
+        "spell" => spell::run(&args[2..]),
+        "bluetooth" => bluetooth::run(&args[2..]),
+        "-h" | "--help" | "help" => {
+            println!("qs-helper — Suite de utilidades de alto rendimiento para Quickshell");
+            println!("\nSubcomandos disponibles:");
+            println!("  desktop        Escanear y parsear archivos .desktop (XDG)");
+            println!("  file-picker    Abrir selector de archivos vía XDG Desktop Portal");
+            println!("  icons          Indexar temas de iconos del sistema");
+            println!("  cursors        Extraer vistas previas de cursores X11");
+            println!("  shortcuts      Administrador de atajos para Hyprland");
+            println!("  spell          Gestor de diccionarios Hunspell");
+            println!("  bluetooth      Extractor y controlador de estado Bluetooth");
+        }
+        unknown => {
+            eprintln!("Error: Subcomando desconocido '{}'", unknown);
+            std::process::exit(1);
+        }
+    }
+}

@@ -24,6 +24,10 @@ languages/spellcheck/.dicts_stamp
 
 
 
+# Rust build artifacts
+tools/qs-helper/target/
+bin/
+
 # Agent configurations & skills
 .agents/
 battery_sim.txt
