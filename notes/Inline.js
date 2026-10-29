@@ -716,7 +716,7 @@ function formatForLiveEditing(src, opts) {
         var isPfxTouching = !hideSyntax && (alwaysRevealAll || (hasSel ? (selMin <= pfxLen && selMax >= 0) : (cur >= 0 && cur <= pfxLen)));
         var pfxHtml = isPfxTouching
             ? ('<font color="' + dimColor + '">' + hashes + ' </font>')
-            : ('<span style="font-size: 1px; color: transparent;">' + hashes + ' </span>');
+            : (hideSyntax ? "" : ('<span style="font-size: 1px; color: transparent;">' + hashes + ' </span>'));
 
         var titleOpts = {};
         for (var k in options) titleOpts[k] = options[k];
@@ -751,11 +751,11 @@ function formatForLiveEditing(src, opts) {
 
         var openHtml = isTouching
             ? ('<font color="' + dimColor + '">' + escapeHtml(sp.openDelim) + '</font>')
-            : ('<span style="font-size: 1px; color: transparent;">' + escapeHtml(sp.openDelim) + '</span>');
+            : (hideSyntax ? "" : ('<span style="font-size: 1px; color: transparent;">' + escapeHtml(sp.openDelim) + '</span>'));
 
         var closeHtml = isTouching
             ? ('<font color="' + dimColor + '">' + escapeHtml(sp.closeDelim) + '</font>')
-            : ('<span style="font-size: 1px; color: transparent;">' + escapeHtml(sp.closeDelim) + '</span>');
+            : (hideSyntax ? "" : ('<span style="font-size: 1px; color: transparent;">' + escapeHtml(sp.closeDelim) + '</span>'));
 
         var innerHtml = "";
         if (sp.type === "code" || sp.type === "link" || sp.type === "image" || sp.type === "wikilink") {

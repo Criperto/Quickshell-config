@@ -2372,14 +2372,15 @@ runTest("F51: History snapshot con sub-índices compuestos y reordenamiento de b
 runTest("F52: Preview mode read-only contracts, table/mermaid action hiding & clean selection with hideSyntax", () => {
     // 1. Contrato de formatForLiveEditing con hideSyntax: true en modo preview
     // En modo preview, al hacer click o seleccionar una palabra formateada,
-    // los delimitadores de sintaxis (**, *, ~~, #) deben mantenerse ocultos (font-size: 1px; color: transparent;)
+    // los delimitadores de sintaxis (**, *, ~~, #) deben excluirse completamente del HTML
+    // para evitar el desplazamiento visual de 1-2px generado por glifos de 1px.
     const boldText = "**Negrita** texto normal";
     const formattedTouching = Inline.formatForLiveEditing(boldText, {
         cursorPos: 3, // Cursor dentro de "Negrita"
         hideSyntax: true
     });
-    // Debe contener el span transparente ocultando ** y NO debe contener font color dim
-    assert.ok(formattedTouching.includes('color: transparent;'), "Sintaxis debe estar oculta");
+    // Debe excluir completamente delimitadores de sintaxis (**), y NO debe contener font color dim
+    assert.ok(!formattedTouching.includes('**'), "Delimitadores ** no deben estar presentes en el texto renderizado en preview");
     assert.ok(!formattedTouching.includes('<font color='), "No debe revelar delimitadores en preview");
 
     // 2. Encabezado con numerales con hideSyntax: true
@@ -2388,7 +2389,7 @@ runTest("F52: Preview mode read-only contracts, table/mermaid action hiding & cl
         cursorPos: 1, // Cursor sobre ##
         hideSyntax: true
     });
-    assert.ok(formattedHeading.includes('color: transparent;'), "Prefijo ## debe estar oculto en preview");
+    assert.ok(!formattedHeading.includes('##'), "Prefijo ## no debe estar presente en el texto renderizado en preview");
 
     // 3. Contratos de protección de tabla en preview:
     // Botones de eliminar tabla, agregar fila y agregar columna deben ser invisibles en preview
@@ -2584,6 +2585,31 @@ runTest("F54: Non-reentrant live formatting, HTML memoization & read-only previe
     assert.strictEqual(isHrRawEditVisible(true, true), false, "Raw '---' nunca visible en modo lectura");
     assert.strictEqual(isHrLineVisible(true, false), false, "Línea oculta en edición real");
     assert.strictEqual(isHrRawEditVisible(true, false), true, "Raw '---' visible en edición real");
+});
+
+runTest("F55: Zero pixel shift on list selection, clean delimiter omission & image stripping in preview", () => {
+    // 1. Verificar que un ítem de lista con negrita al inicio no contiene delimitadores transparentes en preview
+    const sampleListItem = "**Nativo (QML / JS):** Eliminar scripts intermediarios";
+    const previewFormatted = Inline.formatForLiveEditing(sampleListItem, {
+        cursorPos: -1,
+        hideSyntax: true
+    });
+    // Debe excluir cualquier etiqueta con 'font-size: 1px' o 'color: transparent'
+    assert.ok(!previewFormatted.includes("font-size: 1px"), "No debe tener spans de 1px que causen desplazamiento");
+    assert.ok(!previewFormatted.includes("color: transparent"), "No debe tener color transparente");
+    assert.ok(previewFormatted.includes("<b>Nativo (QML / JS):</b>"), "Debe tener el tag de negrita limpio");
+
+    // 2. Imagen en ítem de lista debe ser removida limpiamente en preview para no dejar placeholders 🖼️
+    const itemWithImg = "Texto con ![foto](img.png) al final";
+    const stripped = Inline.stripImages(itemWithImg);
+    assert.strictEqual(stripped, "Texto con  al final", "stripImages remueve la imagen del texto");
+
+    // 3. En modo edición real (hideSyntax: false), los delimitadores transparentes sí deben conservarse para Typora
+    const editFormatted = Inline.formatForLiveEditing(sampleListItem, {
+        cursorPos: -1,
+        hideSyntax: false
+    });
+    assert.ok(editFormatted.includes("font-size: 1px; color: transparent;"), "En edición conserva delimitadores para Typora");
 });
 
 console.log(`\n========================================`);
