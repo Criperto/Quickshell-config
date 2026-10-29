@@ -905,6 +905,7 @@ Item {
     property int sourceFormatSeq: 0
 
     function isFormatActive(actionId) {
+        if (root.readOnly || root.isPreviewMode) return false;
         if (root.isSourceMode) {
             var _ = root.sourceFormatSeq;
             if (!sourceCodeEditor) return false;
