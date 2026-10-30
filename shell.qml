@@ -217,7 +217,7 @@ ShellRoot {
         }
 
         function wlogout() {
-            Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "-p", Quickshell.shellDir.toString().replace("file://", "") + "/wlogout/shell.qml"]);
+            Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "-p", Quickshell.shellDir.toString().replace("file://", "") + "/modules/wlogout/shell.qml"]);
         }
 
         function launcher() {

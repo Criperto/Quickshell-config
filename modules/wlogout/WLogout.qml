@@ -4,11 +4,12 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 Variants {
 	id: root
 
-	// Colores del panel (copiados del original que funciona)
+	// Colores del panel
 	property color backgroundColor: Qt.hsva(
 		Theme.color0.hsvHue,
 		Math.min(1.0, Theme.color0.hsvSaturation + 0.0),
@@ -27,6 +28,49 @@ Variants {
 
 	signal closeRequested()
 	property bool showWindow: false
+	property bool closing: false
+
+	// Resolución dinámica de la pantalla con foco activo
+	function resolveFocusedScreenName(): string {
+		var scrs = Quickshell.screens;
+		if (!scrs || scrs.length === 0) return "";
+		if (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
+			var fName = Hyprland.focusedMonitor.name;
+			for (var i = 0; i < scrs.length; i++) {
+				if (scrs[i] && scrs[i].name === fName) return fName;
+			}
+		}
+		return (scrs[0] && scrs[0].name) ? scrs[0].name : "";
+	}
+
+	property string activeScreenName: resolveFocusedScreenName()
+
+	Connections {
+		target: (typeof Hyprland !== "undefined") ? Hyprland : null
+		function onFocusedMonitorChanged() {
+			var name = root.resolveFocusedScreenName();
+			if (name && root.activeScreenName !== name) {
+				root.activeScreenName = name;
+			}
+		}
+	}
+
+	Timer {
+		id: exitTimer
+		interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 180 : 0
+		repeat: false
+		onTriggered: root.closeRequested()
+	}
+
+	function requestClose() {
+		if (root.closing) return;
+		root.closing = true;
+		if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+			exitTimer.restart();
+		} else {
+			root.closeRequested();
+		}
+	}
 
 	model: Quickshell.screens
 	PanelWindow {
@@ -34,6 +78,14 @@ Variants {
 		visible: root.showWindow
 		property var modelData
 		screen: modelData
+
+		readonly property bool isCurrentScreen: (modelData && modelData.name === root.activeScreenName)
+
+		onIsCurrentScreenChanged: {
+			if (isCurrentScreen) {
+				contentItem.forceActiveFocus();
+			}
+		}
 
 		exclusionMode:               ExclusionMode.Ignore
 		WlrLayershell.layer:         WlrLayer.Overlay
@@ -48,39 +100,62 @@ Variants {
 			focus: true
 			Keys.onPressed: event => {
 				if (event.key === Qt.Key_Escape) {
-					root.closeRequested()
+					root.requestClose();
 				} else {
 					for (let i = 0; i < root.buttons.length; i++) {
-						const btn = root.buttons[i]
+						const btn = root.buttons[i];
 						if (btn.keybind !== null && event.key === btn.keybind) {
-							btn.exec()
-							root.closeRequested()
+							btn.exec();
+							root.requestClose();
 						}
 					}
 				}
 			}
 		}
 
-		// Fondo semitransparente
+		// Fondo semitransparente con transición fade en todas las pantallas
 		Rectangle {
+			id: scrimRect
 			anchors.fill: parent
 			color: root.backgroundColor
+			opacity: (root.showWindow && !root.closing) ? 1.0 : 0.0
 
-			// Click fuera del panel cierra
+			Behavior on opacity {
+				enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+				NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
+			}
+
+			// Clic fuera del panel cierra + hover detecta cambio de pantalla del puntero
 			MouseArea {
+				id: backgroundArea
 				anchors.fill: parent
-				onClicked:    root.closeRequested()
+				hoverEnabled: true
+				onEntered: {
+					if (modelData && modelData.name && root.activeScreenName !== modelData.name) {
+						root.activeScreenName = modelData.name;
+					}
+				}
+				onClicked: root.requestClose()
 
-				// Panel central con la lista (solo pantalla primaria)
+				// Panel central con la lista (aparece dinámicamente en la pantalla enfocada con fade)
 				Rectangle {
-					visible:          w.screen === Quickshell.screens[0]
+					id: menuPanel
 					anchors.centerIn: parent
 					width:  380
 					height: menuCol.implicitHeight + 48
 					radius: 14
 					color:  root.panelColor
 
-					// Evitar que clicks en el panel cierren el overlay
+					opacity: (w.isCurrentScreen && root.showWindow && !root.closing) ? 1.0 : 0.0
+					visible: opacity > 0.001
+					enabled: w.isCurrentScreen && !root.closing
+
+					Behavior on opacity {
+						enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+						NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
+					}
+
+					// Evitar que clics en el panel cierren el overlay
 					MouseArea {
 						anchors.fill:            parent
 						propagateComposedEvents: false
@@ -139,8 +214,9 @@ Variants {
 									color:   Theme.foreground
 									opacity: rowHover.containsMouse ? 0.07 : 0.0
 									Behavior on opacity {
-									    enabled: Theme.animationsEnabled
-									     NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+										enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+										NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+									}
 								}
 
 								// Icono + label
@@ -168,8 +244,9 @@ Variants {
 											colorization:      1.0
 											colorizationColor: rowHover.containsMouse ? Theme.accent : Theme.foreground
 											Behavior on colorizationColor {
-											    enabled: Theme.animationsEnabled
-											     ColorAnimation { duration: 120 } }
+												enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+												ColorAnimation { duration: 120 }
+											}
 										}
 									}
 
@@ -178,11 +255,12 @@ Variants {
 										text:           modelData.text
 										color:          rowHover.containsMouse ? Theme.accent : Theme.foreground
 										font.family:    Theme.fontFamily
-										font.pointSize: 13
+										font.pointSize: Theme.fontSizeSubheading
 										font.weight:    Font.Medium
 										Behavior on color {
-										    enabled: Theme.animationsEnabled
-										     ColorAnimation { duration: 120 } }
+											enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+											ColorAnimation { duration: 120 }
+										}
 									}
 								}
 
@@ -196,7 +274,7 @@ Variants {
 										: ""
 									color:          Theme.muted
 									font.family:    Theme.fontFamily
-									font.pointSize: 10
+									font.pointSize: Theme.fontSizeSmall
 									opacity:        0.55
 								}
 
@@ -206,8 +284,8 @@ Variants {
 									hoverEnabled: true
 									cursorShape:  Qt.PointingHandCursor
 									onClicked:    {
-										modelData.exec()
-										root.closeRequested()
+										modelData.exec();
+										root.requestClose();
 									}
 								}
 							}

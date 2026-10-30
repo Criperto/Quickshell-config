@@ -1,5 +1,5 @@
 import QtQuick
-import Quickshell.Io
+import Quickshell
 
 QtObject {
 	required property string command
@@ -10,11 +10,7 @@ QtObject {
 
 	id: button
 
-	readonly property var process: Process {
-		command: ["sh", "-c", button.command]
-	}
-
 	function exec() {
-		process.startDetached()
+		Quickshell.execDetached(["sh", "-c", button.command])
 	}
 }
