@@ -66,7 +66,6 @@ Singleton {
         Quickshell.shellDir.toString().replace("file://", "")
     readonly property string configPath:        shellRoot + "/config/icontheme.conf"
     readonly property string resolveIconScript: shellRoot + "/scripts/resolve-icons.sh"
-    readonly property string extractCursorScript: shellRoot + "/scripts/extract-cursor-previews.py"
     readonly property string applyIconScript:   shellRoot + "/scripts/apply-icon-theme.sh"
     readonly property string applyCursorScript: shellRoot + "/scripts/apply-cursor-theme.sh"
     readonly property string envLuaPath: (Quickshell.env("HOME") ?? "") + "/.config/hypr/env.lua"

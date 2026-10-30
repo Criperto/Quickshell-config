@@ -22,7 +22,6 @@ Singleton {
     property string gtkIconTheme: "hicolor"
 
     readonly property string shellRoot: Quickshell.shellDir.toString().replace("file://", "")
-    readonly property string findIconsScript: shellRoot + "/scripts/find-existing-icons.py"
     // Caché persistente en disco. El script lo lee/escribe atómicamente
     // (.tmp + rename) y lo invalida si el theme no coincide o pasaron
     // más de 24h. Forzamos --no-cache en install/uninstall de apps.

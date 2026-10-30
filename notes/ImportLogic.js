@@ -181,7 +181,7 @@ function summarizeImport(outcomes) {
     return s;
 }
 
-// Genera especificaciones de filtros para portal-filepicker.py
+// Genera especificaciones de filtros para qs-helper file-picker
 function getFilterSpecs(t) {
     var tr = (typeof t === "function") ? t : function(k, d) { return d; };
     var allExts = ["md", "txt", "docx", "pdf", "odt", "epub", "html", "htm", "rtf", "csv", "tsv", "xlsx"];
