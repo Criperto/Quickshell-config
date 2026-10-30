@@ -44,13 +44,13 @@ ShellRoot {
 
 	Process {
 		id: lockRemove
-		command: ["/bin/sh", "-c", "rm -f '" + root.lockFile + "'"]
+		command: ["rm", "-f", root.lockFile]
 		running: false
 		onRunningChanged: if (!running) Qt.quit()
 	}
 
 	Component.onDestruction: {
-		lockRemove.running = true;
+		Quickshell.execDetached(["rm", "-f", root.lockFile]);
 	}
 
 	WLogout {
