@@ -74,7 +74,7 @@ ColumnLayout {
                 id: stBtn
                 required property string screenId
                 required property string label
-                readonly property bool isCur: (root.stateRef.targetScreen ?? "all") === screenId
+                readonly property bool isCur: (root.stateRef ? (root.stateRef.targetScreen ?? "all") : "all") === screenId
                 height: 26
                 implicitWidth: stText.implicitWidth + 16
                 radius: 6
@@ -133,7 +133,7 @@ ColumnLayout {
                 id: fmBtn
                 required property string modeId
                 required property string label
-                readonly property bool isCur: (root.stateRef.focusMode ?? "always") === modeId
+                readonly property bool isCur: (root.stateRef ? (root.stateRef.focusMode ?? "always") : "always") === modeId
                 Layout.fillWidth: true
                 height: 26
                 radius: 6
@@ -226,7 +226,7 @@ ColumnLayout {
         Repeater {
             model: {
                 var scrs = Quickshell.screens ?? []
-                var cur = root.stateRef.targetScreen ?? "all"
+                var cur = root.stateRef ? (root.stateRef.targetScreen ?? "all") : "all"
                 var list = []
                 for (var i = 0; i < scrs.length; i++) {
                     if (scrs[i].name !== cur) list.push(scrs[i].name)
@@ -322,22 +322,22 @@ ColumnLayout {
         label: "Posición X (Horizontal)"
         propertyKey: "posX"
         stateRef: root.stateRef
-        value: root.stateRef.posX
+        value: root.stateRef ? root.stateRef.posX : 0
         from: Math.min(-Math.round(root.screenWidth * 2), Math.floor((root.stateRef ? root.stateRef.posX : 0) - 200))
         to: Math.max(Math.round(root.screenWidth * 3), Math.ceil((root.stateRef ? root.stateRef.posX : 0) + 200))
         stepSize: 1; suffix: " px"
-        onValueModified: val => root.stateRef.posX = val
+        onValueModified: val => { if (root.stateRef) root.stateRef.posX = val }
     }
 
     KitchenSinkSlider {
         label: "Posición Y (Vertical)"
         propertyKey: "posY"
         stateRef: root.stateRef
-        value: root.stateRef.posY
+        value: root.stateRef ? root.stateRef.posY : 0
         from: Math.min(-Math.round(root.screenHeight * 2), Math.floor((root.stateRef ? root.stateRef.posY : 0) - 200))
         to: Math.max(Math.round(root.screenHeight * 3), Math.ceil((root.stateRef ? root.stateRef.posY : 0) + 200))
         stepSize: 1; suffix: " px"
-        onValueModified: val => root.stateRef.posY = val
+        onValueModified: val => { if (root.stateRef) root.stateRef.posY = val }
     }
 
     SectionDivider { label: "Escala y Rotación" }
@@ -346,57 +346,229 @@ ColumnLayout {
         label: "Escala Uniforme"
         propertyKey: "uniformScale"
         stateRef: root.stateRef
-        value: root.stateRef.uniformScale
+        value: root.stateRef ? root.stateRef.uniformScale : 1.0
         from: 0.05
-        to: Math.max(5.0, Math.ceil((root.stateRef.uniformScale + 0.5) / 5.0) * 5.0)
-        stepSize: root.stateRef.uniformScale > 5.0 ? 0.25 : (root.stateRef.uniformScale > 2.0 ? 0.1 : 0.05)
+        to: Math.max(5.0, Math.ceil(((root.stateRef ? root.stateRef.uniformScale : 1.0) + 0.5) / 5.0) * 5.0)
+        stepSize: (root.stateRef ? root.stateRef.uniformScale : 1.0) > 5.0 ? 0.25 : ((root.stateRef ? root.stateRef.uniformScale : 1.0) > 2.0 ? 0.1 : 0.05)
         decimals: 2
         suffix: "x"
-        onValueModified: val => root.stateRef.uniformScale = val
+        onValueModified: val => { if (root.stateRef) root.stateRef.uniformScale = val }
     }
 
     KitchenSinkSlider {
         label: "Escala X (Ancho)"
         propertyKey: "scaleX"
         stateRef: root.stateRef
-        value: root.stateRef.scaleX
+        value: root.stateRef ? root.stateRef.scaleX : 1.0
         from: 0.05
-        to: Math.max(5.0, Math.ceil((root.stateRef.scaleX + 0.5) / 5.0) * 5.0)
-        stepSize: root.stateRef.scaleX > 5.0 ? 0.25 : (root.stateRef.scaleX > 2.0 ? 0.1 : 0.05)
+        to: Math.max(5.0, Math.ceil(((root.stateRef ? root.stateRef.scaleX : 1.0) + 0.5) / 5.0) * 5.0)
+        stepSize: (root.stateRef ? root.stateRef.scaleX : 1.0) > 5.0 ? 0.25 : ((root.stateRef ? root.stateRef.scaleX : 1.0) > 2.0 ? 0.1 : 0.05)
         decimals: 2
         suffix: "x"
-        onValueModified: val => root.stateRef.scaleX = val
+        onValueModified: val => { if (root.stateRef) root.stateRef.scaleX = val }
     }
 
     KitchenSinkSlider {
         label: "Escala Y (Alto)"
         propertyKey: "scaleY"
         stateRef: root.stateRef
-        value: root.stateRef.scaleY
+        value: root.stateRef ? root.stateRef.scaleY : 1.0
         from: 0.05
-        to: Math.max(5.0, Math.ceil((root.stateRef.scaleY + 0.5) / 5.0) * 5.0)
-        stepSize: root.stateRef.scaleY > 5.0 ? 0.25 : (root.stateRef.scaleY > 2.0 ? 0.1 : 0.05)
+        to: Math.max(5.0, Math.ceil(((root.stateRef ? root.stateRef.scaleY : 1.0) + 0.5) / 5.0) * 5.0)
+        stepSize: (root.stateRef ? root.stateRef.scaleY : 1.0) > 5.0 ? 0.25 : ((root.stateRef ? root.stateRef.scaleY : 1.0) > 2.0 ? 0.1 : 0.05)
         decimals: 2
         suffix: "x"
-        onValueModified: val => root.stateRef.scaleY = val
+        onValueModified: val => { if (root.stateRef) root.stateRef.scaleY = val }
     }
 
     KitchenSinkSlider {
         label: "Rotación"
         propertyKey: "rotation"
         stateRef: root.stateRef
-        value: root.stateRef.rotation
+        value: (root.stateRef && root.stateRef.rotation !== undefined) ? root.stateRef.rotation : 0
         from: -180; to: 180; stepSize: 1; suffix: "°"
-        onValueModified: val => root.stateRef.rotation = val
+        onValueModified: val => { if (root.stateRef) root.stateRef.rotation = val }
+    }
+
+    SectionDivider { label: "Punto de Pivote (Anclaje)" }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 8
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            Text {
+                text: "Anclaje Rápido"
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+            }
+            Item { Layout.fillWidth: true }
+            Text {
+                text: "X: " + Math.round((root.stateRef ? (root.stateRef.pivotX ?? 0.5) : 0.5) * 100) + "%  Y: " + Math.round((root.stateRef ? (root.stateRef.pivotY ?? 0.5) : 0.5) * 100) + "%"
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 9 }
+            }
+        }
+
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: 12
+
+            GridLayout {
+                columns: 3
+                rowSpacing: 4
+                columnSpacing: 4
+
+                component PivotGridBtn: Rectangle {
+                    id: pgBtn
+                    required property real pX
+                    required property real pY
+                    required property string tooltipText
+                    readonly property bool isSelected: {
+                        var curX = (root.stateRef && root.stateRef.pivotX !== undefined) ? root.stateRef.pivotX : 0.5
+                        var curY = (root.stateRef && root.stateRef.pivotY !== undefined) ? root.stateRef.pivotY : 0.5
+                        return Math.abs(curX - pX) < 0.05 && Math.abs(curY - pY) < 0.05
+                    }
+                    width: 26
+                    height: 26
+                    radius: 6
+                    color: isSelected ? Theme.accent : (pgHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06))
+                    border.color: isSelected ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                    border.width: 1
+
+                    HoverHandler { id: pgHov }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: isSelected ? 8 : 4
+                        height: isSelected ? 8 : 4
+                        radius: isSelected ? 4 : 2
+                        color: isSelected ? Theme.surface : (pgHov.hovered ? Theme.accent : Theme.muted)
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (!root.stateRef) return
+                            if (root.stateRef.keepVisualPosOnPivotEdit) {
+                                root.stateRef.setPivotKeepVisualPosition(pgBtn.pX, pgBtn.pY)
+                            } else {
+                                root.stateRef.pivotX = pgBtn.pX
+                                root.stateRef.pivotY = pgBtn.pY
+                            }
+                        }
+                    }
+                }
+
+                PivotGridBtn { pX: 0.0; pY: 0.0; tooltipText: "Superior Izquierda" }
+                PivotGridBtn { pX: 0.5; pY: 0.0; tooltipText: "Superior Centro" }
+                PivotGridBtn { pX: 1.0; pY: 0.0; tooltipText: "Superior Derecha" }
+
+                PivotGridBtn { pX: 0.0; pY: 0.5; tooltipText: "Centro Izquierda" }
+                PivotGridBtn { pX: 0.5; pY: 0.5; tooltipText: "Centro Geométrico" }
+                PivotGridBtn { pX: 1.0; pY: 0.5; tooltipText: "Centro Derecha" }
+
+                PivotGridBtn { pX: 0.0; pY: 1.0; tooltipText: "Inferior Izquierda" }
+                PivotGridBtn { pX: 0.5; pY: 1.0; tooltipText: "Inferior Centro (Manecilla)" }
+                PivotGridBtn { pX: 1.0; pY: 1.0; tooltipText: "Inferior Derecha" }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 28
+                    radius: 6
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 6
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Fijar posición visual"
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 10 }
+                        }
+
+                        Rectangle {
+                            width: 28; height: 16; radius: 8
+                            color: (root.stateRef && root.stateRef.keepVisualPosOnPivotEdit) ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
+                            Rectangle {
+                                width: 12; height: 12; radius: 6
+                                color: (root.stateRef && root.stateRef.keepVisualPosOnPivotEdit) ? Theme.surface : Theme.text
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: (root.stateRef && root.stateRef.keepVisualPosOnPivotEdit) ? (parent.width - width - 2) : 2
+                                Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.stateRef) {
+                                        root.stateRef.keepVisualPosOnPivotEdit = !root.stateRef.keepVisualPosOnPivotEdit
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    KitchenSinkSlider {
+        label: "Pivote X"
+        propertyKey: "pivotX"
+        stateRef: root.stateRef
+        value: (root.stateRef && root.stateRef.pivotX !== undefined ? root.stateRef.pivotX : 0.5) * 100
+        from: -50; to: 150; stepSize: 1; suffix: "%"
+        onValueModified: val => {
+            if (!root.stateRef) return
+            var nX = Number((val / 100.0).toFixed(4))
+            if (root.stateRef.keepVisualPosOnPivotEdit) {
+                root.stateRef.setPivotKeepVisualPosition(nX, (root.stateRef.pivotY !== undefined ? root.stateRef.pivotY : 0.5))
+            } else {
+                root.stateRef.pivotX = nX
+            }
+        }
+    }
+
+    KitchenSinkSlider {
+        label: "Pivote Y"
+        propertyKey: "pivotY"
+        stateRef: root.stateRef
+        value: (root.stateRef && root.stateRef.pivotY !== undefined ? root.stateRef.pivotY : 0.5) * 100
+        from: -50; to: 150; stepSize: 1; suffix: "%"
+        onValueModified: val => {
+            if (!root.stateRef) return
+            var nY = Number((val / 100.0).toFixed(4))
+            if (root.stateRef.keepVisualPosOnPivotEdit) {
+                root.stateRef.setPivotKeepVisualPosition((root.stateRef.pivotX !== undefined ? root.stateRef.pivotX : 0.5), nY)
+            } else {
+                root.stateRef.pivotY = nY
+            }
+        }
     }
 
     KitchenSinkSlider {
         label: "Opacidad del Elemento"
         propertyKey: "elementOpacity"
         stateRef: root.stateRef
-        value: root.stateRef.elementOpacity * 100
+        value: (root.stateRef ? root.stateRef.elementOpacity : 1.0) * 100
         from: 0; to: 100; stepSize: 1; suffix: "%"
-        onValueModified: val => root.stateRef.elementOpacity = val / 100.0
+        onValueModified: val => { if (root.stateRef) root.stateRef.elementOpacity = val / 100.0 }
     }
 
     // Botón de Restablecer Transformaciones
@@ -438,27 +610,27 @@ ColumnLayout {
         label: "Perspectiva Horizontal (X)"
         propertyKey: "perspectiveX"
         stateRef: root.stateRef
-        value: root.stateRef.perspectiveX
+        value: root.stateRef ? root.stateRef.perspectiveX : 0
         from: -60; to: 60; stepSize: 1; suffix: "°"
-        onValueModified: val => root.stateRef.perspectiveX = val
+        onValueModified: val => { if (root.stateRef) root.stateRef.perspectiveX = val }
     }
 
     KitchenSinkSlider {
         label: "Perspectiva Vertical (Y)"
         propertyKey: "perspectiveY"
         stateRef: root.stateRef
-        value: root.stateRef.perspectiveY
+        value: root.stateRef ? root.stateRef.perspectiveY : 0
         from: -60; to: 60; stepSize: 1; suffix: "°"
-        onValueModified: val => root.stateRef.perspectiveY = val
+        onValueModified: val => { if (root.stateRef) root.stateRef.perspectiveY = val }
     }
 
     KitchenSinkSlider {
         label: "Distancia Focal (Profundidad)"
         propertyKey: "perspectiveDistance"
         stateRef: root.stateRef
-        value: root.stateRef.perspectiveDistance
+        value: root.stateRef ? root.stateRef.perspectiveDistance : 1000
         from: 200; to: 2000; stepSize: 25; suffix: " px"
-        onValueModified: val => root.stateRef.perspectiveDistance = val
+        onValueModified: val => { if (root.stateRef) root.stateRef.perspectiveDistance = val }
     }
 
     // Botón de Restablecer Perspectiva

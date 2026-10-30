@@ -467,12 +467,12 @@ WidgetWrapper {
                     Scale {
                         xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
                         yScale: 1.0
-                        origin.x: root.contentW / 2
-                        origin.y: root.contentH / 2
+                        origin.x: root.contentW * root.objPivotX
+                        origin.y: root.contentH * root.objPivotY
                     },
                     PerspectiveTransform {
-                        originX: root.contentW / 2
-                        originY: root.contentH / 2
+                        originX: root.contentW * root.objPivotX
+                        originY: root.contentH * root.objPivotY
                         perspX: root.objPerspX
                         perspY: root.objPerspY
                         focalDistance: root.objPerspDist
@@ -673,12 +673,12 @@ WidgetWrapper {
                         Scale {
                             xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
                             yScale: 1.0
-                            origin.x: root.contentW / 2
-                            origin.y: root.contentH / 2
+                            origin.x: root.contentW * root.objPivotX
+                            origin.y: root.contentH * root.objPivotY
                         },
                         PerspectiveTransform {
-                            originX: root.contentW / 2
-                            originY: root.contentH / 2
+                            originX: root.contentW * root.objPivotX
+                            originY: root.contentH * root.objPivotY
                             perspX: root.objPerspX
                             perspY: root.objPerspY
                             focalDistance: root.objPerspDist
@@ -781,12 +781,12 @@ WidgetWrapper {
                     Scale {
                         xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
                         yScale: 1.0
-                        origin.x: root.contentW / 2
-                        origin.y: root.contentH / 2
+                        origin.x: root.contentW * root.objPivotX
+                        origin.y: root.contentH * root.objPivotY
                     },
                     PerspectiveTransform {
-                        originX: root.contentW / 2
-                        originY: root.contentH / 2
+                        originX: root.contentW * root.objPivotX
+                        originY: root.contentH * root.objPivotY
                         perspX: root.objPerspX
                         perspY: root.objPerspY
                         focalDistance: root.objPerspDist

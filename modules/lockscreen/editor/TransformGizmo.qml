@@ -39,8 +39,9 @@ Item {
             var halfW = Math.max(12, (objW / 2) + pad)
             var halfH = Math.max(12, (objH / 2) + pad)
 
-            var dx = screenX - objPos.x
-            var dy = screenY - objPos.y
+            var cPos = LockGeometry.anchorToVisualCenter(objPos.x, objPos.y, obj.pivotX ?? 0.5, obj.pivotY ?? 0.5, objW, objH, objPos.rot ?? 0.0)
+            var dx = screenX - cPos.x
+            var dy = screenY - cPos.y
             var rotRad = -(objPos.rot ?? 0.0) * (Math.PI / 180.0)
             var lx = dx * Math.cos(rotRad) - dy * Math.sin(rotRad)
             var ly = dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
@@ -404,18 +405,27 @@ Item {
         return ox * Math.sin(rad) + oy * Math.cos(rad)
     }
 
+    readonly property real currentPivotX: (stateRef && stateRef.pivotX !== undefined) ? stateRef.pivotX : 0.5
+    readonly property real currentPivotY: (stateRef && stateRef.pivotY !== undefined) ? stateRef.pivotY : 0.5
+    readonly property var visualCenterPos: LockGeometry.anchorToVisualCenter(
+        localBasePosX, localBasePosY,
+        currentPivotX, currentPivotY,
+        curW, curH,
+        (stateRef ? (stateRef.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0)
+    )
+
     // Posición del contenedor (Top-Left del bounding box centrado en posX/posY con parallax o envolvente multi-selección/grupo)
     x: (hasMultiSelection && multiSelectionBounds)
         ? Math.round(multiSelectionBounds.x + effParallaxX)
         : (isGroupSelected && groupChildrenBounds)
             ? Math.round((localBasePosX + effParallaxX + groupRotCenterOffsetX) - curW / 2)
-            : Math.round((localBasePosX + effParallaxX) - curW / 2)
+            : Math.round((visualCenterPos.x + effParallaxX) - curW / 2)
 
     y: (hasMultiSelection && multiSelectionBounds)
         ? Math.round(multiSelectionBounds.y + effParallaxY)
         : (isGroupSelected && groupChildrenBounds)
             ? Math.round((localBasePosY + effParallaxY + groupRotCenterOffsetY) - curH / 2)
-            : Math.round((localBasePosY + effParallaxY) - curH / 2)
+            : Math.round((visualCenterPos.y + effParallaxY) - curH / 2)
 
     readonly property real gizmoPerspX: hasMultiSelection ? 0.0 : ((stateRef ? (stateRef.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0))
     readonly property real gizmoPerspY: hasMultiSelection ? 0.0 : ((stateRef ? (stateRef.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0))
@@ -427,8 +437,8 @@ Item {
     transformOrigin: Item.Center
 
     transform: PerspectiveTransform {
-        originX: root.width / 2
-        originY: root.height / 2
+        originX: root.width * root.currentPivotX
+        originY: root.height * root.currentPivotY
         perspX: root.gizmoPerspX
         perspY: root.gizmoPerspY
         focalDistance: root.gizmoPerspDist
@@ -438,13 +448,13 @@ Item {
     // UTILIDAD: Calcular bounds de un objeto
     // ─────────────────────────────────────────────────────────────────────────
     function _getObjectBounds(obj, sW, sH) {
-        var cx = (obj.posX_ratio ?? 0.5) * sW
-        var cy = (obj.posY_ratio ?? 0.5) * sH
+        var ancX = (obj.posX_ratio ?? 0.5) * sW
+        var ancY = (obj.posY_ratio ?? 0.5) * sH
         if (stateRef && obj.groupId) {
             var wc = stateRef.getObjectWorldCenter(obj)
             if (wc) {
-                cx = wc.x
-                cy = wc.y
+                ancX = wc.x
+                ancY = wc.y
             }
         }
         var oScaleX = (obj.scaleX || 1.0) * (obj.uniformScale || 1.0)
@@ -462,6 +472,9 @@ Item {
             w = Math.max(30, (obj.activeContentWidth > 0 ? obj.activeContentWidth : (obj.baseWidth || 320)) * oScaleX)
             h = Math.max(30, (obj.activeContentHeight > 0 ? obj.activeContentHeight : (obj.baseHeight || 130)) * oScaleY)
         }
+        var cPos = LockGeometry.anchorToVisualCenter(ancX, ancY, obj.pivotX ?? 0.5, obj.pivotY ?? 0.5, w, h, obj.rotation ?? 0.0)
+        var cx = cPos.x
+        var cy = cPos.y
         return { cx: cx, cy: cy, w: w, h: h, left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 }
     }
 
@@ -952,9 +965,11 @@ Item {
                 var localX = globalX - tOriginX
                 var localY = globalY - tOriginY
 
-                var snapped = root.checkSnapping(localX, localY, tWidth, tHeight)
-                var newX = Math.round(snapped.x)
-                var newY = Math.round(snapped.y)
+                var cPos = LockGeometry.anchorToVisualCenter(localX, localY, root.currentPivotX, root.currentPivotY, root.curW, root.curH, root.rotation)
+                var snapped = root.checkSnapping(cPos.x, cPos.y, tWidth, tHeight)
+                var anc = LockGeometry.visualCenterToAnchor(snapped.x, snapped.y, root.currentPivotX, root.currentPivotY, root.curW, root.curH, root.rotation)
+                var newX = Math.round(anc.x)
+                var newY = Math.round(anc.y)
 
                 var newRatioX = Number((newX / tWidth).toFixed(4))
                 var newRatioY = Number((newY / tHeight).toFixed(4))
@@ -2146,7 +2161,14 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 preventStealing: true
 
-                onPressed: {
+                property real startAngle: 0
+                property real startObjRot: 0
+
+                onPressed: mouse => {
+                    var pivotGlobal = root.mapToItem(null, root.width * root.currentPivotX, root.height * root.currentPivotY)
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    startAngle = Math.atan2(gp.y - pivotGlobal.y, gp.x - pivotGlobal.x) * (180.0 / Math.PI)
+                    startObjRot = root.stateRef.rotation ?? 0.0
                     root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.rotate") || "Rotar elemento")
                     root.stateRef.isInteracting = true
                     root.stateRef.activeInteractionType = "rotate"
@@ -2154,13 +2176,13 @@ Item {
 
                 onPositionChanged: mouse => {
                     if (pressed) {
+                        var pivotGlobal = root.mapToItem(null, root.width * root.currentPivotX, root.height * root.currentPivotY)
                         var gp = mapToItem(null, mouse.x, mouse.y)
-                        var centerGlobal = root.mapToItem(null, root.width / 2, root.height / 2)
-                        var dx = gp.x - centerGlobal.x
-                        var dy = gp.y - centerGlobal.y
-                        // Ángulo en radianes y luego a grados
-                        var rad = Math.atan2(dy, dx)
-                        var deg = rad * (180.0 / Math.PI) + 90.0 // +90 porque el handle está arriba
+                        var curAngle = Math.atan2(gp.y - pivotGlobal.y, gp.x - pivotGlobal.x) * (180.0 / Math.PI)
+                        var delta = curAngle - startAngle
+                        while (delta > 180) delta -= 360
+                        while (delta < -180) delta += 360
+                        var deg = startObjRot + delta
 
                         if (root.isGroupChild && root.parentGroup) {
                             deg -= root.parentGroupRotation
@@ -2198,6 +2220,124 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // 4.5. TIRADOR DE PIVOTE INTERACTIVO (Punto de Anclaje con Snapping)
+    // ─────────────────────────────────────────────────────────────────────────
+    Item {
+        id: pivotHandleAssembly
+        visible: !root.hasMultiSelection && root.stateRef && root.stateRef.selectedObjectId && !root.isGroupSelected
+        x: root.width * root.currentPivotX
+        y: root.height * root.currentPivotY
+        z: 35
+
+        Rectangle {
+            id: pivotDot
+            anchors.centerIn: parent
+            width: 14
+            height: 14
+            radius: 7
+            color: pivotMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : (pivotHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : "transparent")
+            border.color: Theme.accent
+            border.width: 1.5
+            scale: (pivotMa.pressed ? 1.4 : (pivotHov.hovered ? 1.2 : 1.0)) * root.gizmoScale
+            transformOrigin: Item.Center
+
+            Behavior on scale {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 90; easing.type: Easing.OutBack }
+            }
+
+            // Cruz central
+            Rectangle {
+                anchors.centerIn: parent
+                width: 10
+                height: 1
+                color: Theme.accent
+            }
+            Rectangle {
+                anchors.centerIn: parent
+                width: 1
+                height: 10
+                color: Theme.accent
+            }
+            // Punto central sólido
+            Rectangle {
+                anchors.centerIn: parent
+                width: 4
+                height: 4
+                radius: 2
+                color: Theme.accent
+            }
+
+            HoverHandler { id: pivotHov }
+
+            MouseArea {
+                id: pivotMa
+                anchors.fill: parent
+                anchors.margins: -6
+                cursorShape: Qt.PointingHandCursor
+                preventStealing: true
+
+                onPressed: mouse => {
+                    root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.edit_pivot") || "Ajustar Punto de Pivote")
+                    root.stateRef.isInteracting = true
+                    root.stateRef.activeInteractionType = "pivot"
+                }
+
+                onPositionChanged: mouse => {
+                    if (pressed) {
+                        var lp = root.mapFromItem(pivotMa, mouse.x, mouse.y)
+                        var rw = Math.max(1, root.width)
+                        var rh = Math.max(1, root.height)
+                        var rawPx = lp.x / rw
+                        var rawPy = lp.y / rh
+
+                        // Snapping a 0.0, 0.5, 1.0 con umbral de 10px escalado
+                        var threshPx = 10.0 * root.gizmoScale
+                        var threshX = threshPx / rw
+                        var threshY = threshPx / rh
+
+                        var snapTargets = [0.0, 0.5, 1.0]
+                        var finalPx = rawPx
+                        for (var sx = 0; sx < snapTargets.length; sx++) {
+                            if (Math.abs(rawPx - snapTargets[sx]) <= threshX) {
+                                finalPx = snapTargets[sx]
+                                break
+                            }
+                        }
+
+                        var finalPy = rawPy
+                        for (var sy = 0; sy < snapTargets.length; sy++) {
+                            if (Math.abs(rawPy - snapTargets[sy]) <= threshY) {
+                                finalPy = snapTargets[sy]
+                                break
+                            }
+                        }
+
+                        finalPx = Number(finalPx.toFixed(4))
+                        finalPy = Number(finalPy.toFixed(4))
+
+                        root.stateRef.setPivotKeepVisualPosition(finalPx, finalPy)
+                    }
+                }
+
+                onReleased: {
+                    root.stateRef.isInteracting = false
+                    root.stateRef.activeInteractionType = ""
+                    root.stateRef.commitObjectsNow()
+                    root.stateRef.endTransaction()
+                    root.stateRef.commitAction("Ajustar Pivote")
+                }
+
+                onCanceled: {
+                    root.stateRef.isInteracting = false
+                    root.stateRef.activeInteractionType = ""
+                    root.stateRef.cancelTransaction()
+                }
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // 5. TOOLTIP / HUD FLOTANTE DE INFORMACIÓN EN VIVO
     // ─────────────────────────────────────────────────────────────────────────
     Item {
@@ -2225,9 +2365,17 @@ Item {
                 spacing: 8
 
                 readonly property bool isShapeParamInteraction: [
-                    "radius", "circle_sweep", "circle_start", "circle_ratio",
+                    "pivot", "radius", "circle_sweep", "circle_start", "circle_ratio",
                     "poly_radius", "poly_sides", "star_ratio", "star_radius", "star_points"
                 ].indexOf(root.stateRef.activeInteractionType) !== -1
+
+                // Modo Información de Punto de Pivote
+                Text {
+                    visible: root.stateRef.activeInteractionType === "pivot"
+                    text: "Pivote: X " + Math.round((root.stateRef.pivotX ?? 0.5) * 100) + "%  Y " + Math.round((root.stateRef.pivotY ?? 0.5) * 100) + "%"
+                    color: Theme.accent
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
 
                 // Modo Información de Radio Rectángulo
                 Text {

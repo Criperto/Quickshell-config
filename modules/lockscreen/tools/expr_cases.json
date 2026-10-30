@@ -488,5 +488,54 @@
     "expr": "morph(expanded, 10, 20)",
     "context": { "expanded": 1 },
     "expected": 20
+  },
+  {
+    "id": "time_second_tick",
+    "type": "node",
+    "expr": "timeSecond()",
+    "context": { "second": 15 },
+    "expected": 90
+  },
+  {
+    "id": "time_minute_tick",
+    "type": "node",
+    "expr": "timeMinute()",
+    "context": { "minute": 30, "second": 0 },
+    "expected": 180
+  },
+  {
+    "id": "time_minute_smooth",
+    "type": "node",
+    "expr": "timeMinute(true)",
+    "context": { "minute": 30, "second": 30 },
+    "expected": 183
+  },
+  {
+    "id": "time_hour_tick",
+    "type": "node",
+    "expr": "timeHour()",
+    "context": { "hour": 3, "minute": 0, "second": 0 },
+    "expected": 90
+  },
+  {
+    "id": "time_hour_smooth",
+    "type": "node",
+    "expr": "timeHour(true)",
+    "context": { "hour": 3, "minute": 30, "second": 0 },
+    "expected": 105
+  },
+  {
+    "id": "time_hour24_tick",
+    "type": "node",
+    "expr": "timeHour24()",
+    "context": { "hour": 12, "minute": 0, "second": 0 },
+    "expected": 180
+  },
+  {
+    "id": "time_calc_raw",
+    "type": "node",
+    "expr": "second * 6",
+    "context": { "second": 45 },
+    "expected": 270
   }
 ]

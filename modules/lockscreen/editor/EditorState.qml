@@ -511,6 +511,8 @@ Item {
             scaleY: 1.0,
             uniformScale: 1.0,
             rotation: 0.0,
+            pivotX: 0.5,
+            pivotY: 0.5,
             perspectiveX: 0.0,
             perspectiveY: 0.0,
             perspectiveDistance: 800.0,
@@ -678,6 +680,8 @@ Item {
         if (tpl.targetScreen !== undefined) newObj.targetScreen = tpl.targetScreen
         if (tpl.focusMode !== undefined) newObj.focusMode = tpl.focusMode
         if (tpl.responsiveScale !== undefined) newObj.responsiveScale = tpl.responsiveScale
+        if (tpl.pivotX !== undefined) newObj.pivotX = tpl.pivotX
+        if (tpl.pivotY !== undefined) newObj.pivotY = tpl.pivotY
         if (tpl.perspectiveX !== undefined) newObj.perspectiveX = tpl.perspectiveX
         if (tpl.perspectiveY !== undefined) newObj.perspectiveY = tpl.perspectiveY
         if (tpl.perspectiveDistance !== undefined) newObj.perspectiveDistance = tpl.perspectiveDistance
@@ -744,6 +748,8 @@ Item {
             scaleY: 1.0,
             uniformScale: 1.0,
             rotation: 0.0,
+            pivotX: 0.5,
+            pivotY: 0.5,
             perspectiveX: 0.0,
             perspectiveY: 0.0,
             perspectiveDistance: 800.0,
@@ -812,10 +818,11 @@ Item {
             var fallbackH = ch.type === "group" ? (ch.groupHeight || 60) : 100
             var w = (ch.activeContentWidth > 0 ? ch.activeContentWidth : (ch.baseWidth ?? fallbackW)) * (ch.scaleX ?? 1.0) * (ch.uniformScale ?? 1.0)
             var h = (ch.activeContentHeight > 0 ? ch.activeContentHeight : (ch.baseHeight ?? fallbackH)) * (ch.scaleY ?? 1.0) * (ch.uniformScale ?? 1.0)
-            var left = offX - w / 2
-            var right = offX + w / 2
-            var top = offY - h / 2
-            var bottom = offY + h / 2
+            var chCenter = LockGeometry.anchorToVisualCenter(offX, offY, ch.pivotX ?? 0.5, ch.pivotY ?? 0.5, w, h, ch.rotation ?? 0.0)
+            var left = chCenter.x - w / 2
+            var right = chCenter.x + w / 2
+            var top = chCenter.y - h / 2
+            var bottom = chCenter.y + h / 2
             if (left < minX) minX = left
             if (right > maxX) maxX = right
             if (top < minY) minY = top
@@ -966,10 +973,11 @@ Item {
                 var fallbackH = o.type === "group" ? (o.groupHeight || 60) : 100
                 var w = (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth ?? fallbackW)) * (o.scaleX ?? 1.0) * (o.uniformScale ?? 1.0)
                 var h = (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight ?? fallbackH)) * (o.scaleY ?? 1.0) * (o.uniformScale ?? 1.0)
-                var left = cx - w / 2
-                var right = cx + w / 2
-                var top = cy - h / 2
-                var bottom = cy + h / 2
+                var oCenter = LockGeometry.anchorToVisualCenter(cx, cy, o.pivotX ?? 0.5, o.pivotY ?? 0.5, w, h, center.rot)
+                var left = oCenter.x - w / 2
+                var right = oCenter.x + w / 2
+                var top = oCenter.y - h / 2
+                var bottom = oCenter.y + h / 2
                 if (left < minX) minX = left
                 if (right > maxX) maxX = right
                 if (top < minY) minY = top
@@ -1034,6 +1042,8 @@ Item {
             scaleY: 1.0,
             uniformScale: 1.0,
             rotation: 0.0,
+            pivotX: 0.5,
+            pivotY: 0.5,
             perspectiveX: 0.0,
             perspectiveY: 0.0,
             perspectiveDistance: 800.0,
@@ -2714,12 +2724,74 @@ Item {
         scaleY = 1.0
         uniformScale = 1.0
         rotation = 0.0
+        pivotX = 0.5
+        pivotY = 0.5
         perspectiveX = 0.0
         perspectiveY = 0.0
         perspectiveDistance = 800.0
         elementOpacity = 1.0
         syncToSelectedObject(true)
         commitAction("Restablecer Transformación")
+    }
+
+    function setPivotKeepVisualPosition(newPivotX, newPivotY) {
+        if (!selectedObject) return
+        var pX1 = Number(Number(newPivotX).toFixed(3))
+        var pY1 = Number(Number(newPivotY).toFixed(3))
+        if (isNaN(pX1)) pX1 = 0.5
+        if (isNaN(pY1)) pY1 = 0.5
+
+        if (!keepVisualPosOnPivotEdit) {
+            pivotX = pX1
+            pivotY = pY1
+            syncToSelectedObject(true)
+            return
+        }
+
+        var pX0 = pivotX ?? 0.5
+        var pY0 = pivotY ?? 0.5
+        if (Math.abs(pX1 - pX0) < 0.0001 && Math.abs(pY1 - pY0) < 0.0001) return
+
+        var sW = (screenWidth > 0) ? screenWidth : 1920
+        var sH = (screenHeight > 0) ? screenHeight : 1080
+
+        var curObj = selectedObject
+        var w = (activeContentWidth > 0 ? activeContentWidth : (baseWidth ?? 240)) * (scaleX ?? 1.0) * (uniformScale ?? 1.0)
+        var h = (activeContentHeight > 0 ? activeContentHeight : (baseHeight ?? 160)) * (scaleY ?? 1.0) * (uniformScale ?? 1.0)
+        var rotRad = (rotation ?? 0.0) * (Math.PI / 180.0)
+
+        var uDx = (pX1 - pX0) * w
+        var uDy = (pY1 - pY0) * h
+        var deltaWorldX = uDx * Math.cos(rotRad) - uDy * Math.sin(rotRad)
+        var deltaWorldY = uDx * Math.sin(rotRad) + uDy * Math.cos(rotRad)
+
+        if (curObj.groupId) {
+            var grp = getObjectById(curObj.groupId)
+            var pWorld = grp ? getObjectWorldCenter(grp) : null
+            if (pWorld) {
+                var invPRad = -pWorld.rot * (Math.PI / 180.0)
+                var localDx = (deltaWorldX * Math.cos(invPRad) - deltaWorldY * Math.sin(invPRad)) / Math.max(0.001, pWorld.scaleX)
+                var localDy = (deltaWorldX * Math.sin(invPRad) + deltaWorldY * Math.cos(invPRad)) / Math.max(0.001, pWorld.scaleY)
+                groupOffsetX = Math.round(groupOffsetX + localDx)
+                groupOffsetY = Math.round(groupOffsetY + localDy)
+            } else {
+                groupOffsetX = Math.round(groupOffsetX + deltaWorldX)
+                groupOffsetY = Math.round(groupOffsetY + deltaWorldY)
+            }
+        } else {
+            var curScreenX = posX_ratio * sW
+            var curScreenY = posY_ratio * sH
+            var nextScreenX = curScreenX + deltaWorldX
+            var nextScreenY = curScreenY + deltaWorldY
+            posX_ratio = Number((nextScreenX / sW).toFixed(4))
+            posY_ratio = Number((nextScreenY / sH).toFixed(4))
+            posX = Math.round(nextScreenX)
+            posY = Math.round(nextScreenY)
+        }
+
+        pivotX = pX1
+        pivotY = pY1
+        syncToSelectedObject(true)
     }
 
     function resetActiveObjectPerspective() {
@@ -3218,6 +3290,9 @@ Item {
     property real perspectiveY: 0.0
     property real perspectiveDistance: 800.0
     property real elementOpacity: 1.0
+    property real pivotX: 0.5
+    property real pivotY: 0.5
+    property bool keepVisualPosOnPivotEdit: true
     property string type: "clock"
     property alias objectType: root.type
     property int dateFormat: 0
@@ -3393,6 +3468,8 @@ Item {
             baseHeight = 130
             activeContentWidth = 320
             activeContentHeight = 130
+            pivotX = 0.5
+            pivotY = 0.5
             useCustomShapes = false
             glyphGroupId = ""
             glyphDistribution = "cycle"
@@ -3475,6 +3552,8 @@ Item {
         perspectiveY = obj.perspectiveY ?? 0.0
         perspectiveDistance = obj.perspectiveDistance ?? 800.0
         elementOpacity = obj.elementOpacity ?? 1.0
+        pivotX = obj.pivotX ?? 0.5
+        pivotY = obj.pivotY ?? 0.5
 
         radiusUniform = obj.radiusUniform ?? 16.0
         radiusIndependent = obj.radiusIndependent ?? false
@@ -3677,6 +3756,8 @@ Item {
         obj.perspectiveY = Number(perspectiveY.toFixed(1))
         obj.perspectiveDistance = Number(perspectiveDistance.toFixed(1))
         obj.elementOpacity = Number(elementOpacity.toFixed(2))
+        obj.pivotX = Number(pivotX.toFixed(3))
+        obj.pivotY = Number(pivotY.toFixed(3))
 
         obj.shapeType = shapeType
         obj.radiusUniform = Number(radiusUniform.toFixed(1))
@@ -3813,6 +3894,7 @@ Item {
         if (selectedObjectIds && selectedObjectIds.length > 1) {
             var batchProps = [
                 "uniformScale", "scaleX", "scaleY", "rotation",
+                "pivotX", "pivotY",
                 "elementOpacity", "fillAlpha",
                 "textColorChoice", "isCustomColor", "customHex",
                 "customHue", "customSat", "customVal",
@@ -4042,6 +4124,8 @@ Item {
     onScaleYChanged: syncToSelectedObject()
     onUniformScaleChanged: syncToSelectedObject()
     onRotationChanged: syncToSelectedObject()
+    onPivotXChanged: syncToSelectedObject()
+    onPivotYChanged: syncToSelectedObject()
     onPerspectiveXChanged: syncToSelectedObject()
     onPerspectiveYChanged: syncToSelectedObject()
     onPerspectiveDistanceChanged: syncToSelectedObject()
@@ -4448,41 +4532,52 @@ Item {
     function createNewPresetFromDefault(name)  { presetManager.createNewPresetFromDefault(name) }
     function deletePreset(name)                { presetManager.deletePreset(name) }
     // ── Alineaciones Rápidas ─────────────────────────────────────────────────
+    function _alignVisualHelper(targetCenterX, targetCenterY) {
+        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
+        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
+        var anchor = LockGeometry.visualCenterToAnchor(targetCenterX, targetCenterY, pivotX ?? 0.5, pivotY ?? 0.5, w, h, rotation ?? 0.0)
+        posX = Math.round(anchor.x)
+        posY = Math.round(anchor.y)
+    }
+
     function alignTopLeft() {
-        posX = Math.round(baseWidth * scaleX * uniformScale / 2 + screenWidth * 0.06)
-        posY = Math.round(baseHeight * scaleY * uniformScale / 2 + screenHeight * 0.08)
+        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
+        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
+        _alignVisualHelper(w / 2 + screenWidth * 0.06, h / 2 + screenHeight * 0.08)
     }
     function alignTopCenter() {
-        posX = Math.round(screenWidth / 2)
-        posY = Math.round(baseHeight * scaleY * uniformScale / 2 + screenHeight * 0.08)
+        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
+        _alignVisualHelper(screenWidth / 2, h / 2 + screenHeight * 0.08)
     }
     function alignTopRight() {
-        posX = Math.round(screenWidth - (baseWidth * scaleX * uniformScale / 2 + screenWidth * 0.06))
-        posY = Math.round(baseHeight * scaleY * uniformScale / 2 + screenHeight * 0.08)
+        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
+        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
+        _alignVisualHelper(screenWidth - (w / 2 + screenWidth * 0.06), h / 2 + screenHeight * 0.08)
     }
     function alignCenterLeft() {
-        posX = Math.round(baseWidth * scaleX * uniformScale / 2 + screenWidth * 0.06)
-        posY = Math.round(screenHeight / 2)
+        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
+        _alignVisualHelper(w / 2 + screenWidth * 0.06, screenHeight / 2)
     }
     function alignCenter() {
-        posX = Math.round(screenWidth / 2)
-        posY = Math.round(screenHeight / 2)
+        _alignVisualHelper(screenWidth / 2, screenHeight / 2)
     }
     function alignCenterRight() {
-        posX = Math.round(screenWidth - (baseWidth * scaleX * uniformScale / 2 + screenWidth * 0.06))
-        posY = Math.round(screenHeight / 2)
+        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
+        _alignVisualHelper(screenWidth - (w / 2 + screenWidth * 0.06), screenHeight / 2)
     }
     function alignBottomLeft() {
-        posX = Math.round(baseWidth * scaleX * uniformScale / 2 + screenWidth * 0.06)
-        posY = Math.round(screenHeight - (baseHeight * scaleY * uniformScale / 2 + screenHeight * 0.10))
+        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
+        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
+        _alignVisualHelper(w / 2 + screenWidth * 0.06, screenHeight - (h / 2 + screenHeight * 0.10))
     }
     function alignBottomCenter() {
-        posX = Math.round(screenWidth / 2)
-        posY = Math.round(screenHeight - (baseHeight * scaleY * uniformScale / 2 + screenHeight * 0.10))
+        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
+        _alignVisualHelper(screenWidth / 2, screenHeight - (h / 2 + screenHeight * 0.10))
     }
     function alignBottomRight() {
-        posX = Math.round(screenWidth - (baseWidth * scaleX * uniformScale / 2 + screenWidth * 0.06))
-        posY = Math.round(screenHeight - (baseHeight * scaleY * uniformScale / 2 + screenHeight * 0.10))
+        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
+        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
+        _alignVisualHelper(screenWidth - (w / 2 + screenWidth * 0.06), screenHeight - (h / 2 + screenHeight * 0.10))
     }
 
     function resetTransform() {
@@ -4492,6 +4587,8 @@ Item {
         scaleY = 1.0
         uniformScale = 1.0
         rotation = 0.0
+        pivotX = 0.5
+        pivotY = 0.5
         perspectiveX = 0.0
         perspectiveY = 0.0
         perspectiveDistance = 800.0
@@ -4542,10 +4639,17 @@ Item {
                 absY = (to.posY_ratio ?? 0.5) * sH
             }
 
-            var left = absX - w / 2
-            var right = absX + w / 2
-            var top = absY - h / 2
-            var bottom = absY + h / 2
+            var pX = to.pivotX ?? 0.5
+            var pY = to.pivotY ?? 0.5
+            var rot = to.rotation ?? 0.0
+            var cPos = LockGeometry.anchorToVisualCenter(absX, absY, pX, pY, w, h, rot)
+            var absCx = cPos.x
+            var absCy = cPos.y
+
+            var left = absCx - w / 2
+            var right = absCx + w / 2
+            var top = absCy - h / 2
+            var bottom = absCy + h / 2
 
             if (left < minLeft) minLeft = left
             if (right > maxRight) maxRight = right
@@ -4559,8 +4663,13 @@ Item {
                 h: h,
                 absX: absX,
                 absY: absY,
+                absCx: absCx,
+                absCy: absCy,
                 pGrpX: pGrpX,
                 pGrpY: pGrpY,
+                pivotX: pX,
+                pivotY: pY,
+                rotation: rot,
                 hasGroup: !!(to.groupId && groupMap[to.groupId])
             })
         }
@@ -4578,60 +4687,52 @@ Item {
         if (mode === "left") {
             for (var a = 0; a < itemsInfo.length; a++) {
                 var itL = itemsInfo[a]
-                newPositions[itL.id] = {
-                    x: isSingle ? refLeft : (refLeft + itL.w / 2),
-                    y: itL.absY
-                }
+                var targetCxL = isSingle ? refLeft : (refLeft + itL.w / 2)
+                var ancL = LockGeometry.visualCenterToAnchor(targetCxL, itL.absCy, itL.pivotX, itL.pivotY, itL.w, itL.h, itL.rotation)
+                newPositions[itL.id] = { x: ancL.x, y: ancL.y }
             }
         } else if (mode === "center_h") {
             for (var b = 0; b < itemsInfo.length; b++) {
                 var itCh = itemsInfo[b]
-                newPositions[itCh.id] = {
-                    x: bboxCenterH,
-                    y: itCh.absY
-                }
+                var ancCh = LockGeometry.visualCenterToAnchor(bboxCenterH, itCh.absCy, itCh.pivotX, itCh.pivotY, itCh.w, itCh.h, itCh.rotation)
+                newPositions[itCh.id] = { x: ancCh.x, y: ancCh.y }
             }
         } else if (mode === "right") {
             for (var c = 0; c < itemsInfo.length; c++) {
                 var itR = itemsInfo[c]
-                newPositions[itR.id] = {
-                    x: isSingle ? refRight : (refRight - itR.w / 2),
-                    y: itR.absY
-                }
+                var targetCxR = isSingle ? refRight : (refRight - itR.w / 2)
+                var ancR = LockGeometry.visualCenterToAnchor(targetCxR, itR.absCy, itR.pivotX, itR.pivotY, itR.w, itR.h, itR.rotation)
+                newPositions[itR.id] = { x: ancR.x, y: ancR.y }
             }
         } else if (mode === "top") {
             for (var d = 0; d < itemsInfo.length; d++) {
                 var itT = itemsInfo[d]
-                newPositions[itT.id] = {
-                    x: itT.absX,
-                    y: isSingle ? refTop : (refTop + itT.h / 2)
-                }
+                var targetCyT = isSingle ? refTop : (refTop + itT.h / 2)
+                var ancT = LockGeometry.visualCenterToAnchor(itT.absCx, targetCyT, itT.pivotX, itT.pivotY, itT.w, itT.h, itT.rotation)
+                newPositions[itT.id] = { x: ancT.x, y: ancT.y }
             }
         } else if (mode === "center_v") {
             for (var e = 0; e < itemsInfo.length; e++) {
                 var itCv = itemsInfo[e]
-                newPositions[itCv.id] = {
-                    x: itCv.absX,
-                    y: bboxCenterV
-                }
+                var ancCv = LockGeometry.visualCenterToAnchor(itCv.absCx, bboxCenterV, itCv.pivotX, itCv.pivotY, itCv.w, itCv.h, itCv.rotation)
+                newPositions[itCv.id] = { x: ancCv.x, y: ancCv.y }
             }
         } else if (mode === "bottom") {
             for (var f = 0; f < itemsInfo.length; f++) {
                 var itB = itemsInfo[f]
-                newPositions[itB.id] = {
-                    x: itB.absX,
-                    y: isSingle ? refBottom : (refBottom - itB.h / 2)
-                }
+                var targetCyB = isSingle ? refBottom : (refBottom - itB.h / 2)
+                var ancB = LockGeometry.visualCenterToAnchor(itB.absCx, targetCyB, itB.pivotX, itB.pivotY, itB.w, itB.h, itB.rotation)
+                newPositions[itB.id] = { x: ancB.x, y: ancB.y }
             }
         } else if (mode === "distribute_h") {
             if (itemsInfo.length >= 3) {
-                var sortedH = itemsInfo.slice().sort(function(p, q) { return p.absX - q.absX })
+                var sortedH = itemsInfo.slice().sort(function(p, q) { return p.absCx - q.absCx })
                 var totalItemW = 0
                 for (var sh = 0; sh < sortedH.length; sh++) {
                     totalItemW += sortedH[sh].w
                 }
-                var firstLeft = sortedH[0].absX - sortedH[0].w / 2
-                var lastRight = sortedH[sortedH.length - 1].absX + sortedH[sortedH.length - 1].w / 2
+                var firstLeft = sortedH[0].absCx - sortedH[0].w / 2
+                var lastRight = sortedH[sortedH.length - 1].absCx + sortedH[sortedH.length - 1].w / 2
                 var spanH = lastRight - firstLeft
                 var gapH = (spanH - totalItemW) / (sortedH.length - 1)
 
@@ -4639,19 +4740,20 @@ Item {
                 for (var dh = 0; dh < sortedH.length; dh++) {
                     var sItemH = sortedH[dh]
                     var targetCx = curLeft + sItemH.w / 2
-                    newPositions[sItemH.id] = { x: targetCx, y: sItemH.absY }
+                    var ancDistH = LockGeometry.visualCenterToAnchor(targetCx, sItemH.absCy, sItemH.pivotX, sItemH.pivotY, sItemH.w, sItemH.h, sItemH.rotation)
+                    newPositions[sItemH.id] = { x: ancDistH.x, y: ancDistH.y }
                     curLeft += sItemH.w + gapH
                 }
             }
         } else if (mode === "distribute_v") {
             if (itemsInfo.length >= 3) {
-                var sortedV = itemsInfo.slice().sort(function(p, q) { return p.absY - q.absY })
+                var sortedV = itemsInfo.slice().sort(function(p, q) { return p.absCy - q.absCy })
                 var totalItemH = 0
                 for (var sv = 0; sv < sortedV.length; sv++) {
                     totalItemH += sortedV[sv].h
                 }
-                var firstTop = sortedV[0].absY - sortedV[0].h / 2
-                var lastBottom = sortedV[sortedV.length - 1].absY + sortedV[sortedV.length - 1].h / 2
+                var firstTop = sortedV[0].absCy - sortedV[0].h / 2
+                var lastBottom = sortedV[sortedV.length - 1].absCy + sortedV[sortedV.length - 1].h / 2
                 var spanV = lastBottom - firstTop
                 var gapV = (spanV - totalItemH) / (sortedV.length - 1)
 
@@ -4659,7 +4761,8 @@ Item {
                 for (var dv = 0; dv < sortedV.length; dv++) {
                     var sItemV = sortedV[dv]
                     var targetCy = curTop + sItemV.h / 2
-                    newPositions[sItemV.id] = { x: sItemV.absX, y: targetCy }
+                    var ancDistV = LockGeometry.visualCenterToAnchor(sItemV.absCx, targetCy, sItemV.pivotX, sItemV.pivotY, sItemV.w, sItemV.h, sItemV.rotation)
+                    newPositions[sItemV.id] = { x: ancDistV.x, y: ancDistV.y }
                     curTop += sItemV.h + gapV
                 }
             }

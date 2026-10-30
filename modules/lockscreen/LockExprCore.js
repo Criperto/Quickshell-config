@@ -467,6 +467,98 @@ function evalDefaultFunction(name, argNodes, ctx) {
         return 0;
     }
 
+    if (fn === "timesecond") {
+        var smoothSec = argNodes.length > 0 ? Boolean(evaluate(argNodes[0], ctx)) : false;
+        var s = 0, ms = 0;
+        var sVal = (ctx && typeof ctx.get === "function") ? ctx.get("second") : (ctx && ctx.second !== undefined ? ctx.second : undefined);
+        if (sVal !== undefined) {
+            s = Number(sVal) || 0;
+            if (smoothSec) {
+                var msVal = (ctx && typeof ctx.get === "function") ? ctx.get("millisecond") : (ctx && ctx.millisecond !== undefined ? ctx.millisecond : undefined);
+                ms = (msVal !== undefined) ? (Number(msVal) || 0) : 0;
+            }
+        } else if (typeof LockEnv !== "undefined") {
+            s = LockEnv.second;
+            ms = smoothSec ? (LockEnv.millisecond || 0) : 0;
+        } else {
+            var d = new Date();
+            s = d.getSeconds();
+            ms = smoothSec ? d.getMilliseconds() : 0;
+        }
+        return (s + ms / 1000.0) * 6.0;
+    }
+
+    if (fn === "timeminute") {
+        var smoothMin = argNodes.length > 0 ? Boolean(evaluate(argNodes[0], ctx)) : false;
+        var m = 0, s = 0;
+        var mVal = (ctx && typeof ctx.get === "function") ? ctx.get("minute") : (ctx && ctx.minute !== undefined ? ctx.minute : undefined);
+        if (mVal !== undefined) {
+            m = Number(mVal) || 0;
+            if (smoothMin) {
+                var sVal = (ctx && typeof ctx.get === "function") ? ctx.get("second") : (ctx && ctx.second !== undefined ? ctx.second : undefined);
+                s = (sVal !== undefined) ? (Number(sVal) || 0) : 0;
+            }
+        } else if (typeof LockEnv !== "undefined") {
+            m = LockEnv.minute;
+            s = smoothMin ? LockEnv.second : 0;
+        } else {
+            var d = new Date();
+            m = d.getMinutes();
+            s = smoothMin ? d.getSeconds() : 0;
+        }
+        return (m + s / 60.0) * 6.0;
+    }
+
+    if (fn === "timehour") {
+        var smoothHr = argNodes.length > 0 ? Boolean(evaluate(argNodes[0], ctx)) : false;
+        var h = 0, m = 0, s = 0;
+        var hVal = (ctx && typeof ctx.get === "function") ? ctx.get("hour") : (ctx && ctx.hour !== undefined ? ctx.hour : undefined);
+        if (hVal !== undefined) {
+            h = Number(hVal) || 0;
+            if (smoothHr) {
+                var mVal = (ctx && typeof ctx.get === "function") ? ctx.get("minute") : (ctx && ctx.minute !== undefined ? ctx.minute : undefined);
+                m = (mVal !== undefined) ? (Number(mVal) || 0) : 0;
+                var sVal = (ctx && typeof ctx.get === "function") ? ctx.get("second") : (ctx && ctx.second !== undefined ? ctx.second : undefined);
+                s = (sVal !== undefined) ? (Number(sVal) || 0) : 0;
+            }
+        } else if (typeof LockEnv !== "undefined") {
+            h = LockEnv.hour;
+            m = smoothHr ? LockEnv.minute : 0;
+            s = smoothHr ? LockEnv.second : 0;
+        } else {
+            var d = new Date();
+            h = d.getHours();
+            m = smoothHr ? d.getMinutes() : 0;
+            s = smoothHr ? d.getSeconds() : 0;
+        }
+        return ((h % 12) + m / 60.0 + s / 3600.0) * 30.0;
+    }
+
+    if (fn === "timehour24") {
+        var smoothHr24 = argNodes.length > 0 ? Boolean(evaluate(argNodes[0], ctx)) : false;
+        var h = 0, m = 0, s = 0;
+        var hVal = (ctx && typeof ctx.get === "function") ? ctx.get("hour") : (ctx && ctx.hour !== undefined ? ctx.hour : undefined);
+        if (hVal !== undefined) {
+            h = Number(hVal) || 0;
+            if (smoothHr24) {
+                var mVal = (ctx && typeof ctx.get === "function") ? ctx.get("minute") : (ctx && ctx.minute !== undefined ? ctx.minute : undefined);
+                m = (mVal !== undefined) ? (Number(mVal) || 0) : 0;
+                var sVal = (ctx && typeof ctx.get === "function") ? ctx.get("second") : (ctx && ctx.second !== undefined ? ctx.second : undefined);
+                s = (sVal !== undefined) ? (Number(sVal) || 0) : 0;
+            }
+        } else if (typeof LockEnv !== "undefined") {
+            h = LockEnv.hour;
+            m = smoothHr24 ? LockEnv.minute : 0;
+            s = smoothHr24 ? LockEnv.second : 0;
+        } else {
+            var d = new Date();
+            h = d.getHours();
+            m = smoothHr24 ? d.getMinutes() : 0;
+            s = smoothHr24 ? d.getSeconds() : 0;
+        }
+        return (h + m / 60.0 + s / 3600.0) * 15.0;
+    }
+
     if (fn === "clamp") {
         var v = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
         var mn = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 0;

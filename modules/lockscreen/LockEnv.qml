@@ -66,9 +66,22 @@ Item {
 
     // ─── TIME & CLOCK (T5.2) ─────────────────────────────────────────────────────
     readonly property real t: (typeof LockClock !== "undefined") ? LockClock.t : 0.0
-    readonly property int hour: (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate.getHours() : 0
-    readonly property int minute: (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate.getMinutes() : 0
-    readonly property int second: (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate.getSeconds() : 0
+    readonly property int hour: {
+        if (simOverrides.hour !== undefined) return Math.floor(Number(simOverrides.hour))
+        return (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate.getHours() : 0
+    }
+    readonly property int minute: {
+        if (simOverrides.minute !== undefined) return Math.floor(Number(simOverrides.minute))
+        return (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate.getMinutes() : 0
+    }
+    readonly property real second: {
+        if (simOverrides.second !== undefined) return Number(simOverrides.second)
+        return (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate.getSeconds() : 0
+    }
+    readonly property real millisecond: {
+        if (simOverrides.millisecond !== undefined) return Number(simOverrides.millisecond)
+        return (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate.getMilliseconds() : 0
+    }
 
     // ─── MEDIA PLAYER (MPRIS & MediaPrefs) ──────────────────────────────────────
     readonly property var activePlayer: {
