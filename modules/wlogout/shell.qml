@@ -18,6 +18,12 @@ ShellRoot {
 		return "/dev/shm/qs-" + widgetName + "-" + user + ".lock";
 	}
 
+	function closeAndQuit() {
+		wlogout.showWindow = false;
+		Quickshell.execDetached(["rm", "-f", root.lockFile]);
+		Qt.quit();
+	}
+
 	Process {
 		id: lockCheck
 		command: ["/bin/sh", "-c",
@@ -42,13 +48,6 @@ ShellRoot {
 		}
 	}
 
-	Process {
-		id: lockRemove
-		command: ["rm", "-f", root.lockFile]
-		running: false
-		onRunningChanged: if (!running) Qt.quit()
-	}
-
 	Component.onDestruction: {
 		Quickshell.execDetached(["rm", "-f", root.lockFile]);
 	}
@@ -56,7 +55,7 @@ ShellRoot {
 	WLogout {
 		id: wlogout
 		showWindow: false
-		onCloseRequested: lockRemove.running = true
+		onCloseRequested: root.closeAndQuit()
 
 		LogoutButton {
 			command: "uwsm stop; loginctl terminate-session $XDG_SESSION_ID"
@@ -78,13 +77,6 @@ ShellRoot {
 			text:    I18n.t("lockscreen.power.suspend")
 			icon:    "suspend"
 		}
-
-		// LogoutButton {
-		// 	command: "systemctl hibernate"
-		// 	keybind: Qt.Key_H
-		// 	text:    "Hibernar"
-		// 	icon:    "hibernate"
-		// }
 
 		LogoutButton {
 			command: "systemctl reboot"

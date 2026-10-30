@@ -55,41 +55,31 @@ Variants {
 		}
 	}
 
-	Timer {
-		id: exitTimer
-		interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 180 : 0
-		repeat: false
-		onTriggered: root.closeRequested()
-	}
-
 	function requestClose() {
 		if (root.closing) return;
 		root.closing = true;
-		if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
-			exitTimer.restart();
-		} else {
-			root.closeRequested();
-		}
+		root.showWindow = false;
+		root.closeRequested();
 	}
 
 	model: Quickshell.screens
 	PanelWindow {
 		id: w
-		visible: root.showWindow
+		visible: root.showWindow && !root.closing
 		property var modelData
 		screen: modelData
 
 		readonly property bool isCurrentScreen: (modelData && modelData.name === root.activeScreenName)
 
 		onIsCurrentScreenChanged: {
-			if (isCurrentScreen) {
+			if (isCurrentScreen && !root.closing && root.showWindow) {
 				contentItem.forceActiveFocus();
 			}
 		}
 
 		exclusionMode:               ExclusionMode.Ignore
 		WlrLayershell.layer:         WlrLayer.Overlay
-		WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+		WlrLayershell.keyboardFocus: (root.showWindow && !root.closing) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 		WlrLayershell.namespace:     "wlogout"
 
 		color: "transparent"
@@ -99,14 +89,22 @@ Variants {
 		contentItem {
 			focus: true
 			Keys.onPressed: event => {
+				if (root.closing || !root.showWindow) {
+					event.accepted = false;
+					return;
+				}
+
 				if (event.key === Qt.Key_Escape) {
+					event.accepted = true;
 					root.requestClose();
 				} else {
 					for (let i = 0; i < root.buttons.length; i++) {
 						const btn = root.buttons[i];
 						if (btn.keybind !== null && event.key === btn.keybind) {
+							event.accepted = true;
 							btn.exec();
 							root.requestClose();
+							return;
 						}
 					}
 				}
@@ -130,6 +128,7 @@ Variants {
 				id: backgroundArea
 				anchors.fill: parent
 				hoverEnabled: true
+				enabled: root.showWindow && !root.closing
 				onEntered: {
 					if (modelData && modelData.name && root.activeScreenName !== modelData.name) {
 						root.activeScreenName = modelData.name;
@@ -148,7 +147,7 @@ Variants {
 
 					opacity: (w.isCurrentScreen && root.showWindow && !root.closing) ? 1.0 : 0.0
 					visible: opacity > 0.001
-					enabled: w.isCurrentScreen && !root.closing
+					enabled: w.isCurrentScreen && root.showWindow && !root.closing
 
 					Behavior on opacity {
 						enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
