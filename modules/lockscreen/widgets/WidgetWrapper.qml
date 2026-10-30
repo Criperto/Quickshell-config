@@ -744,7 +744,7 @@ Item {
     }
 
     // ── HITBOX & ACCIONES (Fase 3) ─────────────────────────────────────────────
-    readonly property var hitboxData: effectiveData ? effectiveData.hitbox : null
+    readonly property var hitboxData: (effectiveData && effectiveData.hitbox && typeof effectiveData.hitbox === "object" && Object.keys(effectiveData.hitbox).length > 0) ? effectiveData.hitbox : null
     readonly property var actionsData: effectiveData ? effectiveData.actions : null
     readonly property bool hasActions: {
         if (!actionsData || typeof actionsData !== "object") return false
