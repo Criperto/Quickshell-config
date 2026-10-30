@@ -127,7 +127,7 @@ WidgetWrapper {
         }
         if (objType === "custom_text") {
             var _ = root._cmdRev
-            var rawTxt = effectiveData ? (effectiveData.customContent ?? "Quickshell Lockscreen") : "Quickshell Lockscreen"
+            var rawTxt = effectiveData ? (effectiveData.customContent ?? effectiveData.customText ?? "Quickshell Lockscreen") : "Quickshell Lockscreen"
             var withMacros = LockExpressionEngine.interpolateMacros(rawTxt)
             return LockExpressionEngine.interpolateCommands(withMacros)
         }

@@ -3534,6 +3534,9 @@ Item {
         } else if (obj.type === "media_title" || obj.type === "media_artist" || obj.type === "media_position" || obj.type === "media_duration" || obj.type === "date") {
             activeContentWidth = obj.baseWidth ?? (obj.type === "date" ? 260 : (obj.type === "media_position" || obj.type === "media_duration" ? 60 : 218))
             activeContentHeight = obj.baseHeight ?? (obj.type === "date" ? 36 : (obj.type === "media_artist" || obj.type === "media_position" || obj.type === "media_duration" ? 18 : 20))
+        } else if (obj.type === "clock" || obj.type === "custom_text") {
+            activeContentWidth = obj.baseWidth ?? (obj.type === "custom_text" ? 240 : 280)
+            activeContentHeight = obj.baseHeight ?? (obj.type === "custom_text" ? 32 : 60)
         } else if (obj.type === "weather_icon") {
             activeContentWidth = obj.baseWidth ?? 36
             activeContentHeight = obj.baseHeight ?? 36
