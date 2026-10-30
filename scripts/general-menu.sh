@@ -140,7 +140,7 @@ exec_main() {
             ;;
         system)
             rm -f "$LOCKFILE"
-            qs ipc call panel wlogout
+            qs -p "$(dirname "$SCRIPT_DIR")/modules/wlogout/shell.qml" &>/dev/null &
             ;;
     esac
 }
