@@ -68,6 +68,9 @@ Item {
     property real uniformScale: 1.0
     property real rotation: 0.0
     property real elementOpacity: 1.0
+    property real pivotX: 0.5
+    property real pivotY: 0.5
+    property bool keepVisualPosOnPivotEdit: true
     property real groupOffsetX: 0.0
     property real groupOffsetY: 0.0
     property real groupWidth: 200.0
@@ -247,6 +250,11 @@ Item {
     function getObjectById(id) {
         if (!id) return null
         return _objectsByIdMap[id] ?? null
+    }
+
+    function setPivotKeepVisualPosition(newPivotX, newPivotY) {
+        pivotX = newPivotX
+        pivotY = newPivotY
     }
 
     function getWallpaperMaskForObject(objId) {

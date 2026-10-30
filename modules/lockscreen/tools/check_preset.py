@@ -28,7 +28,7 @@ ALLOWED_ACTIONS = {
 
 VALID_EXPR_KEYS = {
     # Transformación y posición
-    "posX", "posY", "groupOffsetX", "groupOffsetY",
+    "posX", "posY", "groupOffsetX", "groupOffsetY", "pivotX", "pivotY",
     "scaleX", "scaleY", "uniformScale", "rotation", "elementOpacity",
     "perspectiveX", "perspectiveY", "perspectiveDistance", "parallaxFactor",
     # Dimensiones y tipografía

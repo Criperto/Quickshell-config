@@ -3,8 +3,68 @@
 /**
  * LockGeometry.js
  * Unificación de cálculos de posición y transformación mundial de grupos y objetos.
- * Soporta renderizado sub-pixel durante animaciones activas (P5).
+ * Soporta pivote personalizable (pivotX, pivotY) y renderizado sub-pixel durante animaciones activas (P5).
  */
+
+/**
+ * anchorToVisualCenter:
+ * Convierte el punto de anclaje P=(anchorX, anchorY) al centro visual geométrico C=(centerX, centerY)
+ * del elemento de dimensiones (width, height) rotado rotDeg grados con pivote normalizado (pivotX, pivotY).
+ */
+function anchorToVisualCenter(anchorX, anchorY, pivotX, pivotY, width, height, rotDeg) {
+    var px = (pivotX !== undefined && pivotX !== null) ? Number(pivotX) : 0.5;
+    var py = (pivotY !== undefined && pivotY !== null) ? Number(pivotY) : 0.5;
+    var w = Number(width) || 0;
+    var h = Number(height) || 0;
+    var rad = (Number(rotDeg) || 0) * (Math.PI / 180.0);
+    var uX = (0.5 - px) * w;
+    var uY = (0.5 - py) * h;
+    var rotX = uX * Math.cos(rad) - uY * Math.sin(rad);
+    var rotY = uX * Math.sin(rad) + uY * Math.cos(rad);
+    return {
+        x: anchorX + rotX,
+        y: anchorY + rotY
+    };
+}
+
+/**
+ * visualCenterToAnchor:
+ * Convierte el centro visual geométrico C=(centerX, centerY) al punto de anclaje P=(anchorX, anchorY)
+ * del elemento rotado rotDeg grados con pivote normalizado (pivotX, pivotY).
+ */
+function visualCenterToAnchor(centerX, centerY, pivotX, pivotY, width, height, rotDeg) {
+    var px = (pivotX !== undefined && pivotX !== null) ? Number(pivotX) : 0.5;
+    var py = (pivotY !== undefined && pivotY !== null) ? Number(pivotY) : 0.5;
+    var w = Number(width) || 0;
+    var h = Number(height) || 0;
+    var rad = (Number(rotDeg) || 0) * (Math.PI / 180.0);
+    var uX = (0.5 - px) * w;
+    var uY = (0.5 - py) * h;
+    var rotX = uX * Math.cos(rad) - uY * Math.sin(rad);
+    var rotY = uX * Math.sin(rad) + uY * Math.cos(rad);
+    return {
+        x: centerX - rotX,
+        y: centerY - rotY
+    };
+}
+
+/**
+ * pivotOffset:
+ * Vector de desplazamiento (dx, dy) desde el centro visual hacia el punto de pivote en espacio rotado.
+ */
+function pivotOffset(pivotX, pivotY, width, height, rotDeg) {
+    var px = (pivotX !== undefined && pivotX !== null) ? Number(pivotX) : 0.5;
+    var py = (pivotY !== undefined && pivotY !== null) ? Number(pivotY) : 0.5;
+    var w = Number(width) || 0;
+    var h = Number(height) || 0;
+    var rad = (Number(rotDeg) || 0) * (Math.PI / 180.0);
+    var uX = (px - 0.5) * w;
+    var uY = (py - 0.5) * h;
+    return {
+        x: uX * Math.cos(rad) - uY * Math.sin(rad),
+        y: uX * Math.sin(rad) + uY * Math.cos(rad)
+    };
+}
 
 function getGroupWorldPos(grp, screenW, screenH, editorState, isAnimating) {
     var sw = (screenW && screenW > 0) ? screenW : 1920;

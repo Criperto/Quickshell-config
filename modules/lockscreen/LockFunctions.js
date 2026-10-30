@@ -293,9 +293,95 @@ var registry = {
     "battery": { kind: "system", minArgs: 2, maxArgs: 2 },
     "audiovol": { kind: "system", minArgs: 2, maxArgs: 2 },
     "isaudioplaying": { kind: "system", minArgs: 2, maxArgs: 2 },
-    "timesecond": { kind: "system", minArgs: 0, maxArgs: 0 },
-    "timeminute": { kind: "system", minArgs: 0, maxArgs: 0 },
-    "timehour": { kind: "system", minArgs: 0, maxArgs: 0 },
+    "timesecond": {
+        kind: "system",
+        minArgs: 0,
+        maxArgs: 1,
+        eval: function(argNodes, ctx, evaluateFn) {
+            var smooth = (argNodes && argNodes.length > 0) ? Boolean(evaluateFn(argNodes[0], ctx)) : false;
+            var sec = 0, ms = 0;
+            if (typeof LockEnv !== "undefined") {
+                sec = LockEnv.second;
+                ms = smooth ? (LockEnv.millisecond || 0) : 0;
+            } else if (ctx && ctx.second !== undefined) {
+                sec = Number(ctx.second) || 0;
+            } else {
+                var d = new Date();
+                sec = d.getSeconds();
+                ms = smooth ? d.getMilliseconds() : 0;
+            }
+            return (sec + ms / 1000.0) * 6.0;
+        }
+    },
+    "timeminute": {
+        kind: "system",
+        minArgs: 0,
+        maxArgs: 1,
+        eval: function(argNodes, ctx, evaluateFn) {
+            var smooth = (argNodes && argNodes.length > 0) ? Boolean(evaluateFn(argNodes[0], ctx)) : false;
+            var min = 0, sec = 0;
+            if (typeof LockEnv !== "undefined") {
+                min = LockEnv.minute;
+                sec = smooth ? LockEnv.second : 0;
+            } else if (ctx && ctx.minute !== undefined) {
+                min = Number(ctx.minute) || 0;
+                sec = smooth ? (Number(ctx.second) || 0) : 0;
+            } else {
+                var d = new Date();
+                min = d.getMinutes();
+                sec = smooth ? d.getSeconds() : 0;
+            }
+            return (min + sec / 60.0) * 6.0;
+        }
+    },
+    "timehour": {
+        kind: "system",
+        minArgs: 0,
+        maxArgs: 1,
+        eval: function(argNodes, ctx, evaluateFn) {
+            var smooth = (argNodes && argNodes.length > 0) ? Boolean(evaluateFn(argNodes[0], ctx)) : false;
+            var hr = 0, min = 0, sec = 0;
+            if (typeof LockEnv !== "undefined") {
+                hr = LockEnv.hour;
+                min = smooth ? LockEnv.minute : 0;
+                sec = smooth ? LockEnv.second : 0;
+            } else if (ctx && ctx.hour !== undefined) {
+                hr = Number(ctx.hour) || 0;
+                min = smooth ? (Number(ctx.minute) || 0) : 0;
+                sec = smooth ? (Number(ctx.second) || 0) : 0;
+            } else {
+                var d = new Date();
+                hr = d.getHours();
+                min = smooth ? d.getMinutes() : 0;
+                sec = smooth ? d.getSeconds() : 0;
+            }
+            return ((hr % 12) + min / 60.0 + sec / 3600.0) * 30.0;
+        }
+    },
+    "timehour24": {
+        kind: "system",
+        minArgs: 0,
+        maxArgs: 1,
+        eval: function(argNodes, ctx, evaluateFn) {
+            var smooth = (argNodes && argNodes.length > 0) ? Boolean(evaluateFn(argNodes[0], ctx)) : false;
+            var hr = 0, min = 0, sec = 0;
+            if (typeof LockEnv !== "undefined") {
+                hr = LockEnv.hour;
+                min = smooth ? LockEnv.minute : 0;
+                sec = smooth ? LockEnv.second : 0;
+            } else if (ctx && ctx.hour !== undefined) {
+                hr = Number(ctx.hour) || 0;
+                min = smooth ? (Number(ctx.minute) || 0) : 0;
+                sec = smooth ? (Number(ctx.second) || 0) : 0;
+            } else {
+                var d = new Date();
+                hr = d.getHours();
+                min = smooth ? d.getMinutes() : 0;
+                sec = smooth ? d.getSeconds() : 0;
+            }
+            return (hr + min / 60.0 + sec / 3600.0) * 15.0;
+        }
+    },
 
     // Funciones de animación avanzada (Fase 4)
     "anim": { kind: "motion", minArgs: 1, maxArgs: 3 },

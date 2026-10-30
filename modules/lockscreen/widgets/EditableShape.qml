@@ -376,8 +376,8 @@ WidgetWrapper {
             antialiasing: true
 
             transform: PerspectiveTransform {
-                originX: shadowInnerContainer.width / 2
-                originY: shadowInnerContainer.height / 2
+                originX: shadowInnerContainer.width * root.objPivotX
+                originY: shadowInnerContainer.height * root.objPivotY
                 perspX: root.objPerspX
                 perspY: root.objPerspY
                 focalDistance: root.objPerspDist
@@ -575,8 +575,8 @@ WidgetWrapper {
                     transformOrigin: Item.Center
 
                     transform: PerspectiveTransform {
-                        originX: stencilInnerContainer.width / 2
-                        originY: stencilInnerContainer.height / 2
+                        originX: stencilInnerContainer.width * root.objPivotX
+                        originY: stencilInnerContainer.height * root.objPivotY
                         perspX: root.objPerspX
                         perspY: root.objPerspY
                         focalDistance: root.objPerspDist
@@ -764,8 +764,8 @@ WidgetWrapper {
             antialiasing: true
 
             transform: PerspectiveTransform {
-                originX: shapeContainer.width / 2
-                originY: shapeContainer.height / 2
+                originX: shapeContainer.width * root.objPivotX
+                originY: shapeContainer.height * root.objPivotY
                 perspX: root.objPerspX
                 perspY: root.objPerspY
                 focalDistance: root.objPerspDist

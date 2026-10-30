@@ -56,8 +56,12 @@ Item {
     readonly property int hour: LockEnv.hour
     readonly property int minute: LockEnv.minute
     readonly property real second: LockEnv.second
+    readonly property real millisecond: LockEnv.millisecond
 
     property int contextRevision: 0
+    onHourChanged: contextRevision++
+    onMinuteChanged: contextRevision++
+    onSecondChanged: contextRevision++
     onHasCoverChanged: contextRevision++
     onHasMediaChanged: contextRevision++
     onIsAudioPlayingChanged: contextRevision++
@@ -440,6 +444,8 @@ Item {
         "scaleY": "scale",
         "uniformScale": "scale",
         "parallaxFactor": "scale",
+        "pivotX": "scale",
+        "pivotY": "scale",
 
         "elementOpacity": "opacity",
         "fillAlpha": "opacity",

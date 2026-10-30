@@ -73,8 +73,8 @@ WidgetWrapper {
         visible: root.visible && (root.isEditMode || root.effectiveOpacity > 0.001)
 
         transform: PerspectiveTransform {
-            originX: root.contentWidth / 2
-            originY: root.contentHeight / 2
+            originX: root.contentWidth * root.objPivotX
+            originY: root.contentHeight * root.objPivotY
             perspX: root.objPerspX
             perspY: root.objPerspY
             focalDistance: root.objPerspDist

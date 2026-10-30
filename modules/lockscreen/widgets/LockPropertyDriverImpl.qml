@@ -61,8 +61,13 @@ Item {
         var battery = null
         var audiovol = null
         var timeSecond = false
+        var timeSecondSmooth = false
         var timeMinute = false
+        var timeMinuteSmooth = false
         var timeHour = false
+        var timeHourSmooth = false
+        var timeHour24 = false
+        var timeHour24Smooth = false
         var isAudioPlaying = null
         var follow = null
         var parsedTokens = []
@@ -97,9 +102,22 @@ Item {
             else if (p.fn === "osc" && !osc) osc = item
             else if (p.fn === "battery" && !battery) battery = item
             else if (p.fn === "audiovol" && !audiovol) audiovol = item
-            else if (p.fn === "timesecond") timeSecond = true
-            else if (p.fn === "timeminute") timeMinute = true
-            else if (p.fn === "timehour") timeHour = true
+            else if (p.fn === "timesecond") {
+                timeSecond = true
+                if (p.args && p.args.length > 0 && (p.args[0] === "true" || p.args[0] === "1")) timeSecondSmooth = true
+            }
+            else if (p.fn === "timeminute") {
+                timeMinute = true
+                if (p.args && p.args.length > 0 && (p.args[0] === "true" || p.args[0] === "1")) timeMinuteSmooth = true
+            }
+            else if (p.fn === "timehour") {
+                timeHour = true
+                if (p.args && p.args.length > 0 && (p.args[0] === "true" || p.args[0] === "1")) timeHourSmooth = true
+            }
+            else if (p.fn === "timehour24") {
+                timeHour24 = true
+                if (p.args && p.args.length > 0 && (p.args[0] === "true" || p.args[0] === "1")) timeHour24Smooth = true
+            }
             else if (p.fn === "isaudioplaying") {
                 isAudioPlaying = item
                 if (tok.expr.indexOf("spin") !== -1 && !spin) {
@@ -130,8 +148,13 @@ Item {
             battery: battery,
             audiovol: audiovol,
             timeSecond: timeSecond,
+            timeSecondSmooth: timeSecondSmooth,
             timeMinute: timeMinute,
+            timeMinuteSmooth: timeMinuteSmooth,
             timeHour: timeHour,
+            timeHourSmooth: timeHourSmooth,
+            timeHour24: timeHour24,
+            timeHour24Smooth: timeHour24Smooth,
             isAudioPlaying: isAudioPlaying
         }
     }
@@ -603,11 +626,29 @@ Item {
     readonly property real audioVolVal: audioVolMin + curAudioVol * (audioVolMax - audioVolMin)
 
     // Time Hands
-    readonly property bool hasTimeToken: compiled !== null && (compiled.timeSecond || compiled.timeMinute || compiled.timeHour)
-    readonly property var curDate: hasTimeToken ? TimeProvider.currentDate : null
-    readonly property real timeSecondVal: curDate ? (curDate.getSeconds() * 6.0) : 0.0
-    readonly property real timeMinuteVal: curDate ? (curDate.getMinutes() * 6.0 + curDate.getSeconds() * 0.1) : 0.0
-    readonly property real timeHourVal: curDate ? (((curDate.getHours() % 12)) * 30.0 + curDate.getMinutes() * 0.5) : 0.0
+    readonly property bool hasTimeToken: compiled !== null && (compiled.timeSecond || compiled.timeMinute || compiled.timeHour || compiled.timeHour24)
+    readonly property real timeSecondVal: {
+        var s = LockEnv.second
+        var ms = (hasTimeToken && compiled.timeSecondSmooth) ? (LockEnv.millisecond || 0) : 0
+        return (s + ms / 1000.0) * 6.0
+    }
+    readonly property real timeMinuteVal: {
+        var m = LockEnv.minute
+        var s = (hasTimeToken && compiled.timeMinuteSmooth) ? LockEnv.second : 0
+        return (m + s / 60.0) * 6.0
+    }
+    readonly property real timeHourVal: {
+        var h = LockEnv.hour
+        var m = (hasTimeToken && compiled.timeHourSmooth) ? LockEnv.minute : 0
+        var s = (hasTimeToken && compiled.timeHourSmooth) ? LockEnv.second : 0
+        return ((h % 12) + m / 60.0 + s / 3600.0) * 30.0
+    }
+    readonly property real timeHour24Val: {
+        var h = LockEnv.hour
+        var m = (hasTimeToken && compiled.timeHour24Smooth) ? LockEnv.minute : 0
+        var s = (hasTimeToken && compiled.timeHour24Smooth) ? LockEnv.second : 0
+        return (h + m / 60.0 + s / 3600.0) * 15.0
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Resolución Final de Valor (Composición Dual: Estado + Cinemática)
@@ -639,6 +680,7 @@ Item {
             if (fn0 === "timesecond") return timeSecondVal
             if (fn0 === "timeminute") return timeMinuteVal
             if (fn0 === "timehour") return timeHourVal
+            if (fn0 === "timehour24") return timeHour24Val
             if (fn0 === "isaudioplaying") {
                 var isPlaying = LockEnv.isAudioPlaying
                 var sub = isPlaying ? (tok0.args[0] || "1") : (tok0.args.length > 1 ? tok0.args[1] : "0")

@@ -371,6 +371,30 @@ Item {
         isPressed: wrapper.isWidgetPressed
     }
 
+    LockPropertyDriver {
+        id: driverPivotX
+        propName: "pivotX"
+        baseValue: effectiveData ? (effectiveData.pivotX ?? 0.5) : 0.5
+        expression: wrapper.getExpr("pivotX")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
+    LockPropertyDriver {
+        id: driverPivotY
+        propName: "pivotY"
+        baseValue: effectiveData ? (effectiveData.pivotY ?? 0.5) : 0.5
+        expression: wrapper.getExpr("pivotY")
+        player: wrapper.player
+        scopeId: wrapper.scopeId
+        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        isHovered: wrapper.isWidgetHovered
+        isPressed: wrapper.isWidgetPressed
+    }
+
     // ── Desenfoque (Frosted Glass) ──
     readonly property bool objBlurEnabled: (!effectiveData ? false : (effectiveData.blurEnabled ?? false)) && !objLiquidGlassEnabled
     readonly property real baseBlurAmount: effectiveData ? (effectiveData.blurAmount ?? 0.85) : 0.85
@@ -541,11 +565,30 @@ Item {
 
     readonly property alias driverWidth: driverWidth
     readonly property alias driverHeight: driverHeight
+    readonly property alias driverPivotX: driverPivotX
+    readonly property alias driverPivotY: driverPivotY
+    readonly property bool isPivotAnimating: (driverPivotX && driverPivotX.isAnimating) || (driverPivotY && driverPivotY.isAnimating)
     readonly property bool isSizeAnimating: (driverWidth && driverWidth.isAnimating) || (driverHeight && driverHeight.isAnimating)
-    readonly property bool isAnyTransformAnimating: isPositionAnimating || isSizeAnimating || (driverUniformScale && driverUniformScale.isAnimating) || (driverScaleX && driverScaleX.isAnimating) || (driverScaleY && driverScaleY.isAnimating) || (driverRotation && driverRotation.isAnimating) || (typeof LockAnimSlots !== "undefined" && LockAnimSlots.hasActiveAnimations)
+    readonly property bool isAnyTransformAnimating: isPositionAnimating || isSizeAnimating || isPivotAnimating || (driverUniformScale && driverUniformScale.isAnimating) || (driverScaleX && driverScaleX.isAnimating) || (driverScaleY && driverScaleY.isAnimating) || (driverRotation && driverRotation.isAnimating) || (typeof LockAnimSlots !== "undefined" && LockAnimSlots.hasActiveAnimations)
 
-    readonly property real objPosX: driverPosX.value + effectiveParallaxX
-    readonly property real objPosY: driverPosY.value + effectiveParallaxY
+    readonly property real objPivotX: driverPivotX.value
+    readonly property real objPivotY: driverPivotY.value
+
+    readonly property real visualWidth: wrapper.contentWidth
+    readonly property real visualHeight: wrapper.contentHeight
+
+    readonly property real anchorPosX: driverPosX.value + effectiveParallaxX
+    readonly property real anchorPosY: driverPosY.value + effectiveParallaxY
+
+    readonly property var _visualCenterPos: LockGeometry.anchorToVisualCenter(
+        anchorPosX, anchorPosY,
+        objPivotX, objPivotY,
+        visualWidth, visualHeight,
+        objRotation
+    )
+
+    readonly property real objPosX: _visualCenterPos.x
+    readonly property real objPosY: _visualCenterPos.y
 
     readonly property real objScaleX: driverScaleX.value
     readonly property real objScaleY: driverScaleY.value
@@ -679,6 +722,8 @@ Item {
         if (pName === "scaleX") return driverScaleX ? driverScaleX.value : 1.0
         if (pName === "scaleY") return driverScaleY ? driverScaleY.value : 1.0
         if (pName === "scale" || pName === "uniformScale") return driverUniformScale ? driverUniformScale.value : 1.0
+        if (pName === "pivotX") return driverPivotX ? driverPivotX.value : 0.5
+        if (pName === "pivotY") return driverPivotY ? driverPivotY.value : 0.5
         if (pName === "rotation") return driverRotation ? driverRotation.value : 0
         if (pName === "opacity" || pName === "elementOpacity") return driverOpacity ? driverOpacity.value : 1.0
         if (pName === "groupOffsetX") return driverGroupOffsetX ? driverGroupOffsetX.value : 0
@@ -857,8 +902,8 @@ Item {
         transformOrigin: Item.Center
 
         transform: PerspectiveTransform {
-            originX: touchAreaItem.width / 2
-            originY: touchAreaItem.height / 2
+            originX: touchAreaItem.width * wrapper.objPivotX
+            originY: touchAreaItem.height * wrapper.objPivotY
             perspX: wrapper.objPerspX
             perspY: wrapper.objPerspY
             focalDistance: wrapper.objPerspDist

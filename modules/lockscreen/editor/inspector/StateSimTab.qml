@@ -230,6 +230,36 @@ ColumnLayout {
             key: "isWrongPassword",
             label: "Error de Contraseña (isWrongPassword)",
             type: "bool"
+        },
+        {
+            key: "hour",
+            label: "Hora del Reloj (hour)",
+            type: "slider",
+            from: 0,
+            to: 23,
+            stepSize: 1,
+            decimals: 0,
+            suffix: " h"
+        },
+        {
+            key: "minute",
+            label: "Minuto del Reloj (minute)",
+            type: "slider",
+            from: 0,
+            to: 59,
+            stepSize: 1,
+            decimals: 0,
+            suffix: " m"
+        },
+        {
+            key: "second",
+            label: "Segundo del Reloj (second)",
+            type: "slider",
+            from: 0,
+            to: 59,
+            stepSize: 1,
+            decimals: 0,
+            suffix: " s"
         }
     ]
 
@@ -508,6 +538,9 @@ ColumnLayout {
                 if (modelData.key === "volume") return LockEnv.masterVolume
                 if (modelData.key === "isCapsLock") return LockEnv.capsLockActive
                 if (modelData.key === "isWrongPassword") return LockEnv.isWrongPassword
+                if (modelData.key === "hour") return LockEnv.hour
+                if (modelData.key === "minute") return LockEnv.minute
+                if (modelData.key === "second") return LockEnv.second
                 return false
             }
 

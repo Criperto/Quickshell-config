@@ -195,11 +195,15 @@ Todas las funciones son completamente anidables dentro de cualquier propiedad:
 | `ease(curve, t)` | Curva de aceleración matemática (0 a 1) | `ease("inQuad", 0.5)` ➔ `0.25` | Evaluación directa de curvas de aceleración. |
 | `prop(alias, nombreProp)` | Lectura reactiva de otro elemento | `prop("player_bg", "width")` | Vinculación y layout dinámico entre widgets. |
 
-### C. Cinemática Continua (0% CPU Coil Whine, Throttled por Wayland)
-Todas las cinemáticas continuas se calculan analíticamente a partir de `LockClock.t` y se pausan automáticamente si `GamemodeService` está activo:
+### C. Cinemática Continua y Reloj Analógico (0% CPU Coil Whine, Throttled por Wayland)
+Todas las cinemáticas continuas se calculan analíticamente a partir de `LockClock.t` o `TimeProvider` y se pausan automáticamente si `GamemodeService` está activo:
 
 | Función | Parámetros | Ejemplo de Uso | Efecto |
 | :--- | :--- | :--- | :--- |
+| `timeSecond([smooth])` | `smooth=true` para barrido continuo | `timeSecond(true)` en Rotación | Gira 360° en 60 segundos (segundero). |
+| `timeMinute([smooth])` | `smooth=true` para barrido continuo | `timeMinute(true)` en Rotación | Gira 360° en 60 minutos (minutero). |
+| `timeHour([smooth])` | `smooth=true` para barrido continuo | `timeHour(true)` en Rotación | Gira 360° en 12 horas / 30° por hora (horario 12h). |
+| `timeHour24([smooth])` | `smooth=true` para barrido continuo | `timeHour24(true)` en Rotación | Gira 360° en 24 horas / 15° por hora (horario 24h). |
 | `spin(gradosPorSegundo)` | Velocidad de giro en grados/s | `spin(45)` en Rotación | Giro continuo suave a 45°/s. |
 | `pulse(min, max, [periodo=2], [easing])` | Límites y periodo en segundos | `pulse(0.95, 1.05, 3)` en Escala | Efecto continuo de respiración. |
 | `osc(min, max, [periodo=3], [easing])` | Límites y periodo en segundos | `osc(-15, 15, 3)` en Rotación | Oscilación armónica de péndulo. |
@@ -377,6 +381,45 @@ El preset `por_defecto_2.json` implementa un mini-reproductor interactivo comple
    Los botones `media_shuffle`, `media_loop`, `media_pos` y la barra de progreso comparten:
    `"visibleCondition": "hasMedia && expanded"`
    Con retardos escalonados `fadeDelayMs: 60`, `fadeDelayMs: 80`, `fadeDelayMs: 100`, `fadeDelayMs: 140`.
+
+---
+
+## 10.5. Receta: Reloj Analógico Completo con Manecillas y Sistema de Pivote
+
+Gracias al sistema universal de pivote (`pivotX`, `pivotY`) y las funciones de tiempo, cualquier figura geométrica (rectángulo, cápsula o SVG) puede convertirse en una manecilla de reloj con anclaje físico preciso:
+
+1. **Configurar el Punto de Pivote (Anclaje)**:
+   - Para que una aguja gire alrededor de su base inferior (eje central del reloj), asigna `pivotX: 0.5` y `pivotY: 1.0` (o `0.85` si la manecilla tiene contrapeso inferior).
+   - En el inspector, pulsa el botón inferior-centro de la cuadrícula 3x3 de pivote.
+
+2. **Manecilla de Horas (Horario)**:
+   - Posición: Centrada en el dial del reloj (`posX_ratio: 0.5, posY_ratio: 0.5`).
+   - Dimensiones: Ancho `6 px`, Alto `70 px`.
+   - Pivote: `pivotX: 0.5, pivotY: 1.0`
+   - Expresión de rotación:
+     ```
+     timeHour(true)
+     ```
+     O alternativamente con variables puras: `(hour % 12) * 30 + minute * 0.5`.
+
+3. **Manecilla de Minutos (Minutero)**:
+   - Dimensiones: Ancho `4 px`, Alto `110 px`.
+   - Pivote: `pivotX: 0.5, pivotY: 1.0`
+   - Expresión de rotación:
+     ```
+     timeMinute(true)
+     ```
+     O alternativamente: `minute * 6 + second * 0.1`.
+
+4. **Manecilla de Segundos (Segundero)**:
+   - Dimensiones: Ancho `2 px`, Alto `130 px`, con color de acento o advertencia.
+   - Pivote: `pivotX: 0.5, pivotY: 0.85` (sobresale un 15% como contrapeso hacia abajo).
+   - Expresión de rotación:
+     - Movimiento continuo suave: `timeSecond(true)`
+     - Movimiento mecánico discreto (1Hz): `timeSecond()` o `second * 6`
+
+5. **Simulación en Tiempo Real**:
+   - En la pestaña **Simulador de Estado (F8)**, arrastra los sliders de `hour`, `minute` o `second` para verificar visualmente que las agujas apuntan exactamente a la hora simulada.
 
 ---
 
