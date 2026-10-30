@@ -2925,7 +2925,7 @@ Item {
         }
     }
 
-    // Proceso para seleccionar archivos vía xdg-desktop-portal (portal-filepicker.py)
+    // Proceso para seleccionar archivos vía xdg-desktop-portal (qs-helper file-picker)
     Process {
         id: importFilePickerProc
         stdout: SplitParser {
