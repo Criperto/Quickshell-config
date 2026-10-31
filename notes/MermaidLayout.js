@@ -347,51 +347,176 @@ function _layoutFlowchart(ast, measure, opts) {
 
     var baseNodeGap = 44;
     var baseRankGap = 64;
+    var interClusterGap = 64;
+
+    // Calcular rangos de capas por subgrafo para detectar subgrafos paralelos
+    var subLayerRange = {};
+    for (var s = 0; s < rawSubs.length; s++) {
+        var sId = rawSubs[s].id;
+        var sNodes = rawSubs[s].nodeIds || [];
+        var minL = Infinity, maxL = -Infinity;
+        for (var sni = 0; sni < sNodes.length; sni++) {
+            var lVal = layerOf[sNodes[sni]];
+            if (lVal < minL) minL = lVal;
+            if (lVal > maxL) maxL = lVal;
+        }
+        subLayerRange[sId] = { minL: minL, maxL: maxL };
+    }
+
+    // Identificar bandas de subgrafos que se solapan en capas (subgrafos paralelos)
+    var bands = [];
+    for (var s2 = 0; s2 < rawSubs.length; s2++) {
+        var sId1 = rawSubs[s2].id;
+        var r1 = subLayerRange[sId1];
+        if (r1.minL === Infinity) continue;
+        var foundBand = null;
+        for (var b = 0; b < bands.length; b++) {
+            for (var bi = 0; bi < bands[b].length; bi++) {
+                var sId2 = bands[b][bi];
+                var r2 = subLayerRange[sId2];
+                if (Math.max(r1.minL, r2.minL) <= Math.min(r1.maxL, r2.maxL)) {
+                    foundBand = bands[b];
+                    break;
+                }
+            }
+            if (foundBand) break;
+        }
+        if (foundBand) {
+            foundBand.push(sId1);
+        } else {
+            bands.push([sId1]);
+        }
+    }
+
+    // Para cada banda con > 1 subgrafo, asignar columnas horizontales no solapadas
+    var subColumnX = {};
+    var subColWidth = {};
+
+    for (var b2 = 0; b2 < bands.length; b2++) {
+        var bSubs = bands[b2];
+        if (bSubs.length <= 1) continue;
+
+        // Ordenar subgrafos horizontalmente según su aparición en las capas
+        bSubs.sort(function(sA, sB) {
+            for (var lk = 0; lk < layers.length; lk++) {
+                var lNodes = layers[lk];
+                var idxA = -1, idxB = -1;
+                for (var ni = 0; ni < lNodes.length; ni++) {
+                    if (nodeToSub[lNodes[ni]] === sA && idxA === -1) idxA = ni;
+                    if (nodeToSub[lNodes[ni]] === sB && idxB === -1) idxB = ni;
+                }
+                if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                if (idxA !== -1) return -1;
+                if (idxB !== -1) return 1;
+            }
+            return 0;
+        });
+
+        var curColX = 24;
+        for (var bsi = 0; bsi < bSubs.length; bsi++) {
+            var subBandId = bSubs[bsi];
+            var subObj = null;
+            for (var soi = 0; soi < rawSubs.length; soi++) {
+                if (rawSubs[soi].id === subBandId) { subObj = rawSubs[soi]; break; }
+            }
+            var sTitleDim = measure(subObj ? (subObj.title || subObj.id) : subBandId, 11);
+            var maxSubW = (sTitleDim ? sTitleDim.width : 50) + 48;
+
+            for (var lSub = subLayerRange[subBandId].minL; lSub <= subLayerRange[subBandId].maxL; lSub++) {
+                var subLNodes = layers[lSub] || [];
+                var spanW = 0;
+                var countInSub = 0;
+                for (var sni2 = 0; sni2 < subLNodes.length; sni2++) {
+                    if (nodeToSub[subLNodes[sni2]] === subBandId) {
+                        var ndItem = nodes[subLNodes[sni2]];
+                        var ndW = isHorizontal ? ndItem.h : ndItem.w;
+                        spanW += ndW + (countInSub > 0 ? baseNodeGap : 0);
+                        countInSub++;
+                    }
+                }
+                if (spanW > maxSubW) maxSubW = spanW;
+            }
+            subColWidth[subBandId] = maxSubW;
+            subColumnX[subBandId] = curColX;
+            curColX += maxSubW + interClusterGap;
+        }
+    }
+
     var currentY = 24;
     var maxLayerW = 0;
 
     for (var l = 0; l < layers.length; l++) {
         var layerNodes = layers[l];
         var layerH = 0;
-        var layerTotalW = 0;
 
         for (var nIdx = 0; nIdx < layerNodes.length; nIdx++) {
             var item = nodes[layerNodes[nIdx]];
-            var nw = isHorizontal ? item.h : item.w;
             var nh = isHorizontal ? item.w : item.h;
-            var extraGap = 0;
-            if (nIdx > 0) {
-                var prevSub = nodeToSub[layerNodes[nIdx - 1]];
-                var curSub = nodeToSub[layerNodes[nIdx]];
-                extraGap = (prevSub !== curSub) ? 64 : baseNodeGap;
-            }
-            layerTotalW += nw + extraGap;
             if (nh > layerH) layerH = nh;
         }
-        if (layerTotalW > maxLayerW) maxLayerW = layerTotalW;
 
-        // Posicionar nodos horizontalmente centrados en su capa
-        var currentX = 24;
-        for (var nIdx2 = 0; nIdx2 < layerNodes.length; nIdx2++) {
-            var curItem = nodes[layerNodes[nIdx2]];
-            var curW = isHorizontal ? curItem.h : curItem.w;
-            var curH = isHorizontal ? curItem.w : curItem.h;
-
-            if (!isHorizontal) {
-                curItem.x = currentX;
-                curItem.y = currentY + (layerH - curH) / 2;
-            } else {
-                curItem.x = currentY + (layerH - curH) / 2;
-                curItem.y = currentX;
+        // Agrupar nodos por subgrafo en este nivel
+        var groups = {};
+        var groupOrder = [];
+        for (var ni = 0; ni < layerNodes.length; ni++) {
+            var nid = layerNodes[ni];
+            var sId = nodeToSub[nid] || "__root__";
+            if (!groups[sId]) {
+                groups[sId] = [];
+                groupOrder.push(sId);
             }
-            var nodeGap = baseNodeGap;
-            if (nIdx2 < layerNodes.length - 1) {
-                var cSub = nodeToSub[layerNodes[nIdx2]];
-                var nextSub = nodeToSub[layerNodes[nIdx2 + 1]];
-                if (cSub !== nextSub) nodeGap = 64;
-            }
-            currentX += curW + nodeGap;
+            groups[sId].push(nid);
         }
+
+        var layerRight = 24;
+        for (var gi = 0; gi < groupOrder.length; gi++) {
+            var grpSubId = groupOrder[gi];
+            var gNodes = groups[grpSubId];
+            var gSpan = 0;
+            for (var gni = 0; gni < gNodes.length; gni++) {
+                var gItem = nodes[gNodes[gni]];
+                var gw = isHorizontal ? gItem.h : gItem.w;
+                gSpan += gw + (gni > 0 ? baseNodeGap : 0);
+            }
+
+            if (subColumnX[grpSubId] !== undefined) {
+                var cX = subColumnX[grpSubId];
+                var cW = subColWidth[grpSubId];
+                var startX = cX + (cW - gSpan) / 2;
+                var curX = startX;
+                for (var gni2 = 0; gni2 < gNodes.length; gni2++) {
+                    var curItem = nodes[gNodes[gni2]];
+                    var curW = isHorizontal ? curItem.h : curItem.w;
+                    var curH = isHorizontal ? curItem.w : curItem.h;
+                    if (!isHorizontal) {
+                        curItem.x = curX;
+                        curItem.y = currentY + (layerH - curH) / 2;
+                    } else {
+                        curItem.x = currentY + (layerH - curH) / 2;
+                        curItem.y = curX;
+                    }
+                    curX += curW + baseNodeGap;
+                }
+                if (cX + cW > layerRight) layerRight = cX + cW;
+            } else {
+                var curX2 = layerRight;
+                for (var gni3 = 0; gni3 < gNodes.length; gni3++) {
+                    var curItem2 = nodes[gNodes[gni3]];
+                    var curW2 = isHorizontal ? curItem2.h : curItem2.w;
+                    var curH2 = isHorizontal ? curItem2.w : curItem2.h;
+                    if (!isHorizontal) {
+                        curItem2.x = curX2;
+                        curItem2.y = currentY + (layerH - curH2) / 2;
+                    } else {
+                        curItem2.x = currentY + (layerH - curH2) / 2;
+                        curItem2.y = curX2;
+                    }
+                    curX2 += curW2 + baseNodeGap;
+                }
+                layerRight = curX2 + (gi < groupOrder.length - 1 ? interClusterGap : 0);
+            }
+        }
+        if (layerRight > maxLayerW) maxLayerW = layerRight;
 
         // Espacio hacia la siguiente capa considerando subgrafos y etiquetas de aristas
         var nextLayerGap = baseRankGap;
@@ -431,17 +556,26 @@ function _layoutFlowchart(ast, measure, opts) {
         currentY += layerH + nextLayerGap;
     }
 
-    // Centrar capas angostas respecto a la más ancha
+    // Centrar capas angostas que no están ligadas a columnas multi-subgrafo
     for (var l2 = 0; l2 < layers.length; l2++) {
-        var lNodes = layers[l2];
-        if (lNodes.length === 0) continue;
-        var first = nodes[lNodes[0]];
-        var last = nodes[lNodes[lNodes.length - 1]];
-        var curLayerSpan = (isHorizontal ? (last.y + last.h - first.y) : (last.x + last.w - first.x));
-        var shift = Math.max(0, (maxLayerW - curLayerSpan) / 2);
-        for (var sIdx = 0; sIdx < lNodes.length; sIdx++) {
-            if (!isHorizontal) nodes[lNodes[sIdx]].x += shift;
-            else nodes[lNodes[sIdx]].y += shift;
+        var lNodes2 = layers[l2];
+        if (lNodes2.length === 0) continue;
+        var isMultiCol = false;
+        for (var mi = 0; mi < lNodes2.length; mi++) {
+            if (subColumnX[nodeToSub[lNodes2[mi]]] !== undefined) {
+                isMultiCol = true;
+                break;
+            }
+        }
+        if (!isMultiCol) {
+            var first = nodes[lNodes2[0]];
+            var last = nodes[lNodes2[lNodes2.length - 1]];
+            var curLayerSpan = (isHorizontal ? (last.y + last.h - first.y) : (last.x + last.w - first.x));
+            var shift = Math.max(0, (maxLayerW - curLayerSpan) / 2);
+            for (var sIdx = 0; sIdx < lNodes2.length; sIdx++) {
+                if (!isHorizontal) nodes[lNodes2[sIdx]].x += shift;
+                else nodes[lNodes2[sIdx]].y += shift;
+            }
         }
     }
 
@@ -477,7 +611,8 @@ function _layoutFlowchart(ast, measure, opts) {
                 }
             }
 
-            var corridorX = maxRight + 26 + (multiLayerCounter * 18);
+            var halfLabelW = (eLabelDim && eLabelDim.width > 0) ? (eLabelDim.width / 2 + 14) : 0;
+            var corridorX = maxRight + Math.max(26, halfLabelW + 12) + (multiLayerCounter * 20);
             multiLayerCounter++;
 
             var incIdx = incomingMultiCounts[origEdge.to] || 0;

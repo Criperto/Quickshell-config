@@ -2920,6 +2920,72 @@ runTest("F59: MermaidLayout cluster-aware subgraph layering and non-overlapping 
     assert.ok(disjoint, `Subgrafos paralelos deben ser disjuntos horizontalmente: S1=[${s1.x}..${s1Right}], S2=[${s2.x}..${s2Right}]`);
 });
 
+runTest("F60: MermaidLayout multi-layer parallel subgraph column reservation and edge label clearance", () => {
+    const src = `flowchart TD
+    subgraph QS["Quickshell (Centro de Control)"]
+        WS["WallpaperConfig.qml"]
+        HC["HyprlandConfig.qml"]
+    end
+
+    subgraph Runtime["Hyprland IPC (En Memoria RAM)"]
+        Eval["hyprctl eval 'hl.animation(...)'<br/>(Latencia 0, sin .bak ni reload)"]
+    end
+
+    subgraph Storage["Disco (~/.config/hypr)"]
+        Theme["theme.lua (GIT TRACKED - LIMPIO)"]
+        UserSettings["user_settings.lua (EN .gitignore - OVERRIDES)"]
+        Main["hyprland.lua"]
+    end
+
+    WS -->|"Cambio de animación"| Eval
+    HC -->|"Persistir sliders del usuario"| UserSettings
+    Main -->|"1. Carga tema base"| Theme
+    Main -->|"2. pcall require"| UserSettings`;
+
+    const parsed = MermaidParser.parse(src);
+    assert.strictEqual(parsed.ok, true);
+    assert.strictEqual(parsed.ast.subgraphs.length, 3);
+
+    const layout = MermaidLayout.layout(parsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(layout.ok, true);
+    assert.strictEqual(layout.subgraphs.length, 3);
+
+    const qs = layout.subgraphs.find(s => s.id === "QS");
+    const runtime = layout.subgraphs.find(s => s.id === "Runtime");
+    const storage = layout.subgraphs.find(s => s.id === "Storage");
+
+    assert.ok(qs && runtime && storage);
+
+    // 1. Runtime y Storage se solapan en capas verticales (ambos ocupan la fila intermedia)
+    // por lo tanto deben quedar en columnas horizontales estrictamente disjuntas
+    const runtimeRight = runtime.x + runtime.w;
+    assert.ok(storage.x >= runtimeRight + 16, `Storage (x=${storage.x}) debe estar a la derecha de Runtime (right=${runtimeRight}) con margen >= 16px`);
+
+    // 2. Contención estricta: los nodos de Storage (Main, Theme, UserSettings) deben estar confinados en Storage
+    for (const sid of ["Main", "Theme", "UserSettings"]) {
+        const sNode = layout.nodes[sid];
+        assert.ok(sNode.x >= storage.x - 1, `Nodo de Storage ${sid} (x=${sNode.x}) debe estar dentro de Storage (x=${storage.x})`);
+        assert.ok(sNode.x + sNode.w <= storage.x + storage.w + 1, `Nodo de Storage ${sid} (right=${sNode.x + sNode.w}) debe estar dentro de Storage (right=${storage.x + storage.w})`);
+    }
+
+    // 3. Contención estricta: el nodo Eval debe estar confinado en Runtime
+    const evalNode = layout.nodes["Eval"];
+    assert.ok(evalNode.x >= runtime.x - 1);
+    assert.ok(evalNode.x + evalNode.w <= runtime.x + runtime.w + 1);
+
+    // 4. Arista multi-capa HC -> UserSettings: su etiqueta "Persistir sliders del usuario"
+    // NO debe colisionar con Main (hyprland.lua)
+    const hcUserEdge = layout.edges.find(e => e.from === "HC" && e.to === "UserSettings");
+    assert.ok(hcUserEdge, "Debe existir arista HC -> UserSettings");
+    assert.ok(hcUserEdge.corridorX !== undefined, "HC -> UserSettings debe tener corridorX");
+
+    const mainNode = layout.nodes["Main"];
+    const labelW = (hcUserEdge.labelDim ? hcUserEdge.labelDim.width : 100);
+    const labelLeft = hcUserEdge.labelX - labelW / 2;
+    const mainRight = mainNode.x + mainNode.w;
+    assert.ok(labelLeft >= mainRight, `El borde izquierdo de la etiqueta (${labelLeft}) debe quedar a la derecha de Main (${mainRight}) sin solaparse`);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
