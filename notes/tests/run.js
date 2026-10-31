@@ -2845,6 +2845,81 @@ runTest("F58: BlockTable wheel handlers separation and vertical bubbling contrac
     assert.strictEqual(unconstrainedWhFound, false, "No debe existir ningún WheelHandler sin restricciones de modificador u orientación en BlockTable");
 });
 
+runTest("F59: MermaidLayout cluster-aware subgraph layering and non-overlapping bounding boxes", () => {
+    const src = `flowchart TD
+    subgraph Repo["Hyprland-config (Git Tracked - LIMPIO Y ESTABLE)"]
+        HMain["hyprland.lua"]
+        HTheme["theme.lua (Valores por defecto / Plantilla)"]
+        HDev["devices.lua (Binds estándar)"]
+        HInput["input.lua (Configuración base)"]
+        HWin["windows.lua (Reglas generales)"]
+    end
+    subgraph Local["Overrides Locales (En .gitignore / No Trackeados)"]
+        UTheme["user_settings.lua (Escrito por Quickshell)"]
+        UDev["devices.local.lua (Tu MAC Bluetooth y Razer)"]
+        UMon["monitors.lua (DisplaysManager)"]
+        UWork["workspaces.lua (DisplaysManager)"]
+        USunset["hyprsunset.conf"]
+    end
+    HMain -->|pcall require| HTheme
+    HTheme -->|pcall require| UTheme
+    HMain -->|pcall require| HDev
+    HDev -->|pcall require| UDev
+    HMain -->|pcall require| UMon
+    HMain -->|pcall require| UWork`;
+
+    const parsed = MermaidParser.parse(src);
+    assert.strictEqual(parsed.ok, true);
+    assert.strictEqual(parsed.ast.subgraphs.length, 2);
+
+    const layout = MermaidLayout.layout(parsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(layout.ok, true);
+    assert.strictEqual(layout.subgraphs.length, 2);
+
+    const repo = layout.subgraphs.find(s => s.id === "Repo");
+    const local = layout.subgraphs.find(s => s.id === "Local");
+    assert.ok(repo, "Debe existir subgrafo Repo");
+    assert.ok(local, "Debe existir subgrafo Local");
+
+    // 1. Repo y Local no deben tener solapamiento vertical ni colisión de títulos
+    const repoBottom = repo.y + repo.h;
+    assert.ok(local.y >= repoBottom + 20, `Local (y=${local.y}) debe ubicarse debajo de Repo (bottomY=${repoBottom}) con al menos 20px de separación`);
+
+    // 2. Todos los nodos de Repo deben estar en filas superiores a los nodos de Local
+    for (const rid of ["HMain", "HTheme", "HDev", "HInput", "HWin"]) {
+        const rNode = layout.nodes[rid];
+        assert.ok(rNode.y + rNode.h <= local.y, `Nodo de Repo ${rid} (y+h=${rNode.y + rNode.h}) debe estar por encima del subgrafo Local (y=${local.y})`);
+    }
+
+    // 3. El nodo desconectado USunset debe permanecer confinado dentro del subgrafo Local
+    const usunset = layout.nodes["USunset"];
+    assert.ok(usunset, "Debe existir USunset");
+    assert.ok(usunset.y >= local.y && usunset.y + usunset.h <= local.y + local.h, "USunset debe estar contenido verticalmente dentro de Local");
+
+    // 4. Subgrafos paralelos (sin aristas entre ellos) se ubican lado a lado sin entrelazado
+    const parallelSrc = `flowchart TD
+    subgraph S1 [Modulo 1]
+        A1 --> A2
+    end
+    subgraph S2 [Modulo 2]
+        B1 --> B2
+    end`;
+    const pParsed = MermaidParser.parse(parallelSrc);
+    const pLayout = MermaidLayout.layout(pParsed, (t) => ({ width: 60, height: 20 }));
+    assert.strictEqual(pLayout.ok, true);
+    assert.strictEqual(pLayout.subgraphs.length, 2);
+
+    const s1 = pLayout.subgraphs.find(s => s.id === "S1");
+    const s2 = pLayout.subgraphs.find(s => s.id === "S2");
+    assert.ok(s1 && s2);
+
+    // Deben estar horizontalmente disjuntos
+    const s1Right = s1.x + s1.w;
+    const s2Right = s2.x + s2.w;
+    const disjoint = (s1Right < s2.x) || (s2Right < s1.x);
+    assert.ok(disjoint, `Subgrafos paralelos deben ser disjuntos horizontalmente: S1=[${s1.x}..${s1Right}], S2=[${s2.x}..${s2Right}]`);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
