@@ -113,20 +113,93 @@ stateDiagram-v2
 
 ---
 
-## 5. Detección de Fases Futuras (Aviso de Próximamente)
+## 5. Diagramas Fase 2
 
 ### 5.1 Diagrama de Clases (Fase 2)
 
 ```mermaid
 classDiagram
+    direction LR
     class BlockMermaid {
         +String raw
         +Boolean isEditing
+        -int cacheKey
         +render()
+        +syncModel()*
+    }
+    class ViewItem {
+        <<interface>>
+        +display()
+    }
+    BlockMermaid --|> ViewItem : implements
+    BlockMermaid "1" *-- "many" ChildItem : contains
+```
+
+### 5.2 Diagrama Entidad-Relación (Fase 2)
+
+```mermaid
+erDiagram
+    CLIENTE ||--o{ PEDIDO : realiza
+    PEDIDO ||--|{ ITEM : contiene
+    CLIENTE {
+        string nombre
+        int id PK
+        string email UK
+    }
+    PEDIDO {
+        int numero PK
+        int clienteId FK
+        string direccion
     }
 ```
 
-### 5.2 Git Graph (Fase 3)
+### 5.3 Cronograma Gantt (Fase 2)
+
+```mermaid
+gantt
+    title Plan de Desarrollo
+    dateFormat YYYY-MM-DD
+    section Fase 1
+        Parser Base    :done, p1, 2026-10-01, 3d
+        Layout Motor   :done, l1, after p1, 4d
+    section Fase 2
+        Nuevos Tipos   :active, n1, after l1, 5d
+        Hito Alpha     :milestone, m1, after n1, 0d
+```
+
+### 5.4 Línea de Tiempo (Fase 2)
+
+```mermaid
+timeline
+    title Hitos del Proyecto
+    section 2024
+        Q1 : Lanzamiento Inicial : Feedback
+        Q2 : Arquitectura QML Nativa
+    section 2025
+        Q1 : Soporte Markdown Typora
+        Q3 : Motor Mermaid Fase 1 y 2
+```
+
+### 5.5 Mapa Mental (Fase 2)
+
+```mermaid
+mindmap
+  root((Arquitectura))
+    Frontend
+      QML Nativo
+      Theme Reactive
+    Backend
+      Rust qs-helper
+      JS Parsers
+    Tests
+      Headless Suite
+```
+
+---
+
+## 6. Detección de Fases Futuras (Aviso de Próximamente)
+
+### 6.1 Git Graph (Fase 3)
 
 ```mermaid
 gitGraph
@@ -140,9 +213,9 @@ gitGraph
 
 ---
 
-## 6. Casos Borde y Robustez
+## 7. Casos Borde y Robustez
 
-### 6.1 Manejo de Caracteres Especiales y HTML Seguro
+### 7.1 Manejo de Caracteres Especiales y HTML Seguro
 
 ```mermaid
 flowchart LR

@@ -146,5 +146,10 @@
         "banner_text": "外部文件已在只读模式下打开。",
         "action_edit_inplace": "在此编辑",
         "action_import": "导入到笔记"
-    }
+    },
+    "notes.mermaid.template.class": "类图 (UML)",
+    "notes.mermaid.template.er": "实体关系图 (ER)",
+    "notes.mermaid.template.gantt": "甘特图",
+    "notes.mermaid.template.timeline": "时间线 (Timeline)",
+    "notes.mermaid.template.mindmap": "思维导图 (Mindmap)"
 }

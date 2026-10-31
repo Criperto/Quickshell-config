@@ -146,5 +146,10 @@
         "banner_text": "Externe Datei im schreibgeschützten Modus geöffnet.",
         "action_edit_inplace": "Hier bearbeiten",
         "action_import": "In Notizen importieren"
-    }
+    },
+    "notes.mermaid.template.class": "Klassendiagramm (UML)",
+    "notes.mermaid.template.er": "Entity-Relationship-Modell (ER)",
+    "notes.mermaid.template.gantt": "Gantt-Diagramm",
+    "notes.mermaid.template.timeline": "Zeitachse (Timeline)",
+    "notes.mermaid.template.mindmap": "Mindmap"
 }

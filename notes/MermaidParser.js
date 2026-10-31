@@ -40,13 +40,28 @@ function detect(src) {
     if (/^stateDiagram(-v2)?\b/i.test(firstLine)) {
         return { type: "stateDiagram", supported: true };
     }
+    // 5. Class Diagram (Fase 2)
+    if (/^classDiagram(-v2)?\b/i.test(firstLine)) {
+        return { type: "classDiagram", supported: true };
+    }
+    // 6. ER Diagram (Fase 2)
+    if (/^erDiagram\b/i.test(firstLine)) {
+        return { type: "erDiagram", supported: true };
+    }
+    // 7. Gantt Chart (Fase 2)
+    if (/^gantt\b/i.test(firstLine)) {
+        return { type: "gantt", supported: true };
+    }
+    // 8. Mindmap (Fase 2)
+    if (/^mindmap\b/i.test(firstLine)) {
+        return { type: "mindmap", supported: true };
+    }
+    // 9. Timeline (Fase 2)
+    if (/^timeline\b/i.test(firstLine)) {
+        return { type: "timeline", supported: true };
+    }
 
-    // Fase 2 & 3: detectados como no soportados aún para fallback con aviso
-    if (/^classDiagram(-v2)?\b/i.test(firstLine)) return { type: "classDiagram", supported: false, phase: 2 };
-    if (/^erDiagram\b/i.test(firstLine)) return { type: "erDiagram", supported: false, phase: 2 };
-    if (/^gantt\b/i.test(firstLine)) return { type: "gantt", supported: false, phase: 2 };
-    if (/^mindmap\b/i.test(firstLine)) return { type: "mindmap", supported: false, phase: 2 };
-    if (/^timeline\b/i.test(firstLine)) return { type: "timeline", supported: false, phase: 2 };
+    // Fase 3: detectados como no soportados aún para fallback con aviso
     if (/^gitGraph\b/i.test(firstLine)) return { type: "gitGraph", supported: false, phase: 3 };
     if (/^quadrantChart\b/i.test(firstLine)) return { type: "quadrantChart", supported: false, phase: 3 };
     if (/^journey\b/i.test(firstLine)) return { type: "journey", supported: false, phase: 3 };
@@ -96,6 +111,16 @@ function parse(src) {
                 return _parsePie(content, lines, title);
             case "stateDiagram":
                 return _parseState(content, lines, title);
+            case "classDiagram":
+                return _parseClassDiagram(content, lines, title);
+            case "erDiagram":
+                return _parseErDiagram(content, lines, title);
+            case "gantt":
+                return _parseGantt(content, lines, title);
+            case "timeline":
+                return _parseTimeline(content, lines, title);
+            case "mindmap":
+                return _parseMindmap(content, lines, title);
             case "empty":
                 return { ok: true, type: "empty", ast: { title: title, empty: true } };
             default:
@@ -780,6 +805,533 @@ function _parseState(raw, lines, title) {
             title: title,
             states: states,
             transitions: transitions
+        }
+    };
+}
+
+// ── 5. PARSER DE DIAGRAMAS DE CLASES (UML) ───────────────────────────────────
+
+function _parseClassDiagram(content, lines, title) {
+    var classes = {};
+    var relations = [];
+    var notes = [];
+    var direction = "TB";
+
+    function ensureClass(id, label) {
+        if (!classes[id]) {
+            classes[id] = {
+                id: id,
+                label: label || id,
+                stereotype: "",
+                attributes: [],
+                methods: []
+            };
+        } else if (label && classes[id].label === id) {
+            classes[id].label = label;
+        }
+        return classes[id];
+    }
+
+    var i = 0;
+    while (i < lines.length) {
+        var item = lines[i];
+        var line = item.text.trim();
+        i++;
+
+        if (/^classDiagram(-v2)?\b/i.test(line)) continue;
+        if (/^direction\s+(TB|TD|BT|LR|RL)\b/i.test(line)) {
+            var dm = line.match(/^direction\s+(TB|TD|BT|LR|RL)\b/i);
+            if (dm) direction = dm[1].toUpperCase();
+            continue;
+        }
+
+        // Note: note "..." or note for Class "..."
+        var noteForMatch = line.match(/^note\s+for\s+([a-zA-Z0-9_*-]+)\s+["\x27]([\s\S]*?)["\x27]$/i);
+        if (noteForMatch) {
+            notes.push({ forClass: noteForMatch[1], text: sanitizeLabel(noteForMatch[2]) });
+            continue;
+        }
+        var noteMatch = line.match(/^note\s+["\x27]([\s\S]*?)["\x27]$/i);
+        if (noteMatch) {
+            notes.push({ forClass: "", text: sanitizeLabel(noteMatch[1]) });
+            continue;
+        }
+
+        // Estereotipo standalone: <<interface>> ClassName
+        var stMatch = line.match(/^<<([a-zA-Z0-9_*-]+)>>\s+([a-zA-Z0-9_*-]+)$/i);
+        if (stMatch) {
+            var c = ensureClass(stMatch[2]);
+            c.stereotype = stMatch[1];
+            continue;
+        }
+
+        // Bloque de clase: class ClassName [ "label" ] { ... }
+        var classBlockMatch = line.match(/^class\s+([a-zA-Z0-9_*-]+)(?:\["([^"]+)"\])?\s*\{?$/i);
+        if (classBlockMatch && (line.endsWith("{") || (i < lines.length && lines[i].text.trim() === "{"))) {
+            var cId = classBlockMatch[1];
+            var cLbl = classBlockMatch[2] || cId;
+            var cls = ensureClass(cId, cLbl);
+            if (!line.endsWith("{") && i < lines.length && lines[i].text.trim() === "{") i++;
+
+            while (i < lines.length) {
+                var innerLine = lines[i].text.trim();
+                i++;
+                if (innerLine === "}") break;
+                if (!innerLine) continue;
+
+                var innerStMatch = innerLine.match(/^<<([a-zA-Z0-9_*-]+)>>$/);
+                if (innerStMatch) {
+                    cls.stereotype = innerStMatch[1];
+                    continue;
+                }
+
+                _parseClassMember(cls, innerLine);
+            }
+            continue;
+        }
+
+        // Declaración simple: class ClassName
+        var classSimpleMatch = line.match(/^class\s+([a-zA-Z0-9_*-]+)(?:\["([^"]+)"\])?$/i);
+        if (classSimpleMatch) {
+            ensureClass(classSimpleMatch[1], classSimpleMatch[2] || classSimpleMatch[1]);
+            continue;
+        }
+
+        // Miembro simple en línea: ClassName : +int age o ClassName : +swim()
+        var singleMemberMatch = line.match(/^([a-zA-Z0-9_*-]+)\s*:\s*([\s\S]+)$/);
+        if (singleMemberMatch && !line.includes("-->") && !line.includes("--|") && !line.includes("<|--") && !line.includes("*--") && !line.includes("o--")) {
+            var sc = ensureClass(singleMemberMatch[1]);
+            _parseClassMember(sc, singleMemberMatch[2]);
+            continue;
+        }
+
+        // Relaciones: ClassA "card1" <rel> "card2" ClassB : label
+        var relRegex = /^([a-zA-Z0-9_*-]+)(?:\s+"([^"]*)")?\s*([<*o]?\|?--\|?[>*o]?|[<*o]?\|?\.\.\|?[>*o]?)(?:\s+"([^"]*)")?\s*([a-zA-Z0-9_*-]+)(?:\s*:\s*(.*))?$/;
+        var rm = line.match(relRegex);
+        if (rm) {
+            var fromId = rm[1];
+            var fromCard = rm[2] || "";
+            var conn = rm[3];
+            var toCard = rm[4] || "";
+            var toId = rm[5];
+            var rLabel = rm[6] ? sanitizeLabel(rm[6]) : "";
+
+            ensureClass(fromId);
+            ensureClass(toId);
+
+            var relInfo = _analyzeClassConnector(conn);
+            relations.push({
+                from: fromId,
+                to: toId,
+                fromCard: fromCard,
+                toCard: toCard,
+                relType: relInfo.type,
+                lineStyle: relInfo.lineStyle,
+                fromMarker: relInfo.fromMarker,
+                toMarker: relInfo.toMarker,
+                label: rLabel
+            });
+            continue;
+        }
+    }
+
+    return {
+        ok: true,
+        type: "classDiagram",
+        ast: {
+            title: title,
+            direction: direction,
+            classes: classes,
+            relations: relations,
+            notes: notes
+        }
+    };
+}
+
+function _parseClassMember(cls, text) {
+    var raw = text.trim();
+    if (!raw) return;
+
+    var vis = "";
+    if (/^[+\-#~]/.test(raw)) {
+        vis = raw[0];
+        raw = raw.substring(1).trim();
+    }
+
+    var isStatic = false;
+    var isAbstract = false;
+    if (raw.endsWith("$")) {
+        isStatic = true;
+        raw = raw.substring(0, raw.length - 1).trim();
+    } else if (raw.endsWith("*")) {
+        isAbstract = true;
+        raw = raw.substring(0, raw.length - 1).trim();
+    }
+
+    var isMethod = raw.includes("(") && raw.includes(")");
+    var member = {
+        visibility: vis,
+        text: raw,
+        isStatic: isStatic,
+        isAbstract: isAbstract
+    };
+
+    if (isMethod) {
+        cls.methods.push(member);
+    } else {
+        cls.attributes.push(member);
+    }
+}
+
+function _analyzeClassConnector(conn) {
+    var lineStyle = conn.includes("..") ? "dashed" : "solid";
+    var fromMarker = "";
+    var toMarker = "";
+    var type = "association";
+
+    if (conn.startsWith("<|")) {
+        fromMarker = "triangle";
+        type = "inheritance";
+    } else if (conn.startsWith("*")) {
+        fromMarker = "diamond_filled";
+        type = "composition";
+    } else if (conn.startsWith("o")) {
+        fromMarker = "diamond_hollow";
+        type = "aggregation";
+    } else if (conn.startsWith("<")) {
+        fromMarker = "open_arrow";
+    }
+
+    if (conn.endsWith("|>")) {
+        toMarker = "triangle";
+        type = "inheritance";
+    } else if (conn.endsWith("*")) {
+        toMarker = "diamond_filled";
+        type = "composition";
+    } else if (conn.endsWith("o")) {
+        toMarker = "diamond_hollow";
+        type = "aggregation";
+    } else if (conn.endsWith(">")) {
+        toMarker = (type === "inheritance" || type === "composition" || type === "aggregation") ? toMarker : "open_arrow";
+    }
+
+    return {
+        type: type,
+        lineStyle: lineStyle,
+        fromMarker: fromMarker,
+        toMarker: toMarker
+    };
+}
+
+// ── 6. PARSER DE DIAGRAMAS ENTIDAD-RELACIÓN (ER) ─────────────────────────────
+
+function _parseErDiagram(content, lines, title) {
+    var entities = {};
+    var relations = [];
+
+    function ensureEntity(id) {
+        if (!entities[id]) {
+            entities[id] = { id: id, attributes: [] };
+        }
+        return entities[id];
+    }
+
+    var i = 0;
+    while (i < lines.length) {
+        var item = lines[i];
+        var line = item.text.trim();
+        i++;
+
+        if (/^erDiagram\b/i.test(line)) continue;
+
+        // Entidad con atributos: ENTITY { ... }
+        var entityBlockMatch = line.match(/^([a-zA-Z0-9_*-]+)\s*\{?$/);
+        if (entityBlockMatch && (line.endsWith("{") || (i < lines.length && lines[i].text.trim() === "{"))) {
+            var entId = entityBlockMatch[1];
+            var ent = ensureEntity(entId);
+            if (!line.endsWith("{") && i < lines.length && lines[i].text.trim() === "{") i++;
+
+            while (i < lines.length) {
+                var innerLine = lines[i].text.trim();
+                i++;
+                if (innerLine === "}") break;
+                if (!innerLine) continue;
+
+                var attrMatch = innerLine.match(/^([a-zA-Z0-9_<>[\]]+)\s+([a-zA-Z0-9_*-]+)(?:\s+(PK|FK|UK))?(?:\s+["\x27](.*?)["\x27])?/i);
+                if (attrMatch) {
+                    ent.attributes.push({
+                        type: attrMatch[1],
+                        name: attrMatch[2],
+                        key: (attrMatch[3] || "").toUpperCase(),
+                        comment: attrMatch[4] || ""
+                    });
+                }
+            }
+            continue;
+        }
+
+        // Relación: ENT1 <card1><conn><card2> ENT2 : label
+        var relMatch = line.match(/^([a-zA-Z0-9_*-]+)\s+([|o}{]+)(--|\.\.)([|o}{]+)\s+([a-zA-Z0-9_*-]+)\s*:\s*["\x27]?(.*?)["\x27]?$/);
+        if (relMatch) {
+            var e1 = relMatch[1];
+            var c1 = relMatch[2];
+            var conn = relMatch[3];
+            var c2 = relMatch[4];
+            var e2 = relMatch[5];
+            var lbl = relMatch[6] ? relMatch[6].trim() : "";
+
+            ensureEntity(e1);
+            ensureEntity(e2);
+
+            relations.push({
+                from: e1,
+                to: e2,
+                card1: c1,
+                connector: conn,
+                card2: c2,
+                label: lbl,
+                identifying: conn === "--",
+                fromMarker: _cardToMarker(c1),
+                toMarker: _cardToMarker(c2)
+            });
+            continue;
+        }
+    }
+
+    return {
+        ok: true,
+        type: "erDiagram",
+        ast: {
+            title: title,
+            entities: entities,
+            relations: relations
+        }
+    };
+}
+
+function _cardToMarker(card) {
+    if (card === "||") return "crows_foot_one";
+    if (card === "|o" || card === "o|") return "crows_foot_zero_or_one";
+    if (card === "}|" || card === "|{") return "crows_foot_many";
+    if (card === "}o" || card === "o{") return "crows_foot_zero_or_many";
+    return "crows_foot_one";
+}
+
+// ── 7. PARSER DE DIAGRAMAS DE GANTT ──────────────────────────────────────────
+
+function _parseGantt(content, lines, title) {
+    var chartTitle = title || "";
+    var dateFormat = "YYYY-MM-DD";
+    var axisFormat = "";
+    var sections = [];
+    var curSection = { name: "General", tasks: [] };
+    sections.push(curSection);
+
+    var taskOrder = 0;
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].text.trim();
+        if (/^gantt\b/i.test(line)) continue;
+
+        var titleMatch = line.match(/^title\s+(.*)$/i);
+        if (titleMatch) {
+            chartTitle = titleMatch[1].trim();
+            continue;
+        }
+        var dfMatch = line.match(/^dateFormat\s+(.*)$/i);
+        if (dfMatch) {
+            dateFormat = dfMatch[1].trim();
+            continue;
+        }
+        var afMatch = line.match(/^axisFormat\s+(.*)$/i);
+        if (afMatch) {
+            axisFormat = afMatch[1].trim();
+            continue;
+        }
+
+        var secMatch = line.match(/^section\s+(.*)$/i);
+        if (secMatch) {
+            curSection = { name: secMatch[1].trim(), tasks: [] };
+            sections.push(curSection);
+            continue;
+        }
+
+        var colonIdx = line.indexOf(":");
+        if (colonIdx !== -1) {
+            var tName = line.substring(0, colonIdx).trim();
+            var metaPart = line.substring(colonIdx + 1).trim();
+            var tokens = metaPart.split(",").map(function(t) { return t.trim(); }).filter(Boolean);
+
+            var tags = [];
+            var id = "";
+            var start = "";
+            var endOrDuration = "";
+
+            for (var k = 0; k < tokens.length; k++) {
+                var tok = tokens[k];
+                var low = tok.toLowerCase();
+                if (low === "done" || low === "active" || low === "crit" || low === "milestone") {
+                    tags.push(low);
+                } else if (!id && /^[a-zA-Z0-9_*-]+$/.test(tok) && !/^\d{4}/.test(tok) && !tok.startsWith("after") && !tok.endsWith("d") && !tok.endsWith("w")) {
+                    id = tok;
+                } else if (!start) {
+                    start = tok;
+                } else if (!endOrDuration) {
+                    endOrDuration = tok;
+                }
+            }
+
+            if (!id) id = "task_" + (++taskOrder);
+            if (!endOrDuration && start && (start.endsWith("d") || start.endsWith("w") || start.endsWith("h"))) {
+                endOrDuration = start;
+                start = "";
+            }
+
+            curSection.tasks.push({
+                name: tName,
+                id: id,
+                tags: tags,
+                start: start,
+                endOrDuration: endOrDuration,
+                isDone: tags.indexOf("done") !== -1,
+                isActive: tags.indexOf("active") !== -1,
+                isCrit: tags.indexOf("crit") !== -1,
+                isMilestone: tags.indexOf("milestone") !== -1 || endOrDuration === "0d"
+            });
+        }
+    }
+
+    sections = sections.filter(function(s) { return s.tasks.length > 0 || s.name !== "General"; });
+
+    return {
+        ok: true,
+        type: "gantt",
+        ast: {
+            title: chartTitle,
+            dateFormat: dateFormat,
+            axisFormat: axisFormat,
+            sections: sections
+        }
+    };
+}
+
+// ── 8. PARSER DE DIAGRAMAS DE TIMELINE ───────────────────────────────────────
+
+function _parseTimeline(content, lines, title) {
+    var timelineTitle = title || "";
+    var sections = [];
+    var curSection = { name: "", periods: [] };
+    sections.push(curSection);
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].text.trim();
+        if (/^timeline\b/i.test(line)) continue;
+
+        var tMatch = line.match(/^title\s+(.*)$/i);
+        if (tMatch) {
+            timelineTitle = tMatch[1].trim();
+            continue;
+        }
+
+        var secMatch = line.match(/^section\s+(.*)$/i);
+        if (secMatch) {
+            curSection = { name: secMatch[1].trim(), periods: [] };
+            sections.push(curSection);
+            continue;
+        }
+
+        var parts = line.split(":").map(function(p) { return p.trim(); }).filter(Boolean);
+        if (parts.length >= 2) {
+            var periodName = parts[0];
+            var events = parts.slice(1);
+            curSection.periods.push({
+                period: periodName,
+                events: events
+            });
+        } else if (parts.length === 1 && curSection.periods.length > 0) {
+            var lastP = curSection.periods[curSection.periods.length - 1];
+            lastP.events.push(parts[0]);
+        }
+    }
+
+    sections = sections.filter(function(s) { return s.periods.length > 0; });
+
+    return {
+        ok: true,
+        type: "timeline",
+        ast: {
+            title: timelineTitle,
+            sections: sections
+        }
+    };
+}
+
+// ── 9. PARSER DE DIAGRAMAS DE MINDMAP ────────────────────────────────────────
+
+function _parseMindmap(content, lines, title) {
+    var nodes = [];
+    for (var i = 0; i < lines.length; i++) {
+        var orig = lines[i].orig;
+        var trimmed = lines[i].text.trim();
+        if (/^mindmap\b/i.test(trimmed)) continue;
+        if (!trimmed) continue;
+
+        var indentMatch = orig.match(/^([ \t]*)/);
+        var indentLen = indentMatch ? indentMatch[1].replace(/\t/g, "  ").length : 0;
+
+        var shape = "rect";
+        var label = trimmed;
+        var id = "";
+
+        var idMatch = trimmed.match(/^([a-zA-Z0-9_*-]+)?(\(\(|\(|\[|\)\)|\))([\s\S]*?)(\)\)|\)|\]|\(\(|\()$/);
+        if (idMatch) {
+            id = idMatch[1] || "";
+            var openB = idMatch[2];
+            var innerC = idMatch[3].trim();
+            var closeB = idMatch[4];
+            label = innerC;
+
+            if (openB === "((" && closeB === "))") shape = "circle";
+            else if (openB === "(" && closeB === ")") shape = "round";
+            else if (openB === "[" && closeB === "]") shape = "rect";
+            else if (openB === ")" && closeB === "(") shape = "cloud";
+            else if (openB === "))" && closeB === "((") shape = "bang";
+        }
+
+        nodes.push({
+            indent: indentLen,
+            label: label,
+            id: id,
+            shape: shape
+        });
+    }
+
+    if (nodes.length === 0) {
+        return { ok: true, type: "mindmap", ast: { root: null, title: title } };
+    }
+
+    var rootNode = { label: nodes[0].label, id: nodes[0].id || "root", shape: nodes[0].shape, children: [] };
+    var stack = [{ node: rootNode, indent: nodes[0].indent }];
+
+    for (var j = 1; j < nodes.length; j++) {
+        var curr = nodes[j];
+        var itemNode = { label: curr.label, id: curr.id || ("node_" + j), shape: curr.shape, children: [] };
+
+        while (stack.length > 1 && stack[stack.length - 1].indent >= curr.indent) {
+            stack.pop();
+        }
+
+        var parentNode = stack[stack.length - 1].node;
+        parentNode.children.push(itemNode);
+        stack.push({ node: itemNode, indent: curr.indent });
+    }
+
+    return {
+        ok: true,
+        type: "mindmap",
+        ast: {
+            title: title,
+            root: rootNode
         }
     };
 }

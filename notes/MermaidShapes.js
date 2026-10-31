@@ -40,6 +40,10 @@ function getShapePath(shape, w, h, r) {
         case "fork":
         case "join":
             return roundedRectPath(w, h, 2);
+        case "cloud":
+            return cloudPath(w, h);
+        case "bang":
+            return bangPath(w, h);
         case "rect":
         default:
             return rectPath(w, h);
@@ -152,6 +156,36 @@ function asymPath(w, h) {
     return "M 0 0 L " + (w - dx) + " 0 L " + w + " " + my + " L " + (w - dx) + " " + h + " L 0 " + h + " Z";
 }
 
+function cloudPath(w, h) {
+    var rw = w / 2;
+    var rh = h / 2;
+    var r1 = Math.min(rw, rh) * 0.45;
+    return "M " + (w * 0.2) + " " + (h * 0.8) + " " +
+           "A " + r1 + " " + r1 + " 0 0 1 " + (w * 0.15) + " " + (h * 0.35) + " " +
+           "A " + r1 + " " + r1 + " 0 0 1 " + (w * 0.45) + " " + (h * 0.15) + " " +
+           "A " + (r1 * 1.2) + " " + (r1 * 1.2) + " 0 0 1 " + (w * 0.8) + " " + (h * 0.25) + " " +
+           "A " + r1 + " " + r1 + " 0 0 1 " + (w * 0.9) + " " + (h * 0.75) + " " +
+           "A " + r1 + " " + r1 + " 0 0 1 " + (w * 0.6) + " " + (h * 0.9) + " " +
+           "A " + r1 + " " + r1 + " 0 0 1 " + (w * 0.2) + " " + (h * 0.8) + " Z";
+}
+
+function bangPath(w, h) {
+    var cx = w / 2;
+    var cy = h / 2;
+    var rx = w / 2;
+    var ry = h / 2;
+    var pts = [];
+    var n = 12;
+    for (var i = 0; i < n; i++) {
+        var angle = (i * 2 * Math.PI) / n - Math.PI / 2;
+        var rMod = (i % 2 === 0) ? 1.0 : 0.65;
+        var px = cx + rx * rMod * Math.cos(angle);
+        var py = cy + ry * rMod * Math.sin(angle);
+        pts.push(px.toFixed(1) + " " + py.toFixed(1));
+    }
+    return "M " + pts.join(" L ") + " Z";
+}
+
 // ── Intersección con el borde para conectar aristas limpiamente ──────────────
 
 function getBoundaryPoint(shape, cx, cy, w, h, angleRad) {
@@ -194,13 +228,90 @@ function getArrowPath(kind, targetX, targetY, angleRad, size) {
     var px = -sin;
     var py = cos;
 
-    if (kind === "arrow") {
-        // Cabeza triangular cerrada
-        var b1x = targetX + ux * s + px * (s * 0.45);
-        var b1y = targetY + uy * s + py * (s * 0.45);
-        var b2x = targetX + ux * s - px * (s * 0.45);
-        var b2y = targetY + uy * s - py * (s * 0.45);
+    if (kind === "arrow" || kind === "triangle" || kind === "triangle_hollow") {
+        // Cabeza triangular cerrada (UML herencia / realización / flowchart)
+        var b1x = targetX + ux * s + px * (s * 0.48);
+        var b1y = targetY + uy * s + py * (s * 0.48);
+        var b2x = targetX + ux * s - px * (s * 0.48);
+        var b2y = targetY + uy * s - py * (s * 0.48);
         return "M " + targetX + " " + targetY + " L " + b1x + " " + b1y + " L " + b2x + " " + b2y + " Z";
+    }
+
+    if (kind === "open_arrow") {
+        // Flecha abierta (asociación UML)
+        var ob1x = targetX + ux * s + px * (s * 0.45);
+        var ob1y = targetY + uy * s + py * (s * 0.45);
+        var ob2x = targetX + ux * s - px * (s * 0.45);
+        var ob2y = targetY + uy * s - py * (s * 0.45);
+        return "M " + ob1x + " " + ob1y + " L " + targetX + " " + targetY + " L " + ob2x + " " + ob2y;
+    }
+
+    if (kind === "diamond" || kind === "diamond_filled" || kind === "diamond_hollow") {
+        // Diamante UML (agregación o composición)
+        var d1x = targetX;
+        var d1y = targetY;
+        var d2x = targetX + ux * (s * 0.7) + px * (s * 0.4);
+        var d2y = targetY + uy * (s * 0.7) + py * (s * 0.4);
+        var d3x = targetX + ux * (s * 1.4);
+        var d3y = targetY + uy * (s * 1.4);
+        var d4x = targetX + ux * (s * 0.7) - px * (s * 0.4);
+        var d4y = targetY + uy * (s * 0.7) - py * (s * 0.4);
+        return "M " + d1x + " " + d1y + " L " + d2x + " " + d2y + " L " + d3x + " " + d3y + " L " + d4x + " " + d4y + " Z";
+    }
+
+    if (kind === "crows_foot_one") {
+        // ER: Exactamente uno (|| dos barras perpendiculares)
+        var p1x1 = targetX + ux * (s * 0.25) + px * (s * 0.45);
+        var p1y1 = targetY + uy * (s * 0.25) + py * (s * 0.45);
+        var p1x2 = targetX + ux * (s * 0.25) - px * (s * 0.45);
+        var p1y2 = targetY + uy * (s * 0.25) - py * (s * 0.45);
+        var p2x1 = targetX + ux * (s * 0.65) + px * (s * 0.45);
+        var p2y1 = targetY + uy * (s * 0.65) + py * (s * 0.45);
+        var p2x2 = targetX + ux * (s * 0.65) - px * (s * 0.45);
+        var p2y2 = targetY + uy * (s * 0.65) - py * (s * 0.45);
+        return "M " + p1x1 + " " + p1y1 + " L " + p1x2 + " " + p1y2 + " " +
+               "M " + p2x1 + " " + p2y1 + " L " + p2x2 + " " + p2y2;
+    }
+
+    if (kind === "crows_foot_zero_or_one") {
+        // ER: Cero o uno (o| círculo + barra perpendicular)
+        var barX1 = targetX + ux * (s * 0.25) + px * (s * 0.45);
+        var barY1 = targetY + uy * (s * 0.25) + py * (s * 0.45);
+        var barX2 = targetX + ux * (s * 0.25) - px * (s * 0.45);
+        var barY2 = targetY + uy * (s * 0.25) - py * (s * 0.45);
+        var cr = s * 0.32;
+        var ccx = targetX + ux * (s * 0.85);
+        var ccy = targetY + uy * (s * 0.85);
+        return "M " + barX1 + " " + barY1 + " L " + barX2 + " " + barY2 + " " +
+               "M " + (ccx - cr) + " " + ccy + " A " + cr + " " + cr + " 0 1 0 " + (ccx + cr) + " " + ccy + " A " + cr + " " + cr + " 0 1 0 " + (ccx - cr) + " " + ccy + " Z";
+    }
+
+    if (kind === "crows_foot_many") {
+        // ER: Muchos ({ pata de gallo de 3 puntas)
+        var fx1 = targetX + px * (s * 0.5);
+        var fy1 = targetY + py * (s * 0.5);
+        var fx2 = targetX - px * (s * 0.5);
+        var fy2 = targetY - py * (s * 0.5);
+        var baseCenter = { x: targetX + ux * (s * 0.9), y: targetY + uy * (s * 0.9) };
+        return "M " + fx1 + " " + fy1 + " L " + baseCenter.x + " " + baseCenter.y + " " +
+               "L " + fx2 + " " + fy2 + " " +
+               "M " + targetX + " " + targetY + " L " + baseCenter.x + " " + baseCenter.y;
+    }
+
+    if (kind === "crows_foot_zero_or_many") {
+        // ER: Cero o muchos (o{ círculo + pata de gallo)
+        var zfx1 = targetX + px * (s * 0.5);
+        var zfy1 = targetY + py * (s * 0.5);
+        var zfx2 = targetX - px * (s * 0.5);
+        var zfy2 = targetY - py * (s * 0.5);
+        var zbaseCenter = { x: targetX + ux * (s * 0.8), y: targetY + uy * (s * 0.8) };
+        var zcr = s * 0.32;
+        var zccx = targetX + ux * (s * 1.35);
+        var zccy = targetY + uy * (s * 1.35);
+        return "M " + zfx1 + " " + zfy1 + " L " + zbaseCenter.x + " " + zbaseCenter.y + " " +
+               "L " + zfx2 + " " + zfy2 + " " +
+               "M " + targetX + " " + targetY + " L " + zbaseCenter.x + " " + zbaseCenter.y + " " +
+               "M " + (zccx - zcr) + " " + zccy + " A " + zcr + " " + zcr + " 0 1 0 " + (zccx + zcr) + " " + zccy + " A " + zcr + " " + zcr + " 0 1 0 " + (zccx - zcr) + " " + zccy + " Z";
     }
 
     if (kind === "circle") {

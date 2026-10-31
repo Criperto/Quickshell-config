@@ -146,5 +146,10 @@
         "banner_text": "Внешний файл открыт в режиме только для чтения.",
         "action_edit_inplace": "Редактировать здесь",
         "action_import": "Импортировать в Заметки"
-    }
+    },
+    "notes.mermaid.template.class": "Диаграмма классов (UML)",
+    "notes.mermaid.template.er": "ER-диаграмма (ER)",
+    "notes.mermaid.template.gantt": "Диаграмма Ганта",
+    "notes.mermaid.template.timeline": "Временная шкала (Timeline)",
+    "notes.mermaid.template.mindmap": "Интеллект-карта (Mindmap)"
 }

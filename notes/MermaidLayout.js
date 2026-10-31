@@ -28,6 +28,16 @@ function layout(parsed, measureFn, options) {
             return _layoutPie(parsed.ast, mFn, opts);
         case "stateDiagram":
             return _layoutState(parsed.ast, mFn, opts);
+        case "classDiagram":
+            return _layoutClassDiagram(parsed.ast, mFn, opts);
+        case "erDiagram":
+            return _layoutErDiagram(parsed.ast, mFn, opts);
+        case "gantt":
+            return _layoutGantt(parsed.ast, mFn, opts);
+        case "timeline":
+            return _layoutTimeline(parsed.ast, mFn, opts);
+        case "mindmap":
+            return _layoutMindmap(parsed.ast, mFn, opts);
         case "empty":
             return { ok: true, width: 200, height: 60, empty: true };
         default:
@@ -890,4 +900,655 @@ function _shiftSvgPath(pathStr, sx, sy) {
         return cmd + " " + shifted.join(" ") + " ";
     });
     return res.trim();
+}
+
+// ── 5. CLASS DIAGRAM LAYOUT (UML) ───────────────────────────────────────────
+
+function _layoutClassDiagram(ast, measure, opts) {
+    var rawClasses = ast.classes || {};
+    var rawRelations = ast.relations || [];
+    var rawNotes = ast.notes || [];
+    var dir = ast.direction || "TB";
+    var isHoriz = (dir === "LR" || dir === "RL");
+    var isReverse = (dir === "BT" || dir === "RL");
+
+    var classIds = Object.keys(rawClasses);
+    if (classIds.length === 0) {
+        return { ok: true, type: "classDiagram", width: 240, height: 100, nodes: {}, edges: [], notes: [] };
+    }
+
+    // A. Medir dimensiones de cada clase compartimentada
+    var nodes = {};
+    for (var i = 0; i < classIds.length; i++) {
+        var cId = classIds[i];
+        var c = rawClasses[cId];
+
+        var nameMeas = measure(c.label || c.id, 14);
+        var stereoMeas = c.stereotype ? measure("<<" + c.stereotype + ">>", 11) : { width: 0, height: 0 };
+        var maxTitleW = Math.max(nameMeas.width, stereoMeas.width) + 32;
+
+        var maxAttrW = 0;
+        var attrs = c.attributes || [];
+        for (var a = 0; a < attrs.length; a++) {
+            var am = measure(attrs[a].visibility + " " + attrs[a].text, 12);
+            if (am.width + 24 > maxAttrW) maxAttrW = am.width + 24;
+        }
+
+        var maxMethW = 0;
+        var meths = c.methods || [];
+        for (var m = 0; m < meths.length; m++) {
+            var mm = measure(meths[m].visibility + " " + meths[m].text, 12);
+            if (mm.width + 24 > maxMethW) maxMethW = mm.width + 24;
+        }
+
+        var w = Math.max(140, Math.max(maxTitleW, Math.max(maxAttrW, maxMethW)));
+        var headerH = c.stereotype ? 40 : 28;
+        var attrH = attrs.length > 0 ? (attrs.length * 20 + 8) : 0;
+        var methH = meths.length > 0 ? (meths.length * 20 + 8) : 0;
+        var h = headerH + attrH + methH + 8;
+
+        nodes[cId] = {
+            id: cId,
+            label: c.label || c.id,
+            stereotype: c.stereotype,
+            attributes: attrs,
+            methods: meths,
+            headerH: headerH,
+            attrH: attrH,
+            methH: methH,
+            w: w,
+            h: h,
+            x: 0,
+            y: 0
+        };
+    }
+
+    // B. Asignación de capas para distribución en cuadrícula
+    var adj = {};
+    for (var ci = 0; ci < classIds.length; ci++) adj[classIds[ci]] = [];
+    for (var ri = 0; ri < rawRelations.length; ri++) {
+        var rel = rawRelations[ri];
+        if (adj[rel.from]) adj[rel.from].push(rel.to);
+    }
+
+    var layerOf = {};
+    for (var li = 0; li < classIds.length; li++) layerOf[classIds[li]] = 0;
+    for (var rk = 0; rk < rawRelations.length; rk++) {
+        var rRel = rawRelations[rk];
+        if (layerOf[rRel.to] !== undefined && layerOf[rRel.from] !== undefined) {
+            layerOf[rRel.to] = Math.max(layerOf[rRel.to], layerOf[rRel.from] + 1);
+        }
+    }
+
+    var layers = [];
+    for (var cj = 0; cj < classIds.length; cj++) {
+        var cid = classIds[cj];
+        var lay = layerOf[cid] || 0;
+        while (layers.length <= lay) layers.push([]);
+        layers[lay].push(cid);
+    }
+
+    // C. Asignar coordenadas (x, y)
+    var gapX = isHoriz ? 70 : 40;
+    var gapY = isHoriz ? 36 : 60;
+    var curOffset = 24;
+    var totalW = 0;
+    var totalH = 0;
+
+    if (!isHoriz) {
+        // Vertical (TB / TD)
+        for (var L = 0; L < layers.length; L++) {
+            var layerNodes = layers[L];
+            var maxLayerH = 0;
+            var layerW = 0;
+            for (var n1 = 0; n1 < layerNodes.length; n1++) {
+                layerW += nodes[layerNodes[n1]].w + (n1 > 0 ? gapX : 0);
+                if (nodes[layerNodes[n1]].h > maxLayerH) maxLayerH = nodes[layerNodes[n1]].h;
+            }
+
+            var startX = 24;
+            for (var n2 = 0; n2 < layerNodes.length; n2++) {
+                var nodeObj = nodes[layerNodes[n2]];
+                nodeObj.x = startX;
+                nodeObj.y = curOffset;
+                startX += nodeObj.w + gapX;
+            }
+            if (startX > totalW) totalW = startX;
+            curOffset += maxLayerH + gapY;
+        }
+        totalH = curOffset;
+    } else {
+        // Horizontal (LR)
+        for (var L2 = 0; L2 < layers.length; L2++) {
+            var hLayerNodes = layers[L2];
+            var maxLayerW = 0;
+            var hLayerH = 0;
+            for (var hn1 = 0; hn1 < hLayerNodes.length; hn1++) {
+                hLayerH += nodes[hLayerNodes[hn1]].h + (hn1 > 0 ? gapY : 0);
+                if (nodes[hLayerNodes[hn1]].w > maxLayerW) maxLayerW = nodes[hLayerNodes[hn1]].w;
+            }
+
+            var startY = 24;
+            for (var hn2 = 0; hn2 < hLayerNodes.length; hn2++) {
+                var hNodeObj = nodes[hLayerNodes[hn2]];
+                hNodeObj.x = curOffset;
+                hNodeObj.y = startY;
+                startY += hNodeObj.h + gapY;
+            }
+            if (startY > totalH) totalH = startY;
+            curOffset += maxLayerW + gapX;
+        }
+        totalW = curOffset;
+    }
+
+    // D. Ruteo de aristas y cálculo de etiquetas de cardinalidad
+    var edges = [];
+    for (var re = 0; re < rawRelations.length; re++) {
+        var relItem = rawRelations[re];
+        var srcNode = nodes[relItem.from];
+        var dstNode = nodes[relItem.to];
+        if (!srcNode || !dstNode) continue;
+
+        var startPt = { x: 0, y: 0 };
+        var endPt = { x: 0, y: 0 };
+        var pathStr = "";
+        var endAngle = 0;
+
+        if (!isHoriz) {
+            var isDown = dstNode.y >= srcNode.y;
+            startPt.x = srcNode.x + srcNode.w / 2;
+            startPt.y = isDown ? (srcNode.y + srcNode.h) : srcNode.y;
+            endPt.x = dstNode.x + dstNode.w / 2;
+            endPt.y = isDown ? dstNode.y : (dstNode.y + dstNode.h);
+            endAngle = isDown ? (Math.PI / 2) : (-Math.PI / 2);
+
+            var dy = Math.max(25, Math.abs(endPt.y - startPt.y) * 0.5);
+            var cp1y = isDown ? (startPt.y + dy) : (startPt.y - dy);
+            var cp2y = isDown ? (endPt.y - dy) : (endPt.y + dy);
+            pathStr = "M " + Math.round(startPt.x) + " " + Math.round(startPt.y) +
+                      " C " + Math.round(startPt.x) + " " + Math.round(cp1y) + ", " +
+                      Math.round(endPt.x) + " " + Math.round(cp2y) + ", " +
+                      Math.round(endPt.x) + " " + Math.round(endPt.y);
+        } else {
+            var isRight = dstNode.x >= srcNode.x;
+            startPt.x = isRight ? (srcNode.x + srcNode.w) : srcNode.x;
+            startPt.y = srcNode.y + srcNode.h / 2;
+            endPt.x = isRight ? dstNode.x : (dstNode.x + dstNode.w);
+            endPt.y = dstNode.y + dstNode.h / 2;
+            endAngle = isRight ? 0 : Math.PI;
+
+            var dx = Math.max(25, Math.abs(endPt.x - startPt.x) * 0.5);
+            var cp1x = isRight ? (startPt.x + dx) : (startPt.x - dx);
+            var cp2x = isRight ? (endPt.x - dx) : (endPt.x + dx);
+            pathStr = "M " + Math.round(startPt.x) + " " + Math.round(startPt.y) +
+                      " C " + Math.round(cp1x) + " " + Math.round(startPt.y) + ", " +
+                      Math.round(cp2x) + " " + Math.round(endPt.y) + ", " +
+                      Math.round(endPt.x) + " " + Math.round(endPt.y);
+        }
+
+        // Posiciones de etiquetas de cardinalidad
+        var fromCardX = startPt.x + (isHoriz ? 12 : 12);
+        var fromCardY = startPt.y + (isHoriz ? -12 : (isDown ? 12 : -12));
+        var toCardX = endPt.x + (isHoriz ? -14 : 12);
+        var toCardY = endPt.y + (isHoriz ? -12 : (isDown ? -14 : 14));
+
+        var midX = (startPt.x + endPt.x) / 2;
+        var midY = (startPt.y + endPt.y) / 2;
+
+        edges.push({
+            from: relItem.from,
+            to: relItem.to,
+            relType: relItem.relType,
+            lineStyle: relItem.lineStyle,
+            fromMarker: relItem.fromMarker,
+            toMarker: relItem.toMarker,
+            path: pathStr,
+            startX: startPt.x,
+            startY: startPt.y,
+            endX: endPt.x,
+            endY: endPt.y,
+            endAngle: endAngle,
+            fromCard: relItem.fromCard,
+            fromCardX: fromCardX,
+            fromCardY: fromCardY,
+            toCard: relItem.toCard,
+            toCardX: toCardX,
+            toCardY: toCardY,
+            label: relItem.label,
+            labelX: midX,
+            labelY: midY,
+            strokeDash: relItem.lineStyle === "dashed"
+        });
+    }
+
+    return {
+        ok: true,
+        type: "classDiagram",
+        title: ast.title,
+        nodes: nodes,
+        edges: edges,
+        notes: rawNotes,
+        width: Math.max(300, totalW + 30),
+        height: Math.max(120, totalH + 20)
+    };
+}
+
+// ── 6. ER DIAGRAM LAYOUT (Entity-Relationship) ──────────────────────────────
+
+function _layoutErDiagram(ast, measure, opts) {
+    var rawEntities = ast.entities || {};
+    var rawRelations = ast.relations || [];
+    var entIds = Object.keys(rawEntities);
+
+    if (entIds.length === 0) {
+        return { ok: true, type: "erDiagram", width: 240, height: 100, entities: {}, relations: [] };
+    }
+
+    var entities = {};
+    for (var i = 0; i < entIds.length; i++) {
+        var eId = entIds[i];
+        var ent = rawEntities[eId];
+
+        var nameMeas = measure(ent.id, 14);
+        var maxAttrW = 0;
+        var attrs = ent.attributes || [];
+        for (var a = 0; a < attrs.length; a++) {
+            var at = attrs[a];
+            var rowText = at.type + " " + at.name + (at.key ? (" [" + at.key + "]") : "");
+            var am = measure(rowText, 12);
+            if (am.width + 24 > maxAttrW) maxAttrW = am.width + 24;
+        }
+
+        var w = Math.max(140, Math.max(nameMeas.width + 30, maxAttrW + 24));
+        var headerH = 30;
+        var attrH = attrs.length * 22 + (attrs.length > 0 ? 8 : 0);
+        var h = headerH + attrH + 8;
+
+        entities[eId] = {
+            id: eId,
+            attributes: attrs,
+            headerH: headerH,
+            attrH: attrH,
+            w: w,
+            h: h,
+            x: 0,
+            y: 0
+        };
+    }
+
+    // Distribución en capas
+    var layerOf = {};
+    for (var li = 0; li < entIds.length; li++) layerOf[entIds[li]] = 0;
+    for (var ri = 0; ri < rawRelations.length; ri++) {
+        var r = rawRelations[ri];
+        if (layerOf[r.to] !== undefined && layerOf[r.from] !== undefined) {
+            layerOf[r.to] = Math.max(layerOf[r.to], layerOf[r.from] + 1);
+        }
+    }
+
+    var layers = [];
+    for (var ei = 0; ei < entIds.length; ei++) {
+        var eid = entIds[ei];
+        var lay = layerOf[eid] || 0;
+        while (layers.length <= lay) layers.push([]);
+        layers[lay].push(eid);
+    }
+
+    var gapX = 45;
+    var gapY = 55;
+    var curY = 24;
+    var totalW = 0;
+
+    for (var L = 0; L < layers.length; L++) {
+        var layNodes = layers[L];
+        var curX = 24;
+        var maxH = 0;
+        for (var n = 0; n < layNodes.length; n++) {
+            var entObj = entities[layNodes[n]];
+            entObj.x = curX;
+            entObj.y = curY;
+            curX += entObj.w + gapX;
+            if (entObj.h > maxH) maxH = entObj.h;
+        }
+        if (curX > totalW) totalW = curX;
+        curY += maxH + gapY;
+    }
+    var totalH = curY;
+
+    // Ruteo de relaciones ER
+    var relations = [];
+    for (var re = 0; re < rawRelations.length; re++) {
+        var relItem = rawRelations[re];
+        var srcEnt = entities[relItem.from];
+        var dstEnt = entities[relItem.to];
+        if (!srcEnt || !dstEnt) continue;
+
+        var isDown = dstEnt.y >= srcEnt.y;
+        var startPt = {
+            x: srcEnt.x + srcEnt.w / 2,
+            y: isDown ? (srcEnt.y + srcEnt.h) : srcEnt.y
+        };
+        var endPt = {
+            x: dstEnt.x + dstEnt.w / 2,
+            y: isDown ? dstEnt.y : (dstEnt.y + dstEnt.h)
+        };
+        var endAngle = isDown ? (Math.PI / 2) : (-Math.PI / 2);
+
+        var dy = Math.max(25, Math.abs(endPt.y - startPt.y) * 0.5);
+        var cp1y = isDown ? (startPt.y + dy) : (startPt.y - dy);
+        var cp2y = isDown ? (endPt.y - dy) : (endPt.y + dy);
+
+        var pathStr = "M " + Math.round(startPt.x) + " " + Math.round(startPt.y) +
+                      " C " + Math.round(startPt.x) + " " + Math.round(cp1y) + ", " +
+                      Math.round(endPt.x) + " " + Math.round(cp2y) + ", " +
+                      Math.round(endPt.x) + " " + Math.round(endPt.y);
+
+        relations.push({
+            from: relItem.from,
+            to: relItem.to,
+            card1: relItem.card1,
+            card2: relItem.card2,
+            identifying: relItem.identifying,
+            fromMarker: relItem.fromMarker,
+            toMarker: relItem.toMarker,
+            path: pathStr,
+            startX: startPt.x,
+            startY: startPt.y,
+            endX: endPt.x,
+            endY: endPt.y,
+            endAngle: endAngle,
+            label: relItem.label,
+            labelX: (startPt.x + endPt.x) / 2,
+            labelY: (startPt.y + endPt.y) / 2,
+            strokeDash: !relItem.identifying
+        });
+    }
+
+    return {
+        ok: true,
+        type: "erDiagram",
+        title: ast.title,
+        entities: entities,
+        relations: relations,
+        width: Math.max(300, totalW + 20),
+        height: Math.max(120, totalH + 20)
+    };
+}
+
+// ── 7. GANTT CHART LAYOUT ───────────────────────────────────────────────────
+
+function _layoutGantt(ast, measure, opts) {
+    var title = ast.title || "";
+    var sections = ast.sections || [];
+    var maxW = (opts && opts.maxWidth) ? opts.maxWidth : 800;
+
+    var allTasks = [];
+    for (var s = 0; s < sections.length; s++) {
+        var secTasks = sections[s].tasks || [];
+        for (var t = 0; t < secTasks.length; t++) {
+            allTasks.push(secTasks[t]);
+        }
+    }
+
+    if (allTasks.length === 0) {
+        return { ok: true, type: "gantt", width: 300, height: 100, tasks: [], sections: [], gridTicks: [] };
+    }
+
+    // Normalizar duraciones y fechas a días relativos
+    var taskDays = {};
+    var currentDay = 0;
+    for (var i = 0; i < allTasks.length; i++) {
+        var task = allTasks[i];
+        var dur = 3; // default 3 días
+        if (task.endOrDuration) {
+            var dm = task.endOrDuration.match(/^(\d+)(d|w|h)?$/);
+            if (dm) {
+                var num = parseInt(dm[1], 10);
+                dur = dm[2] === "w" ? (num * 7) : (dm[2] === "h" ? Math.max(1, Math.round(num / 24)) : num);
+            }
+        }
+        if (task.isMilestone) dur = 0;
+
+        var startD = currentDay;
+        if (task.start && task.start.startsWith("after")) {
+            var afterId = task.start.replace(/^after\s+/, "").trim();
+            if (taskDays[afterId]) {
+                startD = taskDays[afterId].end;
+            }
+        }
+
+        taskDays[task.id] = { start: startD, end: startD + dur, dur: dur };
+        currentDay = Math.max(currentDay, startD + dur);
+    }
+
+    var totalDays = Math.max(7, currentDay + 1);
+    var labelColW = 150;
+    var chartW = Math.max(280, maxW - labelColW - 40);
+    var dayW = chartW / totalDays;
+
+    var curY = 40;
+    var layoutSections = [];
+    var layoutTasks = [];
+
+    for (var s2 = 0; s2 < sections.length; s2++) {
+        var sec = sections[s2];
+        var secTasks2 = sec.tasks || [];
+        if (secTasks2.length === 0) continue;
+
+        var secStartY = curY;
+        if (sec.name && sec.name !== "General") {
+            layoutSections.push({
+                name: sec.name,
+                y: curY,
+                h: 22
+            });
+            curY += 26;
+        }
+
+        for (var t2 = 0; t2 < secTasks2.length; t2++) {
+            var tObj = secTasks2[t2];
+            var dInfo = taskDays[tObj.id] || { start: 0, end: 1, dur: 1 };
+            var taskX = labelColW + (dInfo.start * dayW);
+            var taskBarW = Math.max(14, dInfo.dur * dayW);
+
+            layoutTasks.push({
+                id: tObj.id,
+                name: tObj.name,
+                x: Math.round(taskX),
+                y: curY,
+                w: Math.round(taskBarW),
+                h: 20,
+                isDone: tObj.isDone,
+                isActive: tObj.isActive,
+                isCrit: tObj.isCrit,
+                isMilestone: tObj.isMilestone
+            });
+            curY += 28;
+        }
+        curY += 6;
+    }
+
+    // Ticks temporales de cuadrícula
+    var gridTicks = [];
+    var tickStep = Math.max(1, Math.ceil(totalDays / 8));
+    for (var td = 0; td <= totalDays; td += tickStep) {
+        gridTicks.push({
+            x: Math.round(labelColW + td * dayW),
+            label: "D" + (td + 1)
+        });
+    }
+
+    return {
+        ok: true,
+        type: "gantt",
+        title: title,
+        labelColW: labelColW,
+        chartW: chartW,
+        sections: layoutSections,
+        tasks: layoutTasks,
+        gridTicks: gridTicks,
+        width: Math.round(labelColW + chartW + 30),
+        height: Math.round(curY + 20)
+    };
+}
+
+// ── 8. TIMELINE LAYOUT ──────────────────────────────────────────────────────
+
+function _layoutTimeline(ast, measure, opts) {
+    var title = ast.title || "";
+    var sections = ast.sections || [];
+
+    var periods = [];
+    for (var s = 0; s < sections.length; s++) {
+        var secPeriods = sections[s].periods || [];
+        for (var p = 0; p < secPeriods.length; p++) {
+            periods.push(secPeriods[p]);
+        }
+    }
+
+    if (periods.length === 0) {
+        return { ok: true, type: "timeline", width: 300, height: 120, periods: [], cards: [] };
+    }
+
+    var spacing = Math.max(150, Math.floor(((opts && opts.maxWidth ? opts.maxWidth : 750) - 60) / Math.max(1, periods.length)));
+    var axisY = 130;
+    var layoutPeriods = [];
+    var layoutCards = [];
+    var curX = 40;
+
+    for (var i = 0; i < periods.length; i++) {
+        var per = periods[i];
+        var isTop = (i % 2 === 0);
+
+        layoutPeriods.push({
+            name: per.period,
+            x: curX,
+            y: axisY
+        });
+
+        var evs = per.events || [];
+        var cardY = isTop ? (axisY - 24 - (evs.length * 20 + 16)) : (axisY + 24);
+        var cardH = evs.length * 20 + 16;
+        var cardW = Math.max(120, spacing - 24);
+
+        layoutCards.push({
+            period: per.period,
+            events: evs,
+            x: curX - cardW / 2,
+            y: cardY,
+            w: cardW,
+            h: cardH,
+            isTop: isTop,
+            stemX: curX,
+            stemY1: isTop ? (cardY + cardH) : axisY,
+            stemY2: isTop ? axisY : cardY
+        });
+
+        curX += spacing;
+    }
+
+    return {
+        ok: true,
+        type: "timeline",
+        title: title,
+        axisY: axisY,
+        axisStartX: 20,
+        axisEndX: curX - spacing / 2 + 30,
+        periods: layoutPeriods,
+        cards: layoutCards,
+        width: Math.max(300, curX + 20),
+        height: Math.max(160, axisY + 140)
+    };
+}
+
+// ── 9. MINDMAP LAYOUT ───────────────────────────────────────────────────────
+
+function _layoutMindmap(ast, measure, opts) {
+    var title = ast.title || "";
+    var root = ast.root;
+    if (!root) {
+        return { ok: true, type: "mindmap", width: 200, height: 100, nodes: [], edges: [] };
+    }
+
+    var nodes = [];
+    var edges = [];
+
+    // A. Medir dimensiones de cada nodo del árbol
+    function measureNode(n) {
+        var m = measure(n.label || "", 13);
+        n.w = Math.max(64, m.width + 24);
+        n.h = Math.max(28, m.height + 12);
+        var subH = 0;
+        for (var c = 0; c < (n.children || []).length; c++) {
+            subH += measureNode(n.children[c]);
+        }
+        n.subH = Math.max(n.h, subH + (n.children && n.children.length > 1 ? (n.children.length - 1) * 14 : 0));
+        return n.subH;
+    }
+    measureNode(root);
+
+    // B. Posicionar jerárquicamente a la derecha con ramas orgánicas
+    var totalH = Math.max(120, root.subH + 40);
+
+    function placeSubtree(node, x, yCenter, branchColorIdx) {
+        node.x = Math.round(x);
+        node.y = Math.round(yCenter - node.h / 2);
+        node.colorIdx = branchColorIdx;
+
+        nodes.push({
+            id: node.id,
+            label: node.label,
+            shape: node.shape || "rect",
+            x: node.x,
+            y: node.y,
+            w: node.w,
+            h: node.h,
+            colorIdx: branchColorIdx
+        });
+
+        var children = node.children || [];
+        if (children.length === 0) return;
+
+        var startY = yCenter - node.subH / 2;
+        var nextX = node.x + node.w + 50;
+
+        for (var ci = 0; ci < children.length; ci++) {
+            var child = children[ci];
+            var cColor = (node === root) ? ci : branchColorIdx;
+            var childCenterY = startY + child.subH / 2;
+
+            placeSubtree(child, nextX, childCenterY, cColor);
+
+            // Curva Bézier fluida conectando el padre con el hijo
+            var pRightX = node.x + node.w;
+            var pRightY = node.y + node.h / 2;
+            var cLeftX = child.x;
+            var cLeftY = child.y + child.h / 2;
+            var dx = (cLeftX - pRightX) * 0.5;
+
+            edges.push({
+                path: "M " + pRightX + " " + pRightY + " C " + (pRightX + dx) + " " + pRightY + ", " + (cLeftX - dx) + " " + cLeftY + ", " + cLeftX + " " + cLeftY,
+                colorIdx: cColor
+            });
+
+            startY += child.subH + 14;
+        }
+    }
+
+    placeSubtree(root, 24, totalH / 2, 0);
+
+    var maxRightX = 0;
+    for (var ni = 0; ni < nodes.length; ni++) {
+        if (nodes[ni].x + nodes[ni].w > maxRightX) maxRightX = nodes[ni].x + nodes[ni].w;
+    }
+
+    return {
+        ok: true,
+        type: "mindmap",
+        title: title,
+        nodes: nodes,
+        edges: edges,
+        width: Math.max(280, maxRightX + 30),
+        height: totalH + 30
+    };
 }
