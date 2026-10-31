@@ -95,6 +95,16 @@ function _layoutFlowchart(ast, measure, opts) {
         }
     }
 
+    // Mapa nodo -> subgrafo
+    var nodeToSub = {};
+    var rawSubs = ast.subgraphs || [];
+    for (var s = 0; s < rawSubs.length; s++) {
+        var sub = rawSubs[s];
+        for (var sn = 0; sn < (sub.nodeIds || []).length; sn++) {
+            nodeToSub[sub.nodeIds[sn]] = sub.id;
+        }
+    }
+
     // B. Construir grafo de adyacencias
     var adj = {};
     var inDegree = {};
@@ -133,23 +143,166 @@ function _layoutFlowchart(ast, measure, opts) {
         if (color[nodeIds[di]] === 0) dfs(nodeIds[di]);
     }
 
-    // D. Asignación de capas (Longest path en DAG)
+    // D. Asignación de capas (Longest path en DAG con consciencia de subgrafos)
     var layerOf = {};
-    var sorted = _topologicalSort(nodeIds, treeEdges);
-    for (var si = 0; si < sorted.length; si++) {
-        var uNode = sorted[si];
-        if (layerOf[uNode] === undefined) layerOf[uNode] = 0;
-        var targets = adj[uNode] || [];
-        for (var ti = 0; ti < targets.length; ti++) {
-            var vNode = targets[ti];
-            var isBack = false;
-            for (var bi = 0; bi < backEdges.length; bi++) {
-                if (backEdges[bi].from === uNode && backEdges[bi].to === vNode) {
-                    isBack = true; break;
+
+    if (rawSubs.length === 0) {
+        var sorted = _topologicalSort(nodeIds, treeEdges);
+        for (var si = 0; si < sorted.length; si++) {
+            var uNode = sorted[si];
+            if (layerOf[uNode] === undefined) layerOf[uNode] = 0;
+            var targets = adj[uNode] || [];
+            for (var ti = 0; ti < targets.length; ti++) {
+                var vNode = targets[ti];
+                var isBack = false;
+                for (var bi = 0; bi < backEdges.length; bi++) {
+                    if (backEdges[bi].from === uNode && backEdges[bi].to === vNode) {
+                        isBack = true; break;
+                    }
+                }
+                if (!isBack) {
+                    layerOf[vNode] = Math.max(layerOf[vNode] || 0, layerOf[uNode] + 1);
                 }
             }
-            if (!isBack) {
-                layerOf[vNode] = Math.max(layerOf[vNode] || 0, layerOf[uNode] + 1);
+        }
+    } else {
+        // Metagrafo de dependencias entre subgrafos
+        var subAdj = {};
+        var subInDeg = {};
+        var subIds = [];
+        for (var s = 0; s < rawSubs.length; s++) {
+            var sId = rawSubs[s].id;
+            subIds.push(sId);
+            subAdj[sId] = [];
+            subInDeg[sId] = 0;
+        }
+
+        var subEdges = [];
+        for (var te = 0; te < treeEdges.length; te++) {
+            var e = treeEdges[te];
+            var sFrom = nodeToSub[e.from];
+            var sTo = nodeToSub[e.to];
+            if (sFrom && sTo && sFrom !== sTo) {
+                if (subAdj[sFrom].indexOf(sTo) === -1) {
+                    subAdj[sFrom].push(sTo);
+                    subInDeg[sTo] = (subInDeg[sTo] || 0) + 1;
+                    subEdges.push({ from: sFrom, to: sTo });
+                }
+            }
+        }
+
+        var sortedSubs = _topologicalSort(subIds, subEdges);
+
+        // Capas relativas internas dentro de cada subgrafo
+        var relLayerOf = {};
+        for (var s2 = 0; s2 < rawSubs.length; s2++) {
+            var sub2 = rawSubs[s2];
+            var sNodes = sub2.nodeIds || [];
+            var subTreeEdges = [];
+            for (var te2 = 0; te2 < treeEdges.length; te2++) {
+                if (sNodes.indexOf(treeEdges[te2].from) !== -1 && sNodes.indexOf(treeEdges[te2].to) !== -1) {
+                    subTreeEdges.push(treeEdges[te2]);
+                }
+            }
+            var sortedSubNodes = _topologicalSort(sNodes, subTreeEdges);
+            for (var sni = 0; sni < sortedSubNodes.length; sni++) {
+                var u2 = sortedSubNodes[sni];
+                if (relLayerOf[u2] === undefined) relLayerOf[u2] = 0;
+                var targets2 = adj[u2] || [];
+                for (var ti2 = 0; ti2 < targets2.length; ti2++) {
+                    var v2 = targets2[ti2];
+                    if (sNodes.indexOf(v2) !== -1) {
+                        relLayerOf[v2] = Math.max(relLayerOf[v2] || 0, relLayerOf[u2] + 1);
+                    }
+                }
+            }
+        }
+
+        // Asignar capas a nodos raíz no agrupados
+        var sortedAll = _topologicalSort(nodeIds, treeEdges);
+        for (var i3 = 0; i3 < sortedAll.length; i3++) {
+            var u3 = sortedAll[i3];
+            if (!nodeToSub[u3]) {
+                if (layerOf[u3] === undefined) layerOf[u3] = 0;
+                var targets3 = adj[u3] || [];
+                for (var ti3 = 0; ti3 < targets3.length; ti3++) {
+                    var v3 = targets3[ti3];
+                    if (!nodeToSub[v3]) {
+                        layerOf[v3] = Math.max(layerOf[v3] || 0, layerOf[u3] + 1);
+                    }
+                }
+            }
+        }
+
+        // Asignación de baseLayer y capas por subgrafo en orden topológico
+        var subBaseLayer = {};
+        var subMaxLayer = {};
+        for (var si2 = 0; si2 < sortedSubs.length; si2++) {
+            var sId2 = sortedSubs[si2];
+            var subObj = null;
+            for (var sIdx = 0; sIdx < rawSubs.length; sIdx++) {
+                if (rawSubs[sIdx].id === sId2) { subObj = rawSubs[sIdx]; break; }
+            }
+            if (!subObj) continue;
+            var sNodes2 = subObj.nodeIds || [];
+            if (sNodes2.length === 0) continue;
+
+            var baseL = 0;
+            // Dependencias de subgrafos predecesores
+            for (var pi = 0; pi < sortedSubs.length; pi++) {
+                var pId = sortedSubs[pi];
+                if (subAdj[pId] && subAdj[pId].indexOf(sId2) !== -1) {
+                    if (subMaxLayer[pId] !== undefined) {
+                        baseL = Math.max(baseL, subMaxLayer[pId] + 1);
+                    }
+                }
+            }
+
+            // Aristas entrantes desde nodos externos o raíces
+            for (var sni2 = 0; sni2 < sNodes2.length; sni2++) {
+                var v4 = sNodes2[sni2];
+                for (var te3 = 0; te3 < treeEdges.length; te3++) {
+                    if (treeEdges[te3].to === v4) {
+                        var u4 = treeEdges[te3].from;
+                        if (layerOf[u4] !== undefined) {
+                            baseL = Math.max(baseL, layerOf[u4] + 1 - (relLayerOf[v4] || 0));
+                        }
+                    }
+                }
+            }
+
+            subBaseLayer[sId2] = baseL;
+            var maxL = baseL;
+            for (var sni3 = 0; sni3 < sNodes2.length; sni3++) {
+                var v5 = sNodes2[sni3];
+                layerOf[v5] = baseL + (relLayerOf[v5] || 0);
+            }
+
+            // Relajación interna para aristas cruzadas
+            for (var sni4 = 0; sni4 < sNodes2.length; sni4++) {
+                var v6 = sNodes2[sni4];
+                for (var te4 = 0; te4 < treeEdges.length; te4++) {
+                    if (treeEdges[te4].to === v6) {
+                        var u5 = treeEdges[te4].from;
+                        if (layerOf[u5] !== undefined) {
+                            layerOf[v6] = Math.max(layerOf[v6], layerOf[u5] + 1);
+                        }
+                    }
+                }
+                if (layerOf[v6] > maxL) maxL = layerOf[v6];
+            }
+            subMaxLayer[sId2] = maxL;
+        }
+
+        // Nodos no agrupados posteriores
+        for (var i4 = 0; i4 < sortedAll.length; i4++) {
+            var u6 = sortedAll[i4];
+            var targets4 = adj[u6] || [];
+            for (var ti4 = 0; ti4 < targets4.length; ti4++) {
+                var v7 = targets4[ti4];
+                if (!nodeToSub[v7]) {
+                    layerOf[v7] = Math.max(layerOf[v7] || 0, (layerOf[u6] !== undefined ? layerOf[u6] + 1 : 0));
+                }
             }
         }
     }
@@ -175,13 +328,13 @@ function _layoutFlowchart(ast, measure, opts) {
         layers[lIdx].push(nId);
     }
 
-    // E. Ordenamiento dentro de capas (heurística de baricentro)
+    // E. Ordenamiento dentro de capas (heurística de baricentro consciente de clusters)
     for (var iter = 0; iter < 12; iter++) {
         for (var lay = 1; lay < layers.length; lay++) {
-            _barycenterSort(layers[lay], layers[lay - 1], rawEdges, true);
+            _barycenterSort(layers[lay], layers[lay - 1], rawEdges, true, nodeToSub);
         }
         for (var lay2 = layers.length - 2; lay2 >= 0; lay2--) {
-            _barycenterSort(layers[lay2], layers[lay2 + 1], rawEdges, false);
+            _barycenterSort(layers[lay2], layers[lay2 + 1], rawEdges, false, nodeToSub);
         }
     }
 
@@ -206,7 +359,13 @@ function _layoutFlowchart(ast, measure, opts) {
             var item = nodes[layerNodes[nIdx]];
             var nw = isHorizontal ? item.h : item.w;
             var nh = isHorizontal ? item.w : item.h;
-            layerTotalW += nw + (nIdx > 0 ? baseNodeGap : 0);
+            var extraGap = 0;
+            if (nIdx > 0) {
+                var prevSub = nodeToSub[layerNodes[nIdx - 1]];
+                var curSub = nodeToSub[layerNodes[nIdx]];
+                extraGap = (prevSub !== curSub) ? 64 : baseNodeGap;
+            }
+            layerTotalW += nw + extraGap;
             if (nh > layerH) layerH = nh;
         }
         if (layerTotalW > maxLayerW) maxLayerW = layerTotalW;
@@ -225,12 +384,34 @@ function _layoutFlowchart(ast, measure, opts) {
                 curItem.x = currentY + (layerH - curH) / 2;
                 curItem.y = currentX;
             }
-            currentX += curW + baseNodeGap;
+            var nodeGap = baseNodeGap;
+            if (nIdx2 < layerNodes.length - 1) {
+                var cSub = nodeToSub[layerNodes[nIdx2]];
+                var nextSub = nodeToSub[layerNodes[nIdx2 + 1]];
+                if (cSub !== nextSub) nodeGap = 64;
+            }
+            currentX += curW + nodeGap;
         }
 
-        // Espacio hacia la siguiente capa considerando etiquetas de aristas
+        // Espacio hacia la siguiente capa considerando subgrafos y etiquetas de aristas
         var nextLayerGap = baseRankGap;
         if (l < layers.length - 1) {
+            var hasSubTransition = false;
+            for (var a = 0; a < layerNodes.length; a++) {
+                for (var b = 0; b < layers[l + 1].length; b++) {
+                    var subA = nodeToSub[layerNodes[a]];
+                    var subB = nodeToSub[layers[l + 1][b]];
+                    if (subA && subB && subA !== subB) {
+                        hasSubTransition = true;
+                        break;
+                    }
+                }
+                if (hasSubTransition) break;
+            }
+            if (hasSubTransition) {
+                nextLayerGap = Math.max(nextLayerGap, 84);
+            }
+
             for (var rei = 0; rei < rawEdges.length; rei++) {
                 var reEdge = rawEdges[rei];
                 var fL = layerOf[reEdge.from];
@@ -475,13 +656,13 @@ function _layoutFlowchart(ast, measure, opts) {
             }
         }
         if (foundAny) {
-            var padH = 18;
-            var padTop = 32;
-            var padBottom = 16;
+            var padH = 20;
+            var padTop = 36;
+            var padBottom = 18;
             var subTitle = sub.title || sub.id;
             var titleDim = measure(subTitle);
             var contentW = (sMaxX - sMinX) + padH * 2;
-            var minSubW = Math.max(contentW, (titleDim ? titleDim.width : 50) + 44);
+            var minSubW = Math.max(contentW, (titleDim ? titleDim.width : 50) + 48);
             if (minSubW > contentW) {
                 var diff = minSubW - contentW;
                 sMinX -= diff / 2;
@@ -607,7 +788,7 @@ function _topologicalSort(nodeIds, edges) {
     return res;
 }
 
-function _barycenterSort(layer, refLayer, edges, isDown) {
+function _barycenterSort(layer, refLayer, edges, isDown, nodeToSub) {
     var posMap = {};
     for (var r = 0; r < refLayer.length; r++) posMap[refLayer[r]] = r;
 
@@ -627,7 +808,43 @@ function _barycenterSort(layer, refLayer, edges, isDown) {
         }
         weights[u] = count > 0 ? (sum / count) : l;
     }
-    layer.sort(function(a, b) { return weights[a] - weights[b]; });
+
+    if (!nodeToSub) {
+        layer.sort(function(a, b) { return weights[a] - weights[b]; });
+        return;
+    }
+
+    var groups = {};
+    var groupOrder = [];
+    for (var l2 = 0; l2 < layer.length; l2++) {
+        var u2 = layer[l2];
+        var s = nodeToSub[u2] || "__root__";
+        if (!groups[s]) {
+            groups[s] = [];
+            groupOrder.push(s);
+        }
+        groups[s].push(u2);
+    }
+
+    for (var sName in groups) {
+        groups[sName].sort(function(a, b) { return weights[a] - weights[b]; });
+    }
+
+    groupOrder.sort(function(sA, sB) {
+        var avgA = 0, avgB = 0;
+        for (var iA = 0; iA < groups[sA].length; iA++) avgA += weights[groups[sA][iA]];
+        avgA /= groups[sA].length;
+        for (var iB = 0; iB < groups[sB].length; iB++) avgB += weights[groups[sB][iB]];
+        avgB /= groups[sB].length;
+        return avgA - avgB;
+    });
+
+    var newL = [];
+    for (var g = 0; g < groupOrder.length; g++) {
+        var gNodes = groups[groupOrder[g]];
+        for (var gn = 0; gn < gNodes.length; gn++) newL.push(gNodes[gn]);
+    }
+    for (var fi = 0; fi < layer.length; fi++) layer[fi] = newL[fi];
 }
 
 function _getBoundaryPoint(node, angleRad) {
