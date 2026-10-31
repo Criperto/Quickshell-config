@@ -655,21 +655,31 @@ Item {
                 orientation: Qt.Horizontal
             }
 
+            // 1. Desplazamiento horizontal con Shift + Rueda
             WheelHandler {
+                id: shiftWheelHandler
                 target: null
+                acceptedModifiers: Qt.ShiftModifier
+                acceptedDevices: PointerDevice.AllDevices
+                onWheel: (event) => {
+                    var delta = event.angleDelta ? (event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x) : 0;
+                    tableFlickable.contentX = Math.max(0, Math.min(tableFlickable.contentWidth - tableFlickable.width, tableFlickable.contentX - delta * 0.6));
+                    event.accepted = true;
+                }
+            }
+
+            // 2. Desplazamiento horizontal directo (trackpad o rueda horizontal)
+            WheelHandler {
+                id: horizWheelHandler
+                target: null
+                orientation: Qt.Horizontal
+                acceptedModifiers: Qt.NoModifier
                 acceptedDevices: PointerDevice.AllDevices
                 onWheel: (event) => {
                     var deltaX = event.angleDelta ? event.angleDelta.x : 0;
-                    var deltaY = event.angleDelta ? event.angleDelta.y : 0;
-                    if (event.modifiers & Qt.ShiftModifier) {
-                        var scrollStep = (deltaY !== 0 ? deltaY : deltaX) * -0.6;
-                        tableFlickable.contentX = Math.max(0, Math.min(tableFlickable.contentWidth - tableFlickable.width, tableFlickable.contentX + scrollStep));
-                        event.accepted = true;
-                    } else if (deltaX !== 0 && Math.abs(deltaX) > Math.abs(deltaY)) {
+                    if (deltaX !== 0) {
                         tableFlickable.contentX = Math.max(0, Math.min(tableFlickable.contentWidth - tableFlickable.width, tableFlickable.contentX - deltaX * 0.6));
                         event.accepted = true;
-                    } else {
-                        event.accepted = false;
                     }
                 }
             }
