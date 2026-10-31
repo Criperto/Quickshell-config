@@ -2806,6 +2806,45 @@ runTest("F57: Mermaid dynamic title clearance and headroom contracts", () => {
     assert.strictEqual(erLWithout.entities["A"].y, 24, "Entidad ER sin título debe iniciar en y=24");
 });
 
+runTest("F58: BlockTable wheel handlers separation and vertical bubbling contract", () => {
+    const fs = require("fs");
+    const path = require("path");
+    const tableQml = fs.readFileSync(path.join(__dirname, "../BlockTable.qml"), "utf-8");
+
+    // 1. Debe existir shiftWheelHandler restringido exclusivamente a ShiftModifier
+    assert.ok(tableQml.includes("id: shiftWheelHandler"), "Debe existir shiftWheelHandler con id explícito");
+    assert.ok(tableQml.includes("acceptedModifiers: Qt.ShiftModifier"), "shiftWheelHandler debe tener acceptedModifiers: Qt.ShiftModifier");
+
+    // 2. Debe existir horizWheelHandler restringido a orientación horizontal y NoModifier
+    assert.ok(tableQml.includes("id: horizWheelHandler"), "Debe existir horizWheelHandler con id explícito");
+    assert.ok(tableQml.includes("orientation: Qt.Horizontal"), "horizWheelHandler debe tener orientation: Qt.Horizontal");
+    assert.ok(tableQml.includes("acceptedModifiers: Qt.NoModifier"), "horizWheelHandler debe tener acceptedModifiers: Qt.NoModifier");
+
+    // 3. No debe haber ningún WheelHandler sin filtro de modificadores u orientación que intercepte scroll vertical
+    const lines = tableQml.split("\n");
+    let inWh = false;
+    let whBlock = [];
+    let unconstrainedWhFound = false;
+
+    for (let i = 0; i < lines.length; i++) {
+        const l = lines[i].trim();
+        if (l.startsWith("WheelHandler {")) {
+            inWh = true;
+            whBlock = [l];
+        } else if (inWh) {
+            whBlock.push(l);
+            if (l === "}") {
+                inWh = false;
+                const joined = whBlock.join(" ");
+                if (!joined.includes("acceptedModifiers") && !joined.includes("orientation")) {
+                    unconstrainedWhFound = true;
+                }
+            }
+        }
+    }
+    assert.strictEqual(unconstrainedWhFound, false, "No debe existir ningún WheelHandler sin restricciones de modificador u orientación en BlockTable");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
