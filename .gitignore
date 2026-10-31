@@ -13,8 +13,6 @@ config/test.conf
 # Presets de lockscreen personalizados (se preservan default.json, por_defecto.json y por_defecto_2.json)
 presets/lockscreens/*
 !presets/lockscreens/default.json
-!presets/lockscreens/por_defecto_2.json
-!presets/lockscreens/por_defecto_liquid.json
 
 # Diccionarios ortográficos descargados dinámicamente (se preserva es_AR por defecto)
 languages/spellcheck/dicts/*
