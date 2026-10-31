@@ -201,7 +201,7 @@ Item {
             width: Math.round(root.naturalW * root.renderScale)
             height: Math.round(root.naturalH * root.renderScale)
             x: Math.max(12, Math.round((diagramFlickable.width - width) / 2))
-            y: 6
+            y: (root.layoutResult && root.layoutResult.title) ? 2 : 6
 
             Item {
                 id: scaledCanvas
@@ -381,12 +381,12 @@ Item {
                                 antialiasing: true
 
                                 ShapePath {
-                                    strokeColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.75)
-                                    strokeWidth: 1.2
-                                    fillColor: (modelData.type === "arrow" || modelData.type === "circle") ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.75) : "transparent"
+                                    strokeColor: Theme.accent
+                                    strokeWidth: 1.4
+                                    fillColor: (modelData.type === "arrow" || modelData.type === "circle") ? Theme.accent : "transparent"
 
                                     PathSvg {
-                                        path: MermaidShapes.getArrowPath(modelData.type, modelData.endX, modelData.endY, modelData.endAngle, 8)
+                                        path: MermaidShapes.getArrowPath(modelData.type, modelData.endX, modelData.endY, modelData.endAngle, 9)
                                     }
                                 }
                             }
@@ -404,7 +404,7 @@ Item {
                             height: edgeText.implicitHeight + 4
                             radius: 4
                             color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.95)
-                            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.2)
+                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
                             border.width: 1
 
                             Text {
@@ -1039,14 +1039,14 @@ Item {
                             anchors.fill: parent
                             Rectangle {
                                 x: modelData.x
-                                y: 30
+                                y: (root.layoutResult && root.layoutResult.gridTopY) ? root.layoutResult.gridTopY : 30
                                 width: 1
-                                height: parent.height - 30
+                                height: parent.height - y
                                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
                             }
                             Text {
                                 x: modelData.x - implicitWidth / 2
-                                y: 12
+                                y: (root.layoutResult && root.layoutResult.tickLabelY) ? root.layoutResult.tickLabelY : 12
                                 text: modelData.label
                                 color: Theme.muted
                                 font.family: Theme.fontFamily

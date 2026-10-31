@@ -2763,6 +2763,49 @@ runTest("F56: Mermaid Fase 2: classDiagram, erDiagram, gantt, timeline y mindmap
     assert.ok(mindmapTpl, "Plantilla mindmap debe estar registrada");
 });
 
+runTest("F57: Mermaid dynamic title clearance and headroom contracts", () => {
+    // 1. Gantt: con título debe tener tickLabelY >= 40 y sin título tickLabelY === 12
+    const gWithTitle = MermaidParser.parse("gantt\ntitle Mi Plan\nsection S1\nT1: 2026-10-01, 2d");
+    const gWithoutTitle = MermaidParser.parse("gantt\nsection S1\nT1: 2026-10-01, 2d");
+    const lWithTitle = MermaidLayout.layout(gWithTitle);
+    const lWithoutTitle = MermaidLayout.layout(gWithoutTitle);
+    assert.strictEqual(lWithTitle.tickLabelY, 44, "Gantt con título debe desplazar ticks hacia abajo (44px)");
+    assert.strictEqual(lWithoutTitle.tickLabelY, 12, "Gantt sin título mantiene ticks en 12px");
+    assert.ok(lWithTitle.gridTopY > lWithoutTitle.gridTopY, "Líneas de cuadrícula deben iniciar más abajo con título");
+
+    // 2. Timeline: con título debe desplazar eje horizontal
+    const tlWithTitle = MermaidParser.parse("timeline\ntitle Hitos\nsection S1\nQ1: Tarea");
+    const tlWithoutTitle = MermaidParser.parse("timeline\nsection S1\nQ1: Tarea");
+    const tlLWith = MermaidLayout.layout(tlWithTitle);
+    const tlLWithout = MermaidLayout.layout(tlWithoutTitle);
+    assert.strictEqual(tlLWith.axisY, 166, "Timeline con título debe bajar eje a 166px");
+    assert.strictEqual(tlLWithout.axisY, 130, "Timeline sin título debe tener eje en 130px");
+
+    // 3. Flowchart: con título debe respetar margen superior de 44px
+    const fcWithTitle = MermaidParser.parse("---\ntitle: Flujo\n---\nflowchart TD\nA --> B");
+    const fcWithoutTitle = MermaidParser.parse("flowchart TD\nA --> B");
+    const fcLWith = MermaidLayout.layout(fcWithTitle);
+    const fcLWithout = MermaidLayout.layout(fcWithoutTitle);
+    assert.ok(fcLWith.nodes["A"].y >= 44, `Nodo superior con título debe estar >= 44px: ${fcLWith.nodes["A"].y}`);
+    assert.strictEqual(fcLWithout.nodes["A"].y, 24, "Nodo superior sin título debe estar en 24px");
+
+    // 4. Class diagram: con título desplaza la primera capa a 52px
+    const cdWithTitle = MermaidParser.parse("---\ntitle: Clases\n---\nclassDiagram\nclass A");
+    const cdWithoutTitle = MermaidParser.parse("classDiagram\nclass A");
+    const cdLWith = MermaidLayout.layout(cdWithTitle);
+    const cdLWithout = MermaidLayout.layout(cdWithoutTitle);
+    assert.strictEqual(cdLWith.nodes["A"].y, 52, "Clase con título debe iniciar en y=52");
+    assert.strictEqual(cdLWithout.nodes["A"].y, 24, "Clase sin título debe iniciar en y=24");
+
+    // 5. ER diagram: con título desplaza primera entidad a 52px
+    const erWithTitle = MermaidParser.parse("---\ntitle: Entidades\n---\nerDiagram\nA ||--o{ B : has");
+    const erWithoutTitle = MermaidParser.parse("erDiagram\nA ||--o{ B : has");
+    const erLWith = MermaidLayout.layout(erWithTitle);
+    const erLWithout = MermaidLayout.layout(erWithoutTitle);
+    assert.strictEqual(erLWith.entities["A"].y, 52, "Entidad ER con título debe iniciar en y=52");
+    assert.strictEqual(erLWithout.entities["A"].y, 24, "Entidad ER sin título debe iniciar en y=24");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

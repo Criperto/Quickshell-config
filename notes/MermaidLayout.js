@@ -534,9 +534,11 @@ function _layoutFlowchart(ast, measure, opts) {
         }
     }
 
+    var hasTitle = !!(ast.title && ast.title.trim().length > 0);
     var targetMargin = 16;
+    var targetMarginTop = hasTitle ? 44 : 16;
     var shiftX = minX < targetMargin ? (targetMargin - minX) : 0;
-    var shiftY = minY < targetMargin ? (targetMargin - minY) : 0;
+    var shiftY = minY < targetMarginTop ? (targetMarginTop - minY) : 0;
 
     if (shiftX !== 0 || shiftY !== 0) {
         for (var k2 in nodes) {
@@ -659,7 +661,8 @@ function _layoutSequence(ast, measure, opts) {
     var pHeight = 36;
     var pGap = 52;
     var startX = 28;
-    var headerY = 24;
+    var hasTitle = !!(ast.title && ast.title.trim().length > 0);
+    var headerY = hasTitle ? 48 : 24;
 
     // Ajustar pGap si hay mensajes con texto largo para evitar solapamientos
     for (var mi = 0; mi < events.length; mi++) {
@@ -989,9 +992,10 @@ function _layoutClassDiagram(ast, measure, opts) {
     }
 
     // C. Asignar coordenadas (x, y)
+    var hasTitle = !!(ast.title && ast.title.trim().length > 0);
     var gapX = isHoriz ? 70 : 40;
     var gapY = isHoriz ? 36 : 60;
-    var curOffset = 24;
+    var curOffset = hasTitle ? 52 : 24;
     var totalW = 0;
     var totalH = 0;
 
@@ -1028,7 +1032,7 @@ function _layoutClassDiagram(ast, measure, opts) {
                 if (nodes[hLayerNodes[hn1]].w > maxLayerW) maxLayerW = nodes[hLayerNodes[hn1]].w;
             }
 
-            var startY = 24;
+            var startY = hasTitle ? 52 : 24;
             for (var hn2 = 0; hn2 < hLayerNodes.length; hn2++) {
                 var hNodeObj = nodes[hLayerNodes[hn2]];
                 hNodeObj.x = curOffset;
@@ -1196,7 +1200,8 @@ function _layoutErDiagram(ast, measure, opts) {
 
     var gapX = 45;
     var gapY = 55;
-    var curY = 24;
+    var hasTitle = !!(ast.title && ast.title.trim().length > 0);
+    var curY = hasTitle ? 52 : 24;
     var totalW = 0;
 
     for (var L = 0; L < layers.length; L++) {
@@ -1326,7 +1331,11 @@ function _layoutGantt(ast, measure, opts) {
     var chartW = Math.max(280, maxW - labelColW - 40);
     var dayW = chartW / totalDays;
 
-    var curY = 40;
+    var hasTitle = !!(title && title.trim().length > 0);
+    var titleOffset = hasTitle ? 32 : 0;
+    var tickLabelY = 12 + titleOffset;
+    var gridTopY = 28 + titleOffset;
+    var curY = 38 + titleOffset;
     var layoutSections = [];
     var layoutTasks = [];
 
@@ -1387,6 +1396,8 @@ function _layoutGantt(ast, measure, opts) {
         sections: layoutSections,
         tasks: layoutTasks,
         gridTicks: gridTicks,
+        tickLabelY: tickLabelY,
+        gridTopY: gridTopY,
         width: Math.round(labelColW + chartW + 30),
         height: Math.round(curY + 20)
     };
@@ -1411,7 +1422,9 @@ function _layoutTimeline(ast, measure, opts) {
     }
 
     var spacing = Math.max(150, Math.floor(((opts && opts.maxWidth ? opts.maxWidth : 750) - 60) / Math.max(1, periods.length)));
-    var axisY = 130;
+    var hasTitle = !!(title && title.trim().length > 0);
+    var titleOffset = hasTitle ? 36 : 0;
+    var axisY = 130 + titleOffset;
     var layoutPeriods = [];
     var layoutCards = [];
     var curX = 40;
@@ -1457,7 +1470,7 @@ function _layoutTimeline(ast, measure, opts) {
         periods: layoutPeriods,
         cards: layoutCards,
         width: Math.max(300, curX + 20),
-        height: Math.max(160, axisY + 140)
+        height: Math.max(160 + titleOffset, axisY + 140)
     };
 }
 
@@ -1535,7 +1548,9 @@ function _layoutMindmap(ast, measure, opts) {
         }
     }
 
-    placeSubtree(root, 24, totalH / 2, 0);
+    var hasTitle = !!(title && title.trim().length > 0);
+    var titleOffset = hasTitle ? 34 : 0;
+    placeSubtree(root, 24, (totalH / 2) + titleOffset, 0);
 
     var maxRightX = 0;
     for (var ni = 0; ni < nodes.length; ni++) {
@@ -1549,6 +1564,6 @@ function _layoutMindmap(ast, measure, opts) {
         nodes: nodes,
         edges: edges,
         width: Math.max(280, maxRightX + 30),
-        height: totalH + 30
+        height: totalH + 30 + titleOffset
     };
 }
