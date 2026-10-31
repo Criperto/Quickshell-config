@@ -86,6 +86,13 @@ Item {
         return palette[idx % palette.length];
     }
 
+    function visColor(vis) {
+        if (vis === "+") return Theme.success;
+        if (vis === "-") return Theme.danger;
+        if (vis === "#") return Theme.warning;
+        return Theme.muted;
+    }
+
     Timer {
         id: updateDebounce
         interval: 160
@@ -658,6 +665,640 @@ Item {
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Theme.fontSizeCaption
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // ── 4. RENDERIZADO DE CLASS DIAGRAM Y ER DIAGRAM (UML) ───────────
+                Item {
+                    id: classDiagramGroup
+                    visible: root.layoutResult && (root.layoutResult.type === "classDiagram" || root.layoutResult.type === "erDiagram")
+                    anchors.fill: parent
+
+                    // A. Aristas (Líneas y Curvas Bézier detrás de las clases)
+                    Repeater {
+                        model: {
+                            if (!classDiagramGroup.visible || !root.layoutResult) return [];
+                            return (root.layoutResult.edges || root.layoutResult.relations || []);
+                        }
+                        delegate: Item {
+                            anchors.fill: parent
+                            Shape {
+                                anchors.fill: parent
+                                preferredRendererType: Shape.CurveRenderer
+                                antialiasing: true
+
+                                ShapePath {
+                                    strokeColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.45)
+                                    strokeWidth: 1.6
+                                    fillColor: "transparent"
+                                    strokeStyle: modelData.strokeDash ? ShapePath.DashLine : ShapePath.SolidLine
+                                    dashPattern: [4, 4]
+                                    capStyle: ShapePath.RoundCap
+
+                                    PathSvg {
+                                        path: modelData.path
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // B. Marcadores en extremos de aristas (Herencia, Composición, Crow's foot)
+                    Repeater {
+                        model: {
+                            if (!classDiagramGroup.visible || !root.layoutResult) return [];
+                            return (root.layoutResult.edges || root.layoutResult.relations || []);
+                        }
+                        delegate: Item {
+                            anchors.fill: parent
+                            Shape {
+                                anchors.fill: parent
+                                preferredRendererType: Shape.CurveRenderer
+                                antialiasing: true
+
+                                ShapePath {
+                                    strokeColor: Theme.accent
+                                    strokeWidth: 1.4
+                                    fillColor: (modelData.toMarker === "diamond_filled" || modelData.toMarker === "arrow")
+                                        ? Theme.accent
+                                        : (modelData.toMarker === "triangle" || modelData.toMarker === "triangle_hollow" || modelData.toMarker === "diamond_hollow")
+                                            ? Theme.surface
+                                            : "transparent"
+
+                                    PathSvg {
+                                        path: MermaidShapes.getArrowPath(modelData.toMarker, modelData.endX, modelData.endY, modelData.endAngle, 9)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // C. Etiquetas de aristas y cardinalidades
+                    Repeater {
+                        model: {
+                            if (!classDiagramGroup.visible || !root.layoutResult) return [];
+                            return (root.layoutResult.edges || root.layoutResult.relations || []);
+                        }
+                        delegate: Item {
+                            anchors.fill: parent
+
+                            // Multiplicidad de origen
+                            Text {
+                                visible: !!(modelData.fromCard && modelData.fromCard.trim() !== "")
+                                x: modelData.fromCardX
+                                y: modelData.fromCardY
+                                text: modelData.fromCard || ""
+                                color: Theme.muted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+
+                            // Multiplicidad de destino
+                            Text {
+                                visible: !!(modelData.toCard && modelData.toCard.trim() !== "")
+                                x: modelData.toCardX
+                                y: modelData.toCardY
+                                text: modelData.toCard || ""
+                                color: Theme.muted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+
+                            // Etiqueta central de relación
+                            Rectangle {
+                                visible: !!(modelData.label && modelData.label.trim() !== "")
+                                x: modelData.labelX - width / 2
+                                y: modelData.labelY - height / 2
+                                width: relLabelText.implicitWidth + 8
+                                height: relLabelText.implicitHeight + 4
+                                radius: 4
+                                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.95)
+                                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.2)
+                                border.width: 1
+
+                                Text {
+                                    id: relLabelText
+                                    anchors.centerIn: parent
+                                    text: modelData.label || ""
+                                    color: Theme.text
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeCaption
+                                }
+                            }
+                        }
+                    }
+
+                    // D. Cajas de Clases UML
+                    Repeater {
+                        model: {
+                            if (!classDiagramGroup.visible || !root.layoutResult || root.layoutResult.type !== "classDiagram" || !root.layoutResult.nodes) return [];
+                            var arr = [];
+                            for (var k in root.layoutResult.nodes) arr.push(root.layoutResult.nodes[k]);
+                            return arr;
+                        }
+                        delegate: Rectangle {
+                            x: modelData.x
+                            y: modelData.y
+                            width: modelData.w
+                            height: modelData.h
+                            radius: 6
+                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.9)
+                            border.color: Theme.accent
+                            border.width: 1.5
+
+                            Column {
+                                anchors.fill: parent
+
+                                // Encabezado de clase
+                                Rectangle {
+                                    width: parent.width
+                                    height: modelData.headerH
+                                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+                                    radius: 6
+
+                                    Column {
+                                        anchors.centerIn: parent
+                                        spacing: 1
+
+                                        Text {
+                                            visible: !!modelData.stereotype
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: "<<" + (modelData.stereotype || "") + ">>"
+                                            color: Theme.muted
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 10
+                                            font.italic: true
+                                        }
+
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: modelData.label
+                                            color: Theme.text
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: Theme.fontSizeBody - 1
+                                            font.bold: true
+                                        }
+                                    }
+                                }
+
+                                // Divisor 1
+                                Rectangle {
+                                    width: parent.width
+                                    height: 1
+                                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
+                                }
+
+                                // Compartimento de Atributos
+                                Column {
+                                    width: parent.width
+                                    anchors.margins: 4
+                                    topPadding: 4
+                                    bottomPadding: 4
+                                    leftPadding: 8
+                                    rightPadding: 8
+                                    spacing: 3
+
+                                    Repeater {
+                                        model: modelData.attributes || []
+                                        delegate: RowLayout {
+                                            spacing: 6
+                                            Text {
+                                                text: modelData.visibility || ""
+                                                color: root.visColor(modelData.visibility)
+                                                font.family: "monospace"
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                            Text {
+                                                text: modelData.text
+                                                color: Theme.text
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: 11
+                                                font.italic: modelData.isAbstract
+                                                font.underline: modelData.isStatic
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Divisor 2 (sólo si hay métodos)
+                                Rectangle {
+                                    visible: modelData.methods && modelData.methods.length > 0
+                                    width: parent.width
+                                    height: 1
+                                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
+                                }
+
+                                // Compartimento de Métodos
+                                Column {
+                                    visible: modelData.methods && modelData.methods.length > 0
+                                    width: parent.width
+                                    anchors.margins: 4
+                                    topPadding: 4
+                                    bottomPadding: 4
+                                    leftPadding: 8
+                                    rightPadding: 8
+                                    spacing: 3
+
+                                    Repeater {
+                                        model: modelData.methods || []
+                                        delegate: RowLayout {
+                                            spacing: 6
+                                            Text {
+                                                text: modelData.visibility || ""
+                                                color: root.visColor(modelData.visibility)
+                                                font.family: "monospace"
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                            Text {
+                                                text: modelData.text
+                                                color: Theme.text
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: 11
+                                                font.italic: modelData.isAbstract
+                                                font.underline: modelData.isStatic
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // E. Cajas de Entidades ER
+                    Repeater {
+                        model: {
+                            if (!classDiagramGroup.visible || !root.layoutResult || root.layoutResult.type !== "erDiagram" || !root.layoutResult.entities) return [];
+                            var arrEr = [];
+                            for (var ek in root.layoutResult.entities) arrEr.push(root.layoutResult.entities[ek]);
+                            return arrEr;
+                        }
+                        delegate: Rectangle {
+                            x: modelData.x
+                            y: modelData.y
+                            width: modelData.w
+                            height: modelData.h
+                            radius: 6
+                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.9)
+                            border.color: Theme.accent
+                            border.width: 1.5
+
+                            Column {
+                                anchors.fill: parent
+
+                                // Encabezado de entidad ER
+                                Rectangle {
+                                    width: parent.width
+                                    height: modelData.headerH
+                                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                                    radius: 6
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData.id
+                                        color: Theme.text
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSizeBody - 1
+                                        font.bold: true
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: parent.width
+                                    height: 1
+                                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
+                                }
+
+                                // Atributos de entidad ER
+                                Column {
+                                    width: parent.width
+                                    topPadding: 4
+                                    bottomPadding: 4
+                                    leftPadding: 8
+                                    rightPadding: 8
+                                    spacing: 3
+
+                                    Repeater {
+                                        model: modelData.attributes || []
+                                        delegate: RowLayout {
+                                            spacing: 6
+                                            Text {
+                                                text: modelData.type
+                                                color: Theme.muted
+                                                font.family: "monospace"
+                                                font.pixelSize: 11
+                                            }
+                                            Text {
+                                                text: modelData.name
+                                                color: Theme.text
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: 11
+                                                font.bold: !!modelData.key
+                                            }
+                                            Rectangle {
+                                                visible: !!modelData.key
+                                                Layout.preferredWidth: keyText.implicitWidth + 6
+                                                Layout.preferredHeight: 14
+                                                radius: 3
+                                                color: modelData.key === "PK" ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
+                                                                              : Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.2)
+                                                border.color: modelData.key === "PK" ? Theme.accent : Theme.warning
+                                                border.width: 1
+                                                Text {
+                                                    id: keyText
+                                                    anchors.centerIn: parent
+                                                    text: modelData.key
+                                                    color: modelData.key === "PK" ? Theme.accent : Theme.warning
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── 5. RENDERIZADO DE GANTT CHART ────────────────────────────────
+                Item {
+                    id: ganttGroup
+                    visible: root.layoutResult && root.layoutResult.type === "gantt"
+                    anchors.fill: parent
+
+                    // Líneas de cuadrícula temporal
+                    Repeater {
+                        model: (ganttGroup.visible && root.layoutResult && root.layoutResult.gridTicks) ? root.layoutResult.gridTicks : []
+                        delegate: Item {
+                            anchors.fill: parent
+                            Rectangle {
+                                x: modelData.x
+                                y: 30
+                                width: 1
+                                height: parent.height - 30
+                                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                            }
+                            Text {
+                                x: modelData.x - implicitWidth / 2
+                                y: 12
+                                text: modelData.label
+                                color: Theme.muted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                            }
+                        }
+                    }
+
+                    // Títulos de sección Gantt
+                    Repeater {
+                        model: (ganttGroup.visible && root.layoutResult && root.layoutResult.sections) ? root.layoutResult.sections : []
+                        delegate: Rectangle {
+                            x: 10
+                            y: modelData.y
+                            width: root.layoutResult.labelColW - 20
+                            height: modelData.h
+                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
+                            radius: 4
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.name
+                                color: Theme.accent
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                        }
+                    }
+
+                    // Tareas y barras de duración Gantt
+                    Repeater {
+                        model: (ganttGroup.visible && root.layoutResult && root.layoutResult.tasks) ? root.layoutResult.tasks : []
+                        delegate: Item {
+                            anchors.fill: parent
+
+                            // Etiqueta de la tarea en la columna izquierda
+                            Text {
+                                x: 14
+                                y: modelData.y + (modelData.h - implicitHeight) / 2
+                                width: root.layoutResult.labelColW - 24
+                                text: modelData.name
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
+
+                            // Barra de progreso (cápsula)
+                            Rectangle {
+                                visible: !modelData.isMilestone
+                                x: modelData.x
+                                y: modelData.y
+                                width: modelData.w
+                                height: modelData.h
+                                radius: 4
+                                color: modelData.isDone
+                                    ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.45)
+                                    : modelData.isActive
+                                        ? Theme.accent
+                                        : modelData.isCrit
+                                            ? Theme.danger
+                                            : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
+                                border.color: modelData.isCrit ? Theme.danger : Theme.accent
+                                border.width: 1
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: parent.width > implicitWidth + 8
+                                    text: modelData.name
+                                    color: Theme.textOn(parent.color)
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 10
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            // Hito (Rombo rotado 45°)
+                            Rectangle {
+                                visible: modelData.isMilestone
+                                x: modelData.x - 7
+                                y: modelData.y + 2
+                                width: 14
+                                height: 14
+                                rotation: 45
+                                color: Theme.warning
+                                border.color: Theme.text
+                                border.width: 1
+                            }
+                        }
+                    }
+                }
+
+                // ── 6. RENDERIZADO DE TIMELINE ───────────────────────────────────
+                Item {
+                    id: timelineGroup
+                    visible: root.layoutResult && root.layoutResult.type === "timeline"
+                    anchors.fill: parent
+
+                    // Eje horizontal central
+                    Rectangle {
+                        visible: timelineGroup.visible && root.layoutResult
+                        x: root.layoutResult.axisStartX || 20
+                        y: (root.layoutResult.axisY || 130) - 1.5
+                        width: (root.layoutResult.axisEndX || 600) - x
+                        height: 3
+                        radius: 1.5
+                        color: Theme.accent
+                    }
+
+                    // Marcadores de período sobre el eje
+                    Repeater {
+                        model: (timelineGroup.visible && root.layoutResult && root.layoutResult.periods) ? root.layoutResult.periods : []
+                        delegate: Rectangle {
+                            x: modelData.x - width / 2
+                            y: modelData.y - height / 2
+                            width: perText.implicitWidth + 16
+                            height: 24
+                            radius: 12
+                            color: Theme.accent
+                            border.color: Theme.surface
+                            border.width: 2
+
+                            Text {
+                                id: perText
+                                anchors.centerIn: parent
+                                text: modelData.name
+                                color: Theme.textOn(Theme.accent)
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                        }
+                    }
+
+                    // Tarjetas de eventos conectadas por vástago
+                    Repeater {
+                        model: (timelineGroup.visible && root.layoutResult && root.layoutResult.cards) ? root.layoutResult.cards : []
+                        delegate: Item {
+                            anchors.fill: parent
+
+                            // Vástago conector vertical
+                            Rectangle {
+                                x: modelData.stemX - 1
+                                y: Math.min(modelData.stemY1, modelData.stemY2)
+                                width: 2
+                                height: Math.abs(modelData.stemY2 - modelData.stemY1)
+                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4)
+                            }
+
+                            // Tarjeta de eventos
+                            Rectangle {
+                                x: modelData.x
+                                y: modelData.y
+                                width: modelData.w
+                                height: modelData.h
+                                radius: 6
+                                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.95)
+                                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
+                                border.width: 1
+
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 3
+                                    Repeater {
+                                        model: modelData.events || []
+                                        delegate: RowLayout {
+                                            spacing: 6
+                                            Rectangle {
+                                                width: 5; height: 5; radius: 2.5
+                                                color: Theme.accent
+                                            }
+                                            Text {
+                                                text: modelData
+                                                color: Theme.text
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: 11
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── 7. RENDERIZADO DE MINDMAP ────────────────────────────────────
+                Item {
+                    id: mindmapGroup
+                    visible: root.layoutResult && root.layoutResult.type === "mindmap"
+                    anchors.fill: parent
+
+                    // Ramas Bézier orgánicas
+                    Repeater {
+                        model: (mindmapGroup.visible && root.layoutResult && root.layoutResult.edges) ? root.layoutResult.edges : []
+                        delegate: Item {
+                            anchors.fill: parent
+                            Shape {
+                                anchors.fill: parent
+                                preferredRendererType: Shape.CurveRenderer
+                                antialiasing: true
+
+                                ShapePath {
+                                    strokeColor: root.pieSliceColor(modelData.colorIdx || 0)
+                                    strokeWidth: 2.2
+                                    fillColor: "transparent"
+                                    capStyle: ShapePath.RoundCap
+
+                                    PathSvg {
+                                        path: modelData.path
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Nodos con formas
+                    Repeater {
+                        model: (mindmapGroup.visible && root.layoutResult && root.layoutResult.nodes) ? root.layoutResult.nodes : []
+                        delegate: Item {
+                            x: modelData.x
+                            y: modelData.y
+                            width: modelData.w
+                            height: modelData.h
+
+                            Shape {
+                                anchors.fill: parent
+                                preferredRendererType: Shape.CurveRenderer
+                                antialiasing: true
+
+                                ShapePath {
+                                    strokeColor: root.pieSliceColor(modelData.colorIdx || 0)
+                                    strokeWidth: 1.8
+                                    fillColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.95)
+                                    joinStyle: ShapePath.RoundJoin
+
+                                    PathSvg {
+                                        path: MermaidShapes.getShapePath(modelData.shape || "rect", modelData.w, modelData.h, 6)
+                                    }
+                                }
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                width: parent.width - 12
+                                text: modelData.label || ""
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeBody - 1
+                                font.bold: modelData.id === "root"
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
                             }
                         }
                     }

@@ -146,5 +146,10 @@
         "banner_text": "External file opened in read-only mode.",
         "action_edit_inplace": "Edit here",
         "action_import": "Import to Notes"
-    }
+    },
+    "notes.mermaid.template.class": "Class diagram (UML)",
+    "notes.mermaid.template.er": "Entity-relationship diagram (ER)",
+    "notes.mermaid.template.gantt": "Gantt chart",
+    "notes.mermaid.template.timeline": "Timeline chart",
+    "notes.mermaid.template.mindmap": "Mindmap"
 }

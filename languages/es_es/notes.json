@@ -146,5 +146,10 @@
         "banner_text": "Archivo externo abierto en modo de solo lectura.",
         "action_edit_inplace": "Editar aquí",
         "action_import": "Importar a Notas"
-    }
+    },
+    "notes.mermaid.template.class": "Diagrama de clases (UML)",
+    "notes.mermaid.template.er": "Diagrama entidad-relación (ER)",
+    "notes.mermaid.template.gantt": "Diagrama de Gantt",
+    "notes.mermaid.template.timeline": "Línea de tiempo (Timeline)",
+    "notes.mermaid.template.mindmap": "Mapa mental (Mindmap)"
 }

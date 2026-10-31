@@ -1323,11 +1323,16 @@ runTest("F35: MermaidParser.detect identifica tipos Fase 1 y categoriza Fases 2 
     assert.strictEqual(MermaidParser.detect("pie title Mascotas\n \"Perros\": 50").type, "pie");
     assert.strictEqual(MermaidParser.detect("stateDiagram-v2\n [*] --> S1").type, "stateDiagram");
 
-    // Fases futuras
+    // Fase 2 ya está soportada en el motor nativo:
     const cDiag = MermaidParser.detect("classDiagram\n class Foo");
-    assert.strictEqual(cDiag.supported, false);
-    assert.strictEqual(cDiag.phase, 2);
+    assert.strictEqual(cDiag.supported, true);
+    assert.strictEqual(cDiag.type, "classDiagram");
 
+    const erDiag = MermaidParser.detect("erDiagram\n A ||--o{ B : r");
+    assert.strictEqual(erDiag.supported, true);
+    assert.strictEqual(erDiag.type, "erDiagram");
+
+    // Fase 3 (futura):
     const gitDiag = MermaidParser.detect("gitGraph\n commit");
     assert.strictEqual(gitDiag.supported, false);
     assert.strictEqual(gitDiag.phase, 3);
@@ -1463,11 +1468,11 @@ runTest("F35: BlockModel clasifica mermaid como bloque dedicado y estima altura"
     assert.strictEqual(joined, md);
 });
 
-runTest("F35: MermaidTemplates provee 4 plantillas completas con ids válidos", () => {
+runTest("F35: MermaidTemplates provee plantillas completas con ids válidos para Fases 1 y 2", () => {
     const list = MermaidTemplates.getTemplateList();
-    assert.strictEqual(list.length, 4);
+    assert.strictEqual(list.length, 9);
     const ids = Array.from(list).map(item => String(item.id));
-    assert.strictEqual(ids.join(","), "flowchart,sequence,pie,state");
+    assert.strictEqual(ids.join(","), "flowchart,sequence,pie,state,classDiagram,erDiagram,gantt,timeline,mindmap");
 
     for (let i = 0; i < list.length; i++) {
         const item = list[i];
@@ -2610,6 +2615,152 @@ runTest("F55: Zero pixel shift on list selection, clean delimiter omission & ima
         hideSyntax: false
     });
     assert.ok(editFormatted.includes("font-size: 1px; color: transparent;"), "En edición conserva delimitadores para Typora");
+});
+
+runTest("F56: Mermaid Fase 2: classDiagram, erDiagram, gantt, timeline y mindmap (AST, Layout y Marcadores SVG)", () => {
+    // 1. classDiagram AST y Layout
+    const classSrc = `classDiagram
+        direction LR
+        class BlockMermaid {
+            +String raw
+            +Boolean isEditing
+            +render()
+        }
+        class ViewItem {
+            <<interface>>
+            +display()
+        }
+        BlockMermaid --|> ViewItem : implements
+    `;
+    const cParsed = MermaidParser.parse(classSrc);
+    assert.strictEqual(cParsed.ok, true, "classDiagram debe parsear OK");
+    assert.strictEqual(cParsed.type, "classDiagram");
+    assert.ok(cParsed.ast.classes["BlockMermaid"], "Debe contener clase BlockMermaid");
+    assert.strictEqual(cParsed.ast.classes["BlockMermaid"].attributes.length, 2);
+    assert.strictEqual(cParsed.ast.classes["BlockMermaid"].methods.length, 1);
+    assert.strictEqual(cParsed.ast.classes["ViewItem"].stereotype, "interface");
+    assert.strictEqual(cParsed.ast.relations.length, 1);
+    assert.strictEqual(cParsed.ast.relations[0].toMarker, "triangle");
+
+    const cLayout = MermaidLayout.layout(cParsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(cLayout.ok, true, "classDiagram layout debe ser OK");
+    assert.ok(cLayout.width > 200, "Ancho de clase debe ser positivo");
+    assert.ok(cLayout.height > 100, "Alto de clase debe ser positivo");
+    assert.strictEqual(cLayout.edges.length, 1);
+    assert.ok(cLayout.edges[0].path.startsWith("M "), "Arista debe tener ruta SVG");
+
+    // 2. erDiagram AST y Layout
+    const erSrc = `erDiagram
+        CUSTOMER ||--o{ ORDER : places
+        CUSTOMER {
+            string name
+            int id PK
+        }
+        ORDER {
+            int id PK
+            int customerId FK
+        }
+    `;
+    const erParsed = MermaidParser.parse(erSrc);
+    assert.strictEqual(erParsed.ok, true, "erDiagram debe parsear OK");
+    assert.strictEqual(erParsed.type, "erDiagram");
+    assert.ok(erParsed.ast.entities["CUSTOMER"]);
+    assert.strictEqual(erParsed.ast.entities["CUSTOMER"].attributes[1].key, "PK");
+    assert.strictEqual(erParsed.ast.relations.length, 1);
+    assert.strictEqual(erParsed.ast.relations[0].fromMarker, "crows_foot_one");
+    assert.strictEqual(erParsed.ast.relations[0].toMarker, "crows_foot_zero_or_many");
+
+    const erLayout = MermaidLayout.layout(erParsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(erLayout.ok, true, "erDiagram layout debe ser OK");
+    assert.ok(erLayout.relations.length === 1);
+    assert.ok(erLayout.relations[0].path.startsWith("M "));
+
+    // 3. Gantt AST y Layout
+    const ganttSrc = `gantt
+        title Plan de Desarrollo
+        dateFormat YYYY-MM-DD
+        section Fase 1
+            Parser Base   :done, p1, 2026-10-01, 3d
+            Layout Motor  :active, l1, after p1, 4d
+            Hito Alpha    :milestone, m1, after l1, 0d
+    `;
+    const gParsed = MermaidParser.parse(ganttSrc);
+    assert.strictEqual(gParsed.ok, true, "gantt debe parsear OK");
+    assert.strictEqual(gParsed.type, "gantt");
+    assert.strictEqual(gParsed.ast.sections.length, 1);
+    assert.strictEqual(gParsed.ast.sections[0].tasks.length, 3);
+    assert.strictEqual(gParsed.ast.sections[0].tasks[0].isDone, true);
+    assert.strictEqual(gParsed.ast.sections[0].tasks[1].isActive, true);
+    assert.strictEqual(gParsed.ast.sections[0].tasks[2].isMilestone, true);
+
+    const gLayout = MermaidLayout.layout(gParsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(gLayout.ok, true, "gantt layout debe ser OK");
+    assert.strictEqual(gLayout.tasks.length, 3);
+    assert.ok(gLayout.gridTicks.length > 0);
+
+    // 4. Timeline AST y Layout
+    const tlSrc = `timeline
+        title Historia
+        section 2024
+            Q1 : Lanzamiento : Feedback
+            Q2 : Version Alfa
+    `;
+    const tlParsed = MermaidParser.parse(tlSrc);
+    assert.strictEqual(tlParsed.ok, true, "timeline debe parsear OK");
+    assert.strictEqual(tlParsed.type, "timeline");
+    assert.strictEqual(tlParsed.ast.sections.length, 1);
+    assert.strictEqual(tlParsed.ast.sections[0].periods.length, 2);
+
+    const tlLayout = MermaidLayout.layout(tlParsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(tlLayout.ok, true, "timeline layout debe ser OK");
+    assert.strictEqual(tlLayout.periods.length, 2);
+    assert.strictEqual(tlLayout.cards.length, 2);
+
+    // 5. Mindmap AST y Layout
+    const mmSrc = `mindmap
+      root((Central))
+        Branch 1
+          Leaf A
+        Branch 2[Cuadrado]
+    `;
+    const mmParsed = MermaidParser.parse(mmSrc);
+    assert.strictEqual(mmParsed.ok, true, "mindmap debe parsear OK");
+    assert.strictEqual(mmParsed.type, "mindmap");
+    assert.strictEqual(mmParsed.ast.root.label, "Central");
+    assert.strictEqual(mmParsed.ast.root.shape, "circle");
+    assert.strictEqual(mmParsed.ast.root.children.length, 2);
+
+    const mmLayout = MermaidLayout.layout(mmParsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(mmLayout.ok, true, "mindmap layout debe ser OK");
+    assert.ok(mmLayout.nodes.length >= 4, "Debe tener al menos 4 nodos");
+    assert.ok(mmLayout.edges.length >= 3, "Debe tener al menos 3 ramas Bézier");
+
+    // 6. Marcadores SVG nuevos (MermaidShapes)
+    const triPath = MermaidShapes.getArrowPath("triangle", 10, 10, 0, 10);
+    assert.ok(triPath.startsWith("M 10 10"), "Triangle marker válido");
+    const diamPath = MermaidShapes.getArrowPath("diamond_filled", 10, 10, 0, 10);
+    assert.ok(diamPath.startsWith("M 10 10"), "Diamond marker válido");
+    const crowPath = MermaidShapes.getArrowPath("crows_foot_many", 10, 10, 0, 10);
+    assert.ok(crowPath.includes("M "), "Crows foot marker válido");
+
+    // 7. Formas de Mindmap (cloud y bang)
+    const cloud = MermaidShapes.getShapePath("cloud", 80, 50);
+    assert.ok(cloud.startsWith("M "), "Cloud shape válido");
+    const bang = MermaidShapes.getShapePath("bang", 80, 50);
+    assert.ok(bang.startsWith("M "), "Bang shape válido");
+
+    // 8. Plantillas (MermaidTemplates)
+    const tList = MermaidTemplates.getTemplateList();
+    const classTpl = tList.find(t => t.id === "classDiagram");
+    assert.ok(classTpl, "Plantilla classDiagram debe estar registrada");
+    const erTpl = tList.find(t => t.id === "erDiagram");
+    assert.ok(erTpl, "Plantilla erDiagram debe estar registrada");
+    const ganttTpl = tList.find(t => t.id === "gantt");
+    assert.ok(ganttTpl, "Plantilla gantt debe estar registrada");
+    const timelineTpl = tList.find(t => t.id === "timeline");
+    assert.ok(timelineTpl, "Plantilla timeline debe estar registrada");
+    const mindmapTpl = tList.find(t => t.id === "mindmap");
+    assert.ok(mindmapTpl, "Plantilla mindmap debe estar registrada");
 });
 
 console.log(`\n========================================`);

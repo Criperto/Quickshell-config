@@ -146,5 +146,10 @@
         "banner_text": "外部ファイルが読み取り専用モードで開かれました。",
         "action_edit_inplace": "ここで編集",
         "action_import": "ノートにインポート"
-    }
+    },
+    "notes.mermaid.template.class": "クラス図 (UML)",
+    "notes.mermaid.template.er": "実体関連図 (ER)",
+    "notes.mermaid.template.gantt": "ガントチャート",
+    "notes.mermaid.template.timeline": "タイムライン",
+    "notes.mermaid.template.mindmap": "マインドマップ"
 }
