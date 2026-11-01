@@ -2,7 +2,41 @@ use std::collections::HashMap;
 use std::process;
 use std::time::Duration;
 use zbus::blocking::Connection;
-use zbus::zvariant::{ObjectPath, OwnedValue, Value};
+use zbus::zvariant::{Array, ObjectPath, OwnedValue, Signature, StructureBuilder, Value};
+
+fn parse_filter_spec(spec: &str) -> (String, Vec<String>) {
+    // Soportar formatos:
+    // 1) "Etiqueta:*.ext1:*.ext2:..."
+    // 2) "Etiqueta:*.ext1;*.ext2;..."
+    // 3) "*.ext1;*.frag" o "*.glsl, *.frag" (sin etiqueta previa)
+    if let Some((label, patterns_str)) = spec.split_once(':') {
+        let label = label.trim().to_string();
+        let mut patterns = Vec::new();
+        for p in patterns_str.split(|c| c == ':' || c == ';' || c == ',') {
+            let trimmed = p.trim();
+            if !trimmed.is_empty() {
+                patterns.push(trimmed.to_string());
+            }
+        }
+        if patterns.is_empty() {
+            patterns.push("*".to_string());
+        }
+        (label, patterns)
+    } else {
+        let mut patterns = Vec::new();
+        for p in spec.split(|c| c == ';' || c == ',' || c == ' ') {
+            let trimmed = p.trim();
+            if !trimmed.is_empty() {
+                patterns.push(trimmed.to_string());
+            }
+        }
+        if patterns.is_empty() {
+            patterns.push("*".to_string());
+        }
+        let label = format!("Archivos ({})", patterns.join(", "));
+        (label, patterns)
+    }
+}
 
 pub fn run(args: &[String]) {
     let mut title = "Seleccionar archivo".to_string();
@@ -46,16 +80,22 @@ pub fn run(args: &[String]) {
         }
     }
 
-    if filters.is_empty() && !directory && !save {
-        filters.push("Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif:*.tiff:*.avif".to_string());
-    }
-
     let conn = match Connection::session() {
         Ok(c) => c,
-        Err(_) => return,
+        Err(e) => {
+            eprintln!("Error conectando a sesión D-Bus: {}", e);
+            return;
+        }
     };
 
-    let token = format!("qs_{}_{}", process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0));
+    let token = format!(
+        "qs_{}_{}",
+        process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0)
+    );
     let unique_name = conn.unique_name().map(|n| n.as_str()).unwrap_or("");
     let sender_token = unique_name.trim_start_matches(':').replace('.', "_");
     let request_path = format!("/org/freedesktop/portal/desktop/request/{}/{}", sender_token, token);
@@ -74,33 +114,32 @@ pub fn run(args: &[String]) {
         options.insert("current_name", Value::from(cname.as_str()));
     }
 
-    // Build filters: a(sa(us))
+    // Build filters: estrictamente tipado a(sa(us)) para xdg-desktop-portal
     if !filters.is_empty() {
-        let mut filter_tuples: Vec<Value> = Vec::new();
+        let mut filters_array = Array::new(Signature::from_str_unchecked("(sa(us))"));
         for f in &filters {
-            let parts: Vec<&str> = f.split(':').collect();
-            let label = parts[0];
-            let patterns: Vec<&str> = if parts.len() > 1 {
-                parts[1..].to_vec()
-            } else {
-                vec!["*"]
-            };
-
-            let mut pattern_tuples: Vec<Value> = Vec::new();
+            let (label, patterns) = parse_filter_spec(f);
+            let mut pattern_array = Array::new(Signature::from_str_unchecked("(us)"));
             for pat in patterns {
-                if !pat.is_empty() {
-                    // (0u32, glob_string)
-                    pattern_tuples.push(Value::from((0u32, pat)));
+                let rule = StructureBuilder::new()
+                    .append_field(Value::U32(0)) // 0 = glob pattern
+                    .append_field(Value::from(pat))
+                    .build();
+                if let Err(e) = pattern_array.append(Value::Structure(rule)) {
+                    eprintln!("Error agregando regla de filtro: {}", e);
                 }
             }
 
-            if !pattern_tuples.is_empty() {
-                filter_tuples.push(Value::from((label, pattern_tuples)));
+            let filter_struct = StructureBuilder::new()
+                .append_field(Value::from(label))
+                .append_field(Value::Array(pattern_array))
+                .build();
+
+            if let Err(e) = filters_array.append(Value::Structure(filter_struct)) {
+                eprintln!("Error agregando filtro: {}", e);
             }
         }
-        if !filter_tuples.is_empty() {
-            options.insert("filters", Value::from(filter_tuples));
-        }
+        options.insert("filters", Value::Array(filters_array));
     }
 
     let method = if directory {
@@ -124,12 +163,14 @@ pub fn run(args: &[String]) {
     );
 
     let actual_path = match reply_msg {
-        Ok(m) => m
-            .body()
-            .deserialize::<ObjectPath<'_>>()
-            .map(|p| p.to_string())
-            .unwrap_or(request_path),
-        Err(_) => request_path,
+        Ok(m) => match m.body().deserialize::<ObjectPath<'_>>() {
+            Ok(p) => p.to_string(),
+            Err(_) => request_path,
+        },
+        Err(e) => {
+            eprintln!("Error al invocar FileChooser del portal ({}): {}", method, e);
+            process::exit(1);
+        }
     };
 
     // Listen for Response signal on actual_path
@@ -138,13 +179,15 @@ pub fn run(args: &[String]) {
         actual_path
     );
 
-    let _ = conn.call_method(
+    if let Err(e) = conn.call_method(
         Some("org.freedesktop.DBus"),
         "/org/freedesktop/DBus",
         Some("org.freedesktop.DBus"),
         "AddMatch",
         &(rule.as_str(),),
-    );
+    ) {
+        eprintln!("Error registrando AddMatch en D-Bus: {}", e);
+    }
 
     // Wait for signal with timeout
     let timeout = Duration::from_secs(300);
@@ -207,4 +250,44 @@ fn urlencoding_decode(s: &str) -> String {
         i += 1;
     }
     String::from_utf8_lossy(&bytes).to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_filter_spec() {
+        let (lbl, pats) = parse_filter_spec("Imágenes:*.png:*.jpg");
+        assert_eq!(lbl, "Imágenes");
+        assert_eq!(pats, vec!["*.png", "*.jpg"]);
+
+        let (lbl2, pats2) = parse_filter_spec("Shaders:*.glsl;*.frag");
+        assert_eq!(lbl2, "Shaders");
+        assert_eq!(pats2, vec!["*.glsl", "*.frag"]);
+
+        let (lbl3, pats3) = parse_filter_spec("*.glsl;*.frag");
+        assert_eq!(lbl3, "Archivos (*.glsl, *.frag)");
+        assert_eq!(pats3, vec!["*.glsl", "*.frag"]);
+    }
+
+    #[test]
+    fn test_filter_wire_signature() {
+        let mut filters_array = Array::new(Signature::from_str_unchecked("(sa(us))"));
+        let mut pattern_array = Array::new(Signature::from_str_unchecked("(us)"));
+        let rule = StructureBuilder::new()
+            .append_field(Value::U32(0))
+            .append_field(Value::from("*.png"))
+            .build();
+        pattern_array.append(Value::Structure(rule)).unwrap();
+
+        let filter_struct = StructureBuilder::new()
+            .append_field(Value::from("Imágenes"))
+            .append_field(Value::Array(pattern_array))
+            .build();
+        filters_array.append(Value::Structure(filter_struct)).unwrap();
+
+        let val = Value::Array(filters_array);
+        assert_eq!(val.value_signature().as_str(), "a(sa(us))");
+    }
 }
