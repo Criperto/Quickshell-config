@@ -1540,7 +1540,7 @@ function _parseQuadrantChart(content, lines, title) {
         var pMatch = line.match(/^([^:]+):\s*\[\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\]/);
         if (pMatch) {
             points.push({
-                label: pMatch[1].trim(),
+                label: pMatch[1].trim().replace(/^["']|["']$/g, ""),
                 x: Math.max(0, Math.min(1, parseFloat(pMatch[2]))),
                 y: Math.max(0, Math.min(1, parseFloat(pMatch[3])))
             });

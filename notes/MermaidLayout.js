@@ -2002,13 +2002,26 @@ function _layoutGitGraph(ast, measure, opts) {
     }
 
     var startX = maxBranchNameW + 48;
-    var stepX = 64;
     var commitMap = {};
     var layoutCommits = [];
+    var curX = startX;
+    var prevReqW = 0;
 
     for (var ci = 0; ci < commits.length; ci++) {
         var c = commits[ci];
-        var cx = startX + ci * stepX;
+        var idW = measure(c.id, 10).width;
+        var tagW = c.tag ? measure(c.tag, 9).width : 0;
+        var reqW = Math.max(idW, tagW, 20);
+
+        if (ci === 0) {
+            curX = startX;
+        } else {
+            // Espaciado adaptativo para evitar cualquier solapamiento de textos entre commits adyacentes
+            var deltaX = Math.max(72, Math.ceil((prevReqW + reqW) / 2 + 20));
+            curX += deltaX;
+        }
+        prevReqW = reqW;
+
         var cy = branchY[c.branch] !== undefined ? branchY[c.branch] : topMargin;
         var bIdx = branches.findIndex(function(bItem) { return bItem.name === c.branch; });
         if (bIdx === -1) bIdx = 0;
@@ -2016,13 +2029,14 @@ function _layoutGitGraph(ast, measure, opts) {
         var cObj = {
             id: c.id,
             branch: c.branch,
-            x: cx,
+            x: curX,
             y: cy,
             type: c.type || "NORMAL",
             tag: c.tag || "",
             parents: c.parents || [],
             mergedFrom: c.mergedFrom || "",
             colorIdx: bIdx,
+            reqW: reqW,
             seq: ci
         };
         commitMap[c.id] = cObj;
@@ -2030,11 +2044,12 @@ function _layoutGitGraph(ast, measure, opts) {
     }
 
     // Branch lanes guide lines
+    var lastCommitX = layoutCommits.length > 0 ? layoutCommits[layoutCommits.length - 1].x : startX;
     for (var bi2 = 0; bi2 < branches.length; bi2++) {
         var b2 = branches[bi2];
         var bCommits = layoutCommits.filter(function(lc) { return lc.branch === b2.name; });
         var minX = startX - 20;
-        var maxX = startX + commits.length * stepX;
+        var maxX = lastCommitX + 40;
         if (bCommits.length > 0) {
             maxX = Math.max(maxX, bCommits[bCommits.length - 1].x + 40);
         }
@@ -2075,7 +2090,7 @@ function _layoutGitGraph(ast, measure, opts) {
         }
     }
 
-    var totalW = Math.max(340, startX + commits.length * stepX + 50);
+    var totalW = Math.max(340, lastCommitX + 60);
     var totalH = topMargin + branches.length * 52 + 40;
 
     return {
@@ -2109,15 +2124,21 @@ function _layoutQuadrantChart(ast, measure, opts) {
     var cx = left + half;
     var cy = top + half;
 
+    // Margen interior de seguridad para mantener puntos y etiquetas estrictamente dentro de la caja
+    var innerPad = 38;
+    var plotW = chartSize - (innerPad * 2);
+    var plotH = chartSize - (innerPad * 2);
+
     var layoutPoints = [];
     for (var pi = 0; pi < points.length; pi++) {
         var p = points[pi];
-        var px = left + p.x * chartSize;
-        var py = top + (1.0 - p.y) * chartSize;
+        var px = left + innerPad + p.x * plotW;
+        var py = top + innerPad + (1.0 - p.y) * plotH;
         layoutPoints.push({
             label: p.label,
             x: px,
-            y: py
+            y: py,
+            alignLeft: (p.x > 0.55)
         });
     }
 
@@ -2153,10 +2174,32 @@ function _layoutJourney(ast, measure, opts) {
     var hasTitle = !!(title && title.trim().length > 0);
     var titleOffset = hasTitle ? 36 : 0;
 
-    var cardW = 160;
-    var cardH = 90;
+    // Medir ancho dinámico de tarjetas para evitar truncados
+    var maxTaskW = 110;
+    for (var si0 = 0; si0 < sections.length; si0++) {
+        var sTasks0 = sections[si0].tasks || [];
+        for (var ti0 = 0; ti0 < sTasks0.length; ti0++) {
+            var tm = measure(sTasks0[ti0].name, 11);
+            if (tm.width > maxTaskW) maxTaskW = tm.width;
+        }
+    }
+    var cardW = Math.max(160, Math.min(220, maxTaskW + 40));
+    var cardH = 92;
     var curX = 24;
     var topY = 40 + titleOffset;
+
+    // Tres zonas verticales disjuntas:
+    // 1. Cabeceras de sección
+    var secY = topY + 6;
+    var secH = 26;
+
+    // 2. Franja de curva de satisfacción
+    var curveBandTop = secY + secH + 14;
+    var curveBandH = 58;
+
+    // 3. Tarjetas de tareas
+    var taskCardY = curveBandTop + curveBandH + 14;
+
     var layoutSections = [];
     var layoutTasks = [];
     var splinePoints = [];
@@ -2169,10 +2212,10 @@ function _layoutJourney(ast, measure, opts) {
         for (var ti = 0; ti < secTasks.length; ti++) {
             var t = secTasks[ti];
             var tx = curX;
-            var ty = topY + 44; // task card under section bar
+            var ty = taskCardY;
 
-            // Score curve y: 5 is highest, 1 is lowest
-            var curveY = topY + (5 - t.score) * 14 + 10;
+            // Score curve Y: nivel 5 arriba (curveBandTop + 6), nivel 1 abajo (curveBandTop + 50)
+            var curveY = curveBandTop + 6 + (5 - t.score) * 11;
             var curveX = tx + cardW / 2;
             splinePoints.push({ x: curveX, y: curveY, score: t.score });
 
@@ -2194,7 +2237,7 @@ function _layoutJourney(ast, measure, opts) {
         layoutSections.push({
             name: sec.name,
             x: secStartX,
-            y: topY + 12,
+            y: secY,
             w: secW,
             colorIdx: si
         });
@@ -2212,8 +2255,15 @@ function _layoutJourney(ast, measure, opts) {
         }
     }
 
+    // Líneas guía de benchmark de satisfacción
+    var curveGuides = [
+        { score: 5, label: "5", y: curveBandTop + 6 },
+        { score: 3, label: "3", y: curveBandTop + 28 },
+        { score: 1, label: "1", y: curveBandTop + 50 }
+    ];
+
     var totalW = Math.max(340, curX + 20);
-    var totalH = topY + 44 + cardH + 30;
+    var totalH = taskCardY + cardH + 24;
 
     return {
         ok: true,
@@ -2223,6 +2273,9 @@ function _layoutJourney(ast, measure, opts) {
         tasks: layoutTasks,
         points: splinePoints,
         trajectoryPath: trajPath,
+        curveGuides: curveGuides,
+        curveBandTop: curveBandTop,
+        curveBandH: curveBandH,
         actors: actors,
         width: totalW,
         height: totalH
@@ -2260,10 +2313,11 @@ function _layoutXyChart(ast, measure, opts) {
     var yMax = yAxis.max !== null && yAxis.max !== undefined ? yAxis.max : (rawMax > 0 ? rawMax * 1.15 : 10);
     if (yMax <= yMin) yMax = yMin + 10;
 
-    var plotW = Math.max(300, numPoints * 52);
+    var plotW = Math.max(300, numPoints * 56);
     var plotH = 200;
     var plotLeft = 60;
-    var plotTop = 30 + titleOffset;
+    // Margen superior suficiente para que el título no toque el tick superior
+    var plotTop = 44 + titleOffset;
 
     // Y ticks (5 ticks)
     var ticks = [];
@@ -2347,6 +2401,7 @@ function _layoutXyChart(ast, measure, opts) {
         type: "xychart",
         title: title,
         yAxisTitle: yAxis.title || "",
+        yAxisTitleY: plotTop - 26,
         xAxisTitle: xAxis.title || "",
         plotLeft: plotLeft,
         plotTop: plotTop,
