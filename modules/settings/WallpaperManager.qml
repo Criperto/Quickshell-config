@@ -17,10 +17,12 @@ Item {
 
     property string selectedMonitorName: "all"
 
+    readonly property string wallpaperScript: (Quickshell.shellDir ?? (Quickshell.env("HOME") + "/.config/quickshell")) + "/scripts/wallpaper.sh"
+
     // ── Processes and State ──────────────────────────────────────────────
     Process {
         id: applyProcess
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh"]
+        command: [root.wallpaperScript]
         running: false
     }
 
@@ -66,14 +68,14 @@ Item {
     function applyRecentWallpaper(path) {
         if (root.selectedMonitorName && root.selectedMonitorName !== "all") {
             applyProcess.command = [
-                Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh",
+                root.wallpaperScript,
                 "-m", root.selectedMonitorName,
                 path
             ]
             WallpaperConfig.setMonitorWallpaper(root.selectedMonitorName, path)
         } else {
             applyProcess.command = [
-                Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh",
+                root.wallpaperScript,
                 "--all",
                 path
             ]

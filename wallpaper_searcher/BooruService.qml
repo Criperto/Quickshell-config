@@ -540,7 +540,7 @@ Singleton {
 
     function _applyWallpaper() {
         root._updateProgress(100)
-        const wallpaperScript = Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh"
+        const wallpaperScript = (Quickshell.shellDir ?? (Quickshell.env("HOME") + "/.config/quickshell")) + "/scripts/wallpaper.sh"
         wallpaperApplyProc.command = [wallpaperScript, curlProc.dest]
         wallpaperApplyProc.running = true
     }

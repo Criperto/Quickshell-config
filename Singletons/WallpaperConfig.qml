@@ -564,7 +564,8 @@ Singleton {
         property string targetMonitor: ""
         command: {
             var home = Quickshell.env("HOME") || "";
-            var args = [home + "/.config/hypr/scripts/wallpaper.sh"];
+            var script = (Quickshell.shellDir ?? (home + "/.config/quickshell")) + "/scripts/wallpaper.sh";
+            var args = [script];
             if (targetMonitor !== "") {
                 args.push("-m", targetMonitor);
             }
@@ -873,8 +874,21 @@ Singleton {
                 return ;
 
             root._lastAppliedStyle = s;
-            var home = Quickshell.env("HOME");
-            themeStyleProc.command = ["/bin/sh", "-c", "F=\"" + home + "/.config/hypr/theme.lua\"; " + "if [ ! -f \"$F\" ]; then " + "  echo \"[wallpaper] theme.lua no existe en $F\" >&2; exit 1; " + "fi; " + "if ! grep -q 'leaf = \"workspaces\"' \"$F\"; then " + "  echo \"[wallpaper] hl.animation workspaces no encontrada en $F\" >&2; exit 1; " + "fi; " + "if grep -qE 'leaf = \"workspaces\"[^}]*style = \"" + s + "\"' \"$F\"; then " + "  echo \"[wallpaper] style ya es " + s + ", no-op\"; exit 0; " + "fi; " + "sed -i.bak -E 's/(leaf = \"workspaces\"[^}]*style = \")[^\"]*(\"[^}]*})/\\1" + s + "\\2/' \"$F\" " + "  && hyprctl reload " + "  && echo \"[wallpaper] theme.lua style -> " + s + "\" " + "  || echo \"[wallpaper] sed/reload falló\" >&2"];
+            themeStyleProc.command = ["python3", "-B", "-c",
+                "import os, re, subprocess, sys\n" +
+                "s = sys.argv[1]\n" +
+                "subprocess.run(['hyprctl', 'eval', f'hl.animation({{ leaf = \"workspaces\", enabled = true, speed = 7, bezier = \"menu_decel\", style = \"{s}\" }})'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n" +
+                "p = os.path.expanduser('~/.config/hypr/user_settings.lua')\n" +
+                "if os.path.exists(p):\n" +
+                "    line = f'hl.animation({{ leaf = \"workspaces\", enabled = true, speed = 7, bezier = \"menu_decel\", style = \"{s}\" }})\\n'\n" +
+                "    content = open(p, 'r', encoding='utf-8').read()\n" +
+                "    if 'leaf = \"workspaces\"' in content:\n" +
+                "        content = re.sub(r'hl\\.animation\\(\\{\\s*leaf\\s*=\\s*\"workspaces\"[^\\n]+\\n', line, content)\n" +
+                "    else:\n" +
+                "        content = content.rstrip() + '\\n\\n' + line\n" +
+                "    with open(p, 'w', encoding='utf-8') as f: f.write(content)\n",
+                s
+            ];
             themeStyleProc.running = true;
         }
     }
