@@ -2986,6 +2986,63 @@ runTest("F60: MermaidLayout multi-layer parallel subgraph column reservation and
     assert.ok(labelLeft >= mainRight, `El borde izquierdo de la etiqueta (${labelLeft}) debe quedar a la derecha de Main (${mainRight}) sin solaparse`);
 });
 
+runTest("F61: Timeline card margin normalization and Mindmap circle enclosing bounds", () => {
+    // 1. Timeline: tarjetas nunca deben tener x < 24 ni recortarse en el borde izquierdo
+    const tlSrc = `timeline
+    title Hitos del Proyecto
+    section 2024
+        Q1 : Lanzamiento Inicial : Feedback
+        Q2 : Arquitectura QML Nativa
+    section 2025
+        Q1 : Soporte Markdown Typora
+        Q3 : Motor Mermaid Fase 1 y 2`;
+
+    const tlParsed = MermaidParser.parse(tlSrc);
+    assert.strictEqual(tlParsed.ok, true);
+
+    const tlLayout = MermaidLayout.layout(tlParsed, (t, s) => ({ width: t.length * 7.2, height: s || 11 }));
+    assert.strictEqual(tlLayout.ok, true);
+    assert.strictEqual(tlLayout.cards.length, 4);
+
+    // Verificar que ninguna tarjeta tenga coordenada X menor al margen izquierdo (24px)
+    for (let ci = 0; ci < tlLayout.cards.length; ci++) {
+        const card = tlLayout.cards[ci];
+        assert.ok(card.x >= 24, `Tarjeta ${ci} (${card.period}) x=${card.x} debe ser >= 24px para evitar recortes`);
+    }
+
+    // Verificar que el ancho de la tarjeta abarque sus eventos más largos
+    const card0 = tlLayout.cards[0];
+    assert.ok(card0.w >= 140, `Tarjeta 0 ancho=${card0.w} debe dar espacio al texto`);
+
+    // 2. Mindmap: nodo root con forma de círculo ((Texto)) debe tener w = h y ser suficientemente grande para encerrar el texto
+    const mmSrc = `mindmap
+    root((Arquitectura))
+        Frontend
+            QML Nativo
+            Theme Reactive
+        Backend
+            Rust qs-helper
+            JS Parsers
+        Tests
+            Headless Suite`;
+
+    const mmParsed = MermaidParser.parse(mmSrc);
+    assert.strictEqual(mmParsed.ok, true);
+
+    const mmLayout = MermaidLayout.layout(mmParsed, (t, s) => ({ width: t.length * 8, height: s || 13 }));
+    assert.strictEqual(mmLayout.ok, true);
+
+    const rootNode = mmLayout.nodes.find(n => n.label === "Arquitectura");
+    assert.ok(rootNode, "Debe existir el nodo root 'Arquitectura'");
+    assert.strictEqual(rootNode.shape, "circle");
+    assert.strictEqual(rootNode.w, rootNode.h, `El círculo debe tener w === h: w=${rootNode.w}, h=${rootNode.h}`);
+    assert.ok(rootNode.w >= 110, `El diámetro del círculo (${rootNode.w}) debe ser >= 110 para encerrar 'Arquitectura'`);
+
+    // 3. MermaidShapes: getShapePath para circle y doublecircle debe generar paths válidos
+    const shapePath = MermaidShapes.getShapePath("circle", rootNode.w, rootNode.h);
+    assert.ok(shapePath.length > 0 && !shapePath.includes("NaN"), "Shape path no debe estar vacío ni contener NaN");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

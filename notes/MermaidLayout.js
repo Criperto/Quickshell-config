@@ -1773,13 +1773,28 @@ function _layoutTimeline(ast, measure, opts) {
         return { ok: true, type: "timeline", width: 300, height: 120, periods: [], cards: [] };
     }
 
-    var spacing = Math.max(150, Math.floor(((opts && opts.maxWidth ? opts.maxWidth : 750) - 60) / Math.max(1, periods.length)));
+    // Medir ancho requerido para eventos para asegurar que las tarjetas nunca recorten texto
+    var maxEventW = 120;
+    for (var pi = 0; pi < periods.length; pi++) {
+        var evts = periods[pi].events || [];
+        for (var ei = 0; ei < evts.length; ei++) {
+            var m = measure(evts[ei], 11);
+            var reqW = m.width + 12 + 24; // bullet + spacing + card padding
+            if (reqW > maxEventW) maxEventW = reqW;
+        }
+    }
+
+    var baseSpacing = Math.max(maxEventW + 24, 150);
+    var spacing = Math.max(baseSpacing, Math.floor(((opts && opts.maxWidth ? opts.maxWidth : 750) - 60) / Math.max(1, periods.length)));
     var hasTitle = !!(title && title.trim().length > 0);
     var titleOffset = hasTitle ? 36 : 0;
     var axisY = 130 + titleOffset;
     var layoutPeriods = [];
     var layoutCards = [];
-    var curX = 40;
+
+    // Asegurar que el primer período inicie con espacio suficiente para la mitad de la tarjeta + margen
+    var cardW = Math.max(maxEventW, spacing - 24);
+    var curX = Math.max(40, Math.ceil(cardW / 2 + 24));
 
     for (var i = 0; i < periods.length; i++) {
         var per = periods[i];
@@ -1792,9 +1807,8 @@ function _layoutTimeline(ast, measure, opts) {
         });
 
         var evs = per.events || [];
-        var cardY = isTop ? (axisY - 24 - (evs.length * 20 + 16)) : (axisY + 24);
         var cardH = evs.length * 20 + 16;
-        var cardW = Math.max(120, spacing - 24);
+        var cardY = isTop ? (axisY - 24 - cardH) : (axisY + 24);
 
         layoutCards.push({
             period: per.period,
@@ -1812,16 +1826,44 @@ function _layoutTimeline(ast, measure, opts) {
         curX += spacing;
     }
 
+    var axisStartX = Math.min(layoutPeriods[0].x - 20, layoutCards[0].x);
+    var axisEndX = Math.max(layoutPeriods[layoutPeriods.length - 1].x + 20, layoutCards[layoutCards.length - 1].x + cardW);
+
+    // Normalización de coordenadas para garantizar margen positivo y evitar recortes en el borde izquierdo
+    var minX = Infinity;
+    var maxX = -Infinity;
+    for (var ci = 0; ci < layoutCards.length; ci++) {
+        if (layoutCards[ci].x < minX) minX = layoutCards[ci].x;
+        if (layoutCards[ci].x + layoutCards[ci].w > maxX) maxX = layoutCards[ci].x + layoutCards[ci].w;
+    }
+    if (axisStartX < minX) minX = axisStartX;
+    if (axisEndX > maxX) maxX = axisEndX;
+
+    var targetMargin = 24;
+    var shiftX = minX < targetMargin ? (targetMargin - minX) : 0;
+    if (shiftX !== 0) {
+        for (var ci2 = 0; ci2 < layoutCards.length; ci2++) {
+            layoutCards[ci2].x += shiftX;
+            layoutCards[ci2].stemX += shiftX;
+        }
+        for (var pi2 = 0; pi2 < layoutPeriods.length; pi2++) {
+            layoutPeriods[pi2].x += shiftX;
+        }
+        axisStartX += shiftX;
+        axisEndX += shiftX;
+        maxX += shiftX;
+    }
+
     return {
         ok: true,
         type: "timeline",
         title: title,
         axisY: axisY,
-        axisStartX: 20,
-        axisEndX: curX - spacing / 2 + 30,
+        axisStartX: axisStartX,
+        axisEndX: axisEndX,
         periods: layoutPeriods,
         cards: layoutCards,
-        width: Math.max(300, curX + 20),
+        width: Math.max(300, Math.ceil(maxX + targetMargin)),
         height: Math.max(160 + titleOffset, axisY + 140)
     };
 }
@@ -1841,8 +1883,17 @@ function _layoutMindmap(ast, measure, opts) {
     // A. Medir dimensiones de cada nodo del árbol
     function measureNode(n) {
         var m = measure(n.label || "", 13);
-        n.w = Math.max(64, m.width + 24);
-        n.h = Math.max(28, m.height + 12);
+        if (n.shape === "circle" || n.shape === "doublecircle") {
+            var d = Math.max(m.width + 36, m.height + 36, 56);
+            n.w = d;
+            n.h = d;
+        } else if (n.shape === "cloud" || n.shape === "bang") {
+            n.w = Math.max(76, m.width + 40);
+            n.h = Math.max(36, m.height + 16);
+        } else {
+            n.w = Math.max(64, m.width + 24);
+            n.h = Math.max(28, m.height + 12);
+        }
         var subH = 0;
         for (var c = 0; c < (n.children || []).length; c++) {
             subH += measureNode(n.children[c]);
