@@ -197,18 +197,65 @@ mindmap
 
 ---
 
-## 6. Detección de Fases Futuras (Aviso de Próximamente)
+## 6. Diagramas Analíticos y de Flujo (Fase 3)
 
 ### 6.1 Git Graph (Fase 3)
 
 ```mermaid
 gitGraph
-    commit
+    commit id: "Init"
+    commit id: "Base"
     branch feature/mermaid
     checkout feature/mermaid
-    commit
+    commit id: "Parser Fase 3" tag: "v0.3"
+    commit id: "Layout Motor"
     checkout main
-    merge feature/mermaid
+    merge feature/mermaid id: "Merge PR #3" tag: "v1.0"
+    commit id: "Release"
+```
+
+### 6.2 Gráfico de Cuadrantes (Fase 3)
+
+```mermaid
+quadrantChart
+    title Priorización de Features
+    x-axis Bajo Impacto --> Alto Impacto
+    y-axis Baja Complejidad --> Alta Complejidad
+    quadrant-1 Evaluar cuidadosamente
+    quadrant-2 Prioridad inmediata
+    quadrant-3 Descartar
+    quadrant-4 Victorias rápidas
+    Refactor Parser: [0.75, 0.35]
+    Nuevos Temas: [0.65, 0.20]
+    Backend Rust: [0.90, 0.85]
+    Animaciones Lottie: [0.45, 0.70]
+```
+
+### 6.3 Mapa de Viaje de Usuario (Fase 3)
+
+```mermaid
+journey
+    title Jornada de Trabajo en Quickshell
+    section Inicio del día
+        Encendido y Login: 5: Usuario
+        Revisión de Notificaciones: 4: Usuario, Sistema
+    section Productividad
+        Edición de Notas: 5: Usuario
+        Depuración y Tests: 3: Usuario, Agente
+    section Cierre
+        Sincronización Git: 5: Usuario, Git
+        Apagado limpio: 5: Usuario
+```
+
+### 6.4 Gráfico Cartesiano XY (Fase 3)
+
+```mermaid
+xychart-beta
+    title "Rendimiento y Métricas Trimestrales"
+    x-axis [Q1, Q2, Q3, Q4]
+    y-axis "Puntuación" 1000 --> 6000
+    bar [2400, 3200, 4100, 5600]
+    line [2100, 2900, 3900, 5300]
 ```
 
 ---

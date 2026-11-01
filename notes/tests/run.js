@@ -1332,10 +1332,22 @@ runTest("F35: MermaidParser.detect identifica tipos Fase 1 y categoriza Fases 2 
     assert.strictEqual(erDiag.supported, true);
     assert.strictEqual(erDiag.type, "erDiagram");
 
-    // Fase 3 (futura):
+    // Fase 3 ya está soportada en el motor nativo:
     const gitDiag = MermaidParser.detect("gitGraph\n commit");
-    assert.strictEqual(gitDiag.supported, false);
-    assert.strictEqual(gitDiag.phase, 3);
+    assert.strictEqual(gitDiag.supported, true);
+    assert.strictEqual(gitDiag.type, "gitGraph");
+
+    const qDiag = MermaidParser.detect("quadrantChart\n x-axis A --> B");
+    assert.strictEqual(qDiag.supported, true);
+    assert.strictEqual(qDiag.type, "quadrantChart");
+
+    const jDiag = MermaidParser.detect("journey\n title Dia");
+    assert.strictEqual(jDiag.supported, true);
+    assert.strictEqual(jDiag.type, "journey");
+
+    const xyDiag = MermaidParser.detect("xychart-beta\n x-axis [a,b]");
+    assert.strictEqual(xyDiag.supported, true);
+    assert.strictEqual(xyDiag.type, "xychart");
 });
 
 runTest("F35: MermaidParser.parse flowchart extrae formas, etiquetas y aristas", () => {
@@ -1468,11 +1480,11 @@ runTest("F35: BlockModel clasifica mermaid como bloque dedicado y estima altura"
     assert.strictEqual(joined, md);
 });
 
-runTest("F35: MermaidTemplates provee plantillas completas con ids válidos para Fases 1 y 2", () => {
+runTest("F35: MermaidTemplates provee plantillas completas con ids válidos para Fases 1, 2 y 3", () => {
     const list = MermaidTemplates.getTemplateList();
-    assert.strictEqual(list.length, 9);
+    assert.strictEqual(list.length, 13);
     const ids = Array.from(list).map(item => String(item.id));
-    assert.strictEqual(ids.join(","), "flowchart,sequence,pie,state,classDiagram,erDiagram,gantt,timeline,mindmap");
+    assert.strictEqual(ids.join(","), "flowchart,sequence,pie,state,classDiagram,erDiagram,gantt,timeline,mindmap,gitGraph,quadrantChart,journey,xychart");
 
     for (let i = 0; i < list.length; i++) {
         const item = list[i];
@@ -3041,6 +3053,94 @@ runTest("F61: Timeline card margin normalization and Mindmap circle enclosing bo
     // 3. MermaidShapes: getShapePath para circle y doublecircle debe generar paths válidos
     const shapePath = MermaidShapes.getShapePath("circle", rootNode.w, rootNode.h);
     assert.ok(shapePath.length > 0 && !shapePath.includes("NaN"), "Shape path no debe estar vacío ni contener NaN");
+});
+
+runTest("F62: Mermaid Fase 3: gitGraph, quadrantChart, journey y xychart-beta (AST y Layout nativo)", () => {
+    // 1. gitGraph
+    const gitSrc = `gitGraph
+        commit id: "Init"
+        branch feature
+        checkout feature
+        commit id: "Feat 1" tag: "v0.1"
+        checkout main
+        merge feature id: "Merge" tag: "v1.0"
+        commit id: "Release"`;
+
+    const gitParsed = MermaidParser.parse(gitSrc);
+    assert.strictEqual(gitParsed.ok, true);
+    assert.strictEqual(gitParsed.type, "gitGraph");
+    assert.strictEqual(gitParsed.ast.branches.length, 2);
+    assert.strictEqual(gitParsed.ast.commits.length, 4);
+    assert.strictEqual(gitParsed.ast.commits[2].parents.length, 2); // merge commit
+
+    const gitLayout = MermaidLayout.layout(gitParsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(gitLayout.ok, true);
+    assert.strictEqual(gitLayout.branches.length, 2);
+    assert.strictEqual(gitLayout.commits.length, 4);
+    assert.ok(gitLayout.connectors.length >= 3);
+
+    // 2. quadrantChart
+    const qSrc = `quadrantChart
+        title Reach and Engagement
+        x-axis Low Reach --> High Reach
+        y-axis Low Engagement --> High Engagement
+        quadrant-1 Expand
+        quadrant-2 Promote
+        quadrant-3 Re-evaluate
+        quadrant-4 Improve
+        Campaign A: [0.3, 0.6]
+        Campaign B: [0.75, 0.85]`;
+
+    const qParsed = MermaidParser.parse(qSrc);
+    assert.strictEqual(qParsed.ok, true);
+    assert.strictEqual(qParsed.type, "quadrantChart");
+    assert.strictEqual(qParsed.ast.points.length, 2);
+    assert.strictEqual(qParsed.ast.quadrants.q1, "Expand");
+
+    const qLayout = MermaidLayout.layout(qParsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(qLayout.ok, true);
+    assert.strictEqual(qLayout.points.length, 2);
+    assert.ok(qLayout.chartSize >= 340);
+
+    // 3. journey
+    const jSrc = `journey
+        title Jornada de Trabajo
+        section Inicio
+            Cafe: 5: Yo
+            Mails: 3: Yo, Asistente
+        section Fin
+            Deploy: 4: Yo, QA`;
+
+    const jParsed = MermaidParser.parse(jSrc);
+    assert.strictEqual(jParsed.ok, true);
+    assert.strictEqual(jParsed.type, "journey");
+    assert.strictEqual(jParsed.ast.sections.length, 2);
+    assert.strictEqual(jParsed.ast.actors.length, 3);
+
+    const jLayout = MermaidLayout.layout(jParsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(jLayout.ok, true);
+    assert.strictEqual(jLayout.tasks.length, 3);
+    assert.ok(jLayout.trajectoryPath.startsWith("M "));
+
+    // 4. xychart-beta
+    const xySrc = `xychart-beta
+        title "Ventas Anuales"
+        x-axis [Q1, Q2, Q3, Q4]
+        y-axis "Monto ($)" 1000 --> 5000
+        bar [1200, 2400, 3100, 4800]
+        line [1100, 2200, 3400, 4600]`;
+
+    const xyParsed = MermaidParser.parse(xySrc);
+    assert.strictEqual(xyParsed.ok, true);
+    assert.strictEqual(xyParsed.type, "xychart");
+    assert.strictEqual(xyParsed.ast.xAxis.categories.length, 4);
+    assert.strictEqual(xyParsed.ast.plots.length, 2);
+
+    const xyLayout = MermaidLayout.layout(xyParsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(xyLayout.ok, true);
+    assert.strictEqual(xyLayout.ticks.length, 5);
+    assert.strictEqual(xyLayout.plots.length, 2);
+    assert.strictEqual(xyLayout.categories.length, 4);
 });
 
 console.log(`\n========================================`);

@@ -61,11 +61,19 @@ function detect(src) {
         return { type: "timeline", supported: true };
     }
 
-    // Fase 3: detectados como no soportados aún para fallback con aviso
-    if (/^gitGraph\b/i.test(firstLine)) return { type: "gitGraph", supported: false, phase: 3 };
-    if (/^quadrantChart\b/i.test(firstLine)) return { type: "quadrantChart", supported: false, phase: 3 };
-    if (/^journey\b/i.test(firstLine)) return { type: "journey", supported: false, phase: 3 };
-    if (/^xychart-beta\b/i.test(firstLine)) return { type: "xychart", supported: false, phase: 3 };
+    // Fase 3 (Soportada):
+    if (/^gitGraph\b/i.test(firstLine)) {
+        return { type: "gitGraph", supported: true };
+    }
+    if (/^quadrantChart\b/i.test(firstLine)) {
+        return { type: "quadrantChart", supported: true };
+    }
+    if (/^journey\b/i.test(firstLine)) {
+        return { type: "journey", supported: true };
+    }
+    if (/^xychart(-beta)?\b/i.test(firstLine)) {
+        return { type: "xychart", supported: true };
+    }
 
     return { type: "unknown", supported: false };
 }
@@ -121,6 +129,14 @@ function parse(src) {
                 return _parseTimeline(content, lines, title);
             case "mindmap":
                 return _parseMindmap(content, lines, title);
+            case "gitGraph":
+                return _parseGitGraph(content, lines, title);
+            case "quadrantChart":
+                return _parseQuadrantChart(content, lines, title);
+            case "journey":
+                return _parseJourney(content, lines, title);
+            case "xychart":
+                return _parseXyChart(content, lines, title);
             case "empty":
                 return { ok: true, type: "empty", ast: { title: title, empty: true } };
             default:
@@ -1332,6 +1348,360 @@ function _parseMindmap(content, lines, title) {
         ast: {
             title: title,
             root: rootNode
+        }
+    };
+}
+
+// ── 10. PARSER DE GIT GRAPH (FASE 3) ─────────────────────────────────────────
+
+function _parseGitGraph(content, lines, title) {
+    var dir = "LR";
+    var chartTitle = title || "";
+    var branches = {};
+    var branchList = [];
+    var activeBranch = "main";
+    var commits = [];
+    var headOfBranch = {};
+
+    function ensureBranch(bName, order) {
+        if (!branches[bName]) {
+            var bObj = { name: bName, order: order !== undefined ? order : branchList.length };
+            branches[bName] = bObj;
+            branchList.push(bObj);
+            headOfBranch[bName] = null;
+        }
+        return branches[bName];
+    }
+
+    ensureBranch("main", 0);
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].text.trim();
+        if (/^gitGraph\b/i.test(line)) {
+            var dirMatch = line.match(/^gitGraph\s*:\s*(LR|TB|BT|RL)/i) || line.match(/^gitGraph\s+(LR|TB|BT|RL)/i);
+            if (dirMatch) dir = dirMatch[1].toUpperCase();
+            continue;
+        }
+        var tMatch = line.match(/^title\s+(.*)$/i);
+        if (tMatch) {
+            chartTitle = tMatch[1].trim();
+            continue;
+        }
+
+        var bMatch = line.match(/^branch\s+([a-zA-Z0-9_\-\.\/]+)(?:\s+order:\s*(\d+))?/i);
+        if (bMatch) {
+            var bName = bMatch[1];
+            var ord = bMatch[2] ? parseInt(bMatch[2], 10) : undefined;
+            ensureBranch(bName, ord);
+            headOfBranch[bName] = headOfBranch[activeBranch];
+            continue;
+        }
+
+        var coMatch = line.match(/^checkout\s+([a-zA-Z0-9_\-\.\/]+)/i);
+        if (coMatch) {
+            var targetB = coMatch[1];
+            ensureBranch(targetB);
+            activeBranch = targetB;
+            continue;
+        }
+
+        var commitMatch = line.match(/^commit\b(.*)$/i);
+        if (commitMatch) {
+            var rest = commitMatch[1];
+            var idMatch = rest.match(/id:\s*"([^"]+)"/) || rest.match(/id:\s*([^\s]+)/);
+            var tagMatch = rest.match(/tag:\s*"([^"]+)"/) || rest.match(/tag:\s*([^\s]+)/);
+            var typeMatch = rest.match(/type:\s*([A-Z_]+)/i);
+
+            var cId = idMatch ? idMatch[1] : ("c" + commits.length);
+            var cTag = tagMatch ? tagMatch[1] : "";
+            var cType = typeMatch ? typeMatch[1].toUpperCase() : "NORMAL";
+
+            var parents = [];
+            if (headOfBranch[activeBranch]) {
+                parents.push(headOfBranch[activeBranch]);
+            }
+
+            var commitObj = {
+                id: cId,
+                branch: activeBranch,
+                parents: parents,
+                tag: cTag,
+                type: cType,
+                seq: commits.length
+            };
+            commits.push(commitObj);
+            headOfBranch[activeBranch] = cId;
+            continue;
+        }
+
+        var mergeMatch = line.match(/^merge\s+([a-zA-Z0-9_\-\.\/]+)(.*)$/i);
+        if (mergeMatch) {
+            var mBranch = mergeMatch[1];
+            var mRest = mergeMatch[2] || "";
+            var mIdMatch = mRest.match(/id:\s*"([^"]+)"/) || mRest.match(/id:\s*([^\s]+)/);
+            var mTagMatch = mRest.match(/tag:\s*"([^"]+)"/) || mRest.match(/tag:\s*([^\s]+)/);
+            var mTypeMatch = mRest.match(/type:\s*([A-Z_]+)/i);
+
+            var mId = mIdMatch ? mIdMatch[1] : ("merge_" + commits.length);
+            var mTag = mTagMatch ? mTagMatch[1] : "";
+            var mType = mTypeMatch ? mTypeMatch[1].toUpperCase() : "NORMAL";
+
+            var mParents = [];
+            if (headOfBranch[activeBranch]) mParents.push(headOfBranch[activeBranch]);
+            if (headOfBranch[mBranch]) mParents.push(headOfBranch[mBranch]);
+
+            var mergeObj = {
+                id: mId,
+                branch: activeBranch,
+                parents: mParents,
+                mergedFrom: mBranch,
+                tag: mTag,
+                type: mType,
+                seq: commits.length
+            };
+            commits.push(mergeObj);
+            headOfBranch[activeBranch] = mId;
+            continue;
+        }
+
+        var cpMatch = line.match(/^cherry-pick\s+id:\s*"([^"]+)"/i) || line.match(/^cherry-pick\s+id:\s*([^\s]+)/i);
+        if (cpMatch) {
+            var cpId = cpMatch[1];
+            var cpParents = [];
+            if (headOfBranch[activeBranch]) cpParents.push(headOfBranch[activeBranch]);
+            var cpObj = {
+                id: "cp_" + cpId,
+                branch: activeBranch,
+                parents: cpParents,
+                cherryPickedFrom: cpId,
+                tag: "",
+                type: "NORMAL",
+                seq: commits.length
+            };
+            commits.push(cpObj);
+            headOfBranch[activeBranch] = cpObj.id;
+            continue;
+        }
+    }
+
+    branchList.sort(function(a, b) { return a.order - b.order; });
+
+    return {
+        ok: true,
+        type: "gitGraph",
+        ast: {
+            title: chartTitle,
+            direction: dir,
+            branches: branchList,
+            commits: commits
+        }
+    };
+}
+
+// ── 11. PARSER DE QUADRANT CHART (FASE 3) ────────────────────────────────────
+
+function _parseQuadrantChart(content, lines, title) {
+    var chartTitle = title || "";
+    var xAxis = { left: "", right: "" };
+    var yAxis = { bottom: "", top: "" };
+    var quadrants = { q1: "", q2: "", q3: "", q4: "" };
+    var points = [];
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].text.trim();
+        if (/^quadrantChart\b/i.test(line)) continue;
+
+        var tMatch = line.match(/^title\s+(.*)$/i);
+        if (tMatch) {
+            chartTitle = tMatch[1].trim();
+            continue;
+        }
+
+        var xMatch = line.match(/^x-axis\s+(.*?)(?:\s+-->\s+(.*))?$/i);
+        if (xMatch) {
+            xAxis.left = xMatch[1].trim();
+            xAxis.right = xMatch[2] ? xMatch[2].trim() : "";
+            continue;
+        }
+
+        var yMatch = line.match(/^y-axis\s+(.*?)(?:\s+-->\s+(.*))?$/i);
+        if (yMatch) {
+            yAxis.bottom = yMatch[1].trim();
+            yAxis.top = yMatch[2] ? yMatch[2].trim() : "";
+            continue;
+        }
+
+        var qMatch = line.match(/^quadrant-([1-4])\s+(.*)$/i);
+        if (qMatch) {
+            quadrants["q" + qMatch[1]] = qMatch[2].trim();
+            continue;
+        }
+
+        var pMatch = line.match(/^([^:]+):\s*\[\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\]/);
+        if (pMatch) {
+            points.push({
+                label: pMatch[1].trim(),
+                x: Math.max(0, Math.min(1, parseFloat(pMatch[2]))),
+                y: Math.max(0, Math.min(1, parseFloat(pMatch[3])))
+            });
+            continue;
+        }
+    }
+
+    return {
+        ok: true,
+        type: "quadrantChart",
+        ast: {
+            title: chartTitle,
+            xAxis: xAxis,
+            yAxis: yAxis,
+            quadrants: quadrants,
+            points: points
+        }
+    };
+}
+
+// ── 12. PARSER DE USER JOURNEY (FASE 3) ──────────────────────────────────────
+
+function _parseJourney(content, lines, title) {
+    var journeyTitle = title || "";
+    var sections = [];
+    var curSection = { name: "General", tasks: [] };
+    sections.push(curSection);
+    var actorSet = {};
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].text.trim();
+        if (/^journey\b/i.test(line)) continue;
+
+        var tMatch = line.match(/^title\s+(.*)$/i);
+        if (tMatch) {
+            journeyTitle = tMatch[1].trim();
+            continue;
+        }
+
+        var sMatch = line.match(/^section\s+(.*)$/i);
+        if (sMatch) {
+            curSection = { name: sMatch[1].trim(), tasks: [] };
+            sections.push(curSection);
+            continue;
+        }
+
+        var parts = line.split(":");
+        if (parts.length >= 2) {
+            var taskName = parts[0].trim();
+            var score = parseInt(parts[1].trim(), 10);
+            if (isNaN(score)) score = 3;
+            score = Math.max(1, Math.min(5, score));
+
+            var actors = [];
+            if (parts.length >= 3) {
+                actors = parts[2].split(",").map(function(a) { return a.trim(); }).filter(Boolean);
+                for (var ai = 0; ai < actors.length; ai++) actorSet[actors[ai]] = true;
+            }
+
+            curSection.tasks.push({
+                name: taskName,
+                score: score,
+                actors: actors
+            });
+        }
+    }
+
+    sections = sections.filter(function(s) { return s.tasks.length > 0; });
+    if (sections.length === 0) sections.push({ name: "General", tasks: [] });
+
+    return {
+        ok: true,
+        type: "journey",
+        ast: {
+            title: journeyTitle,
+            sections: sections,
+            actors: Object.keys(actorSet)
+        }
+    };
+}
+
+// ── 13. PARSER DE XY CHART (FASE 3) ──────────────────────────────────────────
+
+function _parseXyChart(content, lines, title) {
+    var chartTitle = title || "";
+    var xAxis = { title: "", categories: [], min: null, max: null };
+    var yAxis = { title: "", min: null, max: null };
+    var plots = [];
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].text.trim();
+        if (/^xychart(-beta)?\b/i.test(line)) continue;
+
+        var tMatch = line.match(/^title\s+(?:"([^"]+)"|(.*))$/i);
+        if (tMatch) {
+            chartTitle = (tMatch[1] || tMatch[2] || "").trim();
+            continue;
+        }
+
+        var xMatch = line.match(/^x-axis\s+(.*)$/i);
+        if (xMatch) {
+            var xBody = xMatch[1].trim();
+            var titleInX = xBody.match(/^"([^"]+)"\s*(.*)$/);
+            if (titleInX) {
+                xAxis.title = titleInX[1].trim();
+                xBody = titleInX[2].trim();
+            }
+            var arrMatch = xBody.match(/\[(.*?)\]/);
+            if (arrMatch) {
+                xAxis.categories = arrMatch[1].split(",").map(function(s) {
+                    return s.trim().replace(/^["']|["']$/g, "");
+                }).filter(Boolean);
+            } else {
+                var rangeMatch = xBody.match(/([0-9.-]+)\s*-->\s*([0-9.-]+)/);
+                if (rangeMatch) {
+                    xAxis.min = parseFloat(rangeMatch[1]);
+                    xAxis.max = parseFloat(rangeMatch[2]);
+                }
+            }
+            continue;
+        }
+
+        var yMatch = line.match(/^y-axis\s+(.*)$/i);
+        if (yMatch) {
+            var yBody = yMatch[1].trim();
+            var titleInY = yBody.match(/^"([^"]+)"\s*(.*)$/);
+            if (titleInY) {
+                yAxis.title = titleInY[1].trim();
+                yBody = titleInY[2].trim();
+            }
+            var yRangeMatch = yBody.match(/([0-9.-]+)\s*-->\s*([0-9.-]+)/);
+            if (yRangeMatch) {
+                yAxis.min = parseFloat(yRangeMatch[1]);
+                yAxis.max = parseFloat(yRangeMatch[2]);
+            }
+            continue;
+        }
+
+        var barMatch = line.match(/^bar\s*\[(.*?)\]/i);
+        if (barMatch) {
+            var bVals = barMatch[1].split(",").map(function(s) { return parseFloat(s.trim()); }).filter(function(v) { return !isNaN(v); });
+            plots.push({ type: "bar", values: bVals });
+            continue;
+        }
+
+        var linePlotMatch = line.match(/^line\s*\[(.*?)\]/i);
+        if (linePlotMatch) {
+            var lVals = linePlotMatch[1].split(",").map(function(s) { return parseFloat(s.trim()); }).filter(function(v) { return !isNaN(v); });
+            plots.push({ type: "line", values: lVals });
+            continue;
+        }
+    }
+
+    return {
+        ok: true,
+        type: "xychart",
+        ast: {
+            title: chartTitle,
+            xAxis: xAxis,
+            yAxis: yAxis,
+            plots: plots
         }
     };
 }

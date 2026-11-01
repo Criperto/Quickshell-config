@@ -151,5 +151,9 @@
     "notes.mermaid.template.er": "Entity-Relationship-Modell (ER)",
     "notes.mermaid.template.gantt": "Gantt-Diagramm",
     "notes.mermaid.template.timeline": "Zeitachse (Timeline)",
-    "notes.mermaid.template.mindmap": "Mindmap"
+    "notes.mermaid.template.mindmap": "Mindmap",
+    "notes.mermaid.template.git": "Git-Diagramm",
+    "notes.mermaid.template.quadrant": "Quadrantendiagramm",
+    "notes.mermaid.template.journey": "User-Journey-Map",
+    "notes.mermaid.template.xychart": "XY-Diagramm (Balken & Linien)"
 }

@@ -151,5 +151,9 @@
     "notes.mermaid.template.er": "实体关系图 (ER)",
     "notes.mermaid.template.gantt": "甘特图",
     "notes.mermaid.template.timeline": "时间线 (Timeline)",
-    "notes.mermaid.template.mindmap": "思维导图 (Mindmap)"
+    "notes.mermaid.template.mindmap": "思维导图 (Mindmap)",
+    "notes.mermaid.template.git": "Git分支图",
+    "notes.mermaid.template.quadrant": "象限图",
+    "notes.mermaid.template.journey": "用户旅程图",
+    "notes.mermaid.template.xychart": "XY图表 (柱状与折线)"
 }
