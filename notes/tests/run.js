@@ -3143,6 +3143,81 @@ runTest("F62: Mermaid Fase 3: gitGraph, quadrantChart, journey y xychart-beta (A
     assert.strictEqual(xyLayout.categories.length, 4);
 });
 
+runTest("F63: Mermaid Fase 3: verificación de no-colisión visual, padding interno y headroom", () => {
+    // 1. gitGraph espaciado adaptativo
+    const gitSrc = `gitGraph
+        commit id: "Init"
+        branch feature/mermaid
+        checkout feature/mermaid
+        commit id: "Parser Fase 3" tag: "v0.3"
+        commit id: "Layout Motor"
+        checkout main
+        merge feature/mermaid id: "Merge PR #3" tag: "v1.0"
+        commit id: "Release"`;
+
+    const gitParsed = MermaidParser.parse(gitSrc);
+    const gitLayout = MermaidLayout.layout(gitParsed, (t, sz) => ({ width: Math.max(t.length * (sz || 10) * 0.6, 20), height: 16 }));
+    assert.strictEqual(gitLayout.ok, true);
+    for (let i = 0; i < gitLayout.commits.length - 1; i++) {
+        const c1 = gitLayout.commits[i];
+        const c2 = gitLayout.commits[i + 1];
+        const dist = c2.x - c1.x;
+        assert.ok(dist >= 72, `Distancia entre commits ${c1.id} y ${c2.id} (${dist}px) debe ser >= 72px`);
+    }
+
+    // 2. quadrantChart padding interno y anclaje izquierdo/derecho
+    const qSrc = `quadrantChart
+        title "Priorización de Features"
+        x-axis "Bajo Impacto" --> "Alto Impacto"
+        y-axis "Baja Complejidad" --> "Alta Complejidad"
+        "Backend Rust": [0.90, 0.85]
+        "Animaciones": [0.45, 0.55]`;
+
+    const qParsed = MermaidParser.parse(qSrc);
+    const qLayout = MermaidLayout.layout(qParsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(qLayout.ok, true);
+    const rustPt = qLayout.points.find(p => p.label === "Backend Rust");
+    assert.ok(rustPt, "Punto Backend Rust debe existir");
+    assert.strictEqual(rustPt.alignLeft, true, "Punto en x=0.90 debe tener alignLeft=true para no desbordar");
+    // Puntos deben respetar margen interno de 38px
+    assert.ok(rustPt.x >= qLayout.left + 38 && rustPt.x <= qLayout.left + qLayout.chartSize - 38);
+
+    // 3. journey 3 zonas verticales disjuntas
+    const jSrc = `journey
+        title Jornada de Trabajo
+        section Inicio
+            Revisión de Notificaciones y Alertas: 4: Usuario, Sistema
+        section Cierre
+            Apagado: 5: Usuario`;
+
+    const jParsed = MermaidParser.parse(jSrc);
+    const jLayout = MermaidLayout.layout(jParsed, (t) => ({ width: t.length * 7, height: 16 }));
+    assert.strictEqual(jLayout.ok, true);
+    assert.ok(jLayout.curveGuides && jLayout.curveGuides.length === 3, "Debe tener 3 guías de benchmark");
+
+    const maxSecY = Math.max(...jLayout.sections.map(s => s.y + 26));
+    const minCurveY = Math.min(...jLayout.points.map(p => p.y));
+    const maxCurveY = Math.max(...jLayout.points.map(p => p.y));
+    const minTaskY = Math.min(...jLayout.tasks.map(t => t.y));
+
+    assert.ok(maxSecY < minCurveY, `Cabeceras (${maxSecY}px) deben estar estrictamente arriba de la curva (${minCurveY}px)`);
+    assert.ok(maxCurveY < minTaskY, `Curva (${maxCurveY}px) debe estar estrictamente arriba de las tarjetas (${minTaskY}px)`);
+    assert.ok(jLayout.tasks[0].w >= 160, "Ancho de tarjeta debe ser >= 160px");
+
+    // 4. xychart headroom del título sobre el tick superior
+    const xySrc = `xychart-beta
+        title "Rendimiento"
+        x-axis [Q1, Q2]
+        y-axis "Puntuación" 1000 --> 6000
+        bar [2400, 3200]
+        line [2100, 2900]`;
+
+    const xyParsed = MermaidParser.parse(xySrc);
+    const xyLayout = MermaidLayout.layout(xyParsed, (t) => ({ width: t.length * 8, height: 16 }));
+    assert.strictEqual(xyLayout.ok, true);
+    assert.ok(xyLayout.yAxisTitleY < xyLayout.plotTop - 12, `Título Y (${xyLayout.yAxisTitleY}) debe tener >= 12px de headroom sobre plotTop (${xyLayout.plotTop})`);
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);
