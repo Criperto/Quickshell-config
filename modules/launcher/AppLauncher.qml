@@ -187,6 +187,7 @@ Scope {
     property bool _clipPendingRestart: false
     property string activePreviewSource: ""
     property string clipPreviewImagePath: {
+        if (!clipMode) return ""
         var idx = clipHoveredIndex >= 0 ? clipHoveredIndex : clipSelectedIndex
         if (idx < 0 || idx >= clipFilteredItems.length) return ""
         var it = clipFilteredItems[idx]
@@ -196,19 +197,22 @@ Scope {
     onClipPreviewImagePathChanged: {
         if (!clipMode || clipPreviewImagePath === "") {
             activePreviewSource = ""
+            if (clipPreviewDecoder.running) clipPreviewDecoder.running = false
             return
         }
         var idx = clipHoveredIndex >= 0 ? clipHoveredIndex : clipSelectedIndex
         if (idx < 0 || idx >= clipFilteredItems.length) {
             activePreviewSource = ""
+            if (clipPreviewDecoder.running) clipPreviewDecoder.running = false
             return
         }
         var it = clipFilteredItems[idx]
         if (!it || !it.isImage) {
             activePreviewSource = ""
+            if (clipPreviewDecoder.running) clipPreviewDecoder.running = false
             return
         }
-        clipPreviewDecoder.decode(it.value, it.imgPath)
+        clipPreviewDecoder.decode(it.clipId, it.imgPath)
     }
 
     // Recarga cliphist cada vez que se entra en modo clipboard (manteniendo caché en memoria)
@@ -226,6 +230,9 @@ Scope {
                 _clipPendingRestart = false
                 clipListProc.running = true
             }
+        } else {
+            activePreviewSource = ""
+            if (clipPreviewDecoder.running) clipPreviewDecoder.running = false
         }
     }
 
@@ -288,8 +295,20 @@ Scope {
         root.hide()
     }
     function clipLaunchSelected() { clipRunWithSelected("cliphist decode | wl-copy") }
-    function clipDeleteSelected() { clipRunWithSelected("cliphist delete") }
-    function clipWipeAll()        { clipRunWithSelected("cliphist wipe") }
+    function clipDeleteSelected() {
+        if (clipFilteredItems.length > 0) {
+            var idx = Math.max(0, Math.min(clipSelectedIndex, clipFilteredItems.length - 1))
+            var item = clipFilteredItems[idx]
+            if (item && item.isImage && item.imgPath) {
+                Quickshell.execDetached(["rm", "-f", item.imgPath])
+            }
+        }
+        clipRunWithSelected("cliphist delete")
+    }
+    function clipWipeAll() {
+        Quickshell.execDetached(["rm", "-rf", "/tmp/qs-cliphist-preview"])
+        clipRunWithSelected("cliphist wipe")
+    }
 
     // ── Estado Emojis ─────────────────────────────────────────────────────────
     property bool emojiMode:           false
@@ -652,6 +671,8 @@ Scope {
         currentBangMatch = null;
         clipSelectedIndex = 0;
         clipHoveredIndex  = -1;
+        activePreviewSource = "";
+        if (clipPreviewDecoder.running) clipPreviewDecoder.running = false;
         // Preservar clipAllItems y clipFilteredItems en memoria para apertura caliente e instantánea
         if (resultsList) {
             resultsList.mouseNavActive = false;
@@ -1015,17 +1036,20 @@ Scope {
     Process {
         id: clipPreviewDecoder
         running: false
-        property string pendingPath: ""
 
-        function decode(val, path) {
-            if (!path) return
-            pendingPath = path
-            exec(["/bin/sh", "-c", `exec [ -d /tmp/qs-cliphist-preview ] || mkdir -p /tmp/qs-cliphist-preview; [ -f "$1" ] || printf '%s\\n' "$0" | cliphist decode > "$1"`, val, path])
+        function decode(clipId, path) {
+            if (!clipId || !path) return
+            exec(["/bin/sh", "-c",
+                'mkdir -p /tmp/qs-cliphist-preview || exit 1; if [ -s "$1" ]; then printf "%s\\n" "$1"; exit 0; fi; case "$0" in *[[:space:]]*) id="${0%%[[:space:]]*}";; *) id="$0";; esac; cliphist decode "$id" > "$1"; if [ -s "$1" ]; then printf "%s\\n" "$1"; else rm -f "$1"; exit 1; fi',
+                clipId, path])
         }
 
-        onExited: {
-            if (pendingPath === root.clipPreviewImagePath) {
-                root.activePreviewSource = "file://" + pendingPath
+        stdout: SplitParser {
+            onRead: line => {
+                var finishedPath = line.trim()
+                if (finishedPath !== "" && finishedPath === root.clipPreviewImagePath) {
+                    root.activePreviewSource = "file://" + finishedPath
+                }
             }
         }
     }
@@ -2550,7 +2574,8 @@ Scope {
                 source: clipMode && activePreviewSource !== "" ? activePreviewSource : ""
                 fillMode: Image.PreserveAspectFit
                 smooth: true; mipmap: false; asynchronous: true
-                sourceSize: Qt.size(width, height)
+                cache: false
+                sourceSize: width > 0 && height > 0 ? Qt.size(width, height) : Qt.size(prevW, prevH)
             }
         }
 
