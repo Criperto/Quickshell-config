@@ -699,6 +699,8 @@ Flickable {
             stdinEnabled = true;
             running = true;
         }
+
+        Component.onDestruction: { running = false; }
     }
 
     function getSelectedText() {
@@ -1136,7 +1138,7 @@ Flickable {
                 event.accepted = true;
                 return;
             }
-            var pasteText = Quickshell.clipboardText ? Quickshell.clipboardText() : "";
+            var pasteText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
             if (pasteText && typeof root.deleteSelectedBlocks === "function") {
                 root.deleteSelectedBlocks(pasteText);
                 event.accepted = true;

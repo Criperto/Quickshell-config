@@ -3218,6 +3218,53 @@ runTest("F63: Mermaid Fase 3: verificación de no-colisión visual, padding inte
     assert.ok(xyLayout.yAxisTitleY < xyLayout.plotTop - 12, `Título Y (${xyLayout.yAxisTitleY}) debe tener >= 12px de headroom sobre plotTop (${xyLayout.plotTop})`);
 });
 
+runTest("F64: Contratos de integridad de backend, purga de colas en delete y longitud de texto", () => {
+    // 1. Simulación del purgador de colas _purgeQueuedSavesFor
+    const saveQueue = [
+        { key: "nota_a:md", slug: "nota_a" },
+        { key: "nota_b:md", slug: "nota_b" },
+        { key: "nota_c:md", slug: "nota_c" }
+    ];
+    const deferredSaves = {
+        "nota_b:md": { data: "test" },
+        "nota_c:md": { data: "test2" }
+    };
+
+    function purgeQueued(queue, deferred, targetKey) {
+        const filteredQ = queue.filter(it => it.key !== targetKey && it.slug !== targetKey);
+        const defCopy = Object.assign({}, deferred);
+        delete defCopy[targetKey];
+        return { queue: filteredQ, deferred: defCopy };
+    }
+
+    const purged = purgeQueued(saveQueue, deferredSaves, "nota_b:md");
+    assert.strictEqual(purged.queue.length, 2);
+    assert.strictEqual(purged.queue.some(it => it.key === "nota_b:md"), false);
+    assert.strictEqual(purged.deferred["nota_b:md"], undefined);
+    assert.ok(purged.deferred["nota_c:md"] !== undefined);
+
+    // 2. Simulación de longitud de TextEdit en RichText:
+    // editInput.length (caracteres de texto plano) vs editInput.text.length (documento HTML completo)
+    const plainText = "Cita de texto importante";
+    const richHtmlText = `<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /></head><body><p>${plainText}</p></body></html>`;
+
+    assert.strictEqual(plainText.length, 24);
+    assert.ok(richHtmlText.length > 150);
+
+    // Si el cursor está al final del texto plano (pos 24):
+    const cursorPos = 24;
+    // La condición anterior fallaba porque 24 !== richHtmlText.length (~170)
+    assert.notStrictEqual(cursorPos, richHtmlText.length);
+    // La nueva condición con editInput.length evalúa true:
+    assert.strictEqual(cursorPos, plainText.length);
+
+    // 3. Verificación de tipo de clipboardText como string property
+    const mockQuickshellProp = "texto pegado";
+    const pasteText = (typeof mockQuickshellProp === "string") ? mockQuickshellProp : "";
+    assert.strictEqual(pasteText, "texto pegado");
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

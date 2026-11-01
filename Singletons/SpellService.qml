@@ -74,6 +74,7 @@ Singleton {
                 }
             }
         }
+        Component.onDestruction: { running = false; }
     }
 
     function refreshDicts() {
@@ -456,7 +457,7 @@ Singleton {
     Process {
         id: appendPersonalProc
         property string wordToAdd: ""
-        command: ["sh", "-c", "mkdir -p \"$(dirname \"" + root.personalDictPath + "\")\" && echo \"" + wordToAdd + "\" >> \"" + root.personalDictPath + "\""]
+        command: ["bash", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" >> "$1"', "_", root.personalDictPath, wordToAdd]
         running: false
         onExited: {
             root._wordCache = {};
@@ -468,5 +469,6 @@ Singleton {
                 root._activeEffectiveLangs = savedLangs;
             });
         }
+        Component.onDestruction: { running = false; }
     }
 }

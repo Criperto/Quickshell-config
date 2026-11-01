@@ -12,6 +12,7 @@ sys.dont_write_bytecode = True
 
 import os
 import re
+import subprocess
 import datetime
 import argparse
 import zipfile
@@ -423,7 +424,7 @@ class DocxConverter:
         try:
             import docx
         except ImportError:
-            sys.stderr.write("ERROR: python-docx no está disponible en este entorno.\n")
+            sys.stderr.write("MISSING_DEP:python-docx\n")
             sys.exit(2)
 
         doc = docx.Document(self.docx_path)
@@ -583,8 +584,8 @@ class DocxConverter:
         if not self.copy_mode:
             try:
                 # Usar gio trash si está disponible para no destruir permanentemente
-                ret = os.system(f'gio trash "{self.docx_path}" >/dev/null 2>&1')
-                if ret != 0:
+                ret = subprocess.run(["gio", "trash", self.docx_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if ret.returncode != 0:
                     os.remove(self.docx_path)
             except Exception as e:
                 sys.stderr.write(f"Aviso al quitar origen: {e}\n")

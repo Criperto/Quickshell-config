@@ -334,6 +334,7 @@ Singleton {
                 fileScannerProc.running = true;
             }
         }
+        Component.onDestruction: { running = false; }
     }
 
     // ── Modelo nativo de sistema de archivos para vigilancia de carpeta ───
@@ -412,6 +413,7 @@ Singleton {
             }
             root._reconcileFilesModel();
         }
+        Component.onDestruction: { running = false; }
     }
 
     function _reconcileFilesModel() {
@@ -429,12 +431,9 @@ Singleton {
             var item = filesModel.get(j);
             if (!discoveredPaths[item.filePath]) {
                 var delKey = root._keyForFileName(item.fileName);
-                for (var dk in root._notesDict) {
-                    if (dk === delKey) {
-                        delete root._notesDict[dk];
-                    }
-                }
                 delete root._notesDict[delKey];
+                delete root._lastContentHash[delKey];
+                delete root._deletingKeys[delKey];
                 filesModel.remove(j);
             }
         }
@@ -618,6 +617,8 @@ Singleton {
 
             root._afterRenameSettled(oldKey, newKey, exitCode);
         }
+
+        Component.onDestruction: { running = false; }
     }
 
     // Cola de difusos: reencola el siguiente renombrado y reubica guardados
@@ -930,6 +931,27 @@ Singleton {
     }
 
     // ── Cola serial de escritura a disco ───────────────────────────
+    function _purgeQueuedSavesFor(key) {
+        if (!key) return;
+        if (root._saveQueue && root._saveQueue.length > 0) {
+            root._saveQueue = root._saveQueue.filter(function(it) {
+                return it && it.key !== key && it.slug !== key;
+            });
+        }
+        if (root._deferredSaves && root._deferredSaves[key]) {
+            var defCopy = Object.assign({}, root._deferredSaves);
+            delete defCopy[key];
+            root._deferredSaves = defCopy;
+        }
+        root._dropFailedFor(key);
+        if (root._pendingSlug === key) {
+            root._pendingSave = null;
+            root._pendingSlug = "";
+            root._pendingCallback = null;
+            saveDebounceTimer.stop();
+        }
+    }
+
     function _enqueueWrite(item) {
         if (!item) return;
 
@@ -982,6 +1004,19 @@ Singleton {
 
         var targetSlug = root._currentWriteItem.slug;
         var targetKey = root._currentWriteItem.key || root._dictKey(root._canonSlug(targetSlug), root._canonExt(root._currentWriteItem.targetPath));
+
+        if (root._deletingKeys && root._deletingKeys[targetKey]) {
+            if (root.debug) console.log("[StateDebug:Save] Descartando escritura para nota en eliminación:", targetKey);
+            var delCb = root._currentWriteItem.callback;
+            if (typeof delCb === "function") {
+                try { delCb(null); } catch (e) {}
+            }
+            root._currentWriteItem = null;
+            root._currentWriteToken = 0;
+            _processNextWrite();
+            return;
+        }
+
         var serialized = root._currentWriteItem.serialized;
         var targetPath = root._currentWriteItem.targetPath;
 
@@ -1615,12 +1650,7 @@ Singleton {
         root.log("[NotesService - deleteNote] Solicitud para borrar nota:", key);
 
         root._deletingKeys[key] = true;
-        if (root._pendingSlug === key) {
-            root._pendingSave = null;
-            root._pendingSlug = "";
-            root._pendingCallback = null;
-            saveDebounceTimer.stop();
-        }
+        root._purgeQueuedSavesFor(key);
 
         if (root._activeIsKey(key, canon)) {
             root.log("[NotesService - deleteNote] Cerrando editor antes de borrar");
@@ -1737,12 +1767,7 @@ Singleton {
     function markPendingDelete(slug, rebuild) {
         var key = root._resolveSaveKey(slug);
         if (!key) return;
-        if (root._pendingSlug === key) {
-            root._pendingSave = null;
-            root._pendingSlug = "";
-            root._pendingCallback = null;
-            saveDebounceTimer.stop();
-        }
+        root._purgeQueuedSavesFor(key);
         var delKeysCopy = Object.assign({}, root._deletingKeys);
         delKeysCopy[key] = true;
         root._deletingKeys = delKeysCopy;
@@ -1769,12 +1794,7 @@ Singleton {
         if (!key) return;
 
         // Cancelar cualquier guardado pendiente para esta nota (evita resurrección)
-        if (root._pendingSlug === key) {
-            root._pendingSave = null;
-            root._pendingSlug = "";
-            root._pendingCallback = null;
-            saveDebounceTimer.stop();
-        }
+        root._purgeQueuedSavesFor(key);
 
         // Si está siendo editada, cerrar editor
         var canon = root._slugOfKey(key);
@@ -1857,8 +1877,29 @@ Singleton {
 
     function prepareToQuit() {
         flushPendingSave();
+
+        // Si quedan elementos en la cola serial de escritura, vaciarlos de forma síncrona
+        while (root._saveQueue && root._saveQueue.length > 0) {
+            var nextItem = root._saveQueue.shift();
+            if (nextItem && nextItem.targetPath && nextItem.serialized) {
+                noteWriter.path = nextItem.targetPath;
+                noteWriter.setText(nextItem.serialized);
+                if (noteWriter.waitForJob) {
+                    noteWriter.waitForJob();
+                }
+            }
+        }
+
         if (root.pendingDeleteCount > 0) {
-            root.commitPendingDeletions();
+            var pendingKeys = Object.keys(root._pendingDeletions);
+            for (var p = 0; p < pendingKeys.length; p++) {
+                var pItem = root._pendingDeletions[pendingKeys[p]];
+                if (pItem && pItem.targetPath) {
+                    Quickshell.execDetached(["gio", "trash", pItem.targetPath]);
+                }
+            }
+            root._pendingDeletions = ({});
+            deleteBatchTimer.stop();
         }
         if (trashProc.running && trashProc.pendingPath) {
             Quickshell.execDetached(["gio", "trash", trashProc.pendingPath]);
@@ -2043,6 +2084,8 @@ Singleton {
         Component.onDestruction: { running = false; }
     }
 
+    property var _directReadQueue: []
+
     // Proceso para lectura asíncrona pero casi instantánea (<3ms) de archivos externos o directos
     Process {
         id: directFileReadProc
@@ -2065,6 +2108,7 @@ Singleton {
             if (typeof cb === "function") {
                 cb(exitCode === 0, text);
             }
+            root._processNextDirectRead();
         }
 
         Component.onDestruction: { running = false; }
@@ -2075,9 +2119,17 @@ Singleton {
             if (typeof callback === "function") callback(false, "");
             return;
         }
-        directFileReadProc.pendingCallback = callback;
+        root._directReadQueue.push({ filePath: filePath, callback: callback });
+        root._processNextDirectRead();
+    }
+
+    function _processNextDirectRead() {
+        if (directFileReadProc.running || !root._directReadQueue || root._directReadQueue.length === 0) return;
+        var req = root._directReadQueue.shift();
+        if (!req) return;
+        directFileReadProc.pendingCallback = req.callback;
         directFileReadProc.accumulatedText = "";
-        directFileReadProc.exec(["cat", "--", filePath]);
+        directFileReadProc.exec(["cat", "--", req.filePath]);
     }
 
     // Proceso aislado para importación in-place a la biblioteca
@@ -2512,6 +2564,37 @@ Singleton {
         root._imageExists = m;
         root.imageProbeReady = true;
         root.imageProbeSeq++;
+    }
+
+    Process {
+        id: externalImageProbeProc
+        property string pendingFolder: ""
+        running: false
+        command: ["find", pendingFolder, "-maxdepth", "3", "-type", "f", "(",
+            "-name", "*.png", "-o", "-name", "*.jpg", "-o", "-name", "*.jpeg", "-o",
+            "-name", "*.webp", "-o", "-name", "*.gif", "-o", "-name", "*.svg", "-o",
+            "-name", "*.bmp", ")"]
+        stdout: SplitParser {
+            onRead: (line) => {
+                var p = line.trim();
+                if (p) root.registerImagePath(p);
+            }
+        }
+        function scan(folder) {
+            if (!folder || running) return;
+            pendingFolder = folder;
+            command = ["find", folder, "-maxdepth", "3", "-type", "f", "(",
+                "-name", "*.png", "-o", "-name", "*.jpg", "-o", "-name", "*.jpeg", "-o",
+                "-name", "*.webp", "-o", "-name", "*.gif", "-o", "-name", "*.svg", "-o",
+                "-name", "*.bmp", ")"];
+            running = true;
+        }
+        Component.onDestruction: { running = false; }
+    }
+
+    function probeExternalImages(baseFolder) {
+        if (!baseFolder || typeof baseFolder !== "string" || baseFolder.trim() === "") return;
+        externalImageProbeProc.scan(baseFolder.trim());
     }
 
     Process {

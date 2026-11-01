@@ -14,6 +14,7 @@ sys.dont_write_bytecode = True
 import os
 import re
 import csv
+import subprocess
 import datetime
 import argparse
 import zipfile
@@ -1056,8 +1057,8 @@ def main():
     # Si se solicitó mover origen a papelera
     if args.mode == "move":
         try:
-            ret = os.system(f'gio trash "{input_file}" >/dev/null 2>&1')
-            if ret != 0:
+            ret = subprocess.run(["gio", "trash", input_file], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if ret.returncode != 0:
                 os.remove(input_file)
         except Exception as e:
             sys.stderr.write(f"Aviso al quitar origen: {e}\n")
