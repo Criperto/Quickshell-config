@@ -40,7 +40,6 @@ Singleton {
     property var _aDesigns:            ({})
     property var _aWlogout:            ({})
     property var _aWallpaperSearcher:   ({})
-    property var _aNotes:               ({})
 
     property var _fCommon:             ({})
     property var _fBar:                ({})
@@ -56,7 +55,6 @@ Singleton {
     property var _fDesigns:            ({})
     property var _fWlogout:            ({})
     property var _fWallpaperSearcher:  ({})
-    property var _fNotes:              ({})
 
     property var availableLanguages: []
 
@@ -81,8 +79,7 @@ Singleton {
         designs:            _aDesigns,
         wlogout:            _aWlogout,
         wallpaper_searcher: _aWallpaperSearcher,
-        anime:              _aWallpaperSearcher,
-        notes:              _aNotes
+        anime:              _aWallpaperSearcher
     })
 
     readonly property var stringsFallback: ({
@@ -100,8 +97,7 @@ Singleton {
         designs:            _fDesigns,
         wlogout:            _fWlogout,
         wallpaper_searcher: _fWallpaperSearcher,
-        anime:              _fWallpaperSearcher,
-        notes:              _fNotes
+        anime:              _fWallpaperSearcher
     })
 
     function _lookupAny(tree, parts) {
@@ -175,7 +171,6 @@ Singleton {
     FileView { path: root.langDir + "/" + root.currentLanguage + "/designs.json";     watchChanges: true; onFileChanged: reload(); onLoaded: root._aDesigns     = root._parse(text()) }
     FileView { path: root.langDir + "/" + root.currentLanguage + "/wlogout.json";            watchChanges: true; onFileChanged: reload(); onLoaded: root._aWlogout            = root._parse(text()) }
     FileView { path: root.langDir + "/" + root.currentLanguage + "/wallpaper_searcher.json";   watchChanges: true; onFileChanged: reload(); onLoaded: root._aWallpaperSearcher   = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/notes.json";                watchChanges: true; onFileChanged: reload(); onLoaded: root._aNotes               = root._parse(text()) }
 
     // Fallback fijo (en)
     FileView { path: root.langDir + "/en/common.json";             watchChanges: true; onFileChanged: reload(); onLoaded: root._fCommon             = root._parse(text()) }
@@ -192,5 +187,4 @@ Singleton {
     FileView { path: root.langDir + "/en/designs.json";            watchChanges: true; onFileChanged: reload(); onLoaded: root._fDesigns            = root._parse(text()) }
     FileView { path: root.langDir + "/en/wlogout.json";            watchChanges: true; onFileChanged: reload(); onLoaded: root._fWlogout            = root._parse(text()) }
     FileView { path: root.langDir + "/en/wallpaper_searcher.json";  watchChanges: true; onFileChanged: reload(); onLoaded: root._fWallpaperSearcher = root._parse(text()) }
-    FileView { path: root.langDir + "/en/notes.json";               watchChanges: true; onFileChanged: reload(); onLoaded: root._fNotes              = root._parse(text()) }
 }

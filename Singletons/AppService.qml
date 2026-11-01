@@ -822,62 +822,6 @@ done
         }
     }
 
-    function launchNotes(action, target) {
-        var notesPath = Quickshell.shellDir.toString().replace("file://", "") + "/notes/shell.qml"
-        var act = (action && typeof action === "string") ? action : "toggle"
-        var tgt = (target !== undefined && target !== null) ? String(target) : ""
-        var isRunning = false
-        var curWs = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id !== undefined) ? Hyprland.focusedWorkspace.id : -1
-
-        if (root.isHyprland) {
-            var tls = Hyprland.toplevels ? Hyprland.toplevels.values : []
-            for (var i = 0; i < tls.length; i++) {
-                var t = tls[i]
-                var ttl = (t && t.title) ? t.title.toString() : ""
-                var cls = (t && t.lastIpcObject && t.lastIpcObject.class) ? t.lastIpcObject.class.toString() : ""
-                if (ttl === "qs-notes" || cls === "qs-notes") {
-                    isRunning = true
-                    var a = t.address || ""
-                    if (a && !a.startsWith("0x")) a = "0x" + a
-                    var tlWs = (t.workspace && t.workspace.id !== undefined) ? t.workspace.id : -1
-
-                    if (act === "toggle" && tlWs === curWs) {
-                        Quickshell.execDetached(["/usr/bin/qs", "-p", notesPath, "ipc", "call", "notes", "close"])
-                        return
-                    }
-
-                    // Mover al workspace actual si difiere y enfocar
-                    if (curWs !== -1 && tlWs !== curWs && a) {
-                        Hyprland.dispatch("hl.dsp.window.move({workspace=" + curWs + ",window=\"address:" + a + "\"})")
-                    }
-                    if (a) {
-                        Hyprland.dispatch("hl.dsp.focus({window=\"address:" + a + "\"})")
-                    } else {
-                        Hyprland.dispatch("hl.dsp.focus({window=\"title:qs-notes\"})")
-                    }
-
-                    if (act !== "toggle") {
-                        if (tgt !== "") {
-                            Quickshell.execDetached(["/usr/bin/qs", "-p", notesPath, "ipc", "call", "notes", act, tgt])
-                        } else {
-                            Quickshell.execDetached(["/usr/bin/qs", "-p", notesPath, "ipc", "call", "notes", act])
-                        }
-                    }
-                    return
-                }
-            }
-        }
-
-        if (!isRunning) {
-            // Cold start: lanzar la app pasando variables de entorno si hay acción específica
-            if (act && act !== "toggle") {
-                Quickshell.execDetached(["/usr/bin/env", "QS_NOTES_INITIAL_ACTION=" + act, "QS_NOTES_INITIAL_TARGET=" + tgt, "/usr/bin/qs", "--no-duplicate", "--log-rules", "qt.qpa.wayland.textinput.warning=false", "-p", notesPath])
-            } else {
-                Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "--log-rules", "qt.qpa.wayland.textinput.warning=false", "-p", notesPath])
-            }
-        }
-    }
-
     function _getVirtualDesktopEntries() {
         var vEntries = []
 
@@ -1248,9 +1192,6 @@ done
         if (tStr === "qs-wallpaper-searcher" || cStr === "qs-wallpaper-searcher" || (cStr === "org.quickshell" && tStr === "qs-wallpaper-searcher")) {
             return root.appById("quickshell-wallpaper-searcher.desktop")
         }
-        if (tStr === "qs-notes" || cStr === "qs-notes" || (cStr === "org.quickshell" && tStr === "qs-notes")) {
-            return root.appById("quickshell-notes.desktop")
-        }
         var clsLower = cStr.toLowerCase()
 
         if (clsLower in root._windowClassCache) {
@@ -1274,9 +1215,6 @@ done
         }
         if (clsLower === "qs-wallpaper-searcher" || clsLower === "quickshell-wallpaper-searcher") {
             return root.appById("quickshell-wallpaper-searcher.desktop")
-        }
-        if (clsLower === "qs-notes" || clsLower === "quickshell-notes") {
-            return root.appById("quickshell-notes.desktop")
         }
 
         var isSteamApp = /^steam[-_]app[-_]\d+$/i.test(clsLower)
@@ -1403,15 +1341,6 @@ done
             for (var wii = 0; wii < wsImgCands.length; wii++) add(wsImgCands[wii])
             var wsFallbackSvg = Theme.iconsPath.startsWith("file://") ? (Theme.iconsPath + "wallpaper.svg") : ("file://" + Theme.iconsPath + "wallpaper.svg")
             add(wsFallbackSvg)
-            return srcs
-        }
-        if (cidLower === "qs-notes" || cidLower === "quickshell-notes" || cidLower === "quickshell-notes.desktop" || cidLower === "qs-notes.desktop" || cidLower === "notes") {
-            var noteDocCands = iconNameCandidates("document-edit")
-            for (var ndi = 0; ndi < noteDocCands.length; ndi++) add(noteDocCands[ndi])
-            var noteTextCands = iconNameCandidates("accessories-text-editor")
-            for (var nti = 0; nti < noteTextCands.length; nti++) add(noteTextCands[nti])
-            var noteFallbackSvg = Theme.iconsPath.startsWith("file://") ? (Theme.iconsPath + "edit.svg") : ("file://" + Theme.iconsPath + "edit.svg")
-            add(noteFallbackSvg)
             return srcs
         }
 
