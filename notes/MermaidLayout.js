@@ -1834,8 +1834,31 @@ function _layoutTimeline(ast, measure, opts) {
         curX += spacing;
     }
 
-    var axisStartX = Math.min(layoutPeriods[0].x - 20, layoutCards[0].x);
-    var axisEndX = Math.max(layoutPeriods[layoutPeriods.length - 1].x + 20, layoutCards[layoutCards.length - 1].x + cardW);
+    // Calcular cajas de secciones para agrupar períodos cronológicos (ej: 2024, 2025)
+    var layoutSections = [];
+    var pTracker = 0;
+    for (var s2 = 0; s2 < sections.length; s2++) {
+        var secObj = sections[s2];
+        var sCount = (secObj.periods || []).length;
+        if (sCount === 0) continue;
+        var pStart = layoutPeriods[pTracker];
+        var pEnd = layoutPeriods[pTracker + sCount - 1];
+        pTracker += sCount;
+
+        if (secObj.name && secObj.name.trim() !== "" && pStart && pEnd) {
+            var sLeft = Math.min(pStart.x - cardW / 2, pStart.x - 30);
+            var sRight = Math.max(pEnd.x + cardW / 2, pEnd.x + 30);
+            layoutSections.push({
+                name: secObj.name.trim(),
+                x: sLeft,
+                w: Math.max(70, sRight - sLeft),
+                y: axisY - 16
+            });
+        }
+    }
+
+    var axisStartX = Math.min(layoutPeriods[0].x - 40, layoutCards[0].x - 16);
+    var axisEndX = Math.max(layoutPeriods[layoutPeriods.length - 1].x + 40, layoutCards[layoutCards.length - 1].x + cardW + 16);
 
     // Normalización de coordenadas para garantizar margen positivo y evitar recortes en el borde izquierdo
     var minX = Infinity;
@@ -1857,6 +1880,9 @@ function _layoutTimeline(ast, measure, opts) {
         for (var pi2 = 0; pi2 < layoutPeriods.length; pi2++) {
             layoutPeriods[pi2].x += shiftX;
         }
+        for (var si2 = 0; si2 < layoutSections.length; si2++) {
+            layoutSections[si2].x += shiftX;
+        }
         axisStartX += shiftX;
         axisEndX += shiftX;
         maxX += shiftX;
@@ -1869,6 +1895,7 @@ function _layoutTimeline(ast, measure, opts) {
         axisY: axisY,
         axisStartX: axisStartX,
         axisEndX: axisEndX,
+        sections: layoutSections,
         periods: layoutPeriods,
         cards: layoutCards,
         width: Math.max(300, Math.ceil(maxX + targetMargin)),

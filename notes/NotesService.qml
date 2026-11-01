@@ -416,6 +416,91 @@ Singleton {
         Component.onDestruction: { running = false; }
     }
 
+    property var _cachedImageDimensions: ({})
+
+    // Proceso de indexación nativa ultrarrápida vía Rust qs-helper (<5ms)
+    Process {
+        id: qsIndexProc
+        property string outJson: ""
+        command: [
+            Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper",
+            "notes",
+            "index",
+            root.notesDir
+        ]
+        running: false
+        stdout: SplitParser {
+            splitMarker: ""
+            onRead: chunk => {
+                qsIndexProc.outJson += chunk;
+            }
+        }
+        onExited: exitCode => {
+            var raw = qsIndexProc.outJson;
+            qsIndexProc.outJson = "";
+            if (exitCode === 0 && raw.length > 0) {
+                try {
+                    var data = JSON.parse(raw);
+                    if (data && data.ok) {
+                        root._applyNotesIndex(data);
+                        return;
+                    }
+                } catch (e) {
+                    console.warn("[NotesService] Error parseando JSON de qs-helper index:", e);
+                }
+            }
+            // Fallback a find tradicional si qs-helper no estuviese disponible
+            if (!fileScannerProc.running && root.notesDir) {
+                fileScannerProc.running = true;
+            }
+        }
+        Component.onDestruction: { running = false; }
+    }
+
+    function _applyNotesIndex(data) {
+        if (!data || !data.notes) return;
+        var incomingNotes = data.notes;
+        var incomingKeys = {};
+        for (var i = 0; i < incomingNotes.length; i++) {
+            var n = incomingNotes[i];
+            var key = n.key;
+            incomingKeys[key] = true;
+            if (root._deletingKeys && root._deletingKeys[key]) continue;
+
+            var existing = root._notesDict[key];
+            if (existing) {
+                if (root.activeNote && (root.activeNote.key === key || root.activeNote.slug === n.slug) && root.isEditing) {
+                    existing.title = n.title;
+                    existing.pinned = n.pinned;
+                    existing.tags = n.tags;
+                    existing.previewImages = n.previewImages;
+                } else {
+                    var curBody = existing.body;
+                    Object.assign(existing, n);
+                    if (curBody !== undefined && curBody !== null) existing.body = curBody;
+                }
+            } else {
+                root._notesDict[key] = n;
+            }
+        }
+
+        var allKeys = Object.keys(root._notesDict);
+        for (var j = 0; j < allKeys.length; j++) {
+            var k = allKeys[j];
+            if (!incomingKeys[k] && !root._pendingSave && (!root.activeNote || root.activeNote.key !== k)) {
+                delete root._notesDict[k];
+                delete root._lastContentHash[k];
+                if (root._deletingKeys) delete root._deletingKeys[k];
+            }
+        }
+
+        if (data.images) {
+            root._cachedImageDimensions = Object.assign(root._cachedImageDimensions || {}, data.images);
+        }
+
+        root._rebuildNotes();
+    }
+
     function _reconcileFilesModel() {
         var discovered = root._discoveredFilesList;
         root._discoveredFilesList = [];
@@ -906,9 +991,16 @@ Singleton {
     // ── Métodos públicos CRUD ─────────────────────────────────────────────
     function refresh() {
         root.log("[NotesService - refresh] Refrescando directorio de notas:", root.notesDir);
-        folderModel.folder = "";
-        folderModel.folder = "file://" + root.notesDir;
-        if (!fileScannerProc.running) {
+        if (root.notesDir) {
+            qsIndexProc.command = [
+                Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper",
+                "notes",
+                "index",
+                root.notesDir
+            ];
+            qsIndexProc.outJson = "";
+            qsIndexProc.running = true;
+        } else if (!fileScannerProc.running) {
             fileScannerProc.running = true;
         }
         imageProbeDebounce.restart();
@@ -1237,9 +1329,6 @@ Singleton {
             serialized: serialized,
             parsed: parsed,
             callback: function(savedParsed) {
-                if (!fileScannerProc.running) {
-                    fileScannerProc.running = true;
-                }
                 if (typeof callback === "function") callback(savedParsed);
             }
         });
@@ -2011,38 +2100,16 @@ Singleton {
         pasteImgProc.pendingBase = baseDir;
         pasteImgProc.pendingKey = key;
         pasteImgProc.savedRelTag = "";
+        var qsHelperBin = Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper";
         var pasteArgs = [
-            "bash", "-c",
-            'TYPES=$(wl-paste -l 2>/dev/null | tr -d "\\r" || true); ' +
-            'MIME=$(printf "%s\\n" "$TYPES" | grep -i -E "^image/(png|jpeg|jpg|webp|gif|svg\\+xml|bmp)$" | head -n1); ' +
-            'if [ -z "$MIME" ]; then MIME=$(printf "%s\\n" "$TYPES" | grep -i -m1 "^image/" || true); fi; ' +
-            'mkdir -p "$1"; ' +
-            'if [ -n "$MIME" ]; then ' +
-            '  EXT="png"; ' +
-            '  case "${MIME,,}" in ' +
-            '    image/jpeg|image/jpg) EXT="jpg" ;; ' +
-            '    image/webp) EXT="webp" ;; ' +
-            '    image/gif) EXT="gif" ;; ' +
-            '    image/svg+xml) EXT="svg" ;; ' +
-            '    image/bmp|image/x-bmp|image/x-ms-bmp) EXT="bmp" ;; ' +
-            '  esac; ' +
-            '  IMG="$1/$2.$EXT"; ' +
-            '  (wl-paste -t "$MIME" </dev/null > "$IMG.tmp" || wl-paste </dev/null > "$IMG.tmp") && [ -s "$IMG.tmp" ] && mv "$IMG.tmp" "$IMG" && echo "$3$2.$EXT" || { rm -f "$IMG.tmp"; exit 1; }; ' +
-            'elif printf "%s\\n" "$TYPES" | grep -q "^text/uri-list$"; then ' +
-            '  URI=$(wl-paste -t text/uri-list 2>/dev/null | tr -d "\\r" | head -n1); ' +
-            '  FILE_PATH=$(python3 -B -c "import sys; sys.dont_write_bytecode=True; import urllib.parse; u=sys.argv[1]; print(urllib.parse.unquote(u[7:]) if u.startswith(\\"file://\\") else u)" "$URI" 2>/dev/null); ' +
-            '  EXT="${FILE_PATH##*.}"; EXT="${EXT,,}"; ' +
-            '  case "$EXT" in png|jpg|jpeg|webp|gif|svg|bmp) ' +
-            '    IMG="$1/$2.$EXT"; cp -- "$FILE_PATH" "$IMG" && [ -s "$IMG" ] && echo "$3$2.$EXT" || exit 1 ;; ' +
-            '    *) exit 1 ;; ' +
-            '  esac; ' +
-            'else ' +
-            '  exit 1; ' +
-            'fi',
-            "_", assetsDir, baseName, relPrefix
+            qsHelperBin,
+            "notes",
+            "paste-image",
+            assetsDir,
+            baseName,
+            relPrefix
         ];
-        console.log("[PasteImg] lanzando script: assetsDir=" + assetsDir + " baseName=" + baseName
-            + " WAYLAND_DISPLAY=" + Quickshell.env("WAYLAND_DISPLAY") + " XDG_RUNTIME_DIR=" + Quickshell.env("XDG_RUNTIME_DIR"));
+        console.log("[PasteImg] lanzando qs-helper: assetsDir=" + assetsDir + " baseName=" + baseName);
         if (root.pathsOk("pasteImage", pasteArgs)) {
             pasteImgProc.command = pasteArgs;
             pasteImgProc.running = true;
@@ -2726,6 +2793,18 @@ Singleton {
                 root.lastOpenedMap = lom;
                 root._persistState();
             }
+        }
+        if (note && note.filePath && (note.body === undefined || note.body === null)) {
+            root._readDiskFile(note.filePath, function(ok, text) {
+                if (ok && note) {
+                    var parsed = MD.parseNote(note.fileName, note.filePath, false, text);
+                    note.body = parsed.body;
+                    note.blocks = parsed.blocks;
+                    if (root.activeNote && root.activeNote.key === note.key) {
+                        root.activeNote = Object.assign({}, note);
+                    }
+                }
+            });
         }
         root.activeNote = note;
         root.isEditing = true;
@@ -3589,7 +3668,6 @@ Singleton {
         stateDirProc.command = ["mkdir", "-p", root.statePath.substring(0, root.statePath.lastIndexOf("/"))];
         stateDirProc.running = true;
         imageProbeDebounce.restart();
-        root.checkDeps();
     }
 
     Component.onDestruction: {

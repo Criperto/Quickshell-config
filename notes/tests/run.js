@@ -3265,6 +3265,39 @@ runTest("F64: Contratos de integridad de backend, purga de colas en delete y lon
     assert.strictEqual(pasteText, "texto pegado");
 });
 
+runTest("F65: Rust qs-helper notes index y contratos de metadatos instantáneos", () => {
+    const { execSync } = require("child_process");
+    const helperBin = path.join(__dirname, "../../bin/qs-helper");
+    if (!fs.existsSync(helperBin)) {
+        console.warn("  [SKIP] qs-helper no encontrado en bin/qs-helper");
+        return;
+    }
+
+    // Probar indexación sobre una carpeta temporal con notas de prueba
+    const tmpDir = path.join(__dirname, "tmp_notes_test");
+    if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
+
+    const note1 = path.join(tmpDir, "prueba.md");
+    fs.writeFileSync(note1, "---\ntitle: \"Nota de Prueba\"\ntags: [alpha, beta]\npinned: true\n---\n# Titulo\nEste es el subtítulo del apunte.\n![foto](assets/foto.png)\n", "utf8");
+
+    try {
+        const out = execSync(`"${helperBin}" notes index "${tmpDir}"`, { encoding: "utf8" });
+        const data = JSON.parse(out);
+        assert.strictEqual(data.ok, true);
+        assert.ok(Array.isArray(data.notes));
+        assert.ok(data.notes.length >= 1);
+        const n = data.notes.find(x => x.key === "prueba.md");
+        assert.ok(n, "Debe indexar prueba.md");
+        assert.strictEqual(n.title, "Nota de Prueba");
+        assert.strictEqual(n.pinned, true);
+        assert.deepStrictEqual(n.tags, ["alpha", "beta"]);
+        assert.ok(n.subtitle.includes("Este es el subtítulo"));
+        assert.ok(n.previewImages.includes("assets/foto.png"));
+    } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+});
+
 console.log(`\n========================================`);
 console.log(`Resultados: ${passed} OK, ${failed} FAIL`);
 console.log(`========================================`);

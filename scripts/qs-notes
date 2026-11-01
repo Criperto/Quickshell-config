@@ -28,11 +28,12 @@ Ejemplos:
 EOF
 }
 
-# Decodifica URIs tipo file:// y resuelve ruta canónica absoluta
+# Decodifica URIs tipo file:// y resuelve ruta canónica absoluta sin invocar python
 decode_path() {
     local raw="$1"
     if [[ "$raw" =~ ^file:// ]]; then
-        python3 -B -c "import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1][7:]))" "$raw"
+        local stripped="${raw#file://}"
+        printf '%b\n' "${stripped//%/\\x}"
     else
         echo "$raw"
     fi

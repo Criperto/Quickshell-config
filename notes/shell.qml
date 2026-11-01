@@ -93,7 +93,7 @@ ShellRoot {
             "  if [ -z \"$WIN\" ]; then " +
             "    AGE=$(( $(date +%s) - $(date -r \"$L\" +%s 2>/dev/null || echo 0) )); " +
             "    if [ \"$AGE\" -lt 3 ]; then echo exists; " +
-            "    else kill -TERM \"$PID\" 2>/dev/null; sleep 0.1; echo \"$PPID\" > \"$L\"; echo new; fi; " +
+            "    else kill -TERM \"$PID\" 2>/dev/null; echo \"$PPID\" > \"$L\"; echo new; fi; " +
             "  else " +
             "    WA=$(echo \"$WIN\" | awk '{print $1}'); " +
             "    WW=$(echo \"$WIN\" | awk '{print $2}'); " +
@@ -117,11 +117,12 @@ ShellRoot {
                 else if (t === "new") showDelayTimer.start()
             }
         }
+        Component.onDestruction: { running = false; }
     }
 
     Timer {
         id: showDelayTimer
-        interval: 80
+        interval: 10
         repeat: false
         property bool _fired: false
         onTriggered: {
@@ -143,6 +144,7 @@ ShellRoot {
         command: ["/bin/sh", "-c", "rm -f '" + shellRoot.lockFile + "'"]
         running: false
         onRunningChanged: if (!running) Qt.quit()
+        Component.onDestruction: { running = false; }
     }
 
     // ── Ventana XDG Toplevel ──────────────────────────────────────────────
