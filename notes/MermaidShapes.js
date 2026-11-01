@@ -14,9 +14,23 @@ function getShapePath(shape, w, h, r) {
         case "cylinder":
             return cylinderPath(w, h);
         case "circle":
+            if (Math.abs(w - h) > 4) {
+                return ellipsePath(w, h);
+            }
             return circlePath(Math.min(w, h));
         case "doublecircle":
-            return doubleCirclePath(Math.min(w, h));
+            var d = Math.min(w, h);
+            if (Math.abs(w - h) > 4) {
+                var rx1 = w / 2;
+                var ry1 = h / 2;
+                var rx2 = Math.max(2, rx1 - 4);
+                var ry2 = Math.max(2, ry1 - 4);
+                return ellipsePath(w, h) + " " +
+                       "M 4 " + ry1 + " " +
+                       "A " + rx2 + " " + ry2 + " 0 1 0 " + (w - 4) + " " + ry1 + " " +
+                       "A " + rx2 + " " + ry2 + " 0 1 0 4 " + ry1 + " Z";
+            }
+            return doubleCirclePath(d);
         case "diamond":
             return diamondPath(w, h);
         case "hexagon":
@@ -100,6 +114,14 @@ function cylinderPath(w, h) {
                "L " + x1 + " " + (y0 + ry) + " " +
                "A " + rx + " " + ry + " 0 0 1 " + x0 + " " + (y0 + ry) + " Z";
     return topFace + " " + body;
+}
+
+function ellipsePath(w, h) {
+    var rx = w / 2;
+    var ry = h / 2;
+    return "M 0 " + ry + " " +
+           "A " + rx + " " + ry + " 0 1 0 " + w + " " + ry + " " +
+           "A " + rx + " " + ry + " 0 1 0 0 " + ry + " Z";
 }
 
 function circlePath(d) {
