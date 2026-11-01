@@ -68,15 +68,6 @@ echo "🔗 Creando symlinks en local bin..."
 mkdir -p ~/.local/bin
 ln -sf ~/.config/quickshell/scripts/qs-reload ~/.local/bin/qs-reload
 ln -sf ~/.config/quickshell/scripts/qs-slurp ~/.local/bin/qs-slurp
-ln -sf ~/.config/quickshell/scripts/qs-notes ~/.local/bin/qs-notes
-
-# ── Integración XDG Desktop Applications & MIME ──────────────────────────────
-echo ""
-echo "🔗 Configurando entrada .desktop y asociaciones MIME..."
-mkdir -p ~/.local/share/applications
-ln -sf ~/.config/quickshell/notes/quickshell-notes.desktop ~/.local/share/applications/quickshell-notes.desktop
-xdg-mime default quickshell-notes.desktop text/markdown text/x-markdown 2>/dev/null || true
-update-desktop-database ~/.local/share/applications 2>/dev/null || true
 
 # ── Symlinks para Temas y Pywal (CripertoGTK y Qt) ───────────────────────────
 echo ""

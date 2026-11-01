@@ -84,7 +84,6 @@ Item {
         var ttl = (toplevel?.title ?? "").toString()
         if (ttl === "qs-config" || cls === "qs-config") return "qs-config"
         if (ttl === "qs-wallpaper-searcher" || cls === "qs-wallpaper-searcher") return "qs-wallpaper-searcher"
-        if (ttl === "qs-notes" || cls === "qs-notes") return "qs-notes"
         return cls
     }
 
@@ -107,14 +106,6 @@ Item {
             var wGen = (wsMeta && wsMeta.generic) ? wsMeta.generic.toLowerCase() : ""
             var wKw = (wsMeta && wsMeta.kw) ? wsMeta.kw.join(" ").toLowerCase() : ""
             base += " " + wName + " " + wGen + " " + wKw
-        }
-        if (root.windowClass === "qs-notes") {
-            var notesApp = AppService.appById("quickshell-notes.desktop")
-            var notesMeta = AppService.appMeta["quickshell-notes.desktop"] || {}
-            var nName = (notesApp && notesApp.name) ? notesApp.name.toLowerCase() : ""
-            var nGen = (notesMeta && notesMeta.generic) ? notesMeta.generic.toLowerCase() : ""
-            var nKw = (notesMeta && notesMeta.kw) ? notesMeta.kw.join(" ").toLowerCase() : ""
-            base += " " + nName + " " + nGen + " " + nKw
         }
         return OverviewState.matchTokens(base, OverviewState.searchQuery)
     }
@@ -592,10 +583,6 @@ Item {
         if (topTtl === "qs-wallpaper-searcher" || root.windowClass === "qs-wallpaper-searcher") {
             var wsApp = AppService.appById("quickshell-wallpaper-searcher.desktop")
             return wsApp ? wsApp.name : I18n.t("wallpaper_searcher.header.title", "Buscador de Wallpapers")
-        }
-        if (topTtl === "qs-notes" || root.windowClass === "qs-notes") {
-            var notesApp = AppService.appById("quickshell-notes.desktop")
-            return notesApp ? notesApp.name : I18n.t("notes.header.title", "Notas")
         }
         return topTtl || root.windowClass
     }

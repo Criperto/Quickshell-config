@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import quickshell 1.0
 import "."
-import "../notes/SpellLogic.js" as SpellLogic
+import "SpellLogic.js" as SpellLogic
 
 Singleton {
     id: root

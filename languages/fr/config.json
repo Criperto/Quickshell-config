@@ -488,8 +488,7 @@
         "theme": "Thème ou couleurs",
         "general": "Général",
         "weather": "Météo",
-        "lockscreen": "Écran de verrouillage",
-        "notes": "Notes"
+        "lockscreen": "Écran de verrouillage"
     },
     "app": {
         "select_module": "Sélectionnez un module dans la barre latérale"
@@ -1518,21 +1517,5 @@
         "appearance_header": "Arrière-plan et apparence",
         "blur_wallpaper": "Flouter les fonds d'écran",
         "blur_wallpaper_desc": "Floute le fond d'écran sur l'écran de verrouillage dans tous les modes (désactive le découpage de masque)"
-    },
-    "notes": {
-        "dir": "Dossier de notes",
-        "dir_comment": "Répertoire où seront enregistrées les notes Markdown (.md). Prend en charge des variables comme $XDG_DOCUMENTS_DIR et $HOME.",
-        "cards_per_row": "Cartes par ligne",
-        "cards_per_row_comment": "Nombre préféré de colonnes dans la grille de notes.",
-        "import_mode": "On drag and drop",
-        "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
-        "import_mode_copy": "Copy",
-        "import_mode_move": "Move",
-        "show_image_previews": "Aperçu des images",
-        "show_image_previews_comment": "Affiche des vignettes d'images sur les cartes de notes.",
-        "cycle_preview_images": "Faire défiler les images d'aperçu",
-        "cycle_preview_images_comment": "Alterne en douceur toutes les 3 secondes entre les images de la note au lieu d'afficher uniquement la première.",
-        "editor_zoom": "Zoom de l'éditeur",
-        "editor_zoom_comment": "Niveau de zoom par défaut pour l'éditeur de notes (en pourcentage)."
     }
 }

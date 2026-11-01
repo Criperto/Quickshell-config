@@ -488,8 +488,7 @@
         "theme": "Theme oder Farben",
         "general": "Allgemein",
         "weather": "Wetter",
-        "lockscreen": "Sperrbildschirm",
-        "notes": "Notizen"
+        "lockscreen": "Sperrbildschirm"
     },
     "app": {
         "select_module": "Wählen Sie ein Modul aus der Seitenleiste"
@@ -1518,21 +1517,5 @@
         "appearance_header": "Hintergrund & Aussehen",
         "blur_wallpaper": "Hintergrundbilder weichzeichnen",
         "blur_wallpaper_desc": "Zeichnet das Hintergrundbild im Sperrbildschirm in allen Modi weich (deaktiviert den Maskenausschnitt)"
-    },
-    "notes": {
-        "dir": "Notizen-Ordner",
-        "dir_comment": "Verzeichnis, in dem Markdown-Notizen (.md) gespeichert werden. Unterstützt Variablen wie $XDG_DOCUMENTS_DIR und $HOME.",
-        "cards_per_row": "Karten pro Zeile",
-        "cards_per_row_comment": "Bevorzugte Anzahl von Spalten im Notizenraster.",
-        "import_mode": "On drag and drop",
-        "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
-        "import_mode_copy": "Copy",
-        "import_mode_move": "Move",
-        "show_image_previews": "Bildvorschau anzeigen",
-        "show_image_previews_comment": "Zeigt Bildvorschauen auf Notizkarten an.",
-        "cycle_preview_images": "Vorschaubilder durchwechseln",
-        "cycle_preview_images_comment": "Wechselt alle 3 Sekunden sanft zwischen den Bildern der Notiz, anstatt nur das erste anzuzeigen.",
-        "editor_zoom": "Editor-Zoom",
-        "editor_zoom_comment": "Standard-Zoomstufe für den Notiz-Editor (in Prozent)."
     }
 }

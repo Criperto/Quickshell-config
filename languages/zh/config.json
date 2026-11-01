@@ -488,8 +488,7 @@
         "theme": "主题与配色",
         "general": "常规",
         "weather": "天气",
-        "lockscreen": "锁屏",
-        "notes": "笔记"
+        "lockscreen": "锁屏"
     },
     "app": {
         "select_module": "请从左侧栏选择设置模块"
@@ -1518,21 +1517,5 @@
         "appearance_header": "背景与外观",
         "blur_wallpaper": "模糊壁纸",
         "blur_wallpaper_desc": "在所有模式下模糊锁屏壁纸（禁用壁纸遮罩抠图）"
-    },
-    "notes": {
-        "dir": "笔记文件夹",
-        "dir_comment": "存储 Markdown (.md) 笔记的目录。支持 $XDG_DOCUMENTS_DIR 和 $HOME 等变量。",
-        "cards_per_row": "每行卡片数",
-        "cards_per_row_comment": "笔记网格中的首选列数。",
-        "import_mode": "On drag and drop",
-        "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
-        "import_mode_copy": "Copy",
-        "import_mode_move": "Move",
-        "show_image_previews": "预览图片",
-        "show_image_previews_comment": "在笔记卡片上显示图片缩略图。",
-        "cycle_preview_images": "轮播预览图片",
-        "cycle_preview_images_comment": "每3秒平滑切换笔记中的图片，而不是仅显示第一张。",
-        "editor_zoom": "编辑器缩放",
-        "editor_zoom_comment": "笔记编辑器的默认缩放级别（百分比）。"
     }
 }

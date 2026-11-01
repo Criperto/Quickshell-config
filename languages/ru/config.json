@@ -488,8 +488,7 @@
         "theme": "Тема или цвета",
         "general": "Общие",
         "weather": "Погода",
-        "lockscreen": "Экран блокировки",
-        "notes": "Заметки"
+        "lockscreen": "Экран блокировки"
     },
     "app": {
         "select_module": "Выберите модуль на боковой панели"
@@ -1518,21 +1517,5 @@
         "appearance_header": "Фон и внешний вид",
         "blur_wallpaper": "Размывать обои",
         "blur_wallpaper_desc": "Размывает обои на экране блокировки во всех режимах (отключает маску вырезания обоев)"
-    },
-    "notes": {
-        "dir": "Папка заметок",
-        "dir_comment": "Каталог для хранения заметок Markdown (.md). Поддерживает переменные $XDG_DOCUMENTS_DIR и $HOME.",
-        "cards_per_row": "Карточек в строке",
-        "cards_per_row_comment": "Предпочтительное количество столбцов в сетке заметок.",
-        "import_mode": "On drag and drop",
-        "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
-        "import_mode_copy": "Copy",
-        "import_mode_move": "Move",
-        "show_image_previews": "Предпросмотр изображений",
-        "show_image_previews_comment": "Отображает миниатюры изображений на карточках заметок.",
-        "cycle_preview_images": "Сменять изображения предпросмотра",
-        "cycle_preview_images_comment": "Плавно переключает изображения заметки каждые 3 секунды вместо показа только первого.",
-        "editor_zoom": "Масштаб редактора",
-        "editor_zoom_comment": "Масштаб по умолчанию для редактора заметок (в процентах)."
     }
 }

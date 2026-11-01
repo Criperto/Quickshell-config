@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import quickshell 1.0
 import "."
-import "../notes/SpellLogic.js" as SpellLogic
+import "SpellLogic.js" as SpellLogic
 
 Singleton {
     id: root
@@ -16,7 +16,7 @@ Singleton {
 
     readonly property string baseDir: {
         var p = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : "";
-        while (p.endsWith("/Singletons") || p.endsWith("/notes") || p.endsWith("/modules/settings") || p.endsWith("/modules")) {
+        while (p.endsWith("/Singletons") || p.endsWith("/modules/settings") || p.endsWith("/modules")) {
             p = p.substring(0, p.lastIndexOf("/"));
         }
         return p || (Quickshell.env("HOME") + "/.config/quickshell");

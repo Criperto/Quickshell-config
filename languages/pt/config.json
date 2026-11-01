@@ -488,8 +488,7 @@
         "theme": "Tema ou cores",
         "general": "Geral",
         "weather": "Clima",
-        "lockscreen": "Tela de bloqueio",
-        "notes": "Notas"
+        "lockscreen": "Tela de bloqueio"
     },
     "app": {
         "select_module": "Selecione um módulo na barra lateral"
@@ -1518,21 +1517,5 @@
         "appearance_header": "Fundo e Aparência",
         "blur_wallpaper": "Desfocar papéis de parede",
         "blur_wallpaper_desc": "Desfoca o papel de parede na tela de bloqueio em todos os modos (desativa o recorte de máscara)"
-    },
-    "notes": {
-        "dir": "Pasta de notas",
-        "dir_comment": "Diretório onde as notas em Markdown (.md) serão armazenadas. Suporta variáveis como $XDG_DOCUMENTS_DIR e $HOME.",
-        "cards_per_row": "Cartões por linha",
-        "cards_per_row_comment": "Número preferido de colunas na grade de notas.",
-        "import_mode": "On drag and drop",
-        "import_mode_comment": "Whether dragged .md files are copied or moved into the notes folder.",
-        "import_mode_copy": "Copy",
-        "import_mode_move": "Move",
-        "show_image_previews": "Pré-visualizar imagens",
-        "show_image_previews_comment": "Exibe miniaturas de imagens nos cartões de notas.",
-        "cycle_preview_images": "Alternar imagens de pré-visualização",
-        "cycle_preview_images_comment": "Alterna suavemente a cada 3 segundos entre as imagens da nota em vez de mostrar apenas a primeira.",
-        "editor_zoom": "Zoom do editor",
-        "editor_zoom_comment": "Nível de zoom padrão para o editor de notas (em porcentagem)."
     }
 }
