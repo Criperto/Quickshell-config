@@ -482,7 +482,7 @@ Singleton {
             wallpaperProcess.command = [
                 "env",
                 "FORCE_WALLPAPER_COLOR=true",
-                Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh",
+                (Quickshell.shellDir ?? (Quickshell.env("HOME") + "/.config/quickshell")) + "/scripts/wallpaper.sh",
                 "--theme-only",
                 "-b", pywalBackend,
                 path
