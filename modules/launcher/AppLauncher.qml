@@ -2509,11 +2509,23 @@ Scope {
             property bool _ready: false
 
             Timer {
-                id: startupPreviewTimer
-                interval: 2000
-                running: true
+                id: clipCooldownTimer
+                interval: 1000
                 repeat: false
                 onTriggered: previewPopup._ready = true
+            }
+
+            Connections {
+                target: root
+                function onClipModeChanged() {
+                    if (root.clipMode) {
+                        previewPopup._ready = false
+                        clipCooldownTimer.restart()
+                    } else {
+                        clipCooldownTimer.stop()
+                        previewPopup._ready = false
+                    }
+                }
             }
 
             width:  prevW
@@ -2535,7 +2547,7 @@ Scope {
                 }
             }
             Behavior on x {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 SpringAnimation {
                     spring: 8.0
                     damping: 0.88
@@ -2544,7 +2556,7 @@ Scope {
                 }
             }
             Behavior on y {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 SpringAnimation {
                     spring: 8.0
                     damping: 0.88
@@ -2555,8 +2567,8 @@ Scope {
             visible: opacity > 0.001
             opacity: _ready && clipMode && activePreviewSource !== "" ? 1.0 : 0.0
             Behavior on opacity {
-                enabled: Theme.animationsEnabled && previewPopup._ready && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
             }
             color: Qt.hsva(Theme.surface.hsvHue,
                            Math.min(1, Theme.surface.hsvSaturation),
