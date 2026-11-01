@@ -1116,7 +1116,7 @@ Item {
                 event.accepted = true;
                 return;
             }
-            if (editInput.cursorPosition === editInput.text.length && editInput.selectionStart === editInput.selectionEnd) {
+            if (editInput.cursorPosition === editInput.length && editInput.selectionStart === editInput.selectionEnd) {
                 if (root.editor && typeof root.editor.handleBlockDeleteAtEnd === "function") {
                     root.editor.handleBlockDeleteAtEnd(root.blockData.bid);
                     event.accepted = true;

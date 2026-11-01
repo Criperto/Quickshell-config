@@ -3006,13 +3006,23 @@ Item {
                         }
                         if (((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_V) ||
                             ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Insert)) {
-                            NotesService.checkClipboardForImage(
-                                function() {
-                                    root.pasteClipboardImage();
-                                    event.accepted = true;
-                                },
-                                function() {}
-                            );
+                            var clipText = (typeof Quickshell.clipboardText === "string") ? Quickshell.clipboardText : "";
+                            var trimmed = clipText.trim();
+                            if (/^(file:\/\/|\/).+\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(trimmed)) {
+                                event.accepted = true;
+                                root.pasteClipboardImage();
+                                return;
+                            }
+                            if (!clipText || trimmed === "") {
+                                event.accepted = true;
+                                NotesService.checkClipboardForImage(
+                                    function() {
+                                        root.pasteClipboardImage();
+                                    },
+                                    function() {}
+                                );
+                                return;
+                            }
                         }
                     }
                 }
@@ -3466,6 +3476,8 @@ Item {
                 console.warn("[NoteEditorModal] Selector de imagen cancelado o falló (código: " + exitCode + ")");
             }
         }
+
+        Component.onDestruction: { running = false; }
     }
 
     Connections {
