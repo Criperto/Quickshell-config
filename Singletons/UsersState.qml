@@ -419,7 +419,7 @@ Singleton {
         }
         var binPath = (Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : (Quickshell.env("HOME") + "/.config/quickshell")) + "/bin/qs-helper"
         console.log("[UsersState] openFilePicker invoking:", binPath)
-        pickerProc.command = [binPath, "file-picker", "--title", "Seleccionar imagen"]
+        pickerProc.command = [binPath, "file-picker", "--title", "Seleccionar imagen", "--filter", "Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.svg:*.tiff:*.avif"]
         pickerProc.running = true
     }
 
