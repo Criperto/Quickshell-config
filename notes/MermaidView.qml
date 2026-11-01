@@ -1160,6 +1160,30 @@ Item {
                     visible: root.layoutResult && root.layoutResult.type === "timeline"
                     anchors.fill: parent
 
+                    // Banners de sección cronológica (ej: 2024, 2025)
+                    Repeater {
+                        model: (timelineGroup.visible && root.layoutResult && root.layoutResult.sections) ? root.layoutResult.sections : []
+                        delegate: Rectangle {
+                            x: modelData.x
+                            y: modelData.y - 12
+                            width: modelData.w
+                            height: 24
+                            radius: 12
+                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                            border.width: 1
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.name
+                                color: Theme.accent
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                        }
+                    }
+
                     // Eje horizontal central
                     Rectangle {
                         visible: timelineGroup.visible && root.layoutResult
