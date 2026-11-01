@@ -151,5 +151,9 @@
     "notes.mermaid.template.er": "Diagrama entidad-relación (ER)",
     "notes.mermaid.template.gantt": "Diagrama de Gantt",
     "notes.mermaid.template.timeline": "Línea de tiempo (Timeline)",
-    "notes.mermaid.template.mindmap": "Mapa mental (Mindmap)"
+    "notes.mermaid.template.mindmap": "Mapa mental (Mindmap)",
+    "notes.mermaid.template.git": "Grafo de Git",
+    "notes.mermaid.template.quadrant": "Gráfico de cuadrantes",
+    "notes.mermaid.template.journey": "Viaje de usuario (Journey)",
+    "notes.mermaid.template.xychart": "Gráfico XY (Barras y líneas)"
 }

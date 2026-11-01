@@ -38,6 +38,14 @@ function layout(parsed, measureFn, options) {
             return _layoutTimeline(parsed.ast, mFn, opts);
         case "mindmap":
             return _layoutMindmap(parsed.ast, mFn, opts);
+        case "gitGraph":
+            return _layoutGitGraph(parsed.ast, mFn, opts);
+        case "quadrantChart":
+            return _layoutQuadrantChart(parsed.ast, mFn, opts);
+        case "journey":
+            return _layoutJourney(parsed.ast, mFn, opts);
+        case "xychart":
+            return _layoutXyChart(parsed.ast, mFn, opts);
         case "empty":
             return { ok: true, width: 200, height: 60, empty: true };
         default:
@@ -1968,5 +1976,386 @@ function _layoutMindmap(ast, measure, opts) {
         edges: edges,
         width: Math.max(280, maxRightX + 30),
         height: totalH + 30 + titleOffset
+    };
+}
+
+// ── 10. GIT GRAPH LAYOUT (FASE 3) ────────────────────────────────────────────
+
+function _layoutGitGraph(ast, measure, opts) {
+    var title = ast.title || "";
+    var branches = ast.branches || [];
+    var commits = ast.commits || [];
+    var hasTitle = !!(title && title.trim().length > 0);
+    var titleOffset = hasTitle ? 36 : 0;
+    var topMargin = 50 + titleOffset;
+
+    var branchY = {};
+    var branchLanes = [];
+    var maxBranchNameW = 50;
+
+    for (var bi = 0; bi < branches.length; bi++) {
+        var b = branches[bi];
+        var y = topMargin + bi * 52;
+        branchY[b.name] = y;
+        var m = measure(b.name, 11);
+        if (m.width > maxBranchNameW) maxBranchNameW = m.width;
+    }
+
+    var startX = maxBranchNameW + 48;
+    var stepX = 64;
+    var commitMap = {};
+    var layoutCommits = [];
+
+    for (var ci = 0; ci < commits.length; ci++) {
+        var c = commits[ci];
+        var cx = startX + ci * stepX;
+        var cy = branchY[c.branch] !== undefined ? branchY[c.branch] : topMargin;
+        var bIdx = branches.findIndex(function(bItem) { return bItem.name === c.branch; });
+        if (bIdx === -1) bIdx = 0;
+
+        var cObj = {
+            id: c.id,
+            branch: c.branch,
+            x: cx,
+            y: cy,
+            type: c.type || "NORMAL",
+            tag: c.tag || "",
+            parents: c.parents || [],
+            mergedFrom: c.mergedFrom || "",
+            colorIdx: bIdx,
+            seq: ci
+        };
+        commitMap[c.id] = cObj;
+        layoutCommits.push(cObj);
+    }
+
+    // Branch lanes guide lines
+    for (var bi2 = 0; bi2 < branches.length; bi2++) {
+        var b2 = branches[bi2];
+        var bCommits = layoutCommits.filter(function(lc) { return lc.branch === b2.name; });
+        var minX = startX - 20;
+        var maxX = startX + commits.length * stepX;
+        if (bCommits.length > 0) {
+            maxX = Math.max(maxX, bCommits[bCommits.length - 1].x + 40);
+        }
+        branchLanes.push({
+            name: b2.name,
+            y: branchY[b2.name],
+            startX: minX,
+            endX: maxX,
+            colorIdx: bi2
+        });
+    }
+
+    // Connectors
+    var connectors = [];
+    for (var ci2 = 0; ci2 < layoutCommits.length; ci2++) {
+        var child = layoutCommits[ci2];
+        for (var pi = 0; pi < child.parents.length; pi++) {
+            var parent = commitMap[child.parents[pi]];
+            if (parent) {
+                if (parent.y === child.y) {
+                    connectors.push({
+                        path: "M " + parent.x + " " + parent.y + " L " + child.x + " " + child.y,
+                        colorIdx: child.colorIdx
+                    });
+                } else {
+                    var dx = (child.x - parent.x) * 0.5;
+                    var connColor = child.colorIdx;
+                    if (child.mergedFrom) {
+                        var mIdx = branches.findIndex(function(b) { return b.name === child.mergedFrom; });
+                        if (mIdx !== -1) connColor = mIdx;
+                    }
+                    connectors.push({
+                        path: "M " + parent.x + " " + parent.y + " C " + (parent.x + dx) + " " + parent.y + ", " + (child.x - dx) + " " + child.y + ", " + child.x + " " + child.y,
+                        colorIdx: connColor
+                    });
+                }
+            }
+        }
+    }
+
+    var totalW = Math.max(340, startX + commits.length * stepX + 50);
+    var totalH = topMargin + branches.length * 52 + 40;
+
+    return {
+        ok: true,
+        type: "gitGraph",
+        title: title,
+        branches: branchLanes,
+        commits: layoutCommits,
+        connectors: connectors,
+        width: totalW,
+        height: totalH
+    };
+}
+
+// ── 11. QUADRANT CHART LAYOUT (FASE 3) ───────────────────────────────────────
+
+function _layoutQuadrantChart(ast, measure, opts) {
+    var title = ast.title || "";
+    var xAxis = ast.xAxis || { left: "", right: "" };
+    var yAxis = ast.yAxis || { bottom: "", top: "" };
+    var quadrants = ast.quadrants || { q1: "", q2: "", q3: "", q4: "" };
+    var points = ast.points || [];
+
+    var hasTitle = !!(title && title.trim().length > 0);
+    var titleOffset = hasTitle ? 36 : 0;
+    var chartSize = Math.max(340, Math.min(440, (opts && opts.maxWidth ? opts.maxWidth - 80 : 440)));
+
+    var left = 40;
+    var top = 26 + titleOffset;
+    var half = chartSize / 2;
+    var cx = left + half;
+    var cy = top + half;
+
+    var layoutPoints = [];
+    for (var pi = 0; pi < points.length; pi++) {
+        var p = points[pi];
+        var px = left + p.x * chartSize;
+        var py = top + (1.0 - p.y) * chartSize;
+        layoutPoints.push({
+            label: p.label,
+            x: px,
+            y: py
+        });
+    }
+
+    return {
+        ok: true,
+        type: "quadrantChart",
+        title: title,
+        chartSize: chartSize,
+        left: left,
+        top: top,
+        cx: cx,
+        cy: cy,
+        xAxis: xAxis,
+        yAxis: yAxis,
+        quadrants: {
+            q1: { text: quadrants.q1 || "", x: cx + 12, y: top + 16 },
+            q2: { text: quadrants.q2 || "", x: left + 12, y: top + 16 },
+            q3: { text: quadrants.q3 || "", x: left + 12, y: cy + 16 },
+            q4: { text: quadrants.q4 || "", x: cx + 12, y: cy + 16 }
+        },
+        points: layoutPoints,
+        width: Math.max(360, chartSize + 80),
+        height: Math.max(360, chartSize + 60 + titleOffset)
+    };
+}
+
+// ── 12. USER JOURNEY LAYOUT (FASE 3) ─────────────────────────────────────────
+
+function _layoutJourney(ast, measure, opts) {
+    var title = ast.title || "";
+    var sections = ast.sections || [];
+    var actors = ast.actors || [];
+    var hasTitle = !!(title && title.trim().length > 0);
+    var titleOffset = hasTitle ? 36 : 0;
+
+    var cardW = 160;
+    var cardH = 90;
+    var curX = 24;
+    var topY = 40 + titleOffset;
+    var layoutSections = [];
+    var layoutTasks = [];
+    var splinePoints = [];
+
+    for (var si = 0; si < sections.length; si++) {
+        var sec = sections[si];
+        var secStartX = curX;
+        var secTasks = sec.tasks || [];
+
+        for (var ti = 0; ti < secTasks.length; ti++) {
+            var t = secTasks[ti];
+            var tx = curX;
+            var ty = topY + 44; // task card under section bar
+
+            // Score curve y: 5 is highest, 1 is lowest
+            var curveY = topY + (5 - t.score) * 14 + 10;
+            var curveX = tx + cardW / 2;
+            splinePoints.push({ x: curveX, y: curveY, score: t.score });
+
+            layoutTasks.push({
+                name: t.name,
+                score: t.score,
+                actors: t.actors || [],
+                x: tx,
+                y: ty,
+                w: cardW,
+                h: cardH,
+                sectionIdx: si
+            });
+
+            curX += cardW + 16;
+        }
+
+        var secW = Math.max(cardW, (curX - 16) - secStartX);
+        layoutSections.push({
+            name: sec.name,
+            x: secStartX,
+            y: topY + 12,
+            w: secW,
+            colorIdx: si
+        });
+    }
+
+    // Build SVG trajectory path
+    var trajPath = "";
+    if (splinePoints.length > 0) {
+        trajPath = "M " + splinePoints[0].x + " " + splinePoints[0].y;
+        for (var spi = 1; spi < splinePoints.length; spi++) {
+            var pPrev = splinePoints[spi - 1];
+            var pCurr = splinePoints[spi];
+            var midX = (pPrev.x + pCurr.x) / 2;
+            trajPath += " C " + midX + " " + pPrev.y + ", " + midX + " " + pCurr.y + ", " + pCurr.x + " " + pCurr.y;
+        }
+    }
+
+    var totalW = Math.max(340, curX + 20);
+    var totalH = topY + 44 + cardH + 30;
+
+    return {
+        ok: true,
+        type: "journey",
+        title: title,
+        sections: layoutSections,
+        tasks: layoutTasks,
+        points: splinePoints,
+        trajectoryPath: trajPath,
+        actors: actors,
+        width: totalW,
+        height: totalH
+    };
+}
+
+// ── 13. XY CHART LAYOUT (FASE 3) ─────────────────────────────────────────────
+
+function _layoutXyChart(ast, measure, opts) {
+    var title = ast.title || "";
+    var xAxis = ast.xAxis || { title: "", categories: [] };
+    var yAxis = ast.yAxis || { title: "", min: null, max: null };
+    var plots = ast.plots || [];
+    var hasTitle = !!(title && title.trim().length > 0);
+    var titleOffset = hasTitle ? 36 : 0;
+
+    var numPoints = Math.max(xAxis.categories.length, 1);
+    for (var pi = 0; pi < plots.length; pi++) {
+        if (plots[pi].values.length > numPoints) numPoints = plots[pi].values.length;
+    }
+
+    // Determine scale min/max
+    var allVals = [];
+    for (var pi2 = 0; pi2 < plots.length; pi2++) {
+        for (var vi = 0; vi < plots[pi2].values.length; vi++) {
+            allVals.push(plots[pi2].values[vi]);
+        }
+    }
+    if (allVals.length === 0) allVals.push(0);
+
+    var rawMin = Math.min.apply(null, allVals);
+    var rawMax = Math.max.apply(null, allVals);
+
+    var yMin = yAxis.min !== null && yAxis.min !== undefined ? yAxis.min : Math.min(0, rawMin);
+    var yMax = yAxis.max !== null && yAxis.max !== undefined ? yAxis.max : (rawMax > 0 ? rawMax * 1.15 : 10);
+    if (yMax <= yMin) yMax = yMin + 10;
+
+    var plotW = Math.max(300, numPoints * 52);
+    var plotH = 200;
+    var plotLeft = 60;
+    var plotTop = 30 + titleOffset;
+
+    // Y ticks (5 ticks)
+    var ticks = [];
+    var numTicks = 5;
+    for (var ti = 0; ti < numTicks; ti++) {
+        var frac = ti / (numTicks - 1);
+        var val = yMin + frac * (yMax - yMin);
+        var tickY = plotTop + plotH - (frac * plotH);
+        ticks.push({
+            value: Math.round(val * 10) / 10,
+            y: tickY
+        });
+    }
+
+    var slotW = plotW / numPoints;
+    var barW = Math.max(16, Math.min(36, slotW - 14));
+
+    var layoutPlots = [];
+    for (var pidx = 0; pidx < plots.length; pidx++) {
+        var pItem = plots[pidx];
+        var isBar = (pItem.type === "bar");
+        var pData = [];
+        var linePath = "";
+
+        for (var vi2 = 0; vi2 < pItem.values.length; vi2++) {
+            var val2 = pItem.values[vi2];
+            var hFrac = (val2 - yMin) / (yMax - yMin);
+            var itemH = Math.max(2, hFrac * plotH);
+            var itemX = plotLeft + vi2 * slotW + (slotW - barW) / 2;
+            var itemY = plotTop + plotH - itemH;
+            var centerX = plotLeft + vi2 * slotW + slotW / 2;
+            var centerY = plotTop + plotH - (hFrac * plotH);
+
+            if (isBar) {
+                pData.push({
+                    x: itemX,
+                    y: itemY,
+                    w: barW,
+                    h: itemH,
+                    val: val2,
+                    cat: xAxis.categories[vi2] || ("#" + (vi2 + 1))
+                });
+            } else {
+                pData.push({
+                    x: centerX,
+                    y: centerY,
+                    val: val2,
+                    cat: xAxis.categories[vi2] || ("#" + (vi2 + 1))
+                });
+                if (vi2 === 0) {
+                    linePath += "M " + centerX + " " + centerY;
+                } else {
+                    linePath += " L " + centerX + " " + centerY;
+                }
+            }
+        }
+
+        layoutPlots.push({
+            type: pItem.type,
+            data: pData,
+            path: linePath,
+            colorIdx: pidx
+        });
+    }
+
+    // Categories
+    var layoutCats = [];
+    for (var ci = 0; ci < numPoints; ci++) {
+        layoutCats.push({
+            label: xAxis.categories[ci] || ("#" + (ci + 1)),
+            x: plotLeft + ci * slotW + slotW / 2,
+            y: plotTop + plotH + 18
+        });
+    }
+
+    var totalW = Math.max(340, plotLeft + plotW + 40);
+    var totalH = plotTop + plotH + 46;
+
+    return {
+        ok: true,
+        type: "xychart",
+        title: title,
+        yAxisTitle: yAxis.title || "",
+        xAxisTitle: xAxis.title || "",
+        plotLeft: plotLeft,
+        plotTop: plotTop,
+        plotW: plotW,
+        plotH: plotH,
+        ticks: ticks,
+        categories: layoutCats,
+        plots: layoutPlots,
+        width: totalW,
+        height: totalH
     };
 }

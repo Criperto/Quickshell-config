@@ -131,5 +131,9 @@
     "notes.mermaid.template.er": "Entity-relationship diagram (ER)",
     "notes.mermaid.template.gantt": "Gantt chart",
     "notes.mermaid.template.timeline": "Timeline chart",
-    "notes.mermaid.template.mindmap": "Mindmap"
+    "notes.mermaid.template.mindmap": "Mindmap",
+    "notes.mermaid.template.git": "Git graph",
+    "notes.mermaid.template.quadrant": "Quadrant chart",
+    "notes.mermaid.template.journey": "User journey map",
+    "notes.mermaid.template.xychart": "XY chart (Bars & Lines)"
 }

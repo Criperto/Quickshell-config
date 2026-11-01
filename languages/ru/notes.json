@@ -151,5 +151,9 @@
     "notes.mermaid.template.er": "ER-диаграмма (ER)",
     "notes.mermaid.template.gantt": "Диаграмма Ганта",
     "notes.mermaid.template.timeline": "Временная шкала (Timeline)",
-    "notes.mermaid.template.mindmap": "Интеллект-карта (Mindmap)"
+    "notes.mermaid.template.mindmap": "Интеллект-карта (Mindmap)",
+    "notes.mermaid.template.git": "Git-граф",
+    "notes.mermaid.template.quadrant": "Квадрантная диаграмма",
+    "notes.mermaid.template.journey": "Карта пути пользователя (Journey)",
+    "notes.mermaid.template.xychart": "XY-диаграмма (Столбцы и линии)"
 }

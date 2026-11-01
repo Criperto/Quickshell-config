@@ -151,5 +151,9 @@
     "notes.mermaid.template.er": "実体関連図 (ER)",
     "notes.mermaid.template.gantt": "ガントチャート",
     "notes.mermaid.template.timeline": "タイムライン",
-    "notes.mermaid.template.mindmap": "マインドマップ"
+    "notes.mermaid.template.mindmap": "マインドマップ",
+    "notes.mermaid.template.git": "Gitグラフ",
+    "notes.mermaid.template.quadrant": "象限チャート",
+    "notes.mermaid.template.journey": "ユーザージャーニーマップ",
+    "notes.mermaid.template.xychart": "XYチャート (棒グラフと折れ線)"
 }

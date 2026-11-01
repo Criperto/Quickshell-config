@@ -1303,6 +1303,515 @@ Item {
                         }
                     }
                 }
+
+                // ── 8. RENDERIZADO DE GIT GRAPH (FASE 3) ─────────────────────────
+                Item {
+                    id: gitGraphGroup
+                    visible: root.layoutResult && root.layoutResult.type === "gitGraph"
+                    anchors.fill: parent
+
+                    // Carriles de ramas
+                    Repeater {
+                        model: (gitGraphGroup.visible && root.layoutResult && root.layoutResult.branches) ? root.layoutResult.branches : []
+                        delegate: Item {
+                            anchors.fill: parent
+
+                            // Píldora de rama a la izquierda
+                            Rectangle {
+                                x: 16
+                                y: modelData.y - 12
+                                width: branchLabel.implicitWidth + 14
+                                height: 24
+                                radius: 12
+                                color: Qt.rgba(root.pieSliceColor(modelData.colorIdx).r, root.pieSliceColor(modelData.colorIdx).g, root.pieSliceColor(modelData.colorIdx).b, 0.16)
+                                border.color: root.pieSliceColor(modelData.colorIdx)
+                                border.width: 1
+
+                                Text {
+                                    id: branchLabel
+                                    anchors.centerIn: parent
+                                    text: modelData.name
+                                    color: root.pieSliceColor(modelData.colorIdx)
+                                    font.family: Theme.fontFamilyMonospace || "monospace"
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                }
+                            }
+
+                            // Línea guía del carril
+                            Rectangle {
+                                x: modelData.startX
+                                y: modelData.y - 1
+                                width: Math.max(10, modelData.endX - modelData.startX)
+                                height: 2
+                                color: Qt.rgba(root.pieSliceColor(modelData.colorIdx).r, root.pieSliceColor(modelData.colorIdx).g, root.pieSliceColor(modelData.colorIdx).b, 0.28)
+                            }
+                        }
+                    }
+
+                    // Conectores Bézier entre commits
+                    Repeater {
+                        model: (gitGraphGroup.visible && root.layoutResult && root.layoutResult.connectors) ? root.layoutResult.connectors : []
+                        delegate: Item {
+                            anchors.fill: parent
+                            Shape {
+                                anchors.fill: parent
+                                preferredRendererType: Shape.CurveRenderer
+                                antialiasing: true
+
+                                ShapePath {
+                                    strokeColor: root.pieSliceColor(modelData.colorIdx || 0)
+                                    strokeWidth: 2.4
+                                    fillColor: "transparent"
+                                    capStyle: ShapePath.RoundCap
+
+                                    PathSvg {
+                                        path: modelData.path
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Nodos de commits
+                    Repeater {
+                        model: (gitGraphGroup.visible && root.layoutResult && root.layoutResult.commits) ? root.layoutResult.commits : []
+                        delegate: Item {
+                            x: modelData.x - 10
+                            y: modelData.y - 10
+                            width: 20
+                            height: 20
+
+                            // Tag badge si existe (sobre el commit)
+                            Rectangle {
+                                visible: !!(modelData.tag && modelData.tag.length > 0)
+                                anchors.bottom: parent.top
+                                anchors.bottomMargin: 4
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: tagText.implicitWidth + 10
+                                height: 18
+                                radius: 4
+                                color: Theme.surfaceHover
+                                border.color: root.pieSliceColor(modelData.colorIdx)
+                                border.width: 1
+
+                                Text {
+                                    id: tagText
+                                    anchors.centerIn: parent
+                                    text: modelData.tag
+                                    color: Theme.text
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                }
+                            }
+
+                            // Círculo exterior del nodo
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 10
+                                color: modelData.type === "HIGHLIGHT" ? Theme.warning : root.pieSliceColor(modelData.colorIdx)
+                                border.color: Theme.surface
+                                border.width: 2
+                            }
+
+                            // Círculo interior para tipo REVERSE
+                            Rectangle {
+                                visible: modelData.type === "REVERSE"
+                                anchors.centerIn: parent
+                                width: 8; height: 8
+                                radius: 4
+                                color: Theme.surface
+                            }
+
+                            // Mensaje/ID del commit debajo del nodo
+                            Text {
+                                anchors.top: parent.bottom
+                                anchors.topMargin: 4
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: modelData.id
+                                color: Theme.textMuted
+                                font.family: Theme.fontFamilyMonospace || "monospace"
+                                font.pixelSize: 10
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+                        }
+                    }
+                }
+
+                // ── 9. RENDERIZADO DE QUADRANT CHART (FASE 3) ────────────────────
+                Item {
+                    id: quadrantGroup
+                    visible: root.layoutResult && root.layoutResult.type === "quadrantChart"
+                    anchors.fill: parent
+
+                    // Marco y 4 cuadrantes
+                    Item {
+                        x: root.layoutResult ? root.layoutResult.left : 0
+                        y: root.layoutResult ? root.layoutResult.top : 0
+                        width: root.layoutResult ? root.layoutResult.chartSize : 0
+                        height: root.layoutResult ? root.layoutResult.chartSize : 0
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 8
+                            color: Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.4)
+                            border.color: Qt.rgba(Theme.border.r, Theme.border.g, Theme.border.b, 0.3)
+                            border.width: 1
+                        }
+
+                        // Resalte sutil en Q1
+                        Rectangle {
+                            x: parent.width / 2; y: 0
+                            width: parent.width / 2; height: parent.height / 2
+                            radius: 8
+                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
+                        }
+
+                        // Ejes centrales en cruz
+                        Rectangle {
+                            x: 0; y: parent.height / 2
+                            width: parent.width; height: 1
+                            color: Qt.rgba(Theme.border.r, Theme.border.g, Theme.border.b, 0.5)
+                        }
+                        Rectangle {
+                            x: parent.width / 2; y: 0
+                            width: 1; height: parent.height
+                            color: Qt.rgba(Theme.border.r, Theme.border.g, Theme.border.b, 0.5)
+                        }
+
+                        // Textos de nombres de cuadrantes
+                        Text {
+                            x: 12; y: 10
+                            text: (root.layoutResult && root.layoutResult.quadrants && root.layoutResult.quadrants.q2) ? root.layoutResult.quadrants.q2.text : ""
+                            color: Theme.textMuted
+                            font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true
+                        }
+                        Text {
+                            x: parent.width / 2 + 12; y: 10
+                            text: (root.layoutResult && root.layoutResult.quadrants && root.layoutResult.quadrants.q1) ? root.layoutResult.quadrants.q1.text : ""
+                            color: Theme.textMuted
+                            font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true
+                        }
+                        Text {
+                            x: 12; y: parent.height / 2 + 10
+                            text: (root.layoutResult && root.layoutResult.quadrants && root.layoutResult.quadrants.q3) ? root.layoutResult.quadrants.q3.text : ""
+                            color: Theme.textMuted
+                            font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true
+                        }
+                        Text {
+                            x: parent.width / 2 + 12; y: parent.height / 2 + 10
+                            text: (root.layoutResult && root.layoutResult.quadrants && root.layoutResult.quadrants.q4) ? root.layoutResult.quadrants.q4.text : ""
+                            color: Theme.textMuted
+                            font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true
+                        }
+
+                        // Extremos de ejes rotulados
+                        Text {
+                            anchors.bottom: parent.top; anchors.bottomMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
+                            text: (root.layoutResult && root.layoutResult.yAxis) ? root.layoutResult.yAxis.top : ""
+                            color: Theme.textMuted; font.family: Theme.fontFamily; font.pixelSize: 10
+                        }
+                        Text {
+                            anchors.top: parent.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
+                            text: (root.layoutResult && root.layoutResult.yAxis) ? root.layoutResult.yAxis.bottom : ""
+                            color: Theme.textMuted; font.family: Theme.fontFamily; font.pixelSize: 10
+                        }
+                        Text {
+                            anchors.right: parent.left; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
+                            text: (root.layoutResult && root.layoutResult.xAxis) ? root.layoutResult.xAxis.left : ""
+                            color: Theme.textMuted; font.family: Theme.fontFamily; font.pixelSize: 10
+                        }
+                        Text {
+                            anchors.left: parent.right; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter
+                            text: (root.layoutResult && root.layoutResult.xAxis) ? root.layoutResult.xAxis.right : ""
+                            color: Theme.textMuted; font.family: Theme.fontFamily; font.pixelSize: 10
+                        }
+                    }
+
+                    // Puntos dispersos
+                    Repeater {
+                        model: (quadrantGroup.visible && root.layoutResult && root.layoutResult.points) ? root.layoutResult.points : []
+                        delegate: Item {
+                            x: modelData.x
+                            y: modelData.y
+
+                            Rectangle {
+                                x: -5; y: -5
+                                width: 10; height: 10
+                                radius: 5
+                                color: Theme.accent
+                                border.color: Theme.surface
+                                border.width: 1.5
+                            }
+
+                            Text {
+                                x: 8; y: -7
+                                text: modelData.label
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                font.bold: true
+                            }
+                        }
+                    }
+                }
+
+                // ── 10. RENDERIZADO DE USER JOURNEY (FASE 3) ─────────────────────
+                Item {
+                    id: journeyGroup
+                    visible: root.layoutResult && root.layoutResult.type === "journey"
+                    anchors.fill: parent
+
+                    // Secciones
+                    Repeater {
+                        model: (journeyGroup.visible && root.layoutResult && root.layoutResult.sections) ? root.layoutResult.sections : []
+                        delegate: Rectangle {
+                            x: modelData.x
+                            y: modelData.y
+                            width: modelData.w
+                            height: 26
+                            radius: 6
+                            color: Qt.rgba(root.pieSliceColor(modelData.colorIdx).r, root.pieSliceColor(modelData.colorIdx).g, root.pieSliceColor(modelData.colorIdx).b, 0.18)
+                            border.color: root.pieSliceColor(modelData.colorIdx)
+                            border.width: 1
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.name
+                                color: root.pieSliceColor(modelData.colorIdx)
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                        }
+                    }
+
+                    // Curva continua de satisfacción
+                    Item {
+                        anchors.fill: parent
+                        Shape {
+                            anchors.fill: parent
+                            preferredRendererType: Shape.CurveRenderer
+                            antialiasing: true
+
+                            ShapePath {
+                                strokeColor: Theme.accent
+                                strokeWidth: 2.5
+                                fillColor: "transparent"
+                                capStyle: ShapePath.RoundCap
+
+                                PathSvg {
+                                    path: (journeyGroup.visible && root.layoutResult && root.layoutResult.trajectoryPath) ? root.layoutResult.trajectoryPath : ""
+                                }
+                            }
+                        }
+                    }
+
+                    // Puntos de puntuación sobre la curva
+                    Repeater {
+                        model: (journeyGroup.visible && root.layoutResult && root.layoutResult.points) ? root.layoutResult.points : []
+                        delegate: Rectangle {
+                            x: modelData.x - 5
+                            y: modelData.y - 5
+                            width: 10; height: 10
+                            radius: 5
+                            color: modelData.score >= 4 ? Theme.accent : (modelData.score === 3 ? Theme.warning : Theme.danger)
+                            border.color: Theme.surface
+                            border.width: 1.5
+                        }
+                    }
+
+                    // Tarjetas de tareas
+                    Repeater {
+                        model: (journeyGroup.visible && root.layoutResult && root.layoutResult.tasks) ? root.layoutResult.tasks : []
+                        delegate: Rectangle {
+                            x: modelData.x
+                            y: modelData.y
+                            width: modelData.w
+                            height: modelData.h
+                            radius: 8
+                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.95)
+                            border.color: Qt.rgba(Theme.border.r, Theme.border.g, Theme.border.b, 0.4)
+                            border.width: 1
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                spacing: 4
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        text: modelData.name
+                                        color: Theme.text
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                    Rectangle {
+                                        width: 20; height: 20
+                                        radius: 10
+                                        color: modelData.score >= 4 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
+                                             : (modelData.score === 3 ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.2)
+                                             : Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.2))
+                                        border.color: modelData.score >= 4 ? Theme.accent : (modelData.score === 3 ? Theme.warning : Theme.danger)
+                                        border.width: 1
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: modelData.score
+                                            color: modelData.score >= 4 ? Theme.accent : (modelData.score === 3 ? Theme.warning : Theme.danger)
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 10
+                                            font.bold: true
+                                        }
+                                    }
+                                }
+
+                                // Chips de actores
+                                Flow {
+                                    Layout.fillWidth: true
+                                    spacing: 4
+                                    Repeater {
+                                        model: modelData.actors || []
+                                        delegate: Rectangle {
+                                            height: 16
+                                            width: actorText.implicitWidth + 8
+                                            radius: 4
+                                            color: Theme.surfaceHover
+
+                                            Text {
+                                                id: actorText
+                                                anchors.centerIn: parent
+                                                text: modelData
+                                                color: Theme.textMuted
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: 9
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── 11. RENDERIZADO DE XY CHART (FASE 3) ─────────────────────────
+                Item {
+                    id: xychartGroup
+                    visible: root.layoutResult && root.layoutResult.type === "xychart"
+                    anchors.fill: parent
+
+                    // Líneas de rejilla y valores del eje Y
+                    Repeater {
+                        model: (xychartGroup.visible && root.layoutResult && root.layoutResult.ticks) ? root.layoutResult.ticks : []
+                        delegate: Item {
+                            anchors.fill: parent
+                            Rectangle {
+                                x: root.layoutResult.plotLeft
+                                y: modelData.y
+                                width: root.layoutResult.plotW
+                                height: 1
+                                color: Qt.rgba(Theme.border.r, Theme.border.g, Theme.border.b, 0.25)
+                            }
+                            Text {
+                                x: root.layoutResult.plotLeft - implicitWidth - 8
+                                y: modelData.y - implicitHeight / 2
+                                text: modelData.value
+                                color: Theme.textMuted
+                                font.family: Theme.fontFamilyMonospace || "monospace"
+                                font.pixelSize: 10
+                            }
+                        }
+                    }
+
+                    // Título del eje Y
+                    Text {
+                        visible: !!(root.layoutResult && root.layoutResult.yAxisTitle)
+                        x: root.layoutResult ? (root.layoutResult.plotLeft - 10) : 0
+                        y: root.layoutResult ? (root.layoutResult.plotTop - 18) : 0
+                        text: (root.layoutResult && root.layoutResult.yAxisTitle) ? root.layoutResult.yAxisTitle : ""
+                        color: Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 10
+                        font.bold: true
+                    }
+
+                    // Series de barras y líneas
+                    Repeater {
+                        model: (xychartGroup.visible && root.layoutResult && root.layoutResult.plots) ? root.layoutResult.plots : []
+                        delegate: Item {
+                            id: plotDelegate
+                            anchors.fill: parent
+                            property var plotItem: modelData
+
+                            // Barras
+                            Repeater {
+                                model: plotItem.type === "bar" ? plotItem.data : []
+                                delegate: Rectangle {
+                                    x: modelData.x
+                                    y: modelData.y
+                                    width: modelData.w
+                                    height: modelData.h
+                                    radius: 4
+                                    color: Qt.rgba(root.pieSliceColor(plotItem.colorIdx).r, root.pieSliceColor(plotItem.colorIdx).g, root.pieSliceColor(plotItem.colorIdx).b, 0.85)
+                                    border.color: root.pieSliceColor(plotItem.colorIdx)
+                                    border.width: 1
+                                }
+                            }
+
+                            // Líneas
+                            Shape {
+                                visible: plotItem.type === "line"
+                                anchors.fill: parent
+                                preferredRendererType: Shape.CurveRenderer
+                                antialiasing: true
+
+                                ShapePath {
+                                    strokeColor: root.pieSliceColor(plotItem.colorIdx)
+                                    strokeWidth: 2.5
+                                    fillColor: "transparent"
+                                    capStyle: ShapePath.RoundCap
+
+                                    PathSvg {
+                                        path: plotItem.path || ""
+                                    }
+                                }
+                            }
+
+                            // Puntos en vértices de líneas
+                            Repeater {
+                                model: plotItem.type === "line" ? plotItem.data : []
+                                delegate: Rectangle {
+                                    x: modelData.x - 4
+                                    y: modelData.y - 4
+                                    width: 8; height: 8
+                                    radius: 4
+                                    color: root.pieSliceColor(plotItem.colorIdx)
+                                    border.color: Theme.surface
+                                    border.width: 1.5
+                                }
+                            }
+                        }
+                    }
+
+                    // Categorías del eje X
+                    Repeater {
+                        model: (xychartGroup.visible && root.layoutResult && root.layoutResult.categories) ? root.layoutResult.categories : []
+                        delegate: Text {
+                            x: modelData.x - implicitWidth / 2
+                            y: modelData.y
+                            text: modelData.label
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 10
+                        }
+                    }
+                }
             }
         }
     }
