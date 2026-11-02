@@ -566,8 +566,9 @@ Scope {
             readonly property var dockItems: {
                 if (!root._isReady) return []
 
-                // Leer _clientsMap aquí garantiza que este binding se re-evalúa
-                // cuando el mapa se actualiza tras hyprctl clients -j.
+                // Leer _appsVer y _clientsMap aquí garantiza que este binding se re-evalúa
+                // cuando se actualizan desktop entries/iconos o tras hyprctl clients -j.
+                var _appsVer = AppService.appsVersion
                 var _map = root._clientsMap
                 var items = []
                 var seen = ({})

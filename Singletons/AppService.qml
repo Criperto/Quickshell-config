@@ -82,6 +82,10 @@ done
     property var xdgHiddenIds: ({})
     property var appActions: ({})
     property var appMeta: ({})
+    property int appsVersion: 0
+    property int iconRevision: 0
+    property string lastUpdateReason: "init"
+    property var updatedAppIds: ({})
 
     // ── Apps en proceso de lanzamiento (launching / macOS bounce) ─────────
     property var _launchingApps: ({})
@@ -239,6 +243,26 @@ done
             }
         }
         onExited: {
+            var changed = ({})
+            if (root.appMeta && Object.keys(root.appMeta).length > 0) {
+                for (var idKey in xdgFilterProc._tmpMeta) {
+                    var oldM = root.appMeta[idKey]
+                    var newM = xdgFilterProc._tmpMeta[idKey]
+                    if (oldM && newM && (oldM.icon !== newM.icon || oldM.name !== newM.name || oldM.path !== newM.path)) {
+                        changed[idKey] = true
+                        var clean = idKey.replace(/\.desktop$/i, "")
+                        changed[clean] = true
+                        changed[idKey.toLowerCase()] = true
+                        changed[clean.toLowerCase()] = true
+                        if (newM.startup_class) {
+                            changed[newM.startup_class] = true
+                            changed[newM.startup_class.toLowerCase()] = true
+                        }
+                    }
+                }
+            }
+            root.updatedAppIds = changed
+            root.lastUpdateReason = "desktop"
             root.xdgHiddenIds = xdgFilterProc._tmpHidden
             root.appActions   = xdgFilterProc._tmpActions
             root.appMeta      = xdgFilterProc._tmpMeta
@@ -1024,6 +1048,8 @@ done
         root.startupWmClassMap = wmMap
         root._windowClassCache = ({})
         root._iconCandidatesCache = ({})
+        root.appsVersion++
+        root.iconRevision++
         root.ready  = true
         root.appsReady()
     }
@@ -1071,8 +1097,11 @@ done
     Connections {
         target: IconResolver
         function onResolvedChanged() {
+            root.lastUpdateReason = "theme"
             root._iconCandidatesCache = ({})
             root._windowClassCache = ({})
+            root.iconRevision++
+            root.appsVersion++
             root.appsReady()
         }
     }
@@ -1304,14 +1333,18 @@ done
 
     function iconCandidates(classOrId) {
         if (!classOrId) return []
-        var key = classOrId.toLowerCase()
+        var query = (typeof classOrId === "object" && classOrId !== null)
+            ? (classOrId.id || classOrId.icon || classOrId.appId || "")
+            : classOrId.toString()
+        if (!query) return []
+        var key = query.toLowerCase()
         if (key in root._iconCandidatesCache) {
             return root._iconCandidatesCache[key]
         }
         if (Object.keys(root._iconCandidatesCache).length > 100) {
             root._iconCandidatesCache = ({})
         }
-        var res = _resolveIconCandidates(classOrId)
+        var res = _resolveIconCandidates(query)
         if (typeof IconResolver !== "undefined" && IconResolver.ready) {
             root._iconCandidatesCache[key] = res
         }
