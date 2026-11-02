@@ -220,6 +220,62 @@ Item {
         }
     }
 
+    SequentialAnimation {
+        id: singleBounceAnim
+        loops: 1
+        running: false
+
+        // 1. Anticipación: micro-compresión elástica antes del despegue (45ms)
+        ParallelAnimation {
+            NumberAnimation { target: root; property: "_squashY"; from: 1.0; to: 0.92; duration: 45; easing.type: Easing.OutQuad }
+            NumberAnimation { target: root; property: "_squashX"; from: 1.0; to: 1.06; duration: 45; easing.type: Easing.OutQuad }
+        }
+
+        // 2. Despegue explosivo y vuelo al ápice (160ms)
+        ParallelAnimation {
+            NumberAnimation { target: root; property: "_bouncePos"; from: 0; to: root._maxBounceHop; duration: 160; easing.type: Easing.OutQuad }
+            NumberAnimation { target: root; property: "_squashY"; from: 0.92; to: 1.08; duration: 110; easing.type: Easing.OutQuad }
+            NumberAnimation { target: root; property: "_squashX"; from: 1.06; to: 0.94; duration: 110; easing.type: Easing.OutQuad }
+        }
+
+        // 3. Caída libre acelerada por gravedad (150ms)
+        ParallelAnimation {
+            NumberAnimation { target: root; property: "_bouncePos"; from: root._maxBounceHop; to: 0; duration: 150; easing.type: Easing.InQuad }
+            NumberAnimation { target: root; property: "_squashY"; to: 1.0; duration: 110; easing.type: Easing.InQuad }
+            NumberAnimation { target: root; property: "_squashX"; to: 1.0; duration: 110; easing.type: Easing.InQuad }
+        }
+
+        // 4. Impacto elástico en el dock: compresión de rebote (40ms)
+        ParallelAnimation {
+            NumberAnimation { target: root; property: "_squashY"; from: 1.0; to: 0.88; duration: 40; easing.type: Easing.OutQuad }
+            NumberAnimation { target: root; property: "_squashX"; from: 1.0; to: 1.10; duration: 40; easing.type: Easing.OutQuad }
+        }
+
+        // 5. Rebote elástico secundario (75ms)
+        ParallelAnimation {
+            NumberAnimation { target: root; property: "_bouncePos"; from: 0; to: Math.round(root._maxBounceHop * 0.30); duration: 75; easing.type: Easing.OutQuad }
+            NumberAnimation { target: root; property: "_squashY"; from: 0.88; to: 1.03; duration: 75; easing.type: Easing.OutQuad }
+            NumberAnimation { target: root; property: "_squashX"; from: 1.10; to: 0.98; duration: 75; easing.type: Easing.OutQuad }
+        }
+
+        // 6. Aterrizaje del rebote secundario (75ms)
+        ParallelAnimation {
+            NumberAnimation { target: root; property: "_bouncePos"; from: Math.round(root._maxBounceHop * 0.30); to: 0; duration: 75; easing.type: Easing.InQuad }
+            NumberAnimation { target: root; property: "_squashY"; to: 1.0; duration: 75; easing.type: Easing.OutCubic }
+            NumberAnimation { target: root; property: "_squashX"; to: 1.0; duration: 75; easing.type: Easing.OutCubic }
+        }
+
+        onFinished: {
+            bounceSettleAnim.restart()
+        }
+    }
+
+    function bounceOnce() {
+        if (!DockConfig.effectiveMacosBounce || !Theme.animationsEnabled || GamemodeService.gamemodeActive) return
+        if (bounceAnim.running || singleBounceAnim.running) return
+        singleBounceAnim.restart()
+    }
+
     readonly property bool hasInstance: !!(item && !item.isSeparator && item.toplevels && item.toplevels.length > 0)
 
     width: Math.round((DockConfig.iconSize + 8) * root.renderScale)
@@ -274,6 +330,9 @@ Item {
             Image {
                 id: appIco
                 property int _tryIdx: 0
+                property string _lastResolvedBase: ""
+                property bool _hasLoadedOnce: false
+
                 anchors.fill: parent
                 asynchronous: false
                 cache: true
@@ -284,13 +343,24 @@ Item {
 
                 function _resolveCandidates() {
                     if (!root.item) return []
-                    var rawId = root.item.appId || root.item.windowClass || ""
+                    var appObj = root.item.app || null
+                    var rawId = (appObj && appObj.id) ? appObj.id : (root.item.appId || root.item.windowClass || "")
                     var cleanId = rawId.replace(/^__cls:/, "")
 
-                    var candidates = cleanId ? AppService.iconCandidates(cleanId) : []
+                    var candidates = []
+                    // 1. Probar icono explícito de la aplicación si existe
+                    if (appObj && appObj.icon) {
+                        candidates = AppService.iconCandidates(appObj.icon)
+                    }
+                    // 2. Probar por ID limpio (appId o windowClass)
+                    if (candidates.length === 0 && cleanId) {
+                        candidates = AppService.iconCandidates(cleanId)
+                    }
+                    // 3. Probar rawId si es distinto
                     if (candidates.length === 0 && rawId && rawId !== cleanId) {
                         candidates = AppService.iconCandidates(rawId)
                     }
+                    // 4. Fallback de clase o ventana
                     if (candidates.length === 0 && root.fallbackIcon) {
                         candidates = AppService.iconCandidates(root.fallbackIcon)
                     }
@@ -310,7 +380,14 @@ Item {
                             }
                         }
                     }
-                    return candidates
+
+                    var rev = AppService.iconRevision
+                    return candidates.map(function(c) {
+                        if (c.startsWith("file://") && c.indexOf("?v=") === -1) {
+                            return c + "?v=" + rev
+                        }
+                        return c
+                    })
                 }
 
                 property var _srcs: _resolveCandidates()
@@ -324,10 +401,43 @@ Item {
                 function reloadIcon() {
                     var cands = _resolveCandidates()
                     var target = cands.length > 0 ? cands[0] : ""
-                    if (source === target && status === Image.Ready) return
+                    var targetBase = target.replace(/\?v=\d+/, "")
+
+                    var wasModified = false
+                    if (_hasLoadedOnce && _lastResolvedBase !== "") {
+                        if (_lastResolvedBase !== targetBase) {
+                            wasModified = true
+                        } else {
+                            var curId = (root.item && (root.item.appId || (root.item.app && root.item.app.id))) || ""
+                            if (curId && AppService.updatedAppIds && AppService.updatedAppIds[curId]) {
+                                wasModified = true
+                            }
+                        }
+                    }
+
+                    _lastResolvedBase = targetBase
+                    _hasLoadedOnce = true
                     _srcs = cands
                     _tryIdx = 0
+
+                    if (source === target) {
+                        source = ""
+                    }
                     source = target
+
+                    // Si es un icono fijado que se actualizó de forma independiente (no cambio de tema global), dar saltito
+                    if (wasModified && root.item && root.item.pinned && AppService.lastUpdateReason === "desktop") {
+                        Qt.callLater(function() {
+                            root.bounceOnce()
+                        })
+                    }
+                }
+
+                Component.onCompleted: {
+                    if (_srcs && _srcs.length > 0) {
+                        _lastResolvedBase = _srcs[0].replace(/\?v=\d+/, "")
+                        _hasLoadedOnce = true
+                    }
                 }
 
                 visible: status === Image.Ready && paintedWidth > 0
