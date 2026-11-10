@@ -7,31 +7,80 @@ import quickshell 1.0
 Singleton {
     id: root
 
-    // Perfil de energía actual ("power-saver", "balanced", "performance")
+    // Perfil de energía actual ("power-saver", "balanced", "performance" o personalizado)
     property string currentProfile: "balanced"
 
     // Alias retrocompatible para componentes que leen currentGovernor
     readonly property alias currentGovernor: root.currentProfile
 
-    // Perfiles disponibles detectados en la plataforma actual
+    // Perfiles disponibles detectados dinámicamente en el hardware actual
     property var availableProfiles: ["power-saver", "balanced"]
 
-    // Definición completa de modos soportados
-    readonly property var allModes: [
+    // Definición de los 3 perfiles estándar reconocidos por el entorno
+    readonly property var standardModes: [
         { key: "power-saver",  legacyKey: "powersave",   labelKey: "common.states.powersave",   icon: "power-saver.svg" },
         { key: "balanced",     legacyKey: "schedutil",   labelKey: "common.states.standard",    icon: "balance.svg"     },
         { key: "performance",  legacyKey: "performance", labelKey: "common.states.performance", icon: "rocket-launch.svg" }
     ]
 
-    // Expone los modos soportados dinámicamente en este hardware
+    function _priority(k) {
+        if (k === "power-saver" || k === "powersave") return 1
+        if (k === "balanced" || k === "schedutil") return 2
+        if (k === "performance") return 3
+        return 10
+    }
+
+    function _formatCustomLabel(k) {
+        if (!k) return ""
+        var parts = k.replace(/[_-]+/g, " ").trim().split(" ")
+        for (var i = 0; i < parts.length; i++) {
+            if (parts[i].length > 0)
+                parts[i] = parts[i].charAt(0).toUpperCase() + parts[i].slice(1)
+        }
+        return parts.join(" ")
+    }
+
+    // Expone dinámicamente solo los perfiles reales reportados por el daemon:
+    // • Si es uno de los 3 estándar: usa su iconografía y traducciones nativas.
+    // • Si no está disponible en la máquina: se oculta automáticamente.
+    // • Si es un perfil extra no estándar: usa el ícono '?' (help.svg) y nombre capitalizado.
     readonly property var modes: {
         var list = []
-        for (var i = 0; i < allModes.length; i++) {
-            if (availableProfiles.indexOf(allModes[i].key) >= 0) {
-                list.push(allModes[i])
+        var profs = availableProfiles || []
+        for (var i = 0; i < profs.length; i++) {
+            var pKey = profs[i]
+            var std = null
+            for (var s = 0; s < standardModes.length; s++) {
+                if (standardModes[s].key === pKey || standardModes[s].legacyKey === pKey) {
+                    std = standardModes[s]
+                    break
+                }
+            }
+            if (std) {
+                list.push({
+                    key: std.key,
+                    legacyKey: std.legacyKey,
+                    labelKey: std.labelKey,
+                    label: "",
+                    icon: std.icon,
+                    isCustom: false
+                })
+            } else {
+                list.push({
+                    key: pKey,
+                    legacyKey: pKey,
+                    labelKey: "",
+                    label: root._formatCustomLabel(pKey),
+                    icon: "help.svg",
+                    isCustom: true
+                })
             }
         }
-        return list.length > 0 ? list : allModes
+        if (list.length > 0) return list
+        return [
+            { key: "power-saver", legacyKey: "powersave", labelKey: "common.states.powersave", label: "", icon: "power-saver.svg", isCustom: false },
+            { key: "balanced",    legacyKey: "schedutil", labelKey: "common.states.standard",  label: "", icon: "balance.svg",     isCustom: false }
+        ]
     }
 
     function normalizeKey(k) {
@@ -44,10 +93,10 @@ Singleton {
 
     function modeForKey(k) {
         var norm = normalizeKey(k)
-        for (var i = 0; i < allModes.length; i++) {
-            if (allModes[i].key === norm || allModes[i].legacyKey === norm) return allModes[i]
+        for (var i = 0; i < modes.length; i++) {
+            if (modes[i].key === norm || modes[i].legacyKey === norm) return modes[i]
         }
-        return allModes[1]
+        return modes.length > 0 ? modes[0] : null
     }
 
     property var _detectedProfiles: []
@@ -76,7 +125,7 @@ Singleton {
                 if (trimmed.endsWith(":")) {
                     var name = trimmed.slice(0, -1)
                     if (name.startsWith("* ")) name = name.slice(2).trim()
-                    if (name === "power-saver" || name === "balanced" || name === "performance") {
+                    if (name.length > 0 && name.indexOf(" ") === -1 && name.indexOf("\t") === -1) {
                         if (root._detectedProfiles.indexOf(name) < 0) {
                             root._detectedProfiles.push(name)
                         }
@@ -86,7 +135,8 @@ Singleton {
         }
         onExited: (code, status) => {
             if (root._detectedProfiles.length > 0) {
-                root.availableProfiles = root._detectedProfiles.slice()
+                var sorted = root._detectedProfiles.slice().sort((a, b) => root._priority(a) - root._priority(b))
+                root.availableProfiles = sorted
             }
         }
     }

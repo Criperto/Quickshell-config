@@ -166,11 +166,26 @@ Item {
         // Left/Right y Escape NO se aceptan aquí → suben al GameOverlay
     }
 
-    readonly property var modes: [
-        { key: "power-saver",  legacyKey: "powersave",   label: I18n.t("gameoverlay.power.powersave", "Ahorro de energía"), icon: "power-saver" },
-        { key: "balanced",     legacyKey: "schedutil",   label: I18n.t("gameoverlay.power.schedutil", "Estándar"),          icon: "balance"     },
-        { key: "performance",  legacyKey: "performance", label: I18n.t("gameoverlay.power.performance", "Rendimiento"),       icon: "rocket-launch" }
-    ]
+    readonly property var modes: {
+        var list = []
+        var svcModes = CpuPowerService.modes || []
+        for (var i = 0; i < svcModes.length; i++) {
+            var m = svcModes[i]
+            var lbl = m.labelKey ? I18n.t(m.labelKey) : (m.label || m.key)
+            var ico = m.icon ? m.icon.replace(/\.svg$/, "") : "help"
+            list.push({
+                key: m.key,
+                legacyKey: m.legacyKey || m.key,
+                label: lbl,
+                icon: ico
+            })
+        }
+        if (list.length > 0) return list
+        return [
+            { key: "power-saver", legacyKey: "powersave", label: I18n.t("gameoverlay.power.powersave", "Ahorro de energía"), icon: "power-saver" },
+            { key: "balanced",    legacyKey: "schedutil", label: I18n.t("gameoverlay.power.schedutil", "Estándar"),          icon: "balance" }
+        ]
+    }
 
     Component.onCompleted: {
         CpuPowerService.refresh()
