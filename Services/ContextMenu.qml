@@ -418,6 +418,35 @@ PanelWindow {
         onClicked: menuWindow.close()
     }
 
+    // ── Componente Reutilizable: Highlight Adaptativo ──
+    component ContextMenuHighlight: Rectangle {
+        id: hlRoot
+        required property bool active
+        readonly property real baseRadius: menuWindow.highlightRadius
+        readonly property bool isAtTop: parent ? (parent.y <= 2 && menuLayout.height > 0) : false
+        readonly property bool isAtBottom: parent ? (menuLayout.height > 0 && (parent.y + parent.height) >= (menuLayout.height - 2)) : false
+
+        topLeftRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+        topRightRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+        bottomLeftRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+        bottomRightRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+
+        color: active ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+
+        anchors {
+            fill: parent
+            leftMargin: 4
+            rightMargin: 4
+            topMargin: 2
+            bottomMargin: 2
+        }
+
+        Behavior on color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 80 }
+        }
+    }
+
     Rectangle {
         id: menuBox
         x: menuWindow.flipH ? (menuWindow.anchorX - width) : menuWindow.anchorX
@@ -546,20 +575,9 @@ PanelWindow {
                     }
 
                     // Ítem de acción
-                    Rectangle {
-                        radius: menuWindow.highlightRadius
-                        color: extraDelegate.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                    ContextMenuHighlight {
+                        active: extraDelegate.isItemActive
                         visible: extraDelegate.isAction
-
-                        anchors {
-                            fill: parent
-                            leftMargin: 4
-                            rightMargin: 4
-                            topMargin: 2
-                            bottomMargin: 2
-                        }
-
-                        Behavior on color { ColorAnimation { duration: 80 } }
                     }
 
                     RowLayout {
@@ -628,19 +646,8 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                Rectangle {
-                    radius: menuWindow.highlightRadius
-                    color: undoItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-
-                    anchors {
-                        fill: parent
-                        leftMargin: 4
-                        rightMargin: 4
-                        topMargin: 2
-                        bottomMargin: 2
-                    }
-
-                    Behavior on color { ColorAnimation { duration: 80 } }
+                ContextMenuHighlight {
+                    active: undoItem.isItemActive
                 }
 
                 RowLayout {
@@ -740,19 +747,8 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                Rectangle {
-                    radius: menuWindow.highlightRadius
-                    color: redoItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-
-                    anchors {
-                        fill: parent
-                        leftMargin: 4
-                        rightMargin: 4
-                        topMargin: 2
-                        bottomMargin: 2
-                    }
-
-                    Behavior on color { ColorAnimation { duration: 80 } }
+                ContextMenuHighlight {
+                    active: redoItem.isItemActive
                 }
 
                 RowLayout {
@@ -864,19 +860,8 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                Rectangle {
-                    radius: menuWindow.highlightRadius
-                    color: cutItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-
-                    anchors {
-                        fill: parent
-                        leftMargin: 4
-                        rightMargin: 4
-                        topMargin: 2
-                        bottomMargin: 2
-                    }
-
-                    Behavior on color { ColorAnimation { duration: 80 } }
+                ContextMenuHighlight {
+                    active: cutItem.isItemActive
                 }
 
                 RowLayout {
@@ -975,19 +960,8 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                Rectangle {
-                    radius: menuWindow.highlightRadius
-                    color: copyItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-
-                    anchors {
-                        fill: parent
-                        leftMargin: 4
-                        rightMargin: 4
-                        topMargin: 2
-                        bottomMargin: 2
-                    }
-
-                    Behavior on color { ColorAnimation { duration: 80 } }
+                ContextMenuHighlight {
+                    active: copyItem.isItemActive
                 }
 
                 RowLayout {
@@ -1087,19 +1061,8 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                Rectangle {
-                    radius: menuWindow.highlightRadius
-                    color: pasteItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-
-                    anchors {
-                        fill: parent
-                        leftMargin: 4
-                        rightMargin: 4
-                        topMargin: 2
-                        bottomMargin: 2
-                    }
-
-                    Behavior on color { ColorAnimation { duration: 80 } }
+                ContextMenuHighlight {
+                    active: pasteItem.isItemActive
                 }
 
                 RowLayout {
@@ -1199,19 +1162,8 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                Rectangle {
-                    radius: menuWindow.highlightRadius
-                    color: deleteItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-
-                    anchors {
-                        fill: parent
-                        leftMargin: 4
-                        rightMargin: 4
-                        topMargin: 2
-                        bottomMargin: 2
-                    }
-
-                    Behavior on color { ColorAnimation { duration: 80 } }
+                ContextMenuHighlight {
+                    active: deleteItem.isItemActive
                 }
 
                 RowLayout {
@@ -1322,19 +1274,8 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                Rectangle {
-                    radius: menuWindow.highlightRadius
-                    color: selectAllItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-
-                    anchors {
-                        fill: parent
-                        leftMargin: 4
-                        rightMargin: 4
-                        topMargin: 2
-                        bottomMargin: 2
-                    }
-
-                    Behavior on color { ColorAnimation { duration: 80 } }
+                ContextMenuHighlight {
+                    active: selectAllItem.isItemActive
                 }
 
                 RowLayout {
