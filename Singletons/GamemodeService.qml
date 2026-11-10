@@ -12,8 +12,10 @@ Singleton {
     readonly property string activePath: runtimeDir + "/hyprland-gamemode"
 
     property bool gamemodeManual: false
-    readonly property bool gamemodeActive: gamemodeManual || (CpuPowerService.currentGovernor === "powersave")
-    readonly property bool isLocked: CpuPowerService.currentGovernor === "powersave"
+    readonly property bool isPowerSaveActive: CpuPowerService.currentGovernor === "powersave"
+                                           || CpuPowerService.currentGovernor === "power-saver"
+    readonly property bool gamemodeActive: gamemodeManual || isPowerSaveActive
+    readonly property bool isLocked: isPowerSaveActive
 
     FileView {
         id: manualFile

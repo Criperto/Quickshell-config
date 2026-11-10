@@ -114,6 +114,14 @@ ShellRoot {
             return CpuPowerService.currentGovernor;
         }
 
+        function setPowerProfile(profile: string) {
+            CpuPowerService.setProfile(profile);
+        }
+
+        function getPowerProfile(): string {
+            return CpuPowerService.currentProfile;
+        }
+
         // Uso: qs ipc call shell toggleBlueLightFilter
         function toggleBlueLightFilter() {
             DisplaysState.toggleBlueLightFilter();
@@ -132,6 +140,8 @@ ShellRoot {
                 "│    toggleDnd             Activa/desactiva No Molestar      │",
                 "│    selectConfigModule    Abre un módulo del Config App     │",
                 "│    toggleBlueLightFilter Activa/desactiva filtro luz azul  │",
+                "│    setPowerProfile       Fija perfil (power-saver/balanced)│",
+                "│    getPowerProfile       Consulta perfil de energía activo │",
                 "├─ TARGET: panel ────────────────────────────────────────────┤",
                 "│    volume                Applet de volumen                 │",
                 "│    bluetooth             Applet de Bluetooth               │",

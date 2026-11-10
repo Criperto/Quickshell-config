@@ -136,12 +136,11 @@ readonly property var schema: [
 
 **Cambios en `BatteryState.qml`:**
 - Los timers `_sysfsTimer.interval` leen `BatteryConfig.sysfsIntervalMs` y `BatteryConfig.popupIntervalMs`.
-- Al iniciar, si `BatteryConfig.defaultGovernor !== ""`, aplicar el governor con `cpupower`.
+- Al iniciar, si `BatteryConfig.defaultGovernor !== ""`, aplicar el perfil con `power-profiles-daemon`.
 - Los umbrales de alerta se exponen como properties reactivas para que `BatteryApplet` las use.
 
-**Nota de seguridad:** El cambio de governor vía `cpupower` requiere `sudo` sin
-contraseña para ese comando específico (ya está configurado en `/etc/sudoers`
-según arquitectura existente del BatteryApplet).
+**Nota de integración:** El cambio de perfil vía `power-profiles-daemon` (`powerprofilesctl`)
+utiliza Polkit nativo sin requerir `sudo` ni elevación de privilegios.
 
 ---
 
