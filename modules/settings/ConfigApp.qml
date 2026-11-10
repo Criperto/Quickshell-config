@@ -222,148 +222,7 @@ Scope {
     property bool   _pendingWifiRequiresPassword: false
     readonly property string searchQuery: ConfigAppState.searchQuery
 
-    // ── Estado de navegación de submenú en el sidebar ─────────────────────
-    property bool inSubmenuView: false
-    property var currentModuleSections: []
-    property int activeSectionIndex: 0
-    property string currentSectionTitle: ""
     readonly property var currentModuleMeta: ConfigRegistry.findModule(ConfigAppState.activeModuleId) || null
-
-    readonly property var filteredSubmenuSections: {
-        var q = ConfigAppState.searchQuery.trim().toLowerCase()
-        if (!inSubmenuView || q === "") return currentModuleSections
-        var list = []
-        for (var i = 0; i < currentModuleSections.length; i++) {
-            var s = currentModuleSections[i]
-            if (s.title && s.title.toLowerCase().indexOf(q) !== -1) {
-                list.push(s)
-            }
-        }
-        return list
-    }
-
-    onInSubmenuViewChanged: {
-        if (!inSubmenuView) {
-            root.currentSectionTitle = ""
-            root.activeSectionIndex = 0
-        }
-    }
-
-    onCurrentModuleSectionsChanged: {
-        var cp = (loader.item && loader.item.contentPanelRef) ? loader.item.contentPanelRef : null
-        if (cp && cp._invalidateSectionCache) cp._invalidateSectionCache()
-    }
-
-    function openModuleSubmenu(moduleId) {
-        root.currentModuleSections = root._resolveModuleSections(moduleId)
-        root.activeSectionIndex = 0
-        root.currentSectionTitle = (root.currentModuleSections.length > 0) ? root.currentModuleSections[0].title : ""
-        var cp = (loader.item && loader.item.contentPanelRef) ? loader.item.contentPanelRef : null
-        if (cp && cp._invalidateSectionCache) cp._invalidateSectionCache()
-        root.inSubmenuView = true
-    }
-
-    function _scrollToSection(title) {
-        if (!title) return
-        var cp = (loader.item && loader.item.contentPanelRef) ? loader.item.contentPanelRef : null
-        if (cp && cp.scrollToSection) {
-            cp.scrollToSection(title)
-        }
-    }
-
-    function _resolveModuleSections(moduleId) {
-        var mod = ConfigRegistry.findModule(moduleId)
-        if (!mod) return []
-
-        // 1. Si el módulo tiene schema con cabeceras explícitas
-        var schema = (mod.singleton && mod.singleton.schema) ? mod.singleton.schema : (mod.schema || [])
-        if (schema && schema.length > 0) {
-            var list = []
-            var seen = {}
-            for (var i = 0; i < schema.length; i++) {
-                var h = schema[i].header
-                if (h && typeof h === "string" && h.trim() !== "" && !seen[h]) {
-                    seen[h] = true
-                    var displayTitle = I18n.t(h, h.trim())
-                    if (displayTitle === displayTitle.toUpperCase() && displayTitle.length > 3) {
-                        displayTitle = displayTitle.charAt(0).toUpperCase() + displayTitle.slice(1).toLowerCase()
-                    }
-                    list.push({ title: displayTitle, key: h.trim() })
-                }
-            }
-            if (list.length > 0) return list
-        }
-
-        // 2. Mapas de secciones para módulos con vistas personalizadas (QML custom)
-        var customMaps = {
-            "recording": [
-                { title: I18n.t("config.schema.header_general", "General"), key: "General" },
-                { title: I18n.t("config.recording.codecs_section", "Códecs"), key: "Códecs" },
-                { title: I18n.t("config.recording.fps_section", "Rendimiento y FPS"), key: "Rendimiento y FPS" },
-                { title: I18n.t("config.recording.audio_devices_section", "Dispositivos de audio"), key: "Dispositivos de audio" }
-            ],
-            "audio": [
-                { title: I18n.t("config.audio.speakers", "Altavoces"), key: "Altavoces" },
-                { title: I18n.t("config.audio.microphone", "Micrófono"), key: "Micrófono" },
-                { title: I18n.t("config.audio.apps", "Aplicaciones"), key: "Aplicaciones" },
-                { title: I18n.t("config.audio.device_profiles", "Perfiles de dispositivo"), key: "Perfiles de dispositivo" },
-                { title: I18n.t("config.audio.preferences", "Preferencias"), key: "Preferencias" }
-            ],
-            "lockscreen": [
-                { title: I18n.t("config.lockscreen.actions_header", "Acciones rápidas"), key: "Acciones rápidas" },
-                { title: I18n.t("config.lockscreen.security_header", "Seguridad y Autenticación"), key: "Seguridad y Autenticación" },
-                { title: I18n.t("config.lockscreen.appearance_header", "Fondo y Apariencia"), key: "Fondo y Apariencia" },
-                { title: I18n.t("config.lockscreen.presets_header", "Presets del Lockscreen"), key: "Presets del Lockscreen" }
-            ],
-            "wifi": [
-                { title: I18n.t("config.wifi.available_networks", "Redes disponibles"), key: "Redes disponibles" },
-                { title: I18n.t("config.wifi.hotspot", "Punto de acceso"), key: "Punto de acceso" }
-            ],
-            "bluetooth": [
-                { title: I18n.t("config.bluetooth.paired_devices", "Dispositivos vinculados"), key: "Dispositivos vinculados" },
-                { title: I18n.t("config.bluetooth.available_devices", "Dispositivos disponibles"), key: "Dispositivos disponibles" }
-            ],
-            "displays": [
-                { title: I18n.t("config.displays.monitors", "Monitores"), key: "Monitores" },
-                { title: I18n.t("config.displays.layout", "Disposición y Escala"), key: "Disposición y Escala" }
-            ],
-            "theme": [
-                { title: I18n.t("config.theme.palettes", "Paletas de colores"), key: "Paletas" },
-                { title: I18n.t("config.theme.options", "Opciones de color"), key: "Opciones" }
-            ],
-            "wallpaper": [
-                { title: I18n.t("config.wallpaper.system", "Fondos del sistema"), key: "Fondos del sistema" }
-            ],
-            "energy": [
-                { title: I18n.t("config.energy.battery", "Batería"), key: "Batería" },
-                { title: I18n.t("config.energy.profiles", "Perfiles de energía"), key: "Perfiles" }
-            ],
-            "datetime": [
-                { title: I18n.t("config.datetime.datetime", "Fecha y Hora"), key: "Fecha y Hora" },
-                { title: I18n.t("config.datetime.timezone", "Zona horaria"), key: "Zona horaria" }
-            ],
-            "storage": [
-                { title: I18n.t("config.storage.disks", "Discos"), key: "Discos" },
-                { title: I18n.t("config.storage.removable", "Extraíbles"), key: "Extraíbles" }
-            ],
-            "shortcuts": [
-                { title: I18n.t("config.shortcuts.system", "Atajos del sistema"), key: "Atajos del sistema" }
-            ],
-            "thispc": [
-                { title: I18n.t("config.about.summary", "Resumen"), key: "Resumen" },
-                { title: I18n.t("config.about.cpu", "Procesador"), key: "Procesador" },
-                { title: I18n.t("config.about.ram", "Memoria RAM"), key: "Memoria RAM" },
-                { title: I18n.t("config.about.disks", "Discos"), key: "Discos" },
-                { title: I18n.t("config.about.graphics", "Gráficos"), key: "Gráficos" }
-            ]
-        }
-
-        if (customMaps[moduleId]) {
-            return customMaps[moduleId]
-        }
-
-        return []
-    }
 
     property var _filterCache: ({})
     property string _filterRebuildKey: ""
@@ -381,20 +240,12 @@ Scope {
     readonly property string _i18nWatch: I18n.currentLanguage
     on_I18nWatchChanged: {
         root._rebuildFilterCache()
-        if (root.inSubmenuView && ConfigAppState.activeModuleId) {
-            root.currentModuleSections = root._resolveModuleSections(ConfigAppState.activeModuleId)
-        }
     }
 
     Connections {
         target: ConfigAppState
         function onSearchQueryChanged() {
             root._rebuildFilterCache()
-        }
-        function onActiveModuleIdChanged() {
-            if (root.inSubmenuView) {
-                root.currentModuleSections = root._resolveModuleSections(ConfigAppState.activeModuleId)
-            }
         }
     }
 
@@ -545,8 +396,6 @@ Scope {
             id: win
             title: "qs-config"
 
-            property alias contentPanelRef: contentPanel
-
             readonly property var  _mon:       Hyprland.focusedMonitor
             readonly property real _monScale:  (_mon && _mon.scale > 0) ? _mon.scale : 1.0
             readonly property real _monW:      _mon ? (_mon.width / _monScale) : 1920
@@ -590,8 +439,6 @@ Scope {
                 Keys.onEscapePressed: {
                     if (rootItem.isCompactMode && rootItem.compactSidebarOpen) {
                         rootItem.compactSidebarOpen = false
-                    } else if (root.inSubmenuView) {
-                        root.inSubmenuView = false
                     } else {
                         ConfigAppState.close()
                     }
@@ -654,73 +501,6 @@ Scope {
 
                             // ── Propiedades de Transición y Resaltado ──────
                             property var activeHighlights: []
-
-                            function scrollToSection(title) {
-                                if (!title) return
-                                var q = title.toLowerCase().trim()
-                                var targetLoader = null
-                                for (var i = 0; i < modRepeater.count; i++) {
-                                    var ldr = modRepeater.itemAt(i)
-                                    if (ldr && ldr.isActive) {
-                                        targetLoader = ldr
-                                        break
-                                    }
-                                }
-                                var curItem = (targetLoader && targetLoader.item) ? targetLoader.item : activeLoaderItem
-                                if (!curItem) return
-
-                                var matchedItem = null
-                                function traverse(item) {
-                                    if (!item || !item.visible || matchedItem) return
-
-                                    var isText = (item.text !== undefined && (item.font !== undefined || item.lineCount !== undefined))
-                                    if (isText && item.text !== "") {
-                                        var val = item.text.toString().toLowerCase().trim()
-                                        if (val === q || val.indexOf(q) !== -1) {
-                                            matchedItem = item
-                                            return
-                                        }
-                                    }
-
-                                    if (item.item !== undefined && item.item !== null) {
-                                        traverse(item.item)
-                                    }
-                                    if (item.contentItem !== undefined && item.contentItem !== null) {
-                                        traverse(item.contentItem)
-                                    }
-                                    if (item.children) {
-                                        for (var j = 0; j < item.children.length; j++) {
-                                            traverse(item.children[j])
-                                            if (matchedItem) return
-                                        }
-                                    }
-                                }
-
-                                traverse(curItem)
-
-                                if (matchedItem) {
-                                    function findFlickable(item) {
-                                        var cur = item.parent
-                                        while (cur) {
-                                            if (cur.contentY !== undefined && cur.contentHeight !== undefined) {
-                                                return cur
-                                            }
-                                            cur = cur.parent
-                                        }
-                                        return null
-                                    }
-
-                                    var flickable = findFlickable(matchedItem)
-                                    if (flickable) {
-                                        var mapped = matchedItem.mapToItem(flickable.contentItem, 0, 0)
-                                        var targetY = Math.max(0, Math.min(flickable.contentHeight - flickable.height, mapped.y - 20))
-                                        scrollAnimator.target = flickable
-                                        scrollAnimator.from = flickable.contentY
-                                        scrollAnimator.to = targetY
-                                        scrollAnimator.start()
-                                    }
-                                }
-                            }
 
                             readonly property var flatModules: {
                                 var list = []
@@ -885,113 +665,6 @@ Scope {
                                 easing.type: Easing.OutCubic
                             }
 
-                            property Item currentModuleFlickable: null
-                            property var _cachedSectionItems: []
-                            property Item _cachedSectionActiveItem: null
-
-                            function _invalidateSectionCache() {
-                                _cachedSectionItems = []
-                                _cachedSectionActiveItem = null
-                            }
-
-                            Timer {
-                                id: scrollDetectThrottleTimer
-                                interval: 40
-                                repeat: false
-                                onTriggered: contentPanel._performDetectActiveSection()
-                            }
-
-                            function updateCurrentFlickable() {
-                                if (!activeLoaderItem) {
-                                    currentModuleFlickable = null
-                                    return
-                                }
-                                function findFlickable(item) {
-                                    if (!item) return null
-                                    if (item.contentY !== undefined && item.contentHeight !== undefined) {
-                                        return item
-                                    }
-                                    if (item.children) {
-                                        for (var i = 0; i < item.children.length; i++) {
-                                            var f = findFlickable(item.children[i])
-                                            if (f) return f
-                                        }
-                                    }
-                                    return null
-                                }
-                                currentModuleFlickable = findFlickable(activeLoaderItem)
-                            }
-
-                            Connections {
-                                target: contentPanel.currentModuleFlickable
-                                enabled: contentPanel.currentModuleFlickable !== null && root.inSubmenuView && !scrollAnimator.running
-                                function onContentYChanged() {
-                                    scrollDetectThrottleTimer.restart()
-                                }
-                            }
-
-                            function detectActiveSectionFromScroll() {
-                                scrollDetectThrottleTimer.restart()
-                            }
-
-                            function _performDetectActiveSection() {
-                                if (!currentModuleFlickable || root.currentModuleSections.length === 0 || !activeLoaderItem) return
-                                var flick = currentModuleFlickable
-                                var curY = flick.contentY
-                                var sections = root.currentModuleSections
-
-                                if (_cachedSectionActiveItem !== activeLoaderItem || _cachedSectionItems.length !== sections.length) {
-                                    var cached = []
-                                    for (var sIdx = 0; sIdx < sections.length; sIdx++) {
-                                        var sKey = (sections[sIdx].key || sections[sIdx].title).toLowerCase().trim()
-                                        var found = null
-                                        function traverseFind(item) {
-                                            if (!item || !item.visible || found) return
-                                            var isText = (item.text !== undefined && (item.font !== undefined || item.lineCount !== undefined))
-                                            if (isText && item.text !== "") {
-                                                var val = item.text.toString().toLowerCase().trim()
-                                                if (val === sKey || val.indexOf(sKey) !== -1) {
-                                                    found = item
-                                                    return
-                                                }
-                                            }
-                                            if (item.item !== undefined && item.item !== null) traverseFind(item.item)
-                                            if (item.contentItem !== undefined && item.contentItem !== null) traverseFind(item.contentItem)
-                                            if (item.children) {
-                                                for (var c = 0; c < item.children.length; c++) {
-                                                    traverseFind(item.children[c])
-                                                    if (found) return
-                                                }
-                                            }
-                                        }
-                                        traverseFind(activeLoaderItem)
-                                        cached.push(found)
-                                    }
-                                    _cachedSectionItems = cached
-                                    _cachedSectionActiveItem = activeLoaderItem
-                                }
-
-                                var bestIndex = 0
-                                for (var i = 0; i < sections.length; i++) {
-                                    var matched = _cachedSectionItems[i]
-                                    if (matched) {
-                                        try {
-                                            var mapped = matched.mapToItem(flick.contentItem, 0, 0)
-                                            if (mapped && mapped.y <= curY + 80) {
-                                                bestIndex = i
-                                            }
-                                        } catch(e) {}
-                                    }
-                                }
-
-                                if (root.activeSectionIndex !== bestIndex) {
-                                    root.activeSectionIndex = bestIndex
-                                    if (sections[bestIndex]) {
-                                        root.currentSectionTitle = sections[bestIndex].title
-                                    }
-                                }
-                            }
-
                             // ── Barra Superior en Modo Compacto ──────────────
                             RowLayout {
                                 id: compactHeaderBar
@@ -1120,8 +793,6 @@ Scope {
                                         onIsActiveChanged: {
                                             if (isActive) {
                                                 contentPanel.activeLoaderItem = item
-                                                contentPanel._invalidateSectionCache()
-                                                contentPanel.updateCurrentFlickable()
                                                 if (item) {
                                                     Qt.callLater(function() {
                                                         contentPanel.autoScrollAndHighlight(item)
@@ -1133,8 +804,6 @@ Scope {
                                         onLoaded: {
                                             if (isActive && item) {
                                                 contentPanel.activeLoaderItem = item
-                                                contentPanel._invalidateSectionCache()
-                                                contentPanel.updateCurrentFlickable()
                                                 Qt.callLater(function() {
                                                     contentPanel.autoScrollAndHighlight(item)
                                                 })
@@ -1253,155 +922,51 @@ Scope {
                             anchors.margins: 10
                             spacing: 8
 
-                            // ── 1. HEADER ROW CON TRANSICIÓN HORIZONTAL ──────────────
-                            Item {
-                                id: headerRowContainer
+                            // ── Header usuario ───────────────────────
+                            RowLayout {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 36
-                                clip: true
+                                Layout.topMargin: 2
+                                Layout.bottomMargin: 4
+                                spacing: 10
 
-                                // Vista Usuario (Avatar + Username)
-                                RowLayout {
-                                    id: userHeaderView
-                                    anchors.fill: parent
-                                    spacing: 10
-                                    x: root.inSubmenuView ? (-parent.width - 20) : 0
-                                    opacity: root.inSubmenuView ? 0.0 : 1.0
-                                    visible: opacity > 0
-
-                                    Behavior on x {
-                                        SpringAnimation { spring: 12.0; damping: 0.65; mass: 1.0; epsilon: 1.5 }
-                                    }
-                                    Behavior on opacity {
-                                        NumberAnimation { duration: 150 }
-                                    }
-
-                                    Rectangle {
-                                        width: 34; height: 34; radius: 17
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                                        border.width: 1
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: UserInfo.initial
-                                            color: Theme.accent
-                                            font { pixelSize: Theme.fontSizeTitle; bold: true; family: Theme.fontFamilyDisplay }
-                                            visible: avatarImg.status !== Image.Ready
-                                        }
-
-                                        ClippingRectangle {
-                                            anchors.fill: parent
-                                            radius: width / 2
-                                            color: "transparent"
-                                            visible: avatarImg.status === Image.Ready
-
-                                            Image {
-                                                id: avatarImg
-                                                anchors.fill: parent
-                                                source: UserInfo.avatarPath
-                                                fillMode: Image.PreserveAspectCrop
-                                                cache: false
-                                                asynchronous: true
-                                            }
-                                        }
-                                    }
+                                // Avatar (con fallback a inicial)
+                                Rectangle {
+                                    width: 36; height: 36; radius: 18
+                                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+                                    border.width: 1
 
                                     Text {
-                                        Layout.fillWidth: true
-                                        text: UserInfo.username
-                                        color: Theme.text
-                                        elide: Text.ElideRight
-                                        font { pixelSize: Theme.fontSizeTitle; bold: true; family: Theme.fontFamily }
+                                        anchors.centerIn: parent
+                                        text: UserInfo.initial
+                                        color: Theme.accent
+                                        font { pixelSize: Theme.fontSizeTitleLarge; bold: true; family: Theme.fontFamilyDisplay }
+                                        visible: avatarImg.status !== Image.Ready
+                                    }
+
+                                    ClippingRectangle {
+                                        anchors.fill: parent
+                                        radius: width / 2
+                                        color: "transparent"
+                                        visible: avatarImg.status === Image.Ready
+
+                                        Image {
+                                            id: avatarImg
+                                            anchors.fill: parent
+                                            source: UserInfo.avatarPath
+                                            fillMode: Image.PreserveAspectCrop
+                                            cache: false
+                                            asynchronous: true
+                                        }
                                     }
                                 }
 
-                                // Vista Submenú (Botón volver + Ícono Módulo + Título + Sección Activa)
-                                RowLayout {
-                                    id: submenuHeaderView
-                                    anchors.fill: parent
-                                    spacing: 8
-                                    x: root.inSubmenuView ? 0 : (parent.width + 20)
-                                    opacity: root.inSubmenuView ? 1.0 : 0.0
-                                    visible: opacity > 0
-
-                                    Behavior on x {
-                                        SpringAnimation { spring: 12.0; damping: 0.65; mass: 1.0; epsilon: 1.5 }
-                                    }
-                                    Behavior on opacity {
-                                        NumberAnimation { duration: 150 }
-                                    }
-
-                                    Rectangle {
-                                        width: 32; height: 32; radius: 8
-                                        color: backHover.hovered
-                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                                            : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), 0.35)
-                                        border.color: backHover.hovered
-                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                                        border.width: 1
-
-                                        HoverHandler { id: backHover }
-
-                                        Image {
-                                            anchors.centerIn: parent
-                                            width: 16; height: 16
-                                            sourceSize: Qt.size(16, 16)
-                                            source: Theme.iconsPath + "chevron-left.svg"
-                                            layer.enabled: true
-                                            layer.effect: MultiEffect {
-                                                colorization: 1.0
-                                                colorizationColor: backHover.hovered ? Theme.accent : Theme.text
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.inSubmenuView = false
-                                            }
-                                        }
-
-                                        Behavior on color { ColorAnimation { duration: 100 } }
-                                    }
-
-                                    Image {
-                                        width: 18; height: 18
-                                        sourceSize: Qt.size(18, 18)
-                                        source: root.currentModuleMeta ? (Theme.iconsPath + root.currentModuleMeta.icon) : ""
-                                        layer.enabled: true
-                                        layer.effect: MultiEffect {
-                                            colorization: 1.0
-                                            colorizationColor: Theme.accent
-                                        }
-                                    }
-
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 1
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: root.currentModuleMeta ? root.currentModuleMeta.title : ""
-                                            color: Theme.text
-                                            font { pixelSize: Theme.fontSizeBody; bold: true; family: Theme.fontFamily }
-                                            elide: Text.ElideRight
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: root.currentSectionTitle || I18n.t("config.sidebar.sections", "Secciones")
-                                            color: Theme.accent
-                                            font {
-                                                pixelSize: Theme.fontSizeSmall - 1
-                                                family: Theme.fontFamily
-                                                bold: true
-                                            }
-                                            elide: Text.ElideRight
-                                        }
-                                    }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: UserInfo.username
+                                    color: Theme.text
+                                    elide: Text.ElideRight
+                                    font { pixelSize: Theme.fontSizeTitle; bold: true; family: Theme.fontFamily }
                                 }
                             }
 
@@ -1459,7 +1024,7 @@ Scope {
                                         onTextChanged: ConfigAppState.searchQuery = text
 
                                         Text {
-                                            text: root.inSubmenuView ? I18n.t("config.schema.search_section_placeholder", "Buscar subopción...") : I18n.t("config.schema.search_placeholder")
+                                            text: I18n.t("config.schema.search_placeholder")
                                             color: Theme.muted
                                             opacity: 0.65
                                             visible: searchInput.text === ""
@@ -1500,64 +1065,51 @@ Scope {
                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                             }
 
-                            // ── 4. ÁREA DE LISTAS CON SPRINGANIMATION ────────────────
+                            // ── 4. LISTA DE CATEGORÍAS Y MÓDULOS ────────────────────
                             Item {
-                                id: listsArea
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                clip: true
 
-                                // ── Vista Principal: Categorías y Módulos ────────────
-                                Item {
-                                    id: mainListView
-                                    width: parent.width
-                                    height: parent.height
-                                    x: root.inSubmenuView ? (-parent.width - 24) : 0
-                                    opacity: root.inSubmenuView ? 0.0 : 1.0
-                                    visible: opacity > 0
+                                Flickable {
+                                    id: catFlickable
+                                    anchors.fill: parent
+                                    anchors.leftMargin: sidebarScrollBar.isShowing ? 12 : 6
+                                    contentHeight: catColumn.implicitHeight
+                                    flickableDirection: Flickable.VerticalFlick
+                                    clip: true
+                                    boundsBehavior: Flickable.StopAtBounds
 
-                                    Behavior on x {
-                                        SpringAnimation { spring: 12.0; damping: 0.65; mass: 1.0; epsilon: 1.5 }
-                                    }
-                                    Behavior on opacity {
-                                        NumberAnimation { duration: 150 }
-                                    }
-
-                                    Flickable {
-                                        id: catFlickable
-                                        anchors.fill: parent
-                                        anchors.leftMargin: sidebarScrollBar.isShowing ? 12 : 6
-                                        contentHeight: catColumn.implicitHeight
-                                        flickableDirection: Flickable.VerticalFlick
-                                        clip: true
-                                        boundsBehavior: Flickable.StopAtBounds
-
-                                        Rectangle {
-                                            id: sidebarHighlight
-                                            x: 0
-                                            width: parent.width - (sidebarScrollBar.isShowing ? 6 : 0)
-                                            height: 32
-                                            radius: 8
-                                            z: 0
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                            visible: ConfigAppState.activeModuleId !== "" && activeItem !== null && activeItem.visible
-                                            property Item activeItem: null
-                                            property bool animate: false
-                                            y: {
-                                                if (!activeItem || !activeItem.parent) return 0
-                                                var py = activeItem.parent ? activeItem.parent.y : 0
-                                                return activeItem.y + py
-                                            }
-                                            onActiveItemChanged: {
-                                                if (activeItem !== null) {
-                                                    Qt.callLater(function() { sidebarHighlight.animate = true })
-                                                }
-                                            }
-                                            Behavior on y {
-                                                enabled: Theme.animationsEnabled && sidebarHighlight.animate
-                                                SpringAnimation { spring: 12.0; damping: 0.65; mass: 1.0; epsilon: 1.5 }
+                                    Rectangle {
+                                        id: sidebarHighlight
+                                        x: 0
+                                        width: parent.width - (sidebarScrollBar.isShowing ? 6 : 0)
+                                        height: 32
+                                        radius: 8
+                                        z: 0
+                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                        visible: ConfigAppState.activeModuleId !== "" && activeItem !== null && activeItem.visible
+                                        property Item activeItem: null
+                                        property bool animate: false
+                                        y: {
+                                            if (!activeItem || !activeItem.parent) return 0
+                                            var py = activeItem.parent ? activeItem.parent.y : 0
+                                            return activeItem.y + py
+                                        }
+                                        onActiveItemChanged: {
+                                            if (activeItem !== null) {
+                                                Qt.callLater(function() { sidebarHighlight.animate = true })
                                             }
                                         }
+                                        Behavior on y {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && sidebarHighlight.animate
+                                            SpringAnimation {
+                                                spring: 12.0
+                                                damping: 0.65
+                                                mass: 1.0
+                                                epsilon: 1.5
+                                            }
+                                        }
+                                    }
 
                                         ColumnLayout {
                                             id: catColumn
@@ -1631,7 +1183,7 @@ Scope {
                                                                 ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
                                                                 : "transparent"
                                                             Behavior on color {
-                                                                enabled: Theme.animationsEnabled
+                                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                                 ColorAnimation { duration: 80 }
                                                             }
                                                             HoverHandler { id: modHover }
@@ -1664,7 +1216,7 @@ Scope {
                                                                         family: Theme.fontFamily
                                                                     }
                                                                     Behavior on color {
-                                                                        enabled: Theme.animationsEnabled
+                                                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                                         ColorAnimation { duration: 120 }
                                                                     }
                                                                 }
@@ -1675,7 +1227,7 @@ Scope {
                                                                     source: Theme.iconsPath + "chevron-right.svg"
                                                                     opacity: modItem.sel || modHover.hovered ? 0.55 : 0
                                                                     Behavior on opacity {
-                                                                        enabled: Theme.animationsEnabled
+                                                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                                         NumberAnimation { duration: 120 }
                                                                     }
                                                                     layer.enabled: true
@@ -1691,7 +1243,9 @@ Scope {
                                                                 cursorShape: Qt.PointingHandCursor
                                                                 onClicked: {
                                                                     ConfigAppState.select(modItem.modelData.id)
-                                                                    root.openModuleSubmenu(modItem.modelData.id)
+                                                                    if (rootItem.isCompactMode) {
+                                                                        rootItem.compactSidebarOpen = false
+                                                                    }
                                                                 }
                                                             }
                                                         }
@@ -1710,172 +1264,6 @@ Scope {
                                         z: 10
                                     }
                                 }
-
-                                // ── Vista Submenú: Subopciones y Scroll-Spy ───────────
-                                Item {
-                                    id: submenuListView
-                                    width: parent.width
-                                    height: parent.height
-                                    x: root.inSubmenuView ? 0 : (parent.width + 24)
-                                    opacity: root.inSubmenuView ? 1.0 : 0.0
-                                    visible: opacity > 0
-
-                                    Behavior on x {
-                                        SpringAnimation { spring: 12.0; damping: 0.65; mass: 1.0; epsilon: 1.5 }
-                                    }
-                                    Behavior on opacity {
-                                        NumberAnimation { duration: 150 }
-                                    }
-
-                                    Flickable {
-                                        id: submenuFlickable
-                                        anchors.fill: parent
-                                        anchors.leftMargin: submenuScrollBar.isShowing ? 8 : 4
-                                        contentHeight: submenuColumn.implicitHeight
-                                        flickableDirection: Flickable.VerticalFlick
-                                        clip: true
-                                        boundsBehavior: Flickable.StopAtBounds
-
-                                        // Highlight deslizante para submenús sincronizado con scroll-spy
-                                        Rectangle {
-                                            id: submenuHighlight
-                                            x: 0
-                                            width: parent.width - (submenuScrollBar.isShowing ? 6 : 0)
-                                            height: 34
-                                            radius: 8
-                                            z: 0
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                            visible: root.filteredSubmenuSections.length > 0 && activeItem !== null && activeItem.visible
-                                            property Item activeItem: null
-
-                                            y: {
-                                                if (!activeItem) return 0
-                                                return activeItem.y
-                                            }
-
-                                            Behavior on y {
-                                                enabled: Theme.animationsEnabled
-                                                SpringAnimation { spring: 12.0; damping: 0.65; mass: 1.0; epsilon: 1.5 }
-                                            }
-                                        }
-
-                                        ColumnLayout {
-                                            id: submenuColumn
-                                            width: parent.width - (submenuScrollBar.isShowing ? 6 : 0)
-                                            spacing: 4
-                                            z: 1
-
-                                            // Si no hay secciones específicas
-                                            Item {
-                                                Layout.fillWidth: true
-                                                implicitHeight: 60
-                                                visible: root.filteredSubmenuSections.length === 0
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    width: parent.width - 20
-                                                    text: I18n.t("config.sidebar.no_sections", "Opciones en el panel principal")
-                                                    color: Theme.muted
-                                                    horizontalAlignment: Text.AlignHCenter
-                                                    wrapMode: Text.Wrap
-                                                    font { pixelSize: Theme.fontSizeSmall; family: Theme.fontFamily }
-                                                }
-                                            }
-
-                                            Repeater {
-                                                id: secRepeater
-                                                model: root.filteredSubmenuSections
-
-                                                delegate: Rectangle {
-                                                    id: secItem
-                                                    required property var modelData
-                                                    required property int index
-                                                    readonly property bool isCurrent: root.activeSectionIndex === index
-
-                                                    Layout.fillWidth: true
-                                                    implicitHeight: 34
-                                                    radius: 8
-                                                    color: !secItem.isCurrent && secHover.hovered
-                                                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                                        : "transparent"
-
-                                                    HoverHandler { id: secHover }
-
-                                                    onIsCurrentChanged: {
-                                                        if (isCurrent) {
-                                                            submenuHighlight.activeItem = secItem
-                                                        }
-                                                    }
-                                                    Component.onCompleted: {
-                                                        if (isCurrent) {
-                                                            submenuHighlight.activeItem = secItem
-                                                        }
-                                                    }
-
-                                                    RowLayout {
-                                                        anchors.fill: parent
-                                                        anchors.leftMargin: 14
-                                                        anchors.rightMargin: 10
-                                                        spacing: 8
-
-                                                        Text {
-                                                            Layout.fillWidth: true
-                                                            text: secItem.modelData.title
-                                                            color: (secItem.isCurrent || secHover.hovered) ? Theme.accent : Theme.text
-                                                            elide: Text.ElideRight
-                                                            font {
-                                                                pixelSize: Theme.fontSizeBody
-                                                                bold: Boolean(secItem.isCurrent || secHover.hovered)
-                                                                family: Theme.fontFamily
-                                                            }
-                                                            Behavior on color { ColorAnimation { duration: 100 } }
-                                                        }
-
-                                                        Image {
-                                                            width: 10; height: 10
-                                                            sourceSize: Qt.size(10, 10)
-                                                            source: Theme.iconsPath + "chevron-right.svg"
-                                                            opacity: (secItem.isCurrent || secHover.hovered) ? 0.6 : 0.0
-                                                            Behavior on opacity { NumberAnimation { duration: 100 } }
-                                                            layer.enabled: true
-                                                            layer.effect: MultiEffect {
-                                                                colorization: 1.0
-                                                                colorizationColor: Theme.accent
-                                                            }
-                                                        }
-                                                    }
-
-                                                    MouseArea {
-                                                        anchors.fill: parent
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
-                                                            root.activeSectionIndex = secItem.index
-                                                            root.currentSectionTitle = secItem.modelData.title
-                                                            root._scrollToSection(secItem.modelData.key || secItem.modelData.title)
-                                                            if (rootItem.isCompactMode) {
-                                                                rootItem.compactSidebarOpen = false
-                                                            }
-                                                        }
-                                                    }
-
-                                                    Behavior on color {
-                                                        ColorAnimation { duration: 80 }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    CustomScrollBar {
-                                        id: submenuScrollBar
-                                        flickable: submenuFlickable
-                                        anchors.left: parent.left
-                                        anchors.top: parent.top
-                                        anchors.bottom: parent.bottom
-                                        z: 10
-                                    }
-                                }
-                            }
                         }
                     }
                 }
