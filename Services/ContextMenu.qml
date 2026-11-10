@@ -418,35 +418,6 @@ PanelWindow {
         onClicked: menuWindow.close()
     }
 
-    // ── Componente Reutilizable: Highlight Adaptativo ──
-    component ContextMenuHighlight: Rectangle {
-        id: hlRoot
-        required property bool active
-        readonly property real baseRadius: menuWindow.highlightRadius
-        readonly property bool isAtTop: parent ? (parent.y <= 2 && menuLayout.height > 0) : false
-        readonly property bool isAtBottom: parent ? (menuLayout.height > 0 && (parent.y + parent.height) >= (menuLayout.height - 2)) : false
-
-        topLeftRadius: isAtTop ? menuWindow.windowRadius : baseRadius
-        topRightRadius: isAtTop ? menuWindow.windowRadius : baseRadius
-        bottomLeftRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
-        bottomRightRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
-
-        color: active ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-
-        anchors {
-            fill: parent
-            leftMargin: 4
-            rightMargin: 4
-            topMargin: 2
-            bottomMargin: 2
-        }
-
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 80 }
-        }
-    }
-
     Rectangle {
         id: menuBox
         x: menuWindow.flipH ? (menuWindow.anchorX - width) : menuWindow.anchorX
@@ -575,9 +546,31 @@ PanelWindow {
                     }
 
                     // Ítem de acción
-                    ContextMenuHighlight {
-                        active: extraDelegate.isItemActive
+                    Rectangle {
+                        readonly property real baseRadius: menuWindow.highlightRadius
+                        readonly property bool isAtTop: parent.y <= 2 && menuLayout.height > 0
+                        readonly property bool isAtBottom: menuLayout.height > 0 && (parent.y + parent.height) >= (menuLayout.height - 2)
+
+                        topLeftRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                        topRightRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                        bottomLeftRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+                        bottomRightRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+
+                        color: extraDelegate.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
                         visible: extraDelegate.isAction
+
+                        anchors {
+                            fill: parent
+                            leftMargin: 4
+                            rightMargin: 4
+                            topMargin: 2
+                            bottomMargin: 2
+                        }
+
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 80 }
+                        }
                     }
 
                     RowLayout {
@@ -646,8 +639,30 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                ContextMenuHighlight {
-                    active: undoItem.isItemActive
+                Rectangle {
+                    readonly property real baseRadius: menuWindow.highlightRadius
+                    readonly property bool isAtTop: parent.y <= 2 && menuLayout.height > 0
+                    readonly property bool isAtBottom: menuLayout.height > 0 && (parent.y + parent.height) >= (menuLayout.height - 2)
+
+                    topLeftRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    topRightRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    bottomLeftRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+                    bottomRightRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+
+                    color: undoItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+
+                    anchors {
+                        fill: parent
+                        leftMargin: 4
+                        rightMargin: 4
+                        topMargin: 2
+                        bottomMargin: 2
+                    }
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 80 }
+                    }
                 }
 
                 RowLayout {
@@ -747,8 +762,30 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                ContextMenuHighlight {
-                    active: redoItem.isItemActive
+                Rectangle {
+                    readonly property real baseRadius: menuWindow.highlightRadius
+                    readonly property bool isAtTop: parent.y <= 2 && menuLayout.height > 0
+                    readonly property bool isAtBottom: menuLayout.height > 0 && (parent.y + parent.height) >= (menuLayout.height - 2)
+
+                    topLeftRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    topRightRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    bottomLeftRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+                    bottomRightRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+
+                    color: redoItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+
+                    anchors {
+                        fill: parent
+                        leftMargin: 4
+                        rightMargin: 4
+                        topMargin: 2
+                        bottomMargin: 2
+                    }
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 80 }
+                    }
                 }
 
                 RowLayout {
@@ -860,8 +897,30 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                ContextMenuHighlight {
-                    active: cutItem.isItemActive
+                Rectangle {
+                    readonly property real baseRadius: menuWindow.highlightRadius
+                    readonly property bool isAtTop: parent.y <= 2 && menuLayout.height > 0
+                    readonly property bool isAtBottom: menuLayout.height > 0 && (parent.y + parent.height) >= (menuLayout.height - 2)
+
+                    topLeftRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    topRightRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    bottomLeftRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+                    bottomRightRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+
+                    color: cutItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+
+                    anchors {
+                        fill: parent
+                        leftMargin: 4
+                        rightMargin: 4
+                        topMargin: 2
+                        bottomMargin: 2
+                    }
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 80 }
+                    }
                 }
 
                 RowLayout {
@@ -960,8 +1019,30 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                ContextMenuHighlight {
-                    active: copyItem.isItemActive
+                Rectangle {
+                    readonly property real baseRadius: menuWindow.highlightRadius
+                    readonly property bool isAtTop: parent.y <= 2 && menuLayout.height > 0
+                    readonly property bool isAtBottom: menuLayout.height > 0 && (parent.y + parent.height) >= (menuLayout.height - 2)
+
+                    topLeftRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    topRightRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    bottomLeftRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+                    bottomRightRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+
+                    color: copyItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+
+                    anchors {
+                        fill: parent
+                        leftMargin: 4
+                        rightMargin: 4
+                        topMargin: 2
+                        bottomMargin: 2
+                    }
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 80 }
+                    }
                 }
 
                 RowLayout {
@@ -1061,8 +1142,30 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                ContextMenuHighlight {
-                    active: pasteItem.isItemActive
+                Rectangle {
+                    readonly property real baseRadius: menuWindow.highlightRadius
+                    readonly property bool isAtTop: parent.y <= 2 && menuLayout.height > 0
+                    readonly property bool isAtBottom: menuLayout.height > 0 && (parent.y + parent.height) >= (menuLayout.height - 2)
+
+                    topLeftRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    topRightRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    bottomLeftRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+                    bottomRightRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+
+                    color: pasteItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+
+                    anchors {
+                        fill: parent
+                        leftMargin: 4
+                        rightMargin: 4
+                        topMargin: 2
+                        bottomMargin: 2
+                    }
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 80 }
+                    }
                 }
 
                 RowLayout {
@@ -1162,8 +1265,30 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                ContextMenuHighlight {
-                    active: deleteItem.isItemActive
+                Rectangle {
+                    readonly property real baseRadius: menuWindow.highlightRadius
+                    readonly property bool isAtTop: parent.y <= 2 && menuLayout.height > 0
+                    readonly property bool isAtBottom: menuLayout.height > 0 && (parent.y + parent.height) >= (menuLayout.height - 2)
+
+                    topLeftRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    topRightRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    bottomLeftRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+                    bottomRightRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+
+                    color: deleteItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+
+                    anchors {
+                        fill: parent
+                        leftMargin: 4
+                        rightMargin: 4
+                        topMargin: 2
+                        bottomMargin: 2
+                    }
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 80 }
+                    }
                 }
 
                 RowLayout {
@@ -1274,8 +1399,30 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
 
-                ContextMenuHighlight {
-                    active: selectAllItem.isItemActive
+                Rectangle {
+                    readonly property real baseRadius: menuWindow.highlightRadius
+                    readonly property bool isAtTop: parent.y <= 2 && menuLayout.height > 0
+                    readonly property bool isAtBottom: menuLayout.height > 0 && (parent.y + parent.height) >= (menuLayout.height - 2)
+
+                    topLeftRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    topRightRadius: isAtTop ? menuWindow.windowRadius : baseRadius
+                    bottomLeftRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+                    bottomRightRadius: isAtBottom ? menuWindow.windowRadius : baseRadius
+
+                    color: selectAllItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+
+                    anchors {
+                        fill: parent
+                        leftMargin: 4
+                        rightMargin: 4
+                        topMargin: 2
+                        bottomMargin: 2
+                    }
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 80 }
+                    }
                 }
 
                 RowLayout {
