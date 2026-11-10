@@ -336,7 +336,10 @@ Item {
 
                             Text {
                                 Layout.alignment: Qt.AlignHCenter
-                                text: I18n.t(modelData.labelKey)
+                                Layout.maximumWidth: parent.parent.width - 12
+                                text: modelData.labelKey ? I18n.t(modelData.labelKey) : (modelData.label || modelData.key)
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
                                 color: isCurrent ? Theme.accent : Theme.text
                                 font { family: Theme.fontFamily; pixelSize: 10; bold: isCurrent }
                                 Behavior on color {
