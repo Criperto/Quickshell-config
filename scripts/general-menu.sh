@@ -626,17 +626,54 @@ show_energy() {
 }
 
 list_energy() {
-    local cur_gov
-    cur_gov=$(qs ipc call shell getCpuGovernor 2>/dev/null | tr -d '"')
-    if [ -z "$cur_gov" ] || [ "$cur_gov" = "null" ]; then
-        cur_gov=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)
+    local cur_prof
+    cur_prof=$(qs ipc call shell getPowerProfile 2>/dev/null | tr -d '"')
+    if [ -z "$cur_prof" ] || [ "$cur_prof" = "null" ]; then
+        cur_prof=$(powerprofilesctl get 2>/dev/null)
+    fi
+    if [ -z "$cur_prof" ]; then
+        cur_prof=$(qs ipc call shell getCpuGovernor 2>/dev/null | tr -d '"')
+    fi
+
+    local raw_profs
+    raw_profs=$(qs ipc call shell getAvailablePowerProfiles 2>/dev/null | tr -d '[]" ' | tr ',' ' ')
+    if [ -z "$raw_profs" ] || [ "$raw_profs" = "null" ]; then
+        raw_profs=$(powerprofilesctl list 2>/dev/null | awk -F: '/^[ *]/ {sub(/^[ *]+/, "", $1); print $1}')
+    fi
+    if [ -z "$raw_profs" ]; then
+        raw_profs="power-saver balanced"
     fi
 
     local active_suffix=" [$(qs_t "launcher.general_menu.active")]"
 
-    echo "power-saver.svg|||$(qs_t "launcher.general_menu.power_save")$([ "$cur_gov" = "powersave" ] && echo "$active_suffix")|||powersave"
-    echo "balance.svg|||$(qs_t "launcher.general_menu.balance")$([ "$cur_gov" = "schedutil" ] && echo "$active_suffix")|||schedutil"
-    echo "rocket-launch.svg|||$(qs_t "launcher.general_menu.performance")$([ "$cur_gov" = "performance" ] && echo "$active_suffix")|||performance"
+    for p in $raw_profs; do
+        local icon name is_active=""
+        case "$p" in
+            power-saver|powersave)
+                icon="power-saver.svg"
+                name=$(qs_t "launcher.general_menu.power_save")
+                [ "$cur_prof" = "power-saver" ] || [ "$cur_prof" = "powersave" ] && is_active="$active_suffix"
+                ;;
+            balanced|schedutil)
+                icon="balance.svg"
+                name=$(qs_t "launcher.general_menu.balance")
+                [ "$cur_prof" = "balanced" ] || [ "$cur_prof" = "schedutil" ] && is_active="$active_suffix"
+                ;;
+            performance)
+                icon="rocket-launch.svg"
+                name=$(qs_t "launcher.general_menu.performance")
+                [ "$cur_prof" = "performance" ] && is_active="$active_suffix"
+                ;;
+            *)
+                icon="help.svg"
+                # Formatear nombre: "eco_mode" o "custom-profile" -> "Eco Mode"
+                name=$(echo "$p" | sed -E 's/[_-]+/ /g' | awk '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) substr($i,2); print}')
+                [ "$cur_prof" = "$p" ] && is_active="$active_suffix"
+                ;;
+        esac
+        echo "${icon}|||${name}${is_active}|||${p}"
+    done
+
     echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
 }
 
@@ -649,8 +686,10 @@ exec_energy() {
         back_main)
             bash "$SCRIPT" show_main
             ;;
-        powersave|schedutil|performance)
-            qs ipc call shell setCpuGovernor "$sel"
+        *)
+            qs ipc call shell setPowerProfile "$sel" 2>/dev/null \
+                || qs ipc call shell setCpuGovernor "$sel" 2>/dev/null \
+                || powerprofilesctl set "$sel" 2>/dev/null
             bash "$SCRIPT" show_energy
             ;;
     esac
