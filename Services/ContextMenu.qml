@@ -26,6 +26,7 @@ PanelWindow {
     readonly property real targetMenuWidth: 272
     readonly property real targetMenuHeight: menuLayout.implicitHeight + 12
     readonly property int windowRadius: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding >= 0) ? HyprlandConfig.rounding : 12
+    property int highlightRadius: 6
     readonly property real edgeMargin: Math.max(8, (typeof HyprlandConfig !== "undefined" && HyprlandConfig.gapsOut > 0) ? HyprlandConfig.gapsOut : 10)
 
     function resolveFocusedScreen(): ShellScreen {
@@ -546,10 +547,8 @@ PanelWindow {
 
                     // Ítem de acción
                     Rectangle {
-                        radius: 6
+                        radius: menuWindow.highlightRadius
                         color: extraDelegate.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                        border.color: extraDelegate.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
-                        border.width: 1
                         visible: extraDelegate.isAction
 
                         anchors {
@@ -561,7 +560,6 @@ PanelWindow {
                         }
 
                         Behavior on color { ColorAnimation { duration: 80 } }
-                        Behavior on border.color { ColorAnimation { duration: 80 } }
                     }
 
                     RowLayout {
@@ -631,10 +629,8 @@ PanelWindow {
                 Layout.preferredHeight: 34
 
                 Rectangle {
-                    radius: 6
+                    radius: menuWindow.highlightRadius
                     color: undoItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: undoItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
-                    border.width: 1
 
                     anchors {
                         fill: parent
@@ -645,7 +641,6 @@ PanelWindow {
                     }
 
                     Behavior on color { ColorAnimation { duration: 80 } }
-                    Behavior on border.color { ColorAnimation { duration: 80 } }
                 }
 
                 RowLayout {
@@ -746,10 +741,8 @@ PanelWindow {
                 Layout.preferredHeight: 34
 
                 Rectangle {
-                    radius: 6
+                    radius: menuWindow.highlightRadius
                     color: redoItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: redoItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
-                    border.width: 1
 
                     anchors {
                         fill: parent
@@ -760,7 +753,6 @@ PanelWindow {
                     }
 
                     Behavior on color { ColorAnimation { duration: 80 } }
-                    Behavior on border.color { ColorAnimation { duration: 80 } }
                 }
 
                 RowLayout {
@@ -873,10 +865,8 @@ PanelWindow {
                 Layout.preferredHeight: 34
 
                 Rectangle {
-                    radius: 6
+                    radius: menuWindow.highlightRadius
                     color: cutItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: cutItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
-                    border.width: 1
 
                     anchors {
                         fill: parent
@@ -887,7 +877,6 @@ PanelWindow {
                     }
 
                     Behavior on color { ColorAnimation { duration: 80 } }
-                    Behavior on border.color { ColorAnimation { duration: 80 } }
                 }
 
                 RowLayout {
@@ -987,10 +976,8 @@ PanelWindow {
                 Layout.preferredHeight: 34
 
                 Rectangle {
-                    radius: 6
+                    radius: menuWindow.highlightRadius
                     color: copyItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: copyItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
-                    border.width: 1
 
                     anchors {
                         fill: parent
@@ -1001,7 +988,6 @@ PanelWindow {
                     }
 
                     Behavior on color { ColorAnimation { duration: 80 } }
-                    Behavior on border.color { ColorAnimation { duration: 80 } }
                 }
 
                 RowLayout {
@@ -1102,10 +1088,8 @@ PanelWindow {
                 Layout.preferredHeight: 34
 
                 Rectangle {
-                    radius: 6
+                    radius: menuWindow.highlightRadius
                     color: pasteItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: pasteItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
-                    border.width: 1
 
                     anchors {
                         fill: parent
@@ -1116,7 +1100,6 @@ PanelWindow {
                     }
 
                     Behavior on color { ColorAnimation { duration: 80 } }
-                    Behavior on border.color { ColorAnimation { duration: 80 } }
                 }
 
                 RowLayout {
@@ -1217,10 +1200,8 @@ PanelWindow {
                 Layout.preferredHeight: 34
 
                 Rectangle {
-                    radius: 6
+                    radius: menuWindow.highlightRadius
                     color: deleteItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: deleteItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
-                    border.width: 1
 
                     anchors {
                         fill: parent
@@ -1231,7 +1212,6 @@ PanelWindow {
                     }
 
                     Behavior on color { ColorAnimation { duration: 80 } }
-                    Behavior on border.color { ColorAnimation { duration: 80 } }
                 }
 
                 RowLayout {
@@ -1343,10 +1323,8 @@ PanelWindow {
                 Layout.preferredHeight: 34
 
                 Rectangle {
-                    radius: 6
+                    radius: menuWindow.highlightRadius
                     color: selectAllItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                    border.color: selectAllItem.isItemActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
-                    border.width: 1
 
                     anchors {
                         fill: parent
@@ -1357,7 +1335,6 @@ PanelWindow {
                     }
 
                     Behavior on color { ColorAnimation { duration: 80 } }
-                    Behavior on border.color { ColorAnimation { duration: 80 } }
                 }
 
                 RowLayout {
