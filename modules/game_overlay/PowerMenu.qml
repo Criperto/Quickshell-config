@@ -37,7 +37,7 @@ Item {
     property bool disconnectFocused: false
     onCurrentGovernorChanged: {
         for (var i = 0; i < modes.length; i++) {
-            if (modes[i].key === currentGovernor) { keyIndex = i; break }
+            if (modes[i].key === currentGovernor || modes[i].legacyKey === currentGovernor) { keyIndex = i; break }
         }
     }
     // Si se colapsa el dispositivo, sacamos el foco del botón desconectar
@@ -167,12 +167,13 @@ Item {
     }
 
     readonly property var modes: [
-        { key: "powersave",   label: I18n.t("gameoverlay.power.powersave", "Ahorro de energía"), icon: "power-saver" },
-        { key: "schedutil",   label: I18n.t("gameoverlay.power.schedutil", "Estándar"),          icon: "balance"     },
-        { key: "performance", label: I18n.t("gameoverlay.power.performance", "Rendimiento"),       icon: "rocket-launch" }
+        { key: "power-saver",  legacyKey: "powersave",   label: I18n.t("gameoverlay.power.powersave", "Ahorro de energía"), icon: "power-saver" },
+        { key: "balanced",     legacyKey: "schedutil",   label: I18n.t("gameoverlay.power.schedutil", "Estándar"),          icon: "balance"     },
+        { key: "performance",  legacyKey: "performance", label: I18n.t("gameoverlay.power.performance", "Rendimiento"),       icon: "rocket-launch" }
     ]
 
     Component.onCompleted: {
+        CpuPowerService.refresh()
         if (BatteryState.hasBattery) _hasBattery = true
         btListProc.running = true
         tdpReadProc.running = true
@@ -678,7 +679,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text:           modelData.label
-                        color:          powerMenu.currentGovernor === modelData.key
+                        color:          (powerMenu.currentGovernor === modelData.key || powerMenu.currentGovernor === modelData.legacyKey)
                             ? Theme.accent : Theme.foreground
                         font.family:    Theme.fontFamily
                         font.pointSize: 12
@@ -691,7 +692,7 @@ Item {
 
                 // Indicador de selección activa (punto derecho)
                 Rectangle {
-                    visible:                powerMenu.currentGovernor === modelData.key
+                    visible:                powerMenu.currentGovernor === modelData.key || powerMenu.currentGovernor === modelData.legacyKey
                     anchors {
                         right:          parent.right
                         verticalCenter: parent.verticalCenter

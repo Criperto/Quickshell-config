@@ -206,6 +206,6 @@ gameoverlay/
 ├── shell.qml         ← entry point (qs -p apunta aquí)
 ├── Theme.qml         ← symlink a ../Theme.qml  ← OBLIGATORIO
 ├── GameOverlay.qml   ← ventana principal (sidebar + panel)
-├── PowerMenu.qml     ← selector de modo de energía (cpupower)
+├── PowerMenu.qml     ← selector de modo de energía (power-profiles-daemon)
 └── side.conf         ← side = left | right
 ```

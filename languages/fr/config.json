@@ -560,7 +560,7 @@
         "gathering_data": "Collecte des données de batterie…",
         "gamemode_title": "Mode Performance (Optimisation)",
         "gamemode_desc": "Désactive le flou, les coins arrondis, les ombres, les animations et les espaces (gaps) pour optimiser les performances.",
-        "gamemode_locked_desc": "Activé et verrouillé par le profil d'économie d'énergie (Power-Save) de cpupower."
+        "gamemode_locked_desc": "Activé et verrouillé par le profil d'économie d'énergie (Power-Save) du système."
     },
     "language": {
         "title": "Langue & Région",

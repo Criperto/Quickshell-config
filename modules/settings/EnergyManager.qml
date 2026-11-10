@@ -24,6 +24,10 @@ Item {
     readonly property string currentGovernor: CpuPowerService.currentGovernor
     function modeForKey(k) { return CpuPowerService.modeForKey(k) }
 
+    Component.onCompleted: {
+        CpuPowerService.refresh()
+    }
+
     component FormSwitch: Rectangle {
         id: sw
         property bool checked: false
@@ -289,7 +293,7 @@ Item {
                         required property var modelData
                         required property int index
 
-                        readonly property bool isCurrent: root.currentGovernor === modelData.key
+                        readonly property bool isCurrent: root.currentGovernor === modelData.key || root.currentGovernor === modelData.legacyKey
 
                         Layout.fillWidth: true
                         implicitHeight: 42
@@ -369,7 +373,7 @@ Item {
                     }
                     Text {
                         text: GamemodeService.isLocked
-                            ? I18n.t("config.energy.gamemode_locked_desc", "Activado y bloqueado por el perfil Power-Save de cpupower.")
+                            ? I18n.t("config.energy.gamemode_locked_desc", "Activado y bloqueado por el perfil Power-Save del sistema.")
                             : I18n.t("config.energy.gamemode_desc", "Desactiva blur, esquinas redondeadas, sombras, animaciones y gaps para optimizar rendimiento.")
                         color: Theme.muted
                         font { pixelSize: 10; family: Theme.fontFamily }

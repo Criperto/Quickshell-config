@@ -560,7 +560,7 @@
         "gathering_data": "Recopilando datos de batería…",
         "gamemode_title": "Modo Rendimiento (Optimización)",
         "gamemode_desc": "Desactiva blur, esquinas redondeadas, sombras, animaciones y gaps para optimizar rendimiento.",
-        "gamemode_locked_desc": "Activado y bloqueado por el perfil Power-Save de cpupower."
+        "gamemode_locked_desc": "Activado y bloqueado por el perfil de ahorro de energía (Power-Save)."
     },
     "language": {
         "title": "Idioma y Región",

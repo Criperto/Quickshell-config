@@ -1,6 +1,6 @@
 #!/bin/bash
 # setup.sh — Crea todos los symlinks necesarios del config de quickshell
-# y configura permisos sudo para cpupower (vía cpupower-unsudo.sh).
+# y asegura los servicios necesarios (power-profiles-daemon).
 #
 # Uso: ./setup.sh
 #   Re-ejecutable: ln -sf sobreescribe sin error.
@@ -110,10 +110,11 @@ if [ -f ~/.cache/wal/colors ]; then
     ~/.config/wal/postrun/gtk-pywal.sh
 fi
 
-# ── Configurar permisos sudo para cpupower ───────────────────────────────────
-echo ""
-echo "🔐 Configurando permisos sudo para cpupower..."
-sudo "$SCRIPT_DIR/cpupower-unsudo.sh" "$USER"
+# ── Habilitar servicio power-profiles-daemon ──────────────────────────────────
+if systemctl list-unit-files power-profiles-daemon.service &>/dev/null; then
+    echo "⚡ Habilitando servicio power-profiles-daemon..."
+    systemctl enable --now power-profiles-daemon.service 2>/dev/null || true
+fi
 
 echo ""
 echo "✅ Setup completo."

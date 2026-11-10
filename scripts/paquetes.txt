@@ -39,8 +39,7 @@
 # glib2                → `gsettings` (qs-regen-app-cache.sh, detecta icon-theme)
 #
 # ── Energía / CPU / batería ─────────────────────────────────────────────────
-# cpupower             → `cpupower frequency-set` (BatteryApplet, PowerMenu).
-#                        Requiere regla sudoers → ver scripts/cpupower-unsudo.sh
+# power-profiles-daemon → gestión de perfiles de energía sin sudo (powerprofilesctl).
 # inotify-tools        → `inotifywait` (watcher DND, locks de launcher/mixer/
 #                        wallpaper_selector)
 # upower
@@ -100,7 +99,7 @@ paru -S --needed \
     xdg-user-dirs \
     libnotify \
     glib2 \
-    cpupower \
+    power-profiles-daemon \
     inotify-tools \
     ffmpeg \
     gpu-screen-recorder \
@@ -127,10 +126,7 @@ paru -S --needed \
 # Post-instalación (pasos manuales — no son paquetes)
 # ─────────────────────────────────────────────────────────────────────────────
 #
-# 1) Permitir cpupower sin contraseña:
-#      sudo bash ~/.config/quickshell/scripts/cpupower-unsudo.sh
-#
-# 2) (Opcional) Gamepad overlay — permisos uinput:
+# 1) (Opcional) Gamepad overlay — permisos uinput:
 #      sudo usermod -aG input,uinput $USER
 #      echo 'KERNEL=="uinput", GROUP="uinput", MODE="0660"' |
 #          sudo tee /etc/udev/rules.d/99-uinput.rules
