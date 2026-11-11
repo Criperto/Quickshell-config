@@ -1,13 +1,17 @@
 // EnergyManager.qml — Vista integral "Gestión de energía" para la Config App.
 //
-// Módulos integrados:
-//   • Batería en tiempo real + píldora animada (en laptops) o banner AC (en desktop).
-//   • Inactividad y Ahorro de Pantalla: Bloqueo (loginctl), Atenuación (hyprsunset gamma),
-//     Apagado (DPMS Lua dispatchers) y Suspensión automática (systemctl suspend).
-//   • Inhibidores inteligentes (Pantalla completa, MPRIS) y Modo Cafeína con temporizador.
-//   • Perfiles de energía (powerprofilesctl) y optimización Gamemode.
-//   • Salud de batería, notificaciones y límites de carga sysfs.
-//   • Gráfico de historial de porcentaje de batería.
+// Estructura y patrones de diseño alineados con WallpaperManager y AppLauncherManager:
+//   • Componentes estándar: SectionLabel, FormRow, FormSwitch, FormSlider, SegmentedPicker.
+//   • Fondo único translúcido de ventana, sin subfondos oscuros intermedios (SettingCard).
+//   • Módulos integrados:
+//       1. Batería en tiempo real (laptop) o Banner de Corriente Alterna AC (desktop).
+//       2. Inactividad y Ahorro de Pantalla: Bloqueo de sesión (loginctl),
+//          Atenuación gamma (hyprsunset), Apagado de pantalla (DPMS Lua dispatchers)
+//          y Suspensión automática del sistema.
+//       3. Inhibidores inteligentes (Multimedia MPRIS, Pantalla completa) y Modo Cafeína.
+//       4. Perfiles de energía (powerprofilesctl / CPU governor) y Gamemode.
+//       5. Batería, salud y alertas (sólo laptops).
+//       6. Historial de porcentaje de batería (sólo laptops).
 
 import "."
 import quickshell 1.0
@@ -27,13 +31,106 @@ Item {
     readonly property string currentGovernor: CpuPowerService.currentGovernor
     function modeForKey(k) { return CpuPowerService.modeForKey(k) }
 
+    readonly property var governorOptions: {
+        var res = []
+        var mList = root.modes || []
+        for (var i = 0; i < mList.length; i++) {
+            var m = mList[i]
+            res.push({
+                label: m.labelKey ? I18n.t(m.labelKey) : (m.label || m.key),
+                value: m.key
+            })
+        }
+        return res
+    }
+
     Component.onCompleted: {
         CpuPowerService.refresh()
     }
 
-    // ── Componentes Reutilizables de Interfaz ──────────────────────────────────
+    // ── Componentes de Formulario Reutilizables (Estándar Config App) ─────────
 
-    // 1. Switch Moderno
+    // 1. Etiqueta de Sección con separador sutil
+    component SectionLabel: ColumnLayout {
+        id: secLbl
+        property string label: ""
+        Layout.fillWidth: true
+        spacing: 0
+
+        Item { Layout.fillWidth: true; height: 12 }
+
+        Text {
+            text: secLbl.label
+            color: Theme.accent
+            font {
+                pixelSize: 11
+                bold: true
+                family: Theme.fontFamily
+                capitalization: Font.AllUppercase
+                letterSpacing: 1.2
+            }
+        }
+
+        Item { Layout.fillWidth: true; height: 4 }
+
+        Rectangle {
+            Layout.fillWidth: true
+            height: 1
+            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+        }
+
+        Item { Layout.fillWidth: true; height: 6 }
+    }
+
+    // 2. Fila de formulario con fondo transparente y borde sutil
+    component FormRow: Rectangle {
+        id: row
+        property string title: ""
+        property string comment: ""
+        property bool active: true
+        Layout.fillWidth: true
+        implicitHeight: comment !== "" ? 54 : 44
+        radius: 8
+        color: "transparent"
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+        border.width: 1
+        opacity: active ? 1.0 : 0.45
+
+        default property alias content: rowContent.data
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
+            spacing: 10
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text {
+                    text: row.title
+                    color: Theme.text
+                    font { pixelSize: 13; family: Theme.fontFamily }
+                }
+                Text {
+                    visible: row.comment !== ""
+                    text: row.comment
+                    color: Theme.muted
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                }
+            }
+
+            RowLayout {
+                id: rowContent
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                spacing: 8
+            }
+        }
+    }
+
+    // 3. Switch estilo píldora estándar
     component FormSwitch: Rectangle {
         id: sw
         property bool checked: false
@@ -46,7 +143,7 @@ Item {
             : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
         Behavior on color {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 180 }
+            ColorAnimation { duration: 200 }
         }
 
         Rectangle {
@@ -55,7 +152,7 @@ Item {
             x: sw.checked ? parent.width - width - 3 : 3
             Behavior on x {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
             }
         }
 
@@ -64,6 +161,293 @@ Item {
             cursorShape: sw.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
             enabled: sw.enabled
             onClicked: sw.toggled()
+        }
+    }
+
+    // 4. Slider estándar (ancho completo con DragHandler + click-to-seek y stepSize)
+    component FormSlider: ColumnLayout {
+        id: sl
+        property string title: ""
+        property string comment: ""
+        property int value: 0
+        property int minVal: 0
+        property int maxVal: 100
+        property int stepSize: 1
+        property bool active: true
+        property string suffix: ""
+        property string customValueText: ""
+        signal valChanged(int newVal)
+
+        width: parent ? parent.width : implicitWidth
+        Layout.fillWidth: true
+        spacing: 6
+        opacity: active ? 1.0 : 0.45
+
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                Layout.fillWidth: true
+                text: sl.title
+                color: Theme.text
+                font { pixelSize: 13; family: Theme.fontFamily }
+            }
+            Text {
+                text: sl.customValueText !== "" ? sl.customValueText : (sl.value + sl.suffix)
+                color: Theme.accent
+                font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+            }
+        }
+
+        Item {
+            id: track
+            readonly property real frac: (sl.value - sl.minVal) / Math.max(1, (sl.maxVal - sl.minVal))
+            Layout.fillWidth: true
+            Layout.preferredHeight: 6
+            Layout.topMargin: 4
+            Layout.leftMargin: 3
+            Layout.rightMargin: 3
+
+            Rectangle {
+                anchors.fill: parent; radius: 3
+                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
+            }
+            Rectangle {
+                width: Math.max(height, track.frac * track.width)
+                height: parent.height; radius: 3
+                color: Theme.accent
+            }
+            Rectangle {
+                id: knob
+                z: 1
+                width: 8; height: 18; radius: 4
+                anchors.verticalCenter: parent.verticalCenter
+                x: track.frac * track.width - 4
+                color: Theme.color2
+                scale: kDrag.active ? 1.3 : (hKnob.hovered ? 1.15 : 1.0)
+                Behavior on scale {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 120; easing.type: Easing.OutBack }
+                }
+
+                HoverHandler { id: hKnob }
+                DragHandler {
+                    id: kDrag
+                    target: null
+                    xAxis.enabled: true
+                    yAxis.enabled: false
+                    enabled: sl.active
+                    onCentroidChanged: {
+                        if (active) {
+                            var nx = Math.max(0, Math.min(track.width, centroid.position.x + knob.x + 4))
+                            var frac = nx / track.width
+                            var rawVal = sl.minVal + frac * (sl.maxVal - sl.minVal)
+                            var steps = Math.round((rawVal - sl.minVal) / Math.max(1, sl.stepSize))
+                            var newVal = sl.minVal + steps * sl.stepSize
+                            newVal = Math.max(sl.minVal, Math.min(sl.maxVal, newVal))
+                            sl.valChanged(newVal)
+                        }
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.NoButton
+                    cursorShape: sl.active ? Qt.SizeHorCursor : Qt.ArrowCursor
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: sl.active ? Qt.PointingHandCursor : Qt.ArrowCursor
+                enabled: sl.active
+                onClicked: mouse => {
+                    var frac = Math.max(0, Math.min(1, mouse.x / track.width))
+                    var rawVal = sl.minVal + frac * (sl.maxVal - sl.minVal)
+                    var steps = Math.round((rawVal - sl.minVal) / Math.max(1, sl.stepSize))
+                    var newVal = sl.minVal + steps * sl.stepSize
+                    newVal = Math.max(sl.minVal, Math.min(sl.maxVal, newVal))
+                    sl.valChanged(newVal)
+                }
+            }
+        }
+
+        Text {
+            visible: sl.comment !== ""
+            text: sl.comment
+            color: Theme.muted
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            font { pixelSize: 11; family: Theme.fontFamily }
+        }
+    }
+
+    // 5. Selector segmentado fluido (SpringAnimation)
+    component SegmentedPicker: Rectangle {
+        id: picker
+        property var options: []
+        property string currentValue: ""
+        property bool active: true
+        signal selected(string value)
+
+        Layout.fillWidth: true
+        implicitHeight: 32
+        radius: 10
+        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.35)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+        border.width: 1
+        clip: true
+
+        property var segmentRefs: []
+
+        readonly property int activeIndex: {
+            for (var i = 0; i < options.length; i++) {
+                if (options[i].value === currentValue) return i
+            }
+            return -1
+        }
+
+        property bool isLoaded: false
+
+        Component.onCompleted: {
+            Qt.callLater(function() {
+                picker.isLoaded = true
+            })
+        }
+
+        Rectangle {
+            id: activeIndicator
+            z: 1
+            height: parent.height - 4
+            radius: 8
+            anchors.verticalCenter: parent.verticalCenter
+            color: picker.active
+                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+                : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.08)
+            border.color: picker.active
+                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+            border.width: 1
+
+            readonly property var activeRef: picker.segmentRefs[picker.activeIndex] ?? null
+
+            property real idealX: activeRef ? activeRef.x + enumRow.x : 2
+            property real idealWidth: activeRef ? activeRef.width : 0
+
+            Behavior on idealX {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
+                SpringAnimation {
+                    spring: 4.5
+                    damping: 0.35
+                    mass: 0.65
+                    epsilon: 0.25
+                }
+            }
+            Behavior on idealWidth {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
+                SpringAnimation {
+                    spring: 4.5
+                    damping: 0.35
+                    mass: 0.65
+                    epsilon: 0.25
+                }
+            }
+
+            readonly property real leftBound: 2
+            readonly property real rightBound: Math.max(leftBound, parent ? parent.width - 2 : 2)
+            readonly property real visualLeft: Math.max(leftBound, idealX)
+            readonly property real visualRight: Math.min(rightBound, idealX + idealWidth)
+
+            x: visualLeft
+            width: Math.max(0, visualRight - visualLeft)
+        }
+
+        RowLayout {
+            id: enumRow
+            anchors.fill: parent
+            anchors.margins: 2
+            spacing: 4
+
+            Repeater {
+                model: picker.options
+                delegate: Rectangle {
+                    id: segmentBtn
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    color: "transparent"
+
+                    readonly property bool selected: modelData.value === picker.currentValue
+
+                    Component.onCompleted: {
+                        var refs = picker.segmentRefs.slice()
+                        refs[index] = segmentBtn
+                        picker.segmentRefs = refs
+                    }
+
+                    Item {
+                        id: segmentTextClip
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                            leftMargin: 6
+                            rightMargin: 6
+                        }
+                        height: parent.height
+                        clip: true
+
+                        readonly property bool overflows: segmentLbl.implicitWidth > width
+                        readonly property real gap: 24
+                        readonly property real stride: segmentLbl.implicitWidth + gap
+                        property real offset: 0
+
+                        SequentialAnimation on offset {
+                            running: segmentTextClip.overflows
+                            loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                            PauseAnimation { duration: 1500 }
+                            NumberAnimation {
+                                from: 0; to: -segmentTextClip.stride
+                                duration: segmentTextClip.stride * 16
+                                easing.type: Easing.Linear
+                            }
+                        }
+
+                        Text {
+                            id: segmentLbl
+                            x: segmentTextClip.overflows ? segmentTextClip.offset : (parent.width - implicitWidth) / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            color: segmentBtn.selected
+                                ? Theme.accent
+                                : Theme.muted
+                            font { pixelSize: 11; bold: segmentBtn.selected; family: Theme.fontFamily }
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 120 }
+                            }
+                            onTextChanged: segmentTextClip.offset = 0
+                        }
+
+                        Text {
+                            x: segmentTextClip.offset + segmentTextClip.stride
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: segmentTextClip.overflows
+                            text: segmentLbl.text
+                            color: segmentLbl.color
+                            font: segmentLbl.font
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: picker.active ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        enabled: picker.active
+                        onClicked: {
+                            picker.selected(modelData.value)
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -102,13 +486,13 @@ Item {
             id: mainCol
             x: 10
             width: parent.width - 20 - vbar.reservedSpace
-            spacing: 0
+            spacing: 10
 
             // ── Título ────────────────────────────────────────────────────────
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
-                Layout.bottomMargin: 18
+                Layout.bottomMargin: 8
                 spacing: 4
 
                 Text {
@@ -128,7 +512,7 @@ Item {
             RowLayout {
                 visible: BatteryState.hasBattery
                 Layout.fillWidth: true
-                Layout.bottomMargin: 6
+                Layout.bottomMargin: 4
                 spacing: 12
 
                 Text {
@@ -136,7 +520,7 @@ Item {
                         ? Math.round(BatteryState.percentage) + "%"
                         : "—"
                     color: Theme.text
-                    font { family: Theme.fontFamilyRounded; pixelSize: 42; bold: true }
+                    font { family: Theme.fontFamilyRounded; pixelSize: 36; bold: true }
                     Layout.alignment: Qt.AlignVCenter
                 }
 
@@ -144,7 +528,7 @@ Item {
 
                 Item {
                     id: pillItem
-                    width: 62; height: 30
+                    width: 54; height: 26
                     visible: BatteryState.hasBattery
                     Layout.alignment: Qt.AlignVCenter
 
@@ -181,7 +565,7 @@ Item {
             Text {
                 visible: BatteryState.hasBattery
                 Layout.fillWidth: true
-                Layout.bottomMargin: 16
+                Layout.bottomMargin: 8
                 text: {
                     var lbl = root.stateLabel()
                     var t   = root.timeLabel()
@@ -194,569 +578,235 @@ Item {
             }
 
             // 2. Modo Torre / PC de escritorio (Sin batería física)
-            Rectangle {
+            FormRow {
                 visible: !BatteryState.hasBattery
-                Layout.fillWidth: true
-                Layout.bottomMargin: 16
-                implicitHeight: 48
-                radius: 10
-                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
-                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
-                border.width: 1
+                title: I18n.t("config.energy.desktop_ac_banner")
+                comment: "Fuente continua conectada · Optimizado para estaciones de trabajo fijas"
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 10
-
-                    Image {
-                        width: 18; height: 18; sourceSize: Qt.size(18, 18)
-                        source: Theme.iconsPath + "computer.svg"
-                        layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
-                    }
-
+                Rectangle {
+                    implicitWidth: 84
+                    implicitHeight: 22
+                    radius: 11
+                    color: Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.16)
+                    border.color: Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.40)
+                    border.width: 1
                     Text {
-                        text: I18n.t("config.energy.desktop_ac_banner")
-                        color: Theme.text
-                        font { family: Theme.fontFamily; pixelSize: 12; bold: true }
-                        Layout.fillWidth: true
-                    }
-
-                    Rectangle {
-                        implicitWidth: 84; implicitHeight: 22; radius: 11
-                        color: Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.16)
-                        border.color: Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.40)
-                        border.width: 1
-                        Text {
-                            anchors.centerIn: parent
-                            text: "AC ONLINE"
-                            color: Theme.success
-                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                        }
+                        anchors.centerIn: parent
+                        text: "AC ONLINE"
+                        color: Theme.success
+                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                     }
                 }
             }
 
             // ── SECCIÓN 1: INACTIVIDAD Y AHORRO DE PANTALLA ────────────────────
-            EnergySectionHeader {
-                iconSource: Theme.iconsPath + "monitor.svg"
-                title: I18n.t("config.energy.screen_and_idle")
+            SectionLabel {
+                label: I18n.t("config.energy.screen_and_idle")
             }
 
-            Rectangle {
-                Layout.fillWidth: true
-                radius: 12
-                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.35)
-                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                border.width: 1
-                implicitHeight: idleCardCol.implicitHeight + 24
-                Layout.bottomMargin: 14
+            // 1. Bloqueo de sesión
+            FormRow {
+                title: I18n.t("config.energy.lock_idle_title")
+                comment: I18n.t("config.energy.lock_idle_desc")
+                FormSwitch {
+                    checked: EnergyConfig.lockEnabled
+                    onToggled: EnergyConfig.lockEnabled = !EnergyConfig.lockEnabled
+                }
+            }
 
-                ColumnLayout {
-                    id: idleCardCol
-                    anchors {
-                        left: parent.left; right: parent.right; top: parent.top
-                        margins: 12
-                    }
-                    spacing: 14
+            FormSlider {
+                visible: EnergyConfig.lockEnabled
+                Layout.leftMargin: 12
+                title: I18n.t("config.energy.lock_idle_title")
+                value: EnergyConfig.lockTimeout
+                minVal: 5
+                maxVal: 120
+                stepSize: 5
+                suffix: " " + I18n.t("config.energy.minutes_suffix")
+                onValChanged: newVal => EnergyConfig.lockTimeout = newVal
+            }
 
-                    // 1. Bloqueo de sesión tras inactividad
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            Text {
-                                text: I18n.t("config.energy.lock_idle_title")
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 12; bold: true }
-                            }
-                            Text {
-                                text: I18n.t("config.energy.lock_idle_desc")
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 10 }
-                                wrapMode: Text.WordWrap
-                                Layout.fillWidth: true
-                            }
-                        }
-
-                        RowLayout {
-                            spacing: 8
-                            visible: EnergyConfig.lockEnabled
-                            Text {
-                                text: EnergyConfig.lockTimeout + " " + I18n.t("config.energy.minutes_suffix")
-                                color: Theme.accent
-                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                            }
-                            EnergySlider {
-                                value: EnergyConfig.lockTimeout
-                                from: 5; to: 120; stepSize: 5
-                                onMoved: (v) => EnergyConfig.lockTimeout = v
-                            }
-                        }
-
-                        FormSwitch {
-                            checked: EnergyConfig.lockEnabled
-                            onToggled: EnergyConfig.lockEnabled = !EnergyConfig.lockEnabled
-                        }
-                    }
-
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) }
-
-                    // 2. Atenuación de pantalla con hyprsunset
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            Text {
-                                text: I18n.t("config.energy.dim_idle_title")
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 12; bold: true }
-                            }
-                            Text {
-                                text: I18n.t("config.energy.dim_idle_desc")
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 10 }
-                                wrapMode: Text.WordWrap
-                                Layout.fillWidth: true
-                            }
-                        }
-
-                        RowLayout {
-                            spacing: 8
-                            visible: EnergyConfig.dimEnabled
-                            Text {
-                                text: (EnergyConfig.dimTimeout > 0 ? (EnergyConfig.dimTimeout + " " + I18n.t("config.energy.minutes_suffix")) : "Off")
-                                color: Theme.accent
-                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                            }
-                            EnergySlider {
-                                value: EnergyConfig.dimTimeout
-                                from: 1; to: 60; stepSize: 1
-                                onMoved: (v) => EnergyConfig.setDimTimeout(v)
-                            }
-                        }
-
-                        FormSwitch {
-                            checked: EnergyConfig.dimEnabled
-                            onToggled: {
-                                EnergyConfig.dimEnabled = !EnergyConfig.dimEnabled
-                                if (EnergyConfig.dimEnabled && EnergyConfig.dimTimeout === 0) {
-                                    EnergyConfig.setDimTimeout(2)
-                                }
-                            }
-                        }
-                    }
-
-                    // Sub-control: Gamma de atenuación
-                    RowLayout {
-                        visible: EnergyConfig.dimEnabled
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 12
-                        spacing: 12
-
-                        Text {
-                            text: I18n.t("config.energy.dim_gamma_title")
-                            color: Theme.muted
-                            font { family: Theme.fontFamily; pixelSize: 11 }
-                            Layout.fillWidth: true
-                        }
-
-                        Text {
-                            text: EnergyConfig.dimGamma + "%"
-                            color: Theme.accent
-                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                        }
-
-                        EnergySlider {
-                            value: EnergyConfig.dimGamma
-                            from: 15; to: 70; stepSize: 5
-                            onMoved: (v) => EnergyConfig.dimGamma = v
-                        }
-                    }
-
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) }
-
-                    // 3. Apagado de pantalla (DPMS)
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            Text {
-                                text: I18n.t("config.energy.dpms_idle_title")
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 12; bold: true }
-                            }
-                            Text {
-                                text: I18n.t("config.energy.dpms_idle_desc")
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 10 }
-                                wrapMode: Text.WordWrap
-                                Layout.fillWidth: true
-                            }
-                        }
-
-                        RowLayout {
-                            spacing: 8
-                            visible: EnergyConfig.dpmsEnabled
-                            Text {
-                                text: (EnergyConfig.dpmsTimeout > 0 ? (EnergyConfig.dpmsTimeout + " " + I18n.t("config.energy.minutes_suffix")) : "Off")
-                                color: Theme.accent
-                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                            }
-                            EnergySlider {
-                                value: EnergyConfig.dpmsTimeout
-                                from: 2; to: 120; stepSize: 2
-                                onMoved: (v) => EnergyConfig.setDpmsTimeout(v)
-                            }
-                        }
-
-                        FormSwitch {
-                            checked: EnergyConfig.dpmsEnabled
-                            onToggled: {
-                                EnergyConfig.dpmsEnabled = !EnergyConfig.dpmsEnabled
-                                if (EnergyConfig.dpmsEnabled && EnergyConfig.dpmsTimeout === 0) {
-                                    EnergyConfig.setDpmsTimeout(EnergyConfig.dimEnabled ? (EnergyConfig.dimTimeout + 3) : 5)
-                                }
-                            }
-                        }
-                    }
-
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) }
-
-                    // 4. Suspensión automática del sistema
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            Text {
-                                text: I18n.t("config.energy.sleep_idle_title")
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 12; bold: true }
-                            }
-                            Text {
-                                text: I18n.t("config.energy.sleep_idle_desc")
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 10 }
-                                wrapMode: Text.WordWrap
-                                Layout.fillWidth: true
-                            }
-                        }
-
-                        RowLayout {
-                            spacing: 8
-                            visible: EnergyConfig.sleepEnabled
-                            Text {
-                                text: (EnergyConfig.sleepTimeout > 0 ? (EnergyConfig.sleepTimeout + " " + I18n.t("config.energy.minutes_suffix")) : "Off")
-                                color: Theme.accent
-                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                            }
-                            EnergySlider {
-                                value: EnergyConfig.sleepTimeout
-                                from: 5; to: 180; stepSize: 5
-                                onMoved: (v) => EnergyConfig.setSleepTimeout(v)
-                            }
-                        }
-
-                        FormSwitch {
-                            checked: EnergyConfig.sleepEnabled
-                            onToggled: {
-                                EnergyConfig.sleepEnabled = !EnergyConfig.sleepEnabled
-                                if (EnergyConfig.sleepEnabled && EnergyConfig.sleepTimeout === 0) {
-                                    EnergyConfig.setSleepTimeout(EnergyConfig.dpmsEnabled ? (EnergyConfig.dpmsTimeout + 5) : 15)
-                                }
-                            }
-                        }
-                    }
-
-                    // Opción inline: Suspender directo sin apagar pantalla
-                    RowLayout {
-                        visible: EnergyConfig.sleepEnabled
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 12
-                        spacing: 10
-
-                        Text {
-                            text: I18n.t("config.energy.direct_suspend")
-                            color: Theme.muted
-                            font { family: Theme.fontFamily; pixelSize: 10 }
-                            Layout.fillWidth: true
-                        }
-
-                        FormSwitch {
-                            checked: EnergyConfig.directSuspend
-                            onToggled: EnergyConfig.directSuspend = !EnergyConfig.directSuspend
+            // 2. Atenuación de pantalla con hyprsunset
+            FormRow {
+                title: I18n.t("config.energy.dim_idle_title")
+                comment: I18n.t("config.energy.dim_idle_desc")
+                FormSwitch {
+                    checked: EnergyConfig.dimEnabled
+                    onToggled: {
+                        EnergyConfig.dimEnabled = !EnergyConfig.dimEnabled
+                        if (EnergyConfig.dimEnabled && EnergyConfig.dimTimeout === 0) {
+                            EnergyConfig.setDimTimeout(2)
                         }
                     }
                 }
             }
 
-            // ── SECCIÓN 2: INHIBIDORES Y MODO CAFEÍNA ─────────────────────────
-            EnergySectionHeader {
-                iconSource: Theme.iconsPath + "coffee.svg"
-                title: I18n.t("config.energy.inhibitors_header")
+            FormSlider {
+                visible: EnergyConfig.dimEnabled
+                Layout.leftMargin: 12
+                title: I18n.t("config.energy.dim_idle_title")
+                value: EnergyConfig.dimTimeout
+                minVal: 1
+                maxVal: 60
+                stepSize: 1
+                suffix: " " + I18n.t("config.energy.minutes_suffix")
+                onValChanged: newVal => EnergyConfig.setDimTimeout(newVal)
             }
 
-            Rectangle {
+            FormSlider {
+                visible: EnergyConfig.dimEnabled
+                Layout.leftMargin: 12
+                title: I18n.t("config.energy.dim_gamma_title")
+                value: EnergyConfig.dimGamma
+                minVal: 15
+                maxVal: 70
+                stepSize: 5
+                suffix: "%"
+                onValChanged: newVal => EnergyConfig.dimGamma = newVal
+            }
+
+            // 3. Apagado de pantalla (DPMS Lua dispatchers)
+            FormRow {
+                title: I18n.t("config.energy.dpms_idle_title")
+                comment: I18n.t("config.energy.dpms_idle_desc")
+                FormSwitch {
+                    checked: EnergyConfig.dpmsEnabled
+                    onToggled: {
+                        EnergyConfig.dpmsEnabled = !EnergyConfig.dpmsEnabled
+                        if (EnergyConfig.dpmsEnabled && EnergyConfig.dpmsTimeout === 0) {
+                            EnergyConfig.setDpmsTimeout(EnergyConfig.dimEnabled ? (EnergyConfig.dimTimeout + 3) : 5)
+                        }
+                    }
+                }
+            }
+
+            FormSlider {
+                visible: EnergyConfig.dpmsEnabled
+                Layout.leftMargin: 12
+                title: I18n.t("config.energy.dpms_idle_title")
+                value: EnergyConfig.dpmsTimeout
+                minVal: 2
+                maxVal: 120
+                stepSize: 2
+                suffix: " " + I18n.t("config.energy.minutes_suffix")
+                onValChanged: newVal => EnergyConfig.setDpmsTimeout(newVal)
+            }
+
+            // 4. Suspensión automática del sistema
+            FormRow {
+                title: I18n.t("config.energy.sleep_idle_title")
+                comment: I18n.t("config.energy.sleep_idle_desc")
+                FormSwitch {
+                    checked: EnergyConfig.sleepEnabled
+                    onToggled: {
+                        EnergyConfig.sleepEnabled = !EnergyConfig.sleepEnabled
+                        if (EnergyConfig.sleepEnabled && EnergyConfig.sleepTimeout === 0) {
+                            EnergyConfig.setSleepTimeout(EnergyConfig.dpmsEnabled ? (EnergyConfig.dpmsTimeout + 5) : 15)
+                        }
+                    }
+                }
+            }
+
+            FormRow {
+                visible: EnergyConfig.sleepEnabled
+                Layout.leftMargin: 12
+                title: I18n.t("config.energy.direct_suspend")
+                comment: "Pasa a reposo directamente sin apagar antes la pantalla por separado"
+                FormSwitch {
+                    checked: EnergyConfig.directSuspend
+                    onToggled: EnergyConfig.directSuspend = !EnergyConfig.directSuspend
+                }
+            }
+
+            FormSlider {
+                visible: EnergyConfig.sleepEnabled
+                Layout.leftMargin: 12
+                title: I18n.t("config.energy.sleep_idle_title")
+                value: EnergyConfig.sleepTimeout
+                minVal: 5
+                maxVal: 180
+                stepSize: 5
+                suffix: " " + I18n.t("config.energy.minutes_suffix")
+                onValChanged: newVal => EnergyConfig.setSleepTimeout(newVal)
+            }
+
+            // ── SECCIÓN 2: INHIBIDORES Y MODO CAFEÍNA ─────────────────────────
+            SectionLabel {
+                label: I18n.t("config.energy.inhibitors_header")
+            }
+
+            // Modo Cafeína
+            FormRow {
+                title: I18n.t("config.energy.caffeine_title")
+                comment: I18n.t("config.energy.caffeine_desc")
+                FormSwitch {
+                    checked: EnergyConfig.caffeineEnabled
+                    onToggled: EnergyConfig.caffeineEnabled = !EnergyConfig.caffeineEnabled
+                }
+            }
+
+            ColumnLayout {
+                visible: EnergyConfig.caffeineEnabled
                 Layout.fillWidth: true
-                radius: 12
-                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.35)
-                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                border.width: 1
-                implicitHeight: inhibCardCol.implicitHeight + 24
-                Layout.bottomMargin: 14
+                Layout.leftMargin: 12
+                spacing: 6
 
-                ColumnLayout {
-                    id: inhibCardCol
-                    anchors {
-                        left: parent.left; right: parent.right; top: parent.top
-                        margins: 12
-                    }
-                    spacing: 14
+                Text {
+                    text: I18n.t("config.energy.caffeine_timer_label")
+                    color: Theme.muted
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                }
 
-                    // Modo Cafeína
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
+                SegmentedPicker {
+                    options: [
+                        { label: I18n.t("config.energy.caffeine_indefinite"), value: "0" },
+                        { label: "30 " + I18n.t("config.energy.minutes_suffix"), value: "30" },
+                        { label: "1 h", value: "60" },
+                        { label: "2 h", value: "120" }
+                    ]
+                    currentValue: EnergyConfig.caffeineTimer.toString()
+                    onSelected: val => EnergyConfig.caffeineTimer = parseInt(val)
+                }
+            }
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            Text {
-                                text: I18n.t("config.energy.caffeine_title")
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 12; bold: true }
-                            }
-                            Text {
-                                text: I18n.t("config.energy.caffeine_desc")
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 10 }
-                                wrapMode: Text.WordWrap
-                                Layout.fillWidth: true
-                            }
-                        }
+            // Inhibición por Multimedia (MPRIS)
+            FormRow {
+                title: I18n.t("config.energy.inhibit_media")
+                comment: "Evita reposo o atenuación si hay música o videos reproduciéndose"
+                FormSwitch {
+                    checked: EnergyConfig.inhibitOnMedia
+                    onToggled: EnergyConfig.inhibitOnMedia = !EnergyConfig.inhibitOnMedia
+                }
+            }
 
-                        FormSwitch {
-                            checked: EnergyConfig.caffeineEnabled
-                            onToggled: EnergyConfig.caffeineEnabled = !EnergyConfig.caffeineEnabled
-                        }
-                    }
-
-                    // Temporizador de Cafeína (Indefinido, 30m, 1h, 2h)
-                    RowLayout {
-                        visible: EnergyConfig.caffeineEnabled
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 12
-                        spacing: 8
-
-                        Text {
-                            text: I18n.t("config.energy.caffeine_timer_label")
-                            color: Theme.muted
-                            font { family: Theme.fontFamily; pixelSize: 10 }
-                            Layout.fillWidth: true
-                        }
-
-                        Repeater {
-                            model: [
-                                { label: I18n.t("config.energy.caffeine_indefinite"), val: 0 },
-                                { label: "30 " + I18n.t("config.energy.minutes_suffix"), val: 30 },
-                                { label: "1 h", val: 60 },
-                                { label: "2 h", val: 120 }
-                            ]
-                            delegate: Rectangle {
-                                required property var modelData
-                                implicitWidth: 64; implicitHeight: 24; radius: 6
-                                color: EnergyConfig.caffeineTimer === modelData.val
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                    : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
-                                border.color: EnergyConfig.caffeineTimer === modelData.val
-                                    ? Theme.accent
-                                    : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-                                border.width: 1
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: modelData.label
-                                    color: EnergyConfig.caffeineTimer === modelData.val ? Theme.accent : Theme.muted
-                                    font { family: Theme.fontFamily; pixelSize: 9; bold: EnergyConfig.caffeineTimer === modelData.val }
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: EnergyConfig.caffeineTimer = modelData.val
-                                }
-                            }
-                        }
-                    }
-
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) }
-
-                    // Inhibición por Multimedia
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        Image {
-                            width: 14; height: 14; sourceSize: Qt.size(14, 14)
-                            source: Theme.iconsPath + "music-note.svg"
-                            layer.enabled: true
-                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
-                        }
-
-                        Text {
-                            text: I18n.t("config.energy.inhibit_media")
-                            color: Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 11 }
-                            Layout.fillWidth: true
-                        }
-
-                        FormSwitch {
-                            checked: EnergyConfig.inhibitOnMedia
-                            onToggled: EnergyConfig.inhibitOnMedia = !EnergyConfig.inhibitOnMedia
-                        }
-                    }
-
-                    // Inhibición por Pantalla Completa
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        Image {
-                            width: 14; height: 14; sourceSize: Qt.size(14, 14)
-                            source: Theme.iconsPath + "movie.svg"
-                            layer.enabled: true
-                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
-                        }
-
-                        Text {
-                            text: I18n.t("config.energy.inhibit_fullscreen")
-                            color: Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 11 }
-                            Layout.fillWidth: true
-                        }
-
-                        FormSwitch {
-                            checked: EnergyConfig.inhibitOnFullscreen
-                            onToggled: EnergyConfig.inhibitOnFullscreen = !EnergyConfig.inhibitOnFullscreen
-                        }
-                    }
+            // Inhibición por Pantalla Completa
+            FormRow {
+                title: I18n.t("config.energy.inhibit_fullscreen")
+                comment: "Evita que la pantalla se apague si una app o juego está a pantalla completa"
+                FormSwitch {
+                    checked: EnergyConfig.inhibitOnFullscreen
+                    onToggled: EnergyConfig.inhibitOnFullscreen = !EnergyConfig.inhibitOnFullscreen
                 }
             }
 
             // ── SECCIÓN 3: PERFILES DE ENERGÍA Y RENDIMIENTO ──────────────────
-            EnergySectionHeader {
-                iconSource: Theme.iconsPath + "power-saver.svg"
-                title: I18n.t("config.energy.power_mode")
+            SectionLabel {
+                label: I18n.t("config.energy.power_mode")
             }
 
-            // Botones segmentados de perfil CPU
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.bottomMargin: 14
-                spacing: 8
-
-                Repeater {
-                    model: root.modes
-                    delegate: Rectangle {
-                        required property var modelData
-                        readonly property bool isCurrent: root.currentGovernor === modelData.key || root.currentGovernor === modelData.legacyKey
-
-                        Layout.fillWidth: true
-                        implicitHeight: 42
-                        radius: 9
-
-                        color: isCurrent
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                            : (modeBtn.containsMouse
-                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
-                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04))
-
-                        border.color: isCurrent
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.60)
-                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                        border.width: isCurrent ? 1.5 : 1
-
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            ColorAnimation { duration: 150 }
-                        }
-
-                        HoverHandler { id: modeBtn }
-
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 4
-
-                            Image {
-                                Layout.alignment: Qt.AlignHCenter
-                                width: 16; height: 16; sourceSize: Qt.size(16, 16)
-                                source: Theme.iconsPath + modelData.icon
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: isCurrent ? Theme.accent : Theme.muted
-                                }
-                            }
-
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.maximumWidth: parent.parent.width - 12
-                                text: modelData.labelKey ? I18n.t(modelData.labelKey) : (modelData.label || modelData.key)
-                                elide: Text.ElideRight
-                                maximumLineCount: 1
-                                color: isCurrent ? Theme.accent : Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 10; bold: isCurrent }
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: CpuPowerService.setGovernor(modelData.key)
-                        }
-                    }
-                }
+            // Segmented Picker para modos de CPU
+            SegmentedPicker {
+                options: root.governorOptions
+                currentValue: root.currentGovernor
+                onSelected: val => CpuPowerService.setGovernor(val)
             }
 
             // Modo Rendimiento (Gamemode)
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.bottomMargin: 14
-                spacing: 12
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 4
-
-                    Text {
-                        text: I18n.t("config.energy.gamemode_title", "Modo Rendimiento (Optimización)")
-                        color: Theme.text
-                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
-                    }
-                    Text {
-                        text: GamemodeService.isLocked
-                            ? I18n.t("config.energy.gamemode_locked_desc", "Activado y bloqueado por el perfil Power-Save del sistema.")
-                            : I18n.t("config.energy.gamemode_desc", "Desactiva blur, esquinas redondeadas, sombras, animaciones y gaps para optimizar rendimiento.")
-                        color: Theme.muted
-                        font { pixelSize: 10; family: Theme.fontFamily }
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                    }
-                }
-
+            FormRow {
+                title: I18n.t("config.energy.gamemode_title", "Modo Rendimiento (Optimización)")
+                comment: GamemodeService.isLocked
+                    ? I18n.t("config.energy.gamemode_locked_desc", "Activado y bloqueado por el perfil Power-Save del sistema.")
+                    : I18n.t("config.energy.gamemode_desc", "Desactiva blur, esquinas redondeadas, sombras, animaciones y gaps para optimizar rendimiento.")
                 FormSwitch {
                     checked: GamemodeService.gamemodeActive
                     enabled: !GamemodeService.isLocked
@@ -766,258 +816,112 @@ Item {
             }
 
             // Conmutación automática según fuente (solo en Laptops)
-            Rectangle {
+            FormRow {
                 visible: BatteryState.hasBattery
-                Layout.fillWidth: true
-                radius: 12
-                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.35)
-                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                border.width: 1
-                implicitHeight: autoProfCol.implicitHeight + 20
-                Layout.bottomMargin: 14
-
-                ColumnLayout {
-                    id: autoProfCol
-                    anchors {
-                        left: parent.left; right: parent.right; top: parent.top
-                        margins: 12
-                    }
-                    spacing: 12
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            Text {
-                                text: I18n.t("config.energy.auto_profile_title")
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 12; bold: true }
-                            }
-                            Text {
-                                text: I18n.t("config.energy.auto_profile_desc")
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 10 }
-                                wrapMode: Text.WordWrap
-                                Layout.fillWidth: true
-                            }
-                        }
-
-                        FormSwitch {
-                            checked: EnergyConfig.autoSwitchProfiles
-                            onToggled: EnergyConfig.autoSwitchProfiles = !EnergyConfig.autoSwitchProfiles
-                        }
-                    }
-
-                    RowLayout {
-                        visible: EnergyConfig.autoSwitchProfiles
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 10
-                        spacing: 12
-
-                        Text {
-                            text: I18n.t("config.energy.low_battery_profile_label")
-                            color: Theme.muted
-                            font { family: Theme.fontFamily; pixelSize: 10 }
-                            Layout.fillWidth: true
-                        }
-
-                        Text {
-                            text: EnergyConfig.lowBatteryProfileThreshold + "%"
-                            color: Theme.accent
-                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                        }
-
-                        EnergySlider {
-                            value: EnergyConfig.lowBatteryProfileThreshold
-                            from: 10; to: 40; stepSize: 5
-                            onMoved: (v) => EnergyConfig.lowBatteryProfileThreshold = v
-                        }
-                    }
+                title: I18n.t("config.energy.auto_profile_title")
+                comment: I18n.t("config.energy.auto_profile_desc")
+                FormSwitch {
+                    checked: EnergyConfig.autoSwitchProfiles
+                    onToggled: EnergyConfig.autoSwitchProfiles = !EnergyConfig.autoSwitchProfiles
                 }
+            }
+
+            FormSlider {
+                visible: BatteryState.hasBattery && EnergyConfig.autoSwitchProfiles
+                Layout.leftMargin: 12
+                title: I18n.t("config.energy.low_battery_profile_label")
+                value: EnergyConfig.lowBatteryProfileThreshold
+                minVal: 10
+                maxVal: 40
+                stepSize: 5
+                suffix: "%"
+                onValChanged: newVal => EnergyConfig.lowBatteryProfileThreshold = newVal
             }
 
             // ── SECCIÓN 4: BATERÍA, SALUD Y ALERTAS (Sólo Laptops) ─────────────
-            EnergySectionHeader {
+            SectionLabel {
                 visible: BatteryState.hasBattery
-                iconSource: Theme.iconsPath + "health-and-safety.svg"
-                title: I18n.t("config.energy.battery_header")
+                label: I18n.t("config.energy.battery_header")
             }
 
-            Rectangle {
+            // Atenuación por baja batería
+            FormRow {
                 visible: BatteryState.hasBattery
-                Layout.fillWidth: true
-                radius: 12
-                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.35)
-                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                border.width: 1
-                implicitHeight: healthCol.implicitHeight + 20
-                Layout.bottomMargin: 14
-
-                ColumnLayout {
-                    id: healthCol
-                    anchors {
-                        left: parent.left; right: parent.right; top: parent.top
-                        margins: 12
-                    }
-                    spacing: 14
-
-                    // Atenuación por baja batería
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            Text {
-                                text: I18n.t("config.energy.dim_low_battery_title")
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 12; bold: true }
-                            }
-                            Text {
-                                text: I18n.t("config.energy.dim_low_battery_desc")
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 10 }
-                                wrapMode: Text.WordWrap
-                                Layout.fillWidth: true
-                            }
-                        }
-
-                        RowLayout {
-                            spacing: 8
-                            visible: EnergyConfig.dimOnLowBattery
-                            Text {
-                                text: EnergyConfig.lowBatteryDimThreshold + "%"
-                                color: Theme.accent
-                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                            }
-                            EnergySlider {
-                                value: EnergyConfig.lowBatteryDimThreshold
-                                from: 10; to: 35; stepSize: 5
-                                onMoved: (v) => EnergyConfig.lowBatteryDimThreshold = v
-                            }
-                        }
-
-                        FormSwitch {
-                            checked: EnergyConfig.dimOnLowBattery
-                            onToggled: EnergyConfig.dimOnLowBattery = !EnergyConfig.dimOnLowBattery
-                        }
-                    }
-
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) }
-
-                    // Notificación de batería baja
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        Text {
-                            text: I18n.t("config.energy.low_battery_threshold")
-                            color: Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 11 }
-                            Layout.fillWidth: true
-                        }
-
-                        Text {
-                            text: EnergyConfig.lowBatteryNotifyThreshold + "%"
-                            color: Theme.accent
-                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                        }
-
-                        EnergySlider {
-                            value: EnergyConfig.lowBatteryNotifyThreshold
-                            from: 10; to: 35; stepSize: 5
-                            onMoved: (v) => EnergyConfig.lowBatteryNotifyThreshold = v
-                        }
-                    }
-
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) }
-
-                    // Acción en batería crítica
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        Text {
-                            text: I18n.t("config.energy.critical_battery_threshold")
-                            color: Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 11 }
-                            Layout.fillWidth: true
-                        }
-
-                        Text {
-                            text: EnergyConfig.criticalBatteryThreshold + "% (" + EnergyConfig.criticalBatteryAction + ")"
-                            color: Theme.color15 // Alerta rojo/naranja
-                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                        }
-
-                        EnergySlider {
-                            value: EnergyConfig.criticalBatteryThreshold
-                            from: 3; to: 12; stepSize: 1
-                            onMoved: (v) => EnergyConfig.criticalBatteryThreshold = v
-                        }
-                    }
-
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) }
-
-                    // Límite de carga de batería
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            Text {
-                                text: I18n.t("config.energy.charge_limit_title")
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 12; bold: true }
-                            }
-                            Text {
-                                text: PowerManagementService.hasChargeLimitSupport
-                                    ? I18n.t("config.energy.charge_limit_desc")
-                                    : I18n.t("config.energy.charge_limit_unsupported")
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 10 }
-                                wrapMode: Text.WordWrap
-                                Layout.fillWidth: true
-                            }
-                        }
-
-                        RowLayout {
-                            spacing: 8
-                            visible: EnergyConfig.chargeLimitEnabled && PowerManagementService.hasChargeLimitSupport
-                            Text {
-                                text: EnergyConfig.chargeLimitValue + "%"
-                                color: Theme.accent
-                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                            }
-                            EnergySlider {
-                                value: EnergyConfig.chargeLimitValue
-                                from: 60; to: 100; stepSize: 5
-                                onMoved: (v) => EnergyConfig.chargeLimitValue = v
-                            }
-                        }
-
-                        FormSwitch {
-                            checked: EnergyConfig.chargeLimitEnabled
-                            enabled: PowerManagementService.hasChargeLimitSupport
-                            opacity: enabled ? 1.0 : 0.4
-                            onToggled: EnergyConfig.chargeLimitEnabled = !EnergyConfig.chargeLimitEnabled
-                        }
-                    }
+                title: I18n.t("config.energy.dim_low_battery_title")
+                comment: I18n.t("config.energy.dim_low_battery_desc")
+                FormSwitch {
+                    checked: EnergyConfig.dimOnLowBattery
+                    onToggled: EnergyConfig.dimOnLowBattery = !EnergyConfig.dimOnLowBattery
                 }
             }
 
-            // ── SECCIÓN 5: HISTORIAL DE BATERÍA (Sólo Laptops) ────────────────
-            EnergySectionHeader {
+            FormSlider {
+                visible: BatteryState.hasBattery && EnergyConfig.dimOnLowBattery
+                Layout.leftMargin: 12
+                title: I18n.t("config.energy.dim_low_battery_title")
+                value: EnergyConfig.lowBatteryDimThreshold
+                minVal: 10
+                maxVal: 35
+                stepSize: 5
+                suffix: "%"
+                onValChanged: newVal => EnergyConfig.lowBatteryDimThreshold = newVal
+            }
+
+            // Notificación de batería baja
+            FormSlider {
                 visible: BatteryState.hasBattery
-                iconSource: Theme.iconsPath + "chart-line.svg"
-                title: I18n.t("config.energy.battery_history")
-                extraText: I18n.t("config.energy.current_session")
+                title: I18n.t("config.energy.low_battery_threshold")
+                value: EnergyConfig.lowBatteryNotifyThreshold
+                minVal: 10
+                maxVal: 35
+                stepSize: 5
+                suffix: "%"
+                onValChanged: newVal => EnergyConfig.lowBatteryNotifyThreshold = newVal
+            }
+
+            // Acción en batería crítica
+            FormSlider {
+                visible: BatteryState.hasBattery
+                title: I18n.t("config.energy.critical_battery_threshold")
+                value: EnergyConfig.criticalBatteryThreshold
+                minVal: 3
+                maxVal: 12
+                stepSize: 1
+                suffix: "% (" + EnergyConfig.criticalBatteryAction + ")"
+                onValChanged: newVal => EnergyConfig.criticalBatteryThreshold = newVal
+            }
+
+            // Límite de carga de batería
+            FormRow {
+                visible: BatteryState.hasBattery
+                title: I18n.t("config.energy.charge_limit_title")
+                comment: PowerManagementService.hasChargeLimitSupport
+                    ? I18n.t("config.energy.charge_limit_desc")
+                    : I18n.t("config.energy.charge_limit_unsupported")
+                FormSwitch {
+                    checked: EnergyConfig.chargeLimitEnabled
+                    enabled: PowerManagementService.hasChargeLimitSupport
+                    opacity: enabled ? 1.0 : 0.4
+                    onToggled: EnergyConfig.chargeLimitEnabled = !EnergyConfig.chargeLimitEnabled
+                }
+            }
+
+            FormSlider {
+                visible: BatteryState.hasBattery && EnergyConfig.chargeLimitEnabled && PowerManagementService.hasChargeLimitSupport
+                Layout.leftMargin: 12
+                title: I18n.t("config.energy.charge_limit_title")
+                value: EnergyConfig.chargeLimitValue
+                minVal: 60
+                maxVal: 100
+                stepSize: 5
+                suffix: "%"
+                onValChanged: newVal => EnergyConfig.chargeLimitValue = newVal
+            }
+
+            // ── SECCIÓN 5: HISTORIAL DE BATERÍA (Sólo Laptops) ────────────────
+            SectionLabel {
+                visible: BatteryState.hasBattery
+                label: I18n.t("config.energy.battery_history") + " · " + I18n.t("config.energy.current_session")
             }
 
             Rectangle {
@@ -1025,9 +929,9 @@ Item {
                 Layout.fillWidth: true
                 Layout.bottomMargin: 8
                 implicitHeight: 160
-                radius: 12
-                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.07)
-                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                radius: 10
+                color: "transparent"
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                 border.width: 1
                 clip: true
 
@@ -1044,7 +948,7 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
                         }
 
                         Text {
