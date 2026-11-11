@@ -507,99 +507,56 @@ Item {
                 }
             }
 
-            // ── Banner Batería (Laptop) o AC Fijo (Desktop) ───────────────────
-            // 1. Modo Laptop con batería
-            RowLayout {
-                visible: BatteryState.hasBattery
-                Layout.fillWidth: true
-                Layout.bottomMargin: 4
-                spacing: 12
-
-                Text {
-                    text: BatteryState.hasBattery
-                        ? Math.round(BatteryState.percentage) + "%"
-                        : "—"
-                    color: Theme.text
-                    font { family: Theme.fontFamilyRounded; pixelSize: 36; bold: true }
-                    Layout.alignment: Qt.AlignVCenter
-                }
-
-                Item { Layout.fillWidth: true }
-
-                Item {
-                    id: pillItem
-                    width: 54; height: 26
-                    visible: BatteryState.hasBattery
-                    Layout.alignment: Qt.AlignVCenter
-
-                    ClippingRectangle {
-                        anchors.fill: parent
-                        radius: height / 2
-
-                        Rectangle {
-                            anchors.fill: parent
-                            color: BatteryState.state === 1
-                                ? Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue * 0.50, 1)
-                                : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                ColorAnimation { duration: 400 }
-                            }
-                        }
-
-                        Rectangle {
-                            id: pillFill
-                            width: Math.max(0, Math.min(parent.width, parent.width * (BatteryState.percentage / 100)))
-                            height: parent.height
-                            anchors.left: parent.left
-                            color: BatteryState.state === 1 ? Theme.color1 : Theme.color15
-                            Behavior on width {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                NumberAnimation { duration: 600; easing.type: Easing.InOutQuad }
-                            }
-                        }
-                    }
-                }
+            // ── SECCIÓN 1: PERFILES DE ENERGÍA Y RENDIMIENTO ──────────────────
+            SectionLabel {
+                label: I18n.t("config.energy.power_mode")
             }
 
-            Text {
-                visible: BatteryState.hasBattery
-                Layout.fillWidth: true
-                Layout.bottomMargin: 8
-                text: {
-                    var lbl = root.stateLabel()
-                    var t   = root.timeLabel()
-                    if (t === "") return lbl
-                    if (BatteryState.state === 1) return lbl + " · " + t + " para completar"
-                    return lbl + " · " + t + " restantes"
-                }
-                color: Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 12 }
+            // Segmented Picker para modos de CPU
+            SegmentedPicker {
+                options: root.governorOptions
+                currentValue: root.currentGovernor
+                onSelected: val => CpuPowerService.setGovernor(val)
             }
 
-            // 2. Modo Torre / PC de escritorio (Sin batería física)
+            // Modo Rendimiento (Gamemode)
             FormRow {
-                visible: !BatteryState.hasBattery
-                title: I18n.t("config.energy.desktop_ac_banner")
-                comment: "Fuente continua conectada · Optimizado para estaciones de trabajo fijas"
-
-                Rectangle {
-                    implicitWidth: 84
-                    implicitHeight: 22
-                    radius: 11
-                    color: Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.16)
-                    border.color: Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.40)
-                    border.width: 1
-                    Text {
-                        anchors.centerIn: parent
-                        text: "AC ONLINE"
-                        color: Theme.success
-                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                    }
+                title: I18n.t("config.energy.gamemode_title", "Modo Rendimiento (Optimización)")
+                comment: GamemodeService.isLocked
+                    ? I18n.t("config.energy.gamemode_locked_desc", "Activado y bloqueado por el perfil Power-Save del sistema.")
+                    : I18n.t("config.energy.gamemode_desc", "Desactiva blur, esquinas redondeadas, sombras, animaciones y gaps para optimizar rendimiento.")
+                FormSwitch {
+                    checked: GamemodeService.gamemodeActive
+                    enabled: !GamemodeService.isLocked
+                    opacity: enabled ? 1.0 : 0.5
+                    onToggled: GamemodeService.setGamemodeManual(Theme.animationsEnabled)
                 }
             }
 
-            // ── SECCIÓN 1: INACTIVIDAD Y AHORRO DE PANTALLA ────────────────────
+            // Conmutación automática según fuente (solo en Laptops)
+            FormRow {
+                visible: BatteryState.hasBattery
+                title: I18n.t("config.energy.auto_profile_title")
+                comment: I18n.t("config.energy.auto_profile_desc")
+                FormSwitch {
+                    checked: EnergyConfig.autoSwitchProfiles
+                    onToggled: EnergyConfig.autoSwitchProfiles = !EnergyConfig.autoSwitchProfiles
+                }
+            }
+
+            FormSlider {
+                visible: BatteryState.hasBattery && EnergyConfig.autoSwitchProfiles
+                Layout.leftMargin: 12
+                title: I18n.t("config.energy.low_battery_profile_label")
+                value: EnergyConfig.lowBatteryProfileThreshold
+                minVal: 10
+                maxVal: 40
+                stepSize: 5
+                suffix: "%"
+                onValChanged: newVal => EnergyConfig.lowBatteryProfileThreshold = newVal
+            }
+
+            // ── SECCIÓN 2: INACTIVIDAD Y AHORRO DE PANTALLA ────────────────────
             SectionLabel {
                 label: I18n.t("config.energy.screen_and_idle")
             }
@@ -789,59 +746,79 @@ Item {
                 }
             }
 
-            // ── SECCIÓN 3: PERFILES DE ENERGÍA Y RENDIMIENTO ──────────────────
-            SectionLabel {
-                label: I18n.t("config.energy.power_mode")
-            }
-
-            // Segmented Picker para modos de CPU
-            SegmentedPicker {
-                options: root.governorOptions
-                currentValue: root.currentGovernor
-                onSelected: val => CpuPowerService.setGovernor(val)
-            }
-
-            // Modo Rendimiento (Gamemode)
-            FormRow {
-                title: I18n.t("config.energy.gamemode_title", "Modo Rendimiento (Optimización)")
-                comment: GamemodeService.isLocked
-                    ? I18n.t("config.energy.gamemode_locked_desc", "Activado y bloqueado por el perfil Power-Save del sistema.")
-                    : I18n.t("config.energy.gamemode_desc", "Desactiva blur, esquinas redondeadas, sombras, animaciones y gaps para optimizar rendimiento.")
-                FormSwitch {
-                    checked: GamemodeService.gamemodeActive
-                    enabled: !GamemodeService.isLocked
-                    opacity: enabled ? 1.0 : 0.5
-                    onToggled: GamemodeService.setGamemodeManual(Theme.animationsEnabled)
-                }
-            }
-
-            // Conmutación automática según fuente (solo en Laptops)
-            FormRow {
-                visible: BatteryState.hasBattery
-                title: I18n.t("config.energy.auto_profile_title")
-                comment: I18n.t("config.energy.auto_profile_desc")
-                FormSwitch {
-                    checked: EnergyConfig.autoSwitchProfiles
-                    onToggled: EnergyConfig.autoSwitchProfiles = !EnergyConfig.autoSwitchProfiles
-                }
-            }
-
-            FormSlider {
-                visible: BatteryState.hasBattery && EnergyConfig.autoSwitchProfiles
-                Layout.leftMargin: 12
-                title: I18n.t("config.energy.low_battery_profile_label")
-                value: EnergyConfig.lowBatteryProfileThreshold
-                minVal: 10
-                maxVal: 40
-                stepSize: 5
-                suffix: "%"
-                onValChanged: newVal => EnergyConfig.lowBatteryProfileThreshold = newVal
-            }
-
             // ── SECCIÓN 4: BATERÍA, SALUD Y ALERTAS (Sólo Laptops) ─────────────
             SectionLabel {
                 visible: BatteryState.hasBattery
                 label: I18n.t("config.energy.battery_header")
+            }
+
+            // Estado de Batería en tiempo real
+            RowLayout {
+                visible: BatteryState.hasBattery
+                Layout.fillWidth: true
+                Layout.bottomMargin: 4
+                spacing: 12
+
+                Text {
+                    text: BatteryState.hasBattery
+                        ? Math.round(BatteryState.percentage) + "%"
+                        : "—"
+                    color: Theme.text
+                    font { family: Theme.fontFamilyRounded; pixelSize: 36; bold: true }
+                    Layout.alignment: Qt.AlignVCenter
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Item {
+                    id: pillItem
+                    width: 54; height: 26
+                    visible: BatteryState.hasBattery
+                    Layout.alignment: Qt.AlignVCenter
+
+                    ClippingRectangle {
+                        anchors.fill: parent
+                        radius: height / 2
+
+                        Rectangle {
+                            anchors.fill: parent
+                            color: BatteryState.state === 1
+                                ? Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue * 0.50, 1)
+                                : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 400 }
+                            }
+                        }
+
+                        Rectangle {
+                            id: pillFill
+                            width: Math.max(0, Math.min(parent.width, parent.width * (BatteryState.percentage / 100)))
+                            height: parent.height
+                            anchors.left: parent.left
+                            color: BatteryState.state === 1 ? Theme.color1 : Theme.color15
+                            Behavior on width {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 600; easing.type: Easing.InOutQuad }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                visible: BatteryState.hasBattery
+                Layout.fillWidth: true
+                Layout.bottomMargin: 8
+                text: {
+                    var lbl = root.stateLabel()
+                    var t   = root.timeLabel()
+                    if (t === "") return lbl
+                    if (BatteryState.state === 1) return lbl + " · " + t + " para completar"
+                    return lbl + " · " + t + " restantes"
+                }
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 12 }
             }
 
             // Atenuación por baja batería
