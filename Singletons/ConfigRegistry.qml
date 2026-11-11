@@ -55,6 +55,7 @@ QtObject {
             }, {
                 "id": "energy",
                 "title": I18n.t("config.modules.energy"),
+                "singleton": EnergyConfig,
                 "view": "EnergyManager",
                 "icon": "bolt.svg"
             }, {
