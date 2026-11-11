@@ -5,7 +5,7 @@ import Quickshell
 // ─────────────────────────────────────────────────────────────────────────────
 // PrivacySubmenu.qml — Submenú detallado de Privacidad para SidePanel
 // ─────────────────────────────────────────────────────────────────────────────
-import quickshell 1.0
+import CripertoShell 1.0
 
 Item {
     id: root

@@ -6,7 +6,7 @@ import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
-import quickshell 1.0
+import CripertoShell 1.0
 
 PanelWindow {
     id: win

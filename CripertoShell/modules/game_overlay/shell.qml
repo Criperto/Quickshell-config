@@ -4,7 +4,7 @@
 //   side.conf con claves side= y order= (por defecto left)
 
 import QtQuick
-import quickshell 1.0
+import CripertoShell 1.0
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland

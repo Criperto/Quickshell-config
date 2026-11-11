@@ -9,7 +9,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
-import quickshell 1.0
+import CripertoShell 1.0
 
 Singleton {
     id: root

@@ -6,7 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Bluetooth
 import QtQuick
-import quickshell 1.0
+import CripertoShell 1.0
 
 Singleton {
     id: root

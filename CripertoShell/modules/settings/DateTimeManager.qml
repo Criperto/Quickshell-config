@@ -14,7 +14,7 @@ import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
-import quickshell 1.0
+import CripertoShell 1.0
 
 Item {
     id: root

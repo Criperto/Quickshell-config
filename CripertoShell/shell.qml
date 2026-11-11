@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //import "./keyboard_layout"
 
-import quickshell 1.0
+import CripertoShell 1.0
 import "./modules/overview"
 import "./modules/settings"
 import "./modules/game_overlay"

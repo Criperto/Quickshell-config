@@ -5,7 +5,7 @@ import Quickshell
 // ─────────────────────────────────────────────────────────────────────────────
 // RecordingSubmenu.qml — Submenú detallado de Grabación para SidePanel
 // ─────────────────────────────────────────────────────────────────────────────
-import quickshell 1.0
+import CripertoShell 1.0
 
 Item {
     id: root

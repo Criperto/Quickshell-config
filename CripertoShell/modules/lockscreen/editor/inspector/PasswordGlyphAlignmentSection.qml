@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import QtQuick.Layouts
-import quickshell 1.0
+import CripertoShell 1.0
 import "../controls"
 import "../.."
 

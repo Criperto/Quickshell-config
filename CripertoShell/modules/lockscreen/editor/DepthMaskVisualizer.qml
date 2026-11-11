@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import QtQuick.Layouts
 import QtQuick.Effects
-import quickshell 1.0
+import CripertoShell 1.0
 
 Item {
     id: root

@@ -6,7 +6,7 @@
 //   • errorMessage no vacío   → banner arriba
 
 import "."
-import quickshell 1.0
+import CripertoShell 1.0
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts

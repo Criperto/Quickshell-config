@@ -5,7 +5,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.SystemTray
-import quickshell 1.0
+import CripertoShell 1.0
 
 Item {
     id: root

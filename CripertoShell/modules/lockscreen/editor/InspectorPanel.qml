@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Effects
 import Quickshell
-import quickshell 1.0
+import CripertoShell 1.0
 import "controls"
 import "inspector"
 

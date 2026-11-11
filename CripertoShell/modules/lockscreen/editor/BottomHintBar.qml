@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Effects
-import quickshell 1.0
+import CripertoShell 1.0
 import Quickshell
 
 Item {

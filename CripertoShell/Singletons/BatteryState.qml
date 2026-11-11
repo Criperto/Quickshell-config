@@ -24,7 +24,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 
-import quickshell 1.0
+import CripertoShell 1.0
 
 Singleton {
     id: root

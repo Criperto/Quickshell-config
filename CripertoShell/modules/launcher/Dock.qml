@@ -19,7 +19,7 @@
 //   • Settling timer dinámico (espera _clientsMapLoaded)
 // ─────────────────────────────────────────────────────────────────────────────
 
-import quickshell 1.0
+import CripertoShell 1.0
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Layouts

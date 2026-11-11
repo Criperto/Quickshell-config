@@ -1,5 +1,5 @@
 import "."
-import quickshell 1.0
+import CripertoShell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls

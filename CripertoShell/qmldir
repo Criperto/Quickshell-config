@@ -1,4 +1,4 @@
-module quickshell
+module CripertoShell
 
 # qmldir — registro de módulos QML
 

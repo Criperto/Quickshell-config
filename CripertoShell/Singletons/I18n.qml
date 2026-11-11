@@ -10,7 +10,7 @@
 
 pragma Singleton
 import Quickshell
-import quickshell 1.0
+import CripertoShell 1.0
 import QtQuick
 import Quickshell.Io
 

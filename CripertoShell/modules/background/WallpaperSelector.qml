@@ -4,7 +4,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
-import quickshell 1.0
+import CripertoShell 1.0
 
 PanelWindow {
     id: selectorWin
