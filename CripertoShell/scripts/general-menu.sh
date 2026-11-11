@@ -2,7 +2,7 @@
 # general-menu.sh — Menú General Dinámico para Quickshell
 # Basado en custom-launcher.qml y i18n.sh
 
-export QS_CONFIG_NAME="${QS_CONFIG_NAME:-CripertoShell}"
+unset QS_CONFIG_NAME
 export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -109,14 +109,14 @@ exec_main() {
     case "$sel" in
         apps)
             rm -f "$LOCKFILE"
-            qs ipc call panel launcher
+            qs -c CripertoShell ipc call panel launcher
             ;;
         file_explorer)
             nohup setsid bash "$SCRIPT_DIR/file-explorer.sh" "$HOME" &>/dev/null &
             ;;
         wallpaper_selector)
             rm -f "$LOCKFILE"
-            nohup setsid qs ipc call wallpaper toggle &>/dev/null &
+            nohup setsid qs -c CripertoShell ipc call wallpaper toggle &>/dev/null &
             ;;
         packages)
             bash "$SCRIPT" show_packages
@@ -132,7 +132,7 @@ exec_main() {
             ;;
         emoji_picker)
             rm -f "$LOCKFILE"
-            qs ipc call panel emoji
+            qs -c CripertoShell ipc call panel emoji
             ;;
         shortcuts)
             rm -f "$LOCKFILE"
@@ -560,7 +560,7 @@ show_notifications() {
 
 list_notifications() {
     local json
-    json=$(qs ipc call shell getNotificationState 2>/dev/null)
+    json=$(qs -c CripertoShell ipc call shell getNotificationState 2>/dev/null)
 
     local dnd="false"
     local unread=0
@@ -605,11 +605,11 @@ exec_notifications() {
             bash "$SCRIPT" show_main
             ;;
         toggle_dnd)
-            qs ipc call shell toggleDnd
+            qs -c CripertoShell ipc call shell toggleDnd
             bash "$SCRIPT" show_notifications
             ;;
         clear_history)
-            qs ipc call shell clearAllNotifications
+            qs -c CripertoShell ipc call shell clearAllNotifications
             bash "$SCRIPT" show_notifications
             ;;
     esac
@@ -630,16 +630,16 @@ show_energy() {
 
 list_energy() {
     local cur_prof
-    cur_prof=$(qs ipc call shell getPowerProfile 2>/dev/null | tr -d '"')
+    cur_prof=$(qs -c CripertoShell ipc call shell getPowerProfile 2>/dev/null | tr -d '"')
     if [ -z "$cur_prof" ] || [ "$cur_prof" = "null" ]; then
         cur_prof=$(powerprofilesctl get 2>/dev/null)
     fi
     if [ -z "$cur_prof" ]; then
-        cur_prof=$(qs ipc call shell getCpuGovernor 2>/dev/null | tr -d '"')
+        cur_prof=$(qs -c CripertoShell ipc call shell getCpuGovernor 2>/dev/null | tr -d '"')
     fi
 
     local raw_profs
-    raw_profs=$(qs ipc call shell getAvailablePowerProfiles 2>/dev/null | tr -d '[]" ' | tr ',' ' ')
+    raw_profs=$(qs -c CripertoShell ipc call shell getAvailablePowerProfiles 2>/dev/null | tr -d '[]" ' | tr ',' ' ')
     if [ -z "$raw_profs" ] || [ "$raw_profs" = "null" ]; then
         raw_profs=$(powerprofilesctl list 2>/dev/null | awk -F: '/^[ *]/ {sub(/^[ *]+/, "", $1); print $1}')
     fi
@@ -690,8 +690,8 @@ exec_energy() {
             bash "$SCRIPT" show_main
             ;;
         *)
-            qs ipc call shell setPowerProfile "$sel" 2>/dev/null \
-                || qs ipc call shell setCpuGovernor "$sel" 2>/dev/null \
+            qs -c CripertoShell ipc call shell setPowerProfile "$sel" 2>/dev/null \
+                || qs -c CripertoShell ipc call shell setCpuGovernor "$sel" 2>/dev/null \
                 || powerprofilesctl set "$sel" 2>/dev/null
             bash "$SCRIPT" show_energy
             ;;
@@ -748,7 +748,7 @@ show_config_quickshell() {
 
 list_config_quickshell() {
     local json
-    json=$(qs ipc call shell getConfigModules 2>/dev/null)
+    json=$(qs -c CripertoShell ipc call shell getConfigModules 2>/dev/null)
     if [ -z "$json" ] || [ "$json" = "null" ]; then
         echo "settings.svg|||Configuración|||hyprland"
         echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_config"
@@ -777,7 +777,7 @@ exec_config_quickshell() {
             ;;
         *)
             rm -f "$LOCKFILE"
-            qs ipc call configApp select "$sel"
+            qs -c CripertoShell ipc call configApp select "$sel"
             ;;
     esac
 }
