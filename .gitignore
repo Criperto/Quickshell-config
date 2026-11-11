@@ -1,35 +1,31 @@
-# Ignorar archivos de configuración autogenerados por la interfaz de usuario
-config/*.conf
+# Carpetas y archivos mantenidos fuera de CripertoShell
 docs/
 .instrucciones.md
 PERF_AUDIT.md
 test/
 clima_iconos_guia.txt
-wallpaper_searcher/state.json
-# Archivo de prueba de SchemaForm
-config/test.conf
-**/__pycache__/
-
-# Presets de lockscreen personalizados (se preservan default.json, por_defecto.json y por_defecto_2.json)
-presets/lockscreens/*
-!presets/lockscreens/default.json
-
-# Diccionarios ortográficos descargados dinámicamente (se preserva es_AR por defecto)
-languages/spellcheck/dicts/*
-!languages/spellcheck/dicts/es_AR.aff
-!languages/spellcheck/dicts/es_AR.dic
-languages/spellcheck/.dicts_stamp
-
-
-
-# Rust build artifacts
-tools/qs-helper/target/
-bin/
-
-# Agent configurations & skills
 .agents/
 battery_sim.txt
+quickshell
 
+# Archivos dinámicos y temporales de CripertoShell
+CripertoShell/wallpaper_searcher/state.json
+**/__pycache__/
+
+# Presets de lockscreen empaquetados
+CripertoShell/presets/lockscreens/*
+!CripertoShell/presets/lockscreens/default.json
+
+# Diccionarios ortográficos descargados dinámicamente (se preserva es_AR por defecto)
+CripertoShell/languages/spellcheck/dicts/*
+!CripertoShell/languages/spellcheck/dicts/es_AR.aff
+!CripertoShell/languages/spellcheck/dicts/es_AR.dic
+CripertoShell/languages/spellcheck/.dicts_stamp
+
+# Rust build artifacts
+CripertoShell/tools/qs-helper/target/
+CripertoShell/bin/
+bin/
 
 # Plantillas de tema modificadas dinámicamente en tiempo de ejecución
-scripts/theme/qt/pywal.kvconfig
+CripertoShell/scripts/theme/qt/pywal.kvconfig
