@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
-import quickshell 1.0
+import CripertoShell 1.0
 
 Item {
     id: impl

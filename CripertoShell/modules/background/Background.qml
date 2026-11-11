@@ -10,7 +10,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Effects
-import quickshell 1.0
+import CripertoShell 1.0
 
 Scope {
     id: bgRoot

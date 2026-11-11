@@ -34,7 +34,7 @@ pragma Singleton
 //   Ejemplo de keybind en Hyprland:
 //     bind = $mod, F10, exec, echo toggle > ${HOME}/.local/state/quickshell-dnd
 // ─────────────────────────────────────────────────────────────────────────────
-import quickshell 1.0
+import CripertoShell 1.0
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland

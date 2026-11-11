@@ -6,7 +6,7 @@
 //   • Tooltips alineados al sistema de temas de Quickshell con sombras fluidas.
 
 import "."
-import quickshell 1.0
+import CripertoShell 1.0
 import Quickshell
 import QtQuick
 import QtQuick.Layouts

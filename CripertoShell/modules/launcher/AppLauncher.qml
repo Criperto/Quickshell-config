@@ -14,7 +14,7 @@
 //   Escape / clic fuera  Cerrar (oculta, no destruye)
 // ─────────────────────────────────────────────────────────────────────────────
 
-import quickshell 1.0
+import CripertoShell 1.0
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects

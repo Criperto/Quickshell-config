@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell.Io
-import quickshell 1.0
+import CripertoShell 1.0
 
 Item {
     id: statsMenu

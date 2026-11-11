@@ -9,7 +9,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import quickshell 1.0
+import CripertoShell 1.0
 pragma Singleton
 
 Singleton {

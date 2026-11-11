@@ -3,7 +3,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell.Io
 import Quickshell.Widgets
-import quickshell 1.0
+import CripertoShell 1.0
 
 Item {
     id: powerMenu

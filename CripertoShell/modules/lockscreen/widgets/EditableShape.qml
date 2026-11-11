@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import QtQuick.Effects
 import Quickshell.Services.Mpris
-import quickshell 1.0
+import CripertoShell 1.0
 import ".."
 
 WidgetWrapper {

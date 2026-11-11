@@ -13,7 +13,7 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
-import quickshell 1.0
+import CripertoShell 1.0
 import "./modules/overview"
 import "./modules/bar"
 import "./modules/bar/widgets"

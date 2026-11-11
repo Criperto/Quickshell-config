@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import Quickshell.Services.Mpris
-import quickshell 1.0
+import CripertoShell 1.0
 import ".."
 import "../LockGeometry.js" as LockGeometry
 import "../LockExprAccess.js" as LockExprAccess

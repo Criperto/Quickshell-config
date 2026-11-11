@@ -2,6 +2,9 @@
 # general-menu.sh — Menú General Dinámico para Quickshell
 # Basado en custom-launcher.qml y i18n.sh
 
+export QS_CONFIG_NAME="${QS_CONFIG_NAME:-CripertoShell}"
+export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/i18n.sh"
 

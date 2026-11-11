@@ -1,4 +1,7 @@
 #!/bin/bash
+export QS_CONFIG_NAME="${QS_CONFIG_NAME:-CripertoShell}"
+export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+
 EXPLORE_PATH="${1:-$HOME}"
 EXPLORE_PATH="$(cd "$EXPLORE_PATH" 2>/dev/null && pwd || echo "$HOME")"
 SCRIPT="$(realpath "$0")"

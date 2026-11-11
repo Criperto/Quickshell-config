@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import quickshell 1.0
+import CripertoShell 1.0
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ColorUtils — Singleton de resolución de colores semánticos Pywal/Theme

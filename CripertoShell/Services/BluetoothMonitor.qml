@@ -2,7 +2,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Bluetooth
 import QtQuick
-import quickshell 1.0
+import CripertoShell 1.0
 
 Scope {
     id: monitor

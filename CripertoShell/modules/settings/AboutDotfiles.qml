@@ -3,7 +3,7 @@
 // inspirado en el About de end-4/dots-hyprland.
 
 import "."
-import quickshell 1.0
+import CripertoShell 1.0
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts

@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
-import quickshell 1.0
+import CripertoShell 1.0
 PanelWindow {
     id: privacyDotWindow
 

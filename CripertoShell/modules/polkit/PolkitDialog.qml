@@ -18,7 +18,7 @@ import Quickshell.Io
 import Quickshell.Services.Polkit
 import Quickshell.Wayland
 import Quickshell.Widgets
-import quickshell 1.0
+import CripertoShell 1.0
 
 // Se instancia una sola vez en shell.qml como: PolkitDialog {}
 // No necesita lock file — siempre está activo dentro del shell principal.

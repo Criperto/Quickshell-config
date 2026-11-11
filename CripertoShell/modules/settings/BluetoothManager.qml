@@ -11,7 +11,7 @@ import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Io
 import Quickshell.Widgets
-import quickshell 1.0
+import CripertoShell 1.0
 
 Item {
     id: root

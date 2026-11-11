@@ -10,7 +10,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Io
 import "."
-import quickshell 1.0
+import CripertoShell 1.0
 
 Scope {
     id: root

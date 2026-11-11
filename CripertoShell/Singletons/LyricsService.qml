@@ -1,7 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import quickshell 1.0
+import CripertoShell 1.0
 Singleton {
     id: root
 

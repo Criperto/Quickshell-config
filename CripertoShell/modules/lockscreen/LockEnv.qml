@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
-import quickshell 1.0
+import CripertoShell 1.0
 
 Item {
     id: env

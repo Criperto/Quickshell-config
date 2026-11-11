@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
-import quickshell 1.0
+import CripertoShell 1.0
 import ".."
 import "../widgets"
 

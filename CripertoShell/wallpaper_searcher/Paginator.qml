@@ -6,7 +6,7 @@
 //   • Unificación de radios y colores con la estética de kitchen-sink-v2.qml.
 
 import "."
-import quickshell 1.0
+import CripertoShell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
