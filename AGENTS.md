@@ -75,6 +75,7 @@ Para guías detalladas, arquitectura y tablas de parámetros completas, consulta
 26. **Superficies Layer-Shell en Reposo:** Desmapear (`LazyLoader.active: false`) popups u OSDs cuando su modelo esté vacío o inactivo tras un timer de linger corto (~300-400ms).
 27. **Gating Estricto de `layer.enabled`:** Condicionar siempre a `layer.enabled: visible && !GamemodeService.gamemodeActive`.
 28. **Precisión de Reloj (`SystemClock`):** Si solo muestra `"hh:mm"`, usar `precision: SystemClock.Minutes`.
+29. **Arquitectura CripertoShell y Persistencia Desacoplada:** El shell reside íntegramente en `~/.config/quickshell/CripertoShell/` y se ejecuta con `quickshell -c CripertoShell -d`. Todos los archivos `.conf` persistentes y presets de usuario se guardan fuera del código en `~/.config/cripertoshell/` (usando `XDG_CONFIG_HOME:-$HOME/.config`). Las carpetas `test/`, `docs/`, `.agents/` y `Designs/` permanecen en la raíz de `~/.config/quickshell/` fuera de `CripertoShell/`.
 
 ---
 

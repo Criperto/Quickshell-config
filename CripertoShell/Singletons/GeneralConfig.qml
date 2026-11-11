@@ -1,0 +1,184 @@
+// GeneralConfig.qml — singleton de configuración general de la interfaz de Quickshell.
+//
+// Lee ~/.config/quickshell/config/general.conf vía ConfigBinder.
+// Si el archivo no existe se crea con defaults. watchChanges → reload live.
+
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import quickshell 1.0
+Singleton {
+    id: root
+
+    // ── Schema declarativo ───────────────────────────────────────────────
+    readonly property var schema: [
+        { header: I18n.t("config.general.header_appearance"),
+          key: "panelOpacity", type: "int", min: 10, max: 100, default: 80,
+          suffix: " %",
+          label: I18n.t("config.general.panel_opacity"),
+          comment: I18n.t("config.general.panel_opacity_comment") },
+        { key: "osdOpacity", type: "int", min: 0, max: 100, default: 75,
+          suffix: " %",
+          label: I18n.t("config.general.osd_opacity"),
+          comment: I18n.t("config.general.osd_opacity_comment") },
+        { key: "osdRadius", type: "int", min: -1, max: 25, default: -1,
+          syncFrom: "Hyprland", suffix: " px",
+          label: I18n.t("config.general.osd_radius"),
+          comment: I18n.t("config.general.osd_radius_comment") },
+        { key: "osdEdgeGap", type: "int", min: -1, max: 80, default: -1,
+          syncFrom: "Hyprland", suffix: " px",
+          label: I18n.t("config.general.osd_edge_gap"),
+          comment: I18n.t("config.general.osd_edge_gap_comment") },
+        { key: "appletOpacity", type: "int", min: 0, max: 100, default: 75,
+          suffix: " %",
+          label: I18n.t("config.general.applet_opacity"),
+          comment: I18n.t("config.general.applet_opacity_comment") },
+        { key: "hideScrollbars", type: "bool", default: false,
+          label: I18n.t("config.general.hide_scrollbars"),
+          comment: I18n.t("config.general.hide_scrollbars_comment") },
+        { key: "iconRadius", type: "int", min: 0, max: 100, default: 45,
+          label: I18n.t("config.general.icon_radius"),
+          comment: I18n.t("config.general.icon_radius_comment") },
+        { key: "classicThisPc", type: "bool", default: false,
+          label: I18n.t("config.general.classic_thispc"),
+          comment: I18n.t("config.general.classic_thispc_comment") },
+        { header: I18n.t("config.general.header_game_overlay", "Game Overlay"),
+          key: "gameOverlayRight", type: "bool", default: false,
+          label: I18n.t("config.general.game_overlay_right", "Game Overlay a la derecha"),
+          comment: I18n.t("config.general.game_overlay_right_comment", "Ubica la barra lateral y los paneles del Game Overlay en el lateral derecho de la pantalla en lugar del izquierdo") },
+        { header: I18n.t("config.general.header_privacy"),
+          key: "privacyAuditEnabled", type: "bool", default: true,
+          label: I18n.t("config.general.privacy_audit_enabled"),
+          comment: I18n.t("config.general.privacy_audit_enabled_comment") },
+    ]
+
+    // ── Properties tunables ──────────────────────────────────────────────
+    property int panelOpacity: 80
+    property int osdOpacity: 75
+    property int osdRadius: -1
+    property int osdEdgeGap: -1
+    property int appletOpacity: 75
+    property bool hideScrollbars: false
+    property int iconRadius: 45
+    property bool classicThisPc: false
+    property bool gameOverlayRight: false
+    property bool privacyAuditEnabled: true
+
+    readonly property bool effectiveClassicThisPc: classicThisPc || GamemodeService.gamemodeActive
+    readonly property real effectiveAppletOpacity: GamemodeService.gamemodeActive ? 1.0 : (appletOpacity / 100.0)
+
+    readonly property int effectiveOsdRadius: {
+        if (osdRadius === -1) {
+            return HyprlandConfig.rounding
+        }
+        return Math.max(0, osdRadius)
+    }
+
+    readonly property int effectiveOsdEdgeGap: {
+        if (osdEdgeGap === -1) {
+            return HyprlandConfig.gapsOut
+        }
+        return Math.max(0, osdEdgeGap)
+    }
+
+    // ── Sincronización bidireccional con side.conf del Game Overlay ───────
+    readonly property string sideConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/modules/game_overlay/side.conf"
+    property bool _syncingSideConf: false
+
+    FileView {
+        id: sideConfFile
+        path: root.sideConfPath
+        watchChanges: true
+        preload: true
+        onLoaded: root._applySideConf(text())
+        onFileChanged: reload()
+    }
+
+    function _applySideConf(txt) {
+        if (!txt) return
+        var lines = txt.split("\n")
+        for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].replace(/#.*$/, "").trim()
+            if (!line) continue
+            var eq = line.indexOf("=")
+            if (eq < 0) continue
+            var key = line.substring(0, eq).trim()
+            var val = line.substring(eq + 1).trim()
+            if (key === "side") {
+                var isRight = (val === "right")
+                if (root.gameOverlayRight !== isRight) {
+                    root._syncingSideConf = true
+                    root.gameOverlayRight = isRight
+                    root._syncingSideConf = false
+                }
+                break
+            }
+        }
+    }
+
+    Process {
+        id: writeSideConfProc
+        running: false
+    }
+
+    function _writeSideConf(isRight) {
+        if (root._syncingSideConf) return
+        var sideStr = isRight ? "right" : "left"
+        var cmd = "FILE='" + root.sideConfPath + "'; " +
+            "if [ -f \"$FILE\" ]; then " +
+            "  sed -i 's/^side[[:space:]]*=.*/side = " + sideStr + "/' \"$FILE\"; " +
+            "else " +
+            "  printf '# Game Overlay config\\nside = " + sideStr + "\\n' > \"$FILE\"; " +
+            "fi"
+        writeSideConfProc.command = ["bash", "-c", cmd]
+        writeSideConfProc.running = true
+    }
+
+    onGameOverlayRightChanged: {
+        if (!_syncingSideConf) {
+            _writeSideConf(gameOverlayRight)
+        }
+    }
+
+    // ── Sincronización de Opacidad en Temas Externos (GTK y Qt) ───────────
+    readonly property string applyWindowOpacityScript: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/theme/apply-window-opacity.sh"
+
+    Timer {
+        id: opacitySyncDebounce
+        interval: 250
+        repeat: false
+        onTriggered: root.syncWindowOpacity()
+    }
+
+    Process {
+        id: opacitySyncProc
+        running: false
+        stdout: SplitParser {
+            onRead: line => console.log("[GeneralConfig - opacitySync]", line)
+        }
+        stderr: SplitParser {
+            onRead: line => console.warn("[GeneralConfig - opacitySync err]", line)
+        }
+    }
+
+    function syncWindowOpacity() {
+        opacitySyncProc.command = [
+            "/bin/bash",
+            root.applyWindowOpacityScript,
+            String(root.panelOpacity)
+        ]
+        opacitySyncProc.running = false
+        opacitySyncProc.running = true
+    }
+
+    function postApply(raw) {
+        opacitySyncDebounce.restart()
+    }
+
+    onPanelOpacityChanged: {
+        opacitySyncDebounce.restart()
+    }
+
+    ConfigBinder { target: root; configName: "general" }
+}

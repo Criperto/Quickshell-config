@@ -1,0 +1,722 @@
+#!/bin/bash
+# Aplica los colores de pywal al tema CripertoGTK (GTK3 y GTK4)
+# Uso: ./gtk-pywal.sh [opacidad_0_100] [hot_reload_0_o_1]
+# Se llama desde wallpaper.sh tras pywal, y desde apply-window-opacity.sh
+
+set -eu
+
+THEME_DIR=~/.local/share/themes/CripertoGTK
+
+SRC_GTK3="$THEME_DIR/gtk-3.0/gtk-dark.css.bak"
+[ -f "$SRC_GTK3" ] || SRC_GTK3="$THEME_DIR/gtk-3.0/gtk-dark.css"
+
+SRC_GTK4="$THEME_DIR/gtk-4.0/gtk-dark.css.bak"
+[ -f "$SRC_GTK4" ] || SRC_GTK4="$THEME_DIR/gtk-4.0/gtk-dark.css"
+
+OUT_GTK3=~/.config/gtk-3.0/gtk.css
+OUT_GTK4=~/.config/gtk-4.0/gtk.css
+
+OPACITY="${1:-}"
+HOT_RELOAD="${2:-1}"
+
+# Leer opacidad de general.conf si no se especificó como argumento
+if [ -z "$OPACITY" ]; then
+    CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/general.conf"
+    if [ -f "$CONF" ]; then
+        OPACITY=$(grep -E '^[[:space:]]*panelOpacity[[:space:]]*=' "$CONF" 2>/dev/null | cut -d= -f2 | tr -d '[:space:]')
+    fi
+fi
+OPACITY="${OPACITY:-80}"
+if ! [[ "$OPACITY" =~ ^[0-9]+$ ]]; then OPACITY=80; fi
+if [ "$OPACITY" -gt 100 ]; then OPACITY=100; fi
+if [ "$OPACITY" -lt 10 ]; then OPACITY=10; fi
+
+# Calcular canales alfa para capas
+ALPHA=$(awk -v op="$OPACITY" 'BEGIN { printf "%.2f", op / 100 }')
+ALPHA_HEADER=$(awk -v a="$ALPHA" 'BEGIN { h = a + 0.10; printf "%.2f", (h > 1.0 ? 1.0 : h) }')
+ALPHA_CARD=$(awk -v a="$ALPHA" 'BEGIN { c = a + 0.08; printf "%.2f", (c > 1.0 ? 1.0 : c) }')
+ALPHA_POPOVER=$(awk -v a="$ALPHA" 'BEGIN { p = a + 0.08; if (p > 0.90) p = 0.90; if (p < 0.20) p = 0.20; printf "%.2f", p }')
+
+# Leer colores de pywal
+C0=$(sed -n '1p' ~/.cache/wal/colors 2>/dev/null || echo "#181818")   # background oscuro
+C1=$(sed -n '2p' ~/.cache/wal/colors 2>/dev/null || echo "#e06c75")   # color1 rojo
+C2=$(sed -n '3p' ~/.cache/wal/colors 2>/dev/null || echo "#98c379")   # color2 verde
+C3=$(sed -n '4p' ~/.cache/wal/colors 2>/dev/null || echo "#e5c07b")   # color3 amarillo
+C4=$(sed -n '5p' ~/.cache/wal/colors 2>/dev/null || echo "#61afef")   # color4 accent
+C7=$(sed -n '8p' ~/.cache/wal/colors 2>/dev/null || echo "#abb2bf")   # color7 foreground
+C8=$(sed -n '9p' ~/.cache/wal/colors 2>/dev/null || echo "#282c34")   # color8 bg alt
+
+# ── GTK3 ───────────────────────────────────────────────────────────────────
+sed \
+    -e 's|\.\./\.\./\.\./\.\./\.\./\.cache|../../.cache|g' \
+    -e "s/#313744/$C0/g" \
+    -e "s/#404859/$C0/g" \
+    -e "s/#292e38/$C0/g" \
+    -e "s/#282c37/$C0/g" \
+    -e "s/#232733/$C0/g" \
+    -e "s/#23272f/$C0/g" \
+    -e "s/#171f36/$C0/g" \
+    -e "s/#262b35/$C0/g" \
+    -e "s/#1c1f26/$C0/g" \
+    -e "s/#293046/$C8/g" \
+    -e "s/#2b303b/$C8/g" \
+    -e "s/#464b57/$C8/g" \
+    -e "s/#438FFF/$C4/g" \
+    -e "s/#438fff/$C4/g" \
+    -e "s/#dbdee5/$C1/g" \
+    -e "s/#bdc3d0/$C1/g" \
+    -e "s/#FDD633/$C3/g" \
+    -e "s/#F28B82/$C1/g" \
+    -e "s/#81C995/$C2/g" \
+    -e "s/\bwhite\b/$C7/g" \
+    "$SRC_GTK3" > "$OUT_GTK3"
+
+# Anexar overrides dinámicos de opacidad para GTK3
+cat <<EOF >> "$OUT_GTK3"
+
+/* --- Dynamic Window Opacity Overrides ($OPACITY%) --- */
+@define-color window_bg_color alpha(@theme_bg_color, $ALPHA);
+@define-color view_bg_color alpha(@theme_bg_color, $ALPHA);
+@define-color headerbar_bg_color alpha(@theme_bg_color, $ALPHA_HEADER);
+@define-color card_bg_color alpha(@theme_bg_color, $ALPHA_CARD);
+@define-color popover_bg_color alpha(@theme_bg_color, $ALPHA_POPOVER);
+
+window,
+window.background,
+.background {
+    background-color: @window_bg_color;
+}
+
+/* En GTK3 CSD, el contenedor principal (box.vertical / grid) debe ser transparente
+   para que la ventana mantenga una única capa translúcida uniforme en lugar de
+   acumular opacidad o bloquear la transparencia */
+window.background.csd > box.vertical,
+window.background > box.vertical,
+window.csd > box.vertical,
+window.background.csd > grid,
+window.background > grid {
+    background-color: transparent;
+}
+
+/* Decoraciones de ventana CSD y contenedores de Libhandy/HdyWindowMixin */
+decoration,
+decoration:backdrop,
+.solid-csd decoration,
+.solid-csd decoration:backdrop,
+window.background.csd.unified > decoration,
+window.background.csd.unified > decoration:backdrop,
+window.background.csd.unified > decoration-overlay,
+window.background.csd.unified > decoration-overlay:backdrop {
+    background-color: transparent;
+    background-image: none;
+}
+
+/* Barras superiores, encabezados y barras de herramientas */
+box.vertical headerbar,
+hdyleaflet headerbar,
+leaflet headerbar,
+headerbar,
+headerbar:backdrop,
+.titlebar,
+.titlebar:backdrop,
+toolbar:not(.osd),
+.toolbar:not(.osd) {
+    background-color: transparent;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+}
+
+/* GNOME Disks y vistas divididas en GTK3 / Libhandy (HdyLeaflet, TreeView, ScrolledWindow) */
+hdyleaflet,
+leaflet,
+hdyleaflet > box,
+leaflet > box,
+hdyleaflet > box.vertical > scrolledwindow.view,
+window.background.csd > hdyleaflet > box.vertical > scrolledwindow.view,
+window.background.csd > leaflet > box.vertical > scrolledwindow.view,
+treeview,
+treeview.view,
+scrolledwindow,
+scrolledwindow.view,
+scrolledwindow viewport,
+viewport.frame,
+#disks-window,
+#disks-window box,
+#disks-window scrolledwindow,
+#disks-window treeview,
+#disks-window treeview.view,
+#disks-window #disks-devtab {
+    background-color: transparent;
+    background-image: none;
+}
+
+/* Árbol de dispositivos (hover y selección) */
+treeview.view:hover,
+treeview:hover {
+    background-color: alpha(currentColor, 0.05);
+}
+treeview.view:selected,
+treeview:selected {
+    background-color: alpha(@accent_color, 0.35);
+    color: @theme_selected_fg_color;
+}
+
+/* Diagrama de particiones y volúmenes de GNOME Disks */
+.gnome-disk-utility-grid {
+    background-color: @card_bg_color;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.gnome-disk-utility-grid:selected {
+    background-image: none;
+    background-color: alpha(@accent_color, 0.40);
+    border-color: @accent_color;
+}
+#devtab-grid-toolbar {
+    background-color: transparent;
+}
+
+/* Divisor vertical sutil entre panel de unidades y panel de detalles en Leaflet */
+hdyleaflet > separator,
+leaflet > separator,
+hdyleaflet > box:first-child {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+window.background.popup,
+window.popup {
+    background-color: transparent;
+    box-shadow: none;
+}
+
+window.background.popup menu,
+window.background.popup .menu,
+window.background.popup .context-menu,
+window.popup.menu,
+window.popup.context-menu,
+window.popup > menu,
+window.popup > .menu,
+menu,
+.menu,
+.context-menu {
+    background-color: @popover_bg_color;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+    margin: 0;
+}
+
+/* --- Thunar File Manager (GTK3): Transparencia Uniforme & Opción B Minimalista --- */
+.thunar,
+window.thunar,
+window.thunar.background,
+window.background.csd.thunar {
+    background-color: @window_bg_color;
+}
+
+/* Contenedores estructurales transparentes */
+.thunar > grid,
+.thunar > grid.horizontal,
+.thunar paned,
+.thunar paned.horizontal,
+.thunar notebook,
+.thunar notebook stack,
+.thunar .view-box {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+}
+
+/* Barra de menús superior */
+.thunar menubar,
+.thunar .menubar {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+
+.thunar menubar > menuitem {
+    background-color: transparent;
+    color: @theme_fg_color;
+}
+
+.thunar menubar > menuitem:hover {
+    background-color: alpha(currentColor, 0.08);
+    color: white;
+}
+
+/* Barra de herramientas / ubicación */
+.thunar toolbar#location-toolbar,
+.thunar #location-toolbar,
+.thunar toolbar {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Opción B: Botones de barra de herramientas completamente transparentes en reposo (minimalista plano) */
+.thunar #location-toolbar toolbutton button,
+.thunar #location-toolbar button,
+.thunar toolbar button,
+.thunar .path-bar-button,
+.thunar .location-button {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    color: @theme_fg_color;
+}
+
+.thunar #location-toolbar toolbutton button:hover,
+.thunar #location-toolbar button:hover,
+.thunar toolbar button:hover,
+.thunar .path-bar-button:hover,
+.thunar .location-button:hover {
+    background-color: alpha(currentColor, 0.08);
+    box-shadow: none;
+    color: white;
+}
+
+.thunar #location-toolbar toolbutton button:active,
+.thunar #location-toolbar toolbutton button:checked,
+.thunar #location-toolbar button:active,
+.thunar #location-toolbar button:checked,
+.thunar toolbar button:active,
+.thunar toolbar button:checked,
+.thunar .path-bar-button:active,
+.thunar .path-bar-button:checked,
+.thunar .location-button:active,
+.thunar .location-button:checked {
+    background-color: alpha(@accent_color, 0.35);
+    box-shadow: none;
+    color: white;
+}
+
+/* Barra de ruta / campo de texto de ubicación (Opción B: transparente, sutil y minimalista plano) */
+.thunar entry,
+window.thunar entry,
+.thunar toolbar entry,
+.thunar toolbar toolitem entry,
+.thunar .path-bar entry,
+.thunar .path-bar,
+.thunar #location-toolbar entry,
+.thunar entry:backdrop,
+.thunar toolbar entry:backdrop {
+    background-color: transparent;
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 8px;
+    box-shadow: none;
+    color: @theme_text_color;
+}
+
+.thunar entry:focus,
+window.thunar entry:focus,
+.thunar toolbar entry:focus,
+.thunar toolbar toolitem entry:focus,
+.thunar .path-bar entry:focus,
+.thunar #location-toolbar entry:focus {
+    background-color: alpha(currentColor, 0.06);
+    border: 1px solid alpha(@accent_color, 0.50);
+    box-shadow: none;
+    color: @theme_text_color;
+}
+
+.thunar entry image,
+.thunar toolbar entry image {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+/* Panel lateral (sidebar / shortcuts pane) */
+.thunar .sidebar,
+.thunar .shortcuts-pane,
+.thunar scrolledwindow.shortcuts-pane,
+.thunar scrolledwindow.shortcuts-pane viewport,
+.thunar scrolledwindow.sidebar,
+.thunar scrolledwindow.sidebar viewport,
+.thunar .sidebar treeview,
+.thunar .sidebar treeview.view,
+.thunar .shortcuts-pane treeview,
+.thunar .shortcuts-pane treeview.view {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border-color: transparent;
+}
+
+.thunar paned > .shortcuts-pane,
+.thunar paned > box:first-child,
+.thunar .sidebar {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.thunar .shortcuts-pane treeview.view:hover,
+.thunar .sidebar treeview.view:hover {
+    background-color: transparent;
+}
+
+.thunar .shortcuts-pane treeview.view row:hover,
+.thunar .shortcuts-pane treeview.view:hover row,
+.thunar .sidebar treeview.view row:hover {
+    background-color: alpha(currentColor, 0.06);
+}
+
+.thunar .shortcuts-pane treeview.view:selected,
+.thunar .shortcuts-pane treeview:selected,
+.thunar .shortcuts-pane treeview.view row:selected,
+.thunar .shortcuts-pane treeview row:selected,
+.thunar .sidebar treeview.view:selected,
+.thunar .sidebar treeview:selected,
+.thunar .sidebar treeview.view row:selected,
+.thunar .sidebar treeview row:selected,
+.thunar .shortcuts-pane treeview.view:selected:focus,
+.thunar .sidebar treeview.view:selected:focus,
+.thunar .shortcuts-pane treeview.view:selected:backdrop,
+.thunar .sidebar treeview.view:selected:backdrop {
+    background-color: alpha(@accent_color, 0.16);
+    color: @accent_color;
+    font-weight: 600;
+}
+
+.thunar .shortcuts-pane treeview.view:selected:hover,
+.thunar .shortcuts-pane treeview.view row:selected:hover,
+.thunar .sidebar treeview.view:selected:hover,
+.thunar .sidebar treeview.view row:selected:hover {
+    background-color: alpha(@accent_color, 0.22);
+    color: @accent_color;
+}
+
+.thunar .shortcuts-pane treeview.view:selected label,
+.thunar .shortcuts-pane treeview.view row:selected label,
+.thunar .sidebar treeview.view:selected label,
+.thunar .sidebar treeview.view row:selected label,
+.thunar .shortcuts-pane treeview.view:selected cell,
+.thunar .sidebar treeview.view:selected cell,
+.thunar .shortcuts-pane treeview.view:selected image,
+.thunar .shortcuts-pane treeview.view row:selected image,
+.thunar .sidebar treeview.view:selected image,
+.thunar .sidebar treeview.view row:selected image,
+.thunar .shortcuts-pane treeview.view:selected:backdrop label,
+.thunar .sidebar treeview.view:selected:backdrop label,
+.thunar .shortcuts-pane treeview.view:selected:backdrop image,
+.thunar .sidebar treeview.view:selected:backdrop image {
+    color: @accent_color;
+}
+
+/* Vista principal de archivos (iconos, lista detallada, vista compacta) */
+.thunar .standard-view,
+.thunar .standard-view.frame,
+.thunar scrolledwindow.standard-view,
+.thunar scrolledwindow.standard-view viewport,
+.thunar .standard-view .view,
+.thunar .standard-view view,
+.thunar .standard-view iconview,
+.thunar .standard-view treeview,
+.thunar .standard-view treeview.view,
+.thunar .standard-view ExoIconView,
+.thunar .standard-view.frame scrolledwindow,
+.thunar .standard-view.frame scrolledwindow viewport {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+}
+
+.thunar .standard-view .view:hover,
+.thunar .standard-view view:hover,
+.thunar .standard-view iconview:hover {
+    background-color: transparent;
+}
+
+.thunar .standard-view .view:selected,
+.thunar .standard-view view:selected,
+.thunar .standard-view iconview:selected {
+    background-color: alpha(@accent_color, 0.35);
+    color: @theme_selected_fg_color;
+}
+
+/* Encabezados de columna en vista de lista detallada (Nombre, Fecha, Tamaño, Tipo) */
+treeview header,
+treeview.view header,
+treeview header button,
+treeview.view header button,
+treeview header button:disabled,
+treeview.view header button:disabled,
+treeview.view header.button.dnd,
+treeview.view button.dnd,
+.thunar treeview header,
+.thunar treeview.view header,
+.thunar treeview header button,
+.thunar treeview.view header button,
+.thunar treeview header button:disabled,
+.thunar treeview.view header button:disabled,
+.thunar .standard-view treeview header,
+.thunar .standard-view treeview.view header,
+.thunar .standard-view treeview header button,
+.thunar .standard-view treeview.view header button {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border-radius: 0;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+treeview header button:hover,
+treeview.view header button:hover,
+.thunar treeview header button:hover,
+.thunar treeview.view header button:hover,
+.thunar .standard-view treeview header button:hover,
+.thunar .standard-view treeview.view header button:hover {
+    background-color: alpha(currentColor, 0.06);
+    box-shadow: none;
+}
+
+treeview header button:active,
+treeview.view header button:active,
+.thunar treeview header button:active,
+.thunar treeview.view header button:active,
+.thunar .standard-view treeview header button:active,
+.thunar .standard-view treeview.view header button:active {
+    background-color: alpha(@accent_color, 0.25);
+    box-shadow: none;
+}
+
+/* Panel de vista previa y vista dividida */
+.thunar .preview-pane,
+.thunar .preview-pane scrolledwindow,
+.thunar .preview-pane scrolledwindow viewport,
+.thunar .split-view-inactive-pane {
+    background-color: transparent;
+    background-image: none;
+}
+
+/* Barra de estado inferior */
+.thunar statusbar,
+.thunar statusbar frame,
+.thunar statusbar frame > border,
+.thunar statusbar label {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+
+.thunar statusbar {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+EOF
+
+# Sincronizar el tema instalado (~/.local/share/themes/CripertoGTK) para que las apps GTK3
+# abiertas recarguen los nuevos colores al conmutar el tema sin necesidad de reiniciarlas
+if [ -d "$THEME_DIR/gtk-3.0" ]; then
+    sed 's|\.\./\.\./\.cache|../../../../../.cache|g' "$OUT_GTK3" > "$THEME_DIR/gtk-3.0/gtk-dark.css"
+    cp -f "$THEME_DIR/gtk-3.0/gtk-dark.css" "$THEME_DIR/gtk-3.0/gtk.css"
+fi
+
+# ── GTK4 ───────────────────────────────────────────────────────────────────
+sed \
+    -e 's|\.\./\.\./\.\./\.\./\.\./\.cache|../../.cache|g' \
+    -e "s/#313744/$C0/g" \
+    -e "s/#404859/$C0/g" \
+    -e "s/#292e38/$C0/g" \
+    -e "s/#282c37/$C0/g" \
+    -e "s/#232733/$C0/g" \
+    -e "s/#23272f/$C0/g" \
+    -e "s/#171f36/$C0/g" \
+    -e "s/#262b35/$C0/g" \
+    -e "s/#1c1f26/$C0/g" \
+    -e "s/#293046/$C8/g" \
+    -e "s/#2b303b/$C8/g" \
+    -e "s/#464b57/$C8/g" \
+    -e "s/#438FFF/$C4/g" \
+    -e "s/#438fff/$C4/g" \
+    -e "s/#CF9DA6/$C1/g" \
+    -e "s/#dbdee5/$C1/g" \
+    -e "s/#bdc3d0/$C1/g" \
+    -e "s/#FDD633/$C3/g" \
+    -e "s/#F28B82/$C1/g" \
+    -e "s/#81C995/$C2/g" \
+    -e "s/\bwhite\b/$C7/g" \
+    "$SRC_GTK4" > "$OUT_GTK4"
+
+# Anexar overrides dinámicos de opacidad para GTK4
+cat <<EOF >> "$OUT_GTK4"
+
+/* --- Dynamic Window Opacity Overrides ($OPACITY%) --- */
+@define-color window_bg_color alpha(@theme_bg_color, $ALPHA);
+@define-color view_bg_color alpha(@theme_bg_color, $ALPHA);
+@define-color headerbar_bg_color alpha(@theme_bg_color, $ALPHA_HEADER);
+@define-color card_bg_color alpha(@theme_bg_color, $ALPHA_CARD);
+@define-color popover_bg_color alpha(@theme_bg_color, $ALPHA_POPOVER);
+
+window,
+window.background,
+.background,
+.nautilus-window,
+.nautilus-window.background,
+.nautilus-window.background:backdrop {
+    background-color: @window_bg_color;
+}
+
+/* Paneles laterales, vistas divididas y contenedores en Nautilus, Baobab y Libadwaita */
+.sidebar-pane,
+navigation-split-view > .sidebar-pane,
+overlay-split-view > .sidebar-pane,
+split-view > .sidebar-pane,
+placessidebar,
+flap.unfolded > placessidebar,
+.content-pane,
+toolbarview,
+scrolledwindow,
+scrolledwindow > viewport,
+.nautilus-grid-view,
+.nautilus-grid-view .view,
+.nautilus-grid-view child.activatable,
+.nautilus-grid-view child.activatable #NautilusViewCell,
+.nautilus-list-view,
+columnview.view,
+columnview.view listview,
+columnview.view listview.view,
+columnview.view listview > row,
+columnview.view cell,
+columnview.view > header,
+columnview.view > header > button,
+columnview.view > header > button:disabled,
+treeview.view,
+treeview.view > header > button,
+treeview.view > header > button:disabled,
+placesview,
+placesview list,
+statuspage,
+statuspage > scrolledwindow,
+statuspage > scrolledwindow > viewport,
+.nautilus-window statuspage,
+.nautilus-window tabview stack,
+.nautilus-window tabview stack statuspage {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+
+/* Tarjetas y listas tipo boxed-list (ej. pantalla inicial de Baobab) */
+list.boxed-list,
+listview.boxed-list {
+    background-color: @card_bg_color;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+/* Divisoria vertical sutil entre panel lateral y panel de contenido */
+.sidebar-pane,
+navigation-split-view > .sidebar-pane,
+overlay-split-view > .sidebar-pane,
+split-view > .sidebar-pane {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Línea divisoria en encabezados de columna */
+columnview.view > header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Hover y selección en listas, cuadrículas y árbol de carpetas de Baobab/Nautilus */
+listview.view > row.activatable:hover,
+columnview.view listview > row:hover,
+columnview.view listview.view > row:hover,
+.nautilus-grid-view child.activatable:hover {
+    background-color: alpha(currentColor, 0.07);
+}
+
+listview.view > row.activatable:selected,
+columnview.view listview > row:selected,
+columnview.view listview.view > row:selected,
+.nautilus-grid-view child.activatable:selected {
+    background-color: alpha(@accent_color, 0.35);
+}
+
+/* Barras superiores, encabezados y barras de herramientas en GTK4 y Libadwaita */
+toolbarview > .top-bar,
+toolbarview > .top-bar.raised,
+toolbarview > .top-bar.raised:backdrop,
+toolbarview > .bottom-bar,
+toolbarview > .bottom-bar.raised,
+toolbarview > .bottom-bar.raised:backdrop,
+headerbar,
+headerbar:backdrop,
+headerbar.default-decoration,
+headerbar.default-decoration:backdrop,
+headerbar > windowhandle,
+.titlebar,
+.titlebar:backdrop,
+toolbar:not(.osd),
+.toolbar:not(.osd) {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+popover.background,
+popover {
+    background-color: transparent;
+    box-shadow: none;
+}
+
+popover > contents,
+.menu,
+.context-menu {
+    background-color: @popover_bg_color;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+}
+EOF
+
+# Sincronizar el tema instalado para GTK4
+if [ -d "$THEME_DIR/gtk-4.0" ]; then
+    sed 's|\.\./\.\./\.cache|../../../../../.cache|g' "$OUT_GTK4" > "$THEME_DIR/gtk-4.0/gtk-dark.css"
+    cp -f "$THEME_DIR/gtk-4.0/gtk-dark.css" "$THEME_DIR/gtk-4.0/gtk.css"
+fi
+
+# ── Hot-reload de temas para aplicaciones compatibles (GTK3 y GTK4) ────────
+if [ "${HOT_RELOAD:-1}" = "1" ]; then
+    CURRENT_GTK_THEME=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'" || echo "")
+    [ -z "$CURRENT_GTK_THEME" ] && CURRENT_GTK_THEME="CripertoGTK"
+
+    # Asegurar que el tema puente autónomo exista en el usuario
+    BRIDGE_DIR=~/.local/share/themes/CripertoBridge
+    if [ ! -f "$BRIDGE_DIR/gtk-3.0/gtk.css" ]; then
+        mkdir -p "$BRIDGE_DIR/gtk-3.0" "$BRIDGE_DIR/gtk-4.0"
+        printf '/* CripertoBridge GTK3 */\n' > "$BRIDGE_DIR/gtk-3.0/gtk.css"
+        printf '/* CripertoBridge GTK3 */\n' > "$BRIDGE_DIR/gtk-3.0/gtk-dark.css"
+        printf '/* CripertoBridge GTK4 */\n' > "$BRIDGE_DIR/gtk-4.0/gtk.css"
+        printf '/* CripertoBridge GTK4 */\n' > "$BRIDGE_DIR/gtk-4.0/gtk-dark.css"
+        cat << 'EOFB' > "$BRIDGE_DIR/index.theme"
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=CripertoBridge
+Comment=Bridge theme for instant live CSS hot reload
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=CripertoBridge
+EOFB
+    fi
+
+    # Alternar momentáneamente hacia 'CripertoBridge' (tema con CSS real en disco)
+    # para obligar a GTK a purgar su caché de estilos y recargar CripertoGTK en caliente
+    FALLBACK_THEME="CripertoBridge"
+    [ "$CURRENT_GTK_THEME" = "CripertoBridge" ] && FALLBACK_THEME="CripertoGTK"
+
+    gsettings set org.gnome.desktop.interface gtk-theme "$FALLBACK_THEME" 2>/dev/null || true
+    sleep 0.1
+    gsettings set org.gnome.desktop.interface gtk-theme "$CURRENT_GTK_THEME" 2>/dev/null || true
+
+    # Forzar a xsettingsd si está en ejecución (apps XWayland / X11)
+    if pgrep -x "xsettingsd" >/dev/null 2>&1; then
+        pkill -HUP -x "xsettingsd" 2>/dev/null || true
+    fi
+fi
