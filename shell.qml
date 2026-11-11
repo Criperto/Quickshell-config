@@ -355,4 +355,7 @@ ShellRoot {
         id: sidePanel
     }
 
+    // Servicio en segundo plano para gestión de energía, inactividad e inhibidores
+    readonly property var _powerManager: PowerManagementService
+
 }
