@@ -22,7 +22,7 @@ ShellRoot {
         return "/dev/shm/qs-" + widgetName + "-" + user + ".lock";
     }
 
-    readonly property string shellRootPath: Quickshell.env("HOME") + "/.config/quickshell"
+    readonly property string shellRootPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell"
 
     // Monitor activo y dimensiones lógicas escaladas
     readonly property var  activeMonitor:    Hyprland.focusedMonitor ?? null

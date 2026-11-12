@@ -138,7 +138,7 @@ Singleton {
     }
 
     // ── Persistencia simple del toggle NSFW ───────────────────────────────────
-    readonly property string statePath: Quickshell.env("HOME") + "/.config/quickshell/wallpaper_searcher/state.json"
+    readonly property string statePath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/wallpaper_searcher_state.json"
     property bool stateLoaded: false
 
     FileView {
@@ -540,7 +540,7 @@ Singleton {
 
     function _applyWallpaper() {
         root._updateProgress(100)
-        const wallpaperScript = (Quickshell.shellDir ?? (Quickshell.env("HOME") + "/.config/quickshell")) + "/scripts/wallpaper.sh"
+        const wallpaperScript = ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/wallpaper.sh")
         wallpaperApplyProc.command = [wallpaperScript, curlProc.dest]
         wallpaperApplyProc.running = true
     }

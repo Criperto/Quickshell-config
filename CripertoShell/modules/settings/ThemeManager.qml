@@ -106,7 +106,7 @@ Item {
 
         property var tempPresetsList: []
 
-        command: ["bash", "-c", "mkdir -p \"$HOME/.config/quickshell/presets/theme\" && find \"$HOME/.config/quickshell/presets/theme\" -name \"*.json\" -printf \"%f\\n\" | sed 's/\\.json$//' | sort"]
+        command: ["bash", "-c", "DIR=\"${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/presets/theme\"; mkdir -p \"$DIR\" && find \"$DIR\" -name \"*.json\" -printf \"%f\\n\" | sed 's/\\.json$//' | sort"]
         running: false
         onRunningChanged: {
             if (!running) {
@@ -131,7 +131,7 @@ Item {
 
         property string presetToDelete: ""
 
-        command: ["rm", "-f", Quickshell.env("HOME") + "/.config/quickshell/presets/theme/" + presetToDelete + ".json"]
+        command: ["rm", "-f", (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/presets/theme/" + presetToDelete + ".json"]
         running: false
         onRunningChanged: {
             if (!running) {

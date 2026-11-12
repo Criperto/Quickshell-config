@@ -224,7 +224,8 @@ ShellRoot {
         }
 
         function wlogout() {
-            Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "-p", Quickshell.shellDir.toString().replace("file://", "") + "/modules/wlogout/shell.qml"]);
+            var qmlImport = (Quickshell.env("HOME") || "") + "/.config/quickshell:" + (Quickshell.env("HOME") || "") + "/.config";
+            Quickshell.execDetached(["env", "-u", "QS_CONFIG_NAME", "QML_IMPORT_PATH=" + qmlImport, "/usr/bin/qs", "--no-duplicate", "-p", Quickshell.shellDir.toString().replace("file://", "") + "/modules/wlogout/shell.qml"]);
         }
 
         function launcher() {

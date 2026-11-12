@@ -24,11 +24,13 @@ Item {
 
     // ── Invocaciones de Procesos Desacoplados ──────────────────────────────────
     function openEditor() {
-        Quickshell.execDetached(["env", "QS_LOCK_EDIT=1", "qs", "-p", Quickshell.shellDir + "/modules/lockscreen/shell.qml"])
+        var qmlImport = (Quickshell.env("HOME") || "") + "/.config/quickshell:" + (Quickshell.env("HOME") || "") + "/.config"
+        Quickshell.execDetached(["env", "-u", "QS_CONFIG_NAME", "QS_LOCK_EDIT=1", "QML_IMPORT_PATH=" + qmlImport, "qs", "-p", Quickshell.shellDir.toString().replace("file://", "") + "/modules/lockscreen/shell.qml"])
     }
 
     function startTest() {
-        Quickshell.execDetached(["env", "QS_LOCK_TEST=1", "qs", "-p", Quickshell.shellDir + "/modules/lockscreen/shell.qml"])
+        var qmlImport = (Quickshell.env("HOME") || "") + "/.config/quickshell:" + (Quickshell.env("HOME") || "") + "/.config"
+        Quickshell.execDetached(["env", "-u", "QS_CONFIG_NAME", "QS_LOCK_TEST=1", "QML_IMPORT_PATH=" + qmlImport, "qs", "-p", Quickshell.shellDir.toString().replace("file://", "") + "/modules/lockscreen/shell.qml"])
     }
 
     function lockScreen() {
@@ -776,13 +778,16 @@ Item {
                                     iconColor: Theme.text
                                     tooltipText: I18n.t("config.lockscreen.edit_preset_tip", "Editar preset en lockscreen editor")
                                     onClicked: {
+                                        var qmlImport = (Quickshell.env("HOME") || "") + "/.config/quickshell:" + (Quickshell.env("HOME") || "") + "/.config"
                                         Quickshell.execDetached([
                                             "env",
+                                            "-u", "QS_CONFIG_NAME",
                                             "QS_LOCK_EDIT=1",
                                             "QS_LOCK_PRESET=" + prow.presetName,
+                                            "QML_IMPORT_PATH=" + qmlImport,
                                             "qs",
                                             "-p",
-                                            Quickshell.shellDir + "/modules/lockscreen/shell.qml"
+                                            Quickshell.shellDir.toString().replace("file://", "") + "/modules/lockscreen/shell.qml"
                                         ])
                                     }
                                 }
