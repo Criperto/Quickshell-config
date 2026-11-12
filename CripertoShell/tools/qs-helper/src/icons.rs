@@ -307,7 +307,7 @@ pub fn run(args: &[String]) {
     }
 
     // ── Save Cache ────────────────────────────────────────────────────
-    if !no_cache && !cache_path.is_empty() {
+    if !cache_path.is_empty() {
         let cache_dir = Path::new(&cache_path).parent();
         if let Some(cd) = cache_dir {
             let _ = fs::create_dir_all(cd);
