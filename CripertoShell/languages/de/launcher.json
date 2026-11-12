@@ -55,5 +55,10 @@
   "bang": {
     "open_in": "Öffnen in",
     "placeholder": "!bang + Suchbegriff…"
+  },
+  "shortcuts_viewer": {
+    "title": "System-Tastenkombinationen",
+    "subtitle": "Tastenkombinationen-Betrachter",
+    "comment": "Interaktiver Betrachter für System-Tastenkombinationen"
   }
 }

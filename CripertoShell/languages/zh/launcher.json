@@ -55,5 +55,10 @@
   "bang": {
     "open_in": "在…中打开",
     "placeholder": "!bang + 搜索词…"
+  },
+  "shortcuts_viewer": {
+    "title": "系统快捷键",
+    "subtitle": "键盘快捷键查看器",
+    "comment": "交互式系统快捷键查看器"
   }
 }

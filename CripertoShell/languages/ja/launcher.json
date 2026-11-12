@@ -55,5 +55,10 @@
   "bang": {
     "open_in": "開く",
     "placeholder": "!bang + 検索語…"
+  },
+  "shortcuts_viewer": {
+    "title": "システムショートカット",
+    "subtitle": "キーボードショートカットビューアー",
+    "comment": "インタラクティブなシステムショートカットビューアー"
   }
 }

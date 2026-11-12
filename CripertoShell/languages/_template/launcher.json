@@ -55,5 +55,10 @@
   "bang": {
     "open_in": "",
     "placeholder": ""
+  },
+  "shortcuts_viewer": {
+    "title": "System Shortcuts",
+    "subtitle": "Keyboard shortcuts viewer",
+    "comment": "Interactive system keyboard shortcuts viewer"
   }
 }

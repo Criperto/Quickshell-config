@@ -55,5 +55,10 @@
   "bang": {
     "open_in": "Abrir em",
     "placeholder": "!bang + termo de pesquisa…"
+  },
+  "shortcuts_viewer": {
+    "title": "Atalhos do sistema",
+    "subtitle": "Visualizador de atalhos de teclado",
+    "comment": "Visualizador interativo de atalhos de teclado do sistema"
   }
 }
