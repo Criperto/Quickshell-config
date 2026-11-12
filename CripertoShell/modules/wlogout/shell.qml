@@ -58,24 +58,10 @@ ShellRoot {
 		onCloseRequested: root.closeAndQuit()
 
 		LogoutButton {
-			command: "uwsm stop; loginctl terminate-session $XDG_SESSION_ID"
-			keybind: Qt.Key_E
-			text:    I18n.t("lockscreen.power.logout")
-			icon:    "logout"
-		}
-
-		LogoutButton {
-			command: "loginctl lock-session"
-			keybind: Qt.Key_L
-			text:    I18n.t("wlogout.buttons.lock")
-			icon:    "lock"
-		}
-
-		LogoutButton {
-			command: "systemctl suspend"
-			keybind: Qt.Key_U
-			text:    I18n.t("lockscreen.power.suspend")
-			icon:    "suspend"
+			command: "systemctl poweroff"
+			keybind: Qt.Key_S
+			text:    I18n.t("lockscreen.power.shutdown")
+			icon:    "shutdown"
 		}
 
 		LogoutButton {
@@ -86,10 +72,24 @@ ShellRoot {
 		}
 
 		LogoutButton {
-			command: "systemctl poweroff"
-			keybind: Qt.Key_S
-			text:    I18n.t("lockscreen.power.shutdown")
-			icon:    "shutdown"
+			command: "systemctl suspend"
+			keybind: Qt.Key_U
+			text:    I18n.t("lockscreen.power.suspend")
+			icon:    "suspend"
+		}
+
+		LogoutButton {
+			command: "loginctl lock-session"
+			keybind: Qt.Key_L
+			text:    I18n.t("wlogout.buttons.lock")
+			icon:    "lock"
+		}
+
+		LogoutButton {
+			command: "uwsm stop; loginctl terminate-session $XDG_SESSION_ID"
+			keybind: Qt.Key_E
+			text:    I18n.t("lockscreen.power.logout")
+			icon:    "logout"
 		}
 
 		LogoutButton {
