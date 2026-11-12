@@ -11,5 +11,8 @@
     "date_desc": "Mais recentes primeiro",
     "date_asc": "Mais antigos primeiro",
     "random": "Aleatório"
-  }
+  },
+  "selector_title": "Mudar papel de parede",
+  "selector_subtitle": "Selecionar papel de parede",
+  "selector_comment": "Seletor interativo de papel de parede"
 }

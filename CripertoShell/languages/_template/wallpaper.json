@@ -11,5 +11,8 @@
     "date_desc": "",
     "date_asc": "",
     "random": ""
-  }
+  },
+  "selector_title": "Change Wallpaper",
+  "selector_subtitle": "Select wallpaper",
+  "selector_comment": "Interactive wallpaper selector"
 }

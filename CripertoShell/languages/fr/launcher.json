@@ -55,5 +55,10 @@
   "bang": {
     "open_in": "Ouvrir dans",
     "placeholder": "!bang + terme de recherche…"
+  },
+  "shortcuts_viewer": {
+    "title": "Raccourcis système",
+    "subtitle": "Visualiseur de raccourcis clavier",
+    "comment": "Visualiseur interactif des raccourcis clavier du système"
   }
 }

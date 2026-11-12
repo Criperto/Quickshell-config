@@ -11,5 +11,8 @@
     "date_desc": "最新优先",
     "date_asc": "最早优先",
     "random": "随机"
-  }
+  },
+  "selector_title": "更换壁纸",
+  "selector_subtitle": "选择壁纸",
+  "selector_comment": "交互式壁纸选择器"
 }

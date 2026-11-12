@@ -11,5 +11,8 @@
     "date_desc": "新しい順",
     "date_asc": "古い順",
     "random": "ランダム"
-  }
+  },
+  "selector_title": "壁紙を変更",
+  "selector_subtitle": "壁紙を選択",
+  "selector_comment": "インタラクティブな壁紙セレクター"
 }

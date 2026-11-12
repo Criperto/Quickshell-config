@@ -11,5 +11,8 @@
     "date_desc": "Сначала новые",
     "date_asc": "Сначала старые",
     "random": "Случайно"
-  }
+  },
+  "selector_title": "Сменить обои",
+  "selector_subtitle": "Выбрать обои",
+  "selector_comment": "Интерактивный выбор обоев"
 }

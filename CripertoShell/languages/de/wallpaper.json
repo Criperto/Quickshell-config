@@ -11,5 +11,8 @@
     "date_desc": "Neueste zuerst",
     "date_asc": "Älteste zuerst",
     "random": "Zufällig"
-  }
+  },
+  "selector_title": "Hintergrundbild ändern",
+  "selector_subtitle": "Hintergrundbild auswählen",
+  "selector_comment": "Interaktiver Hintergrundbild-Wähler"
 }

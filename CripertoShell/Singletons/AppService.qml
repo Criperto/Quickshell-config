@@ -861,6 +861,45 @@ done
         }
     }
 
+    function launchShortcutsViewer() {
+        var home = Quickshell.env("HOME") || ""
+        var shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")
+        var svPath = shellRoot + "/shortcuts_viewer/shortcuts-viewer.qml"
+
+        var isRunning = false
+        if (root.isHyprland) {
+            var tls = Hyprland.toplevels ? Hyprland.toplevels.values : []
+            for (var i = 0; i < tls.length; i++) {
+                var t = tls[i]
+                var ttl = (t && t.title) ? t.title.toString() : ""
+                var cls = (t && t.lastIpcObject && t.lastIpcObject.class) ? t.lastIpcObject.class.toString() : ""
+                if (ttl === "qs-shortcuts-viewer" || cls === "qs-shortcuts-viewer") {
+                    isRunning = true
+                    var a = t.address || ""
+                    if (a && !a.startsWith("0x")) a = "0x" + a
+                    if (a) {
+                        Hyprland.dispatch("hl.dsp.focus({window=\"address:" + a + "\"})")
+                    } else {
+                        Hyprland.dispatch("hl.dsp.focus({window=\"title:qs-shortcuts-viewer\"})")
+                    }
+                    break
+                }
+            }
+        }
+
+        if (!isRunning) {
+            var qmlImport = home + "/.config/quickshell:" + home + "/.config"
+            Quickshell.execDetached([
+                "env",
+                "-u", "QS_CONFIG_NAME",
+                "QML_IMPORT_PATH=" + qmlImport,
+                "qs",
+                "-p",
+                svPath
+            ])
+        }
+    }
+
     function _getVirtualDesktopEntries() {
         var vEntries = []
 
@@ -952,6 +991,91 @@ done
             entry: wsEntry,
             meta: wsMeta,
             aliases: ["qs-wallpaper-searcher.desktop", "quickshell-wallpaper-searcher", "qs-wallpaper-searcher", "wallpaper-searcher"]
+        })
+
+        // ── Wallpaper Selector Virtual Desktop Entry ("Cambiar wallpaper") ──
+        var wselName = I18n.t("wallpaper.selector_title", "Cambiar wallpaper")
+        var wselGeneric = I18n.t("wallpaper.selector_subtitle", "Seleccionar fondo de pantalla")
+        var wselComment = I18n.t("wallpaper.selector_comment", "Selector interactivo de fondo de pantalla")
+
+        var wselEntry = {
+            id: "quickshell-wallpaper-selector.desktop",
+            name: wselName,
+            generic: wselGeneric,
+            comment: wselComment,
+            icon: "preferences-desktop-wallpaper",
+            command: ["qs", "-c", "CripertoShell", "ipc", "call", "wallpaper", "toggle"],
+            exec: "qs -c CripertoShell ipc call wallpaper toggle",
+            startupClass: "qs-wallpaper-selector",
+            noDisplay: false,
+            runInTerminal: false,
+            isVirtual: true,
+            execute: function() {
+                if (typeof WallpaperConfig !== "undefined") {
+                    WallpaperConfig.toggleSelector()
+                } else {
+                    Quickshell.execDetached(["qs", "-c", "CripertoShell", "ipc", "call", "wallpaper", "toggle"])
+                }
+            },
+            actions: []
+        }
+
+        var wselMeta = {
+            id: "quickshell-wallpaper-selector.desktop",
+            name: wselName,
+            generic: wselGeneric,
+            cats: ["Graphics", "Settings", "DesktopSettings"],
+            kw: ["wallpaper", "wallpapers", "fondo", "fondos", "cambiar", "seleccionar", "selector", "pantalla", "background", "qs-wallpaper-selector"],
+            icon: "preferences-desktop-wallpaper",
+            startup_class: "qs-wallpaper-selector",
+            is_local: true
+        }
+
+        vEntries.push({
+            entry: wselEntry,
+            meta: wselMeta,
+            aliases: ["qs-wallpaper-selector.desktop", "quickshell-wallpaper-selector", "qs-wallpaper-selector", "wallpaper-selector", "cambiar-wallpaper"]
+        })
+
+        // ── Shortcuts Viewer Virtual Desktop Entry ("Atajos del sistema") ──
+        var svPath = shellRoot + "/shortcuts_viewer/shortcuts-viewer.qml"
+        var svName = I18n.t("launcher.shortcuts_viewer.title", "Atajos del sistema")
+        var svGeneric = I18n.t("launcher.shortcuts_viewer.subtitle", "Visor de atajos de teclado")
+        var svComment = I18n.t("launcher.shortcuts_viewer.comment", "Visualizador interactivo de atajos de teclado del sistema")
+
+        var svEntry = {
+            id: "quickshell-shortcuts-viewer.desktop",
+            name: svName,
+            generic: svGeneric,
+            comment: svComment,
+            icon: "preferences-desktop-keyboard-shortcuts",
+            command: ["env", "-u", "QS_CONFIG_NAME", "QML_IMPORT_PATH=" + qmlImport, "qs", "-p", svPath],
+            exec: "env -u QS_CONFIG_NAME QML_IMPORT_PATH=\"" + qmlImport + "\" qs -p " + svPath,
+            startupClass: "qs-shortcuts-viewer",
+            noDisplay: false,
+            runInTerminal: false,
+            isVirtual: true,
+            execute: function() {
+                root.launchShortcutsViewer()
+            },
+            actions: []
+        }
+
+        var svMeta = {
+            id: "quickshell-shortcuts-viewer.desktop",
+            name: svName,
+            generic: svGeneric,
+            cats: ["Utility", "Settings", "System"],
+            kw: ["shortcuts", "atajos", "teclas", "teclado", "keyboard", "viewer", "visor", "combinaciones", "keybinds", "qs-shortcuts-viewer"],
+            icon: "preferences-desktop-keyboard-shortcuts",
+            startup_class: "qs-shortcuts-viewer",
+            is_local: true
+        }
+
+        vEntries.push({
+            entry: svEntry,
+            meta: svMeta,
+            aliases: ["qs-shortcuts-viewer.desktop", "quickshell-shortcuts-viewer", "qs-shortcuts-viewer", "shortcuts-viewer", "atajos-sistema", "atajos-del-sistema"]
         })
 
         return vEntries
@@ -1239,6 +1363,9 @@ done
         if (tStr === "qs-wallpaper-searcher" || cStr === "qs-wallpaper-searcher" || (cStr === "org.quickshell" && tStr === "qs-wallpaper-searcher")) {
             return root.appById("quickshell-wallpaper-searcher.desktop")
         }
+        if (tStr === "qs-shortcuts-viewer" || cStr === "qs-shortcuts-viewer" || (cStr === "org.quickshell" && tStr === "qs-shortcuts-viewer")) {
+            return root.appById("quickshell-shortcuts-viewer.desktop")
+        }
         var clsLower = cStr.toLowerCase()
 
         if (clsLower in root._windowClassCache) {
@@ -1262,6 +1389,9 @@ done
         }
         if (clsLower === "qs-wallpaper-searcher" || clsLower === "quickshell-wallpaper-searcher") {
             return root.appById("quickshell-wallpaper-searcher.desktop")
+        }
+        if (clsLower === "qs-shortcuts-viewer" || clsLower === "quickshell-shortcuts-viewer") {
+            return root.appById("quickshell-shortcuts-viewer.desktop")
         }
 
         var isSteamApp = /^steam[-_]app[-_]\d+$/i.test(clsLower)
@@ -1392,6 +1522,26 @@ done
             for (var wii = 0; wii < wsImgCands.length; wii++) add(wsImgCands[wii])
             var wsFallbackSvg = Theme.iconsPath.startsWith("file://") ? (Theme.iconsPath + "wallpaper.svg") : ("file://" + Theme.iconsPath + "wallpaper.svg")
             add(wsFallbackSvg)
+            return srcs
+        }
+        if (cidLower === "qs-wallpaper-selector" || cidLower === "quickshell-wallpaper-selector" || cidLower === "quickshell-wallpaper-selector.desktop" || cidLower === "qs-wallpaper-selector.desktop" || cidLower === "wallpaper-selector") {
+            var wselPrefCands = iconNameCandidates("preferences-desktop-wallpaper")
+            for (var wselpi = 0; wselpi < wselPrefCands.length; wselpi++) add(wselPrefCands[wselpi])
+            var wselImgCands = iconNameCandidates("image-x-generic")
+            for (var wselii = 0; wselii < wselImgCands.length; wselii++) add(wselImgCands[wselii])
+            var wselFallbackSvg = Theme.iconsPath.startsWith("file://") ? (Theme.iconsPath + "wallpaper.svg") : ("file://" + Theme.iconsPath + "wallpaper.svg")
+            add(wselFallbackSvg)
+            return srcs
+        }
+        if (cidLower === "qs-shortcuts-viewer" || cidLower === "quickshell-shortcuts-viewer" || cidLower === "quickshell-shortcuts-viewer.desktop" || cidLower === "qs-shortcuts-viewer.desktop" || cidLower === "shortcuts-viewer") {
+            var scPrefCands = iconNameCandidates("preferences-desktop-keyboard-shortcuts")
+            for (var sci = 0; sci < scPrefCands.length; sci++) add(scPrefCands[sci])
+            var scKbdCands = iconNameCandidates("input-keyboard")
+            for (var ski = 0; ski < scKbdCands.length; ski++) add(scKbdCands[ski])
+            var scKbd2Cands = iconNameCandidates("keyboard")
+            for (var sk2i = 0; sk2i < scKbd2Cands.length; sk2i++) add(scKbd2Cands[sk2i])
+            var scFallbackSvg = Theme.iconsPath.startsWith("file://") ? (Theme.iconsPath + "keyboard.svg") : ("file://" + Theme.iconsPath + "keyboard.svg")
+            add(scFallbackSvg)
             return srcs
         }
 

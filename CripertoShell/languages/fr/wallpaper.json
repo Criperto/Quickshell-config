@@ -11,5 +11,8 @@
     "date_desc": "Plus récents en premier",
     "date_asc": "Plus anciens en premier",
     "random": "Aléatoire"
-  }
+  },
+  "selector_title": "Changer le fond d'écran",
+  "selector_subtitle": "Sélectionner un fond d'écran",
+  "selector_comment": "Sélecteur interactif de fond d'écran"
 }
