@@ -45,6 +45,7 @@ Singleton {
     function startSearch(isInitial, forceRefresh) {
         if (isInitial === true) {
             ready = false
+            forceRefresh = true // Forzar escaneo real del disco en inicio/reload
         }
         // --cache-path siempre: el script escribe el caché después de
         // re-escanear. --no-cache cuando se instaló/desinstaló una app
@@ -234,17 +235,20 @@ mkdir -p "$HOME/.config/gtk-3.0"
 [ -f "$HOME/.config/gtk-3.0/settings.ini" ]  || touch "$HOME/.config/gtk-3.0/settings.ini"
 [ -f "$HOME/.cache/qs-icon-theme.txt" ]      || touch "$HOME/.cache/qs-icon-theme.txt"
 mkdir -p "$HOME/.local/share/icons/hicolor/scalable/apps"
+PACMAN_WATCH=""
+[ -f "/var/log/pacman.log" ] && PACMAN_WATCH="/var/log/pacman.log"
 
 # Vigilar los DIRECTORIOS. --format "%w%f %e" da el path completo del
 # archivo afectado + eventos, separados por TAB.
 exec inotifywait -m -q -e close_write,create,moved_to,delete \
-    --include '(\.(svg|png)|qt6ct\.conf|qt5ct\.conf|kdeglobals|settings\.ini|qs-icon-theme\.txt)$' \
+    --include '(\.(svg|png)|qt6ct\.conf|qt5ct\.conf|kdeglobals|settings\.ini|qs-icon-theme\.txt|pacman\.log)$' \
     "$HOME/.config/qt6ct/" \
     "$HOME/.config/qt5ct/" \
     "$HOME/.config/" \
     "$HOME/.config/gtk-3.0/" \
     "$HOME/.cache/" \
-    "$HOME/.local/share/icons/hicolor/scalable/apps/" 2>/dev/null
+    "$HOME/.local/share/icons/hicolor/scalable/apps/" \
+    $PACMAN_WATCH 2>/dev/null
         `]
         running: true
         // StdioCollector (no SplitParser) para recibir lineas completas con TABs
@@ -258,7 +262,7 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
                 var parts = line.split(/\s+/)
                 if (parts.length < 3) return
                 var fname = parts[parts.length - 1]
-                if (fname.endsWith(".svg") || fname.endsWith(".png")) {
+                if (fname === "pacman.log" || fname.endsWith(".svg") || fname.endsWith(".png")) {
                     searchDebounceTimer.restart()
                     return
                 }
