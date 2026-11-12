@@ -13,7 +13,7 @@ FIFO="$(mktemp -u -t asksudo.XXXXXX)"
 mkfifo -m 600 "$FIFO"
 trap 'rm -f "$FIFO"' EXIT
 
-/usr/bin/qs ipc call asksudo ask "$FIFO" "$PROMPT" "$USER_NAME" >/dev/null 2>&1 &
+/usr/bin/qs -c CripertoShell ipc call asksudo ask "$FIFO" "$PROMPT" "$USER_NAME" >/dev/null 2>&1 &
 
 IFS= read -r PASS < "$FIFO" || true
 [[ -z "${PASS:-}" ]] && exit 1

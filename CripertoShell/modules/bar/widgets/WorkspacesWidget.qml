@@ -529,7 +529,7 @@ Item {
             enabled: !isOsd
             z: -1
             onClicked: {
-                Quickshell.execDetached(["qs", "ipc", "call", "overview", "toggle"])
+                OverviewState.toggle()
             }
         }
     }

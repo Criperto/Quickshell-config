@@ -151,7 +151,7 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
             cursorShape:  Qt.PointingHandCursor
-            onClicked:   Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanelPrivacy"])
+            onClicked:   SidePanelConfig.openWithSubmenu("privacy")
         }
     }
 }

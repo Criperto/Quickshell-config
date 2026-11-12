@@ -895,7 +895,7 @@ Item {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    Quickshell.execDetached(["qs", "ipc", "call", "configApp", "select", "audio"])
+                    ConfigAppState.select("audio")
                 }
             }
         }

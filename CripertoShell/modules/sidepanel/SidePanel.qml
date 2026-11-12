@@ -33,6 +33,16 @@ Scope {
 
     property bool active: false
     property bool _windowVisible: false
+
+    Connections {
+        target: SidePanelConfig
+        function onRequestOpenWithSubmenu(name) {
+            root.openWithSubmenu(name);
+        }
+        function onRequestToggle() {
+            root.toggle();
+        }
+    }
     property bool _panelOpen: false
     property bool _lingerLoaded: false
 

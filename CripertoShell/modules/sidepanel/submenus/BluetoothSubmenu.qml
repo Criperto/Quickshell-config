@@ -448,7 +448,7 @@ Item {
                 id: gestionMa
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Quickshell.execDetached(["qs", "ipc", "call", "configApp", "select", "bluetooth"])
+                onClicked: ConfigAppState.select("bluetooth")
             }
         }
     }

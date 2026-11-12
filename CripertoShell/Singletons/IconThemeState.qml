@@ -263,8 +263,8 @@ Singleton {
             root.busyApplying = false
             readIconProc.running = false
             readIconProc.running = true
-            // Recargar caché de iconos en AppLauncher vía IPC
-            Quickshell.execDetached(["qs", "ipc", "call", "reloadIcons"])
+            // Recargar caché de iconos en AppLauncher
+            if (typeof IconResolver !== "undefined") IconResolver.startSearch(false, true)
         }
     }
 
