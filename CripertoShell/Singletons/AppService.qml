@@ -760,7 +760,7 @@ done
             actions.push({
                 id: mid,
                 name: title,
-                exec: "qs ipc call configApp select " + mid,
+                exec: "qs -c CripertoShell ipc call configApp select " + mid,
                 execute: (function(targetId) {
                     return function() { ConfigAppState.select(targetId) }
                 })(mid)
@@ -783,7 +783,10 @@ done
 
     function _buildWallpaperSearcherActions() {
         var actions = []
-        var wsPath = Quickshell.shellDir.toString().replace("file://", "") + "/wallpaper_searcher/shell.qml"
+        var home = Quickshell.env("HOME") || ""
+        var shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")
+        var wsPath = shellRoot + "/wallpaper_searcher/shell.qml"
+        var qmlImport = home + "/.config/quickshell:" + home + "/.config"
         var serviceDefs = [
             { id: "yande.re", name: I18n.t("wallpaper_searcher.actions.yande_re", "yande.re") },
             { id: "konachan", name: I18n.t("wallpaper_searcher.actions.konachan", "Konachan") },
@@ -797,7 +800,7 @@ done
             actions.push({
                 id: "ws-action-" + s.id,
                 name: s.name,
-                exec: "qs --no-duplicate -p " + wsPath,
+                exec: "env -u QS_CONFIG_NAME QT_FORCE_HTTP1_1=1 QML_IMPORT_PATH=\"" + qmlImport + "\" qs --no-duplicate -p " + wsPath,
                 execute: (function(targetProvider) {
                     return function() { root.launchWallpaperSearcher(targetProvider) }
                 })(s.id)
@@ -807,9 +810,11 @@ done
     }
 
     function launchWallpaperSearcher(provider) {
-        var wsPath = Quickshell.shellDir.toString().replace("file://", "") + "/wallpaper_searcher/shell.qml"
         var home = Quickshell.env("HOME") || ""
-        var statePath = home + "/.config/quickshell/wallpaper_searcher/state.json"
+        var shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")
+        var wsPath = shellRoot + "/wallpaper_searcher/shell.qml"
+        var cfgDir = (Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/cripertoshell"
+        var statePath = cfgDir + "/wallpaper_searcher_state.json"
         var targetProvider = (provider && typeof provider === "string") ? provider : ""
 
         if (targetProvider) {
@@ -842,7 +847,17 @@ done
         }
 
         if (!isRunning) {
-            Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "-p", wsPath])
+            var qmlImport = home + "/.config/quickshell:" + home + "/.config"
+            Quickshell.execDetached([
+                "env",
+                "-u", "QS_CONFIG_NAME",
+                "QT_FORCE_HTTP1_1=1",
+                "QML_IMPORT_PATH=" + qmlImport,
+                "qs",
+                "--no-duplicate",
+                "-p",
+                wsPath
+            ])
         }
     }
 
@@ -861,8 +876,8 @@ done
             generic: configGeneric,
             comment: configComment,
             icon: "preferences-system",
-            command: ["qs", "ipc", "call", "configApp", "open"],
-            exec: "qs ipc call configApp open",
+            command: ["qs", "-c", "CripertoShell", "ipc", "call", "configApp", "open"],
+            exec: "qs -c CripertoShell ipc call configApp open",
             startupClass: "qs-config",
             noDisplay: false,
             runInTerminal: false,
@@ -893,7 +908,10 @@ done
         })
 
         // ── Wallpaper Searcher Virtual Desktop Entry ──
-        var wsPath = Quickshell.shellDir.toString().replace("file://", "") + "/wallpaper_searcher/shell.qml"
+        var home = Quickshell.env("HOME") || ""
+        var shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")
+        var wsPath = shellRoot + "/wallpaper_searcher/shell.qml"
+        var qmlImport = home + "/.config/quickshell:" + home + "/.config"
         var wsName = I18n.t("wallpaper_searcher.header.title", "Buscador de Wallpapers")
         var wsGeneric = I18n.t("wallpaper_searcher.header.subtitle", "Explorador interactivo de wallpapers y arte")
         var wsComment = I18n.t("wallpaper_searcher.comment", "Buscador y explorador interactivo de wallpapers online (Booru / Wallhaven)")
@@ -905,8 +923,8 @@ done
             generic: wsGeneric,
             comment: wsComment,
             icon: "preferences-desktop-wallpaper",
-            command: ["qs", "--no-duplicate", "-p", wsPath],
-            exec: "qs --no-duplicate -p " + wsPath,
+            command: ["env", "-u", "QS_CONFIG_NAME", "QT_FORCE_HTTP1_1=1", "QML_IMPORT_PATH=" + qmlImport, "qs", "--no-duplicate", "-p", wsPath],
+            exec: "env -u QS_CONFIG_NAME QT_FORCE_HTTP1_1=1 QML_IMPORT_PATH=\"" + qmlImport + "\" qs --no-duplicate -p " + wsPath,
             startupClass: "qs-wallpaper-searcher",
             noDisplay: false,
             runInTerminal: false,
