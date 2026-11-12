@@ -73,7 +73,7 @@ fi
 # ── Verificar que hay una instancia corriendo ─────────────────────────────────
 if ! qs list 2>/dev/null | grep -qi "instance" && ! pgrep -f "quickshell" >/dev/null; then
     # Intentar de otra forma: si qs ipc show falla, no hay instancia
-    if ! qs ipc show 2>/dev/null | grep -qi "shell"; then
+    if ! qs -c "$QS_CONFIG_NAME" ipc show 2>/dev/null | grep -qi "shell"; then
         echo -e "${RED}${BOLD}✗ No hay ninguna instancia de Quickshell corriendo.${RESET}"
         echo -e "${DIM}  Iniciá una con: qs${RESET}"
         exit 1
@@ -102,12 +102,12 @@ cleanup_orphans
 # ── Obtener el archivo de log actual ──────────────────────────────────────────
 # qs log -n muestra los logs de la instancia más reciente.
 # Capturamos las líneas antes del reload para saber cuántas saltar después.
-PRE_LOG=$(qs log -n --no-color 2>/dev/null || true)
+PRE_LOG=$(qs -c "$QS_CONFIG_NAME" log -n --no-color 2>/dev/null || true)
 PRE_LINES=$(echo "$PRE_LOG" | wc -l)
 
 # ── Enviar el IPC reload ─────────────────────────────────────────────────────
 echo -e "${CYAN}${BOLD}⟳ Enviando ${RELOAD_FN}...${RESET}"
-IPC_OUTPUT=$(qs ipc call shell "$RELOAD_FN" 2>&1 || true)
+IPC_OUTPUT=$(qs -c "$QS_CONFIG_NAME" ipc call shell "$RELOAD_FN" 2>&1 || true)
 
 # El IPC a veces devuelve un error de socket porque quickshell cierra la
 # conexión al hacer reload — eso es normal.
@@ -132,7 +132,7 @@ while (( WAITED < MAX_WAIT )); do
     WAITED=$((WAITED + 1))
 
     # Leer logs actuales
-    CURRENT_LOG=$(qs log -n --no-color 2>/dev/null || true)
+    CURRENT_LOG=$(qs -c "$QS_CONFIG_NAME" log -n --no-color 2>/dev/null || true)
     CURRENT_COUNT=$(echo "$CURRENT_LOG" | wc -l)
 
     # Si hay líneas nuevas Y (se cargó o falló), ya podemos mostrar
@@ -143,7 +143,7 @@ while (( WAITED < MAX_WAIT )); do
             FOUND=true
             # Esperar un poco más para capturar warns post-carga
             sleep 0.5
-            CURRENT_LOG=$(qs log -n --no-color 2>/dev/null || true)
+            CURRENT_LOG=$(qs -c "$QS_CONFIG_NAME" log -n --no-color 2>/dev/null || true)
             NEW_LINES=$(echo "$CURRENT_LOG" | tail -n +"$((PRE_LINES + 1))")
             break
         fi
@@ -151,7 +151,7 @@ while (( WAITED < MAX_WAIT )); do
         if echo "$NEW_LINES" | grep -q "Failed to load"; then
             FOUND=true
             sleep 0.3
-            CURRENT_LOG=$(qs log -n --no-color 2>/dev/null || true)
+            CURRENT_LOG=$(qs -c "$QS_CONFIG_NAME" log -n --no-color 2>/dev/null || true)
             NEW_LINES=$(echo "$CURRENT_LOG" | tail -n +"$((PRE_LINES + 1))")
             break
         fi
@@ -166,7 +166,7 @@ if [[ -z "$NEW_LINES" ]]; then
     echo -e "${DIM}  Puede que la instancia haya muerto. Verificá con: qs list${RESET}"
     echo ""
     echo -e "${DIM}  Últimos logs conocidos:${RESET}"
-    qs log -n --no-color 2>/dev/null | tail -10
+    qs -c "$QS_CONFIG_NAME" log -n --no-color 2>/dev/null | tail -10
     exit 1
 fi
 

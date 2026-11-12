@@ -32,7 +32,7 @@ run_cycle() {
 }
 
 echo "=== Quickshell Leak Test (PID $PID) ==="
-run_cycle "SidePanel"    qs ipc call panel toggle
-run_cycle "AppLauncher"  qs ipc call launcher toggle
-run_cycle "Overview"     qs ipc call overview toggle
-run_cycle "ConfigApp"    qs ipc call config toggle
+run_cycle "SidePanel"    qs -c CripertoShell ipc call panel toggle
+run_cycle "AppLauncher"  qs -c CripertoShell ipc call launcher toggle
+run_cycle "Overview"     qs -c CripertoShell ipc call overview toggle
+run_cycle "ConfigApp"    qs -c CripertoShell ipc call configApp toggle

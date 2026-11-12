@@ -187,5 +187,17 @@ Singleton {
         }
     }
 
+    // ── Señales y Métodos de Control Unidireccional ──────────────────────────
+    signal requestOpenWithSubmenu(string name)
+    signal requestToggle()
+
+    function openWithSubmenu(name) {
+        requestOpenWithSubmenu(name || "")
+    }
+
+    function toggle() {
+        requestToggle()
+    }
+
     ConfigBinder { target: root; configName: "sidepanel" }
 }

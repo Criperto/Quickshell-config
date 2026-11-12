@@ -30,7 +30,7 @@ Text {
         }
         onClicked: (mouse) => {
             if (mouse.button === Qt.LeftButton) {
-                Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanelCalendar"])
+                SidePanelConfig.openWithSubmenu("calendar")
             }
         }
     }

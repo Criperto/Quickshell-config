@@ -107,7 +107,7 @@ Item {
                 directConnectProc.command = ["env", "LC_ALL=C", "nmcli", "dev", "wifi", "connect", String(ssid)];
             directConnectProc.running = true;
         } else {
-            Quickshell.execDetached(["qs", "ipc", "call", "configApp", "selectWifi", ssid, "true"]);
+            ConfigAppState.selectWifi(ssid, true);
         }
     }
 
@@ -691,7 +691,7 @@ Item {
 
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Quickshell.execDetached(["qs", "ipc", "call", "configApp", "select", "wifi"])
+                onClicked: ConfigAppState.select("wifi")
             }
 
             Behavior on color {

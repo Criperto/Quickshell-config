@@ -758,7 +758,7 @@ PanelWindow {
                 }
                 onClicked: (mouse) => {
                     if (mouse.button === Qt.LeftButton) {
-                        Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanelRecording"])
+                        SidePanelConfig.openWithSubmenu("recording")
                     }
                 }
             }
@@ -841,7 +841,7 @@ PanelWindow {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: {
-                    Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanelTray"])
+                    SidePanelConfig.openWithSubmenu("tray")
                 }
             }
         }
@@ -1000,7 +1000,7 @@ PanelWindow {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: {
-                    Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanel"])
+                    SidePanelConfig.toggle()
                 }
             }
         }
@@ -1111,7 +1111,7 @@ PanelWindow {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: {
-                    Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanel"])
+                    SidePanelConfig.toggle()
                 }
             }
         }
@@ -1231,7 +1231,7 @@ PanelWindow {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: {
-                    Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanelPrivacy"])
+                    SidePanelConfig.openWithSubmenu("privacy")
                 }
             }
         }
