@@ -9,22 +9,33 @@ import Quickshell.Hyprland
 Variants {
 	id: root
 
-	// Colores del panel
-	property color backgroundColor: Qt.hsva(
-		Theme.color0.hsvHue,
-		Math.min(1.0, Theme.color0.hsvSaturation + 0.0),
-		Math.min(1.0, Theme.color0.hsvValue + 0.1),
-		0.82
-	)
-
-	property color panelColor: Qt.hsva(
-		Theme.color0.hsvHue,
-		Math.min(1.0, Theme.color0.hsvSaturation + 0.0),
-		Math.min(1.0, Theme.color0.hsvValue + 0.05),
-		0.75
-	)
-
 	default property list<LogoutButton> buttons
+
+	readonly property var normalButtons: {
+		var arr = [];
+		if (root.buttons) {
+			for (var i = 0; i < root.buttons.length; i++) {
+				if (root.buttons[i] && !root.buttons[i].isSpecial) {
+					arr.push(root.buttons[i]);
+				}
+			}
+		}
+		return arr;
+	}
+
+	readonly property var specialButton: {
+		if (root.buttons) {
+			for (var i = 0; i < root.buttons.length; i++) {
+				if (root.buttons[i] && root.buttons[i].isSpecial) {
+					return root.buttons[i];
+				}
+			}
+		}
+		return null;
+	}
+
+	// Radio de esquinas dinámico basado en HyprlandConfig.rounding (máximo 60px)
+	readonly property real buttonRadius: Math.min(60, Math.max(0, (typeof HyprlandConfig !== "undefined") ? HyprlandConfig.rounding : 20))
 
 	signal closeRequested()
 	property bool showWindow: false
@@ -77,6 +88,12 @@ Variants {
 			}
 		}
 
+		onVisibleChanged: {
+			if (visible && isCurrentScreen) {
+				contentItem.forceActiveFocus();
+			}
+		}
+
 		exclusionMode:               ExclusionMode.Ignore
 		WlrLayershell.layer:         WlrLayer.Overlay
 		WlrLayershell.keyboardFocus: (root.showWindow && !root.closing) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -111,11 +128,11 @@ Variants {
 			}
 		}
 
-		// Fondo semitransparente con transición fade en todas las pantallas
+		// Fondo oscurecido al 50% de negro con fade suave
 		Rectangle {
 			id: scrimRect
 			anchors.fill: parent
-			color: root.backgroundColor
+			color: Qt.rgba(0, 0, 0, 0.5)
 			opacity: (root.showWindow && !root.closing) ? 1.0 : 0.0
 
 			Behavior on opacity {
@@ -135,159 +152,225 @@ Variants {
 					}
 				}
 				onClicked: root.requestClose()
+			}
+		}
 
-				// Panel central con la lista (aparece dinámicamente en la pantalla enfocada con fade)
-				Rectangle {
-					id: menuPanel
-					anchors.centerIn: parent
-					width:  380
-					height: menuCol.implicitHeight + 48
-					radius: 14
-					color:  root.panelColor
+		// Contenedor central de los 5 botones cuadrados flotantes
+		Item {
+			id: centerContainer
+			anchors.centerIn: parent
+			width: cardsRow.implicitWidth
+			height: cardsRow.implicitHeight
 
-					opacity: (w.isCurrentScreen && root.showWindow && !root.closing) ? 1.0 : 0.0
-					visible: opacity > 0.001
-					enabled: w.isCurrentScreen && root.showWindow && !root.closing
+			opacity: (w.isCurrentScreen && root.showWindow && !root.closing) ? 1.0 : 0.0
+			visible: opacity > 0.001
+			enabled: w.isCurrentScreen && root.showWindow && !root.closing
 
-					Behavior on opacity {
-						enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-						NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
-					}
+			Behavior on opacity {
+				enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+				NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
+			}
 
-					// Evitar que clics en el panel cierren el overlay
-					MouseArea {
-						anchors.fill:            parent
-						propagateComposedEvents: false
-						onClicked:               (mouse) => mouse.accepted = true
-					}
+			Row {
+				id: cardsRow
+				spacing: 20
+				anchors.centerIn: parent
 
-					Column {
-						id: menuCol
-						anchors {
-							top:         parent.top
-							left:        parent.left
-							right:       parent.right
-							topMargin:   24
-							leftMargin:  32
-							rightMargin: 32
-						}
-						spacing: 0
+				Repeater {
+					model: root.normalButtons
 
-						Repeater {
-							model: root.buttons
+					delegate: Item {
+						id: buttonItem
+						width: 128
+						height: cardBox.height + 12 + labelText.implicitHeight
 
-							delegate: Item {
-								id:     rowItem
-								width:  menuCol.width
-								height: modelData.isSpecial ? 60 : 52
+						readonly property bool isHovered: btnHover.containsMouse
+						readonly property var btnData: modelData
 
-								// Separador entre ítems normales
-								Rectangle {
-									visible:       index > 0 && !modelData.isSpecial
-									anchors.top:   parent.top
-									anchors.left:  parent.left
-									anchors.right: parent.right
-									height: 1
-									color:  Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.06)
+						Rectangle {
+							id: cardBox
+							width: 128
+							height: 128
+							anchors.top: parent.top
+							anchors.horizontalCenter: parent.horizontalCenter
+							radius: root.buttonRadius
+							color: buttonItem.isHovered ? Theme.accent : Theme.color0
+
+							Behavior on color {
+								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+								ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
+							}
+
+							scale: buttonItem.isHovered ? 1.08 : 1.0
+							Behavior on scale {
+								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+								SpringAnimation {
+									spring: 8.5
+									damping: 0.90
+									mass: 0.50
+									epsilon: 0.005
 								}
+							}
 
-								// Separador encima del ítem especial
-								Rectangle {
-									visible:       modelData.isSpecial
-									anchors.top:   parent.top
-									anchors.left:  parent.left
-									anchors.right: parent.right
-									height: 1
-									color:  Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.18)
-								}
+							Item {
+								width: 52
+								height: 52
+								anchors.centerIn: parent
 
-								// Hover background
-								Rectangle {
-									anchors {
-										fill:         parent
-										leftMargin:   -12; rightMargin: -12
-										topMargin:    modelData.isSpecial ? 10 : 2
-										bottomMargin: 2
-									}
-									radius:  8
-									color:   Theme.foreground
-									opacity: rowHover.containsMouse ? 0.07 : 0.0
-									Behavior on opacity {
-										enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-										NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
-									}
-								}
-
-								// Icono + label
-								Row {
-									anchors.left:           parent.left
-									anchors.verticalCenter: parent.verticalCenter
-									anchors.topMargin:      modelData.isSpecial ? 8 : 0
-									spacing: 14
-
-									Item {
-										width:  24; height: 24
-										anchors.verticalCenter: parent.verticalCenter
-
-										Image {
-											id:         rowIcon
-											anchors.fill: parent
-											source:     Theme.iconsPath + modelData.icon + ".svg"
-											sourceSize: Qt.size(24, 24)
-											smooth:     true
-											visible:    false
-										}
-										MultiEffect {
-											source:            rowIcon
-											anchors.fill:      rowIcon
-											colorization:      1.0
-											colorizationColor: rowHover.containsMouse ? Theme.accent : Theme.foreground
-											Behavior on colorizationColor {
-												enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-												ColorAnimation { duration: 120 }
-											}
-										}
-									}
-
-									Text {
-										anchors.verticalCenter: parent.verticalCenter
-										text:           modelData.text
-										color:          rowHover.containsMouse ? Theme.accent : Theme.foreground
-										font.family:    Theme.fontFamily
-										font.pointSize: Theme.fontSizeSubheading
-										font.weight:    Font.Medium
-										Behavior on color {
-											enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-											ColorAnimation { duration: 120 }
-										}
-									}
-								}
-
-								// Hint de tecla
-								Text {
-									visible:                modelData.keybind !== null
-									anchors.right:          parent.right
-									anchors.verticalCenter: parent.verticalCenter
-									text:           modelData.keybind !== null
-										? "[" + String.fromCharCode(modelData.keybind).toUpperCase() + "]"
-										: ""
-									color:          Theme.muted
-									font.family:    Theme.fontFamily
-									font.pointSize: Theme.fontSizeSmall
-									opacity:        0.55
-								}
-
-								MouseArea {
-									id:           rowHover
+								Image {
+									id: btnIcon
 									anchors.fill: parent
-									hoverEnabled: true
-									cursorShape:  Qt.PointingHandCursor
-									onClicked:    {
-										modelData.exec();
-										root.requestClose();
+									source: Theme.iconsPath + btnData.icon + ".svg"
+									sourceSize: Qt.size(52, 52)
+									smooth: true
+									visible: false
+								}
+
+								MultiEffect {
+									source: btnIcon
+									anchors.fill: btnIcon
+									colorization: 1.0
+									colorizationColor: buttonItem.isHovered ? Theme.color0 : Theme.foreground
+									Behavior on colorizationColor {
+										enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+										ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
 									}
 								}
 							}
+						}
+
+						Text {
+							id: labelText
+							anchors.top: cardBox.bottom
+							anchors.topMargin: 12
+							anchors.horizontalCenter: cardBox.horizontalCenter
+
+							text: btnData.text + (btnData.keybind !== null ? " [" + String.fromCharCode(btnData.keybind).toUpperCase() + "]" : "")
+							color: buttonItem.isHovered ? Theme.accent : Theme.foreground
+							font.family: Theme.fontFamily
+							font.pointSize: Theme.fontSizeBody
+							font.weight: Font.Medium
+
+							Behavior on color {
+								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+								ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
+							}
+						}
+
+						MouseArea {
+							id: btnHover
+							anchors.fill: parent
+							hoverEnabled: true
+							cursorShape: Qt.PointingHandCursor
+							onClicked: {
+								btnData.exec();
+								root.requestClose();
+							}
+						}
+					}
+				}
+			}
+		}
+
+		// Botón inferior independiente: Administrador de tareas [T]
+		Item {
+			id: taskManagerContainer
+			anchors.horizontalCenter: parent.horizontalCenter
+			anchors.bottom: parent.bottom
+			anchors.bottomMargin: Math.max(0, (typeof HyprlandConfig !== "undefined") ? HyprlandConfig.gapsOut : 10)
+
+			readonly property var taskBtn: root.specialButton
+
+			visible: taskBtn !== null && opacity > 0.001
+			opacity: (w.isCurrentScreen && root.showWindow && !root.closing && taskBtn !== null) ? 1.0 : 0.0
+			enabled: w.isCurrentScreen && root.showWindow && !root.closing && taskBtn !== null
+
+			Behavior on opacity {
+				enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+				NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
+			}
+
+			// Ancho dinámico basado en la longitud de la traducción, sin animación de width
+			width: taskRow.implicitWidth + 36
+			height: 42
+
+			Rectangle {
+				id: taskPill
+				anchors.fill: parent
+				radius: Math.min(height / 2, root.buttonRadius)
+				color: taskHover.containsMouse ? Theme.accent : Theme.color0
+
+				Behavior on color {
+					enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+					ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
+				}
+
+				scale: taskHover.containsMouse ? 1.05 : 1.0
+				Behavior on scale {
+					enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+					SpringAnimation {
+						spring: 8.5
+						damping: 0.90
+						mass: 0.50
+						epsilon: 0.005
+					}
+				}
+
+				Row {
+					id: taskRow
+					anchors.centerIn: parent
+					spacing: 10
+
+					Item {
+						width: 20
+						height: 20
+						anchors.verticalCenter: parent.verticalCenter
+
+						Image {
+							id: taskIcon
+							anchors.fill: parent
+							source: Theme.iconsPath + (taskManagerContainer.taskBtn ? taskManagerContainer.taskBtn.icon : "settings") + ".svg"
+							sourceSize: Qt.size(20, 20)
+							smooth: true
+							visible: false
+						}
+
+						MultiEffect {
+							source: taskIcon
+							anchors.fill: taskIcon
+							colorization: 1.0
+							colorizationColor: taskHover.containsMouse ? Theme.color0 : Theme.foreground
+							Behavior on colorizationColor {
+								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+								ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
+							}
+						}
+					}
+
+					Text {
+						anchors.verticalCenter: parent.verticalCenter
+						text: (taskManagerContainer.taskBtn ? taskManagerContainer.taskBtn.text : "") + (taskManagerContainer.taskBtn && taskManagerContainer.taskBtn.keybind !== null ? " [" + String.fromCharCode(taskManagerContainer.taskBtn.keybind).toUpperCase() + "]" : "")
+						color: taskHover.containsMouse ? Theme.color0 : Theme.foreground
+						font.family: Theme.fontFamily
+						font.pointSize: Theme.fontSizeBody
+						font.weight: Font.Medium
+
+						Behavior on color {
+							enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+							ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
+						}
+					}
+				}
+
+				MouseArea {
+					id: taskHover
+					anchors.fill: parent
+					hoverEnabled: true
+					cursorShape: Qt.PointingHandCursor
+					onClicked: {
+						if (taskManagerContainer.taskBtn) {
+							taskManagerContainer.taskBtn.exec();
+							root.requestClose();
 						}
 					}
 				}
