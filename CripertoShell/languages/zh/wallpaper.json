@@ -14,5 +14,17 @@
   },
   "selector_title": "更换壁纸",
   "selector_subtitle": "选择壁纸",
-  "selector_comment": "交互式壁纸选择器"
+  "selector_comment": "交互式壁纸选择器",
+  "mask": {
+    "generating_title": "正在生成裁剪遮罩",
+    "generating_body": "正在为 %1 生成裁剪遮罩",
+    "generating_body_monitor": "正在为 %1 生成裁剪遮罩 (显示器 %2)",
+    "cancel_button": "取消",
+    "success_title": "裁剪遮罩就绪",
+    "success_body": "%1 的裁剪遮罩已成功生成",
+    "cancelled_title": "裁剪已取消",
+    "cancelled_body": "已取消裁剪遮罩的生成",
+    "failed_title": "裁剪遮罩失败",
+    "failed_body": "生成裁剪遮罩时出错"
+  }
 }

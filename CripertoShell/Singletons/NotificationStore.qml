@@ -452,6 +452,7 @@ Singleton {
                 storedModel.setProperty(j, "progressValue", (data.progressValue !== undefined) ? data.progressValue : -1)
                 storedModel.setProperty(j, "imgSrc",        data.imgSrc          || "")
                 storedModel.setProperty(j, "appIcon",       data.appIcon         || "")
+                storedModel.setProperty(j, "actionButtons", JSON.stringify(data.buttons || []))
 
                 // Actualizar referencia D-Bus y reconectar el listener de cierre
                 var oldConn = liveConns[nid]
@@ -927,6 +928,7 @@ Singleton {
                 _osdModel.setProperty(i, "progressValue", extractProgress(notif))
                 _osdModel.setProperty(i, "imgSrc",        extractImage(notif))
                 _osdModel.setProperty(i, "appIcon",       resolveIcon(notif))
+                _osdModel.setProperty(i, "actionButtons", JSON.stringify(adData.buttons || []))
                 if (notif.urgency !== 2) {
                     var ms = notif.expireTimeout
                     if (ms === 0) return   // never expire

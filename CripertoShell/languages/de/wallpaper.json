@@ -14,5 +14,17 @@
   },
   "selector_title": "Hintergrundbild ändern",
   "selector_subtitle": "Hintergrundbild auswählen",
-  "selector_comment": "Interaktiver Hintergrundbild-Wähler"
+  "selector_comment": "Interaktiver Hintergrundbild-Wähler",
+  "mask": {
+    "generating_title": "Ausschnittmaske wird erstellt",
+    "generating_body": "Ausschnittmaske für %1 wird erstellt",
+    "generating_body_monitor": "Ausschnittmaske für %1 wird erstellt (Monitor %2)",
+    "cancel_button": "Abbrechen",
+    "success_title": "Ausschnittmaske bereit",
+    "success_body": "Ausschnittmaske für %1 wurde erfolgreich erstellt",
+    "cancelled_title": "Ausschnitt abgebrochen",
+    "cancelled_body": "Erstellung der Ausschnittmaske wurde abgebrochen",
+    "failed_title": "Ausschnittmaske fehlgeschlagen",
+    "failed_body": "Fehler beim Erstellen der Ausschnittmaske"
+  }
 }

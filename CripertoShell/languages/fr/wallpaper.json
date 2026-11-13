@@ -14,5 +14,17 @@
   },
   "selector_title": "Changer le fond d'écran",
   "selector_subtitle": "Sélectionner un fond d'écran",
-  "selector_comment": "Sélecteur interactif de fond d'écran"
+  "selector_comment": "Sélecteur interactif de fond d'écran",
+  "mask": {
+    "generating_title": "Génération du masque de détourage",
+    "generating_body": "Génération du masque de détourage pour %1",
+    "generating_body_monitor": "Génération du masque de détourage pour %1 (Moniteur %2)",
+    "cancel_button": "Annuler",
+    "success_title": "Masque de détourage prêt",
+    "success_body": "Le masque de détourage pour %1 a été généré avec succès",
+    "cancelled_title": "Détourage annulé",
+    "cancelled_body": "La génération du masque de détourage a été annulée",
+    "failed_title": "Échec du masque de détourage",
+    "failed_body": "Une erreur est survenue lors de la génération du masque de détourage"
+  }
 }

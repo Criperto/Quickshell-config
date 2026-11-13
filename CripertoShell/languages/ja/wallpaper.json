@@ -14,5 +14,17 @@
   },
   "selector_title": "壁紙を変更",
   "selector_subtitle": "壁紙を選択",
-  "selector_comment": "インタラクティブな壁紙セレクター"
+  "selector_comment": "インタラクティブな壁紙セレクター",
+  "mask": {
+    "generating_title": "切り抜きマスクを生成中",
+    "generating_body": "%1 の切り抜きマスクを生成中",
+    "generating_body_monitor": "%1 の切り抜きマスクを生成中 (モニター %2)",
+    "cancel_button": "キャンセル",
+    "success_title": "切り抜きマスクの準備完了",
+    "success_body": "%1 の切り抜きマスクが正常に生成されました",
+    "cancelled_title": "切り抜きがキャンセルされました",
+    "cancelled_body": "切り抜きマスクの生成がキャンセルされました",
+    "failed_title": "切り抜きマスク失敗",
+    "failed_body": "切り抜きマスクの生成中にエラーが発生しました"
+  }
 }

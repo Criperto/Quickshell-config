@@ -293,7 +293,9 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
             info "Máscara no está en caché: ejecutando rembg en segundo plano (nice 19)..."
             run_bg_rembg() {
                 local out_json
-                out_json=$(nice -n 19 python3 "$REMBG_SCRIPT" --image "$ABS_WALL_PATH" --model "$REMBG_MODEL" --choke "$REMBG_CHOKE" 2>>"$CACHE_DIR/rembg.log" || echo "{}")
+                local mon_opt=()
+                [[ -n "$TARGET_MON" ]] && mon_opt=("--monitor" "$TARGET_MON")
+                out_json=$(nice -n 19 python3 "$REMBG_SCRIPT" --image "$ABS_WALL_PATH" --model "$REMBG_MODEL" --choke "$REMBG_CHOKE" "${mon_opt[@]}" 2>>"$CACHE_DIR/rembg.log" || echo "{}")
                 local bg_mask
                 bg_mask=$(echo "$out_json" | jq -r '.mask_path // empty' 2>/dev/null || echo "")
                 if [[ -n "$bg_mask" && -f "$bg_mask" ]]; then

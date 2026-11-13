@@ -18,6 +18,9 @@ import time
 import traceback
 import fcntl
 import gc
+import threading
+import signal
+import subprocess
 from pathlib import Path
 
 # Limitar hilos de CPU antes de cualquier import para no ahogar la máquina (Ryzen 3 3200G - 4 cores)
@@ -55,6 +58,287 @@ def log_msg(msg: str):
         sys.stderr.flush()
     except Exception:
         pass
+
+
+def detect_monitors(monitor_arg: str = "") -> tuple:
+    """Detecta si hay más de una pantalla activa vía hyprctl monitors."""
+    mon_list = []
+    focused_mon = ""
+    try:
+        res = subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=1)
+        if res.returncode == 0:
+            data = json.loads(res.stdout)
+            if isinstance(data, list):
+                for m in data:
+                    name = m.get("name", "")
+                    if name:
+                        mon_list.append(name)
+                        if m.get("focused"):
+                            focused_mon = name
+    except Exception:
+        pass
+
+    is_multi = len(mon_list) > 1
+    mon_name = monitor_arg.strip() if monitor_arg else (focused_mon if is_multi else "")
+    return is_multi, mon_name
+
+
+def load_i18n_strings() -> dict:
+    """Carga cadenas de traducción de wallpaper.json según el idioma configurado."""
+    default_strings = {
+        "generating_title": "Generando máscara de recorte",
+        "generating_body": "Se está generando la máscara de recorte para %1",
+        "generating_body_monitor": "Se está generando la máscara de recorte para %1 (Monitor %2)",
+        "cancel_button": "Cancelar",
+        "success_title": "Máscara de recorte lista",
+        "success_body": "La máscara de recorte para %1 se generó con éxito",
+        "cancelled_title": "Recorte cancelado",
+        "cancelled_body": "Se canceló la generación de la máscara de recorte",
+        "failed_title": "Fallo en máscara de recorte",
+        "failed_body": "Ocurrió un error al generar la máscara de recorte"
+    }
+
+    lang = "es_ar"
+    conf_path = Path(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))) / "cripertoshell" / "i18n.conf"
+    if conf_path.exists():
+        try:
+            with open(conf_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.strip().startswith("language"):
+                        parts = line.strip().split("=")
+                        if len(parts) >= 2:
+                            lang = parts[1].strip()
+                            break
+        except Exception:
+            pass
+    elif "LANG" in os.environ:
+        l_env = os.environ["LANG"].lower()
+        for code in ["en", "de", "fr", "ja", "pt", "ru", "zh"]:
+            if code in l_env:
+                lang = code
+                break
+
+    lang_dir = Path(__file__).resolve().parent.parent.parent / "languages"
+    lang_file = lang_dir / lang / "wallpaper.json"
+    if not lang_file.exists():
+        lang_file = lang_dir / "en" / "wallpaper.json"
+
+    if lang_file.exists():
+        try:
+            with open(lang_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if "mask" in data and isinstance(data["mask"], dict):
+                    default_strings.update(data["mask"])
+        except Exception as e:
+            log_msg(f"load_i18n_strings error: {e}")
+
+    return default_strings
+
+
+class RembgNotificationHelper:
+    """Gestiona la notificación de progreso D-Bus, cancelación interactiva y estados de fin."""
+
+    def __init__(self, image_path: str, monitor: str = "", disabled: bool = False):
+        self.disabled = disabled
+        self.nid = 0
+        self.is_cancelled = False
+        self.bus = None
+        self.notifs = None
+        self.sub = None
+        self.loop = None
+        self.loop_thread = None
+        self.ticker = None
+        self.ticker_stop = None
+        self.current_progress = 5
+        self.filename = os.path.basename(image_path)
+        self.monitor = monitor.strip()
+
+        if self.disabled:
+            return
+
+        try:
+            self.i18n = load_i18n_strings()
+            self.is_multi, self.detected_mon = detect_monitors(self.monitor)
+            self._connect_dbus()
+        except Exception as e:
+            log_msg(f"RembgNotificationHelper init failed: {e}")
+            self.disabled = True
+
+    def _connect_dbus(self):
+        from pydbus import SessionBus
+        from gi.repository import GLib
+
+        self.bus = SessionBus()
+        self.notifs = self.bus.get("org.freedesktop.Notifications", "/org/freedesktop/Notifications")
+
+        self.loop = GLib.MainLoop()
+        self.loop_thread = threading.Thread(target=self.loop.run, daemon=True)
+        self.loop_thread.start()
+
+        def on_action(action_nid, action_key):
+            if action_nid == self.nid and action_key == "cancel":
+                log_msg(f"RembgNotificationHelper: 'cancel' clicked for notif {self.nid}")
+                self.is_cancelled = True
+                # Disparar SIGTERM al proceso para abortar la ejecución inmediatamente
+                os.kill(os.getpid(), signal.SIGTERM)
+
+        self.sub = self.notifs.ActionInvoked.connect(on_action)
+
+    def _get_generating_body(self) -> str:
+        if self.is_multi and self.detected_mon:
+            tmpl = self.i18n.get("generating_body_monitor", "Se está generando la máscara de recorte para %1 (Monitor %2)")
+            return tmpl.replace("%1", self.filename).replace("%2", self.detected_mon)
+        tmpl = self.i18n.get("generating_body", "Se está generando la máscara de recorte para %1")
+        return tmpl.replace("%1", self.filename)
+
+    def start(self):
+        if self.disabled or not self.notifs:
+            return
+        try:
+            from gi.repository import GLib
+            title = self.i18n.get("generating_title", "Generando máscara de recorte")
+            body = self._get_generating_body()
+            cancel_label = self.i18n.get("cancel_button", "Cancelar")
+
+            self.nid = self.notifs.Notify(
+                "Quickshell",
+                0,
+                "preferences-desktop-wallpaper",
+                title,
+                body,
+                ["cancel", cancel_label],
+                {"value": GLib.Variant("i", 5)},
+                0  # Nunca expira automáticamente mientras se procesa
+            )
+            log_msg(f"RembgNotificationHelper: Notification started with ID {self.nid}")
+        except Exception as e:
+            log_msg(f"RembgNotificationHelper: start() error: {e}")
+
+    def update_progress(self, percent: int):
+        if self.disabled or not self.notifs or self.nid == 0 or self.is_cancelled:
+            return
+        try:
+            from gi.repository import GLib
+            self.current_progress = max(0, min(100, int(percent)))
+            title = self.i18n.get("generating_title", "Generando máscara de recorte")
+            body = self._get_generating_body()
+            cancel_label = self.i18n.get("cancel_button", "Cancelar")
+
+            self.notifs.Notify(
+                "Quickshell",
+                self.nid,
+                "preferences-desktop-wallpaper",
+                title,
+                body,
+                ["cancel", cancel_label],
+                {"value": GLib.Variant("i", self.current_progress)},
+                0
+            )
+        except Exception as e:
+            log_msg(f"RembgNotificationHelper: update_progress({percent}) error: {e}")
+
+    def start_inference_ticker(self, start_val=25, end_val=75, step_interval=0.7):
+        """Avanza la barra suavemente durante la inferencia ONNX que bloquea el hilo principal."""
+        self.ticker_stop = threading.Event()
+
+        def _tick():
+            val = start_val
+            while not self.ticker_stop.wait(step_interval):
+                if val < end_val:
+                    val += 2
+                    self.update_progress(val)
+                else:
+                    break
+
+        self.ticker = threading.Thread(target=_tick, daemon=True)
+        self.ticker.start()
+
+    def stop_inference_ticker(self):
+        if self.ticker_stop:
+            self.ticker_stop.set()
+        if self.ticker and self.ticker.is_alive():
+            self.ticker.join(timeout=0.5)
+
+    def finish_success(self):
+        if self.disabled or not self.notifs:
+            return
+        self.stop_inference_ticker()
+        try:
+            from gi.repository import GLib
+            title = self.i18n.get("success_title", "Máscara de recorte lista")
+            body = self.i18n.get("success_body", "La máscara de recorte para %1 se generó con éxito").replace("%1", self.filename)
+            self.notifs.Notify(
+                "Quickshell",
+                self.nid,
+                "preferences-desktop-wallpaper",
+                title,
+                body,
+                [],
+                {"value": GLib.Variant("i", 100)},
+                2500  # Cierre automático tras 2.5s
+            )
+            log_msg(f"RembgNotificationHelper: Finished SUCCESS for notif {self.nid}")
+        except Exception as e:
+            log_msg(f"RembgNotificationHelper: finish_success error: {e}")
+        self.cleanup()
+
+    def finish_cancelled(self):
+        if self.disabled or not self.notifs:
+            return
+        self.stop_inference_ticker()
+        try:
+            title = self.i18n.get("cancelled_title", "Recorte cancelado")
+            body = self.i18n.get("cancelled_body", "Se canceló la generación de la máscara de recorte")
+            self.notifs.Notify(
+                "Quickshell",
+                0,
+                "dialog-information",
+                title,
+                body,
+                [],
+                {},
+                2500
+            )
+            log_msg("RembgNotificationHelper: Finished CANCELLED")
+        except Exception as e:
+            log_msg(f"RembgNotificationHelper: finish_cancelled error: {e}")
+        self.cleanup()
+
+    def finish_failed(self, error_msg: str = ""):
+        if self.disabled or not self.notifs:
+            return
+        self.stop_inference_ticker()
+        try:
+            title = self.i18n.get("failed_title", "Fallo en máscara de recorte")
+            body = self.i18n.get("failed_body", "Ocurrió un error al generar la máscara de recorte")
+            self.notifs.Notify(
+                "Quickshell",
+                self.nid,
+                "dialog-error",
+                title,
+                body,
+                [],
+                {},
+                4000
+            )
+            log_msg(f"RembgNotificationHelper: Finished FAILED ({error_msg})")
+        except Exception as e:
+            log_msg(f"RembgNotificationHelper: finish_failed error: {e}")
+        self.cleanup()
+
+    def cleanup(self):
+        try:
+            if self.sub:
+                self.sub.disconnect()
+                self.sub = None
+        except Exception:
+            pass
+        try:
+            if self.loop:
+                self.loop.quit()
+                self.loop = None
+        except Exception:
+            pass
 
 
 def ensure_venv_and_reexec():
@@ -115,7 +399,7 @@ def compute_mask_hash(image_path: str, model_name: str, invert: bool, choke: flo
     return hashlib.sha256(key.encode("utf-8")).hexdigest()
 
 
-def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path, force: bool = False, smooth_radius: float = -1.0, choke: float = 1.5):
+def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path, force: bool = False, smooth_radius: float = -1.0, choke: float = 1.5, notif_helper=None):
     """Ejecuta rembg, calibra bordes para eliminar pixelación y exceso de tamaño (+2px), y guarda la máscara en disco."""
     t0 = time.time()
     log_msg(f"process_mask: START image={image_path} model={model_name} choke={choke} invert={invert} out={out_path}")
@@ -127,9 +411,15 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
+    if notif_helper:
+        notif_helper.update_progress(10)
+
     # Iniciar sesión de inferencia rembg
     log_msg(f"process_mask: loading session for model '{model_name}'...")
     session = new_session(model_name)
+
+    if notif_helper:
+        notif_helper.update_progress(20)
 
     input_img = Image.open(image_path)
     log_msg(f"process_mask: image loaded, size={input_img.size}, mode={input_img.mode}")
@@ -139,7 +429,15 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
 
     # Obtener recorte RGBA
     log_msg(f"process_mask: running rembg inference remove()...")
+    if notif_helper:
+        notif_helper.start_inference_ticker(start_val=25, end_val=75, step_interval=0.7)
+
     cutout = remove(input_img, session=session)
+
+    if notif_helper:
+        notif_helper.stop_inference_ticker()
+        notif_helper.update_progress(78)
+
     log_msg(f"process_mask: rembg remove() completed")
 
     # Extraer canal alpha generado por el modelo
@@ -148,6 +446,9 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
     # Invertir máscara si se solicitó
     if invert:
         alpha = ImageChops.invert(alpha)
+
+    if notif_helper:
+        notif_helper.update_progress(82)
 
     # 1. Choke morfológico (Erosión/Contracción) para eliminar el exceso de ~2px de la cola de probabilidad
     if choke >= 1.0:
@@ -178,6 +479,9 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
     if smooth_radius > 0:
         alpha = alpha.filter(ImageFilter.GaussianBlur(radius=smooth_radius))
 
+    if notif_helper:
+        notif_helper.update_progress(88)
+
     # Recombinar con los colores RGB originales del wallpaper para evitar halos negros en los bordes
     orig_rgb = input_img.convert("RGB")
     final_img = orig_rgb.copy()
@@ -193,6 +497,9 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
         final_img = final_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
         alpha = final_img.split()[-1]
 
+    if notif_helper:
+        notif_helper.update_progress(92)
+
     # Escritura atómica vía archivo temporal en formato WebP (o PNG si se solicitó explícitamente)
     is_png = out_path.suffix.lower() == ".png"
     tmp_out = out_path.with_suffix(".tmp.png" if is_png else ".tmp.webp")
@@ -203,6 +510,9 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
     tmp_out.replace(out_path)
     log_msg(f"process_mask: SUCCESS written to {out_path} (size={final_img.size})")
 
+    if notif_helper:
+        notif_helper.update_progress(96)
+
     # Generar y guardar cuadrícula de ocupación para consultas de oclusión en tiempo real
     try:
         grid_ints = generate_occupancy_grid(alpha)
@@ -210,6 +520,9 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
     except Exception as e:
         log_msg(f"process_mask: warning generating occupancy grid: {e}")
         print(f"[rembg_runner] Error generando occupancy grid: {e}", file=sys.stderr)
+
+    if notif_helper:
+        notif_helper.update_progress(99)
 
     # Liberación explícita de memoria pesada (IA / tensores)
     try:
@@ -321,6 +634,8 @@ def main():
     parser.add_argument("--out", default=None, help="Ruta de salida personalizada")
     parser.add_argument("--hash-only", action="store_true", help="Solo calcula y devuelve la ruta esperada según el hash")
     parser.add_argument("--force", action="store_true", help="Forzar re-generación ignorando la caché")
+    parser.add_argument("--monitor", default="", help="Nombre del monitor destino para notificaciones y contexto")
+    parser.add_argument("--no-notify", action="store_true", help="Desactiva notificaciones de escritorio")
 
     args = parser.parse_args()
 
@@ -436,10 +751,49 @@ def main():
         fcntl.flock(g_fd, fcntl.LOCK_EX)
         log_msg("GLOBAL_LOCK: acquired global inference lock")
 
+        notif_helper = None
+        if not args.no_notify:
+            try:
+                notif_helper = RembgNotificationHelper(img_path, monitor=args.monitor)
+                notif_helper.start()
+            except Exception as e:
+                log_msg(f"Could not start notif_helper: {e}")
+
+        # Configurar manejador de señales para cancelación limpia
+        def handle_signal(sig, frame):
+            log_msg(f"Signal {sig} received in rembg_runner! Aborting...")
+            if notif_helper:
+                notif_helper.finish_cancelled()
+            # Eliminar archivo temporal si existe
+            try:
+                tmp_w = out_file.with_suffix(".tmp.webp")
+                if tmp_w.exists():
+                    tmp_w.unlink()
+                tmp_p = out_file.with_suffix(".tmp.png")
+                if tmp_p.exists():
+                    tmp_p.unlink()
+            except Exception:
+                pass
+            # Limpiar pidfile si es de este proceso
+            try:
+                pid_f = Path("/dev/shm/qs_rembg.pid")
+                if pid_f.exists():
+                    with open(pid_f, "r") as pf:
+                        if pf.read().strip() == str(os.getpid()):
+                            pid_f.unlink()
+            except Exception:
+                pass
+            sys.exit(130)
+
+        signal.signal(signal.SIGTERM, handle_signal)
+        signal.signal(signal.SIGINT, handle_signal)
+
         log_msg(f"INFERENCE_START: running rembg model='{args.model}' for '{img_path}' (force={args.force})")
-        elapsed = process_mask(img_path, args.model, args.invert, out_file, args.force, args.smooth, args.choke)
+        elapsed = process_mask(img_path, args.model, args.invert, out_file, args.force, args.smooth, args.choke, notif_helper=notif_helper)
         grid_ints = get_or_create_grid(out_file)
         update_index_file(cache_key, str(out_file), grid_ints)
+        if notif_helper:
+            notif_helper.finish_success()
         log_msg(f"INFERENCE_SUCCESS: finished in {elapsed}s -> {out_file}")
         print(json.dumps({
             "status": "success",
@@ -454,6 +808,8 @@ def main():
         }))
     except Exception as e:
         log_msg(f"EXCEPTION: {e}\n{traceback.format_exc()}")
+        if notif_helper:
+            notif_helper.finish_failed(str(e))
         print(json.dumps({
             "status": "error",
             "message": str(e),
@@ -462,6 +818,8 @@ def main():
         }))
         sys.exit(1)
     finally:
+        if notif_helper:
+            notif_helper.cleanup()
         if g_fd:
             try:
                 fcntl.flock(g_fd, fcntl.LOCK_UN)

@@ -240,7 +240,8 @@ Scope {
                         if (!model) return [];
                         try { return JSON.parse(model.actionButtons || "[]") } catch(e) { return [] }
                     }
-                    property bool   expanded:          root.expandedId === nid
+                    property bool   userCollapsed:     false
+                    property bool   expanded:          !userCollapsed && (root.expandedId === nid || (del.progressValue >= 0 && root.expandedId === -1))
                     property real   collapseFactor:    1.0   // 1=normal, 0=colapsado (al remover)
                     // Offset Y de entrada: sale detrás del panel (arriba o abajo según config).
                     // barAtBottom=false → las pills crecen hacia abajo, el panel está arriba → entran desde arriba (-40)
@@ -413,11 +414,14 @@ Scope {
                                 if (Math.abs(pill.dragX) > 5) return;
 
                                 if (del.expanded) {
-                                    if (del.defaultIdentifier !== "")
+                                    if (del.defaultIdentifier !== "") {
                                         NotificationStore.invokeAction(del.nid, del.defaultIdentifier)
-                                    else
+                                    } else {
+                                        del.userCollapsed = true
                                         root.expandedId = -1
+                                    }
                                 } else {
+                                    del.userCollapsed = false
                                     root.expandedId = del.nid
                                 }
                             }
@@ -469,6 +473,32 @@ Scope {
                             Behavior on opacity {
                                 enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 80 } }
+                            }
+
+                            // Micro-barra de progreso cuando la píldora está colapsada
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                height: 3
+                                radius: 1.5
+                                clip: true
+                                visible: !del.expanded && del.progressValue >= 0
+                                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
+                                Rectangle {
+                                    height: parent.height
+                                    radius: parent.radius
+                                    width: parent.width * Math.max(0, Math.min(100, del.progressValue)) / 100
+                                    gradient: Gradient {
+                                        orientation: Gradient.Horizontal
+                                        GradientStop { position: 0.0; color: Theme.accent }
+                                        GradientStop { position: 1.0; color: Theme.success }
+                                    }
+                                    Behavior on width {
+                                        enabled: Theme.animationsEnabled
+                                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                    }
+                                }
                             }
                         }
 

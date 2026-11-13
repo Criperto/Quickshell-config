@@ -14,5 +14,17 @@
   },
   "selector_title": "Change Wallpaper",
   "selector_subtitle": "Select wallpaper",
-  "selector_comment": "Interactive wallpaper selector"
+  "selector_comment": "Interactive wallpaper selector",
+  "mask": {
+    "generating_title": "Generating cutout mask",
+    "generating_body": "Generating cutout mask for %1",
+    "generating_body_monitor": "Generating cutout mask for %1 (Monitor %2)",
+    "cancel_button": "Cancel",
+    "success_title": "Cutout mask ready",
+    "success_body": "Cutout mask for %1 was generated successfully",
+    "cancelled_title": "Cutout cancelled",
+    "cancelled_body": "Cutout mask generation was cancelled",
+    "failed_title": "Cutout mask failed",
+    "failed_body": "An error occurred while generating the cutout mask"
+  }
 }
