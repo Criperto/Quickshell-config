@@ -485,16 +485,8 @@ Scope {
                 target: WallpaperConfig
                 function onSelectorActiveChanged() {
                     if (hotplugPulseAnim.running) hotplugPulseAnim.stop()
-                    if (!WallpaperConfig.selectorActive) {
-                        bgScope._pendingZoom = false
-                        bgScope.zoomOutProgress = 0.0
-                    } else {
-                        if (newWp.status === Image.Ready) {
-                            bgScope.zoomOutProgress = 100.0
-                        } else {
-                            bgScope._pendingZoom = true
-                        }
-                    }
+                    bgScope._pendingZoom = false
+                    bgScope.zoomOutProgress = WallpaperConfig.selectorActive ? 100.0 : 0.0
                 }
 
                 function onMonitorWallpapersChanged() {
@@ -699,11 +691,6 @@ Scope {
                 readonly property real _screenW: bgScope.modelData ? bgScope.modelData.width : 1920
                 readonly property real _screenH: bgScope.modelData ? bgScope.modelData.height : 1080
 
-                // Headroom constante de 1.35x para que sourceSize nunca cambie al alternar parallax
-                // y evitar que Qt destruya/recargue la textura causando un flash negro.
-                readonly property real _headroom: 1.35
-                readonly property real _targetW: Math.ceil(_screenW * _headroom)
-                readonly property real _targetH: Math.ceil(_screenH * _headroom)
                 readonly property real _imgAspect: (_imgW > 0 && _imgH > 0) ? (_imgW / _imgH) : (_screenW / Math.max(1, _screenH))
                 readonly property real _screenAspect: _screenW / Math.max(1, _screenH)
 
@@ -715,10 +702,6 @@ Scope {
                 // Factor de zoom dinámico derivado continuamente de animParallaxProgress (0.0 a 1.0)
                 readonly property real _baseZoomMul: (bgScope.zoomPercent / 100.0)
                 readonly property real _parallaxZoomFactor: 1.0 + (_baseZoomMul * 1.1 - 1.0) * bgScope.animParallaxProgress
-
-                sourceSize: (_imgAspect < _screenAspect)
-                    ? Qt.size(_targetW, Math.ceil(_targetW / Math.max(0.01, _imgAspect)))
-                    : Qt.size(Math.ceil(_targetH * _imgAspect), _targetH)
 
                 readonly property real _baseW: _imgW > 0 ? Math.ceil(_imgW * _minScale) : _screenW
                 readonly property real _baseH: _imgH > 0 ? Math.ceil(_imgH * _minScale) : _screenH
@@ -1052,6 +1035,10 @@ Scope {
                                         if (WallpaperConfig.applyingFromSelector) {
                                             WallpaperConfig.finishSelectorSession()
                                         }
+                                        if (_oldPath !== "" && _oldPath !== _newPath) {
+                                            _newPath = _oldPath
+                                            _progress = 1.0
+                                        }
                                     }
                                 }
                             }
@@ -1130,7 +1117,7 @@ Scope {
                             if (!_slotAVisible && previewImgB.opacity === 0.0) {
                                 // Carga inicial: si la ruta de preview coincide con el wallpaper actual,
                                 // newWrapper ya lo renderiza directamente, evitando parpadeos en zoomout.
-                                if (!bgScope.isOriginalAspectActive && targetClean !== "" && targetClean === currentClean) {
+                                if (!bgScope.isOriginalAspectActive && targetClean !== "" && targetClean === currentClean && newWp.status === Image.Ready) {
                                     return
                                 }
                                 if (previewImgA.source.toString() === _targetUrl && previewImgA.status === Image.Ready) {
