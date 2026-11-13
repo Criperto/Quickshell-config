@@ -531,7 +531,7 @@ Item {
                     var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.monitorWallpaperPath, modelFromObj)
                     var inv = obj.invertMask ?? false
                     var chokeVal = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
-                    WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal)
+                    WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal, root.screenName)
                 }
             }
         }
@@ -753,7 +753,7 @@ Item {
             var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.monitorWallpaperPath, modelFromObj)
             var inv = _activeWpMaskObj.invertMask ?? false
             var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
-            WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal)
+            WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal, root.screenName)
         }
     }
 

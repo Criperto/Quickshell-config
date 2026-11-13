@@ -14,5 +14,17 @@
   },
   "selector_title": "Mudar papel de parede",
   "selector_subtitle": "Selecionar papel de parede",
-  "selector_comment": "Seletor interativo de papel de parede"
+  "selector_comment": "Seletor interativo de papel de parede",
+  "mask": {
+    "generating_title": "Gerando máscara de recorte",
+    "generating_body": "Gerando máscara de recorte para %1",
+    "generating_body_monitor": "Gerando máscara de recorte para %1 (Monitor %2)",
+    "cancel_button": "Cancelar",
+    "success_title": "Máscara de recorte pronta",
+    "success_body": "A máscara de recorte para %1 foi gerada com sucesso",
+    "cancelled_title": "Recorte cancelado",
+    "cancelled_body": "A geração da máscara de recorte foi cancelada",
+    "failed_title": "Falha na máscara de recorte",
+    "failed_body": "Ocorreu um erro ao gerar a máscara de recorte"
+  }
 }

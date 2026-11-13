@@ -309,7 +309,7 @@ Singleton {
     }
 
     // Solicitud imperativa de verificación / generación
-    function ensureMask(imgPath, model, invert, choke) {
+    function ensureMask(imgPath, model, invert, choke, screenName) {
         _ensureIndexLoaded()
         var p = cleanPath(imgPath)
         if (!p) return
@@ -320,10 +320,17 @@ Singleton {
         var key = makeKey(p, m, inv, c)
 
         if (maskCache[key] && maskCache[key] !== "") return
-        requestGeneration(p, m, inv, false, c)
+        requestGeneration(p, m, inv, false, c, screenName)
     }
 
-    function requestGeneration(imgPath, model, invert, force, choke) {
+    function cancelGeneration() {
+        if (genProc.running) {
+            console.log("[WallpaperMaskService] Cancelando inferencia actual...")
+            genProc.running = false
+        }
+    }
+
+    function requestGeneration(imgPath, model, invert, force, choke, screenName) {
         _ensureIndexLoaded()
         var p = cleanPath(imgPath)
         if (!p) return
@@ -339,6 +346,7 @@ Singleton {
             "invert:", inv,
             "choke:", c,
             "force:", force,
+            "screen:", screenName || "none",
             "key:", key)
 
         if (!force && maskCache[key]) {
@@ -352,6 +360,7 @@ Singleton {
             invert: inv,
             choke: c,
             force: force ? true : false,
+            screenName: screenName || "",
             key: key
         }
 
@@ -425,6 +434,7 @@ Singleton {
             "--model", task.model,
             "--choke", "" + task.choke
         ]
+        if (task.screenName) cmd.push("--monitor", task.screenName)
         if (task.invert) cmd.push("--invert")
         if (task.force) cmd.push("--force")
 
@@ -546,6 +556,10 @@ Singleton {
                         console.error("[WallpaperMaskService] JSON parse error:", e, "txt:", txt)
                         root.maskFailed(task.imagePath, task.model, root.lastError)
                     }
+                } else if (code === 130 || code === 15) {
+                    root.lastError = "Operación cancelada por el usuario"
+                    console.log("[WallpaperMaskService] Inferencia cancelada para:", task.imagePath)
+                    root.maskFailed(task.imagePath, task.model, "cancelled")
                 } else {
                     root.lastError = "Proceso de recorte falló con código " + code
                     console.error("[WallpaperMaskService]", root.lastError)

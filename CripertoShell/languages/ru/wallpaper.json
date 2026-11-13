@@ -14,5 +14,17 @@
   },
   "selector_title": "Сменить обои",
   "selector_subtitle": "Выбрать обои",
-  "selector_comment": "Интерактивный выбор обоев"
+  "selector_comment": "Интерактивный выбор обоев",
+  "mask": {
+    "generating_title": "Создание маски обрезки",
+    "generating_body": "Создание маски обрезки для %1",
+    "generating_body_monitor": "Создание маски обрезки для %1 (Монитор %2)",
+    "cancel_button": "Отмена",
+    "success_title": "Маска обрезки готова",
+    "success_body": "Маска обрезки для %1 успешно создана",
+    "cancelled_title": "Обрезка отменена",
+    "cancelled_body": "Создание маски обрезки было отменено",
+    "failed_title": "Ошибка маски обрезки",
+    "failed_body": "Произошла ошибка при создании маски обрезки"
+  }
 }

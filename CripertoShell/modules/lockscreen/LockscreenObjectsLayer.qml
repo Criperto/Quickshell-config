@@ -494,7 +494,7 @@ Item {
                     var mName = WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
                     var inv = stencilItem.modelData.invertMask ?? false
                     var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
-                    WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal)
+                    WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal, layerRoot.screenName)
                 }
             }
 
@@ -1101,7 +1101,7 @@ Item {
                             var mName = WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
                             var inv = itemContainer.modelData.invertMask ?? false
                             var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
-                            WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal)
+                            WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal, layerRoot.screenName)
                         }
                     }
 

@@ -80,7 +80,7 @@ ColumnLayout {
                 if (wp && wp !== "" && !ensured[wp]) {
                     ensured[wp] = true
                     var m = WallpaperMaskService.getEffectiveModelForWallpaper(wp, curModel)
-                    WallpaperMaskService.ensureMask(wp, m, curInvert, curChoke)
+                    WallpaperMaskService.ensureMask(wp, m, curInvert, curChoke, scr.name)
                 }
             }
         }
@@ -241,8 +241,40 @@ ColumnLayout {
                     }
                 }
 
+                // Botón de Cancelar durante la generación
+                Rectangle {
+                    visible: root.isGenerating
+                    width: cancelGenTxt.implicitWidth + 14
+                    height: 24
+                    radius: 6
+                    color: cancelGenMa.containsMouse ? Theme.danger : Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.20)
+                    border.color: Theme.danger
+                    border.width: 1
+
+                    Text {
+                        id: cancelGenTxt
+                        anchors.centerIn: parent
+                        text: I18n.t("wallpaper.mask.cancel_button", "Cancelar")
+                        color: cancelGenMa.containsMouse ? Theme.surface : Theme.danger
+                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                    }
+
+                    MouseArea {
+                        id: cancelGenMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (typeof WallpaperMaskService !== "undefined") {
+                                WallpaperMaskService.cancelGeneration()
+                            }
+                        }
+                    }
+                }
+
                 // Botón de Forzar Regeneración
                 Rectangle {
+                    visible: !root.isGenerating
                     width: regenTxt.implicitWidth + 14
                     height: 24
                     radius: 6

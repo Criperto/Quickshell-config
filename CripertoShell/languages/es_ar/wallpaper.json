@@ -14,5 +14,17 @@
   },
   "selector_title": "Cambiar wallpaper",
   "selector_subtitle": "Seleccionar fondo de pantalla",
-  "selector_comment": "Selector interactivo de fondo de pantalla"
+  "selector_comment": "Selector interactivo de fondo de pantalla",
+  "mask": {
+    "generating_title": "Generando máscara de recorte",
+    "generating_body": "Se está generando la máscara de recorte para %1",
+    "generating_body_monitor": "Se está generando la máscara de recorte para %1 (Monitor %2)",
+    "cancel_button": "Cancelar",
+    "success_title": "Máscara de recorte lista",
+    "success_body": "La máscara de recorte para %1 se generó con éxito",
+    "cancelled_title": "Recorte cancelado",
+    "cancelled_body": "Se canceló la generación de la máscara de recorte",
+    "failed_title": "Fallo en máscara de recorte",
+    "failed_body": "Ocurrió un error al generar la máscara de recorte"
+  }
 }
