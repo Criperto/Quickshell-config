@@ -66,8 +66,8 @@ Item {
         if (home && home.trim() !== "") return home.trim() + "/.config"
         return "/etc/xdg"
     }
-    readonly property string presetsDir: root._configDir + "/cripertoshell/presets/lockscreens"
-    readonly property string fallbackPresetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/modules/lockscreen/presets"
+    readonly property string presetsDir: root._configDir + "/quickshell/CripertoShell/presets/lockscreens"
+    readonly property string fallbackPresetsDir: root._configDir + "/quickshell/CripertoShell/modules/lockscreen/presets"
     readonly property string lockscreenConfPath: root._configDir + "/cripertoshell/lockscreen.conf"
     property var availablePresets: []
     property string initialPresetOverride: (Quickshell.env("QS_LOCK_EDIT") === "1" || Quickshell.env("LOCK_EDIT") === "1") ? (Quickshell.env("QS_LOCK_PRESET") || Quickshell.env("LOCK_PRESET") || "") : ""
@@ -1856,14 +1856,9 @@ Item {
         for (var i = 0; i < newArr.length; i++) {
             if (newArr[i].id === objId) {
                 var o = Object.assign({}, newArr[i])
-                var sModels = Object.assign({}, o.screenModels || {})
-                if (scName !== "") sModels[scName] = modelName
-                o.screenModels = sModels
-
-                var wModels = Object.assign({}, o.wallpaperModels || {})
-                if (wpPath !== "") wModels[wpPath] = modelName
-                o.wallpaperModels = wModels
-
+                o.maskModelName = modelName
+                o.screenModels = {}
+                o.wallpaperModels = {}
                 newArr[i] = o
                 break
             }

@@ -43,8 +43,8 @@ Item {
         if (home && home.trim() !== "") return home.trim() + "/.config"
         return "/etc/xdg"
     }
-    readonly property string presetsDir: root._configDir + "/cripertoshell/presets/lockscreens"
-    readonly property string fallbackPresetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/modules/lockscreen/presets"
+    readonly property string presetsDir: root._configDir + "/quickshell/CripertoShell/presets/lockscreens"
+    readonly property string fallbackPresetsDir: root._configDir + "/quickshell/CripertoShell/modules/lockscreen/presets"
     readonly property string lockscreenConfPath: root._configDir + "/cripertoshell/lockscreen.conf"
     readonly property string activePresetSymlink: root.presetsDir + "/active.json"
     property var availablePresets: []
@@ -482,8 +482,8 @@ Item {
         var name = root.activePresetName || "default"
         var list = [root.activePresetSymlink,
                     root.presetsDir + "/" + name + ".json",
-                    root.presetsDir + "/default.json",
                     root.fallbackPresetsDir + "/" + name + ".json",
+                    root.presetsDir + "/default.json",
                     root.fallbackPresetsDir + "/default.json"]
         // quitar duplicados consecutivos
         list = list.filter(function(p, i) { return i === 0 || p !== list[i - 1] })
@@ -538,6 +538,7 @@ Item {
     }
 
     Component.onCompleted: {
+        Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
         LockBenchmark.log("LockscreenState", "Initialized - Preset: '" + root.activePresetName + "' (" + (root.objects ? root.objects.length : 0) + " objects currently loaded)")
     }
 }

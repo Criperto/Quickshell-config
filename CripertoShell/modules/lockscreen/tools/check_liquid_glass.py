@@ -130,8 +130,8 @@ def main():
     check("LockscreenObjectsLayer fija textureSize en sharedWallpaperGlassSourceItem",
           "textureSize:" in layer_src and "sharedWallpaperGlassSourceItem" in layer_src)
 
-    # 7.6 Preset por_defecto_liquid.json: SF Pro Display en reloj y blur restaurado
-    preset_path = os.path.join(ROOT, "presets/lockscreens/por_defecto_liquid.json")
+    # 7.6 Preset default_liquidglass.json: SF Pro Display en reloj y blur restaurado
+    preset_path = os.path.join(BASE, "presets/default_liquidglass.json")
     if os.path.exists(preset_path):
         try:
             with open(preset_path, "r", encoding="utf-8") as pf:

@@ -1,5 +1,5 @@
 {
-  "name": "por_defecto_liquid",
+  "name": "default_liquidglass",
   "objects": [
     {
       "id": "clock_1",
@@ -2011,11 +2011,8 @@
       "depthCutoutThreshold": 50,
       "hoverPressEffects": true,
       "powerAction": "shutdown",
-      "screenModels": {
-        "HDMI-A-1": "isnet-anime"
-      },
-      "wallpaperModels": {
-              },
+      "screenModels": {},
+      "wallpaperModels": {},
       "visibleCondition": "",
       "expressions": {}
     },
