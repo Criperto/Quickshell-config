@@ -9,8 +9,8 @@ Meta-paquete que agrupa todas las dependencias del proyecto quickshell.
 3. Reinstalá:
 
 ```bash
-cd ~/.config/quickshell/scripts/quickshell-deps
-makepkg -si --needed
+cd ~/.config/quickshell/CripertoShell/scripts/quickshell-deps
+paru -Bi --needed .
 ```
 
 ## Quitar una dependencia
@@ -23,8 +23,8 @@ makepkg -si --needed
 ## Reinstalar después de cambiar
 
 ```bash
-cd ~/.config/quickshell/scripts/quickshell-deps
-makepkg -si --needed
+cd ~/.config/quickshell/CripertoShell/scripts/quickshell-deps
+paru -Bi --needed .
 ```
 
 ## Notas

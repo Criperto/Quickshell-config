@@ -14,23 +14,8 @@ echo "📂 Quickshell config dir: $QSDIR"
 
 # ── Instalación de dependencias ──────────────────────────────────────────────
 echo ""
-echo "📦 Instalando dependencias (meta-paquete + sistema)..."
-paru -S --needed \
-    quickshell-git \
-    hyprland \
-    pipewire \
-    libpulse \
-    playerctl \
-    networkmanager \
-    bluez-utils \
-    wayfreeze-git \
-    awww \
-    bottom \
-    mpvpaper
-
-echo ""
-echo "📦 Instalando meta-paquete quickshell-deps..."
-(cd "$QSDIR/scripts/quickshell-deps" && makepkg -si --needed --noconfirm)
+echo "📦 Instalando dependencias (meta-paquete quickshell-deps + AUR)..."
+paru -Bi --needed --noconfirm "$QSDIR/scripts/quickshell-deps"
 
 # ── Directorios de caché ─────────────────────────────────────────────────────
 mkdir -p ~/.cache/qs-wallpaper/thumbs

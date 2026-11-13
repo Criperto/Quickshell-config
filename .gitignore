@@ -21,10 +21,13 @@ CripertoShell/languages/spellcheck/dicts/*
 !CripertoShell/languages/spellcheck/dicts/es_AR.dic
 CripertoShell/languages/spellcheck/.dicts_stamp
 
-# Rust build artifacts
+# Rust & makepkg build artifacts
 CripertoShell/tools/qs-helper/target/
 CripertoShell/bin/
 bin/
+CripertoShell/scripts/quickshell-deps/pkg/
+CripertoShell/scripts/quickshell-deps/src/
+*.pkg.tar.*
 
 # Plantillas de tema modificadas dinámicamente en tiempo de ejecución
 CripertoShell/scripts/theme/qt/pywal.kvconfig
