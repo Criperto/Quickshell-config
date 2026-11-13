@@ -1,37 +1,70 @@
-# Maintainer: Tomas
+# Maintainer: Criperto
 pkgname=quickshell-deps
 pkgver=1.0
-pkgrel=4
-pkgdesc="Meta-paquete con todas las dependencias del proyecto quickshell de Tomas"
+pkgrel=5
+pkgdesc="Meta-paquete con todas las dependencias de CripertoShell (Quickshell + Hyprland + Pywal/Matugen)"
 arch=('any')
-url="https://github.com/tomas/quickshell-deps"
-license=('GPL3')
+url="https://github.com/Criperto/Quickshell-config"
+license=('GPL-3.0-or-later')
 depends=(
+  # Núcleo y Wayland / Hyprland
+  'quickshell-git'
+  'hyprland'
+  'hypridle'
+  'hyprsunset'
   'wl-clipboard'
   'grim'
   'slurp'
+  'wayfreeze-git'
   'cliphist'
   'xdg-utils'
   'xdg-user-dirs'
+  'archlinux-xdg-menu'
+  'pam'
+
+  # Audio, Red, Bluetooth y Energía
+  'pipewire'
+  'pipewire-pulse'
+  'wireplumber'
+  'libpulse'
+  'playerctl'
+  'networkmanager'
+  'bluez'
+  'bluez-utils'
+  'power-profiles-daemon'
+  'upower'
+
+  # Temas, Fuentes y Fondos (Pywal / Matugen / Qt / GTK)
+  'awww'
+  'mpvpaper'
+  'matugen'
+  'python-pywal16-git'
+  'python-materialyoucolor'
+  'kvantum'
+  'kvantum-qt5'
+  'qt5ct'
+  'qt6ct'
+  'xsettingsd'
+  'whitesur-icon-theme'
+  'ttf-google-sans'
+  'ttf-google-sans-code-vf'
+  'ttf-google-sans-code-nf'
+
+  # Utilidades, Grabación y Compilación (qs-helper)
   'libnotify'
   'glib2'
-  'power-profiles-daemon'
   'inotify-tools'
   'ffmpeg'
   'gpu-screen-recorder'
+  'wf-recorder'
   'libqalculate'
   'kitty'
+  'bottom'
   'jq'
-  'bc'
+  'rust'
   'python'
-  'python-docx'
-  'python-gobject'
-  'python-evdev'
-  'pam'
-  'hypridle'
-  'qt6-quick3d'
 )
 optdepends=(
-  'python-pymupdf: soporte para importar documentos PDF a Markdown en Notas'
-  'python-openpyxl: soporte para importar planillas Excel XLSX a Markdown en Notas'
+  'python-evdev: soporte para daemon opcional de gamepad overlay'
+  'nvidia-utils: estadísticas de GPU NVIDIA en el panel de sistema'
 )

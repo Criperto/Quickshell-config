@@ -85,10 +85,14 @@ paru -S --needed \
     quickshell-git \
     hyprland \
     hyprsunset \
+    hypridle \
     pipewire \
+    pipewire-pulse \
+    wireplumber \
     libpulse \
     playerctl \
     networkmanager \
+    bluez \
     bluez-utils \
     wl-clipboard \
     grim \
@@ -97,22 +101,36 @@ paru -S --needed \
     cliphist \
     xdg-utils \
     xdg-user-dirs \
+    archlinux-xdg-menu \
     libnotify \
     glib2 \
     power-profiles-daemon \
+    upower \
     inotify-tools \
     ffmpeg \
     gpu-screen-recorder \
+    wf-recorder \
     libqalculate \
     awww \
+    mpvpaper \
+    matugen \
+    python-pywal16-git \
+    python-materialyoucolor \
+    kvantum \
+    kvantum-qt5 \
+    qt5ct \
+    qt6ct \
+    xsettingsd \
+    whitesur-icon-theme \
+    ttf-google-sans \
+    ttf-google-sans-code-vf \
+    ttf-google-sans-code-nf \
     kitty \
     bottom \
     jq \
+    rust \
     python \
-    python-evdev \
-    pam \
-    hypridle \
-    mpvpaper
+    pam
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -120,6 +138,7 @@ paru -S --needed \
 # ─────────────────────────────────────────────────────────────────────────────
 
 # paru -S --needed nvidia-utils   # solo si tenés GPU NVIDIA y querés stats GPU
+# paru -S --needed python-evdev   # solo si usás el daemon opcional de gamepad overlay
 
 
 # ─────────────────────────────────────────────────────────────────────────────
