@@ -63,10 +63,6 @@
 # bottom               → `btm` (monitor de sistema abierto por wlogout)
 # jq                   → procesador JSON en línea de comandos (usado por hyprctl)
 #
-# ── Gamepad overlay (opcional, modules/game_overlay/gamepad/) ───────────────────────
-# python               → intérprete para gamepad_overlay.py y pw-dump pipeline
-# python-evdev         → lib evdev (lectura gamepad + UInput)
-#
 # ── Bloqueo de sesión ───────────────────────────────────────────────────────
 # pam                  → Quickshell.Services.Pam (suele estar ya instalado
 #                        como dependencia base del sistema)
@@ -138,20 +134,12 @@ paru -S --needed \
 # ─────────────────────────────────────────────────────────────────────────────
 
 # paru -S --needed nvidia-utils   # solo si tenés GPU NVIDIA y querés stats GPU
-# paru -S --needed python-evdev   # solo si usás el daemon opcional de gamepad overlay
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Post-instalación (pasos manuales — no son paquetes)
 # ─────────────────────────────────────────────────────────────────────────────
 #
-# 1) (Opcional) Gamepad overlay — permisos uinput:
-#      sudo usermod -aG input,uinput $USER
-#      echo 'KERNEL=="uinput", GROUP="uinput", MODE="0660"' |
-#          sudo tee /etc/udev/rules.d/99-uinput.rules
-#      sudo udevadm control --reload-rules && sudo udevadm trigger
-#      # reiniciar sesión
-#
-# 3) (Opcional) Script de grabación externo:
+# 1) (Opcional) Script de grabación externo:
 #      ~/.config/hypr/scripts/record-screen.sh  (provisto aparte;
 #      usa ffmpeg / wf-recorder / wl-screenrec según tu elección)

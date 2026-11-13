@@ -65,6 +65,5 @@ depends=(
   'python'
 )
 optdepends=(
-  'python-evdev: soporte para daemon opcional de gamepad overlay'
   'nvidia-utils: estadísticas de GPU NVIDIA en el panel de sistema'
 )
