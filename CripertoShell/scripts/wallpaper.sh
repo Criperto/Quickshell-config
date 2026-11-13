@@ -224,7 +224,8 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         # 1. Determinar modelo preferido para este wallpaper específico
         REMBG_MODEL=""
         REMBG_CHOKE="1.5"
-        ACTIVE_PRESET="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/presets/lockscreens/active.json"
+        ACTIVE_PRESET="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/CripertoShell/presets/lockscreens/active.json"
+        [[ -f "$ACTIVE_PRESET" ]] || ACTIVE_PRESET="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/CripertoShell/modules/lockscreen/presets/default.json"
         MASK_INDEX="$HOME/.cache/qs-wallpaper/masks/index.json"
 
         # A) Buscar en index.json (wallpaperModels o caché previa)

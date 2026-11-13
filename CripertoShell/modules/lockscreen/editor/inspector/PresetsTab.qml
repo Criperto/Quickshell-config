@@ -299,7 +299,7 @@ ColumnLayout {
                     }
 
                     Rectangle {
-                        visible: modelData !== "default"
+                        visible: modelData !== "default" && modelData !== "default_liquidglass"
                         width: 22; height: 22; radius: 4
                         color: "transparent"
                         Image {

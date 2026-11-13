@@ -12,9 +12,8 @@ quickshell
 CripertoShell/wallpaper_searcher/state.json
 **/__pycache__/
 
-# Presets de lockscreen empaquetados
-CripertoShell/presets/lockscreens/*
-!CripertoShell/presets/lockscreens/default.json
+# Presets de lockscreen personalizados del usuario (locales)
+CripertoShell/presets/lockscreens/
 
 # Diccionarios ortográficos descargados dinámicamente (se preserva es_AR por defecto)
 CripertoShell/languages/spellcheck/dicts/*

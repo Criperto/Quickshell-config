@@ -659,6 +659,7 @@ Item {
                         readonly property string presetName: modelData
                         readonly property bool isActive: LockscreenConfig.activePreset === presetName
                         readonly property bool isDefault: presetName === "default"
+                        readonly property bool isBuiltin: LockscreenConfig.isBuiltinPreset(presetName)
                         visible: !isDefault
 
                         Layout.fillWidth: true
@@ -792,9 +793,9 @@ Item {
                                     }
                                 }
 
-                                // Botón "Borrar" (visible si no es el preset 'default')
+                                // Botón "Borrar" (visible solo si no es un preset base integrado)
                                 IconButton {
-                                    visible: !prow.isDefault
+                                    visible: !prow.isBuiltin
                                     iconSource: Theme.iconsPath + "delete.svg"
                                     iconColor: Theme.danger
                                     tooltipText: I18n.t("config.lockscreen.delete_preset_tip", "Eliminar preset")

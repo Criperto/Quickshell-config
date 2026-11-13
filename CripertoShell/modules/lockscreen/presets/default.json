@@ -1,5 +1,5 @@
 {
-  "name": "por_defecto_2",
+  "name": "default",
   "objects": [
     {
       "id": "clock_1",
@@ -1894,11 +1894,8 @@
       "depthCutoutThreshold": 50,
       "hoverPressEffects": true,
       "powerAction": "shutdown",
-      "screenModels": {
-        "HDMI-A-1": "isnet-anime"
-      },
-      "wallpaperModels": {
-              },
+      "screenModels": {},
+      "wallpaperModels": {},
       "visibleCondition": "",
       "expressions": {}
     },

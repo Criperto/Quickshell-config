@@ -92,13 +92,28 @@ Singleton {
     }
 
     // ── Gestión y Descubrimiento de Presets ────────────────────────────────────
-    readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/presets/lockscreens"
+    readonly property string shellRoot: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell"
+    readonly property string presetsDir: shellRoot + "/presets/lockscreens"
+    readonly property string fallbackPresetsDir: shellRoot + "/modules/lockscreen/presets"
+    readonly property var builtinPresets: ["default", "default_liquidglass"]
     property var availablePresets: []
+
+    function isBuiltinPreset(name) {
+        return builtinPresets.indexOf(name) !== -1
+    }
 
     Process {
         id: listPresetsProc
         property var tempPresets: []
-        command: ["bash", "-c", "mkdir -p \"" + root.presetsDir + "\" && find \"" + root.presetsDir + "\" -maxdepth 1 -name \"*.json\" ! -name \"active.json\" ! -name \"default.json\" -printf \"%f\\n\" | sed 's/\\.json$//' | sort"]
+        command: ["bash", "-c",
+            "mkdir -p \"$1\" && " +
+            "if [ ! -e \"$1/active.json\" ]; then " +
+            "  if [ -f \"$1/$3.json\" ]; then ln -sf \"$3.json\" \"$1/active.json\"; " +
+            "  elif [ -f \"$2/$3.json\" ]; then ln -sf \"$2/$3.json\" \"$1/active.json\"; " +
+            "  elif [ -f \"$2/default.json\" ]; then ln -sf \"$2/default.json\" \"$1/active.json\"; fi; " +
+            "fi && " +
+            "find \"$1\" \"$2\" -maxdepth 1 -name \"*.json\" ! -name \"active.json\" ! -name \"default.json\" -printf \"%f\\n\" 2>/dev/null | sed 's/\\.json$//' | sort -u",
+            "_", root.presetsDir, root.fallbackPresetsDir, root.activePreset || "default"]
         running: false
         onRunningChanged: {
             if (!running) {
@@ -119,7 +134,11 @@ Singleton {
     Process {
         id: applyPresetProc
         property string presetToApply: ""
-        command: ["bash", "-c", "ln -sf \"$1/$2.json\" \"$1/active.json\"", "_", root.presetsDir, presetToApply]
+        command: ["bash", "-c",
+            "mkdir -p \"$1\" && " +
+            "if [ -f \"$1/$2.json\" ]; then ln -sf \"$2.json\" \"$1/active.json\"; " +
+            "elif [ -f \"$3/$2.json\" ]; then ln -sf \"$3/$2.json\" \"$1/active.json\"; fi",
+            "_", root.presetsDir, presetToApply, root.fallbackPresetsDir]
         running: false
         onRunningChanged: {
             if (!running) root.refreshPresets()
@@ -147,11 +166,13 @@ Singleton {
         applyPresetProc.presetToApply = name
         applyPresetProc.running = false
         applyPresetProc.running = true
-        root.activePreset = name
+        if (root.activePreset !== name) {
+            root.activePreset = name
+        }
     }
 
     function deletePreset(name) {
-        if (!name || name === "default") return
+        if (!name || root.isBuiltinPreset(name)) return
         deletePresetProc.targetFile = root.presetsDir + "/" + name + ".json"
         deletePresetProc.running = false
         deletePresetProc.running = true
