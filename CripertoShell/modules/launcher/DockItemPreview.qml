@@ -57,13 +57,26 @@ Scope {
         return Math.max(3.5, Math.min(6.5, 4.5 * (180 / d)))
     }
 
+    // ── Reactividad ante cambios de ventanas en Hyprland ─────────────────
+    property int _tlsRevision: 0
+    property var closingAddresses: ({})
+
+    Connections {
+        target: Hyprland.toplevels
+        function onValuesChanged() { root._tlsRevision++ }
+    }
+    Connections {
+        target: HyprlandEvents
+        function onWindowChanged() { root._tlsRevision++ }
+    }
+
     // ── Ventanas activas para modo preview ──────────────────────────────
     readonly property var windows: {
-        var _trigger = Hyprland.toplevels?.count ?? 0
+        var _rev = root._tlsRevision
         if (!currentItem || !currentItem.toplevels) return []
 
         var live = ({})
-        var activeTls = Hyprland.toplevels?.values ?? []
+        var activeTls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
         for (var j = 0; j < activeTls.length; j++) {
             var a = activeTls[j].address || ""
             if (a && !a.startsWith("0x")) a = "0x" + a
@@ -77,10 +90,31 @@ Scope {
             var addr = tl.address || ""
             if (addr && !addr.startsWith("0x")) addr = "0x" + addr
             if (!addr || !live[addr]) continue
-            var title = tl.title || currentItem.app?.name || currentItem.windowClass || "?"
+            if (root.closingAddresses && root.closingAddresses[addr]) continue
+            var aName = (currentItem.app && currentItem.app.name) ? currentItem.app.name : ""
+            var title = tl.title || aName || currentItem.windowClass || "?"
             arr.push({ title: title, address: addr, tl: tl })
         }
         return arr
+    }
+
+    function closeWindow(address, forceKill) {
+        if (!address) return
+        var addr = address.toString().trim()
+        if (!addr.startsWith("0x") && !addr.startsWith("0X")) addr = "0x" + addr
+
+        var m = Object.assign({}, closingAddresses)
+        m[addr] = true
+        closingAddresses = m
+
+        if (forceKill)
+            Hyprland.dispatch("hl.dsp.window.kill({window=\"address:" + addr + "\"})")
+        else
+            Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + addr + "\"})")
+
+        if (windows.length <= 1) {
+            close()
+        }
     }
 
     onWindowsChanged: {
@@ -177,6 +211,7 @@ Scope {
         onTriggered: {
             root.active = false
             root.currentItem = null
+            root.closingAddresses = ({})
         }
     }
 
@@ -189,6 +224,7 @@ Scope {
         quickCloseTimer.stop()
         _exitTimer.stop()
         safetyTimer.restart()
+        closingAddresses = ({})
 
         if (active && _shown) {
             animateTransition = true
@@ -223,6 +259,7 @@ Scope {
         quickCloseTimer.stop()
         _exitTimer.stop()
         safetyTimer.restart()
+        closingAddresses = ({})
 
         if (active && _shown) {
             animateTransition = true
@@ -262,6 +299,7 @@ Scope {
         _shown = false
         active = false
         currentItem = null
+        closingAddresses = ({})
     }
 
     function close() {
@@ -276,6 +314,7 @@ Scope {
         } else {
             active = false
             currentItem = null
+            closingAddresses = ({})
         }
     }
 
@@ -613,7 +652,7 @@ Scope {
                                 required property var modelData
                                 required property int index
 
-                                property bool isClosing: false
+                                property bool isClosing: !!(root.closingAddresses && root.closingAddresses[modelData.address])
 
                                 readonly property int effW: previewRow._tileWidthForAddr(modelData.address)
                                 readonly property int effH: previewRow.tileH
@@ -677,6 +716,7 @@ Scope {
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     height: previewRow.titleH
+                                    z: 2
 
                                     Text {
                                         anchors.left: parent.left
@@ -697,7 +737,7 @@ Scope {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: 18
                                         height: 18
-                                        radius: 9
+                                        radius: 4
                                         color: closeHov.hovered
                                             ? Qt.rgba(1, 0.2, 0.2, 0.8)
                                             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
@@ -710,18 +750,18 @@ Scope {
                                             anchors.centerIn: parent
                                             text: "×"
                                             color: closeHov.hovered ? "white" : Theme.text
-                                            font { pixelSize: 13; bold: true }
+                                            font { pixelSize: 13; family: Theme.fontFamily; bold: true }
                                         }
 
                                         HoverHandler { id: closeHov }
                                         MouseArea {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                tileClip.isClosing = true
-                                                var a = tileClip.modelData.address
-                                                if (a && !a.startsWith("0x")) a = "0x" + a
-                                                Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + a + "\"})")
+                                            preventStealing: true
+                                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                                            onClicked: (mouse) => {
+                                                var force = (mouse.button === Qt.MiddleButton) || ((mouse.modifiers & Qt.ShiftModifier) !== 0)
+                                                root.closeWindow(tileClip.modelData.address, force)
                                             }
                                         }
                                     }
@@ -731,16 +771,14 @@ Scope {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                                    z: 0
                                     onClicked: (mouse) => {
                                         var addr = tileClip.modelData.address
-                                        if (!addr.startsWith("0x")) addr = "0x" + addr
                                         if (mouse.button === Qt.MiddleButton) {
-                                            tileClip.isClosing = true
-                                            if (mouse.modifiers & Qt.ShiftModifier)
-                                                Hyprland.dispatch("hl.dsp.window.kill({window=\"address:" + addr + "\"})")
-                                            else
-                                                Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + addr + "\"})")
+                                            var force = (mouse.modifiers & Qt.ShiftModifier) !== 0
+                                            root.closeWindow(addr, force)
                                         } else {
+                                            if (!addr.startsWith("0x")) addr = "0x" + addr
                                             Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
                                             root.close()
                                         }
