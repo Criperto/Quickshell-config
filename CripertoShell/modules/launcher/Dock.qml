@@ -2051,13 +2051,41 @@ Scope {
                                                         }
                                                     } else if (mouse.button === Qt.MiddleButton) {
                                                         if (dockItem.hasInstance) {
-                                                            var a = dockItem.item.toplevels[0].address || ""
-                                                            if (a) {
-                                                                if (!a.startsWith("0x")) a = "0x" + a
-                                                                if (mouse.modifiers & Qt.ShiftModifier)
-                                                                    Hyprland.dispatch("hl.dsp.window.kill({window=\"address:" + a + "\"})")
-                                                                else
-                                                                    Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + a + "\"})")
+                                                            previewOpenTimer.stop()
+                                                            var force = (mouse.modifiers & Qt.ShiftModifier) !== 0
+                                                            var targetAddr = ""
+
+                                                            if (previewMenu.active && previewMenu.currentItem === dockItem.item && previewMenu.windows.length > 0) {
+                                                                targetAddr = previewMenu.windows[0].address
+                                                                previewMenu.closeWindow(targetAddr, force)
+                                                            } else {
+                                                                if (previewMenu.active) previewMenu.closeImmediate()
+                                                                var tls = dockItem.item.toplevels || []
+                                                                var live = ({})
+                                                                var activeTls = Hyprland.toplevels?.values ?? []
+                                                                for (var li = 0; li < activeTls.length; li++) {
+                                                                    var la = activeTls[li].address || ""
+                                                                    if (la && !la.startsWith("0x")) la = "0x" + la
+                                                                    if (la) live[la] = true
+                                                                }
+                                                                for (var t = 0; t < tls.length; t++) {
+                                                                    var addr = tls[t].address || ""
+                                                                    if (addr && !addr.startsWith("0x")) addr = "0x" + addr
+                                                                    if (addr && live[addr]) {
+                                                                        targetAddr = addr
+                                                                        break
+                                                                    }
+                                                                }
+                                                                if (!targetAddr && tls.length > 0) {
+                                                                    targetAddr = tls[0].address || ""
+                                                                    if (targetAddr && !targetAddr.startsWith("0x")) targetAddr = "0x" + targetAddr
+                                                                }
+                                                                if (targetAddr) {
+                                                                    if (force)
+                                                                        Hyprland.dispatch("hl.dsp.window.kill({window=\"address:" + targetAddr + "\"})")
+                                                                    else
+                                                                        Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + targetAddr + "\"})")
+                                                                }
                                                             }
                                                         }
                                                     } else if (mouse.button === Qt.RightButton) {
