@@ -58,6 +58,7 @@ Singleton {
         path: root._cachePath
         preload: true
         watchChanges: false
+        printErrors: false
         onLoaded: {
             var txt = text()
             if (txt && txt.trim() !== "") {

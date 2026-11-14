@@ -141,11 +141,16 @@ Singleton {
     FileView {
         id: cfgFile
         path: root.configDir + "/i18n.conf"
+        preload: true
         watchChanges: true
+        printErrors: false
         onFileChanged: reload()
         onLoaded: {
             const m = text().match(/language\s*=\s*(\w+)/)
             if (m && m[1] !== root.currentLanguage) root.currentLanguage = m[1]
+        }
+        onLoadFailed: {
+            cfgFile.setText("language=" + root.currentLanguage + "\n")
         }
     }
 

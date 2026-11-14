@@ -105,6 +105,7 @@ Singleton {
         path: Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
         preload: true
         watchChanges: true
+        printErrors: false
         property string currentPath: ""
         onLoaded: {
             currentPath = (text() || "").trim()
