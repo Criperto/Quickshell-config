@@ -30,8 +30,11 @@ REDUCE_WIN=$(( 100 - OPACITY ))
 if [[ "$REDUCE_WIN" -gt 90 ]]; then REDUCE_WIN=90; fi
 if [[ "$REDUCE_WIN" -lt 0 ]]; then REDUCE_WIN=0; fi
 
-# Menús y popups con mayor solidez para garantizar legibilidad
-REDUCE_MENU=$(( REDUCE_WIN > 20 ? REDUCE_WIN - 20 : 0 ))
+# Menús y popups sincronizados con ALPHA_POPOVER de GTK (OPACITY + 8%, acotado 20%..90%)
+TARGET_MENU_OP=$(( OPACITY + 8 ))
+if [[ "$TARGET_MENU_OP" -gt 90 ]]; then TARGET_MENU_OP=90; fi
+if [[ "$TARGET_MENU_OP" -lt 20 ]]; then TARGET_MENU_OP=20; fi
+REDUCE_MENU=$(( 100 - TARGET_MENU_OP ))
 
 # A) Asegurar plantillas mutables en ~/.config/wal/templates/ (sin tocar los templates inmutables del repo)
 WAL_TMPL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/wal/templates"
