@@ -47,7 +47,7 @@ depends=(
   'whitesur-icon-theme'
   'ttf-google-sans'
   'ttf-google-sans-code-vf'
-  'ttf-google-sans-code-nf'
+  'ttf-nerd-fonts-symbols'
 
   # Utilidades, Grabación y Compilación (qs-helper)
   'libnotify'
