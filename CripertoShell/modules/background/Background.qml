@@ -192,6 +192,12 @@ Scope {
                 if (!p && (_isPrimary || _monitorCachePath === _cachePath)) {
                     try { p = cacheFile.text().trim() } catch (e) {}
                 }
+                if (!p) {
+                    var shellDir = (Quickshell.shellDir ? Quickshell.shellDir.toString() : "").replace(/^file:\/\//, "").replace(/\/+$/, "")
+                    if (shellDir !== "") {
+                        p = shellDir + "/assets/default-wallpaper.jpg"
+                    }
+                }
                 return p !== "" ? "file://" + p : ""
             }
 
