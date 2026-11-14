@@ -104,6 +104,14 @@ window.background,
     background-color: @window_bg_color;
 }
 
+/* En GTK3 CSD estándar, window.background pinta desde debajo de la headerbar;
+   quitar su radio superior evita muescas transparentes en los bordes bajo el topbar */
+window.background.csd:not(.unified),
+.background.csd:not(.unified) {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
 /* En GTK3 CSD, el contenedor principal (box.vertical / grid) debe ser transparente
    para que la ventana mantenga una única capa translúcida uniforme en lugar de
    acumular opacidad o bloquear la transparencia */
@@ -129,17 +137,43 @@ window.background.csd.unified > decoration-overlay:backdrop {
 }
 
 /* Barras superiores, encabezados y barras de herramientas */
-box.vertical headerbar,
-hdyleaflet headerbar,
-leaflet headerbar,
-headerbar,
-headerbar:backdrop,
+window.csd > headerbar,
+window.csd > headerbar:backdrop,
+headerbar.titlebar,
+headerbar.titlebar:backdrop,
 .titlebar,
-.titlebar:backdrop,
+.titlebar:backdrop {
+    background-color: @window_bg_color;
+    background-image: none;
+    border-bottom: none;
+    box-shadow: none;
+}
+
+box.vertical headerbar,
+box.vertical headerbar:backdrop,
+box.vertical headerbar.titlebar,
+box.vertical headerbar.titlebar:backdrop,
+box.vertical .titlebar,
+box.vertical .titlebar:backdrop,
+hdyleaflet headerbar,
+hdyleaflet headerbar:backdrop,
+hdyleaflet headerbar.titlebar,
+hdyleaflet headerbar.titlebar:backdrop,
+hdyleaflet .titlebar,
+hdyleaflet .titlebar:backdrop,
+leaflet headerbar,
+leaflet headerbar:backdrop,
+leaflet headerbar.titlebar,
+leaflet headerbar.titlebar:backdrop,
+leaflet .titlebar,
+leaflet .titlebar:backdrop,
+headerbar:not(.titlebar),
+headerbar:not(.titlebar):backdrop,
 toolbar:not(.osd),
 .toolbar:not(.osd) {
     background-color: transparent;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background-image: none;
+    border-bottom: none;
     box-shadow: none;
 }
 
@@ -803,7 +837,7 @@ toolbar:not(.osd),
     background-color: transparent;
     background-image: none;
     box-shadow: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: none;
 }
 
 headerbar,
