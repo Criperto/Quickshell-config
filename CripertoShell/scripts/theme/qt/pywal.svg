@@ -1378,35 +1378,29 @@
     <rect id="rect90454-7" width="12" height="6" x="88" y="683" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
   </g>
   <g id="tab-focused-bottom" transform="matrix(1,0,0,-1,45,1369)">
-    <rect id="rect90827-1" width="12" height="8" x="88" y="675" style="fill:none" />
-    <rect id="rect90827-1_fill" width="12" height="5" x="88" y="678" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
-    <rect id="line90827-1_border" width="12" height="1" x="88" y="677" style="fill:{color1.darken(35%)};stroke:none" />
+    <rect id="rect90827-1" width="12" height="12" x="88" y="671" style="fill:none" />
+    <rect id="rect90827-1_fill" width="12" height="10" x="88" y="673" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
   </g>
   <g id="tab-focused-bottomleft" transform="matrix(1,0,0,-1,45,1369)">
-    <rect id="rect90815-9" width="8" height="8" x="80" y="675" style="fill:none" />
-    <path id="rect90815-9_fill" d="M 88,678 A 5,5 0 0 0 83,683 H 88 Z" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
-    <path id="rect90815-9_border" d="M 88,677 A 6,6 0 0 0 82,683 H 83 A 5,5 0 0 1 88,678 Z" style="fill:{color1.darken(35%)};stroke:none" />
+    <rect id="rect90815-9" width="12" height="12" x="76" y="671" style="fill:none" />
+    <path id="rect90815-9_fill" d="M 88,673 A 10,10 0 0 0 78,683 H 88 Z" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
   </g>
   <g id="tab-focused-bottomright" transform="matrix(0,-1,-1,0,828.00001,774.00001)">
-    <rect id="rect90821-7" width="8" height="8" x="80" y="675" style="fill:none" />
-    <path id="rect90821-7_fill" d="M 88,678 A 5,5 0 0 0 83,683 H 88 Z" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
-    <path id="rect90821-7_border" d="M 88,677 A 6,6 0 0 0 82,683 H 83 A 5,5 0 0 1 88,678 Z" style="fill:{color1.darken(35%)};stroke:none" />
+    <rect id="rect90821-7" width="12" height="12" x="76" y="671" style="fill:none" />
+    <path id="rect90821-7_fill" d="M 88,673 A 10,10 0 0 0 78,683 H 88 Z" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
   </g>
   <g id="tab-focused-left" transform="translate(45,-3)">
-    <rect id="rect90450-2" width="8" height="6" x="80" y="683" style="fill:none" />
-    <rect id="rect90462-8" width="5" height="6" x="83" y="683" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
-    <rect id="line90462-8_border" width="1" height="6" x="82" y="683" style="fill:{color1.darken(35%)};stroke:none" />
+    <rect id="rect90450-2" width="12" height="6" x="76" y="683" style="fill:none" />
+    <rect id="rect90462-8" width="10" height="6" x="78" y="683" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
   </g>
   <use x="0" y="0" xlink:href="#tab-focused-left" id="tab-focused-right" transform="matrix(-1,0,0,1,278.00001,1.7e-6)" width="100%" height="100%" />
   <g id="tab-focused-top" transform="translate(45,-3)">
-    <rect id="rect90448-5" width="12" height="8" x="88" y="675" style="fill:none" />
-    <rect id="rect90460-7" width="12" height="5" x="88" y="678" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
-    <rect id="line90460-7_border" width="12" height="1" x="88" y="677" style="fill:{color1.darken(35%)};stroke:none" />
+    <rect id="rect90448-5" width="12" height="12" x="88" y="671" style="fill:none" />
+    <rect id="rect90460-7" width="12" height="10" x="88" y="673" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
   </g>
   <g id="tab-focused-topleft" transform="translate(45,-3)">
-    <rect id="rect90458-5" width="8" height="8" x="80" y="675" style="fill:none" />
-    <path id="rect90366-4_fill" d="M 88,678 A 5,5 0 0 0 83,683 H 88 Z" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
-    <path id="rect90366-4_border" d="M 88,677 A 6,6 0 0 0 82,683 H 83 A 5,5 0 0 1 88,678 Z" style="fill:{color1.darken(35%)};stroke:none" />
+    <rect id="rect90458-5" width="12" height="12" x="76" y="671" style="fill:none" />
+    <path id="rect90366-4_fill" d="M 88,673 A 10,10 0 0 0 78,683 H 88 Z" style="opacity:1;fill:{color1};fill-opacity:0.18;stroke:none" />
   </g>
   <use id="tab-focused-topright" transform="matrix(-1,0,0,1,278.00001,1.7e-6)" width="100%" height="100%" xlink:href="#tab-focused-topleft" x="0" y="0" />
   <g id="tab-normal" transform="translate(-42.00001,-4.0000038)" style="opacity:0">
@@ -1449,35 +1443,29 @@
     <rect id="rect90454" width="12" height="6" x="88" y="683" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
   </g>
   <g id="tab-toggled-bottom" transform="matrix(1,0,0,-1,0,1369)">
-    <rect id="rect90827" width="12" height="8" x="88" y="675" style="fill:none" />
-    <rect id="rect90827_fill" width="12" height="5" x="88" y="678" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
-    <rect id="line90827_border" width="12" height="1" x="88" y="677" style="fill:{color1.darken(45%)};stroke:none" />
+    <rect id="rect90827" width="12" height="12" x="88" y="671" style="fill:none" />
+    <rect id="rect90827_fill" width="12" height="10" x="88" y="673" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
   </g>
   <g id="tab-toggled-bottomleft" transform="matrix(1,0,0,-1,0,1369)">
-    <rect id="rect90815" width="8" height="8" x="80" y="675" style="fill:none" />
-    <path id="rect90815_fill" d="M 88,678 A 5,5 0 0 0 83,683 H 88 Z" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
-    <path id="rect90815_border" d="M 88,677 A 6,6 0 0 0 82,683 H 83 A 5,5 0 0 1 88,678 Z" style="fill:{color1.darken(45%)};stroke:none" />
+    <rect id="rect90815" width="12" height="12" x="76" y="671" style="fill:none" />
+    <path id="rect90815_fill" d="M 88,673 A 10,10 0 0 0 78,683 H 88 Z" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
   </g>
   <g id="tab-toggled-bottomright" transform="matrix(0,-1,-1,0,783,774)">
-    <rect id="rect90821" width="8" height="8" x="80" y="675" style="fill:none" />
-    <path id="rect90821_fill" d="M 88,678 A 5,5 0 0 0 83,683 H 88 Z" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
-    <path id="rect90821_border" d="M 88,677 A 6,6 0 0 0 82,683 H 83 A 5,5 0 0 1 88,678 Z" style="fill:{color1.darken(45%)};stroke:none" />
+    <rect id="rect90821" width="12" height="12" x="76" y="671" style="fill:none" />
+    <path id="rect90821_fill" d="M 88,673 A 10,10 0 0 0 78,683 H 88 Z" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
   </g>
   <g id="tab-toggled-left" transform="translate(0,-3)">
-    <rect id="rect90450" width="8" height="6" x="80" y="683" style="fill:none" />
-    <rect id="rect90462" width="5" height="6" x="83" y="683" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
-    <rect id="line90462_border" width="1" height="6" x="82" y="683" style="fill:{color1.darken(45%)};stroke:none" />
+    <rect id="rect90450" width="12" height="6" x="76" y="683" style="fill:none" />
+    <rect id="rect90462" width="10" height="6" x="78" y="683" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
   </g>
   <use x="0" y="0" xlink:href="#tab-toggled-left" id="tab-toggled-right" transform="matrix(-1,0,0,1,188,0)" width="100%" height="100%" />
   <g id="tab-toggled-top" transform="translate(0,-3)">
-    <rect id="rect90448" width="12" height="8" x="88" y="675" style="fill:none" />
-    <rect id="rect90460" width="12" height="5" x="88" y="678" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
-    <rect id="line90460_border" width="12" height="1" x="88" y="677" style="fill:{color1.darken(45%)};stroke:none" />
+    <rect id="rect90448" width="12" height="12" x="88" y="671" style="fill:none" />
+    <rect id="rect90460" width="12" height="10" x="88" y="673" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
   </g>
   <g id="tab-toggled-topleft" transform="translate(0,-3)">
-    <rect id="rect90458" width="8" height="8" x="80" y="675" style="fill:none" />
-    <path id="rect90366_fill" d="M 88,678 A 5,5 0 0 0 83,683 H 88 Z" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
-    <path id="rect90366_border" d="M 88,677 A 6,6 0 0 0 82,683 H 83 A 5,5 0 0 1 88,678 Z" style="fill:{color1.darken(45%)};stroke:none" />
+    <rect id="rect90458" width="12" height="12" x="76" y="671" style="fill:none" />
+    <path id="rect90366_fill" d="M 88,673 A 10,10 0 0 0 78,683 H 88 Z" style="opacity:1;fill:{color1};fill-opacity:0.14;stroke:none" />
   </g>
   <use id="tab-toggled-topright" transform="matrix(-1,0,0,1,188,-2.5e-6)" width="100%" height="100%" xlink:href="#tab-toggled-topleft" x="0" y="0" />
   <g id="tabBarFrame-normal-bottom" transform="matrix(0 -1 .66667 0 -510.34 777)">

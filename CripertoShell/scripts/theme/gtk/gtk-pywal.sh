@@ -112,6 +112,20 @@ window.background.csd:not(.unified),
     border-top-right-radius: 0;
 }
 
+/* Pestañas (Tabs): mismo estilo limpio sin borde en el highlight activo */
+tabbox > tab,
+tabbox > tab:hover,
+tabbox > tab:checked,
+tabbox > tab:selected,
+notebook > header tab,
+notebook > header tab:hover,
+notebook > header tab:checked,
+notebook > header tab:selected {
+    border-radius: 10px;
+    border-color: transparent;
+    box-shadow: none;
+}
+
 /* En GTK3 CSD, el contenedor principal (box.vertical / grid) debe ser transparente
    para que la ventana mantenga una única capa translúcida uniforme en lugar de
    acumular opacidad o bloquear la transparencia */
@@ -816,6 +830,20 @@ columnview.view listview > row:selected,
 columnview.view listview.view > row:selected,
 .nautilus-grid-view child.activatable:selected {
     background-color: alpha(@accent_color, 0.35);
+}
+
+/* Pestañas (Tabs): sin borde en el highlight activo (igualado en GTK3, GTK4 y Qt) */
+tabbar tabbox > tabboxchild > tab,
+tabbar tabbox > tabboxchild > tab:hover,
+tabbar tabbox > tabboxchild > tab:checked,
+tabbar tabbox > tabboxchild > tab:selected,
+notebook > header > tabs > tab,
+notebook > header > tabs > tab:hover,
+notebook > header > tabs > tab:checked,
+notebook > header > tabs > tab:selected {
+    border-radius: 10px;
+    border-color: transparent;
+    box-shadow: none;
 }
 
 /* Barras superiores, encabezados y barras de herramientas en GTK4 y Libadwaita */
