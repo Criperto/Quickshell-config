@@ -660,6 +660,7 @@ Singleton {
     FileView {
         id: xdgDirsFile
         path: (Quickshell.env("HOME") || "") + "/.config/user-dirs.dirs"
+        printErrors: false
     }
 
     readonly property var xdgDirs: {

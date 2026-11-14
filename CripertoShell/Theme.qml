@@ -13,6 +13,7 @@ Singleton {
         path: homeDir + "/.cache/wal/colors.json"
         preload: true
         watchChanges: true
+        printErrors: false
         onFileChanged: pywalDebounceTimer.restart()
     }
 
