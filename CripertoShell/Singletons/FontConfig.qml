@@ -44,7 +44,7 @@ Singleton {
         {
             "key": "systemFontSize",
             "type": "int",
-            "default": 10,
+            "default": 12,
             "min": 6,
             "max": 32,
             "label": I18n.t("config.font.system_size")
@@ -71,7 +71,7 @@ Singleton {
     property real fontSizeScale: 1.0
 
     property string systemFontFamily: "Google Sans"
-    property int systemFontSize: 10
+    property int systemFontSize: 12
     property string systemMonospaceFontFamily: "Google Sans Code"
     property int systemMonospaceFontSize: 12
 
