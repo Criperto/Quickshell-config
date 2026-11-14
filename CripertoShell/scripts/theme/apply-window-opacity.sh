@@ -33,12 +33,20 @@ if [[ "$REDUCE_WIN" -lt 0 ]]; then REDUCE_WIN=0; fi
 # Menús y popups con mayor solidez para garantizar legibilidad
 REDUCE_MENU=$(( REDUCE_WIN > 20 ? REDUCE_WIN - 20 : 0 ))
 
-# A) Modificar caché activa de Kvantum
-ACTIVE_KVCONFIG="$HOME/.cache/wal/pywal.kvconfig"
-TEMPLATE_KVCONFIG="$SCRIPT_DIR/qt/pywal.kvconfig"
-if [[ ! -f "$TEMPLATE_KVCONFIG" && -f "${TEMPLATE_KVCONFIG}.bak" ]]; then
-    cp "${TEMPLATE_KVCONFIG}.bak" "$TEMPLATE_KVCONFIG"
+# A) Asegurar plantillas mutables en ~/.config/wal/templates/ (sin tocar los templates inmutables del repo)
+WAL_TMPL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/wal/templates"
+mkdir -p "$WAL_TMPL_DIR"
+
+REPO_KVCONFIG="$SCRIPT_DIR/qt/pywal.kvconfig"
+if [[ ! -f "$REPO_KVCONFIG" && -f "${REPO_KVCONFIG}.bak" ]]; then
+    REPO_KVCONFIG="${REPO_KVCONFIG}.bak"
 fi
+TEMPLATE_KVCONFIG="$WAL_TMPL_DIR/pywal.kvconfig"
+if [[ -L "$TEMPLATE_KVCONFIG" || ! -f "$TEMPLATE_KVCONFIG" ]]; then
+    [[ -f "$REPO_KVCONFIG" ]] && { rm -f "$TEMPLATE_KVCONFIG"; cp -f "$REPO_KVCONFIG" "$TEMPLATE_KVCONFIG"; }
+fi
+
+ACTIVE_KVCONFIG="$HOME/.cache/wal/pywal.kvconfig"
 WAL_COLORS="$HOME/.cache/wal/colors.json"
 
 # Si el kvconfig activo no existe o contiene placeholders sin compilar ({color),
@@ -68,7 +76,7 @@ if [[ -f "$ACTIVE_KVCONFIG" ]]; then
         "$ACTIVE_KVCONFIG"
 fi
 
-# B) Modificar plantilla de Qt rastreada en el repo
+# B) Modificar plantilla mutable de wal en ~/.config/wal/templates/
 if [[ -f "$TEMPLATE_KVCONFIG" ]]; then
     sed -i -E \
         -e "s/^[[:space:]]*reduce_window_opacity=.*/reduce_window_opacity=$REDUCE_WIN/" \
@@ -81,7 +89,11 @@ fi
 # C) Actualizar opacidad dinámica de subfondos de botones (píldoras de toolbar en Dolphin) y lineedits
 PILL_ALPHA=$(awk -v op="$OPACITY" 'BEGIN { a = (op / 100) * 0.40 + 0.05; printf "%.2f", (a > 0.60 ? 0.60 : (a < 0.12 ? 0.12 : a)) }')
 ACTIVE_SVG="$HOME/.cache/wal/pywal.svg"
-TEMPLATE_SVG="$SCRIPT_DIR/qt/pywal.svg"
+REPO_SVG="$SCRIPT_DIR/qt/pywal.svg"
+TEMPLATE_SVG="$WAL_TMPL_DIR/pywal.svg"
+if [[ -L "$TEMPLATE_SVG" || ! -f "$TEMPLATE_SVG" ]]; then
+    [[ -f "$REPO_SVG" ]] && { rm -f "$TEMPLATE_SVG"; cp -f "$REPO_SVG" "$TEMPLATE_SVG"; }
+fi
 
 if [[ ! -f "$ACTIVE_SVG" ]] || grep -q '\{color' "$ACTIVE_SVG" 2>/dev/null; then
     if [[ -f "$WAL_COLORS" && -f "$TEMPLATE_SVG" ]]; then
