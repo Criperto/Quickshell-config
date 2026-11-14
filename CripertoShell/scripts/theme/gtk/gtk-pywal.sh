@@ -207,6 +207,111 @@ headerbar stackswitcher {
     margin-bottom: 3px;
 }
 
+/* Botones de iconos en la barra superior (GTK3): sin fondo circular, tinte en el icono como - [] X */
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton),
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton),
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton),
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton),
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton),
+.titlebar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton),
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+.titlebar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+.titlebar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+.titlebar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):focus,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):focus,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):focus,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):focus,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop {
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+    outline: none;
+    animation: none;
+    color: @theme_fg_color;
+    transition: color 160ms ease;
+}
+
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop {
+    color: alpha(@theme_fg_color, 0.72);
+}
+
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop:hover,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop:hover,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop:hover,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop:hover,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+.titlebar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+.titlebar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    animation: none;
+    color: @success_color;
+}
+
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked:hover,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop:checked,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked:hover,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop:checked,
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked:hover,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop:checked,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked:hover,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop:checked,
+.titlebar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    color: @accent_color;
+}
+
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+headerbar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+.titlebar button.popup:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled {
+    background-color: transparent;
+    color: alpha(@theme_fg_color, 0.30);
+}
+
 headerbar button.titlebutton:not(.suggested-action):not(.destructive-action),
 headerbar.default-decoration button.titlebutton:not(.suggested-action):not(.destructive-action),
 .titlebar button.titlebutton:not(.suggested-action):not(.destructive-action),
@@ -1020,6 +1125,120 @@ headerbar.default-decoration:backdrop,
 
 headerbar > windowhandle > box {
     padding: 2px 6px;
+}
+
+/* Botones de iconos en la barra superior (GTK4 / Libadwaita, ej. gnome-software):
+   sin fondo circular en hover/active/checked, tinte directo en el icono como - [] X */
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton),
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton),
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton),
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton),
+.titlebar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton),
+toolbarview > .top-bar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton),
+toolbarview > .top-bar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton),
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):focus,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):focus-visible,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):focus,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):focus-visible,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+.titlebar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+toolbarview > .top-bar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+toolbarview > .top-bar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+.titlebar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+toolbarview > .top-bar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+toolbarview > .top-bar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+.titlebar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+toolbarview > .top-bar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+toolbarview > .top-bar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop {
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+    outline: none;
+    animation: none;
+    color: @theme_fg_color;
+    transition: color 160ms ease;
+}
+
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop,
+toolbarview > .top-bar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop {
+    color: alpha(@theme_fg_color, 0.72);
+}
+
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop:hover,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop:hover,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+.titlebar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+.titlebar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+toolbarview > .top-bar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+toolbarview > .top-bar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
+toolbarview > .top-bar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover,
+toolbarview > .top-bar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):active {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    animation: none;
+    color: @success_color;
+}
+
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked:hover,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop:checked,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked:hover,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):backdrop:checked,
+headerbar button.circular:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked:hover,
+.titlebar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+.titlebar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked:hover,
+toolbarview > .top-bar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+toolbarview > .top-bar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked:hover,
+toolbarview > .top-bar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
+toolbarview > .top-bar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):checked:hover {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    color: @accent_color;
+}
+
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+headerbar menubutton > button:not(.text-button):not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+.titlebar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+toolbarview > .top-bar button.image-button:not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled {
+    background-color: transparent;
+    color: alpha(@theme_fg_color, 0.30);
+}
+
+/* Mantener botones internos dentro de popovers del headerbar sin afectar por el estilo plano de topbar */
+headerbar popover button.image-button:not(.suggested-action):not(.destructive-action):hover,
+headerbar popover button.circular:not(.suggested-action):not(.destructive-action):hover {
+    background-color: alpha(currentColor, 0.08);
+    color: @theme_fg_color;
 }
 
 windowcontrols {
