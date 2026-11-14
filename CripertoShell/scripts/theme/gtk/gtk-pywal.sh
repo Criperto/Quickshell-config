@@ -134,6 +134,27 @@ toolbar:not(.osd),
     box-shadow: none;
 }
 
+headerbar,
+headerbar:backdrop,
+.titlebar,
+.titlebar:backdrop {
+    min-height: 36px;
+    padding: 0 6px;
+}
+
+headerbar entry,
+headerbar spinbutton,
+headerbar button:not(.titlebutton),
+headerbar stackswitcher {
+    margin-top: 3px;
+    margin-bottom: 3px;
+}
+
+button.titlebutton:not(.suggested-action):not(.destructive-action) {
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
 /* GNOME Disks y vistas divididas en GTK3 / Libhandy (HdyLeaflet, TreeView, ScrolledWindow) */
 hdyleaflet,
 leaflet,
@@ -671,6 +692,23 @@ toolbar:not(.osd),
     background-image: none;
     box-shadow: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+headerbar,
+headerbar:backdrop,
+headerbar.default-decoration,
+headerbar.default-decoration:backdrop,
+.titlebar,
+.titlebar:backdrop {
+    min-height: 36px;
+}
+
+headerbar > windowhandle > box {
+    padding: 2px 6px;
+}
+
+windowcontrols {
+    padding: 2px;
 }
 
 popover.background,
