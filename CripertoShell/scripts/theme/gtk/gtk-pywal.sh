@@ -683,8 +683,7 @@ fi
 
 # ── Hot-reload de temas para aplicaciones compatibles (GTK3 y GTK4) ────────
 if [ "${HOT_RELOAD:-1}" = "1" ]; then
-    CURRENT_GTK_THEME=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'" || echo "")
-    [ -z "$CURRENT_GTK_THEME" ] && CURRENT_GTK_THEME="CripertoGTK"
+    TARGET_GTK_THEME="CripertoGTK"
 
     # Asegurar que el tema puente autónomo exista en el usuario
     BRIDGE_DIR=~/.local/share/themes/CripertoBridge
@@ -706,14 +705,19 @@ GtkTheme=CripertoBridge
 EOFB
     fi
 
-    # Alternar momentáneamente hacia 'CripertoBridge' (tema con CSS real en disco)
-    # para obligar a GTK a purgar su caché de estilos y recargar CripertoGTK en caliente
-    FALLBACK_THEME="CripertoBridge"
-    [ "$CURRENT_GTK_THEME" = "CripertoBridge" ] && FALLBACK_THEME="CripertoGTK"
+    # GTK3: alternar momentáneamente a CripertoBridge y fijar siempre CripertoGTK como tema final
+    gsettings set org.gnome.desktop.interface gtk-theme "CripertoBridge" 2>/dev/null || true
+    sleep 0.08
+    gsettings set org.gnome.desktop.interface gtk-theme "$TARGET_GTK_THEME" 2>/dev/null || true
 
-    gsettings set org.gnome.desktop.interface gtk-theme "$FALLBACK_THEME" 2>/dev/null || true
-    sleep 0.1
-    gsettings set org.gnome.desktop.interface gtk-theme "$CURRENT_GTK_THEME" 2>/dev/null || true
+    # GTK4 / libadwaita: alternar color-scheme para forzar re-lectura de ~/.config/gtk-4.0/gtk.css
+    CURRENT_SCHEME=$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null | tr -d "'" || echo "prefer-dark")
+    [ -z "$CURRENT_SCHEME" ] || [ "$CURRENT_SCHEME" = "default" ] && CURRENT_SCHEME="prefer-dark"
+    TEMP_SCHEME="prefer-light"
+    [ "$CURRENT_SCHEME" = "prefer-light" ] && TEMP_SCHEME="prefer-dark"
+    gsettings set org.gnome.desktop.interface color-scheme "$TEMP_SCHEME" 2>/dev/null || true
+    sleep 0.05
+    gsettings set org.gnome.desktop.interface color-scheme "$CURRENT_SCHEME" 2>/dev/null || true
 
     # Forzar a xsettingsd si está en ejecución (apps XWayland / X11)
     if pgrep -x "xsettingsd" >/dev/null 2>&1; then
