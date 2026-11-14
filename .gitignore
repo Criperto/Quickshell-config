@@ -28,6 +28,3 @@ bin/
 CripertoShell/scripts/quickshell-deps/pkg/
 CripertoShell/scripts/quickshell-deps/src/
 *.pkg.tar.*
-
-# Plantillas de tema modificadas dinámicamente en tiempo de ejecución
-CripertoShell/scripts/theme/qt/pywal.kvconfig
