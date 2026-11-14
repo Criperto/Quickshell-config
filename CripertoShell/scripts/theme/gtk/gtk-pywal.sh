@@ -5,7 +5,16 @@
 
 set -eu
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 THEME_DIR=~/.local/share/themes/CripertoGTK
+
+# Asegurar que los iconos simbólicos propios del CSD existan en el tema instalado
+if [ -d "$THEME_DIR/gtk-3.0/assets" ] && [ -d "$SCRIPT_DIR/CripertoGTK/gtk-3.0/assets" ]; then
+    cp -f "$SCRIPT_DIR/CripertoGTK/gtk-3.0/assets"/window-*-symbolic.svg "$THEME_DIR/gtk-3.0/assets/" 2>/dev/null || true
+fi
+if [ -d "$THEME_DIR/gtk-4.0/assets/scalable" ] && [ -d "$SCRIPT_DIR/CripertoGTK/gtk-4.0/assets/scalable" ]; then
+    cp -f "$SCRIPT_DIR/CripertoGTK/gtk-4.0/assets/scalable"/window-*-symbolic.svg "$THEME_DIR/gtk-4.0/assets/scalable/" 2>/dev/null || true
+fi
 
 SRC_GTK3="$THEME_DIR/gtk-3.0/gtk-dark.css.bak"
 if [ ! -f "$SRC_GTK3" ] && [ -f "$THEME_DIR/gtk-3.0/gtk-dark.css" ]; then
@@ -150,9 +159,112 @@ headerbar stackswitcher {
     margin-bottom: 3px;
 }
 
-button.titlebutton:not(.suggested-action):not(.destructive-action) {
-    margin-top: 4px;
-    margin-bottom: 4px;
+headerbar button.titlebutton:not(.suggested-action):not(.destructive-action),
+headerbar.default-decoration button.titlebutton:not(.suggested-action):not(.destructive-action),
+.titlebar button.titlebutton:not(.suggested-action):not(.destructive-action),
+.titlebar.default-decoration button.titlebutton:not(.suggested-action):not(.destructive-action),
+headerbar button.titlebutton:not(.suggested-action):not(.destructive-action):hover,
+headerbar.default-decoration button.titlebutton:not(.suggested-action):not(.destructive-action):hover,
+.titlebar button.titlebutton:not(.suggested-action):not(.destructive-action):hover,
+.titlebar.default-decoration button.titlebutton:not(.suggested-action):not(.destructive-action):hover,
+headerbar button.titlebutton:not(.suggested-action):not(.destructive-action):active,
+headerbar.default-decoration button.titlebutton:not(.suggested-action):not(.destructive-action):active,
+.titlebar button.titlebutton:not(.suggested-action):not(.destructive-action):active,
+.titlebar.default-decoration button.titlebutton:not(.suggested-action):not(.destructive-action):active,
+headerbar button.titlebutton:not(.suggested-action):not(.destructive-action):checked,
+.titlebar button.titlebutton:not(.suggested-action):not(.destructive-action):checked,
+headerbar button.titlebutton:not(.suggested-action):not(.destructive-action):focus,
+.titlebar button.titlebutton:not(.suggested-action):not(.destructive-action):focus,
+headerbar button.titlebutton:not(.suggested-action):not(.destructive-action):disabled,
+.titlebar button.titlebutton:not(.suggested-action):not(.destructive-action):disabled,
+headerbar button.titlebutton:not(.suggested-action):not(.destructive-action):backdrop,
+.titlebar button.titlebutton:not(.suggested-action):not(.destructive-action):backdrop {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0;
+    margin: 2px 2px;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    outline: none;
+    opacity: 1;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 16px 16px;
+    color: @theme_fg_color;
+    transition: color 160ms ease;
+}
+
+headerbar button.titlebutton:not(.suggested-action):not(.destructive-action):backdrop,
+headerbar button.titlebutton:not(.suggested-action):not(.destructive-action):backdrop:disabled,
+.titlebar button.titlebutton:not(.suggested-action):not(.destructive-action):backdrop,
+.titlebar button.titlebutton:not(.suggested-action):not(.destructive-action):backdrop:disabled {
+    color: alpha(@theme_fg_color, 0.72);
+}
+
+headerbar button.titlebutton:not(.suggested-action):not(.destructive-action) image,
+.titlebar button.titlebutton:not(.suggested-action):not(.destructive-action) image {
+    opacity: 0;
+}
+
+headerbar button.titlebutton.minimize:not(.suggested-action):not(.destructive-action),
+headerbar.default-decoration button.titlebutton.minimize:not(.suggested-action):not(.destructive-action),
+.titlebar button.titlebutton.minimize:not(.suggested-action):not(.destructive-action),
+.titlebar.default-decoration button.titlebutton.minimize:not(.suggested-action):not(.destructive-action) {
+    background-image: -gtk-recolor(url("assets/window-minimize-symbolic.svg"));
+}
+
+headerbar button.titlebutton.maximize:not(.suggested-action):not(.destructive-action),
+headerbar.default-decoration button.titlebutton.maximize:not(.suggested-action):not(.destructive-action),
+.titlebar button.titlebutton.maximize:not(.suggested-action):not(.destructive-action),
+.titlebar.default-decoration button.titlebutton.maximize:not(.suggested-action):not(.destructive-action) {
+    background-image: -gtk-recolor(url("assets/window-maximize-symbolic.svg"));
+}
+
+window.maximized headerbar button.titlebutton.maximize:not(.suggested-action):not(.destructive-action),
+window.maximized .titlebar button.titlebutton.maximize:not(.suggested-action):not(.destructive-action),
+.maximized headerbar button.titlebutton.maximize:not(.suggested-action):not(.destructive-action),
+.maximized .titlebar button.titlebutton.maximize:not(.suggested-action):not(.destructive-action) {
+    background-image: -gtk-recolor(url("assets/window-restore-symbolic.svg"));
+}
+
+headerbar button.titlebutton.close:not(.suggested-action):not(.destructive-action),
+headerbar.default-decoration button.titlebutton.close:not(.suggested-action):not(.destructive-action),
+.titlebar button.titlebutton.close:not(.suggested-action):not(.destructive-action),
+.titlebar.default-decoration button.titlebutton.close:not(.suggested-action):not(.destructive-action) {
+    background-image: -gtk-recolor(url("assets/window-close-symbolic.svg"));
+}
+
+headerbar button.titlebutton.minimize:not(.suggested-action):not(.destructive-action):hover,
+headerbar button.titlebutton.minimize:not(.suggested-action):not(.destructive-action):backdrop:hover,
+headerbar.default-decoration button.titlebutton.minimize:not(.suggested-action):not(.destructive-action):hover,
+.titlebar button.titlebutton.minimize:not(.suggested-action):not(.destructive-action):hover,
+.titlebar button.titlebutton.minimize:not(.suggested-action):not(.destructive-action):backdrop:hover,
+headerbar button.titlebutton.minimize:not(.suggested-action):not(.destructive-action):active,
+.titlebar button.titlebutton.minimize:not(.suggested-action):not(.destructive-action):active,
+headerbar button.titlebutton.maximize:not(.suggested-action):not(.destructive-action):hover,
+headerbar button.titlebutton.maximize:not(.suggested-action):not(.destructive-action):backdrop:hover,
+headerbar.default-decoration button.titlebutton.maximize:not(.suggested-action):not(.destructive-action):hover,
+.titlebar button.titlebutton.maximize:not(.suggested-action):not(.destructive-action):hover,
+.titlebar button.titlebutton.maximize:not(.suggested-action):not(.destructive-action):backdrop:hover,
+headerbar button.titlebutton.maximize:not(.suggested-action):not(.destructive-action):active,
+.titlebar button.titlebutton.maximize:not(.suggested-action):not(.destructive-action):active {
+    background-color: transparent;
+    box-shadow: none;
+    color: @success_color;
+}
+
+headerbar button.titlebutton.close:not(.suggested-action):not(.destructive-action):hover,
+headerbar button.titlebutton.close:not(.suggested-action):not(.destructive-action):backdrop:hover,
+headerbar.default-decoration button.titlebutton.close:not(.suggested-action):not(.destructive-action):hover,
+.titlebar button.titlebutton.close:not(.suggested-action):not(.destructive-action):hover,
+.titlebar button.titlebutton.close:not(.suggested-action):not(.destructive-action):backdrop:hover,
+headerbar button.titlebutton.close:not(.suggested-action):not(.destructive-action):active,
+.titlebar button.titlebutton.close:not(.suggested-action):not(.destructive-action):active {
+    background-color: transparent;
+    box-shadow: none;
+    color: @accent_color;
 }
 
 /* GNOME Disks y vistas divididas en GTK3 / Libhandy (HdyLeaflet, TreeView, ScrolledWindow) */
@@ -709,6 +821,108 @@ headerbar > windowhandle > box {
 
 windowcontrols {
     padding: 2px;
+    border-spacing: 4px;
+}
+
+windowcontrols > button:not(.suggested-action):not(.destructive-action),
+headerbar windowcontrols > button:not(.suggested-action):not(.destructive-action),
+headerbar.default-decoration windowcontrols > button:not(.suggested-action):not(.destructive-action),
+windowcontrols > button:not(.suggested-action):not(.destructive-action):hover,
+headerbar windowcontrols > button:not(.suggested-action):not(.destructive-action):hover,
+headerbar.default-decoration windowcontrols > button:not(.suggested-action):not(.destructive-action):hover,
+windowcontrols > button:not(.suggested-action):not(.destructive-action):active,
+headerbar windowcontrols > button:not(.suggested-action):not(.destructive-action):active,
+headerbar.default-decoration windowcontrols > button:not(.suggested-action):not(.destructive-action):active,
+windowcontrols > button:not(.suggested-action):not(.destructive-action):focus,
+windowcontrols > button:not(.suggested-action):not(.destructive-action):focus-visible,
+windowcontrols > button:not(.suggested-action):not(.destructive-action):disabled,
+headerbar windowcontrols > button:not(.suggested-action):not(.destructive-action):disabled,
+windowcontrols > button:not(.suggested-action):not(.destructive-action):backdrop,
+headerbar windowcontrols > button:not(.suggested-action):not(.destructive-action):backdrop {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0;
+    margin: 2px 1px;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    outline: none;
+    opacity: 1;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 16px 16px;
+    color: @theme_fg_color;
+    transition: color 160ms ease;
+}
+
+windowcontrols > button:not(.suggested-action):not(.destructive-action):backdrop,
+windowcontrols > button:not(.suggested-action):not(.destructive-action):backdrop:disabled,
+headerbar windowcontrols > button:not(.suggested-action):not(.destructive-action):backdrop,
+headerbar windowcontrols > button:not(.suggested-action):not(.destructive-action):backdrop:disabled {
+    color: alpha(@theme_fg_color, 0.72);
+}
+
+windowcontrols > button:not(.suggested-action):not(.destructive-action) > image,
+windowcontrols > button:not(.suggested-action):not(.destructive-action) image {
+    opacity: 0;
+    background: none;
+}
+
+windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action),
+headerbar windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action),
+headerbar.default-decoration windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action) {
+    background-image: -gtk-recolor(url("assets/scalable/window-minimize-symbolic.svg"));
+}
+
+windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action),
+headerbar windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action),
+headerbar.default-decoration windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action) {
+    background-image: -gtk-recolor(url("assets/scalable/window-maximize-symbolic.svg"));
+}
+
+window.maximized windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action),
+window.maximized headerbar windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action),
+.maximized windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action),
+.maximized headerbar windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action) {
+    background-image: -gtk-recolor(url("assets/scalable/window-restore-symbolic.svg"));
+}
+
+windowcontrols > button.close:not(.suggested-action):not(.destructive-action),
+headerbar windowcontrols > button.close:not(.suggested-action):not(.destructive-action),
+headerbar.default-decoration windowcontrols > button.close:not(.suggested-action):not(.destructive-action) {
+    background-image: -gtk-recolor(url("assets/scalable/window-close-symbolic.svg"));
+}
+
+windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action):hover,
+windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action):backdrop:hover,
+headerbar windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action):hover,
+headerbar windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action):backdrop:hover,
+headerbar.default-decoration windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action):hover,
+windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action):active,
+headerbar windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action):active,
+windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action):hover,
+windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action):backdrop:hover,
+headerbar windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action):hover,
+headerbar windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action):backdrop:hover,
+headerbar.default-decoration windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action):hover,
+windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action):active,
+headerbar windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action):active {
+    background-color: transparent;
+    box-shadow: none;
+    color: @success_color;
+}
+
+windowcontrols > button.close:not(.suggested-action):not(.destructive-action):hover,
+windowcontrols > button.close:not(.suggested-action):not(.destructive-action):backdrop:hover,
+headerbar windowcontrols > button.close:not(.suggested-action):not(.destructive-action):hover,
+headerbar windowcontrols > button.close:not(.suggested-action):not(.destructive-action):backdrop:hover,
+headerbar.default-decoration windowcontrols > button.close:not(.suggested-action):not(.destructive-action):hover,
+windowcontrols > button.close:not(.suggested-action):not(.destructive-action):active,
+headerbar windowcontrols > button.close:not(.suggested-action):not(.destructive-action):active {
+    background-color: transparent;
+    box-shadow: none;
+    color: @accent_color;
 }
 
 popover.background,
