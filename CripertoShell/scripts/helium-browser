@@ -1,0 +1,8 @@
+#!/bin/bash
+# Wrapper de Helium Browser: fuerza QT_STYLE_OVERRIDE=Fusion para leer la paleta
+# aislada de qt6ct/style-colors.conf sin afectar las apps Kvantum del entorno.
+
+export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-qt6ct}"
+export QT_STYLE_OVERRIDE=Fusion
+
+exec /usr/bin/helium-browser "$@"
