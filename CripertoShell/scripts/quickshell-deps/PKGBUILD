@@ -15,7 +15,6 @@ depends=(
   'wl-clipboard'
   'grim'
   'slurp'
-  'wayfreeze-git'
   'cliphist'
   'xdg-utils'
   'xdg-user-dirs'
