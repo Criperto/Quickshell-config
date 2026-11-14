@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# bootstrap-shell.sh — Prepara CripertoShell para ejecutarse de forma autosuficiente
+# Compila qs-helper, vincula comandos en ~/.local/bin, instala temas GTK locales si faltan
+# y genera una paleta pywal inicial usando assets/default-wallpaper.jpg.
+
+SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SHELL_ROOT="$(cd "$SCRIPTS_DIR/.." && pwd)"
+DEFAULT_WP="$SHELL_ROOT/assets/default-wallpaper.jpg"
+LOCAL_BIN="${HOME}/.local/bin"
+THEMES_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/themes"
+WAL_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/wal"
+
+missing=()
+for cmd in qs cargo wal magick jq; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        missing+=("$cmd")
+    fi
+done
+
+if (( ${#missing[@]} > 0 )); then
+    echo "ERROR: Faltan dependencias requeridas: ${missing[*]}" >&2
+    exit 1
+fi
+
+echo "==> Asegurando permisos de ejecución en scripts..."
+find "$SCRIPTS_DIR" -maxdepth 3 -type f -name '*.sh' -exec chmod +x {} +
+chmod +x "$SCRIPTS_DIR/qs-reload" "$SCRIPTS_DIR/qs-slurp"
+
+mkdir -p "$LOCAL_BIN" "$THEMES_DIR" "$WAL_CACHE"
+
+echo "==> Compilando y vinculando qs-helper..."
+"$SCRIPTS_DIR/build-helper.sh"
+
+echo "==> Vinculando comandos en $LOCAL_BIN..."
+ln -sf "$SCRIPTS_DIR/qs-reload" "$LOCAL_BIN/qs-reload"
+ln -sf "$SCRIPTS_DIR/qs-slurp" "$LOCAL_BIN/qs-slurp"
+
+for theme_name in CripertoGTK CripertoBridge; do
+    src_theme="$SCRIPTS_DIR/theme/gtk/$theme_name"
+    dst_theme="$THEMES_DIR/$theme_name"
+    if [[ -d "$src_theme" ]]; then
+        if [[ -L "$dst_theme" || ! -d "$dst_theme" ]]; then
+            rm -rf "$dst_theme"
+            cp -a "$src_theme" "$dst_theme"
+            echo "==> Tema instalado: $dst_theme"
+        fi
+    fi
+done
+
+if [[ ! -s "$WAL_CACHE/colors.json" ]] && [[ -f "$DEFAULT_WP" ]]; then
+    echo "==> Generando paleta inicial pywal con default-wallpaper.jpg..."
+    "$SCRIPTS_DIR/wallpaper.sh" --theme-only -q "$DEFAULT_WP" || true
+    if [[ ! -s "$WAL_CACHE/colors.json" ]]; then
+        wal -i "$DEFAULT_WP" -n -s -t -q --backend wal || true
+    fi
+fi
+
+echo "==> CripertoShell listo. Ejecutá: quickshell -c CripertoShell"
