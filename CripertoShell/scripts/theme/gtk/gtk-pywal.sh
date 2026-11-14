@@ -372,9 +372,11 @@ hdyleaflet > box:first-child {
 }
 
 window.background.popup,
-window.popup {
+window.popup,
+window.background.popup.csd {
     background-color: transparent;
     box-shadow: none;
+    border: none;
 }
 
 window.background.popup menu,
@@ -384,14 +386,153 @@ window.popup.menu,
 window.popup.context-menu,
 window.popup > menu,
 window.popup > .menu,
+.csd menu,
+.csd .menu,
+.csd .context-menu,
 menu,
 .menu,
 .context-menu {
     background-color: @popover_bg_color;
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: none;
+    box-shadow: none;
+    padding: 6px;
+    margin: 0;
+}
+
+menu menuitem,
+.menu menuitem,
+.context-menu menuitem {
+    min-height: 22px;
+    padding: 5px 12px;
+    margin: 2px 4px;
+    border-radius: 6px;
+    border: none;
+    box-shadow: none;
+    background-color: transparent;
+    color: @theme_fg_color;
+    transition: background-color 80ms ease, color 80ms ease;
+}
+
+menu > menuitem:first-child,
+.menu > menuitem:first-child,
+.context-menu > menuitem:first-child {
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+}
+
+menu > menuitem:last-child,
+.menu > menuitem:last-child,
+.context-menu > menuitem:last-child {
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+menu menuitem:hover,
+menu menuitem:selected,
+.menu menuitem:hover,
+.menu menuitem:selected,
+.context-menu menuitem:hover,
+.context-menu menuitem:selected {
+    background-color: alpha(@accent_color, 0.12);
+    color: @accent_color;
+    box-shadow: none;
+    border: none;
+}
+
+menu menuitem:hover accelerator,
+menu menuitem:selected accelerator,
+.menu menuitem:hover accelerator,
+.menu menuitem:selected accelerator,
+.context-menu menuitem:hover accelerator,
+.context-menu menuitem:selected accelerator,
+menu menuitem:hover arrow,
+.menu menuitem:hover arrow,
+.context-menu menuitem:hover arrow {
+    color: @accent_color;
+}
+
+menu menuitem:disabled,
+.menu menuitem:disabled,
+.context-menu menuitem:disabled {
+    color: alpha(@theme_fg_color, 0.40);
+}
+
+menu menuitem:disabled accelerator,
+.menu menuitem:disabled accelerator,
+.context-menu menuitem:disabled accelerator {
+    color: alpha(@theme_fg_color, 0.30);
+}
+
+menu separator,
+.menu separator,
+.context-menu separator {
+    min-height: 1px;
+    background-color: alpha(@theme_fg_color, 0.08);
+    margin: 4px 12px;
+    border: none;
+}
+
+popover.background,
+.csd popover.background {
+    background-color: @popover_bg_color;
+    border-radius: 12px;
+    border: none;
+    box-shadow: none;
+}
+
+popover.background.combo viewport.frame,
+popover.background.combo viewport.frame > list {
+    background-color: transparent;
+    border: none;
+}
+
+popover.background.combo viewport.frame > list > row {
+    margin: 2px 4px;
+    border-radius: 6px;
+}
+
+popover.background.combo viewport.frame > list > row:hover,
+popover.background.combo viewport.frame > list > row:selected {
+    background-color: alpha(@accent_color, 0.12);
+    color: @accent_color;
+}
+
+/* Dropdown de GtkComboBox (appears-as-list: true) unificado con GTK 4 */
+window#gtk-combobox-popup-window,
+window#gtk-combobox-popup-window.background {
+    background-color: transparent;
+    border: none;
     box-shadow: none;
     margin: 0;
+    padding: 0;
+}
+
+window#gtk-combobox-popup-window > scrolledwindow,
+window#gtk-combobox-popup-window > scrolledwindow.frame {
+    background-color: @popover_bg_color;
+    border-radius: 12px;
+    border: none;
+    box-shadow: none;
+    padding: 6px;
+}
+
+window#gtk-combobox-popup-window > scrolledwindow > viewport,
+window#gtk-combobox-popup-window treeview.view {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 6px;
+    color: @theme_fg_color;
+    -GtkTreeView-horizontal-separator: 16;
+    -GtkTreeView-vertical-separator: 10;
+}
+
+window#gtk-combobox-popup-window treeview.view:hover,
+window#gtk-combobox-popup-window treeview.view:selected,
+window#gtk-combobox-popup-window treeview.view:selected:focus {
+    background-color: alpha(@accent_color, 0.12);
+    color: @accent_color;
 }
 
 /* --- Thunar File Manager (GTK3): Transparencia Uniforme & Opción B Minimalista --- */
@@ -987,20 +1128,142 @@ headerbar windowcontrols > button.close:not(.suggested-action):not(.destructive-
     color: @accent_color;
 }
 
+popover,
 popover.background,
-popover {
+popover.menu,
+popover.background.menu,
+popover.background:backdrop,
+popover.menu:backdrop,
+menubar > item popover.menu,
+menubar > item popover.menu.background {
     background-color: transparent;
+    background-image: none;
+    border: none;
     box-shadow: none;
+    padding: 0;
 }
 
 popover > contents,
-.menu,
-.context-menu {
+popover.background > contents,
+popover.menu > contents,
+popover.background.menu > contents,
+popover.background:backdrop > contents,
+menubar > item popover.menu.background popover.menu.background > contents {
     background-color: @popover_bg_color;
     $GTK4_BACKDROP_FILTER
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: none;
     box-shadow: none;
+    padding: 6px;
+}
+
+popover > contents scrolledwindow,
+popover > contents viewport,
+popover.background > contents stack > scrolledwindow > viewport,
+popover.menu > contents scrolledwindow,
+popover.menu > contents viewport {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+popover.menu modelbutton,
+popover.background modelbutton {
+    min-height: 22px;
+    padding: 5px 12px;
+    margin: 2px 4px;
+    border-radius: 6px;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    color: @theme_fg_color;
+    transition: background-color 80ms ease, color 80ms ease;
+}
+
+popover.menu > contents stack > box:first-child > box:first-child > modelbutton:first-child,
+popover.background > contents > box > modelbutton:first-child {
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+}
+
+popover.menu > contents stack > box:last-child > box:last-child > modelbutton:last-child,
+popover.background > contents > box > modelbutton:last-child {
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+popover.menu modelbutton:hover,
+popover.menu modelbutton:selected,
+popover.background modelbutton:hover,
+popover.background modelbutton:selected {
+    background-color: alpha(@accent_color, 0.12);
+    color: @accent_color;
+    border: none;
+    box-shadow: none;
+}
+
+popover.menu modelbutton:hover accelerator,
+popover.menu modelbutton:selected accelerator,
+popover.background modelbutton:hover accelerator,
+popover.background modelbutton:selected accelerator,
+popover.menu modelbutton:hover arrow,
+popover.background modelbutton:hover arrow {
+    color: @accent_color;
+}
+
+popover.menu modelbutton:disabled,
+popover.background modelbutton:disabled {
+    color: alpha(@theme_fg_color, 0.40);
+}
+
+popover.menu modelbutton:disabled accelerator,
+popover.background modelbutton:disabled accelerator {
+    color: alpha(@theme_fg_color, 0.30);
+}
+
+popover.menu separator,
+popover.background > contents separator {
+    min-height: 1px;
+    background-color: alpha(@theme_fg_color, 0.08);
+    margin: 4px 12px;
+    border: none;
+}
+
+dropdown popover listview,
+combobox popover listview {
+    background-color: transparent;
+    margin: 0;
+    padding: 0;
+}
+
+dropdown popover listview > row,
+combobox popover listview > row {
+    min-height: 22px;
+    padding: 5px 12px;
+    margin: 2px 4px;
+    border-radius: 6px;
+    color: @theme_fg_color;
+    transition: background-color 80ms ease, color 80ms ease;
+}
+
+dropdown popover listview > row:first-child,
+combobox popover listview > row:first-child {
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+}
+
+dropdown popover listview > row:last-child,
+combobox popover listview > row:last-child {
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+dropdown popover listview > row:hover,
+dropdown popover listview > row:selected,
+combobox popover listview > row:hover,
+combobox popover listview > row:selected {
+    background-color: alpha(@accent_color, 0.12);
+    color: @accent_color;
 }
 EOF
 
