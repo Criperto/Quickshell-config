@@ -1,0 +1,12 @@
+/* CripertoShell Qt QSS Overrides
+ * Kvantum reutiliza button-normal con opacidad reducida para botones
+ * deshabilitados; esta regla iguala el estilo plano oscuro de GTK 3/4
+ * (background rgba(255,255,255,0.04), texto 30%, radio 10px, sin borde).
+ */
+QPushButton:!flat:disabled {
+    background-color: rgba(255, 255, 255, 10);
+    color: rgba(255, 255, 255, 77);
+    border: none;
+    border-radius: 10px;
+    padding: 12px 14px;
+}
