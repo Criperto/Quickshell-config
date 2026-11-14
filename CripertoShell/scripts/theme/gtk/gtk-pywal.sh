@@ -549,6 +549,13 @@ sed \
     -e "s/\bwhite\b/$C7/g" \
     "$SRC_GTK4" > "$OUT_GTK4"
 
+# En GTK 4.24+, backdrop-filter >= 10px emite ext_background_effect_surface_v1.set_blur_region para que Hyprland aplique el blur real
+if [ "$OPACITY" -lt 100 ]; then
+    GTK4_BACKDROP_FILTER="backdrop-filter: blur(20px);"
+else
+    GTK4_BACKDROP_FILTER="backdrop-filter: none;"
+fi
+
 # Anexar overrides dinámicos de opacidad para GTK4
 cat <<EOF >> "$OUT_GTK4"
 
@@ -566,6 +573,7 @@ window.background,
 .nautilus-window.background,
 .nautilus-window.background:backdrop {
     background-color: @window_bg_color;
+    $GTK4_BACKDROP_FILTER
 }
 
 /* Paneles laterales, vistas divididas y contenedores en Nautilus, Baobab y Libadwaita */
@@ -675,6 +683,7 @@ popover > contents,
 .menu,
 .context-menu {
     background-color: @popover_bg_color;
+    $GTK4_BACKDROP_FILTER
     border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.12);
     box-shadow: none;
