@@ -16,6 +16,93 @@ if [ -d "$THEME_DIR/gtk-4.0/assets/scalable" ] && [ -d "$SCRIPT_DIR/CripertoGTK/
     cp -f "$SCRIPT_DIR/CripertoGTK/gtk-4.0/assets/scalable"/window-*-symbolic.svg "$THEME_DIR/gtk-4.0/assets/scalable/" 2>/dev/null || true
 fi
 
+# Sincronizar iconos personalizados de buscar y menú (...) al tema de iconos activo (GTK3/GTK4/Qt)
+ICON_SRC_DIR="$SCRIPT_DIR/../icons"
+WHITESUR_ICON_DIR=~/.local/share/icons/WhiteSur-red-dark
+if [ -d "$ICON_SRC_DIR" ] && [ -d "$WHITESUR_ICON_DIR/actions" ]; then
+    ICONS_CHANGED=0
+    sync_svg_sized() {
+        local src="$1" dst="$2" sz="$3"
+        [ -f "$src" ] && [ -d "$(dirname "$dst")" ] || return 0
+        local tmp
+        tmp=$(mktemp)
+        sed "s/width=\"16\" height=\"16\"/width=\"${sz}\" height=\"${sz}\"/" "$src" > "$tmp"
+        if ! cmp -s "$tmp" "$dst"; then
+            cp -f "$tmp" "$dst"
+            ICONS_CHANGED=1
+        fi
+        rm -f "$tmp"
+    }
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/actions/symbolic/edit-find-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/actions/16/edit-find.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/actions/22/edit-find.svg" 22
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/actions/24/edit-find.svg" 24
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/actions/32/system-search.svg" 32
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/status/22/system-search-symbolic.svg" 22
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/status/24/system-search-symbolic.svg" 24
+
+    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$WHITESUR_ICON_DIR/actions/symbolic/open-menu-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$WHITESUR_ICON_DIR/actions/symbolic/view-more-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$WHITESUR_ICON_DIR/actions/16/open-menu.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$WHITESUR_ICON_DIR/actions/22/open-menu.svg" 22
+    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$WHITESUR_ICON_DIR/actions/24/open-menu.svg" 24
+
+    # Chevrons de dirección (go-*, pan-*, status tiny arrows) alineados a CripertoShell/icons/chevron-{left,right,down}.svg
+    for dir in symbolic; do
+        sync_svg_sized "$ICON_SRC_DIR/go-previous-symbolic.svg" "$WHITESUR_ICON_DIR/actions/$dir/go-previous-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-next-symbolic.svg"     "$WHITESUR_ICON_DIR/actions/$dir/go-next-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-down-symbolic.svg"     "$WHITESUR_ICON_DIR/actions/$dir/go-down-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-up-symbolic.svg"       "$WHITESUR_ICON_DIR/actions/$dir/go-up-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-previous-symbolic.svg" "$WHITESUR_ICON_DIR/actions/$dir/pan-start-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-next-symbolic.svg"     "$WHITESUR_ICON_DIR/actions/$dir/pan-end-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-down-symbolic.svg"     "$WHITESUR_ICON_DIR/actions/$dir/pan-down-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-up-symbolic.svg"       "$WHITESUR_ICON_DIR/actions/$dir/pan-up-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-down-symbolic.svg"     "$WHITESUR_ICON_DIR/status/$dir/arrow-down-tiny-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-up-symbolic.svg"       "$WHITESUR_ICON_DIR/status/$dir/arrow-up-tiny-symbolic.svg" 16
+    done
+    for sz in 16 22 24 32; do
+        sync_svg_sized "$ICON_SRC_DIR/go-previous-symbolic.svg" "$WHITESUR_ICON_DIR/actions/$sz/go-previous.svg" "$sz"
+        sync_svg_sized "$ICON_SRC_DIR/go-next-symbolic.svg"     "$WHITESUR_ICON_DIR/actions/$sz/go-next.svg" "$sz"
+        sync_svg_sized "$ICON_SRC_DIR/go-down-symbolic.svg"     "$WHITESUR_ICON_DIR/actions/$sz/go-down.svg" "$sz"
+        sync_svg_sized "$ICON_SRC_DIR/go-up-symbolic.svg"       "$WHITESUR_ICON_DIR/actions/$sz/go-up.svg" "$sz"
+        sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$WHITESUR_ICON_DIR/actions/$sz/dialog-ok-apply.svg" "$sz"
+    done
+
+    # Icono de check (object-select, adw-entry-apply, check-plain, checkmark) alineado a CripertoShell/icons/check.svg
+    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$WHITESUR_ICON_DIR/actions/symbolic/object-select-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$WHITESUR_ICON_DIR/actions/symbolic/adw-entry-apply-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$WHITESUR_ICON_DIR/actions/symbolic/check-plain-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$WHITESUR_ICON_DIR/status/symbolic/checkmark-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$WHITESUR_ICON_DIR/status/symbolic/theme-check-symbolic.svg" 16
+
+    SHELL_CHEVRON_DOWN="$SCRIPT_DIR/../../../icons/chevron-down.svg"
+    if [ -f "$SHELL_CHEVRON_DOWN" ]; then
+        for gtk_ver in gtk-3.0 gtk-4.0; do
+            dst_chevron="$THEME_DIR/$gtk_ver/assets/scalable/chevron-down-symbolic.svg"
+            if [ -d "$(dirname "$dst_chevron")" ] && ! cmp -s "$SHELL_CHEVRON_DOWN" "$dst_chevron"; then
+                cp -f "$SHELL_CHEVRON_DOWN" "$dst_chevron"
+            fi
+        done
+    fi
+
+    SHELL_CHECK="$SCRIPT_DIR/../../../icons/check.svg"
+    if [ -f "$SHELL_CHECK" ]; then
+        for gtk_ver in gtk-3.0 gtk-4.0; do
+            for check_asset in check-symbolic.svg check-symbolic@2.svg small-check-symbolic.svg small-check-symbolic@2.svg; do
+                dst_check="$THEME_DIR/$gtk_ver/assets/scalable/$check_asset"
+                if [ -d "$(dirname "$dst_check")" ] && ! cmp -s "$SHELL_CHECK" "$dst_check"; then
+                    cp -f "$SHELL_CHECK" "$dst_check"
+                fi
+            done
+        done
+    fi
+
+    if [ "$ICONS_CHANGED" = "1" ]; then
+        command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -q "$WHITESUR_ICON_DIR" 2>/dev/null || true
+        command -v gtk4-update-icon-cache >/dev/null 2>&1 && gtk4-update-icon-cache -f -q "$WHITESUR_ICON_DIR" 2>/dev/null || true
+    fi
+fi
+
 SRC_GTK3="$THEME_DIR/gtk-3.0/gtk-dark.css.bak"
 if [ ! -f "$SRC_GTK3" ] && [ -f "$THEME_DIR/gtk-3.0/gtk-dark.css" ]; then
     cp -n "$THEME_DIR/gtk-3.0/gtk-dark.css" "$SRC_GTK3"
@@ -124,6 +211,91 @@ notebook > header tab:selected {
     border-radius: 10px;
     border-color: transparent;
     box-shadow: none;
+}
+
+/* ViewSwitcher y StackSwitcher (ej. cabeceras tipo libhandy/GTK3): igualados al estilo limpio de pestañas */
+headerbar.windowhandle viewswitcher,
+headerbar stackswitcher,
+viewswitcher {
+    border: none;
+    border-radius: 10px;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+
+headerbar.windowhandle viewswitcher button:not(.titlebutton):not(.suggested-action):not(.destructive-action),
+headerbar stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action),
+headerbar stackswitcher > button:not(.suggested-action):not(.destructive-action),
+viewswitcher button:not(.suggested-action):not(.destructive-action),
+stackswitcher > button:not(.suggested-action):not(.destructive-action) {
+    min-height: 24px;
+    min-width: 24px;
+    margin: 2px 2px;
+    padding: 3px 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    outline: none;
+    animation: none;
+    font-weight: 500;
+    color: alpha(@theme_fg_color, 0.7);
+    transition: all 75ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+headerbar.windowhandle viewswitcher button:not(.titlebutton):not(.suggested-action):not(.destructive-action):hover,
+headerbar stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action):hover,
+headerbar stackswitcher > button:not(.suggested-action):not(.destructive-action):hover,
+viewswitcher button:not(.suggested-action):not(.destructive-action):hover,
+stackswitcher > button:not(.suggested-action):not(.destructive-action):hover {
+    background-color: rgba(255, 255, 255, 0.04);
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+    animation: none;
+    color: @theme_fg_color;
+}
+
+headerbar.windowhandle viewswitcher button:not(.titlebutton):not(.suggested-action):not(.destructive-action):active,
+headerbar stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action):active,
+headerbar stackswitcher > button:not(.suggested-action):not(.destructive-action):active,
+viewswitcher button:not(.suggested-action):not(.destructive-action):active,
+stackswitcher > button:not(.suggested-action):not(.destructive-action):active {
+    background-color: rgba(255, 255, 255, 0.08);
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+    animation: none;
+    color: @theme_fg_color;
+}
+
+headerbar.windowhandle viewswitcher button:not(.titlebutton):not(.suggested-action):not(.destructive-action):checked,
+headerbar.windowhandle viewswitcher button:not(.titlebutton):not(.suggested-action):not(.destructive-action):checked:hover,
+headerbar stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action):checked,
+headerbar stackswitcher > button:not(.suggested-action):not(.destructive-action):checked,
+viewswitcher button:not(.suggested-action):not(.destructive-action):checked,
+stackswitcher > button:not(.suggested-action):not(.destructive-action):checked {
+    background-color: alpha(@accent_color, 0.14);
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+    animation: none;
+    color: @accent_color;
+}
+
+headerbar.windowhandle viewswitcher button:not(.titlebutton):not(.suggested-action):not(.destructive-action):backdrop,
+headerbar stackswitcher > button:not(.suggested-action):not(.destructive-action):backdrop,
+viewswitcher button:not(.suggested-action):not(.destructive-action):backdrop {
+    color: alpha(@theme_fg_color, 0.7);
+}
+
+headerbar.windowhandle viewswitcher button:not(.titlebutton):not(.suggested-action):not(.destructive-action):checked:backdrop,
+headerbar stackswitcher > button:not(.suggested-action):not(.destructive-action):checked:backdrop,
+viewswitcher button:not(.suggested-action):not(.destructive-action):checked:backdrop {
+    background-color: alpha(@accent_color, 0.14);
+    color: @accent_color;
 }
 
 /* En GTK3 CSD, el contenedor principal (box.vertical / grid) debe ser transparente
@@ -347,6 +519,7 @@ headerbar button.titlebutton:not(.suggested-action):not(.destructive-action):bac
     background-size: 16px 16px;
     color: @theme_fg_color;
     transition: color 160ms ease;
+    animation: none;
 }
 
 headerbar button.titlebutton:not(.suggested-action):not(.destructive-action):backdrop,
@@ -638,6 +811,189 @@ window#gtk-combobox-popup-window treeview.view:selected,
 window#gtk-combobox-popup-window treeview.view:selected:focus {
     background-color: alpha(@accent_color, 0.12);
     color: @accent_color;
+}
+
+/* Checkboxes y Radios unificados exactamente con GTK 4 */
+checkbutton,
+radiobutton {
+    outline: none;
+}
+
+checkbutton.text-button,
+radiobutton.text-button {
+    padding: 2px;
+}
+
+checkbutton.text-button label:not(:only-child),
+radiobutton.text-button label:not(:only-child) {
+    margin: 0 4px;
+}
+
+window.background.csd check,
+window.solid-csd check,
+check {
+    min-height: 16px;
+    min-width: 16px;
+    padding: 0;
+    margin: 3px;
+    border: 1.5px solid alpha(@theme_text_color, 0.40);
+    background-clip: border-box;
+    background-color: transparent;
+    background-image: none;
+    border-radius: 6px;
+    box-shadow: none;
+    -gtk-icon-source: none;
+    transition: all 120ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+window.background.csd radio,
+window.solid-csd radio,
+radio {
+    min-height: 16px;
+    min-width: 16px;
+    padding: 0;
+    margin: 3px;
+    border: 1.5px solid alpha(@theme_text_color, 0.45);
+    background-clip: border-box;
+    background-color: transparent;
+    background-image: none;
+    border-radius: 9999px;
+    box-shadow: none;
+    -gtk-icon-source: none;
+    transition: all 120ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+window.background.csd check:hover,
+check:hover {
+    border-color: alpha(@accent_color, 0.50);
+    background-color: transparent;
+    background-image: none;
+}
+
+window.background.csd radio:hover,
+radio:hover {
+    border-color: alpha(@accent_color, 0.55);
+    background-color: transparent;
+    background-image: none;
+}
+
+window.background.csd check:active,
+check:active {
+    border-color: alpha(@accent_color, 0.75);
+}
+
+window.background.csd radio:active,
+radio:active {
+    border-color: alpha(@accent_color, 0.85);
+}
+
+window.background.csd check:checked,
+window.background.csd check:indeterminate,
+check:checked,
+check:indeterminate {
+    border-color: alpha(@accent_color, 0.75);
+    background-color: alpha(@accent_color, 0.24);
+    color: @accent_color;
+}
+
+window.background.csd check:checked,
+check:checked {
+    -gtk-icon-source: -gtk-recolor(url("assets/scalable/check-symbolic.svg"));
+}
+
+window.background.csd check:indeterminate,
+check:indeterminate {
+    -gtk-icon-source: -gtk-recolor(url("assets/scalable/line-symbolic.svg"));
+}
+
+window.background.csd check:checked:hover,
+window.background.csd check:indeterminate:hover,
+check:checked:hover,
+check:indeterminate:hover {
+    background-color: alpha(@accent_color, 0.35);
+    border-color: alpha(@accent_color, 0.85);
+    color: @accent_color;
+}
+
+window.background.csd check:checked:active,
+window.background.csd check:indeterminate:active,
+check:checked:active,
+check:indeterminate:active {
+    background-color: alpha(@accent_color, 0.45);
+    border-color: alpha(@accent_color, 0.95);
+    color: @accent_color;
+}
+
+window.background.csd check:checked:disabled,
+window.background.csd check:indeterminate:disabled,
+check:checked:disabled,
+check:indeterminate:disabled {
+    background-color: alpha(@accent_color, 0.10);
+    border-color: alpha(@accent_color, 0.20);
+    color: alpha(@accent_color, 0.20);
+}
+
+window.background.csd radio:checked,
+window.background.csd radio:indeterminate,
+radio:checked,
+radio:indeterminate {
+    border-color: alpha(@accent_color, 0.85);
+    background-color: transparent;
+    color: @accent_color;
+}
+
+window.background.csd radio:checked,
+radio:checked {
+    -gtk-icon-source: none;
+    background-image: radial-gradient(circle, @accent_color 0px, @accent_color 2.8px, transparent 3.2px);
+}
+
+window.background.csd radio:indeterminate,
+radio:indeterminate {
+    -gtk-icon-source: -gtk-recolor(url("assets/scalable/line-symbolic.svg"));
+}
+
+window.background.csd radio:checked:hover,
+window.background.csd radio:indeterminate:hover,
+radio:checked:hover,
+radio:indeterminate:hover {
+    background-color: transparent;
+    border-color: alpha(@accent_color, 0.95);
+    color: @accent_color;
+}
+
+window.background.csd radio:checked:active,
+window.background.csd radio:indeterminate:active,
+radio:checked:active,
+radio:indeterminate:active {
+    background-color: transparent;
+    border-color: alpha(@accent_color, 1.0);
+    color: @accent_color;
+}
+
+window.background.csd check:disabled,
+window.background.csd radio:disabled,
+check:disabled,
+radio:disabled {
+    border-color: alpha(@theme_text_color, 0.20);
+    color: alpha(@theme_text_color, 0.20);
+    background-color: transparent;
+    background-image: none;
+}
+
+window.background.csd radio:checked:disabled,
+radio:checked:disabled {
+    background-color: transparent;
+    border-color: alpha(@accent_color, 0.20);
+    -gtk-icon-source: none;
+    background-image: radial-gradient(circle, alpha(@theme_text_color, 0.3) 0px, alpha(@theme_text_color, 0.3) 2.8px, transparent 3.2px);
+}
+
+window.background.csd radio:indeterminate:disabled,
+radio:indeterminate:disabled {
+    background-color: transparent;
+    border-color: alpha(@accent_color, 0.20);
+    color: alpha(@accent_color, 0.20);
 }
 
 /* --- Thunar File Manager (GTK3): Transparencia Uniforme & Opción B Minimalista --- */
@@ -1092,6 +1448,174 @@ notebook > header > tabs > tab:selected {
     box-shadow: none;
 }
 
+/* ViewSwitcher y StackSwitcher (ej. gnome-software en GTK4 / Libadwaita):
+   igualados al estilo limpio de pestañas (notebook > header > tabs > tab) */
+viewswitcher,
+viewswitcher.wide,
+viewswitcher.narrow,
+viewswitchertitle viewswitcher,
+headerbar stackswitcher {
+    margin: 0;
+    border: none;
+    border-radius: 10px;
+    border-spacing: 4px;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+
+viewswitcher button.toggle,
+viewswitcher.wide button.toggle,
+viewswitcher.wide button.toggle.flat,
+viewswitcher.narrow button.toggle,
+headerbar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action),
+headerbar viewswitcher.wide button.toggle:not(.suggested-action):not(.destructive-action),
+headerbar viewswitcher.narrow button.toggle:not(.suggested-action):not(.destructive-action),
+toolbarview > .top-bar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action),
+toolbarview > .top-bar viewswitcher.wide button.toggle:not(.suggested-action):not(.destructive-action),
+toolbarview > .top-bar viewswitcher.narrow button.toggle:not(.suggested-action):not(.destructive-action),
+headerbar stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action),
+stackswitcher > button.toggle:not(.suggested-action):not(.destructive-action) {
+    min-height: 24px;
+    min-width: 24px;
+    margin: 3px 0;
+    padding: 3px 6px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    outline: none;
+    animation: none;
+    font-weight: 500;
+    color: alpha(@theme_fg_color, 0.7);
+    transition: all 75ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+viewswitcher button.toggle > stack > box.wide,
+viewswitcher button.toggle > stack > box.narrow {
+    padding: 0 6px;
+    border-spacing: 6px;
+}
+
+viewswitcher button.toggle:hover,
+viewswitcher.wide button.toggle:hover,
+viewswitcher.wide button.toggle.flat:hover,
+viewswitcher.narrow button.toggle:hover,
+headerbar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):hover,
+headerbar viewswitcher.wide button.toggle:not(.suggested-action):not(.destructive-action):hover,
+headerbar viewswitcher.narrow button.toggle:not(.suggested-action):not(.destructive-action):hover,
+toolbarview > .top-bar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):hover,
+headerbar stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action):hover,
+stackswitcher > button.toggle:not(.suggested-action):not(.destructive-action):hover {
+    background-color: rgba(255, 255, 255, 0.04);
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+    animation: none;
+    color: @theme_fg_color;
+}
+
+viewswitcher button.toggle:active,
+viewswitcher.wide button.toggle:active,
+viewswitcher.wide button.toggle.flat:active,
+viewswitcher.narrow button.toggle:active,
+headerbar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):active,
+headerbar viewswitcher.wide button.toggle:not(.suggested-action):not(.destructive-action):active,
+headerbar viewswitcher.narrow button.toggle:not(.suggested-action):not(.destructive-action):active,
+toolbarview > .top-bar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):active,
+headerbar stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action):active,
+stackswitcher > button.toggle:not(.suggested-action):not(.destructive-action):active {
+    background-color: rgba(255, 255, 255, 0.08);
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+    animation: none;
+    color: @theme_fg_color;
+}
+
+viewswitcher button.toggle:checked,
+viewswitcher.wide button.toggle:checked,
+viewswitcher.wide button.toggle.flat:checked,
+viewswitcher.narrow button.toggle:checked,
+headerbar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):checked,
+headerbar viewswitcher.wide button.toggle:not(.suggested-action):not(.destructive-action):checked,
+headerbar viewswitcher.narrow button.toggle:not(.suggested-action):not(.destructive-action):checked,
+toolbarview > .top-bar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):checked,
+toolbarview > .top-bar viewswitcher.wide button.toggle:not(.suggested-action):not(.destructive-action):checked,
+toolbarview > .top-bar viewswitcher.narrow button.toggle:not(.suggested-action):not(.destructive-action):checked,
+headerbar stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action):checked,
+stackswitcher > button.toggle:not(.suggested-action):not(.destructive-action):checked {
+    background-color: alpha(@accent_color, 0.14);
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+    animation: none;
+    color: @accent_color;
+}
+
+viewswitcher button.toggle:checked:hover,
+viewswitcher.wide button.toggle:checked:hover,
+viewswitcher.wide button.toggle.flat:checked:hover,
+viewswitcher.narrow button.toggle:checked:hover,
+headerbar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):checked:hover,
+headerbar viewswitcher.wide button.toggle:not(.suggested-action):not(.destructive-action):checked:hover,
+headerbar viewswitcher.narrow button.toggle:not(.suggested-action):not(.destructive-action):checked:hover,
+toolbarview > .top-bar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):checked:hover,
+headerbar stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action):checked:hover,
+stackswitcher > button.toggle:not(.suggested-action):not(.destructive-action):checked:hover {
+    background-color: alpha(@accent_color, 0.18);
+    color: @accent_color;
+}
+
+viewswitcher button.toggle:checked:backdrop,
+viewswitcher.wide button.toggle:checked:backdrop,
+viewswitcher.wide button.toggle.flat:checked:backdrop,
+viewswitcher.narrow button.toggle:checked:backdrop,
+headerbar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):checked:backdrop,
+headerbar viewswitcher.wide button.toggle:not(.suggested-action):not(.destructive-action):checked:backdrop,
+headerbar viewswitcher.narrow button.toggle:not(.suggested-action):not(.destructive-action):checked:backdrop,
+toolbarview > .top-bar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):checked:backdrop {
+    background-color: alpha(@accent_color, 0.14);
+    color: @accent_color;
+}
+
+viewswitcher button.toggle:backdrop,
+headerbar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):backdrop,
+toolbarview > .top-bar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):backdrop {
+    color: alpha(@theme_fg_color, 0.7);
+}
+
+viewswitcher button.toggle:disabled,
+headerbar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):disabled {
+    color: alpha(@theme_fg_color, 0.3);
+}
+
+viewswitcher button.toggle:checked:disabled,
+headerbar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):checked:disabled {
+    color: alpha(@theme_fg_color, 0.5);
+}
+
+viewswitcher button.toggle:focus,
+viewswitcher button.toggle:focus-visible,
+headerbar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):focus,
+headerbar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action):focus-visible {
+    box-shadow: none;
+    outline: none;
+}
+
+viewswitcher.wide button.toggle:checked indicatorbin.needs-attention > indicator,
+viewswitcher.wide button.toggle.flat:checked indicatorbin.needs-attention > indicator,
+headerbar viewswitcher.narrow button.toggle:checked indicator {
+    background-color: @accent_color;
+}
+
+viewswitcher.wide button.toggle:checked indicatorbin.needs-attention > indicator > label,
+viewswitcher.wide button.toggle.flat:checked indicatorbin.needs-attention > indicator > label,
+headerbar viewswitcher.narrow button.toggle:checked indicator > label {
+    color: @accent_fg_color;
+}
+
 /* Barras superiores, encabezados y barras de herramientas en GTK4 y Libadwaita */
 toolbarview > .top-bar,
 toolbarview > .top-bar.raised,
@@ -1276,6 +1800,7 @@ headerbar windowcontrols > button:not(.suggested-action):not(.destructive-action
     background-size: 16px 16px;
     color: @theme_fg_color;
     transition: color 160ms ease;
+    animation: none;
 }
 
 windowcontrols > button:not(.suggested-action):not(.destructive-action):backdrop,
