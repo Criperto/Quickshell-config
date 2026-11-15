@@ -182,7 +182,7 @@ Singleton {
         { key: "invertOrder", type: "bool", default: false,
           label: I18n.t("config.dock.invert_order"),
           comment: I18n.t("config.dock.invert_order_comment") },
-        { key: "pinnedApps", type: "list", separator: ";", default: ["qs-config", "org.gnome.Nautilus", "kitty"],
+        { key: "pinnedApps", type: "list", separator: ";", default: ["qs-config", "org.gnome.Nautilus", "kitty", "io.github.criperto.notes"],
           label: I18n.t("config.dock.pinned_apps"),
           comment: I18n.t("config.dock.pinned_apps_comment") },
     ]
@@ -231,7 +231,7 @@ Singleton {
     property int previewWidth: 280
     property bool lockPinned: false
     property bool invertOrder: false
-    property var pinnedApps: ["qs-config", "org.gnome.Nautilus", "kitty"]
+    property var pinnedApps: ["qs-config", "org.gnome.Nautilus", "kitty", "io.github.criperto.notes"]
 
     readonly property var disabledPositions: [BarStyleConfig.barPosition]
 

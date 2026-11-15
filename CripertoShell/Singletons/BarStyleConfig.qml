@@ -8,7 +8,7 @@ Singleton {
 
     readonly property var schema: [
         { key: "barStyle", type: "enum",
-          default: "bar",
+          default: "floating",
           values: ["bar", "bar-curved", "floating"],
           labels: [I18n.t("bar.style.label_bar"), I18n.t("bar.style.label_curved"), I18n.t("bar.style.label_floating")],
           label: I18n.t("bar.style.title"),
@@ -74,7 +74,7 @@ Singleton {
           comment: I18n.t("bar.privacy_dot_animation.comment") }
     ]
 
-    property string barStyle: "bar"
+    property string barStyle: "floating"
     property int floatingRadius: 12
     property int floatingMargin: 8
     property bool hideWorkspaces: false

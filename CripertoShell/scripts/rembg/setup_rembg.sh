@@ -27,7 +27,7 @@ setup_venv() {
     fi
 
     echo "[rembg-setup] Instalando / verificando dependencias de rembg..."
-    "$VENV_PIP" install --upgrade --quiet rembg
+    "$VENV_PIP" install --upgrade --quiet rembg onnxruntime
 
     if check_venv; then
         echo "[rembg-setup] Entorno listo y verificado correctamente."
@@ -38,7 +38,7 @@ setup_venv() {
     fi
 }
 
-case "$1" in
+case "${1:-}" in
     --check)
         if check_venv; then
             echo "ready"
@@ -55,7 +55,7 @@ case "$1" in
         ;;
     --update)
         echo "[rembg-setup] Actualizando paquetes..."
-        "$VENV_PIP" install --upgrade rembg
+        "$VENV_PIP" install --upgrade rembg onnxruntime
         ;;
     *)
         if ! check_venv; then
