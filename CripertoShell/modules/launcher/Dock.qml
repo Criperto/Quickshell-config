@@ -473,12 +473,35 @@ Scope {
             property bool dragSnapping: false
             property real dragSnapTarget: 0
 
-            onDragSnapTargetChanged: {
-                if (dragSnapping) {
-                    dragAxisOffset = dragSnapTarget
-                    dragPerpOffset = 0
-                }
+            // Limita el desplazamiento de drag al rango válido de íconos pineados
+            // (con un pequeño colchón de 6px) para que nunca sobresalga del fondo del dock.
+            function _clampDragAxisOffset(rawDelta, srcIdx) {
+                if (srcIdx < 0 || _pinnedIndexStart > _pinnedIndexEnd) return 0
+                var minOff = (_pinnedIndexStart - srcIdx) * _cellPitch - 6
+                var maxOff = (_pinnedIndexEnd - srcIdx) * _cellPitch + 6
+                return Math.max(minOff, Math.min(maxOff, rawDelta))
             }
+
+            function _resetDragState() {
+                dropCommitTimer.stop()
+                dropCommitTimer.srcAppId = ""
+                dropCommitTimer.tgtAppId = ""
+                dragSnapping = false
+                dragSnapTarget = 0
+                dragSourceIdx = -1
+                dragTargetIdx = -1
+                dragAxisOffset = 0
+                dragPerpOffset = 0
+                _dragMode = false
+            }
+
+            function _snapDragTo(snapDelta) {
+                dragSnapping = true
+                dragSnapTarget = snapDelta
+                dragAxisOffset = snapDelta
+                dragPerpOffset = 0
+            }
+
             Behavior on dragAxisOffset {
                 enabled: Theme.animationsEnabled && screenScope.dragSnapping
                 NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic }
@@ -819,15 +842,35 @@ Scope {
                 return base
             }
 
-            readonly property int _topBarClearance: (BarStyleConfig.barPosition === "top" ? (BarStyleConfig.barHeight + 24) : 16)
-            readonly property int _bottomBarClearance: (BarStyleConfig.barPosition === "bottom" ? (BarStyleConfig.barHeight + 24) : 16)
-            readonly property int _maxVerticalLen: Math.max(100, (modelData?.height ?? 1080) - _topBarClearance - _bottomBarClearance)
-            readonly property int _maxHorizontalLen: Math.max(100, (modelData?.width ?? 1920) - 40)
-            readonly property int _verticalCenterOffset: Math.round((_topBarClearance - _bottomBarClearance) / 2)
+            readonly property int _barVisualHeight: BarStyleConfig.barStyle === "floating"
+                ? (BarStyleConfig.barHeight + (BarStyleConfig.effectiveFloatingMargin * 2))
+                : BarStyleConfig.barHeight
+            readonly property int _topBarClearance: (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "top") ? _barVisualHeight : 0
+            readonly property int _bottomBarClearance: (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "bottom") ? _barVisualHeight : 0
+            // Alineación con ventanas tiled estilo SidePanel: reserva de barra + gapsOut en el lado con barra, gapsOut en el opuesto.
+            readonly property int _topWinGap: (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "top")
+                ? Math.max(_topBarClearance, BarStyleConfig.effectiveExclusionZone + HyprlandConfig.gapsOut)
+                : HyprlandConfig.gapsOut
+            readonly property int _bottomWinGap: (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "bottom")
+                ? Math.max(_bottomBarClearance, BarStyleConfig.effectiveExclusionZone + HyprlandConfig.gapsOut)
+                : HyprlandConfig.gapsOut
+
+            readonly property int _maxVerticalLen: Math.max(200, (modelData?.height ?? 1080) - _topBarClearance - _bottomBarClearance)
+            readonly property int _maxHorizontalLen: Math.max(200, Math.round(modelData?.width ?? 1920))
+            readonly property int _horizGapTotal: Math.max(0, HyprlandConfig.gapsOut * 2)
+            readonly property int _vertMaxGapTotal: Math.max(0, (_topWinGap - _topBarClearance) + (_bottomWinGap - _bottomBarClearance))
+            readonly property bool _useGapCentering: DockConfig.widthMode === "dynamic" || DockConfig.usesGapSpec(DockConfig.fixedSize)
+            readonly property int _verticalCenterOffset: _useGapCentering
+                ? Math.round((_topWinGap - _bottomWinGap) / 2)
+                : Math.round((_topBarClearance - _bottomBarClearance) / 2)
 
             readonly property int _dynLen: DockConfig.widthMode === "fixed"
-                ? Math.min(DockConfig.fixedSize, isHorizontal ? _maxHorizontalLen : _maxVerticalLen)
-                : Math.min(_contentLen, isHorizontal ? _maxHorizontalLen : _maxVerticalLen)
+                ? (isHorizontal
+                    ? DockConfig.resolveLengthSpec(DockConfig.fixedSize, _maxHorizontalLen, _horizGapTotal, _horizGapTotal)
+                    : DockConfig.resolveLengthSpec(DockConfig.fixedSize, _maxVerticalLen, _vertMaxGapTotal, _horizGapTotal))
+                : (isHorizontal
+                    ? Math.min(_contentLen, Math.max(200, _maxHorizontalLen - _horizGapTotal))
+                    : Math.min(_contentLen, Math.max(200, _maxVerticalLen - _vertMaxGapTotal)))
 
             // ── Magnificación macOS (efecto onda parabólica) ──────────────
             property real _mouseCoordFromCenter: 0
@@ -1243,7 +1286,20 @@ Scope {
                 id: hideDebounce
                 interval: 400
                 repeat: false
-                onTriggered: screenScope._hovered = false
+                onTriggered: {
+                    if (!screenScope.dragActive && !screenScope.dragSnapping) {
+                        screenScope._hovered = false
+                    }
+                }
+            }
+
+            Connections {
+                target: DockConfig
+                function onPinnedAppsChanged() {
+                    if (screenScope.dragActive && !dropCommitTimer.running) {
+                        screenScope._resetDragState()
+                    }
+                }
             }
 
             // Cuando el popup se cierra, reiniciar el hideDebounce si el cursor NO está sobre el dock.
@@ -1542,7 +1598,7 @@ Scope {
                                         screenScope._isHoveringDock = false
                                         screenScope.isDockHovered = false
                                         screenScope.pressedIndex = -1
-                                        if (!screenScope.isEdgeSensorHovered && !revealGuard.running && !previewMenu.active)
+                                        if (!screenScope.isEdgeSensorHovered && !revealGuard.running && !previewMenu.active && !screenScope.dragActive && !screenScope.dragSnapping)
                                             hideDebounce.restart()
 
                                         if (previewMenu.active)
@@ -1572,8 +1628,9 @@ Scope {
                                 }
 
                                 readonly property real _extraCardLen: (DockConfig.macosAnimation && screenScope._magData) ? Math.round(screenScope._magData.totalExpansion) : 0
-                                width:  surfaceRoot.isHorizontal ? Math.max(screenScope._baseThick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen) : screenScope._baseThick
-                                height: surfaceRoot.isHorizontal ? screenScope._baseThick : Math.max(screenScope._baseThick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen)
+                                readonly property real _maxAxisCardLen: surfaceRoot.isHorizontal ? screenScope._maxHorizontalLen : screenScope._maxVerticalLen
+                                width:  surfaceRoot.isHorizontal ? Math.min(_maxAxisCardLen, Math.max(screenScope._baseThick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen)) : screenScope._baseThick
+                                height: surfaceRoot.isHorizontal ? screenScope._baseThick : Math.min(_maxAxisCardLen, Math.max(screenScope._baseThick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen))
 
                                 anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
                                 anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
@@ -1903,6 +1960,9 @@ Scope {
                                                 if (screenScope.pressedIndex === dockItem.index) {
                                                     screenScope.pressedIndex = -1
                                                 }
+                                                if (screenScope.dragSourceIdx === dockItem.index && !dropCommitTimer.running) {
+                                                    screenScope._resetDragState()
+                                                }
                                             }
 
                                             Rectangle {
@@ -1985,7 +2045,8 @@ Scope {
                                                     }
 
                                                     if (screenScope.dragActive && screenScope.dragSourceIdx === dockItem.index && !screenScope.dragSnapping) {
-                                                        var deltaAxis = curAxis - _pressStartAxis
+                                                        var rawDeltaAxis = curAxis - _pressStartAxis
+                                                        var deltaAxis = screenScope._clampDragAxisOffset(rawDeltaAxis, dockItem.index)
                                                         var deltaPerp = curPerp - _pressStartPerp
                                                         screenScope.dragAxisOffset = deltaAxis
                                                         screenScope.dragPerpOffset = Math.max(-18, Math.min(18, deltaPerp * 0.35))
@@ -2007,8 +2068,7 @@ Scope {
                                                         var tgtId = dockItems[tgt]?.appId || ""
 
                                                         var snapDelta = (tgt - src) * screenScope._cellPitch
-                                                        screenScope.dragSnapTarget = snapDelta
-                                                        screenScope.dragSnapping = true
+                                                        screenScope._snapDragTo(snapDelta)
 
                                                         dropCommitTimer.srcAppId = srcId
                                                         dropCommitTimer.tgtAppId = tgtId
@@ -2022,12 +2082,7 @@ Scope {
                                                         screenScope.pressedIndex = -1
                                                     }
                                                     if (screenScope.dragActive && screenScope.dragSourceIdx === dockItem.index) {
-                                                        screenScope.dragSnapping = false
-                                                        screenScope.dragSourceIdx = -1
-                                                        screenScope.dragTargetIdx = -1
-                                                        screenScope.dragAxisOffset = 0
-                                                        screenScope.dragPerpOffset = 0
-                                                        screenScope._dragMode = false
+                                                        screenScope._resetDragState()
                                                     }
                                                 }
 
@@ -2320,12 +2375,18 @@ Scope {
                                         }
 
                                         transform: Translate {
+                                            readonly property real _safeAxisDrag: _isDragged
+                                                ? Math.max(-(overlayItem.x - screenScope._pad), Math.min((overlayItemsArea.width - overlayItem.width - screenScope._pad) - overlayItem.x, screenScope.dragAxisOffset))
+                                                : 0
+                                            readonly property real _safeVertDrag: _isDragged
+                                                ? Math.max(-(overlayItem.y - screenScope._pad), Math.min((overlayItemsArea.height - overlayItem.height - screenScope._pad) - overlayItem.y, screenScope.dragAxisOffset))
+                                                : 0
                                             x: surfaceRoot.isHorizontal
-                                               ? (_isDragged ? screenScope.dragAxisOffset : overlayItem._reflowOff)
+                                               ? (_isDragged ? _safeAxisDrag : overlayItem._reflowOff)
                                                : (_isDragged ? screenScope.dragPerpOffset : 0)
                                             y: surfaceRoot.isHorizontal
                                                ? (_isDragged ? screenScope.dragPerpOffset : 0)
-                                               : (_isDragged ? screenScope.dragAxisOffset : overlayItem._reflowOff)
+                                               : (_isDragged ? _safeVertDrag : overlayItem._reflowOff)
                                         }
 
                                         property real _animScale: (modelData.pinned || isSeparator || modelData.closing || !screenScope._settled || screenScope._overlayAnimatedIds[modelData.appId]) ? 1.0 : 0.0
