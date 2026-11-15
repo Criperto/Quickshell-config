@@ -79,11 +79,17 @@ Item {
         var a = addr.startsWith("0x") ? addr : "0x" + addr
         return OverviewState.clientsByAddr[a] ?? null
     }
+    readonly property var _virtualDesktopMap: ({
+        "qs-config": { desktopId: "quickshell-config.desktop", fallbackKey: "config.schema.title", fallbackName: "Configuración" },
+        "qs-wallpaper-searcher": { desktopId: "quickshell-wallpaper-searcher.desktop", fallbackKey: "wallpaper_searcher.header.title", fallbackName: "Buscador de Wallpapers" },
+        "qs-shortcuts-viewer": { desktopId: "quickshell-shortcuts-viewer.desktop", fallbackKey: "launcher.shortcuts_viewer.title", fallbackName: "Atajos del sistema" }
+    })
+
     readonly property string windowClass: {
         var cls = (freshInfo?.class ?? ipc.class ?? "").toString()
         var ttl = (toplevel?.title ?? "").toString()
-        if (ttl === "qs-config" || cls === "qs-config") return "qs-config"
-        if (ttl === "qs-wallpaper-searcher" || cls === "qs-wallpaper-searcher") return "qs-wallpaper-searcher"
+        if (_virtualDesktopMap[ttl]) return ttl
+        if (_virtualDesktopMap[cls]) return cls
         return cls
     }
 
@@ -91,21 +97,14 @@ Item {
     readonly property string lowerClass: windowClass.toLowerCase()
     readonly property bool matchesQuery: {
         var base = lowerTitle + " " + lowerClass
-        if (root.windowClass === "qs-config") {
-            var cfgApp = AppService.appById("quickshell-config.desktop")
-            var meta = AppService.appMeta["quickshell-config.desktop"] || {}
-            var cName = (cfgApp && cfgApp.name) ? cfgApp.name.toLowerCase() : ""
-            var cGen = (meta && meta.generic) ? meta.generic.toLowerCase() : ""
-            var cKw = (meta && meta.kw) ? meta.kw.join(" ").toLowerCase() : ""
-            base += " " + cName + " " + cGen + " " + cKw
-        }
-        if (root.windowClass === "qs-wallpaper-searcher") {
-            var wsApp = AppService.appById("quickshell-wallpaper-searcher.desktop")
-            var wsMeta = AppService.appMeta["quickshell-wallpaper-searcher.desktop"] || {}
-            var wName = (wsApp && wsApp.name) ? wsApp.name.toLowerCase() : ""
-            var wGen = (wsMeta && wsMeta.generic) ? wsMeta.generic.toLowerCase() : ""
-            var wKw = (wsMeta && wsMeta.kw) ? wsMeta.kw.join(" ").toLowerCase() : ""
-            base += " " + wName + " " + wGen + " " + wKw
+        var vInfo = _virtualDesktopMap[root.windowClass]
+        if (vInfo) {
+            var vApp = AppService.appById(vInfo.desktopId)
+            var vMeta = AppService.appMeta[vInfo.desktopId] || {}
+            var vName = (vApp && vApp.name) ? vApp.name.toLowerCase() : ""
+            var vGen = (vMeta && vMeta.generic) ? vMeta.generic.toLowerCase() : ""
+            var vKw = (vMeta && vMeta.kw) ? vMeta.kw.join(" ").toLowerCase() : ""
+            base += " " + vName + " " + vGen + " " + vKw
         }
         return OverviewState.matchTokens(base, OverviewState.searchQuery)
     }
@@ -576,13 +575,10 @@ Item {
     // ── TOOLTIP ──────────────────────────────────────────────────────────────
     readonly property string tooltipContent: {
         var topTtl = (root.toplevel && root.toplevel.title) ? root.toplevel.title : ""
-        if (topTtl === "qs-config" || root.windowClass === "qs-config") {
-            var cfgApp = AppService.appById("quickshell-config.desktop")
-            return cfgApp ? cfgApp.name : I18n.t("config.schema.title", "Configuración")
-        }
-        if (topTtl === "qs-wallpaper-searcher" || root.windowClass === "qs-wallpaper-searcher") {
-            var wsApp = AppService.appById("quickshell-wallpaper-searcher.desktop")
-            return wsApp ? wsApp.name : I18n.t("wallpaper_searcher.header.title", "Buscador de Wallpapers")
+        var vInfo = _virtualDesktopMap[topTtl] || _virtualDesktopMap[root.windowClass]
+        if (vInfo) {
+            var vApp = AppService.appById(vInfo.desktopId)
+            return vApp ? vApp.name : I18n.t(vInfo.fallbackKey, vInfo.fallbackName)
         }
         return topTtl || root.windowClass
     }

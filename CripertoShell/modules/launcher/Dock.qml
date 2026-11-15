@@ -749,6 +749,18 @@ Scope {
                 return dockItems.length - 1
             }
 
+            readonly property var _virtualWindowIds: ["qs-config", "qs-wallpaper-searcher", "qs-shortcuts-viewer"]
+
+            function _matchVirtualIdent(cls, initCls, title) {
+                for (var i = 0; i < _virtualWindowIds.length; i++) {
+                    var vid = _virtualWindowIds[i]
+                    if (title === vid || cls === vid || initCls === vid) {
+                        return { cls: vid, title: vid }
+                    }
+                }
+                return null
+            }
+
             // Retorna {cls, title} donde cls es el mejor identificador
             // disponible: class → initialClass → título. Solo cls="" cuando
             // la address no existe en _clientsMap (proceso muerto).
@@ -760,12 +772,8 @@ Scope {
                     var cls = fresh["class"] ? fresh["class"].toString() : ""
                     var initCls = fresh["initialClass"] ? fresh["initialClass"].toString() : ""
                     var title = fresh["title"] ? fresh["title"].toString() : ""
-                    if (title === "qs-config" || cls === "qs-config" || initCls === "qs-config") {
-                        return { cls: "qs-config", title: "qs-config" }
-                    }
-                    if (title === "qs-wallpaper-searcher" || cls === "qs-wallpaper-searcher" || initCls === "qs-wallpaper-searcher") {
-                        return { cls: "qs-wallpaper-searcher", title: "qs-wallpaper-searcher" }
-                    }
+                    var virt = _matchVirtualIdent(cls, initCls, title)
+                    if (virt) return virt
                     // Prioridad: class → initialClass → título (apps Java/Minecraft
                     // con mods no setean class ni initialClass).
                     var best = cls || initCls || title
@@ -779,12 +787,8 @@ Scope {
                 var iCls = (ipc && ipc["class"]) ? ipc["class"].toString() : ""
                 var iInitCls = (ipc && ipc["initialClass"]) ? ipc["initialClass"].toString() : ""
                 var iTitle = (ipc && ipc["title"]) ? ipc["title"].toString() : (tl.title || "")
-                if (iTitle === "qs-config" || iCls === "qs-config" || iInitCls === "qs-config") {
-                    return { cls: "qs-config", title: "qs-config" }
-                }
-                if (iTitle === "qs-wallpaper-searcher" || iCls === "qs-wallpaper-searcher" || iInitCls === "qs-wallpaper-searcher") {
-                    return { cls: "qs-wallpaper-searcher", title: "qs-wallpaper-searcher" }
-                }
+                var iVirt = _matchVirtualIdent(iCls, iInitCls, iTitle)
+                if (iVirt) return iVirt
                 return { cls: iCls || iInitCls || iTitle, title: iTitle }
             }
 
