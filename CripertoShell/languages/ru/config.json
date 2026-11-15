@@ -124,7 +124,8 @@
         "ws_border_override": "Border",
         "ws_border_global": "Global",
         "ws_border_on": "With border",
-        "ws_border_off": "No border"
+        "ws_border_off": "No border",
+        "generate_lua_files": "Создать файлы monitors.lua и workspaces.lua"
     },
     "wifi": {
         "title": "Wi-Fi",
@@ -513,7 +514,7 @@
         "reverse_direction_comment": "Инвертировать направление движения (WS 1 ↔ N).",
         "header_folder": "Папка и список",
         "wallpaper_dir": "Папка обоев",
-        "wallpaper_dir_comment": "Абсолютный путь к каталогу изображений. Используется выборщиком и при запуске.",
+        "wallpaper_dir_comment": "Путь (пути) к каталогам изображений (разделённые :). Используется выборщиком и при запуске.",
         "sort_order": "Порядок по умолчанию",
         "sort_order_comment": "Начальный критерий сортировки в выборщике обоев.",
         "config_header": "Обои — Постоянная конфигурация",

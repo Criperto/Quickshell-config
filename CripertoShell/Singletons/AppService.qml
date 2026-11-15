@@ -304,15 +304,15 @@ done
         { header: I18n.t("config.applauncher.header_appearance"),
           key: "bgOpacity",           type: "real", min: 0.10, max: 1.0, default: 0.75,
           label: I18n.t("config.applauncher.bg_opacity") },
-        { key: "compactRadius",       type: "int", min: -1, max: 36, default: 28,
+        { key: "compactRadius",       type: "int", min: -1, max: 36, default: -1,
           syncFrom: "Hyprland", suffix: " px",
           label: I18n.t("config.applauncher.compact_radius"),
           comment: I18n.t("config.applauncher.compact_radius_comment") },
-        { key: "expandedRadius",      type: "int", min: -1, max: 36, default: 20,
+        { key: "expandedRadius",      type: "int", min: -1, max: 36, default: -1,
           syncFrom: "Hyprland", suffix: " px",
           label: I18n.t("config.applauncher.expanded_radius"),
           comment: I18n.t("config.applauncher.expanded_radius_comment") },
-        { key: "highlightRadius",     type: "int", min: -1, max: 36, default: 10,
+        { key: "highlightRadius",     type: "int", min: -1, max: 36, default: -1,
           syncFrom: "Hyprland", suffix: " px",
           label: I18n.t("config.applauncher.highlight_radius"),
           comment: I18n.t("config.applauncher.highlight_radius_comment") },
@@ -328,7 +328,13 @@ done
           label: I18n.t("config.applauncher.enable_bangs"),
           comment: I18n.t("config.applauncher.enable_bangs_comment") },
         { key: "bangsJson",           type: "string",
-          default: JSON.stringify([{name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""}]),
+          default: JSON.stringify([
+              { name: "YouTube", prefix: "!yt", url: "https://www.youtube.com/results?search_query={query}", icon: "" },
+              { name: "X", prefix: "!x", url: "https://x.com/search?q={query}", icon: "" },
+              { name: "Reddit", prefix: "!r", url: "https://www.reddit.com/search/?q={query}", icon: "" },
+              { name: "DuckDuckGo", prefix: "!d", url: "https://duckduckgo.com/?q={query}", icon: "" },
+              { name: "TikTok", prefix: "!tt", url: "https://www.tiktok.com/search?q={query}", icon: "" }
+          ]),
           label: "Bangs (JSON)",
           comment: I18n.t("config.applauncher.bangs_description") },
     ]
@@ -343,12 +349,18 @@ done
     property int    preview_height:      180
     property bool   show_shortcut_hint:  true
     property real   bgOpacity:           0.75
-    property int    compactRadius:       28
-    property int    expandedRadius:      20
-    property int    highlightRadius:     10
+    property int    compactRadius:       -1
+    property int    expandedRadius:      -1
+    property int    highlightRadius:     -1
     property bool   show_separator:           true
     property bool   show_highlight_indicator: true
-    property string bangsJson:           JSON.stringify([{name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""}])
+    property string bangsJson:           JSON.stringify([
+        { name: "YouTube", prefix: "!yt", url: "https://www.youtube.com/results?search_query={query}", icon: "" },
+        { name: "X", prefix: "!x", url: "https://x.com/search?q={query}", icon: "" },
+        { name: "Reddit", prefix: "!r", url: "https://www.reddit.com/search/?q={query}", icon: "" },
+        { name: "DuckDuckGo", prefix: "!d", url: "https://duckduckgo.com/?q={query}", icon: "" },
+        { name: "TikTok", prefix: "!tt", url: "https://www.tiktok.com/search?q={query}", icon: "" }
+    ])
 
     // ── Bangs: lista reactiva parseada desde bangsJson ─────────────────────────
     property var bangsList: []

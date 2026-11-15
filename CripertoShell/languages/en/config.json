@@ -124,7 +124,8 @@
         "ws_border_override": "Border",
         "ws_border_global": "Global",
         "ws_border_on": "With border",
-        "ws_border_off": "No border"
+        "ws_border_off": "No border",
+        "generate_lua_files": "Generate monitors.lua and workspaces.lua files"
     },
     "wifi": {
         "title": "WiFi",
@@ -513,7 +514,7 @@
         "reverse_direction_comment": "Invert the parallax travel direction (WS 1 ↔ N).",
         "header_folder": "Folder and listing",
         "wallpaper_dir": "Wallpaper folder",
-        "wallpaper_dir_comment": "Absolute path to the image directory. Used by the picker and on startup.",
+        "wallpaper_dir_comment": "Path(s) to the image directories (separated by :). Used by the picker and on startup.",
         "sort_order": "Default order",
         "sort_order_comment": "Initial sort criterion in the wallpaper selector.",
         "config_header": "Wallpaper — Persistent configuration",

@@ -71,7 +71,7 @@ Singleton {
     }, {
         "key": "wallpaperDir",
         "type": "string",
-        "default": "$XDG_PICTURES_DIR/Wallpapers",
+        "default": "$XDG_PICTURES_DIR/Wallpapers:/usr/share/wallpapers",
         "label": I18n.t("config.wallpaper.wallpaper_dir"),
         "comment": I18n.t("config.wallpaper.wallpaper_dir_comment")
     }, {
@@ -134,7 +134,7 @@ Singleton {
     property string direction: "horizontal"
     property bool autoVertical: true
     property bool reverseDirection: false
-    property string wallpaperDir: "$XDG_PICTURES_DIR/Wallpapers"
+    property string wallpaperDir: "$XDG_PICTURES_DIR/Wallpapers:/usr/share/wallpapers"
     property string sortOrder: "date_desc"
     property string transitionType: "fade"
     property int transitionDuration: 250
@@ -422,8 +422,8 @@ Singleton {
 
     // ── Escaneo y Filtrado de Wallpapers ────────────────────────────────────
     function scanSelectorItems() {
-        var dir = root.resolvedWallpaperDir;
-        if (!dir || dir.trim() === "") {
+        var dirs = root.resolvePaths(root.wallpaperDir);
+        if (!dirs || dirs.length === 0) {
             root.selectorItems = [];
             return;
         }
@@ -489,23 +489,36 @@ Singleton {
     }
 
     function _runFindProc(validRecents) {
-        var escDir = "'" + root.resolvedWallpaperDir.replace(/'/g, "'\\''") + "'";
-        var base = "find -L " + escDir +
-                   " -type f ! -path '*/.*' \\( -iname '*.jpg' -o -iname '*.jpeg'" +
-                   " -o -iname '*.png' -o -iname '*.webp'" +
-                   " -o -iname '*.gif' -o -iname '*.bmp' \\)";
-        var sortCmd = "";
-        switch (root.sortOrder) {
-            case "name_asc":  sortCmd = base + " | sort"; break;
-            case "name_desc": sortCmd = base + " | sort -r"; break;
-            case "date_desc": sortCmd = base + " -printf '%T@ %p\\n' | sort -rn | cut -d' ' -f2-"; break;
-            case "date_asc":  sortCmd = base + " -printf '%T@ %p\\n' | sort  -n | cut -d' ' -f2-"; break;
-            case "random":    sortCmd = base + " | shuf"; break;
-            default:          sortCmd = base + " | sort"; break;
+        var dirs = root.resolvePaths(root.wallpaperDir);
+        if (!dirs || dirs.length === 0) {
+            findProc.validRecents = validRecents || [];
+            findProc.collectedFiles = [];
+            findProc.command = ["/bin/sh", "-c", "true"];
+            findProc.running = false;
+            findProc.running = true;
+            return;
         }
 
+        var findSuffix = "";
+        switch (root.sortOrder) {
+            case "name_asc":  findSuffix = " | awk '!seen[$0]++' | sort"; break;
+            case "name_desc": findSuffix = " | awk '!seen[$0]++' | sort -r"; break;
+            case "date_desc": findSuffix = " -printf '%T@ %p\\n' | awk '{ p=$0; sub(/^[^ ]+ /, \"\", p); if (!seen[p]++) print }' | sort -rn | cut -d' ' -f2-"; break;
+            case "date_asc":  findSuffix = " -printf '%T@ %p\\n' | awk '{ p=$0; sub(/^[^ ]+ /, \"\", p); if (!seen[p]++) print }' | sort -n | cut -d' ' -f2-"; break;
+            case "random":    findSuffix = " | awk '!seen[$0]++' | shuf"; break;
+            default:          findSuffix = " | awk '!seen[$0]++' | sort"; break;
+        }
+
+        var script =
+            "valid_dirs=()\n" +
+            "for d in \"$@\"; do\n" +
+            "    [ -d \"$d\" ] && valid_dirs+=(\"$d\")\n" +
+            "done\n" +
+            "[ ${#valid_dirs[@]} -eq 0 ] && exit 0\n" +
+            "find -L \"${valid_dirs[@]}\" -type f ! -path '*/.*' \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.bmp' \\)" + findSuffix;
+
         findProc.validRecents = validRecents;
-        findProc.command = ["/bin/sh", "-c", sortCmd];
+        findProc.command = ["/bin/bash", "-c", script, "bash"].concat(dirs);
         findProc.running = false;
         findProc.running = true;
     }
@@ -701,10 +714,26 @@ Singleton {
             var envVal = Quickshell.env(name)
             return envVal ? envVal : match
         })
+        if (p.length > 1) {
+            p = p.replace(/\/+$/, "")
+        }
         return p
     }
 
-    readonly property string resolvedWallpaperDir: resolvePath(wallpaperDir)
+    function resolvePaths(rawDirs) {
+        if (!rawDirs) return []
+        var parts = String(rawDirs).split(/[:;]/)
+        var out = []
+        for (var i = 0; i < parts.length; i++) {
+            var resolved = resolvePath(parts[i])
+            if (resolved && resolved.trim() !== "") {
+                out.push(resolved.trim())
+            }
+        }
+        return out
+    }
+
+    readonly property string resolvedWallpaperDir: resolvePaths(wallpaperDir).join(" : ")
 
     // ── Configuraciones por monitor ───────────────────────────────────────
     property var monitorWallpapers: ({})

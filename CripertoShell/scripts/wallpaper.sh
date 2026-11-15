@@ -170,8 +170,72 @@ if [ "$USE_WALLPAPER_COLOR" = "true" ] && [ "$SHOULD_GENERATE_PALETTE" = "1" ]; 
         magick "$WAL_SRC" -modulate 100,0 /dev/shm/qs_wal_gray.png
         wal -i /dev/shm/qs_wal_gray.png -q --saturate 0 --backend wal -b 0a0a0a
     else
+        # Determinar el intérprete Python que usa `wal` para comprobar backends
+        WAL_PY="$(command -v python3 2>/dev/null || echo python3)"
+        WAL_BIN="$(command -v wal 2>/dev/null || echo "")"
+        if [[ -n "$WAL_BIN" && -r "$WAL_BIN" ]]; then
+            _wal_shebang=$(head -n1 "$WAL_BIN" 2>/dev/null | sed -n 's/^#![[:space:]]*//p' | awk '{print $1}')
+            if [[ -n "$_wal_shebang" && "$_wal_shebang" != */env && -x "$_wal_shebang" ]]; then
+                WAL_PY="$_wal_shebang"
+            fi
+        fi
+
+        # Si el backend es matugen/matugenlight y no puede importarse desde site-packages
+        # (ej. matugen*.py solo existe en ~/.config/wal/backends/), crear overlay en /dev/shm
+        if [[ "$BACKEND" == "matugen" || "$BACKEND" == "matugenlight" ]]; then
+            if ! "$WAL_PY" -B -c "import importlib, sys; importlib.import_module('pywal.backends.' + sys.argv[1])" "$BACKEND" >/dev/null 2>&1; then
+                if [[ -f "$HOME/.config/wal/backends/${BACKEND}.py" ]]; then
+                    PYWAL_SYS_DIR=$("$WAL_PY" -B -c "import pywal, os; print(os.path.dirname(pywal.__file__))" 2>/dev/null || echo "")
+                    if [[ -n "$PYWAL_SYS_DIR" && -d "$PYWAL_SYS_DIR" ]]; then
+                        PYWAL_OVERLAY="/dev/shm/qs-pywal-site"
+                        rm -rf "$PYWAL_OVERLAY" 2>/dev/null || true
+                        mkdir -p "$PYWAL_OVERLAY/pywal/backends"
+                        for item in "$PYWAL_SYS_DIR"/*; do
+                            [[ -e "$item" ]] || continue
+                            base=$(basename "$item")
+                            [[ "$base" == "backends" || "$base" == "__pycache__" ]] && continue
+                            ln -sfn "$item" "$PYWAL_OVERLAY/pywal/$base"
+                        done
+                        if [[ -d "$PYWAL_SYS_DIR/backends" ]]; then
+                            for b in "$PYWAL_SYS_DIR/backends"/*; do
+                                [[ -e "$b" ]] || continue
+                                base=$(basename "$b")
+                                [[ "$base" == "__pycache__" ]] && continue
+                                ln -sfn "$b" "$PYWAL_OVERLAY/pywal/backends/$base"
+                            done
+                        fi
+                        for ub in "$HOME/.config/wal/backends"/matugen*.py; do
+                            [[ -f "$ub" ]] || continue
+                            ln -sfn "$ub" "$PYWAL_OVERLAY/pywal/backends/$(basename "$ub")"
+                        done
+                        export PYTHONPATH="$PYWAL_OVERLAY${PYTHONPATH:+:$PYTHONPATH}"
+                    fi
+                fi
+            fi
+        fi
+
         step 45 "Generando paleta (backend $BACKEND)"
-        wal -i "$WAL_SRC" "${WAL_FLAGS[@]}" 2>&1 | grep -v "^Error: open /dev/tty" || true
+        if [[ "$BACKEND" != "wal" ]] && ! "$WAL_PY" -B -c "import importlib, sys; importlib.import_module('pywal.backends.' + sys.argv[1])" "$BACKEND" >/dev/null 2>&1; then
+            echo "[wallpaper.sh] Advertencia: pywal.backends.$BACKEND no importable; usando fallback --backend wal" >&2
+            WAL_FLAGS=(-q --backend wal)
+            [[ -n "$COLS16" ]] && WAL_FLAGS+=(--cols16 "$COLS16")
+        fi
+
+        WAL_OUT=""
+        WAL_RC=0
+        WAL_OUT=$(wal -i "$WAL_SRC" "${WAL_FLAGS[@]}" 2>&1) || WAL_RC=$?
+        if [[ -n "$WAL_OUT" ]]; then
+            printf '%s\n' "$WAL_OUT" | grep -v "^Error: open /dev/tty" || true
+        fi
+        if [[ "$WAL_RC" -ne 0 && "$BACKEND" != "wal" ]]; then
+            echo "[wallpaper.sh] Advertencia: wal --backend $BACKEND falló (rc=$WAL_RC); usando fallback --backend wal" >&2
+            WAL_FALLBACK_FLAGS=(-q --backend wal)
+            [[ -n "$COLS16" ]] && WAL_FALLBACK_FLAGS+=(--cols16 "$COLS16")
+            WAL_OUT=$(wal -i "$WAL_SRC" "${WAL_FALLBACK_FLAGS[@]}" 2>&1) || true
+            if [[ -n "$WAL_OUT" ]]; then
+                printf '%s\n' "$WAL_OUT" | grep -v "^Error: open /dev/tty" || true
+            fi
+        fi
     fi
     info "color1: $(sed -n '2p' ~/.cache/wal/colors 2>/dev/null || echo "")"
 else

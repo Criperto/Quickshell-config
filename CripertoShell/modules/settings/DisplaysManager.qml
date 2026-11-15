@@ -314,8 +314,15 @@ Item {
     }
 
     Component.onCompleted: {
+        DisplaysState.checkLuaFilesExist();
         DisplaysState.refresh();
         Qt.callLater(_selectFirstIfNeeded);
+    }
+
+    onVisibleChanged: {
+        if (visible) {
+            DisplaysState.checkLuaFilesExist();
+        }
     }
 
     Connections {
@@ -341,7 +348,19 @@ Item {
     // ──────────────────────────────────────────────────────────────────────
     // UI
     // ──────────────────────────────────────────────────────────────────────
-    Flickable {
+    Item {
+        id: displaysContentContainer
+
+        anchors.fill: parent
+        enabled: !DisplaysState.luaFilesMissing
+        layer.enabled: DisplaysState.luaFilesMissing && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+        layer.effect: MultiEffect {
+            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+            blur: 1.0
+            blurMax: HyprlandConfig.quickshellBlurMax
+        }
+
+        Flickable {
         id: scroll
 
         anchors.fill: parent
@@ -3282,6 +3301,97 @@ Item {
 
         }
 
+    }
+
+    } // Item displaysContentContainer
+
+    // ── Overlay de regeneración cuando faltan monitors.lua / workspaces.lua ──
+    Item {
+        id: missingLuaOverlay
+
+        anchors.fill: parent
+        z: 200
+        visible: DisplaysState.luaFilesMissing
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            hoverEnabled: true
+            onWheel: (wheel) => {
+                wheel.accepted = true;
+            }
+        }
+
+        Rectangle {
+            id: genLuaBtn
+
+            anchors.centerIn: parent
+            width: Math.min(360, parent.width - 48)
+            implicitHeight: Math.max(50, genBtnText.implicitHeight + 24)
+            radius: 10
+            color: genLuaMa.pressed
+                ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.60)
+                : genLuaHov.hovered
+                    ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42)
+                    : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
+            border.width: 1
+            border.color: genLuaHov.hovered
+                ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.75)
+                : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.50)
+            scale: genLuaMa.pressed ? 0.94 : 1.0
+
+            HoverHandler {
+                id: genLuaHov
+            }
+
+            Text {
+                id: genBtnText
+
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    verticalCenter: parent.verticalCenter
+                    leftMargin: 16
+                    rightMargin: 16
+                }
+                text: I18n.t("config.displays.generate_lua_files", "Generar archivos monitors.lua y workspaces.lua")
+                color: Theme.warning
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+
+                font {
+                    family: Theme.fontFamily
+                    pixelSize: Theme.fontSizeBody + 1
+                    bold: true
+                }
+            }
+
+            MouseArea {
+                id: genLuaMa
+
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: DisplaysState.generateDefaultLuaFiles()
+            }
+
+            Behavior on color {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                ColorAnimation { duration: 80 }
+            }
+
+            Behavior on border.color {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                ColorAnimation { duration: 80 }
+            }
+
+            Behavior on scale {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+            }
+        }
     }
 
     Component {

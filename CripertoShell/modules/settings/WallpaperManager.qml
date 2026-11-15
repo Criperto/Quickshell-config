@@ -689,10 +689,26 @@ Item {
                 var envVal = Quickshell.env(name)
                 return envVal ? envVal : match
             })
+            if (p.length > 1) {
+                p = p.replace(/\/+$/, "")
+            }
             return p
         }
 
-        readonly property string resolvedVal: fi.resolvePath(fi.value)
+        function resolvePaths(rawDirs) {
+            if (!rawDirs) return []
+            var parts = String(rawDirs).split(/[:;]/)
+            var out = []
+            for (var i = 0; i < parts.length; i++) {
+                var resolved = fi.resolvePath(parts[i])
+                if (resolved && resolved.trim() !== "") {
+                    out.push(resolved.trim())
+                }
+            }
+            return out
+        }
+
+        readonly property string resolvedVal: fi.resolvePaths(fi.value).join(" : ")
         readonly property bool hasVariables: fi.value.indexOf("~") >= 0 || fi.value.indexOf("$") >= 0
 
         Process {
@@ -726,7 +742,21 @@ Item {
                     if (!matchedXdg && rawPath.startsWith(home)) {
                         savedPath = "~" + rawPath.substring(home.length)
                     }
-                    fi.valChanged(savedPath)
+                    var currentVal = fi.value.trim()
+                    if (currentVal !== "") {
+                        var parts = currentVal.split(/[:;]/)
+                        var normalizedRaw = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : rawPath
+                        for (var i = 0; i < parts.length; i++) {
+                            var trimmedPart = parts[i].trim()
+                            if (trimmedPart === savedPath || fi.resolvePath(trimmedPart) === normalizedRaw) {
+                                return
+                            }
+                        }
+                        var baseVal = currentVal.replace(/[:;]+$/, "")
+                        fi.valChanged(baseVal !== "" ? (baseVal + ":" + savedPath) : savedPath)
+                    } else {
+                        fi.valChanged(savedPath)
+                    }
                 }
             }
         }
@@ -753,9 +783,55 @@ Item {
                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
-                Behavior on border.color { ColorAnimation { duration: 150 } }
+                Behavior on border.color {
+                    enabled: Theme.animationsEnabled
+                    ColorAnimation { duration: 150 }
+                }
 
                 TextInput {
+                    id: input
+                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                    verticalAlignment: TextInput.AlignVCenter
+                    color: "transparent"
+                    text: fi.value
+                    font { pixelSize: 12; family: Theme.fontFamily }
+                    clip: true
+                    CustomTextCursor { selectedTextColor: "transparent" }
+                    onTextEdited: fi.valChanged(text)
+                    onEditingFinished: fi.valChanged(text)
+
+                    Text {
+                        id: styledOverlay
+                        x: {
+                            input.text
+                            input.cursorRectangle
+                            input.cursorPosition
+                            input.selectionStart
+                            input.selectionEnd
+                            input.width
+                            input.contentWidth
+                            return input.positionToRectangle(0).x
+                        }
+                        anchors.verticalCenter: parent.verticalCenter
+                        font: input.font
+                        color: Theme.text
+                        textFormat: Text.StyledText
+                        enabled: false
+                        z: -1
+                        text: {
+                            var raw = input.text
+                            if (!raw) return ""
+                            var accentHex = String(Theme.accent)
+                            return raw.replace(/[ &<>:;]/g, function(ch) {
+                                if (ch === " ") return "&nbsp;"
+                                if (ch === "&") return "&amp;"
+                                if (ch === "<") return "&lt;"
+                                if (ch === ">") return "&gt;"
+                                return "<font color=\"" + accentHex + "\"><b>" + ch + "</b></font>"
+                            })
+                        }
+                    }
+
                     MouseArea {
                         anchors.fill: parent
                         acceptedButtons: Qt.RightButton
@@ -765,21 +841,13 @@ Item {
                             }
                         }
                     }
-                    id: input
-                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.text
-                    text: fi.value
-                    font { pixelSize: 12; family: Theme.fontFamily }
-                    clip: true
-                    CustomTextCursor {}
-                    onTextEdited: fi.valChanged(text)
-                    onEditingFinished: fi.valChanged(text)
 
                     Connections {
                         target: fi
                         function onValueChanged() {
-                            input.text = fi.value
+                            if (input.text !== fi.value) {
+                                input.text = fi.value
+                            }
                         }
                     }
                 }
@@ -833,7 +901,9 @@ Item {
             color: Theme.muted
             font { pixelSize: 11; family: Theme.fontFamily; italic: true }
             visible: fi.hasVariables && fi.resolvedVal !== ""
+            Layout.fillWidth: true
             Layout.leftMargin: 4
+            wrapMode: Text.WrapAnywhere
         }
 
         Text {
