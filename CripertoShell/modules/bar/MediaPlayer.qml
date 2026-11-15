@@ -43,7 +43,7 @@ PanelWindow {
     readonly property real barExclusion: {
         if (BarStyleConfig.barStyle === "floating") {
             var h = BarStyleConfig.barHeight;
-            var m = BarStyleConfig.floatingMargin;
+            var m = BarStyleConfig.effectiveFloatingMargin;
             var g = HyprlandConfig.gapsOut;
             var extraBottom = Math.round(m * 0.5) + 4;
             return Math.max(0, h + (m * 2) + extraBottom - g);

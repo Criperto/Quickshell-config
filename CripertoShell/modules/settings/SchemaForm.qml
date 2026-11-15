@@ -1018,14 +1018,16 @@ Item {
                             var sourceName = nf.entry.syncFrom
                             var resolvedVal = ""
                             if (sourceName === "MainPanel") {
-                                var mainMargin = BarStyleConfig.barStyle === "floating" ? BarStyleConfig.floatingMargin : 0
+                                var mainMargin = BarStyleConfig.barStyle === "floating" ? BarStyleConfig.effectiveFloatingMargin : 0
                                 resolvedVal = mainMargin + " px"
                             } else if (sourceName === "Hyprland") {
-                                if (nf.entry.key === "customMargin" || nf.entry.key === "edgeGap" || nf.entry.key === "osdEdgeGap") {
-                                    resolvedVal = HyprlandConfig.gapsOut + " px"
-                                } else {
-                                    resolvedVal = HyprlandConfig.rounding + " px"
-                                }
+                                var rawHyprVal = (nf.entry.key === "customMargin" || nf.entry.key === "edgeGap" || nf.entry.key === "osdEdgeGap" || nf.entry.key === "floatingMargin")
+                                    ? HyprlandConfig.gapsOut
+                                    : HyprlandConfig.rounding
+                                var clampedHyprVal = (nf.entry.max !== undefined)
+                                    ? Math.min(nf.entry.max, Math.max(0, rawHyprVal))
+                                    : Math.max(0, rawHyprVal)
+                                resolvedVal = clampedHyprVal + " px"
                             }
                             return I18n.t("config.schema.syncing_from", "sincronizando valor desde %1").replace("%1", sourceName) + (resolvedVal !== "" ? " (" + resolvedVal + ")" : "")
                         }

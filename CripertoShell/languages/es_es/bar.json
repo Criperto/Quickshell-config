@@ -8,11 +8,11 @@
   },
   "floating_radius": {
     "title": "Radio de esquinas flotantes",
-    "comment": "Radio de redondeado de las esquinas en modo barra flotante (0-30 px)"
+    "comment": "Radio de redondeo de las esquinas en modo barra flotante (-1 = sincronizado desde Hyprland hasta 30 px, o 0-30 px)"
   },
   "floating_margin": {
     "title": "Margen de separación flotante",
-    "comment": "Margen de separación entre la barra flotante y los bordes de la pantalla/ventanas (0-40 px)"
+    "comment": "Margen de separación entre la barra flotante y los bordes de la pantalla/ventanas (-1 = gap exterior de Hyprland, o 0-40 px)"
   },
   "workspace_hide": {
     "title": "Ocultar workspaces",
