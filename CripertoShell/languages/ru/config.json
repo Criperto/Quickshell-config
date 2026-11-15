@@ -1484,7 +1484,10 @@
         "game_overlay_right_comment": "Располагать боковую панель и меню Game Overlay у правого края экрана вместо левого",
         "header_privacy": "Конфиденциальность и аудит",
         "privacy_audit_enabled": "Сохранять журнал аудита",
-        "privacy_audit_enabled_comment": "Записывает использование камеры и микрофона в локальный текстовый файл (~/.local/state/quickshell/privacy_audit.txt)"
+        "privacy_audit_enabled_comment": "Записывает использование камеры и микрофона в локальный текстовый файл (~/.local/state/quickshell/privacy_audit.txt)",
+        "header_screenshots": "Снимки экрана",
+        "screenshot_dir": "Папка для снимков экрана",
+        "screenshot_dir_comment": "Папка назначения для сохранения снимков экрана. Поддерживает переменные $XDG_PICTURES_DIR, $HOME и ~."
     },
     "weather": {
         "title": "Погода",

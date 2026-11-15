@@ -1484,7 +1484,10 @@
         "game_overlay_right_comment": "Posiciona a barra lateral e os painéis do Game Overlay na borda direita da tela em vez da esquerda",
         "header_privacy": "Privacidade e auditoria",
         "privacy_audit_enabled": "Salvar histórico de auditoria",
-        "privacy_audit_enabled_comment": "Registra o uso de câmera e microfone em um archivo de texto local (~/.local/state/quickshell/privacy_audit.txt)"
+        "privacy_audit_enabled_comment": "Registra o uso de câmera e microfone em um archivo de texto local (~/.local/state/quickshell/privacy_audit.txt)",
+        "header_screenshots": "Capturas de tela",
+        "screenshot_dir": "Pasta de capturas de tela",
+        "screenshot_dir_comment": "Pasta onde as capturas de tela são salvas. Suporta variáveis como $XDG_PICTURES_DIR, $HOME ou ~."
     },
     "weather": {
         "title": "Clima",

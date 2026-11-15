@@ -1484,7 +1484,10 @@
         "game_overlay_right_comment": "Position the Game Overlay sidebar and panels on the right edge of the screen instead of the left",
         "header_privacy": "",
         "privacy_audit_enabled": "",
-        "privacy_audit_enabled_comment": ""
+        "privacy_audit_enabled_comment": "",
+        "header_screenshots": "",
+        "screenshot_dir": "",
+        "screenshot_dir_comment": ""
     },
     "weather": {
         "title": "",

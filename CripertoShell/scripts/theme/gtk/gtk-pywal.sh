@@ -17,9 +17,31 @@ if [ -d "$THEME_DIR/gtk-4.0/assets/scalable" ] && [ -d "$SCRIPT_DIR/CripertoGTK/
 fi
 
 # Sincronizar iconos personalizados de buscar y menú (...) al tema de iconos activo (GTK3/GTK4/Qt)
+_resolve_active_icon_dir() {
+    local theme=""
+    if [ -r "$HOME/.cache/qs-icon-theme.txt" ]; then
+        theme=$(head -n1 "$HOME/.cache/qs-icon-theme.txt" 2>/dev/null | tr -d '[:space:]')
+    fi
+    if [ -z "$theme" ] && command -v gsettings >/dev/null 2>&1; then
+        theme=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'[:space:]" || true)
+    fi
+    if [ -z "$theme" ] && [ -r "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" ]; then
+        theme=$(sed -n 's/^[[:space:]]*gtk-icon-theme-name[[:space:]]*=[[:space:]]*//p' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" | head -n1 | tr -d '[:space:]')
+    fi
+    [ -z "$theme" ] && return 0
+
+    local base
+    for base in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons"; do
+        if [ -d "$base/$theme/actions" ] && [ -w "$base/$theme/actions" ]; then
+            printf '%s' "$base/$theme"
+            return 0
+        fi
+    done
+}
+
 ICON_SRC_DIR="$SCRIPT_DIR/../icons"
-WHITESUR_ICON_DIR=~/.local/share/icons/WhiteSur-red-dark
-if [ -d "$ICON_SRC_DIR" ] && [ -d "$WHITESUR_ICON_DIR/actions" ]; then
+ACTIVE_ICON_DIR=$(_resolve_active_icon_dir)
+if [ -d "$ICON_SRC_DIR" ] && [ -n "$ACTIVE_ICON_DIR" ] && [ -d "$ACTIVE_ICON_DIR/actions" ]; then
     ICONS_CHANGED=0
     sync_svg_sized() {
         local src="$1" dst="$2" sz="$3"
@@ -33,48 +55,55 @@ if [ -d "$ICON_SRC_DIR" ] && [ -d "$WHITESUR_ICON_DIR/actions" ]; then
         fi
         rm -f "$tmp"
     }
-    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/actions/symbolic/edit-find-symbolic.svg" 16
-    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/actions/16/edit-find.svg" 16
-    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/actions/22/edit-find.svg" 22
-    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/actions/24/edit-find.svg" 24
-    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/actions/32/system-search.svg" 32
-    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/status/22/system-search-symbolic.svg" 22
-    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$WHITESUR_ICON_DIR/status/24/system-search-symbolic.svg" 24
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$ACTIVE_ICON_DIR/actions/symbolic/edit-find-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$ACTIVE_ICON_DIR/actions/16/edit-find.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$ACTIVE_ICON_DIR/actions/22/edit-find.svg" 22
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$ACTIVE_ICON_DIR/actions/24/edit-find.svg" 24
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$ACTIVE_ICON_DIR/actions/32/system-search.svg" 32
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$ACTIVE_ICON_DIR/status/22/system-search-symbolic.svg" 22
+    sync_svg_sized "$ICON_SRC_DIR/edit-find-symbolic.svg" "$ACTIVE_ICON_DIR/status/24/system-search-symbolic.svg" 24
 
-    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$WHITESUR_ICON_DIR/actions/symbolic/open-menu-symbolic.svg" 16
-    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$WHITESUR_ICON_DIR/actions/symbolic/view-more-symbolic.svg" 16
-    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$WHITESUR_ICON_DIR/actions/16/open-menu.svg" 16
-    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$WHITESUR_ICON_DIR/actions/22/open-menu.svg" 22
-    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$WHITESUR_ICON_DIR/actions/24/open-menu.svg" 24
+    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$ACTIVE_ICON_DIR/actions/symbolic/open-menu-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$ACTIVE_ICON_DIR/actions/symbolic/view-more-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$ACTIVE_ICON_DIR/actions/16/open-menu.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$ACTIVE_ICON_DIR/actions/22/open-menu.svg" 22
+    sync_svg_sized "$ICON_SRC_DIR/open-menu-symbolic.svg" "$ACTIVE_ICON_DIR/actions/24/open-menu.svg" 24
 
     # Chevrons de dirección (go-*, pan-*, status tiny arrows) alineados a CripertoShell/icons/chevron-{left,right,down}.svg
     for dir in symbolic; do
-        sync_svg_sized "$ICON_SRC_DIR/go-previous-symbolic.svg" "$WHITESUR_ICON_DIR/actions/$dir/go-previous-symbolic.svg" 16
-        sync_svg_sized "$ICON_SRC_DIR/go-next-symbolic.svg"     "$WHITESUR_ICON_DIR/actions/$dir/go-next-symbolic.svg" 16
-        sync_svg_sized "$ICON_SRC_DIR/go-down-symbolic.svg"     "$WHITESUR_ICON_DIR/actions/$dir/go-down-symbolic.svg" 16
-        sync_svg_sized "$ICON_SRC_DIR/go-up-symbolic.svg"       "$WHITESUR_ICON_DIR/actions/$dir/go-up-symbolic.svg" 16
-        sync_svg_sized "$ICON_SRC_DIR/go-previous-symbolic.svg" "$WHITESUR_ICON_DIR/actions/$dir/pan-start-symbolic.svg" 16
-        sync_svg_sized "$ICON_SRC_DIR/go-next-symbolic.svg"     "$WHITESUR_ICON_DIR/actions/$dir/pan-end-symbolic.svg" 16
-        sync_svg_sized "$ICON_SRC_DIR/go-down-symbolic.svg"     "$WHITESUR_ICON_DIR/actions/$dir/pan-down-symbolic.svg" 16
-        sync_svg_sized "$ICON_SRC_DIR/go-up-symbolic.svg"       "$WHITESUR_ICON_DIR/actions/$dir/pan-up-symbolic.svg" 16
-        sync_svg_sized "$ICON_SRC_DIR/go-down-symbolic.svg"     "$WHITESUR_ICON_DIR/status/$dir/arrow-down-tiny-symbolic.svg" 16
-        sync_svg_sized "$ICON_SRC_DIR/go-up-symbolic.svg"       "$WHITESUR_ICON_DIR/status/$dir/arrow-up-tiny-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-previous-symbolic.svg" "$ACTIVE_ICON_DIR/actions/$dir/go-previous-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-next-symbolic.svg"     "$ACTIVE_ICON_DIR/actions/$dir/go-next-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-down-symbolic.svg"     "$ACTIVE_ICON_DIR/actions/$dir/go-down-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-up-symbolic.svg"       "$ACTIVE_ICON_DIR/actions/$dir/go-up-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-previous-symbolic.svg" "$ACTIVE_ICON_DIR/actions/$dir/pan-start-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-next-symbolic.svg"     "$ACTIVE_ICON_DIR/actions/$dir/pan-end-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-down-symbolic.svg"     "$ACTIVE_ICON_DIR/actions/$dir/pan-down-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-up-symbolic.svg"       "$ACTIVE_ICON_DIR/actions/$dir/pan-up-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-down-symbolic.svg"     "$ACTIVE_ICON_DIR/status/$dir/arrow-down-tiny-symbolic.svg" 16
+        sync_svg_sized "$ICON_SRC_DIR/go-up-symbolic.svg"       "$ACTIVE_ICON_DIR/status/$dir/arrow-up-tiny-symbolic.svg" 16
     done
     for sz in 16 22 24 32; do
-        sync_svg_sized "$ICON_SRC_DIR/go-previous-symbolic.svg" "$WHITESUR_ICON_DIR/actions/$sz/go-previous.svg" "$sz"
-        sync_svg_sized "$ICON_SRC_DIR/go-next-symbolic.svg"     "$WHITESUR_ICON_DIR/actions/$sz/go-next.svg" "$sz"
-        sync_svg_sized "$ICON_SRC_DIR/go-down-symbolic.svg"     "$WHITESUR_ICON_DIR/actions/$sz/go-down.svg" "$sz"
-        sync_svg_sized "$ICON_SRC_DIR/go-up-symbolic.svg"       "$WHITESUR_ICON_DIR/actions/$sz/go-up.svg" "$sz"
-        sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$WHITESUR_ICON_DIR/actions/$sz/dialog-ok-apply.svg" "$sz"
+        sync_svg_sized "$ICON_SRC_DIR/go-previous-symbolic.svg" "$ACTIVE_ICON_DIR/actions/$sz/go-previous.svg" "$sz"
+        sync_svg_sized "$ICON_SRC_DIR/go-next-symbolic.svg"     "$ACTIVE_ICON_DIR/actions/$sz/go-next.svg" "$sz"
+        sync_svg_sized "$ICON_SRC_DIR/go-down-symbolic.svg"     "$ACTIVE_ICON_DIR/actions/$sz/go-down.svg" "$sz"
+        sync_svg_sized "$ICON_SRC_DIR/go-up-symbolic.svg"       "$ACTIVE_ICON_DIR/actions/$sz/go-up.svg" "$sz"
+        sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$ACTIVE_ICON_DIR/actions/$sz/dialog-ok-apply.svg" "$sz"
     done
 
     # Icono de check (object-select, adw-entry-apply, check-plain, checkmark) alineado a CripertoShell/icons/check.svg
-    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$WHITESUR_ICON_DIR/actions/symbolic/object-select-symbolic.svg" 16
-    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$WHITESUR_ICON_DIR/actions/symbolic/adw-entry-apply-symbolic.svg" 16
-    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$WHITESUR_ICON_DIR/actions/symbolic/check-plain-symbolic.svg" 16
-    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$WHITESUR_ICON_DIR/status/symbolic/checkmark-symbolic.svg" 16
-    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$WHITESUR_ICON_DIR/status/symbolic/theme-check-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$ACTIVE_ICON_DIR/actions/symbolic/object-select-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$ACTIVE_ICON_DIR/actions/symbolic/adw-entry-apply-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$ACTIVE_ICON_DIR/actions/symbolic/check-plain-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$ACTIVE_ICON_DIR/status/symbolic/checkmark-symbolic.svg" 16
+    sync_svg_sized "$ICON_SRC_DIR/object-select-symbolic.svg" "$ACTIVE_ICON_DIR/status/symbolic/theme-check-symbolic.svg" 16
 
+    if [ "$ICONS_CHANGED" = "1" ]; then
+        command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -q "$ACTIVE_ICON_DIR" 2>/dev/null || true
+        command -v gtk4-update-icon-cache >/dev/null 2>&1 && gtk4-update-icon-cache -f -q "$ACTIVE_ICON_DIR" 2>/dev/null || true
+    fi
+fi
+
+if [ -d "$THEME_DIR" ]; then
     SHELL_CHEVRON_DOWN="$SCRIPT_DIR/../../../icons/chevron-down.svg"
     if [ -f "$SHELL_CHEVRON_DOWN" ]; then
         for gtk_ver in gtk-3.0 gtk-4.0; do
@@ -95,11 +124,6 @@ if [ -d "$ICON_SRC_DIR" ] && [ -d "$WHITESUR_ICON_DIR/actions" ]; then
                 fi
             done
         done
-    fi
-
-    if [ "$ICONS_CHANGED" = "1" ]; then
-        command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -q "$WHITESUR_ICON_DIR" 2>/dev/null || true
-        command -v gtk4-update-icon-cache >/dev/null 2>&1 && gtk4-update-icon-cache -f -q "$WHITESUR_ICON_DIR" 2>/dev/null || true
     fi
 fi
 

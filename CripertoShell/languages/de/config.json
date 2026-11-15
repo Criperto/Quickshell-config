@@ -1484,7 +1484,10 @@
         "game_overlay_right_comment": "Platziert die Seitenleiste und Panels des Game Overlays am rechten statt am linken Bildschirmrand",
         "header_privacy": "Datenschutz & Überwachung",
         "privacy_audit_enabled": "Überwachungsprotokoll speichern",
-        "privacy_audit_enabled_comment": "Protokolliert die Nutzung von Kamera und Mikrofon in einer lokalen Textdatei (~/.local/state/quickshell/privacy_audit.txt)"
+        "privacy_audit_enabled_comment": "Protokolliert die Nutzung von Kamera und Mikrofon in einer lokalen Textdatei (~/.local/state/quickshell/privacy_audit.txt)",
+        "header_screenshots": "Bildschirmfotos",
+        "screenshot_dir": "Ordner für Bildschirmfotos",
+        "screenshot_dir_comment": "Zielordner für gespeicherte Bildschirmfotos. Unterstützt Variablen wie $XDG_PICTURES_DIR, $HOME oder ~."
     },
     "weather": {
         "title": "Wetter",

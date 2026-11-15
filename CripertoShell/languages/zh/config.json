@@ -1484,7 +1484,10 @@
         "game_overlay_right_comment": "将 Game Overlay 侧边栏和面板放置在屏幕右边缘而不是左边缘",
         "header_privacy": "隐私与审计",
         "privacy_audit_enabled": "保存隐私审计日志",
-        "privacy_audit_enabled_comment": "将摄像头和麦克风的使用记录到本地文本文件 (~/.local/state/quickshell/privacy_audit.txt)"
+        "privacy_audit_enabled_comment": "将摄像头和麦克风的使用记录到本地文本文件 (~/.local/state/quickshell/privacy_audit.txt)",
+        "header_screenshots": "屏幕截图",
+        "screenshot_dir": "截图保存目录",
+        "screenshot_dir_comment": "保存屏幕截图的目标文件夹。支持 $XDG_PICTURES_DIR、$HOME 或 ~ 等变量。"
     },
     "weather": {
         "title": "天气",
