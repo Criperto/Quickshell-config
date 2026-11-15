@@ -991,7 +991,7 @@ Item {
                             AppService.bgOpacity = 0.75;
                             AppService.compactRadius = -1;
                             AppService.expandedRadius = -1;
-                            AppService.highlightRadius = -1;
+                            AppService.highlightRadius = 10;
                             AppService.bangsJson = JSON.stringify([
                                 {name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""},
                                 {name:"X",prefix:"!x",url:"https://x.com/search?q={query}",icon:""},
