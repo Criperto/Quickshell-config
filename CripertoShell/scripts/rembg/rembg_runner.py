@@ -776,7 +776,12 @@ def main():
                 pass
             # Limpiar pidfile si es de este proceso
             try:
-                pid_f = Path("/dev/shm/qs_rembg.pid")
+                rt_dir = os.environ.get("XDG_RUNTIME_DIR")
+                if rt_dir and os.path.isdir(rt_dir):
+                    pid_f = Path(rt_dir) / "qs_rembg.pid"
+                else:
+                    user_tag = os.environ.get("USER") or str(os.getuid())
+                    pid_f = Path(f"/dev/shm/qs_rembg_{user_tag}.pid")
                 if pid_f.exists():
                     with open(pid_f, "r") as pf:
                         if pf.read().strip() == str(os.getpid()):
