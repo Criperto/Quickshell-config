@@ -289,7 +289,70 @@ Singleton {
             root.borderColorMode = "ambient"
     }
 
-    // ── Helpers para pinned apps ─────────────────────────────────────────
+    // ── Helpers para pinned apps y capacidad mínima (piso 20 px) ───────────
+    readonly property int minIconSizeFloor: 20
+    readonly property int reservedUnpinnedSlots: 4
+
+    signal pinLimitReached(int maxPinned)
+
+    function computeAvailableAxisPxForScreen(screenObj) {
+        var sw = (screenObj && screenObj.width) ? Math.max(200, Math.round(screenObj.width)) : 1920
+        var sh = (screenObj && screenObj.height) ? Math.max(200, Math.round(screenObj.height)) : 1080
+        var isHoriz = (root.position === "bottom" || root.position === "top")
+
+        var barVisH = BarStyleConfig.barStyle === "floating"
+            ? (BarStyleConfig.barHeight + (BarStyleConfig.effectiveFloatingMargin * 2))
+            : BarStyleConfig.barHeight
+        var topClear = (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "top") ? barVisH : 0
+        var botClear = (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "bottom") ? barVisH : 0
+        var topWinGap = (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "top")
+            ? Math.max(topClear, BarStyleConfig.effectiveExclusionZone + HyprlandConfig.gapsOut)
+            : HyprlandConfig.gapsOut
+        var botWinGap = (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "bottom")
+            ? Math.max(botClear, BarStyleConfig.effectiveExclusionZone + HyprlandConfig.gapsOut)
+            : HyprlandConfig.gapsOut
+
+        var maxVert = Math.max(200, sh - topClear - botClear)
+        var horizGapTotal = Math.max(0, HyprlandConfig.gapsOut * 2)
+        var vertMaxGapTotal = Math.max(0, (topWinGap - topClear) + (botWinGap - botClear))
+
+        if (root.widthMode === "fixed") {
+            return isHoriz
+                ? resolveLengthSpec(root.fixedSize, sw, horizGapTotal, horizGapTotal)
+                : resolveLengthSpec(root.fixedSize, maxVert, vertMaxGapTotal, horizGapTotal)
+        }
+        return isHoriz
+            ? Math.max(200, sw - horizGapTotal)
+            : Math.max(200, maxVert - vertMaxGapTotal)
+    }
+
+    readonly property int maxPinnedAppsCount: {
+        var screens = Quickshell.screens
+        var minAvail = 1920
+        if (screens && screens.length > 0) {
+            minAvail = computeAvailableAxisPxForScreen(screens[0])
+            for (var i = 1; i < screens.length; i++) {
+                var len = computeAvailableAxisPxForScreen(screens[i])
+                if (len < minAvail) minAvail = len
+            }
+        } else {
+            minAvail = computeAvailableAxisPxForScreen(null)
+        }
+
+        var minSlot = root.minIconSizeFloor + 8
+        var minSp = Math.min(root.iconSpacing, 2)
+        var minPad = Math.max(4, Math.round(minSp * 0.5))
+        var minSep = Math.max(2, Math.round(minSp * 0.5))
+        var usable = minAvail - (minPad * 2) - (minSep + minSp)
+        var totalSlotsAtFloor = Math.max(
+            root.reservedUnpinnedSlots + 1,
+            Math.floor((usable + minSp) / (minSlot + minSp))
+        )
+        return Math.max(1, totalSlotsAtFloor - root.reservedUnpinnedSlots)
+    }
+
+    readonly property bool canPinMoreApps: (pinnedApps ? pinnedApps.length : 0) < maxPinnedAppsCount
+
     function isPinned(id) {
         if (!id) return false
         for (var i = 0; i < pinnedApps.length; i++)
@@ -298,10 +361,25 @@ Singleton {
     }
 
     function pin(id) {
-        if (!id || isPinned(id)) return
+        if (!id || isPinned(id)) return false
+        if (!canPinMoreApps) {
+            var maxP = maxPinnedAppsCount
+            pinLimitReached(maxP)
+            var title = I18n.t("launcher.dock.pin_limit_title", "Límite del dock alcanzado")
+            var body = I18n.t("launcher.dock.pin_limit_body", "No podés fijar más de %1 aplicaciones para mantener visibles las apps abiertas.").replace("%1", maxP.toString())
+            Quickshell.execDetached([
+                "notify-send",
+                "-u", "normal",
+                "-a", I18n.t("common.system", "Sistema"),
+                title,
+                body
+            ])
+            return false
+        }
         var arr = pinnedApps.slice()
         arr.push(id)
         pinnedApps = arr
+        return true
     }
 
     function unpin(id) {

@@ -6,7 +6,9 @@
     "pin": "Pin to dock",
     "unpin": "Unpin from dock",
     "actions_header": "Actions",
-    "force_close": "Force close"
+    "force_close": "Force close",
+    "pin_limit_title": "Dock pin limit reached",
+    "pin_limit_body": "You cannot pin more than %1 applications so open apps stay visible."
   },
   "file_explorer": {
     "open_folder": " Open Folder",

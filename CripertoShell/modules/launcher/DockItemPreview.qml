@@ -901,6 +901,7 @@ Scope {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
                     radius: 8
+                    opacity: (root.currentItem && !DockConfig.isPinned(root.currentItem.appId) && !DockConfig.canPinMoreApps) ? 0.65 : 1.0
                     color: pinHov.hovered
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                         : "transparent"
