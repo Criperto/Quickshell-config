@@ -166,7 +166,7 @@ Item {
                         var sourceName = sl.syncFrom
                         var resolvedVal = ""
                         if (sourceName === "MainPanel") {
-                            var mainMargin = BarStyleConfig.barStyle === "floating" ? BarStyleConfig.floatingMargin : 0
+                            var mainMargin = BarStyleConfig.barStyle === "floating" ? BarStyleConfig.effectiveFloatingMargin : 0
                             resolvedVal = mainMargin + " px"
                         } else if (sourceName === "Hyprland") {
                             resolvedVal = HyprlandConfig.rounding + " px"

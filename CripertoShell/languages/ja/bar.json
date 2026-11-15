@@ -8,11 +8,11 @@
   },
   "floating_radius": {
     "title": "フローティング角丸半径",
-    "comment": "フローティングバーモードの角丸半径（0-30 px）"
+    "comment": "フローティングバーモードの角丸半径（-1 = Hyprlandと同期・最大30 px、または 0-30 px）"
   },
   "floating_margin": {
     "title": "フローティング画面マージン",
-    "comment": "フローティングバーと画面/ウィンドウ端との間の分離マージン（0-40 px）"
+    "comment": "フローティングバーと画面/ウィンドウ端の余白（-1 = Hyprlandの外側ギャップ、または 0-40 px）"
   },
   "workspace_hide": {
     "title": "ワークスペースを非表示",

@@ -8,11 +8,11 @@
   },
   "floating_radius": {
     "title": "Rayon des coins flottants",
-    "comment": "Rayon d'arrondi des coins en mode barre flottante (0-30 px)"
+    "comment": "Rayon d’arrondi des coins en mode barre flottante (-1 = synchronisé depuis Hyprland jusqu’à 30 px, ou 0-30 px)"
   },
   "floating_margin": {
     "title": "Marge d'écran flottante",
-    "comment": "Marge de séparation entre la barre flottante et les bords de l'écran/fenêtres (0-40 px)"
+    "comment": "Marge de séparation entre la barre flottante et les bords de l’écran/fenêtres (-1 = gap extérieur Hyprland, ou 0-40 px)"
   },
   "workspace_hide": {
     "title": "Masquer les espaces de travail",

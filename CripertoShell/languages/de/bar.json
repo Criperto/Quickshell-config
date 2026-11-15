@@ -8,11 +8,11 @@
   },
   "floating_radius": {
     "title": "Eckenradius der schwebenden Leiste",
-    "comment": "Eckenradius im schwebenden Leistenmodus (0-30 px)"
+    "comment": "Eckenradius der schwebenden Leiste (-1 = von Hyprland synchronisiert bis 30 px, oder 0-30 px)"
   },
   "floating_margin": {
     "title": "Schwebender Bildschirrabstand",
-    "comment": "Trennungsabstand zwischen der schwebenden Leiste und Bildschirm-/Fensterrändern (0-40 px)"
+    "comment": "Abstand der schwebenden Leiste zu Bildschirm-/Fensterrändern (-1 = äußerer Hyprland-Gap, oder 0-40 px)"
   },
   "workspace_hide": {
     "title": "Workspaces ausblenden",

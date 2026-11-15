@@ -8,11 +8,11 @@
   },
   "floating_radius": {
     "title": "悬浮条圆角半径",
-    "comment": "悬浮条模式下的圆角半径（0-30 像素）"
+    "comment": "悬浮栏模式的圆角半径（-1 = 与 Hyprland 同步并上限 30 px，或 0-30 px）"
   },
   "floating_margin": {
     "title": "悬浮条边距",
-    "comment": "悬浮条与屏幕/窗口边缘的间距（0-40 像素）"
+    "comment": "悬浮栏与屏幕/窗口边缘的间距（-1 = Hyprland 外部间距，或 0-40 px）"
   },
   "workspace_hide": {
     "title": "隐藏工作区",

@@ -13,13 +13,13 @@ Singleton {
           labels: [I18n.t("bar.style.label_bar"), I18n.t("bar.style.label_curved"), I18n.t("bar.style.label_floating")],
           label: I18n.t("bar.style.title"),
           comment: I18n.t("bar.style.comment") },
-        { key: "floatingRadius", type: "int", min: 0, max: 30, default: 12,
-          suffix: " px",
+        { key: "floatingRadius", type: "int", min: -1, max: 30, default: -1,
+          syncFrom: "Hyprland", suffix: " px",
           showIf: "barStyle:floating",
           label: I18n.t("bar.floating_radius.title"),
           comment: I18n.t("bar.floating_radius.comment") },
-        { key: "floatingMargin", type: "int", min: 0, max: 40, default: 8,
-          suffix: " px",
+        { key: "floatingMargin", type: "int", min: -1, max: 40, default: -1,
+          syncFrom: "Hyprland", suffix: " px",
           showIf: "barStyle:floating",
           label: I18n.t("bar.floating_margin.title"),
           comment: I18n.t("bar.floating_margin.comment") },
@@ -75,8 +75,14 @@ Singleton {
     ]
 
     property string barStyle: "floating"
-    property int floatingRadius: 12
-    property int floatingMargin: 8
+    property int floatingRadius: -1
+    property int floatingMargin: -1
+    readonly property int effectiveFloatingRadius: floatingRadius === -1
+        ? Math.min(30, Math.max(0, HyprlandConfig.rounding))
+        : Math.max(0, Math.min(30, floatingRadius))
+    readonly property int effectiveFloatingMargin: floatingMargin === -1
+        ? Math.min(40, Math.max(0, HyprlandConfig.gapsOut))
+        : Math.max(0, Math.min(40, floatingMargin))
     property bool hideWorkspaces: false
     property string workspaceLabelStyle: "numbers"
     property bool hideWorkspaceLabels: false
@@ -162,7 +168,7 @@ Singleton {
         if (autoHide) return 0;
         if (barStyle === "floating") {
             var h = barHeight;
-            var m = floatingMargin;
+            var m = effectiveFloatingMargin;
             var g = HyprlandConfig.gapsOut;
             var extraBottom = Math.round(m * 0.5) + 4;
             return Math.max(0, h + (m * 2) + extraBottom - g);
