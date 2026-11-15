@@ -546,7 +546,7 @@ ShellRoot {
 
     property int _compactRadius: -1
     property int _expandedRadius: -1
-    property int _highlightRadius: -1
+    property int _highlightRadius: 10
 
     readonly property int effectiveCompactRadius: {
         var envV = Quickshell.env("CUSTOM_COMPACT_RADIUS");

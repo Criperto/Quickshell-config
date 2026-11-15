@@ -312,7 +312,7 @@ done
           syncFrom: "Hyprland", suffix: " px",
           label: I18n.t("config.applauncher.expanded_radius"),
           comment: I18n.t("config.applauncher.expanded_radius_comment") },
-        { key: "highlightRadius",     type: "int", min: -1, max: 36, default: -1,
+        { key: "highlightRadius",     type: "int", min: -1, max: 36, default: 10,
           syncFrom: "Hyprland", suffix: " px",
           label: I18n.t("config.applauncher.highlight_radius"),
           comment: I18n.t("config.applauncher.highlight_radius_comment") },
@@ -351,7 +351,7 @@ done
     property real   bgOpacity:           0.75
     property int    compactRadius:       -1
     property int    expandedRadius:      -1
-    property int    highlightRadius:     -1
+    property int    highlightRadius:     10
     property bool   show_separator:           true
     property bool   show_highlight_indicator: true
     property string bangsJson:           JSON.stringify([
