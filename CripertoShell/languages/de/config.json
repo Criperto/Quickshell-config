@@ -124,7 +124,8 @@
         "ws_border_override": "Border",
         "ws_border_global": "Global",
         "ws_border_on": "With border",
-        "ws_border_off": "No border"
+        "ws_border_off": "No border",
+        "generate_lua_files": "Dateien monitors.lua und workspaces.lua generieren"
     },
     "wifi": {
         "title": "WLAN",
@@ -513,7 +514,7 @@
         "reverse_direction_comment": "Kehrt die Bewegungsrichtung um (WS 1 ↔ N).",
         "header_folder": "Ordner und Liste",
         "wallpaper_dir": "Hintergrundbild-Ordner",
-        "wallpaper_dir_comment": "Absoluter Pfad zum Bildverzeichnis. Wird vom Auswahldialog und beim Start verwendet.",
+        "wallpaper_dir_comment": "Pfad(e) zu den Bildverzeichnissen (getrennt durch :). Wird vom Auswahldialog und beim Start verwendet.",
         "sort_order": "Standardreihenfolge",
         "sort_order_comment": "Anfängliches Sortierkriterium im Hintergrundbild-Auswahldialog.",
         "config_header": "Hintergrundbild — Persistente Konfiguration",

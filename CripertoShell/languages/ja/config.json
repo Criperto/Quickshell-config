@@ -124,7 +124,8 @@
         "ws_border_override": "Border",
         "ws_border_global": "Global",
         "ws_border_on": "With border",
-        "ws_border_off": "No border"
+        "ws_border_off": "No border",
+        "generate_lua_files": "monitors.lua と workspaces.lua ファイルを生成"
     },
     "wifi": {
         "title": "Wi-Fi",
@@ -513,7 +514,7 @@
         "reverse_direction_comment": "視差の移動方向を反転します (WS 1 ↔ N)。",
         "header_folder": "フォルダと一覧",
         "wallpaper_dir": "壁紙フォルダ",
-        "wallpaper_dir_comment": "画像ディレクトリへの絶対パス。ピッカーと起動時に使用されます。",
+        "wallpaper_dir_comment": "画像ディレクトリへのパス（: 区切りで複数指定可）。ピッカーと起動時に使用されます。",
         "sort_order": "デフォルトの順序",
         "sort_order_comment": "壁紙ピッカーの初期並べ替え条件。",
         "config_header": "壁紙 — 永続的な設定",

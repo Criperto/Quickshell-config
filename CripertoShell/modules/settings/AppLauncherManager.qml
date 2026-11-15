@@ -989,7 +989,16 @@ Item {
                             AppService.preview_height = 180;
                             AppService.show_shortcut_hint = true;
                             AppService.bgOpacity = 0.75;
-                            AppService.bangsJson = JSON.stringify([{name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""}]);
+                            AppService.compactRadius = -1;
+                            AppService.expandedRadius = -1;
+                            AppService.highlightRadius = -1;
+                            AppService.bangsJson = JSON.stringify([
+                                {name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""},
+                                {name:"X",prefix:"!x",url:"https://x.com/search?q={query}",icon:""},
+                                {name:"Reddit",prefix:"!r",url:"https://www.reddit.com/search/?q={query}",icon:""},
+                                {name:"DuckDuckGo",prefix:"!d",url:"https://duckduckgo.com/?q={query}",icon:""},
+                                {name:"TikTok",prefix:"!tt",url:"https://www.tiktok.com/search?q={query}",icon:""}
+                            ]);
                         }
                     }
 

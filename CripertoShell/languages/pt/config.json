@@ -124,7 +124,8 @@
         "ws_border_override": "Border",
         "ws_border_global": "Global",
         "ws_border_on": "With border",
-        "ws_border_off": "No border"
+        "ws_border_off": "No border",
+        "generate_lua_files": "Gerar arquivos monitors.lua e workspaces.lua"
     },
     "wifi": {
         "title": "WiFi",
@@ -513,7 +514,7 @@
         "reverse_direction_comment": "Inverte o sentido do deslocamento (WS 1 ↔ N).",
         "header_folder": "Pasta e listagem",
         "wallpaper_dir": "Pasta de wallpapers",
-        "wallpaper_dir_comment": "Caminho absoluto para o diretório de imagens. Usado pelo seletor e na inicialização.",
+        "wallpaper_dir_comment": "Caminho(s) para os diretórios de imagens (separados por :). Usado pelo seletor e na inicialização.",
         "sort_order": "Ordem padrão",
         "sort_order_comment": "Critério de ordenação inicial no seletor de wallpapers.",
         "config_header": "Wallpaper — Configuração persistente",

@@ -124,7 +124,8 @@
         "ws_border_override": "Border",
         "ws_border_global": "Global",
         "ws_border_on": "With border",
-        "ws_border_off": "No border"
+        "ws_border_off": "No border",
+        "generate_lua_files": "Generate monitors.lua and workspaces.lua files"
     },
     "wifi": {
         "title": "",

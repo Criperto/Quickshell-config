@@ -124,7 +124,8 @@
         "ws_border_override": "Border",
         "ws_border_global": "Global",
         "ws_border_on": "With border",
-        "ws_border_off": "No border"
+        "ws_border_off": "No border",
+        "generate_lua_files": "Générer les fichiers monitors.lua et workspaces.lua"
     },
     "wifi": {
         "title": "Wi-Fi",
@@ -513,7 +514,7 @@
         "reverse_direction_comment": "Inverse le sens du déplacement (WS 1 ↔ N).",
         "header_folder": "Dossier et liste",
         "wallpaper_dir": "Dossier de fonds d'écran",
-        "wallpaper_dir_comment": "Chemin absolu vers le répertoire d'images. Utilisé par le sélecteur et au démarrage.",
+        "wallpaper_dir_comment": "Chemin(s) vers les répertoires d'images (séparés par :). Utilisé par le sélecteur et au démarrage.",
         "sort_order": "Ordre par défaut",
         "sort_order_comment": "Critère de tri initial dans le sélecteur de fonds d'écran.",
         "config_header": "Fond d'écran — Configuration persistante",

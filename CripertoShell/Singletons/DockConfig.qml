@@ -16,7 +16,7 @@ Singleton {
     id: root
 
     readonly property var schema: [
-        { key: "enabled", type: "bool", default: false,
+        { key: "enabled", type: "bool", default: true,
           label: I18n.t("config.dock.enabled"),
           comment: I18n.t("config.dock.enabled_comment") },
 
@@ -116,7 +116,7 @@ Singleton {
           label: I18n.t("config.dock.icon_size") },
         { key: "iconSpacing", type: "int", min: 0, max: 32, default: 10,
           label: I18n.t("config.dock.icon_spacing") },
-        { key: "edgeGap", type: "int", min: -1, max: 32, default: 8,
+        { key: "edgeGap", type: "int", min: -1, max: 32, default: -1,
           syncFrom: "Hyprland", suffix: " px",
           label: I18n.t("config.dock.edge_gap"),
           comment: I18n.t("config.dock.edge_gap_comment") },
@@ -182,12 +182,12 @@ Singleton {
         { key: "invertOrder", type: "bool", default: false,
           label: I18n.t("config.dock.invert_order"),
           comment: I18n.t("config.dock.invert_order_comment") },
-        { key: "pinnedApps", type: "list", separator: ";", default: [],
+        { key: "pinnedApps", type: "list", separator: ";", default: ["qs-config", "org.gnome.Nautilus", "kitty"],
           label: I18n.t("config.dock.pinned_apps"),
           comment: I18n.t("config.dock.pinned_apps_comment") },
     ]
 
-    property bool enabled: false
+    property bool enabled: true
     property string position: BarStyleConfig.barPosition === "bottom" ? "top" : "bottom"
     property bool autoHide: true
     property int multiMonitorDebounce: 120
@@ -208,7 +208,7 @@ Singleton {
     property color customBorderColor2: "#5599ff"
     property int iconSize: 40
     property int iconSpacing: 10
-    property int edgeGap: 8
+    property int edgeGap: -1
     readonly property int effectiveEdgeGap: {
         if (edgeGap === -1) {
             return HyprlandConfig.gapsOut
@@ -231,7 +231,7 @@ Singleton {
     property int previewWidth: 280
     property bool lockPinned: false
     property bool invertOrder: false
-    property var pinnedApps: []
+    property var pinnedApps: ["qs-config", "org.gnome.Nautilus", "kitty"]
 
     readonly property var disabledPositions: [BarStyleConfig.barPosition]
 

@@ -34,7 +34,7 @@ Singleton {
           suffix: " %",
           label: I18n.t("config.general.applet_opacity"),
           comment: I18n.t("config.general.applet_opacity_comment") },
-        { key: "hideScrollbars", type: "bool", default: false,
+        { key: "hideScrollbars", type: "bool", default: true,
           label: I18n.t("config.general.hide_scrollbars"),
           comment: I18n.t("config.general.hide_scrollbars_comment") },
         { key: "iconRadius", type: "int", min: 0, max: 100, default: 45,
@@ -59,7 +59,7 @@ Singleton {
     property int osdRadius: -1
     property int osdEdgeGap: -1
     property int appletOpacity: 75
-    property bool hideScrollbars: false
+    property bool hideScrollbars: true
     property int iconRadius: 45
     property bool classicThisPc: false
     property bool gameOverlayRight: false

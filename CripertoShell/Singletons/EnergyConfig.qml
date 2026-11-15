@@ -13,7 +13,7 @@ Singleton {
     readonly property var schema: [
         { header: "Inactividad y Pantalla" },
         { key: "lockEnabled", type: "bool", default: true, label: "Bloquear sesión tras inactividad" },
-        { key: "lockTimeout", type: "int", min: 1, max: 240, default: 30, suffix: " min", label: "Tiempo para bloquear sesión" },
+        { key: "lockTimeout", type: "int", min: 1, max: 240, default: 15, suffix: " min", label: "Tiempo para bloquear sesión" },
         { key: "dimEnabled", type: "bool", default: false, label: "Atenuar pantalla tras inactividad" },
         { key: "dimTimeout", type: "int", min: 0, max: 120, default: 0, suffix: " min", label: "Tiempo para atenuar pantalla" },
         { key: "dimGamma", type: "int", min: 10, max: 80, default: 30, suffix: " %", label: "Nivel de atenuación gamma (hyprsunset)" },
@@ -44,7 +44,7 @@ Singleton {
     ]
 
     property bool lockEnabled: true
-    property int lockTimeout: 30
+    property int lockTimeout: 15
     property bool dimEnabled: false
     property int dimTimeout: 0
     property int dimGamma: 30

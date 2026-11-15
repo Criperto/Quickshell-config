@@ -544,9 +544,9 @@ ShellRoot {
     property real   _bgOpacity:   0.75
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : _bgOpacity
 
-    property int _compactRadius: 28
-    property int _expandedRadius: 20
-    property int _highlightRadius: 10
+    property int _compactRadius: -1
+    property int _expandedRadius: -1
+    property int _highlightRadius: -1
 
     readonly property int effectiveCompactRadius: {
         var envV = Quickshell.env("CUSTOM_COMPACT_RADIUS");

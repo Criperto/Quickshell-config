@@ -124,7 +124,8 @@
         "ws_border_override": "Border",
         "ws_border_global": "Global",
         "ws_border_on": "With border",
-        "ws_border_off": "No border"
+        "ws_border_off": "No border",
+        "generate_lua_files": "生成 monitors.lua 和 workspaces.lua 文件"
     },
     "wifi": {
         "title": "Wi-Fi",
@@ -513,7 +514,7 @@
         "reverse_direction_comment": "反转视差移动方向 (WS 1 ↔ N)。",
         "header_folder": "文件夹与列表",
         "wallpaper_dir": "壁纸文件夹",
-        "wallpaper_dir_comment": "图片目录的绝对路径。由选择器和启动时使用。",
+        "wallpaper_dir_comment": "图片目录路径（使用 : 分隔多个路径）。由选择器和启动时使用。",
         "sort_order": "默认顺序",
         "sort_order_comment": "壁纸选择器中的初始排序条件。",
         "config_header": "壁纸 — 持久配置",

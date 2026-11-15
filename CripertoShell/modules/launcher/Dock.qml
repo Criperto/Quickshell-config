@@ -97,25 +97,28 @@ Scope {
     }
 
     // ── Persistencia de pinnedApps entre reloads ──────────────────────────
-    // DockConfig.pinnedApps no tiene backing en disco por sí mismo; lo
-    // guardamos en ~/.local/share/quickshell/dock_pinned.json.
+    // DockConfig.pinnedApps se respalda en ~/.local/share/quickshell/dock_pinned.json
+    // (además de los defaults/config en dock.conf).
     // _pinnedLoaded evita que la escritura corra antes de que la lectura
-    // inicial termine (race condition: default [] sobrescribiría el archivo).
+    // inicial termine (si dock_pinned.json no existe, preservamos DockConfig.pinnedApps).
     property bool _pinnedLoaded: false
 
     Process {
         id: _pinnedReadProc
         command: ["sh", "-c",
-            "cat \"$HOME/.local/share/quickshell/dock_pinned.json\" 2>/dev/null || echo '[]'"]
+            "if [ -f \"$HOME/.local/share/quickshell/dock_pinned.json\" ]; then cat \"$HOME/.local/share/quickshell/dock_pinned.json\"; else echo '__MISSING__'; fi"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
-                try {
-                    var arr = JSON.parse(text.trim())
-                    if (Array.isArray(arr) && arr.length > 0)
-                        DockConfig.pinnedApps = arr
-                } catch(e) {
-                    console.warn("[Dock] Failed to load pinned apps:", e.message)
+                var raw = (text || "").trim()
+                if (raw !== "__MISSING__") {
+                    try {
+                        var arr = JSON.parse(raw)
+                        if (Array.isArray(arr) && JSON.stringify(DockConfig.pinnedApps) !== JSON.stringify(arr))
+                            DockConfig.pinnedApps = arr
+                    } catch(e) {
+                        console.warn("[Dock] Failed to load pinned apps:", e.message)
+                    }
                 }
                 root._pinnedLoaded = true
             }
