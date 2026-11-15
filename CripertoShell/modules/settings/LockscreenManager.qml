@@ -613,7 +613,7 @@ Item {
                         Text {
                             id: curBadgeTxt
                             anchors.centerIn: parent
-                            text: (LockscreenConfig.activePreset || "default") + " (" + I18n.t("config.lockscreen.active_badge", "✓ Activo") + ")"
+                            text: (LockscreenConfig.activePreset || I18n.t("config.lockscreen.default_preset_name", "por_defecto")) + " (" + I18n.t("config.lockscreen.active_badge", "✓ Activo") + ")"
                             color: Theme.accent
                             font {
                                 pixelSize: Theme.fontSizeSmall
@@ -624,14 +624,6 @@ Item {
                     }
 
                     Item { Layout.fillWidth: true }
-
-                    // Botón para volver al preset por defecto si un preset personalizado está activo
-                    StyledButton {
-                        visible: LockscreenConfig.activePreset !== "default"
-                        text: I18n.t("config.lockscreen.restore_default_preset", "Restaurar preset por defecto")
-                        btnColor: Theme.warning
-                        onClicked: LockscreenConfig.applyPreset("default")
-                    }
                 }
             }
 
@@ -658,9 +650,8 @@ Item {
                         id: prow
                         readonly property string presetName: modelData
                         readonly property bool isActive: LockscreenConfig.activePreset === presetName
-                        readonly property bool isDefault: presetName === "default"
                         readonly property bool isBuiltin: LockscreenConfig.isBuiltinPreset(presetName)
-                        visible: !isDefault
+                        visible: !isBuiltin
 
                         Layout.fillWidth: true
                         implicitHeight: 52

@@ -1557,6 +1557,7 @@
         "no_custom_presets": "No custom presets saved",
         "appearance_header": "Background & Appearance",
         "blur_wallpaper": "Blur wallpapers",
-        "blur_wallpaper_desc": "Blurs the lockscreen wallpaper across all modes (disables wallpaper mask cutout)"
+        "blur_wallpaper_desc": "Blurs the lockscreen wallpaper across all modes (disables wallpaper mask cutout)",
+        "default_preset_name": "default_preset"
     }
 }

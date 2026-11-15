@@ -1557,6 +1557,7 @@
         "no_custom_presets": "Keine benutzerdefinierten Voreinstellungen gespeichert",
         "appearance_header": "Hintergrund & Aussehen",
         "blur_wallpaper": "Hintergrundbilder weichzeichnen",
-        "blur_wallpaper_desc": "Zeichnet das Hintergrundbild im Sperrbildschirm in allen Modi weich (deaktiviert den Maskenausschnitt)"
+        "blur_wallpaper_desc": "Zeichnet das Hintergrundbild im Sperrbildschirm in allen Modi weich (deaktiviert den Maskenausschnitt)",
+        "default_preset_name": "standard"
     }
 }

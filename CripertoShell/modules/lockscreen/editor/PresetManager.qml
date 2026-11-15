@@ -17,19 +17,22 @@ Item {
     property var editorState: null
 
     // ── Alias de conveniencia ─────────────────────────────────────────────────
+    readonly property string shellRoot: (editorState ? editorState._configDir : (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell"
+    readonly property string configDir: (editorState ? editorState._configDir : (Quickshell.env("HOME") + "/.config")) + "/cripertoshell"
     readonly property string presetsDir: editorState ? editorState.presetsDir : ""
     readonly property string fallbackPresetsDir: editorState ? editorState.fallbackPresetsDir : ""
     readonly property string lockscreenConfPath: editorState ? editorState.lockscreenConfPath : ""
+    readonly property string seedScriptPath: shellRoot + "/scripts/seed-lockscreen-presets.sh"
     readonly property var builtinNames: ["default", "default_liquidglass"]
     readonly property var reservedNames: ["default", "default_liquidglass", "active"]
 
-    // ── Listar Presets disponibles (locales + base) ───────────────────────────
+    // ── Listar Presets disponibles (solo usuario; defaults internos ocultos) ─
     Process {
         id: listPresetsProc
         property var tempPresets: []
         command: ["bash", "-c",
-            'mkdir -p "$1" && find "$1" "$2" -maxdepth 1 -name "*.json" ! -name "active.json" -printf "%f\\n" 2>/dev/null | sed "s/\\.json$//" | sort -u',
-            "_", root.presetsDir, root.fallbackPresetsDir]
+            'mkdir -p "$1" && if [ -x "$2" ]; then "$2" "$3" "$4" >/dev/null 2>&1 || true; fi && find "$1" -maxdepth 1 -name "*.json" ! -name "active.json" ! -name "default.json" ! -name "default_liquidglass.json" -printf "%f\\n" 2>/dev/null | sed "s/\\.json$//" | sort -u',
+            "_", root.presetsDir, root.seedScriptPath, root.shellRoot, root.configDir]
         running: false
         onRunningChanged: {
             if (!running && root.editorState) {
@@ -37,19 +40,23 @@ Item {
                 root.editorState.availablePresets = list
                 listPresetsProc.tempPresets = []
                 var cur = root.editorState.activePresetName
-                if (cur === "" || (root.builtinNames.indexOf(cur) === -1 && list.indexOf(cur) === -1)) {
+                if (root.editorState.initialPresetOverride === "" && (cur === "" || root.builtinNames.indexOf(cur) !== -1 || list.indexOf(cur) === -1)) {
                     if (list.length > 0) {
                         root.editorState.activePresetName = list[0]
-                        LockscreenConfig.activePreset = list[0]
+                        if (typeof LockscreenConfig !== "undefined") {
+                            LockscreenConfig.activePreset = list[0]
+                        }
                         root.loadPreset(list[0])
                     }
+                } else if (cur !== "" && (!root.editorState.objects || root.editorState.objects.length === 0)) {
+                    root.loadPreset(cur)
                 }
             }
         }
         stdout: SplitParser {
             onRead: line => {
                 var p = line.trim()
-                if (p !== "" && p !== "active" && listPresetsProc.tempPresets.indexOf(p) === -1) {
+                if (p !== "" && p !== "active" && root.builtinNames.indexOf(p) === -1 && listPresetsProc.tempPresets.indexOf(p) === -1) {
                     listPresetsProc.tempPresets.push(p)
                 }
             }
@@ -160,25 +167,33 @@ Item {
     }
 
     property double _lastSelfWriteMs: 0
+    property var _loadCandidates: []
+    property int _loadIdx: 0
+
+    function _buildLoadCandidates(pName) {
+        var c = []
+        if (root.presetsDir && pName) c.push(root.presetsDir + "/" + pName + ".json")
+        if (root.fallbackPresetsDir && pName) c.push(root.fallbackPresetsDir + "/" + pName + ".json")
+        if (root.fallbackPresetsDir) c.push(root.fallbackPresetsDir + "/default.json")
+        return c.filter(function(p, i) { return p !== "" && (i === 0 || p !== c[i - 1]) })
+    }
 
     // ── Cargar Preset desde archivo JSON con FileView (local o fallback) ──────
     function _handlePresetLoadFailure() {
-        var pName = (root.editorState && root.editorState.activePresetName) ? root.editorState.activePresetName : "default"
-        var localPath = root.presetsDir + "/" + pName + ".json"
-        var fbPath = root.fallbackPresetsDir + "/" + pName + ".json"
-        var fbDefault = root.fallbackPresetsDir + "/default.json"
-        if (presetFileView.path === localPath && root.fallbackPresetsDir !== "") {
-            presetFileView.path = fbPath
-        } else if (presetFileView.path !== fbDefault && pName !== "default") {
-            loadPreset("default")
+        root._loadIdx++
+        if (root._loadIdx < root._loadCandidates.length) {
+            var nextPath = root._loadCandidates[root._loadIdx]
+            if (presetFileView.path === nextPath) {
+                presetFileView.reload()
+            } else {
+                presetFileView.path = nextPath
+            }
         }
     }
 
     FileView {
         id: presetFileView
-        path: (root.presetsDir && root.editorState && root.editorState.activePresetName)
-            ? (root.presetsDir + "/" + root.editorState.activePresetName + ".json")
-            : ""
+        path: ""
         preload: true
         watchChanges: true
         printErrors: false
@@ -194,6 +209,7 @@ Item {
                     root.applyJsonObject(parsed)
                 } catch (e) {
                     console.warn("[PresetManager] Error parseando preset " + path + ":", e)
+                    root._handlePresetLoadFailure()
                 }
             } else if (path !== "") {
                 root._handlePresetLoadFailure()
@@ -212,7 +228,10 @@ Item {
         if (root.editorState && root.editorState.activePresetName !== pName) {
             root.editorState.activePresetName = pName
         }
-        var newPath = root.presetsDir + "/" + pName + ".json"
+        root._loadCandidates = root._buildLoadCandidates(pName)
+        root._loadIdx = 0
+        if (root._loadCandidates.length === 0) return
+        var newPath = root._loadCandidates[0]
         if (presetFileView.path === newPath) {
             presetFileView.reload()
         } else {
@@ -225,7 +244,7 @@ Item {
         id: applyPresetProc
         property string presetToApply: ""
         command: ["bash", "-c",
-            "mkdir -p \"$3\" \"$(dirname \"$2\")\" && (grep -q '^activePreset\\s*=' \"$2\" 2>/dev/null && sed -i 's/^activePreset\\s*=.*/activePreset = '\"$1\"'/' \"$2\" || echo 'activePreset = '\"$1\" >> \"$2\") && if [ -f \"$3/$1.json\" ]; then ln -sf \"$1.json\" \"$3/active.json\"; elif [ -f \"$4/$1.json\" ]; then ln -sf \"$4/$1.json\" \"$3/active.json\"; fi",
+            "mkdir -p \"$3\" \"$(dirname \"$2\")\" && (grep -q '^[[:space:]]*activePreset[[:space:]]*=' \"$2\" 2>/dev/null && sed -i \"s|^[[:space:]]*activePreset[[:space:]]*=.*|activePreset = $1|\" \"$2\" || printf 'activePreset = %s\\n' \"$1\" >> \"$2\") && if [ -f \"$3/$1.json\" ]; then ln -sf \"$1.json\" \"$3/active.json\"; elif [ -f \"$4/$1.json\" ]; then ln -sf \"$4/$1.json\" \"$3/active.json\"; fi",
             "_", presetToApply, root.lockscreenConfPath, root.presetsDir, root.fallbackPresetsDir]
         running: false
         onRunningChanged: { if (!running) root.refreshPresetsList() }
@@ -267,7 +286,7 @@ Item {
         id: savePostProc
         property string presetName: ""
         property string targetFile: ""
-        command: ["bash", "-c", "mkdir -p \"$4\" \"$(dirname \"$2\")\" && (grep -q '^activePreset\\s*=' \"$2\" 2>/dev/null && sed -i 's/^activePreset\\s*=.*/activePreset = '\"$1\"'/' \"$2\" || echo 'activePreset = '\"$1\" >> \"$2\") && ln -sf \"$1.json\" \"$4/active.json\"", "_", presetName, root.lockscreenConfPath, targetFile, root.presetsDir]
+        command: ["bash", "-c", "mkdir -p \"$4\" \"$(dirname \"$2\")\" && (grep -q '^[[:space:]]*activePreset[[:space:]]*=' \"$2\" 2>/dev/null && sed -i \"s|^[[:space:]]*activePreset[[:space:]]*=.*|activePreset = $1|\" \"$2\" || printf 'activePreset = %s\\n' \"$1\" >> \"$2\") && ln -sf \"$1.json\" \"$4/active.json\"", "_", presetName, root.lockscreenConfPath, targetFile, root.presetsDir]
         running: false
         onRunningChanged: { if (!running) root.refreshPresetsList() }
     }
@@ -325,7 +344,7 @@ Item {
         id: createPresetProc
         property string newPresetName: ""
         command: ["bash", "-c",
-            'mkdir -p "$3" && SRC="$4/default.json"; [ -f "$3/default.json" ] && SRC="$3/default.json"; cp -n "$SRC" "$3/$1.json" && (grep -q \'^activePreset\\s*=\' "$2" 2>/dev/null && sed -i \'s/^activePreset\\s*=.*/activePreset = \'"$1"\'/\' "$2" || echo \'activePreset = \'"$1" >> "$2") && ln -sf "$1.json" "$3/active.json"',
+            'mkdir -p "$3" "$(dirname "$2")" && SRC="$4/default.json"; [ -f "$3/default.json" ] && SRC="$3/default.json"; cp -n "$SRC" "$3/$1.json" && (grep -q "^[[:space:]]*activePreset[[:space:]]*=" "$2" 2>/dev/null && sed -i "s|^[[:space:]]*activePreset[[:space:]]*=.*|activePreset = $1|" "$2" || printf "activePreset = %s\\n" "$1" >> "$2") && ln -sf "$1.json" "$3/active.json"',
             "_", newPresetName, root.lockscreenConfPath, root.presetsDir, root.fallbackPresetsDir]
         running: false
         onRunningChanged: {
@@ -348,7 +367,7 @@ Item {
     function createNewPresetFromDefault(newName) {
         if (!root.editorState) return
         var es = root.editorState
-        var cleanName = (newName || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_")
+        var cleanName = (newName || "").trim().replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/^_+|_+$/g, "")
         if (cleanName === "") {
             es.notify("El nombre del preset no puede estar vacío", "warn")
             return
@@ -389,15 +408,13 @@ Item {
         deletePresetProc.running = true
         if (root.editorState && root.editorState.activePresetName === name) {
             var rem = root.editorState.availablePresets.filter(function(p) { return p !== name && root.reservedNames.indexOf(p) === -1 })
-            var next = (rem.length > 0) ? rem[0] : "default"
-            if (next !== "default") {
-                root.applyPresetAsActive(next)
+            if (rem.length > 0) {
+                root.applyPresetAsActive(rem[0])
             } else {
                 root.editorState.activePresetName = ""
                 if (typeof LockscreenConfig !== "undefined") {
                     LockscreenConfig.activePreset = ""
                 }
-                root.loadPreset("default")
             }
         }
     }

@@ -156,7 +156,7 @@ Item {
                         if (LockscreenConfig.activePreset !== act) {
                             LockscreenConfig.activePreset = act
                         }
-                        if (root.initialPresetOverride === "" && root.activePresetName !== act) {
+                        if (root.initialPresetOverride === "" && (root.activePresetName !== act || !root.objects || root.objects.length === 0)) {
                             root.activePresetName = act
                             root.loadPreset(act)
                         }
@@ -4942,7 +4942,9 @@ Item {
                     loadPreset(initial)
                 }
             } else if (!root.objects || root.objects.length === 0) {
-                loadPreset("default")
+                var fallbackAct = (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset) ? LockscreenConfig.activePreset : "default"
+                root.activePresetName = fallbackAct
+                loadPreset(fallbackAct)
             }
         }
         refreshPresetsList()

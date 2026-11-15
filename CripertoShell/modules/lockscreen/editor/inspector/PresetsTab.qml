@@ -209,6 +209,7 @@ ColumnLayout {
             model: root.stateRef.availablePresets
 
             delegate: Rectangle {
+                visible: modelData !== "default" && modelData !== "default_liquidglass"
                 Layout.fillWidth: true
                 height: 38
                 radius: 8
