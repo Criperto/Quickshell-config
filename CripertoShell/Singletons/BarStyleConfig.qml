@@ -55,7 +55,7 @@ Singleton {
           label: I18n.t("bar.position.title"),
           comment: I18n.t("bar.position.comment") },
         { header: I18n.t("bar.header_appearance"),
-          key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.75,
+          key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.50,
           label: I18n.t("bar.bg_opacity") },
         { key: "barHeight", type: "int", min: 5, max: 50, default: 30,
           label: I18n.t("bar.bar_height"),
@@ -154,7 +154,7 @@ Singleton {
 
     property bool autoHide: false
     property string barPosition: "top"
-    property real bgOpacity: 0.75
+    property real bgOpacity: 0.50
     readonly property real appletOpacity: GeneralConfig.appletOpacity / 100.0
     property int barHeight: 30
     property int notchSpace: 0
