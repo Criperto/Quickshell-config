@@ -1557,6 +1557,7 @@
         "no_custom_presets": "Nenhum perfil personalizado salvo",
         "appearance_header": "Fundo e Aparência",
         "blur_wallpaper": "Desfocar papéis de parede",
-        "blur_wallpaper_desc": "Desfoca o papel de parede na tela de bloqueio em todos os modos (desativa o recorte de máscara)"
+        "blur_wallpaper_desc": "Desfoca o papel de parede na tela de bloqueio em todos os modos (desativa o recorte de máscara)",
+        "default_preset_name": "padrao"
     }
 }

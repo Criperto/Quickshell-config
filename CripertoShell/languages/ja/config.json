@@ -1557,6 +1557,7 @@
         "no_custom_presets": "保存されたカスタムプリセットはありません",
         "appearance_header": "背景と外観",
         "blur_wallpaper": "壁紙をぼかす",
-        "blur_wallpaper_desc": "すべてのモードでロック画面の壁紙をぼかします（壁紙マスクの切り抜きを無効化）"
+        "blur_wallpaper_desc": "すべてのモードでロック画面の壁紙をぼかします（壁紙マスクの切り抜きを無効化）",
+        "default_preset_name": "デフォルト"
     }
 }

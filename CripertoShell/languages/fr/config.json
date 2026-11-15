@@ -1557,6 +1557,7 @@
         "no_custom_presets": "Aucun préréglage personnalisé enregistré",
         "appearance_header": "Arrière-plan et apparence",
         "blur_wallpaper": "Flouter les fonds d'écran",
-        "blur_wallpaper_desc": "Floute le fond d'écran sur l'écran de verrouillage dans tous les modes (désactive le découpage de masque)"
+        "blur_wallpaper_desc": "Floute le fond d'écran sur l'écran de verrouillage dans tous les modes (désactive le découpage de masque)",
+        "default_preset_name": "par_defaut"
     }
 }

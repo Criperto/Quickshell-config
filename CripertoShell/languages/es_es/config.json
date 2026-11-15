@@ -1557,6 +1557,7 @@
         "no_custom_presets": "No hay presets personalizados guardados",
         "appearance_header": "Fondo y Apariencia",
         "blur_wallpaper": "Difuminar wallpapers",
-        "blur_wallpaper_desc": "Difumina el fondo de pantalla en el lockscreen en todos los modos (desactiva el recorte de máscara)"
+        "blur_wallpaper_desc": "Difumina el fondo de pantalla en el lockscreen en todos los modos (desactiva el recorte de máscara)",
+        "default_preset_name": "por_defecto"
     }
 }
