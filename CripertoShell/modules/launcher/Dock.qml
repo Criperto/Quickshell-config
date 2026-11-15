@@ -545,8 +545,8 @@ Scope {
                 }
             }
 
-            // Pitch entre slots: tamaño de un slot + spacing.
-            readonly property int _cellPitch: (DockConfig.iconSize + 8) + DockConfig.iconSpacing
+            // Pitch entre slots: tamaño efectivo de un slot + spacing efectivo.
+            readonly property int _cellPitch: (screenScope._effectiveIconSize + 8) + screenScope._effectiveIconSpacing
 
             // Commit reorder: reescribe DockConfig.pinnedApps con el nuevo orden.
             // Recibe appIds capturados en el momento del drop para evitar race
@@ -799,10 +799,7 @@ Scope {
 
 
 
-            // ── Dimensiones del dock (estimadas para overlap check + render) ─
-            readonly property int _pad: Math.max(4, Math.round(DockConfig.iconSpacing * 0.5))
-            readonly property int _itemH: DockConfig.iconSize + 8
-            readonly property int _sepSize: Math.max(2, DockConfig.iconSpacing / 2)
+            // ── Presupuesto de pantalla y auto-escalado proporcional (macOS floor 20px) ─
             // Incluye _closingItems para que el tamaño no cambie hasta que el ghost termine.
             // Excluye el separador del conteo — su espacio se maneja aparte via _showSep.
             readonly property int _runningCount: {
@@ -833,18 +830,6 @@ Scope {
                 }
                 return hasPinned && hasRunning
             }
-            readonly property int _contentLen: {
-                var n = _runningCount
-                var sz = DockConfig.iconSize + 8
-                var base = Math.max(1, n) * sz + Math.max(0, n - 1) * DockConfig.iconSpacing + _pad * 2
-                if (_showSep) {
-                    // El separador es un ítem EXTRA en el GridLayout: suma su ancho
-                    // propio (_sepSize) más un columnSpacing adicional entre él y sus
-                    // vecinos. Ejemplo: [pinned | sep | running] → sz + sp + sepSz + sp + sz.
-                    base += _sepSize + DockConfig.iconSpacing
-                }
-                return base
-            }
 
             readonly property int _barVisualHeight: BarStyleConfig.barStyle === "floating"
                 ? (BarStyleConfig.barHeight + (BarStyleConfig.effectiveFloatingMargin * 2))
@@ -868,30 +853,114 @@ Scope {
                 ? Math.round((_topWinGap - _bottomWinGap) / 2)
                 : Math.round((_topBarClearance - _bottomBarClearance) / 2)
 
-            readonly property int _dynLen: DockConfig.widthMode === "fixed"
+            readonly property int _maxAvailLen: DockConfig.widthMode === "fixed"
                 ? (isHorizontal
                     ? DockConfig.resolveLengthSpec(DockConfig.fixedSize, _maxHorizontalLen, _horizGapTotal, _horizGapTotal)
                     : DockConfig.resolveLengthSpec(DockConfig.fixedSize, _maxVerticalLen, _vertMaxGapTotal, _horizGapTotal))
                 : (isHorizontal
-                    ? Math.min(_contentLen, Math.max(200, _maxHorizontalLen - _horizGapTotal))
-                    : Math.min(_contentLen, Math.max(200, _maxVerticalLen - _vertMaxGapTotal)))
+                    ? Math.max(200, _maxHorizontalLen - _horizGapTotal)
+                    : Math.max(200, _maxVerticalLen - _vertMaxGapTotal))
+
+            function _calcContentLen(nItems, showSep, iconSz, sp) {
+                var n = Math.max(1, nItems)
+                var pad = Math.max(4, Math.round(sp * 0.5))
+                var sep = Math.max(2, Math.round(sp * 0.5))
+                var base = n * (iconSz + 8) + Math.max(0, n - 1) * sp + pad * 2
+                if (showSep) base += sep + sp
+                return base
+            }
+
+            function _computeFitMetrics(nItems, showSep, availLen, prefIcon, prefSp, minIcon) {
+                var n = Math.max(1, nItems)
+                var effMinIcon = Math.min(prefIcon, minIcon)
+                var minSp = Math.min(prefSp, 2)
+                if (_calcContentLen(n, showSep, prefIcon, prefSp) <= availLen) {
+                    return { iconSize: prefIcon, iconSpacing: prefSp, overflows: false }
+                }
+                var lenAtMin = _calcContentLen(n, showSep, effMinIcon, minSp)
+                if (lenAtMin >= availLen) {
+                    return { iconSize: effMinIcon, iconSpacing: minSp, overflows: lenAtMin > availLen }
+                }
+                var iconSpan = Math.max(0, prefIcon - effMinIcon)
+                var spSpan = Math.max(0, prefSp - minSp)
+                var steps = Math.max(1, iconSpan + spSpan)
+                var lo = 0
+                var hi = steps
+                var bestIc = effMinIcon
+                var bestSp = minSp
+                while (lo <= hi) {
+                    var mid = (lo + hi) >> 1
+                    var ratio = mid / steps
+                    var ic = effMinIcon + Math.floor(ratio * iconSpan)
+                    var sp = minSp + Math.floor(ratio * spSpan)
+                    if (_calcContentLen(n, showSep, ic, sp) <= availLen) {
+                        bestIc = ic
+                        bestSp = sp
+                        lo = mid + 1
+                    } else {
+                        hi = mid - 1
+                    }
+                }
+                return { iconSize: bestIc, iconSpacing: bestSp, overflows: false }
+            }
+
+            readonly property var _fitMetrics: _computeFitMetrics(
+                _runningCount,
+                _showSep,
+                _maxAvailLen,
+                DockConfig.iconSize,
+                DockConfig.iconSpacing,
+                DockConfig.minIconSizeFloor
+            )
+            readonly property int _effectiveIconSize: _fitMetrics.iconSize
+            readonly property int _effectiveIconSpacing: _fitMetrics.iconSpacing
+            readonly property bool _isOverflowingFloor: _fitMetrics.overflows
+
+            // ── Dimensiones efectivas del dock (overlap check + render) ───
+            readonly property int _pad: Math.max(4, Math.round(_effectiveIconSpacing * 0.5))
+            readonly property int _itemH: _effectiveIconSize + 8
+            readonly property int _sepSize: Math.max(2, Math.round(_effectiveIconSpacing * 0.5))
+            readonly property int _contentLen: _calcContentLen(_runningCount, _showSep, _effectiveIconSize, _effectiveIconSpacing)
+
+            readonly property int _dynLen: DockConfig.widthMode === "fixed"
+                ? _maxAvailLen
+                : Math.min(_contentLen, _maxAvailLen)
+
+            // ── Scroll fallback cuando aún al piso de 20px hay overflow ─────
+            readonly property int _overflowExcess: Math.max(0, _contentLen - _maxAvailLen)
+            property real _rawScrollOffset: 0
+            readonly property real _scrollOffset: _isOverflowingFloor
+                ? Math.max(0, Math.min(_overflowExcess, _rawScrollOffset))
+                : 0
+            property real _animatedScrollOffset: _scrollOffset
+            Behavior on _animatedScrollOffset {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && screenScope._isOverflowingFloor
+                NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
+            }
+            on_OverflowExcessChanged: {
+                if (!_isOverflowingFloor) {
+                    _rawScrollOffset = 0
+                } else if (_rawScrollOffset > _overflowExcess) {
+                    _rawScrollOffset = _overflowExcess
+                }
+            }
 
             // ── Magnificación macOS (efecto onda parabólica) ──────────────
             property real _mouseCoordFromCenter: 0
             property bool _isHoveringDock: false
             property int pressedIndex: -1
             readonly property int _baseThick: screenScope._itemH + 6
-            readonly property int _extraHeadroom: Math.round((DockConfig.iconSize + 8) * (DockConfig.macosScale - 1.0)) + 48
+            readonly property int _extraHeadroom: Math.round((_effectiveIconSize + 8) * (DockConfig.macosScale - 1.0)) + 48
             readonly property int _thick: _baseThick + (DockConfig.macosAnimation ? screenScope._extraHeadroom : 0)
             readonly property real _iconTargetScale: DockConfig.macosAnimation ? Math.max(1.0, DockConfig.macosScale) : 1.0
             readonly property int _baselineMargin: Math.round((screenScope._baseThick - screenScope._itemH) / 2)
-            readonly property int _maxVisualIconReach: _baselineMargin + Math.round((DockConfig.iconSize + 8) * _iconTargetScale)
+            readonly property int _maxVisualIconReach: _baselineMargin + Math.round((_effectiveIconSize + 8) * _iconTargetScale)
             readonly property int _maxHitHeadroom: Math.max(0, _maxVisualIconReach - _baseThick)
 
             readonly property int _previewBaseOffset: DockConfig.effectiveEdgeGap + screenScope._baseThick + 6
             readonly property int _previewHoverOffset: Math.max(
                 _previewBaseOffset,
-                DockConfig.effectiveEdgeGap + _baselineMargin + Math.round((DockConfig.iconSize + 8) * _iconTargetScale) + 6
+                DockConfig.effectiveEdgeGap + _baselineMargin + Math.round((_effectiveIconSize + 8) * _iconTargetScale) + 6
             )
             readonly property int _previewOffset: (DockConfig.macosAnimation && screenScope._isHoveringDock && !previewMenu.isMenuMode)
                 ? _previewHoverOffset
@@ -910,8 +979,8 @@ Scope {
                 if (n === 0) return { scales: [], centers: [], totalExpansion: 0, w0: [] }
 
                 var isHoriz = screenScope.isHorizontal
-                var baseSz = DockConfig.iconSize + 8
-                var sp = DockConfig.iconSpacing
+                var baseSz = screenScope._effectiveIconSize + 8
+                var sp = screenScope._effectiveIconSpacing
                 var spread = Math.max(1.0, DockConfig.macosSpread)
                 var maxScale = Math.max(1.1, DockConfig.macosScale)
                 var prog = screenScope._magHoverProgress
@@ -940,11 +1009,17 @@ Scope {
                     return { scales: flatScales, centers: flatCenters, totalExpansion: 0, w0: w0 }
                 }
 
+                var maxAxisCardLen = isHoriz ? screenScope._maxHorizontalLen : screenScope._maxVerticalLen
+                var cardBaseLen = Math.min(maxAxisCardLen, Math.max(screenScope._baseThick, screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen))
+                var startInCard = screenScope._isOverflowingFloor
+                    ? (screenScope._pad - screenScope._animatedScrollOffset)
+                    : Math.max(screenScope._pad, (cardBaseLen - totalRestLen) / 2)
+
                 var pitch = baseSz + sp
                 var radius = spread * pitch
                 var deltaMax = (maxScale - 1.0) * prog
 
-                var u = screenScope._mouseCoordFromCenter + totalRestLen / 2
+                var u = (screenScope._mouseCoordFromCenter + cardBaseLen / 2) - startInCard
 
                 var scales = new Array(n)
                 var deltaW = new Array(n)
@@ -970,15 +1045,20 @@ Scope {
                     }
                 }
 
+                var maxCardExpand = Math.max(0, maxAxisCardLen - cardBaseLen)
+                var appliedTotalExp = Math.min(totalExp, maxCardExpand)
+                var expScale = (totalExp > 0.001) ? (appliedTotalExp / totalExp) : 1.0
+
                 var centers = new Array(n)
                 var cumE = 0
-                var halfTotalExp = totalExp / 2
+                var halfTotalExp = appliedTotalExp / 2
                 for (var k = 0; k < n; k++) {
-                    centers[k] = restCenters[k] + cumE + deltaW[k] / 2 - halfTotalExp
-                    cumE += deltaW[k]
+                    var effDw = deltaW[k] * expScale
+                    centers[k] = restCenters[k] + cumE + effDw / 2 - halfTotalExp
+                    cumE += effDw
                 }
 
-                return { scales: scales, centers: centers, totalExpansion: totalExp, w0: w0 }
+                return { scales: scales, centers: centers, totalExpansion: appliedTotalExp, w0: w0 }
             }
 
             // ── Longitud animada con timing diferenciado por dirección ──────
@@ -1611,6 +1691,31 @@ Scope {
                                 }
                             }
 
+                            WheelHandler {
+                                id: dockScrollWheel
+                                enabled: screenScope._isOverflowingFloor
+                                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                onWheel: (event) => {
+                                    if (!screenScope._isOverflowingFloor) {
+                                        event.accepted = false
+                                        return
+                                    }
+                                    var delta = Math.abs(event.angleDelta.y) >= Math.abs(event.angleDelta.x)
+                                        ? event.angleDelta.y
+                                        : event.angleDelta.x
+                                    if (delta === 0) {
+                                        event.accepted = false
+                                        return
+                                    }
+                                    var step = -(delta / 120.0) * Math.max(24, screenScope._cellPitch * 1.5)
+                                    screenScope._rawScrollOffset = Math.max(
+                                        0,
+                                        Math.min(screenScope._overflowExcess, screenScope._rawScrollOffset + step)
+                                    )
+                                    event.accepted = true
+                                }
+                            }
+
                             // ─ Fondo visual de la barra (tarjeta translúcida con blur) ───
                             Rectangle {
                                 id: card
@@ -1773,6 +1878,7 @@ Scope {
                                 id: itemsArea
                                 width:  card.width
                                 height: card.height
+                                clip: screenScope._isOverflowingFloor
                                 anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
                                 anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
                                 anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : undefined
@@ -1783,7 +1889,13 @@ Scope {
                                 GridLayout {
                                     id: itemsLayout
                                     anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
+                                    anchors.horizontalCenterOffset: (surfaceRoot.isHorizontal && screenScope._isOverflowingFloor)
+                                        ? Math.round((screenScope._pad - screenScope._animatedScrollOffset) - (itemsArea.width - width) / 2)
+                                        : 0
                                     anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
+                                    anchors.verticalCenterOffset: (!surfaceRoot.isHorizontal && screenScope._isOverflowingFloor)
+                                        ? Math.round((screenScope._pad - screenScope._animatedScrollOffset) - (itemsArea.height - height) / 2)
+                                        : 0
                                     anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : undefined
                                     anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : undefined
                                     anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : undefined
@@ -1796,8 +1908,8 @@ Scope {
 
                                     rows:    surfaceRoot.isHorizontal ? 1 : Math.max(1, screenScope.visibleItems.length)
                                     columns: surfaceRoot.isHorizontal ? Math.max(1, screenScope.visibleItems.length) : 1
-                                    rowSpacing:    surfaceRoot.isHorizontal ? 0 : DockConfig.iconSpacing
-                                    columnSpacing: surfaceRoot.isHorizontal ? DockConfig.iconSpacing : 0
+                                    rowSpacing:    surfaceRoot.isHorizontal ? 0 : screenScope._effectiveIconSpacing
+                                    columnSpacing: surfaceRoot.isHorizontal ? screenScope._effectiveIconSpacing : 0
 
                                     Repeater {
                                         model: screenScope.visibleItems
@@ -1815,10 +1927,10 @@ Scope {
                                             property real _closeOpacity: (modelData.closing || modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
 
                                             // ── Separator size animado ──────────────
-                                            readonly property int _sepFullW: surfaceRoot.isHorizontal ? screenScope._sepSize : (DockConfig.iconSize + 8)
-                                            readonly property int _sepFullH: surfaceRoot.isHorizontal ? (DockConfig.iconSize + 8) : screenScope._sepSize
-                                            property real _sepAnimW: isSeparator ? (screenScope._showSep ? _sepFullW : 0) : (DockConfig.iconSize + 8)
-                                            property real _sepAnimH: isSeparator ? (screenScope._showSep ? _sepFullH : 0) : (DockConfig.iconSize + 8)
+                                            readonly property int _sepFullW: surfaceRoot.isHorizontal ? screenScope._sepSize : (screenScope._effectiveIconSize + 8)
+                                            readonly property int _sepFullH: surfaceRoot.isHorizontal ? (screenScope._effectiveIconSize + 8) : screenScope._sepSize
+                                            property real _sepAnimW: isSeparator ? (screenScope._showSep ? _sepFullW : 0) : (screenScope._effectiveIconSize + 8)
+                                            property real _sepAnimH: isSeparator ? (screenScope._showSep ? _sepFullH : 0) : (screenScope._effectiveIconSize + 8)
                                             Behavior on _sepAnimW { enabled: Theme.animationsEnabled && isSeparator; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
                                             Behavior on _sepAnimH { enabled: Theme.animationsEnabled && isSeparator; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
 
@@ -1826,8 +1938,8 @@ Scope {
                                                 ? screenScope._magData.scales[index]
                                                 : 1.0
 
-                                            Layout.preferredWidth:  (DockConfig.macosAnimation && !isSeparator) ? Math.round((DockConfig.iconSize + 8) * _scaleVal) : _sepAnimW
-                                            Layout.preferredHeight: (DockConfig.macosAnimation && !isSeparator) ? Math.round((DockConfig.iconSize + 8) * _scaleVal) : _sepAnimH
+                                            Layout.preferredWidth:  (DockConfig.macosAnimation && !isSeparator) ? Math.round((screenScope._effectiveIconSize + 8) * _scaleVal) : _sepAnimW
+                                            Layout.preferredHeight: (DockConfig.macosAnimation && !isSeparator) ? Math.round((screenScope._effectiveIconSize + 8) * _scaleVal) : _sepAnimH
                                             Layout.alignment: {
                                                 switch (surfaceRoot.myPosition) {
                                                     case "bottom": return Qt.AlignBottom
@@ -1870,7 +1982,7 @@ Scope {
                                                 NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic }
                                             }
 
-                                            z: _isDragged ? 100 : 0
+                                            z: _isDragged ? 100 : Math.round(_scaleVal * 10)
                                             scale: _isDragged ? 1.08 : 1.0
                                             Behavior on scale {
                                                 enabled: Theme.animationsEnabled
@@ -1972,8 +2084,8 @@ Scope {
                                             Rectangle {
                                                 visible: dockItem.isSeparator && !DockConfig.macosAnimation
                                                 anchors.centerIn: parent
-                                                width:  surfaceRoot.isHorizontal ? 1 : Math.round((DockConfig.iconSize + 8) * 0.55)
-                                                height: surfaceRoot.isHorizontal ? Math.round((DockConfig.iconSize + 8) * 0.55) : 1
+                                                width:  surfaceRoot.isHorizontal ? 1 : Math.round((screenScope._effectiveIconSize + 8) * 0.55)
+                                                height: surfaceRoot.isHorizontal ? Math.round((screenScope._effectiveIconSize + 8) * 0.55) : 1
                                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
                                                 radius: 1
                                                 opacity: screenScope._showSep ? 1.0 : 0.0
@@ -2220,6 +2332,7 @@ Scope {
                                                 active: !dockItem.isSeparator && !DockConfig.macosAnimation
                                                 sourceComponent: DockIconVisual {
                                                     item: dockItem.item
+                                                    effectiveIconSize: screenScope._effectiveIconSize
                                                     isLaunching: AppService.isAppLaunching(dockItem.item.appId, dockItem.fallbackIcon)
                                                     isPressed: itemMa.containsPress
                                                     closeScale: dockItem._closeScale
@@ -2282,6 +2395,7 @@ Scope {
                             Item {
                                 id: overlayItemsArea
                                 anchors.fill: parent
+                                clip: screenScope._isOverflowingFloor
 
                                 Repeater {
                                     model: DockConfig.macosAnimation ? screenScope.visibleItems : []
@@ -2331,21 +2445,24 @@ Scope {
                                             ? screenScope._magData.centers[index]
                                             : 0
                                         readonly property real _sepDim: screenScope._showSep ? screenScope._sepSize : 0
-                                        readonly property real baseDim: isSeparator ? _sepDim : (DockConfig.iconSize + 8)
+                                        readonly property real baseDim: isSeparator ? _sepDim : (screenScope._effectiveIconSize + 8)
 
                                         visible: !isSeparator || screenScope._showSep || currentScale > 0.5
 
-                                        width:  surfaceRoot.isHorizontal ? baseDim : (DockConfig.iconSize + 8)
-                                        height: surfaceRoot.isHorizontal ? (DockConfig.iconSize + 8) : baseDim
+                                        width:  surfaceRoot.isHorizontal ? baseDim : (screenScope._effectiveIconSize + 8)
+                                        height: surfaceRoot.isHorizontal ? (screenScope._effectiveIconSize + 8) : baseDim
 
                                         readonly property real _startOff: {
+                                            if (screenScope._isOverflowingFloor) {
+                                                return screenScope._pad - screenScope._animatedScrollOffset
+                                            }
                                             var cardLen = surfaceRoot.isHorizontal ? card.width : card.height
                                             var restLen = 0
                                             if (screenScope._magData.w0) {
                                                 for (var w = 0; w < screenScope._magData.w0.length; w++) {
-                                                    restLen += screenScope._magData.w0[w] + DockConfig.iconSpacing
+                                                    restLen += screenScope._magData.w0[w] + screenScope._effectiveIconSpacing
                                                 }
-                                                if (restLen > 0) restLen -= DockConfig.iconSpacing
+                                                if (restLen > 0) restLen -= screenScope._effectiveIconSpacing
                                             }
                                             return Math.max(screenScope._pad, (cardLen - restLen) / 2)
                                         }
@@ -2371,7 +2488,7 @@ Scope {
                                             }
                                         }
 
-                                        z: _isDragged ? 100 : 0
+                                        z: _isDragged ? 100 : Math.round(currentScale * 10)
                                         scale: isSeparator ? 1.0 : (_isDragged ? currentScale * 1.08 : currentScale)
                                         Behavior on scale {
                                             enabled: Theme.animationsEnabled && _isDragged
@@ -2466,8 +2583,8 @@ Scope {
                                         Rectangle {
                                             visible: overlayItem.isSeparator
                                             anchors.centerIn: parent
-                                            width:  surfaceRoot.isHorizontal ? 1 : Math.round((DockConfig.iconSize + 8) * 0.55)
-                                            height: surfaceRoot.isHorizontal ? Math.round((DockConfig.iconSize + 8) * 0.55) : 1
+                                            width:  surfaceRoot.isHorizontal ? 1 : Math.round((screenScope._effectiveIconSize + 8) * 0.55)
+                                            height: surfaceRoot.isHorizontal ? Math.round((screenScope._effectiveIconSize + 8) * 0.55) : 1
                                             color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
                                             radius: 1
                                             opacity: screenScope._showSep ? 1.0 : 0.0
@@ -2481,6 +2598,7 @@ Scope {
                                             visible: !overlayItem.isSeparator
                                             anchors.centerIn: parent
                                             item: overlayItem.item
+                                            effectiveIconSize: screenScope._effectiveIconSize
                                             isLaunching: AppService.isAppLaunching(overlayItem.item.appId, overlayItem.fallbackIcon)
                                             renderScale: Math.max(2.0, DockConfig.macosScale)
                                             isPressed: (screenScope.pressedIndex === index && !DockConfig.macosAnimation)

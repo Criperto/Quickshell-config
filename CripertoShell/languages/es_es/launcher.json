@@ -6,7 +6,9 @@
     "pin": "Fijar al dock",
     "unpin": "Desfijar del dock",
     "actions_header": "Acciones",
-    "force_close": "Forzar cierre"
+    "force_close": "Forzar cierre",
+    "pin_limit_title": "Límite del dock alcanzado",
+    "pin_limit_body": "No puedes fijar más de %1 aplicaciones para mantener visibles las apps abiertas."
   },
   "file_explorer": {
     "open_folder": " Abrir Carpeta",

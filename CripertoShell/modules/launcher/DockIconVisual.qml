@@ -17,6 +17,7 @@ Item {
     property string effectivePosition: "bottom"
     property bool isHorizontal: true
     property real renderScale: 1.0
+    property int effectiveIconSize: DockConfig.iconSize
 
     property bool isLaunching: false
 
@@ -278,8 +279,8 @@ Item {
 
     readonly property bool hasInstance: !!(item && !item.isSeparator && item.toplevels && item.toplevels.length > 0)
 
-    width: Math.round((DockConfig.iconSize + 8) * root.renderScale)
-    height: Math.round((DockConfig.iconSize + 8) * root.renderScale)
+    width: Math.round((root.effectiveIconSize + 8) * root.renderScale)
+    height: Math.round((root.effectiveIconSize + 8) * root.renderScale)
     scale: 1.0 / root.renderScale
     transformOrigin: Item.Center
 
@@ -322,9 +323,9 @@ Item {
         ClippingRectangle {
             id: iconClip
             anchors.centerIn: parent
-            width:  Math.round(DockConfig.iconSize * root.renderScale)
-            height: Math.round(DockConfig.iconSize * root.renderScale)
-            radius: GeneralConfig.iconRadius * (DockConfig.iconSize * root.renderScale) / 200
+            width:  Math.round(root.effectiveIconSize * root.renderScale)
+            height: Math.round(root.effectiveIconSize * root.renderScale)
+            radius: GeneralConfig.iconRadius * (root.effectiveIconSize * root.renderScale) / 200
             color: "transparent"
 
             Image {
@@ -457,9 +458,9 @@ Item {
                 || ((appIco.status === Image.Error || (appIco.status === Image.Ready && appIco.paintedWidth === 0))
                     && appIco._tryIdx >= appIco._srcs.length - 1)
             anchors.centerIn: parent
-            width: Math.round(DockConfig.iconSize * root.renderScale)
-            height: Math.round(DockConfig.iconSize * root.renderScale)
-            radius: GeneralConfig.iconRadius * (DockConfig.iconSize * root.renderScale) / 200
+            width: Math.round(root.effectiveIconSize * root.renderScale)
+            height: Math.round(root.effectiveIconSize * root.renderScale)
+            radius: GeneralConfig.iconRadius * (root.effectiveIconSize * root.renderScale) / 200
             color: Qt.hsva(Theme.accent.hsvHue,
                            Math.min(1, Theme.accent.hsvSaturation * 0.55),
                            Math.min(1, Theme.accent.hsvValue), 0.24)
@@ -470,7 +471,7 @@ Item {
                     return n ? n.charAt(0).toUpperCase() : "?"
                 }
                 color: Theme.accent
-                font { pixelSize: Math.round(DockConfig.iconSize * root.renderScale * 0.4); bold: true; family: Theme.fontFamily }
+                font { pixelSize: Math.round(root.effectiveIconSize * root.renderScale * 0.4); bold: true; family: Theme.fontFamily }
             }
         }
     }

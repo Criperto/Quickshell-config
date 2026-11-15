@@ -6,7 +6,9 @@
     "pin": "ドックに固定",
     "unpin": "ドックから削除",
     "actions_header": "アクション",
-    "force_close": "強制終了"
+    "force_close": "強制終了",
+    "pin_limit_title": "ドックの固定上限に達しました",
+    "pin_limit_body": "開いているアプリを表示し続けるため、%1個を超えるアプリは固定できません。"
   },
   "file_explorer": {
     "open_folder": " フォルダを開く",

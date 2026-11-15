@@ -6,7 +6,9 @@
     "pin": "固定到 Dock",
     "unpin": "从 Dock 取消固定",
     "actions_header": "操作",
-    "force_close": "强制关闭"
+    "force_close": "强制关闭",
+    "pin_limit_title": "已达 Dock 固定上限",
+    "pin_limit_body": "最多只能固定 %1 个应用，以确保已打开的应用保持可见。"
   },
   "file_explorer": {
     "open_folder": " 打开文件夹",

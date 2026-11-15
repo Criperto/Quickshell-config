@@ -6,7 +6,9 @@
     "pin": "Épingler au dock",
     "unpin": "Désépingler du dock",
     "actions_header": "Actions",
-    "force_close": "Forcer la fermeture"
+    "force_close": "Forcer la fermeture",
+    "pin_limit_title": "Limite d'épinglage du dock atteinte",
+    "pin_limit_body": "Impossible d'épingler plus de %1 applications afin que les apps ouvertes restent visibles."
   },
   "file_explorer": {
     "open_folder": " Ouvrir le dossier",
