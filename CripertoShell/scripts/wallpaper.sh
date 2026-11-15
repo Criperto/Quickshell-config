@@ -41,8 +41,20 @@ if [ -z "$1" ]; then
 fi
 
 # ── Cancelar ejecuciones previas de wallpaper.sh y rembg_runner.py ───────────
-PID_FILE="/dev/shm/qs_wallpaper.pid"
-REMBG_PID_FILE="/dev/shm/qs_rembg.pid"
+USER_TAG="${USER:-$(id -un 2>/dev/null || echo user)}"
+if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "${XDG_RUNTIME_DIR:-}" ]]; then
+    PID_FILE="$XDG_RUNTIME_DIR/qs_wallpaper.pid"
+    REMBG_PID_FILE="$XDG_RUNTIME_DIR/qs_rembg.pid"
+    WAL_FRAME_TMP="$XDG_RUNTIME_DIR/qs_wal_frame.png"
+    WAL_GRAY_TMP="$XDG_RUNTIME_DIR/qs_wal_gray.png"
+    PYWAL_OVERLAY="$XDG_RUNTIME_DIR/qs-pywal-site"
+else
+    PID_FILE="/dev/shm/qs_wallpaper_${USER_TAG}.pid"
+    REMBG_PID_FILE="/dev/shm/qs_rembg_${USER_TAG}.pid"
+    WAL_FRAME_TMP="/dev/shm/qs_wal_frame_${USER_TAG}.png"
+    WAL_GRAY_TMP="/dev/shm/qs_wal_gray_${USER_TAG}.png"
+    PYWAL_OVERLAY="/dev/shm/qs-pywal-site-${USER_TAG}"
+fi
 if [[ -f "$PID_FILE" ]]; then
     OLD_PID=$(cat "$PID_FILE" 2>/dev/null)
     if [[ -n "$OLD_PID" && "$OLD_PID" != "$$" && -e "/proc/$OLD_PID" ]]; then
@@ -109,8 +121,8 @@ info "mime: $MIME"
 # ── Frame extraction ────────────────────────────────────────────────────────
 if [[ "$MIME" == "image/gif" ]]; then
     step 20 "Extrayendo frame de GIF"
-    ffmpeg -y -i "$1" -vframes 1 /dev/shm/qs_wal_frame.png -loglevel quiet
-    WAL_SRC=/dev/shm/qs_wal_frame.png
+    ffmpeg -y -i "$1" -vframes 1 "$WAL_FRAME_TMP" -loglevel quiet
+    WAL_SRC="$WAL_FRAME_TMP"
 else
     WAL_SRC="$1"
 fi
@@ -167,8 +179,8 @@ WAL_FLAGS=(-q --backend "$BACKEND")
 if [ "$USE_WALLPAPER_COLOR" = "true" ] && [ "$SHOULD_GENERATE_PALETTE" = "1" ]; then
     if [ "$MONO" = "1" ]; then
         step 45 "Generando paleta (mono → backend wal forzado)"
-        magick "$WAL_SRC" -modulate 100,0 /dev/shm/qs_wal_gray.png
-        wal -i /dev/shm/qs_wal_gray.png -q --saturate 0 --backend wal -b 0a0a0a
+        magick "$WAL_SRC" -modulate 100,0 "$WAL_GRAY_TMP"
+        wal -i "$WAL_GRAY_TMP" -q --saturate 0 --backend wal -b 0a0a0a
     else
         # Determinar el intérprete Python que usa `wal` para comprobar backends
         WAL_PY="$(command -v python3 2>/dev/null || echo python3)"
@@ -181,13 +193,12 @@ if [ "$USE_WALLPAPER_COLOR" = "true" ] && [ "$SHOULD_GENERATE_PALETTE" = "1" ]; 
         fi
 
         # Si el backend es matugen/matugenlight y no puede importarse desde site-packages
-        # (ej. matugen*.py solo existe en ~/.config/wal/backends/), crear overlay en /dev/shm
+        # (ej. matugen*.py solo existe en ~/.config/wal/backends/), crear overlay en $PYWAL_OVERLAY
         if [[ "$BACKEND" == "matugen" || "$BACKEND" == "matugenlight" ]]; then
             if ! "$WAL_PY" -B -c "import importlib, sys; importlib.import_module('pywal.backends.' + sys.argv[1])" "$BACKEND" >/dev/null 2>&1; then
                 if [[ -f "$HOME/.config/wal/backends/${BACKEND}.py" ]]; then
                     PYWAL_SYS_DIR=$("$WAL_PY" -B -c "import pywal, os; print(os.path.dirname(pywal.__file__))" 2>/dev/null || echo "")
                     if [[ -n "$PYWAL_SYS_DIR" && -d "$PYWAL_SYS_DIR" ]]; then
-                        PYWAL_OVERLAY="/dev/shm/qs-pywal-site"
                         rm -rf "$PYWAL_OVERLAY" 2>/dev/null || true
                         mkdir -p "$PYWAL_OVERLAY/pywal/backends"
                         for item in "$PYWAL_SYS_DIR"/*; do
@@ -393,14 +404,14 @@ if conf and os.path.exists(conf) and m_path:
 '
                     fi
                 fi
-                rm -f "/dev/shm/qs_rembg.pid" 2>/dev/null || true
+                rm -f "$REMBG_PID_FILE" 2>/dev/null || true
             }
 
             if [[ "$SYNC_MASK" -eq 1 ]]; then
                 run_bg_rembg
             else
                 run_bg_rembg &
-                echo $! > "/dev/shm/qs_rembg.pid"
+                echo $! > "$REMBG_PID_FILE"
             fi
         fi
     fi

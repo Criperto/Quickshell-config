@@ -102,12 +102,19 @@ Singleton {
     }
 
     // ── Detección de Super vía archivo en tmpfs (cero subprocesos) ────────
-    // Hyprland escribe 1/0 a /dev/shm/qs_super_state con echo (builtin, ~1ms).
+    // Hyprland escribe 1/0 a $XDG_RUNTIME_DIR/qs_super_state con echo (builtin, ~1ms).
     // FileView lo detecta via inotify — sin fork+exec de qs (~44ms).
     // Elimina la tormenta de procesos al spamear WIN.
+    readonly property string _superStatePath: {
+        var rt = Quickshell.env("XDG_RUNTIME_DIR")
+        if (rt && rt.length > 0) return rt + "/qs_super_state"
+        var u = Quickshell.env("USER") || "user"
+        return "/dev/shm/qs_super_state_" + u
+    }
+
     FileView {
         id: superStateFile
-        path: "/dev/shm/qs_super_state"
+        path: root._superStatePath
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -175,15 +182,16 @@ Singleton {
 
     function _updateSuperKeybinds() {
         if (root.showWorkspaceLabelsOnSuper) {
-            // Usa echo (builtin) → /dev/shm en vez de qs ipc call (fork+exec pesado).
+            var sp = root._superStatePath.replace(/'/g, "'\\''");
+            // Usa echo (builtin) → $XDG_RUNTIME_DIR/qs_super_state en vez de qs ipc call (fork+exec pesado).
             Quickshell.execDetached([
                 "bash", "-c",
-                "exec hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('echo 1 > /dev/shm/qs_super_state'), { non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('echo 0 > /dev/shm/qs_super_state'), { release = true, non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('SUPER + Super_L', hl.dsp.exec_cmd('echo 0 > /dev/shm/qs_super_state'), { release = true, non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('echo 1 > /dev/shm/qs_super_state'), { non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('echo 0 > /dev/shm/qs_super_state'), { release = true, non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('SUPER + Super_R', hl.dsp.exec_cmd('echo 0 > /dev/shm/qs_super_state'), { release = true, non_consuming = true })\""
+                "exec hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('echo 1 > " + sp + "'), { non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('echo 0 > " + sp + "'), { release = true, non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('SUPER + Super_L', hl.dsp.exec_cmd('echo 0 > " + sp + "'), { release = true, non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('echo 1 > " + sp + "'), { non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('echo 0 > " + sp + "'), { release = true, non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('SUPER + Super_R', hl.dsp.exec_cmd('echo 0 > " + sp + "'), { release = true, non_consuming = true })\""
             ])
         }
     }
