@@ -9,8 +9,7 @@ Para guías detalladas, arquitectura y tablas de parámetros completas, consulta
 
 - **Prohibido `git add .` o `git add -A`:** Queda terminantemente prohibido hacer staging global indiscriminado. Puede haber otra IA o el usuario trabajando en paralelo en el mismo workspace sobre archivos no finalizados.
 - **Staging explícito y quirúrgico:** Hacer `git add` **únicamente** de los archivos específicos modificados o creados en la tarea actual (ej. `git add modules/bar/MiComponente.qml`).
-- **Commits continuos:** Siempre realizar commits atómicos, claros y descriptivos al finalizar cada corrección o hito de trabajo.
-- **Push periódico:** Ejecutar `git push` periódicamente tras verificar que los cambios son estables y pasan validación en runtime.
+- **Commit y Push automáticos al finalizar:** Tras completar y verificar cada cambio o corrección (ej. `qmllint` sin errores / validación en runtime), realizar automáticamente `git add` quirúrgico, `git commit` atómico y `git push` sin esperar a que el usuario lo pida explícitamente (salvo que esté en curso un protocolo de planificación o el usuario indique lo contrario).
 - **Desbloqueo Temporal de Archivos en `.gitignore` para Testing/Edición:** Si la IA necesita interactuar (leer, editar o verificar) con archivos o carpetas ignoradas (como `test/` u otros definidos en `.gitignore`) y las herramientas del entorno bloquean el acceso por estar en el ignore: ante el pedido explícito del usuario de interactuar con ellos, remover temporalmente la línea correspondiente del `.gitignore`, realizar las operaciones requeridas y **restituir obligatoriamente la entrada al `.gitignore` antes de cualquier `git commit` o `git push`**.
 
 ---
@@ -85,4 +84,4 @@ Para guías detalladas, arquitectura y tablas de parámetros completas, consulta
 - **Mentalidad Multi-Monitor:** Diseñar todo nuevo componente contemplando multi-monitor desde el inicio (`Variants` vs monitor con foco).
 - **Gamemode desde el Nacimiento:** Todo efecto visual, blur, animación o sombra debe gatearse con `!GamemodeService.gamemodeActive`.
 - **Traducciones Masivas Atómicas:** Para actualizar claves en los 9 idiomas (`languages/*/*.json`), **nunca editar archivo por archivo**. Usar un único script inline `python3 -c "..."` vía Bash y validar con `python3 languages/check_translations.py`.
-- **Config App y Persistencia:** No editar `.conf` a mano (se regeneran). Reutilizar `SchemaForm` con singletons antes de crear vistas manuales.
+- **Config App y Persistencia:** No editar `.conf` a mano (se regeneran). Reutilizar `SchemaForm` con singletons antes de crear vistas manuales. Al cambiar un valor por defecto, actualizar de forma sincronizada el `default` en `schema`, el valor inicial de la `property` en el singleton, cualquier reset manual en managers custom (ej. `AppLauncherManager.qml`) y fallbacks en procesos `ShellRoot` independientes (ej. `custom-launcher.qml`).
