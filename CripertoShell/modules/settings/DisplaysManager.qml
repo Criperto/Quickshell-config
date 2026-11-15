@@ -2491,12 +2491,17 @@ Item {
                                     readonly property var wsMonitorValues: {
                                         var vals = [];
                                         for (var i = 0; i < DisplaysState.monitorNames.length; i++) vals.push(DisplaysState.monitorNames[i])
+                                        var curMon = wsRow.wsRule.monitor || "";
+                                        if (curMon && vals.indexOf(curMon) < 0) vals.push(curMon);
                                         vals.push("");
                                         return vals;
                                     }
                                     readonly property var wsMonitorLabels: {
                                         var lbls = [];
-                                        for (var i = 0; i < DisplaysState.monitorNames.length; i++) lbls.push(DisplaysState.monitorNames[i])
+                                        for (var i = 0; i < wsMonitorValues.length - 1; i++) {
+                                            var v = wsMonitorValues[i];
+                                            lbls.push(v === "FALLBACK" ? "Fallback" : v);
+                                        }
                                         lbls.push(I18n.t("config.displays.none", "ninguno"));
                                         return lbls;
                                     }
