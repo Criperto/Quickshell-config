@@ -125,7 +125,7 @@ Singleton {
           labels: [I18n.t("config.dock.width_dynamic"),
                    I18n.t("config.dock.width_fixed")],
           label: I18n.t("config.dock.width_mode") },
-        { key: "fixedSize", type: "int", min: 200, max: 2000, default: 2000, widget: "input",
+        { key: "fixedSize", type: "string", default: "max-gap",
           label: I18n.t("config.dock.fixed_size"),
           comment: I18n.t("config.dock.fixed_size_comment"),
           disabledWhen: { key: "widthMode", equals: "dynamic" } },
@@ -216,7 +216,8 @@ Singleton {
         return Math.max(0, edgeGap)
     }
     property string widthMode: "dynamic"
-    property int fixedSize: 2000
+    // Soporta: "max", "max-gap" / "max-gaps", "<px>-gap" / "<px>-gaps" (ej. "1680-gap"), o entero en px.
+    property string fixedSize: "max-gap"
     property string indicators: "single"
     property bool macosAnimation: true
     property real macosScale: 1.75
@@ -234,6 +235,48 @@ Singleton {
     property var pinnedApps: ["qs-config", "org.gnome.Nautilus", "kitty", "io.github.criperto.notes"]
 
     readonly property var disabledPositions: [BarStyleConfig.barPosition]
+
+    /**
+     * Indica si una especificación de tamaño descuenta el gap exterior de Hyprland
+     * (`max-gap`, `max-gaps`, `<N>-gap`, `<N>-gaps`, o vacío usando fallback `max-gap`).
+     */
+    function usesGapSpec(spec) {
+        var raw = (spec === undefined || spec === null) ? "" : spec.toString().trim().toLowerCase()
+        if (raw === "" || raw === "max-gap" || raw === "max-gaps") return true
+        return /^\d+\s*-\s*gaps?$/.test(raw)
+    }
+
+    /**
+     * Resuelve el tamaño del dock en px según `spec`:
+     *   - "max"                        -> maxAxisPx (resolución del eje sin pisar MainPanel)
+     *   - "max-gap" / "max-gaps"       -> maxAxisPx - maxGapReserve (alineado a ventanas)
+     *   - "<N>-gap" / "<N>-gaps"       -> min(maxAxisPx, max(200, N - customGapReserve))
+     *   - "<N>"                        -> min(maxAxisPx, max(200, N))
+     */
+    function resolveLengthSpec(spec, maxAxisPx, maxGapReserve, customGapReserve) {
+        var limit = Math.max(200, Math.round(maxAxisPx || 200))
+        var mGap = Math.max(0, Math.round(maxGapReserve || 0))
+        var cGap = Math.max(0, Math.round(customGapReserve !== undefined ? customGapReserve : mGap))
+        var raw = (spec === undefined || spec === null) ? "" : spec.toString().trim().toLowerCase()
+        if (raw === "" || raw === "max-gap" || raw === "max-gaps") {
+            return Math.max(200, limit - mGap)
+        }
+        if (raw === "max") {
+            return limit
+        }
+        var gapMatch = raw.match(/^(\d+)\s*-\s*gaps?$/)
+        if (gapMatch) {
+            var basePx = parseInt(gapMatch[1], 10)
+            if (!isNaN(basePx)) {
+                return Math.min(limit, Math.max(200, basePx - cGap))
+            }
+        }
+        var num = parseInt(raw, 10)
+        if (!isNaN(num)) {
+            return Math.min(limit, Math.max(200, num))
+        }
+        return Math.max(200, limit - mGap)
+    }
 
     function _opposite(p) {
         return ({ top: "bottom", bottom: "top", left: "right", right: "left" })[p] || "bottom"

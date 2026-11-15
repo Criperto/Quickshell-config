@@ -1991,6 +1991,14 @@ Item {
                 var v = ConfigRegistry.getValue(sf.moduleId, sf.entry.key);
                 return v === undefined ? (sf.entry.default ?? "") : v;
             }
+            readonly property bool isDisabled: {
+                if (!sf.entry || !sf.entry.disabledWhen)
+                    return false;
+
+                var dw = sf.entry.disabledWhen;
+                var otherVal = ConfigRegistry.getValue(sf.moduleId, dw.key);
+                return otherVal === dw.equals;
+            }
 
             width: parent ? parent.width : implicitWidth
             spacing: 4
@@ -2005,6 +2013,7 @@ Item {
             Text {
                 text: sf.entry ? root.formatFieldLabel(sf.entry) : ""
                 color: Theme.muted
+                opacity: sf.isDisabled ? 0.5 : 1
 
                 font {
                     pixelSize: Theme.fontSizeBodySecondary
@@ -2021,6 +2030,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 36
                 radius: 10
+                opacity: sf.isDisabled ? 0.45 : 1
                 color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                 border.color: input.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
@@ -2046,13 +2056,14 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.text
+                        color: sf.isDisabled ? Theme.muted : Theme.text
                         text: sf.val
                         clip: true
-                        selectByMouse: true
+                        readOnly: sf.isDisabled
+                        selectByMouse: !sf.isDisabled
                         CustomTextCursor {}
                         onEditingFinished: {
-                            if (sf.entry)
+                            if (sf.entry && !sf.isDisabled)
                                 ConfigRegistry.setValue(sf.moduleId, sf.entry.key, text);
 
                         }
