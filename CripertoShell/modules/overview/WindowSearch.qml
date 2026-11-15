@@ -63,6 +63,9 @@ Rectangle {
             if (title === "qs-wallpaper-searcher" || cls === "qs-wallpaper-searcher") {
                 matchHay += " wallpaper wallpapers fondos booru danbooru yande konachan safebooru wallhaven arte imagenes fotos buscador"
             }
+            if (title === "qs-shortcuts-viewer" || cls === "qs-shortcuts-viewer") {
+                matchHay += " shortcuts atajos teclas teclado keyboard viewer visor combinaciones keybinds"
+            }
             if (OverviewState.matchTokens(matchHay, q)) {
                 var a = t.address
                 if (a && !a.startsWith("0x")) a = "0x" + a
