@@ -16,7 +16,7 @@
     "ready_to_record": "准备就绪",
     "app_name": "系统",
     "saved_title": "录屏已保存",
-    "saved_body": "屏幕录制已成功保存"
+    "saved_body": "录制已保存至 %1"
   },
   "bluetooth": {
     "no_adapter": "未找到蓝牙适配器。",
@@ -88,9 +88,9 @@
   "screenshot": {
     "app_name": "系统",
     "saved_title": "截图已保存",
-    "saved_body": "截图已保存至 ~/图片/截图",
+    "saved_body": "截图已保存至 %1",
     "area_title": "区域截图已保存",
-    "area_body": "选区已保存至 ~/图片/截图",
+    "area_body": "选区已保存至 %1",
     "cancelled": "截图已取消",
     "error": "截图错误"
   }

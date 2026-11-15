@@ -16,7 +16,7 @@
     "ready_to_record": "Ready to record",
     "app_name": "System",
     "saved_title": "Recording saved",
-    "saved_body": "Screen recording saved successfully"
+    "saved_body": "Recording saved to %1"
   },
   "bluetooth": {
     "no_adapter": "No Bluetooth adapter found.",
@@ -88,9 +88,9 @@
   "screenshot": {
     "app_name": "System",
     "saved_title": "Screenshot saved",
-    "saved_body": "Screenshot saved to ~/Pictures/Screenshots",
+    "saved_body": "Screenshot saved to %1",
     "area_title": "Area screenshot saved",
-    "area_body": "Selection saved to ~/Pictures/Screenshots",
+    "area_body": "Selection saved to %1",
     "cancelled": "Screenshot cancelled",
     "error": "Screenshot error"
   }

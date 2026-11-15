@@ -16,7 +16,7 @@
     "ready_to_record": "Готово к записи",
     "app_name": "Система",
     "saved_title": "Запись сохранена",
-    "saved_body": "Запись экрана успешно сохранена"
+    "saved_body": "Запись сохранена в %1"
   },
   "bluetooth": {
     "no_adapter": "Адаптер Bluetooth не найден.",
@@ -88,9 +88,9 @@
   "screenshot": {
     "app_name": "Система",
     "saved_title": "Снимок экрана сохранён",
-    "saved_body": "Снимок экрана сохранён в ~/Pictures/Screenshots",
+    "saved_body": "Снимок экрана сохранён в %1",
     "area_title": "Снимок области сохранён",
-    "area_body": "Выделение сохранено в ~/Pictures/Screenshots",
+    "area_body": "Выделение сохранено в %1",
     "cancelled": "Снимок экрана отменён",
     "error": "Ошибка снимка экрана"
   }

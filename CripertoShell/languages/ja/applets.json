@@ -16,7 +16,7 @@
     "ready_to_record": "録画可能",
     "app_name": "システム",
     "saved_title": "録画を保存しました",
-    "saved_body": "画面録画が正常に保存されました"
+    "saved_body": "録画を %1 に保存しました"
   },
   "bluetooth": {
     "no_adapter": "Bluetooth アダプターが見つかりません。",
@@ -88,9 +88,9 @@
   "screenshot": {
     "app_name": "システム",
     "saved_title": "スクリーンショット保存済み",
-    "saved_body": "スクリーンショットを ~/ピクチャ/スクリーンショット に保存しました",
+    "saved_body": "スクリーンショットを %1 に保存しました",
     "area_title": "範囲スクリーンショット保存済み",
-    "area_body": "選択範囲を ~/ピクチャ/スクリーンショット に保存しました",
+    "area_body": "選択範囲を %1 に保存しました",
     "cancelled": "スクリーンショットがキャンセルされました",
     "error": "スクリーンショットエラー"
   }
