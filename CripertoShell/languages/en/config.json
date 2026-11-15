@@ -1484,7 +1484,10 @@
         "game_overlay_right_comment": "Position the Game Overlay sidebar and panels on the right edge of the screen instead of the left",
         "header_privacy": "Privacy & Audit",
         "privacy_audit_enabled": "Save privacy audit log",
-        "privacy_audit_enabled_comment": "Logs camera and microphone usage to a local text file (~/.local/state/quickshell/privacy_audit.txt)"
+        "privacy_audit_enabled_comment": "Logs camera and microphone usage to a local text file (~/.local/state/quickshell/privacy_audit.txt)",
+        "header_screenshots": "Screenshots",
+        "screenshot_dir": "Screenshots directory",
+        "screenshot_dir_comment": "Destination folder where screenshots are saved. Supports variables like $XDG_PICTURES_DIR, $HOME, or ~."
     },
     "weather": {
         "title": "Weather",

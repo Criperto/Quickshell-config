@@ -147,11 +147,25 @@ Singleton {
         id: readIconProc
         running: false
         command: ["/bin/sh", "-c",
-            "gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d \"'\""]
+            "printf 'ICON=%s\\n' \"$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d \"'\")\"; " +
+            "printf 'CTHEME=%s\\n' \"$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d \"'\")\"; " +
+            "printf 'CSIZE=%s\\n' \"$(gsettings get org.gnome.desktop.interface cursor-size 2>/dev/null | tr -d \"'\")\""]
         stdout: StdioCollector {
             onStreamFinished: {
-                var v = text.trim()
-                if (v !== "" && v !== "''" && root.appTheme === "") root.appTheme = v
+                var lines = text.split("\n")
+                for (var i = 0; i < lines.length; i++) {
+                    var ln = lines[i].trim()
+                    if (ln.indexOf("ICON=") === 0) {
+                        var v = ln.substring(5).trim()
+                        if (v !== "" && v !== "''" && root.appTheme === "") root.appTheme = v
+                    } else if (ln.indexOf("CTHEME=") === 0) {
+                        var ct = ln.substring(7).trim()
+                        if (ct !== "" && ct !== "''" && root.cursorTheme === "") root.cursorTheme = ct
+                    } else if (ln.indexOf("CSIZE=") === 0) {
+                        var cs = parseInt(ln.substring(6).trim(), 10)
+                        if (!isNaN(cs) && cs > 0 && root.cursorSize === 24) root.cursorSize = cs
+                    }
+                }
             }
         }
     }

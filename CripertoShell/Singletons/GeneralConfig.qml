@@ -51,6 +51,11 @@ Singleton {
           key: "privacyAuditEnabled", type: "bool", default: true,
           label: I18n.t("config.general.privacy_audit_enabled"),
           comment: I18n.t("config.general.privacy_audit_enabled_comment") },
+        { header: I18n.t("config.general.header_screenshots"),
+          key: "screenshotDir", type: "directory",
+          default: "$XDG_PICTURES_DIR/screenshots",
+          label: I18n.t("config.general.screenshot_dir"),
+          comment: I18n.t("config.general.screenshot_dir_comment") },
     ]
 
     // ── Properties tunables ──────────────────────────────────────────────
@@ -64,6 +69,7 @@ Singleton {
     property bool classicThisPc: false
     property bool gameOverlayRight: false
     property bool privacyAuditEnabled: true
+    property string screenshotDir: "$XDG_PICTURES_DIR/screenshots"
 
     readonly property bool effectiveClassicThisPc: classicThisPc || GamemodeService.gamemodeActive
     readonly property real effectiveAppletOpacity: GamemodeService.gamemodeActive ? 1.0 : (appletOpacity / 100.0)

@@ -1484,7 +1484,10 @@
         "game_overlay_right_comment": "Game Overlayのサイドバーとパネルを画面の左側ではなく右側に配置します",
         "header_privacy": "プライバシーと監査",
         "privacy_audit_enabled": "プライバシー監査ログを保存",
-        "privacy_audit_enabled_comment": "カメラとマイクの使用状況をローカルのテキストファイルに記録します (~/.local/state/quickshell/privacy_audit.txt)"
+        "privacy_audit_enabled_comment": "カメラとマイクの使用状況をローカルのテキストファイルに記録します (~/.local/state/quickshell/privacy_audit.txt)",
+        "header_screenshots": "スクリーンショット",
+        "screenshot_dir": "スクリーンショットの保存先",
+        "screenshot_dir_comment": "スクリーンショットを保存するフォルダ。$XDG_PICTURES_DIR、$HOME、~ などの変数に対応しています。"
     },
     "weather": {
         "title": "天気",
