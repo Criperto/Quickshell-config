@@ -3287,46 +3287,58 @@ popover check, popover radio {
   padding: 0;
 }
 
-popover check, popover check:focus, popover check:hover, popover check:focus:hover, popover check:active, popover check:disabled, popover radio, popover radio:focus, popover radio:hover, popover radio:focus:hover, popover radio:active, popover radio:disabled {
-  transition: none;
-  box-shadow: none;
-  background-image: none;
-}
-
-popover check:not(:checked):not(:indeterminate):not(:disabled):hover, popover radio:not(:checked):not(:indeterminate):not(:disabled):hover {
-  border-color: rgba(0, 0, 0, 0.87);
-  background-color: transparent;
-}
-
-popover check:active, popover check:checked, popover check:indeterminate, popover radio:active, popover radio:checked, popover radio:indeterminate {
-  border-color: transparent;
-  background-color: #0099DF;
-  color: rgba(0, 0, 0, 0.87);
-}
-
-popover check:active:hover, popover check:checked:hover, popover check:indeterminate:hover, popover radio:active:hover, popover radio:checked:hover, popover radio:indeterminate:hover {
-  border-color: transparent;
-  background-color: rgba(0, 0, 0, 0.87);
-  color: #0099DF;
-}
-
-popover check:active:disabled, popover check:checked:disabled, popover check:indeterminate:disabled, popover radio:active:disabled, popover radio:checked:disabled, popover radio:indeterminate:disabled {
-  border-color: transparent;
-  background-color: rgba(255, 255, 255, 0.3);
-  color: #121e2a;
-}
-
-popover check, popover check:hover, popover check:active, popover check:disabled, popover radio, popover radio:hover, popover radio:active, popover radio:disabled {
-  box-shadow: none;
-  color: inherit;
-}
-
 popover check:dir(ltr), popover radio:dir(ltr) {
   margin-right: 6px;
 }
 
 popover check:dir(rtl), popover radio:dir(rtl) {
   margin-left: 6px;
+}
+
+popover check:not(:checked):not(:indeterminate):not(:disabled):hover {
+  border-color: alpha(@accent_color, 0.50);
+  background-color: transparent;
+}
+
+popover radio:not(:checked):not(:indeterminate):not(:disabled):hover {
+  border-color: alpha(@accent_color, 0.55);
+  background-color: transparent;
+}
+
+popover check:checked, popover check:indeterminate {
+  border-color: alpha(@accent_color, 0.75);
+  background-color: alpha(@accent_color, 0.24);
+  color: @accent_color;
+}
+
+popover check:checked:hover, popover check:indeterminate:hover {
+  background-color: alpha(@accent_color, 0.35);
+  border-color: alpha(@accent_color, 0.85);
+  color: @accent_color;
+}
+
+popover check:checked:disabled, popover check:indeterminate:disabled {
+  background-color: alpha(@accent_color, 0.10);
+  border-color: alpha(@accent_color, 0.20);
+  color: alpha(@accent_color, 0.20);
+}
+
+popover radio:checked, popover radio:indeterminate {
+  border-color: alpha(@accent_color, 0.85);
+  background-color: transparent;
+  color: @accent_color;
+}
+
+popover radio:checked:hover, popover radio:indeterminate:hover {
+  background-color: transparent;
+  border-color: alpha(@accent_color, 0.95);
+  color: @accent_color;
+}
+
+popover radio:checked:disabled, popover radio:indeterminate:disabled {
+  background-color: transparent;
+  border-color: alpha(@accent_color, 0.20);
+  color: alpha(@accent_color, 0.20);
 }
 
 
