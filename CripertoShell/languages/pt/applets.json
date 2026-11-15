@@ -16,7 +16,7 @@
     "ready_to_record": "Pronto para gravar",
     "app_name": "Sistema",
     "saved_title": "Gravação salva",
-    "saved_body": "Gravação de tela salva com sucesso"
+    "saved_body": "Gravação salva em %1"
   },
   "bluetooth": {
     "no_adapter": "Nenhum adaptador Bluetooth encontrado.",
@@ -88,9 +88,9 @@
   "screenshot": {
     "app_name": "Sistema",
     "saved_title": "Captura de tela salva",
-    "saved_body": "Captura de tela salva em ~/Imagens/Capturas de tela",
+    "saved_body": "Captura de tela salva em %1",
     "area_title": "Captura de área salva",
-    "area_body": "Seleção salva em ~/Imagens/Capturas de tela",
+    "area_body": "Seleção salva em %1",
     "cancelled": "Captura de tela cancelada",
     "error": "Erro na captura de tela"
   }
