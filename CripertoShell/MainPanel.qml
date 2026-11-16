@@ -215,7 +215,6 @@ PanelWindow {
     readonly property real _offscreenTarget: -(_visualBarHeight + (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.effectiveFloatingMargin * 2 + 12) : 12))
 
     WlrLayershell.namespace: "status_bar"
-    WlrLayershell.exclusiveZone: calculatedExclusiveZone
     WlrLayershell.margins.top:    0
     WlrLayershell.margins.bottom: 0
     color: "transparent"
@@ -243,7 +242,11 @@ PanelWindow {
         }
     }
 
-    property real _posOffset: _offscreenTarget
+    // 1.0 = completamente fuera de pantalla (_offscreenTarget); 0.0 = en reposo visible.
+    // Evita que un NumberAnimation deje vivo un QQmlBinding directo sobre _posOffset:
+    // al variar _offscreenTarget (ej. floatingMargin), _offscreenTarget * 0.0 sigue siendo 0.
+    property real _hiddenFactor: 1.0
+    readonly property real _posOffset: _offscreenTarget * _hiddenFactor
     property bool _entered:   false
 
     function triggerEntry() {
@@ -251,13 +254,27 @@ PanelWindow {
         _entered = true
         _myPosition = BarStyleConfig.barPosition
         _applyExclusiveZone()
-        entryPosAnim.from = _posOffset
-        entryPosAnim.to = 0
+        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+            _hiddenFactor = 0.0
+            return
+        }
+        entryPosAnim.from = _hiddenFactor
+        entryPosAnim.to = 0.0
         entryPosAnim.start()
     }
 
     function startExitAnimation() {
+        if (_exiting) return
         _exiting = true
+        entryPosAnim.stop()
+        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+            _hiddenFactor = 1.0
+            if (mainBar === barLoaderA.item) screenScope._aActive = false
+            else                             screenScope._bActive = false
+            return
+        }
+        exitPosAnim.from = _hiddenFactor
+        exitPosAnim.to = 1.0
         exitPosAnim.start()
     }
 
@@ -286,21 +303,25 @@ PanelWindow {
 
     NumberAnimation {
         id: exitPosAnim
-        target: mainBar; property: "_posOffset"
-        to: mainBar._offscreenTarget
-        duration: Theme.animationsEnabled ? 260 : 0
+        target: mainBar; property: "_hiddenFactor"
+        to: 1.0
+        duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 260 : 0
         easing.type: Easing.InCubic
         onFinished: {
+            mainBar._hiddenFactor = 1.0
             if (mainBar === barLoaderA.item) screenScope._aActive = false
             else                             screenScope._bActive = false
         }
     }
     NumberAnimation {
         id: entryPosAnim
-        target: mainBar; property: "_posOffset"
-        to: 0
-        duration: Theme.animationsEnabled ? 320 : 0
+        target: mainBar; property: "_hiddenFactor"
+        to: 0.0
+        duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 320 : 0
         easing.type: Easing.OutCubic
+        onFinished: {
+            if (!mainBar._exiting) mainBar._hiddenFactor = 0.0
+        }
     }
 
     // Actualiza exclusiveZone de forma coalescida/imperativa (evita tormentas en drag de sliders).

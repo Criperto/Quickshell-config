@@ -1472,26 +1472,31 @@ Scope {
                     readonly property bool isHorizontal: myPosition === "bottom" || myPosition === "top"
                     property bool _exiting: false
                     readonly property real _offscreenTarget: -(screenScope._baseThick + DockConfig.effectiveEdgeGap + 30)
-                    property real _posOffset: screenScope._hadPositionChange ? _offscreenTarget : 0
+                    property real _hiddenFactor: 0.0
+                    readonly property real _posOffset: _offscreenTarget * _hiddenFactor
                     readonly property real _effectiveSlide: screenScope._slide + _posOffset
 
                     NumberAnimation {
                         id: entryPosAnim
                         target: surfaceRoot
-                        property: "_posOffset"
-                        to: 0
-                        duration: Theme.animationsEnabled ? 280 : 0
+                        property: "_hiddenFactor"
+                        to: 0.0
+                        duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 280 : 0
                         easing.type: Easing.OutCubic
+                        onFinished: {
+                            if (!surfaceRoot._exiting) surfaceRoot._hiddenFactor = 0.0
+                        }
                     }
 
                     NumberAnimation {
                         id: exitPosAnim
                         target: surfaceRoot
-                        property: "_posOffset"
-                        to: surfaceRoot._offscreenTarget
-                        duration: Theme.animationsEnabled ? 240 : 0
+                        property: "_hiddenFactor"
+                        to: 1.0
+                        duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 240 : 0
                         easing.type: Easing.InCubic
                         onFinished: {
+                            surfaceRoot._hiddenFactor = 1.0
                             if (dockLoaderA.item === surfaceRoot) screenScope._aActive = false
                             else if (dockLoaderB.item === surfaceRoot) screenScope._bActive = false
                         }
@@ -1500,13 +1505,29 @@ Scope {
                     function startExitAnimation() {
                         if (_exiting) return
                         _exiting = true
+                        entryPosAnim.stop()
+                        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                            _hiddenFactor = 1.0
+                            if (dockLoaderA.item === surfaceRoot) screenScope._aActive = false
+                            else if (dockLoaderB.item === surfaceRoot) screenScope._bActive = false
+                            return
+                        }
+                        exitPosAnim.from = _hiddenFactor
+                        exitPosAnim.to = 1.0
                         exitPosAnim.restart()
                     }
 
                     Component.onCompleted: {
                         myPosition = DockConfig.position // Snapshot inmutable al instanciar
                         if (screenScope._hadPositionChange) {
-                            entryPosAnim.restart()
+                            if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                                _hiddenFactor = 0.0
+                            } else {
+                                _hiddenFactor = 1.0
+                                entryPosAnim.from = 1.0
+                                entryPosAnim.to = 0.0
+                                entryPosAnim.restart()
+                            }
                         }
                     }
 
