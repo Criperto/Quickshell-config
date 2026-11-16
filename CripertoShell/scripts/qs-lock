@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export QS_CONFIG_NAME="${QS_CONFIG_NAME:-CripertoShell}"
+export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+
+if qs -c "$QS_CONFIG_NAME" ipc call lockscreen lock >/dev/null 2>&1; then
+    exit 0
+fi
+
+exec env -u QS_CONFIG_NAME QML_IMPORT_PATH="$QML_IMPORT_PATH" qs -n -p "${HOME}/.config/quickshell/CripertoShell/modules/lockscreen/shell.qml"

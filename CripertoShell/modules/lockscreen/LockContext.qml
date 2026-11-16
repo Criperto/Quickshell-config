@@ -132,6 +132,25 @@ Scope {
 		root.ready()
 	}
 
+	function resetForNewLock() {
+		unlockFallbackTimer.stop()
+		root.currentText = ""
+		root.unlockInProgress = false
+		root.showFailure = false
+		root.pamError = false
+		root.unlockSuccess = false
+		root._completedUnlock = false
+		root.pendingPowerAction = ""
+		root._readyEmitted = false
+		root.activeScreen = root.resolveInitialScreen()
+		cacheFile.reload()
+		typeFile.reload()
+		if (typeof LockStateStore !== "undefined") LockStateStore.reset()
+		if (typeof LockBenchmark !== "undefined") LockBenchmark.reset()
+		if (typeof LockClock !== "undefined") LockClock.reset()
+		root._emitReadyOnce("embedded")
+	}
+
 	Component.onCompleted: {
 		root.activeScreen = resolveInitialScreen()
 		root.wallpaperPath = root._resolveWallpaper()

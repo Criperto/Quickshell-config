@@ -7,6 +7,7 @@ import CripertoShell 1.0
 import "./modules/overview"
 import "./modules/settings"
 import "./modules/game_overlay"
+import "./modules/lockscreen"
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -41,12 +42,22 @@ ShellRoot {
     // ── IPC: reload manual sin tocar archivos ──────────────────────────
     // Uso: qs-reload  |  qs-reload --hard
     IpcHandler {
-        function reload() {
+        function reload(): string {
+            if (lockscreenApplet.isLocked) {
+                console.warn("[Shell] No se puede recargar con la pantalla bloqueada.");
+                return "No se puede recargar con la pantalla bloqueada, esperar.";
+            }
             Quickshell.reload(false);
+            return "OK";
         }
 
-        function hardReload() {
+        function hardReload(): string {
+            if (lockscreenApplet.isLocked) {
+                console.warn("[Shell] No se puede recargar con la pantalla bloqueada.");
+                return "No se puede recargar con la pantalla bloqueada, esperar.";
+            }
             Quickshell.reload(true);
+            return "OK";
         }
 
         function clearAllNotifications() {
@@ -354,6 +365,11 @@ ShellRoot {
     // SidePanel embebido — abre vía: qs ipc call panel sidepanel
     SidePanel {
         id: sidePanel
+    }
+
+    // Lockscreen residente embebido — dispara vía: qs -c CripertoShell ipc call lockscreen lock
+    LockscreenApplet {
+        id: lockscreenApplet
     }
 
     // Servicio en segundo plano para gestión de energía, inactividad e inhibidores

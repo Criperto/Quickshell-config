@@ -517,8 +517,9 @@ Item {
         id: presetFileView
         path: root.enabled ? root.activePresetSymlink : ""
         preload: true
-        watchChanges: false
+        watchChanges: true
         printErrors: false
+        onFileChanged: reload()
         onLoaded: {
             var txt = text()
             if (!txt || txt.trim() === "") {

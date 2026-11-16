@@ -22,6 +22,26 @@ set -euo pipefail
 export QS_CONFIG_NAME="${QS_CONFIG_NAME:-CripertoShell}"
 export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
+# ── Colores ───────────────────────────────────────────────────────────────────
+if [[ -t 1 ]]; then
+    RED='\033[0;31m'
+    GREEN='\033[0;32m'
+    YELLOW='\033[0;33m'
+    CYAN='\033[0;36m'
+    BOLD='\033[1m'
+    DIM='\033[2m'
+    RESET='\033[0m'
+else
+    RED='' GREEN='' YELLOW='' CYAN='' BOLD='' DIM='' RESET=''
+fi
+
+# ── Guardia de seguridad: nunca recargar/reiniciar con la sesión bloqueada ───
+LOCK_STATE=$(qs -c "$QS_CONFIG_NAME" ipc call lockscreen isLocked 2>/dev/null || true)
+if [[ "$LOCK_STATE" == *"true"* ]]; then
+    echo -e "${RED}${BOLD}✗ No se puede recargar con la pantalla bloqueada, esperar.${RESET}" >&2
+    exit 1
+fi
+
 # ── Argumentos ────────────────────────────────────────────────────────────────
 if [[ "${1:-}" == "--restart" || "${1:-}" == "-r" ]]; then
     cleanup_orphans() {
@@ -55,19 +75,6 @@ RELOAD_FN="reload"
 if [[ "${1:-}" == "--hard" ]]; then
     RELOAD_FN="hardReload"
     shift
-fi
-
-# ── Colores ───────────────────────────────────────────────────────────────────
-if [[ -t 1 ]]; then
-    RED='\033[0;31m'
-    GREEN='\033[0;32m'
-    YELLOW='\033[0;33m'
-    CYAN='\033[0;36m'
-    BOLD='\033[1m'
-    DIM='\033[2m'
-    RESET='\033[0m'
-else
-    RED='' GREEN='' YELLOW='' CYAN='' BOLD='' DIM='' RESET=''
 fi
 
 # ── Verificar que hay una instancia corriendo ─────────────────────────────────
@@ -108,6 +115,11 @@ PRE_LINES=$(echo "$PRE_LOG" | wc -l)
 # ── Enviar el IPC reload ─────────────────────────────────────────────────────
 echo -e "${CYAN}${BOLD}⟳ Enviando ${RELOAD_FN}...${RESET}"
 IPC_OUTPUT=$(qs -c "$QS_CONFIG_NAME" ipc call shell "$RELOAD_FN" 2>&1 || true)
+
+if echo "$IPC_OUTPUT" | grep -qi "pantalla bloqueada"; then
+    echo -e "${RED}${BOLD}✗ No se puede recargar con la pantalla bloqueada, esperar.${RESET}" >&2
+    exit 1
+fi
 
 # El IPC a veces devuelve un error de socket porque quickshell cierra la
 # conexión al hacer reload — eso es normal.
