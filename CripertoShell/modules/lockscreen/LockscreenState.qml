@@ -119,6 +119,15 @@ Item {
     property real liquidLightAngle: 315.0
     property real liquidTintAmount: 0.12
 
+    // Degradados Figma (Relleno y Borde) + Feather de Máscara
+    property var gradient: LockGradientUtils.createDefaultGradient("accent", "color4")
+    property var strokeGradient: LockGradientUtils.createDefaultGradient("accent", "text")
+    property real maskFeather: 0.0
+    property string activeGradientTarget: "fill"
+    property int selectedGradientStopIndex: 0
+    property bool gradientInspectorOpen: false
+    readonly property bool gradientHandlesVisible: false
+
     // Metadatos V2 (Estado, Hitbox, Acciones, Movimiento)
     property string alias: ""
     property var state: ({})

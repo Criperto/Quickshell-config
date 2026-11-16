@@ -148,6 +148,10 @@ WidgetWrapper {
         }
         return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "accent")
     }
+    readonly property var effectiveFillGradient: effectiveData ? (effectiveData.gradient || null) : null
+    readonly property bool hasFillGradient: Boolean(!root.hasCover && root.effectiveFillGradient && root.effectiveFillGradient.enabled)
+    readonly property var effectiveStrokeGradient: effectiveData ? (effectiveData.strokeGradient || null) : null
+    readonly property bool hasStrokeGradient: Boolean(root.strokeEnabled && root.effectiveStrokeGradient && root.effectiveStrokeGradient.enabled)
 
     // Sombras
     readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
@@ -200,9 +204,16 @@ WidgetWrapper {
             topRightRadius: root.effRadiusTopRight
             bottomRightRadius: root.effRadiusBottomRight
             bottomLeftRadius: root.effRadiusBottomLeft
-            color: root.hasCover ? "transparent" : root.coverPlaceholderColor
-            border.color: root.strokeColor
-            border.width: root.strokeEnabled ? Math.max(1, Math.round(root.strokeWidth)) : 0
+            color: (root.hasCover || root.hasFillGradient) ? "transparent" : root.coverPlaceholderColor
+            border.color: root.hasStrokeGradient ? "transparent" : root.strokeColor
+            border.width: (!root.hasStrokeGradient && root.strokeEnabled) ? Math.max(1, Math.round(root.strokeWidth)) : 0
+
+            // 0. Fondo degradado cuando no hay portada
+            LockGradientFill {
+                anchors.fill: parent
+                visible: root.hasFillGradient
+                gradientData: root.effectiveFillGradient
+            }
 
             // 1. Imagen de Portada activa
             Image {
@@ -235,6 +246,25 @@ WidgetWrapper {
                         colorizationColor: root.placeholderIconColor
                     }
                 }
+            }
+        }
+
+        // Borde con degradado independiente encima de innerCard
+        Rectangle {
+            anchors.fill: parent
+            visible: root.hasStrokeGradient
+            color: "transparent"
+            radius: root.radiusIndependent ? 0 : root.effRadiusUniform
+            topLeftRadius: root.effRadiusTopLeft
+            topRightRadius: root.effRadiusTopRight
+            bottomRightRadius: root.effRadiusBottomRight
+            bottomLeftRadius: root.effRadiusBottomLeft
+            border.color: "#ffffff"
+            border.width: root.strokeEnabled ? Math.max(1, Math.round(root.strokeWidth)) : 0
+            layer.enabled: root.hasStrokeGradient && root.visible
+            layer.smooth: true
+            layer.effect: LockGradientEffect {
+                gradientData: root.effectiveStrokeGradient
             }
         }
     }

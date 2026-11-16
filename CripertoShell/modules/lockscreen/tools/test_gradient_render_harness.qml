@@ -1,0 +1,304 @@
+import QtQuick
+import QtQuick.Shapes
+import Quickshell
+import Quickshell.Wayland
+import CripertoShell 1.0
+import ".."
+import "../widgets"
+
+PanelWindow {
+    id: win
+    visible: true
+    screen: (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
+    implicitWidth: 800
+    implicitHeight: 600
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    WlrLayershell.namespace: "qs-gradient-test-harness"
+
+    Item {
+        id: testRoot
+        width: 800
+        height: 600
+
+            // ── Celda 1 (0,0): Lineal 3 stops Red(0) -> Green(0.5) -> Blue(1) ──
+            LockGradientFill {
+                x: 0; y: 0; width: 200; height: 200
+                gradientData: ({
+                    enabled: true,
+                    type: "linear",
+                    p0x: 0.5, p0y: 0.0,
+                    p1x: 0.5, p1y: 1.0,
+                    p2x: 1.0, p2y: 0.0,
+                    stops: [
+                        { pos: 0.0, isCustom: true, hex: "#ff0000", alpha: 1.0 },
+                        { pos: 0.5, isCustom: true, hex: "#00ff00", alpha: 1.0 },
+                        { pos: 1.0, isCustom: true, hex: "#0000ff", alpha: 1.0 }
+                    ]
+                })
+            }
+
+            // ── Celda 2 (200,0): Radial Red(center) -> Blue(edge) ──
+            LockGradientFill {
+                x: 200; y: 0; width: 200; height: 200
+                gradientData: ({
+                    enabled: true,
+                    type: "radial",
+                    p0x: 0.5, p0y: 0.5,
+                    p1x: 0.95, p1y: 0.5,
+                    p2x: 0.5, p2y: 0.95,
+                    stops: [
+                        { pos: 0.0, isCustom: true, hex: "#ff0000", alpha: 1.0 },
+                        { pos: 1.0, isCustom: true, hex: "#0000ff", alpha: 1.0 }
+                    ]
+                })
+            }
+
+            // ── Celda 3 (400,0): Diamante White(center) -> Black(edge) ──
+            LockGradientFill {
+                x: 400; y: 0; width: 200; height: 200
+                gradientData: ({
+                    enabled: true,
+                    type: "diamond",
+                    p0x: 0.5, p0y: 0.5,
+                    p1x: 0.9, p1y: 0.5,
+                    p2x: 0.5, p2y: 0.9,
+                    stops: [
+                        { pos: 0.0, isCustom: true, hex: "#ffffff", alpha: 1.0 },
+                        { pos: 1.0, isCustom: true, hex: "#000000", alpha: 1.0 }
+                    ]
+                })
+            }
+
+            // ── Celda 4 (0,200): Bloque blanco recortado por Máscara con Degradado de Opacidad 100% -> 0% ──
+            Item {
+                x: 0; y: 200; width: 200; height: 200
+
+                Item {
+                    id: c4Mask
+                    anchors.fill: parent
+                    visible: false
+                    layer.enabled: true
+                    LockGradientFill {
+                        anchors.fill: parent
+                        gradientData: ({
+                            enabled: true,
+                            type: "linear",
+                            p0x: 0.5, p0y: 0.0,
+                            p1x: 0.5, p1y: 1.0,
+                            p2x: 1.0, p2y: 0.0,
+                            stops: [
+                                { pos: 0.0, isCustom: true, hex: "#ffffff", alpha: 1.0 },
+                                { pos: 1.0, isCustom: true, hex: "#ffffff", alpha: 0.0 }
+                            ]
+                        })
+                    }
+                }
+
+                Item {
+                    anchors.fill: parent
+                    layer.enabled: true
+                    layer.effect: LockAlphaMaskEffect {
+                        maskSource: c4Mask
+                        inverted: 0.0
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        color: "#ff8800"
+                    }
+                }
+            }
+
+            // ── Celda 5 (200,200): maskFeather=40 expandiendo mitad izquierda hacia la derecha ──
+            Item {
+                x: 200; y: 200; width: 200; height: 200
+
+                Item {
+                    id: c5RawMask
+                    anchors.fill: parent
+                    visible: false
+                    Rectangle {
+                        x: 0; y: 0; width: 100; height: 200
+                        color: "#ffffff"
+                    }
+                }
+
+                LockMaskFeatherEffect {
+                    anchors.fill: parent
+                    maskItem: c5RawMask
+                    featherPx: 40.0
+                    mode: 0.0
+                    live: true
+                }
+            }
+
+            // ── Celda 6 (400,200): Borde con strokeGradient Cyan->Magenta y Relleno Amarillo ──
+            Item {
+                x: 400; y: 200; width: 200; height: 200
+
+                Rectangle {
+                    x: 20; y: 20; width: 160; height: 160
+                    color: "#ffff00"
+                }
+
+                Shape {
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+                    layer.enabled: true
+                    layer.effect: LockGradientEffect {
+                        useSourceAlpha: 1.0
+                        gradientData: ({
+                            enabled: true,
+                            type: "linear",
+                            p0x: 0.0, p0y: 0.5,
+                            p1x: 1.0, p1y: 0.5,
+                            p2x: 0.0, p2y: 1.0,
+                            stops: [
+                                { pos: 0.0, isCustom: true, hex: "#00ffff", alpha: 1.0 },
+                                { pos: 1.0, isCustom: true, hex: "#ff00ff", alpha: 1.0 }
+                            ]
+                        })
+                    }
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: "#ffffff"
+                        strokeWidth: 20
+                        PathRectangle { x: 15; y: 15; width: 170; height: 170 }
+                    }
+                }
+            }
+
+            // ── Celda 7 (600,0): Angular (0.0=Rojo, 0.25=Verde, 0.5=Azul, 0.75=Amarillo) ──
+            LockGradientFill {
+                x: 600; y: 0; width: 200; height: 200
+                gradientData: ({
+                    enabled: true,
+                    type: "angular",
+                    p0x: 0.5, p0y: 0.5,
+                    p1x: 1.0, p1y: 0.5,
+                    p2x: 0.5, p2y: 1.0,
+                    stops: [
+                        { pos: 0.0,  isCustom: true, hex: "#ff0000", alpha: 1.0 },
+                        { pos: 0.25, isCustom: true, hex: "#00ff00", alpha: 1.0 },
+                        { pos: 0.5,  isCustom: true, hex: "#0000ff", alpha: 1.0 },
+                        { pos: 0.75, isCustom: true, hex: "#ffff00", alpha: 1.0 }
+                    ]
+                })
+            }
+
+            // ── Celda 8 (600,200): LockLiquidGlass con tintGradient (binding 3) ──
+            Item {
+                x: 600; y: 200; width: 200; height: 200
+
+                Rectangle {
+                    id: mockWallBg
+                    anchors.fill: parent
+                    color: "#222222"
+                }
+
+                LockLiquidGlass {
+                    anchors.fill: parent
+                    shapeMode: 0.0
+                    wallpaperItem: mockWallBg
+                    screenSize: Qt.size(800, 400)
+                    centerPos: Qt.point(700, 300)
+                    tintAmount: 0.9
+                    frost: 0.5
+                    bezel: 12
+                    thickness: 8
+                    tintGradient: ({
+                        enabled: true,
+                        type: "linear",
+                        p0x: 0.0, p0y: 0.5,
+                        p1x: 1.0, p1y: 0.5,
+                        p2x: 0.0, p2y: 1.0,
+                        stops: [
+                            { pos: 0.0, isCustom: true, hex: "#ff0000", alpha: 1.0 },
+                            { pos: 1.0, isCustom: true, hex: "#0000ff", alpha: 1.0 }
+                        ]
+                    })
+                }
+            }
+
+            // ── Celda 9 (0,400): Smart Per-Char Split ("3" detrás del verde, "4" al frente) ──
+            Item {
+                x: 0; y: 400; width: 400; height: 200
+                clip: true
+
+                property var splitData: ({
+                    chars: [
+                        { ch: "3", sx: 0, sy: 0, sw: 200, sh: 200, occ: 0.25, overLimit: false },
+                        { ch: "4", sx: 200, sy: 0, sw: 200, sh: 200, occ: 0.75, overLimit: true }
+                    ],
+                    anyOver: true,
+                    allOver: false,
+                    mixed: true,
+                    maxOcclusion: 0.75
+                })
+
+                // Pass A (z=1): bloque rojo izquierdo ("3") y bloque rojo derecho ("4", filtrado)
+                Item {
+                    id: c9PassA
+                    anchors.fill: parent
+                    z: 1
+                    Item {
+                        id: c9UnderMask
+                        anchors.fill: parent
+                        visible: false
+                        layer.enabled: true
+                        Rectangle { x: 0; y: 0; width: 200; height: 200; color: "#ffffff" }
+                    }
+                    Item {
+                        anchors.fill: parent
+                        layer.enabled: true
+                        layer.effect: LockAlphaMaskEffect { maskSource: c9UnderMask; inverted: 0.0 }
+                        Rectangle { x: 40; y: 40; width: 120; height: 120; color: "#ff0000" }
+                        Rectangle { x: 240; y: 40; width: 120; height: 120; color: "#ff0000" }
+                    }
+                }
+
+                // Sujeto simulado en z=2 (cubre parte de ambos cuadros)
+                Rectangle {
+                    z: 2
+                    x: 80; y: 60; width: 240; height: 80
+                    color: "#00ff00"
+                }
+
+                // Pass B (z=100): caracter "4" sobre límite salta al frente encima del verde
+                Item {
+                    id: c9PassB
+                    anchors.fill: parent
+                    z: 100
+                    Item {
+                        id: c9OverMask
+                        anchors.fill: parent
+                        visible: false
+                        layer.enabled: true
+                        Rectangle { x: 200; y: 0; width: 200; height: 200; color: "#ffffff" }
+                    }
+                    Item {
+                        anchors.fill: parent
+                        layer.enabled: true
+                        layer.effect: LockAlphaMaskEffect { maskSource: c9OverMask; inverted: 0.0 }
+                        Rectangle { x: 40; y: 40; width: 120; height: 120; color: "#ff0000" }
+                        Rectangle { x: 240; y: 40; width: 120; height: 120; color: "#ff0000" }
+                    }
+                }
+            }
+
+            Timer {
+                interval: 450
+                running: true
+                repeat: false
+                onTriggered: {
+                    testRoot.grabToImage(function(result) {
+                        var ok = result.saveToFile("/tmp/qs_test_grad_render.png")
+                        console.log("[GradientTestHarness] grabToImage saved:", ok)
+                        Qt.quit()
+                    })
+                }
+            }
+    }
+}

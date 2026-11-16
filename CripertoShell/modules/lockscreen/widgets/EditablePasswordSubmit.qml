@@ -42,6 +42,8 @@ WidgetWrapper {
         }
         return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "accent")
     }
+    readonly property var effectiveGradient: effectiveData ? (effectiveData.gradient || null) : null
+    readonly property bool hasGradient: Boolean(root.effectiveGradient && root.effectiveGradient.enabled)
 
     readonly property real effectiveOpacity: root.objOpacity
 
@@ -113,6 +115,7 @@ WidgetWrapper {
                 rim: root.objLiquidRim
                 lightAngle: root.objLiquidLightAngle
                 tintColor: root.effectiveColor
+                tintGradient: root.hasGradient ? root.effectiveGradient : null
                 tintAmount: root.objLiquidTintAmount
             }
         }
@@ -147,10 +150,21 @@ WidgetWrapper {
                 layer.enabled: root.visible
                 layer.smooth: true
                 layer.mipmap: true
-                layer.effect: MultiEffect {
-                    colorization: 1.0
-                    colorizationColor: root.effectiveColor
-                    brightness: (root.isRuntimeInteractive && root.hoverPressEffects && btnArea.containsMouse) ? 0.15 : 0.0
+                layer.effect: root.hasGradient ? submitGradEffectComp : submitSolidEffectComp
+
+                Component {
+                    id: submitSolidEffectComp
+                    MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: root.effectiveColor
+                        brightness: (root.isRuntimeInteractive && root.hoverPressEffects && btnArea.containsMouse) ? 0.15 : 0.0
+                    }
+                }
+                Component {
+                    id: submitGradEffectComp
+                    LockGradientEffect {
+                        gradientData: root.effectiveGradient
+                    }
                 }
             }
         }

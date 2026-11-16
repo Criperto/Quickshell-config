@@ -498,6 +498,7 @@ Item {
             maskModelName: "birefnet-general",
             invertMask: false,
             maskChoke: 1.5,
+            maskFeather: 0.0,
             maskTargetId: null,
             maskTargetIds: [],
             maskCollapsed: false,
@@ -580,6 +581,8 @@ Item {
             customStrokeHue: 0.0,
             customStrokeSat: 0.0,
             customStrokeVal: 0.0,
+            gradient: LockGradientUtils.createDefaultGradient("accent", "color4", false, "linear"),
+            strokeGradient: LockGradientUtils.createDefaultGradient("accent", "text", false, "linear"),
             shadowEnabled: false,
             shadowOffsetX: 4.0,
             shadowOffsetY: 6.0,
@@ -3327,6 +3330,7 @@ Item {
     property string maskModelName: "birefnet-general"
     property bool invertMask: false
     property real maskChoke: 1.5
+    property real maskFeather: 0.0
     property string depthCutoutMode: "normal"
     property int depthCutoutThreshold: 50
     property string groupId: ""
@@ -3370,6 +3374,20 @@ Item {
     property real customStrokeSat: 0.0
     property real customStrokeVal: 0.0
     property string customStrokeHex: "#000000"
+
+    property var gradient: LockGradientUtils.createDefaultGradient("accent", "color4")
+    property var strokeGradient: LockGradientUtils.createDefaultGradient("accent", "text")
+    property string activeGradientTarget: "fill"
+    property int selectedGradientStopIndex: 0
+    property bool gradientInspectorOpen: false
+    readonly property bool gradientHandlesVisible: {
+        if (!selectedObject || selectedObject.type === "wallpaper_mask" || selectedObject.type === "group") return false
+        if (!hudVisible || !panelVisible || activeTab !== 2 || !gradientInspectorOpen) return false
+        if (activeGradientTarget === "stroke") {
+            return strokeEnabled && Boolean(strokeGradient && strokeGradient.enabled)
+        }
+        return Boolean(gradient && gradient.enabled)
+    }
 
     property bool shadowEnabled: false
     property real shadowOffsetX: 4.0
@@ -3583,6 +3601,7 @@ Item {
         maskModelName = (obj.maskModelName && obj.maskModelName !== "silueta") ? obj.maskModelName : "birefnet-general"
         invertMask = obj.invertMask ?? false
         maskChoke = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
+        maskFeather = (obj.maskFeather !== undefined && obj.maskFeather !== null) ? Number(obj.maskFeather) : 0.0
         depthCutoutMode = obj.depthCutoutMode || "normal"
         depthCutoutThreshold = obj.depthCutoutThreshold !== undefined ? obj.depthCutoutThreshold : 50
         groupLayoutMode = obj.layoutMode ?? "none"
@@ -3623,6 +3642,9 @@ Item {
         customStrokeHue = obj.customStrokeHue ?? 0.0
         customStrokeSat = obj.customStrokeSat ?? 0.0
         customStrokeVal = obj.customStrokeVal ?? 0.0
+        gradient = obj.gradient ? LockGradientUtils.clone(obj.gradient, "accent", "color4") : LockGradientUtils.createDefaultGradient("accent", "color4")
+        strokeGradient = obj.strokeGradient ? LockGradientUtils.clone(obj.strokeGradient, "accent", "text") : LockGradientUtils.createDefaultGradient("accent", "text")
+        selectedGradientStopIndex = 0
 
         shadowEnabled = obj.shadowEnabled ?? false
         shadowOffsetX = obj.shadowOffsetX ?? 4.0
@@ -3702,12 +3724,20 @@ Item {
         isSyncing = false
     }
 
+    function cloneObj(o) {
+        if (!o || typeof o !== "object") return o
+        var copy = Object.assign({}, o)
+        if (copy.gradient !== undefined) copy.gradient = LockGradientUtils.clone(copy.gradient, "accent", "color4")
+        if (copy.strokeGradient !== undefined) copy.strokeGradient = LockGradientUtils.clone(copy.strokeGradient, "accent", "text")
+        return copy
+    }
+
     Timer {
         id: commitObjectsTimer
         interval: 60
         repeat: false
         onTriggered: {
-            var newArr = root.objects.map(function(o) { return Object.assign({}, o) })
+            var newArr = root.objects.map(function(o) { return root.cloneObj(o) })
             root.objects = newArr
             root.pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Propiedad")
         }
@@ -3717,7 +3747,7 @@ Item {
         if (commitObjectsTimer.running) {
             commitObjectsTimer.stop()
         }
-        var newArr = root.objects.map(function(o) { return Object.assign({}, o) })
+        var newArr = root.objects.map(function(o) { return root.cloneObj(o) })
         root.objects = newArr
     }
 
@@ -3788,6 +3818,7 @@ Item {
         obj.maskModelName = maskModelName
         obj.invertMask = invertMask
         obj.maskChoke = maskChoke
+        obj.maskFeather = Number((maskFeather !== undefined ? maskFeather : 0.0).toFixed(1))
         obj.depthCutoutMode = depthCutoutMode
         obj.depthCutoutThreshold = depthCutoutThreshold
         obj.type = type
@@ -3826,6 +3857,8 @@ Item {
         obj.customStrokeHue = Number(customStrokeHue.toFixed(3))
         obj.customStrokeSat = Number(customStrokeSat.toFixed(3))
         obj.customStrokeVal = Number(customStrokeVal.toFixed(3))
+        obj.gradient = LockGradientUtils.clone(gradient, "accent", "color4")
+        obj.strokeGradient = LockGradientUtils.clone(strokeGradient, "accent", "text")
 
         obj.shadowEnabled = shadowEnabled
         obj.shadowOffsetX = Number(shadowOffsetX.toFixed(1))
@@ -3906,6 +3939,7 @@ Item {
                 "blurEnabled", "blurAmount", "blurMax", "glassTintOpacity",
                 "liquidGlassEnabled", "liquidBezel", "liquidThickness", "liquidIor", "liquidDispersion",
                 "liquidFrost", "liquidSaturation", "liquidRim", "liquidLightAngle", "liquidTintAmount",
+                "gradient", "strokeGradient",
                 "radiusUniform", "hoverPressEffects",
                 "fontChoice", "baseFontSize", "letterSpacing", "textAlign",
                 "perspectiveX", "perspectiveY", "perspectiveDistance"
@@ -3922,7 +3956,11 @@ Item {
                     var bprop = batchProps[bi]
                     if (obj[bprop] !== undefined) {
                         for (var ti = 0; ti < otherTargets.length; ti++) {
-                            otherTargets[ti][bprop] = obj[bprop]
+                            if (bprop === "gradient" || bprop === "strokeGradient") {
+                                otherTargets[ti][bprop] = LockGradientUtils.clone(obj[bprop])
+                            } else {
+                                otherTargets[ti][bprop] = obj[bprop]
+                            }
                         }
                     }
                 }
@@ -4216,6 +4254,9 @@ Item {
     onMaskModeChanged: syncToSelectedObject()
     onDepthCutoutModeChanged: syncToSelectedObject()
     onDepthCutoutThresholdChanged: syncToSelectedObject()
+    onMaskFeatherChanged: syncToSelectedObject()
+    onGradientChanged: syncToSelectedObject()
+    onStrokeGradientChanged: syncToSelectedObject()
 
     // ── Resolucción de Familias y Colores Semánticos ─────────────────────────
     readonly property string resolvedFontFamily: {

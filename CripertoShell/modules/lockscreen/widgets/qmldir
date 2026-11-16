@@ -2,6 +2,10 @@ singleton ShapeGeometryUtils 1.0 ShapeGeometryUtils.qml
 singleton WidgetRegistry 1.0 WidgetRegistry.qml
 PerspectiveTransform 1.0 PerspectiveTransform.qml
 LockLiquidGlass 1.0 LockLiquidGlass.qml
+LockGradientEffect 1.0 LockGradientEffect.qml
+LockGradientFill 1.0 LockGradientFill.qml
+LockAlphaMaskEffect 1.0 LockAlphaMaskEffect.qml
+LockMaskFeatherEffect 1.0 LockMaskFeatherEffect.qml
 EditableShape 1.0 EditableShape.qml
 EditableClock 1.0 EditableClock.qml
 EditableBattery 1.0 EditableBattery.qml

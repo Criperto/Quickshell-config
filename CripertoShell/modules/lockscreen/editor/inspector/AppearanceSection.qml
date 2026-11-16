@@ -58,13 +58,24 @@ ColumnLayout {
         enabled: !root.isWeatherColorLocked
         opacity: root.isWeatherColorLocked ? 0.45 : 1.0
 
-        ColorExpressionInput {
-            label: "Color / Expresión"
-            propertyKey: "textColor"
+        GradientEditorSection {
+            id: appearanceFillGradEditor
             stateRef: root.stateRef
-            currentColor: root.stateRef.resolvedTextColor
-            currentHex: root.stateRef.customHex
+            targetProperty: "gradient"
         }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            visible: !appearanceFillGradEditor.gradEnabled
+
+            ColorExpressionInput {
+                label: "Color / Expresión"
+                propertyKey: "textColor"
+                stateRef: root.stateRef
+                currentColor: root.stateRef.resolvedTextColor
+                currentHex: root.stateRef.customHex
+            }
 
     // Paleta Dinámica Theme.qml
     ColumnLayout {
@@ -177,6 +188,50 @@ ColumnLayout {
                 GradientStop { position: 1.0; color: Qt.hsva(root.stateRef.customHue, root.stateRef.customSat, 1.0, 1.0) }
             }
             onValueModified: val => { root.stateRef.customVal = val / 100.0; root.stateRef.updateHexFromHsv() }
+        }
+    }
+    }
+
+    // ── Contorno / Borde + Degradado de Borde (Reloj, Texto, Tarjetas) ──
+    SectionDivider {
+        label: "Contorno / Borde"
+        visible: root.stateRef && root.stateRef.selectedObject && !WidgetRegistry.isWeatherIcon(root.stateRef.selectedObject.type) && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type) && root.stateRef.selectedObject.type !== "password_submit" && root.stateRef.selectedObject.type !== "password_input"
+    }
+
+    SquishySwitch {
+        label: "Habilitar Contorno / Borde"
+        visible: root.stateRef && root.stateRef.selectedObject && !WidgetRegistry.isWeatherIcon(root.stateRef.selectedObject.type) && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type) && root.stateRef.selectedObject.type !== "password_submit" && root.stateRef.selectedObject.type !== "password_input"
+        checked: root.stateRef ? root.stateRef.strokeEnabled : false
+        onToggled: val => { if (root.stateRef) root.stateRef.strokeEnabled = val }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+        visible: root.stateRef && root.stateRef.strokeEnabled && root.stateRef.selectedObject && !WidgetRegistry.isWeatherIcon(root.stateRef.selectedObject.type) && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type) && root.stateRef.selectedObject.type !== "password_submit" && root.stateRef.selectedObject.type !== "password_input"
+
+        KitchenSinkSlider {
+            label: "Grosor del Borde"
+            propertyKey: "strokeWidth"
+            stateRef: root.stateRef
+            value: root.stateRef ? root.stateRef.strokeWidth : 2.0
+            from: 0.5; to: 20; stepSize: 0.5; decimals: 1; suffix: " px"
+            onValueModified: val => { if (root.stateRef) root.stateRef.strokeWidth = val }
+        }
+
+        GradientEditorSection {
+            id: appearanceStrokeGradEditor
+            stateRef: root.stateRef
+            targetProperty: "strokeGradient"
+        }
+
+        ColorExpressionInput {
+            visible: !appearanceStrokeGradEditor.gradEnabled
+            label: "Color de Borde / Expresión"
+            propertyKey: "strokeColor"
+            stateRef: root.stateRef
+            currentColor: root.stateRef ? root.stateRef.resolvedStrokeColor : "#000000"
+            currentHex: root.stateRef ? root.stateRef.customStrokeHex : "#000000"
         }
     }
 }
