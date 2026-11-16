@@ -1,7 +1,7 @@
 # Maintainer: Criperto
 pkgname=quickshell-deps
 pkgver=1.0
-pkgrel=6
+pkgrel=7
 pkgdesc="Meta-paquete con todas las dependencias de CripertoShell (Quickshell + Hyprland + Pywal/Matugen)"
 arch=('any')
 url="https://github.com/Criperto/Quickshell-config"
@@ -33,7 +33,6 @@ depends=(
   'upower'
 
   # Temas, Fuentes y Fondos (Pywal / Matugen / Qt / GTK)
-  'matugen'
   'python-pywal16-git'
   'python-materialyoucolor'
   'kvantum'
