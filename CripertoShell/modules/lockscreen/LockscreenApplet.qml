@@ -31,6 +31,10 @@ Scope {
         function isLocked(): bool {
             return root.isLocked
         }
+
+        function benchmark(): string {
+            return LockBenchmark.getLogsText()
+        }
     }
 
     Binding {

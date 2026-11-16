@@ -140,5 +140,10 @@
   "action_auth_reboot": "Passwort zum Neustarten eingeben",
   "action_auth_suspend": "Passwort zum Energiesparen eingeben",
   "action_auth_logout": "Passwort zum Abmelden eingeben",
-  "action_auth_generic": "Passwort zum Fortfahren eingeben"
+  "action_auth_generic": "Passwort zum Fortfahren eingeben",
+  "reload_blocked": {
+    "title": "Shell-Neuladen blockiert",
+    "body": "Das Neuladen der Shell ist fehlgeschlagen, da die Sitzung gesperrt war.",
+    "action": "Shell neu laden"
+  }
 }

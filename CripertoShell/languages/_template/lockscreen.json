@@ -140,5 +140,10 @@
   "action_auth_reboot": "",
   "action_auth_suspend": "",
   "action_auth_logout": "",
-  "action_auth_generic": ""
+  "action_auth_generic": "",
+  "reload_blocked": {
+    "title": "",
+    "body": "",
+    "action": ""
+  }
 }

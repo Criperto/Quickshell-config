@@ -38,6 +38,12 @@ fi
 # ── Guardia de seguridad: nunca recargar/reiniciar con la sesión bloqueada ───
 LOCK_STATE=$(qs -c "$QS_CONFIG_NAME" ipc call lockscreen isLocked 2>/dev/null || true)
 if [[ "$LOCK_STATE" == *"true"* ]]; then
+    BLOCKED_MODE="reload"
+    case "${1:-}" in
+        --restart|-r) BLOCKED_MODE="restart" ;;
+        --hard)       BLOCKED_MODE="hardReload" ;;
+    esac
+    qs -c "$QS_CONFIG_NAME" ipc call shell notifyBlockedReload "$BLOCKED_MODE" >/dev/null 2>&1 || true
     echo -e "${RED}${BOLD}✗ No se puede recargar con la pantalla bloqueada, esperar.${RESET}" >&2
     exit 1
 fi
