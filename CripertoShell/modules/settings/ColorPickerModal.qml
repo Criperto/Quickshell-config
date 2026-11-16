@@ -340,18 +340,12 @@ Item {
                     }
                 }
 
-                Rectangle {
+                Item {
                     id: closeBtn
 
                     width: 30
                     height: 30
-                    radius: 15
-                    color: closeMa.pressed
-                        ? Qt.hsva(root._safeHue(Theme.accent), Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30)
-                        : closeHover.hovered
-                            ? Qt.hsva(root._safeHue(Theme.accent), Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16)
-                            : "transparent"
-                    scale: closeMa.pressed ? 0.92 : 1.0
+                    scale: closeMa.pressed ? 0.90 : 1.0
 
                     HoverHandler {
                         id: closeHover
@@ -366,6 +360,11 @@ Item {
                         layer.effect: MultiEffect {
                             colorization: 1
                             colorizationColor: closeHover.hovered ? Theme.accent : Theme.text
+
+                            Behavior on colorizationColor {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 100 }
+                            }
                         }
                     }
 
@@ -375,11 +374,6 @@ Item {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.close()
-                    }
-
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        ColorAnimation { duration: 100 }
                     }
 
                     Behavior on scale {
