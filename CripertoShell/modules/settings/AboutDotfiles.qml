@@ -17,7 +17,7 @@ Item {
     property int leftClickCount: 0
     property int rightClickCount: 0
     // Placeholders — reemplazar cuando se defina nombre/repo definitivo.
-    readonly property string name: "{NOMBRE GENERICO}"
+    readonly property string name: "CripertoShell"
     readonly property string homeUrl: "{HOME_URL}"
     readonly property string docsUrl: "{DOCS_URL}"
     readonly property string issuesUrl: "{ISSUES_URL}"
