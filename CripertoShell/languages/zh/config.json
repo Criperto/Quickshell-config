@@ -668,7 +668,11 @@
         "docs": "官方文档",
         "support": "寻求帮助与支持",
         "bug": "报告系统 Bug",
-        "privacy": "隐私权政策"
+        "privacy": "隐私权政策",
+        "distro_type": "发行版类型",
+        "version": "版本",
+        "kernel": "内核",
+        "packages": "软件包"
     },
     "bluetooth": {
         "title": "蓝牙",

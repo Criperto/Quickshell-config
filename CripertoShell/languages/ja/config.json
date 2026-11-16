@@ -668,7 +668,11 @@
         "docs": "ドキュメント",
         "support": "ヘルプとサポート",
         "bug": "バグを報告",
-        "privacy": "プライバシーポリシー"
+        "privacy": "プライバシーポリシー",
+        "distro_type": "ディストリビューションの種類",
+        "version": "バージョン",
+        "kernel": "カーネル",
+        "packages": "パッケージ"
     },
     "bluetooth": {
         "title": "Bluetooth",

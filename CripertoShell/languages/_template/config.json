@@ -668,7 +668,11 @@
         "docs": "",
         "support": "",
         "bug": "",
-        "privacy": ""
+        "privacy": "",
+        "distro_type": "",
+        "version": "",
+        "kernel": "",
+        "packages": ""
     },
     "bluetooth": {
         "title": "",

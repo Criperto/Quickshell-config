@@ -668,7 +668,11 @@
         "docs": "Dokumentation",
         "support": "Hilfe und Support",
         "bug": "Fehler melden",
-        "privacy": "Datenschutzerklärung"
+        "privacy": "Datenschutzerklärung",
+        "distro_type": "Distributionstyp",
+        "version": "Version",
+        "kernel": "Kernel",
+        "packages": "Pakete"
     },
     "bluetooth": {
         "title": "Bluetooth",
