@@ -140,5 +140,10 @@
   "action_auth_reboot": "再起動するにはパスワードを入力してください",
   "action_auth_suspend": "サスペンドするにはパスワードを入力してください",
   "action_auth_logout": "ログアウトするにはパスワードを入力してください",
-  "action_auth_generic": "続行するにはパスワードを入力してください"
+  "action_auth_generic": "続行するにはパスワードを入力してください",
+  "reload_blocked": {
+    "title": "シェルの再読み込みがブロックされました",
+    "body": "セッションがロックされていたため、シェルの再読み込みに失敗しました。",
+    "action": "シェルを再読み込み"
+  }
 }

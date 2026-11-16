@@ -140,5 +140,10 @@
   "action_auth_reboot": "Entrez le mot de passe pour redémarrer",
   "action_auth_suspend": "Entrez le mot de passe pour mettre en veille",
   "action_auth_logout": "Entrez le mot de passe pour fermer la session",
-  "action_auth_generic": "Entrez votre mot de passe pour continuer"
+  "action_auth_generic": "Entrez votre mot de passe pour continuer",
+  "reload_blocked": {
+    "title": "Rechargement du shell bloqué",
+    "body": "Une tentative de rechargement du shell a échoué car la session était verrouillée.",
+    "action": "Recharger le shell"
+  }
 }

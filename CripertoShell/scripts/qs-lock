@@ -4,7 +4,53 @@ set -euo pipefail
 export QS_CONFIG_NAME="${QS_CONFIG_NAME:-CripertoShell}"
 export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
-if qs -c "$QS_CONFIG_NAME" ipc call lockscreen lock >/dev/null 2>&1; then
+SHOW_LOGS=false
+if [[ -t 1 ]]; then
+    SHOW_LOGS=true
+fi
+
+for arg in "$@"; do
+    case "$arg" in
+        --logs|--bench) SHOW_LOGS=true ;;
+        --no-logs)      SHOW_LOGS=false ;;
+    esac
+done
+
+PRE_LINES=0
+if $SHOW_LOGS; then
+    PRE_LINES=$(qs -c "$QS_CONFIG_NAME" log -n --no-color 2>/dev/null | wc -l || echo 0)
+fi
+
+if IPC_RES=$(qs -c "$QS_CONFIG_NAME" ipc call lockscreen lock 2>/dev/null); then
+    if $SHOW_LOGS; then
+        if [[ "$IPC_RES" == *"already_locked"* ]]; then
+            echo "[Lockscreen] Sesión ya bloqueada."
+            qs -c "$QS_CONFIG_NAME" ipc call lockscreen benchmark 2>/dev/null || true
+            exit 0
+        fi
+
+        PRINTED_LINES=0
+        WAITED=0
+        MAX_WAIT=40  # 40 × 0.05s = 2.0s máx
+        while (( WAITED < MAX_WAIT )); do
+            sleep 0.05
+            WAITED=$((WAITED + 1))
+
+            CURRENT_LOG=$(qs -c "$QS_CONFIG_NAME" log -n --no-color 2>/dev/null || true)
+            CURRENT_COUNT=$(echo "$CURRENT_LOG" | wc -l)
+            if (( CURRENT_COUNT > PRE_LINES )); then
+                NEW_LOCK_LINES=$(echo "$CURRENT_LOG" | tail -n +"$((PRE_LINES + 1))" | grep '\[Lockscreen ' || true)
+                TOTAL_NEW=$(echo "$NEW_LOCK_LINES" | sed '/^$/d' | wc -l)
+                if (( TOTAL_NEW > PRINTED_LINES )); then
+                    echo "$NEW_LOCK_LINES" | sed '/^$/d' | tail -n +"$((PRINTED_LINES + 1))"
+                    PRINTED_LINES=$TOTAL_NEW
+                fi
+                if echo "$NEW_LOCK_LINES" | grep -q '\[Benchmark\] Startup completed'; then
+                    break
+                fi
+            fi
+        done
+    fi
     exit 0
 fi
 

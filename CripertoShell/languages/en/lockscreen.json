@@ -140,5 +140,10 @@
   "action_auth_reboot": "Enter password to reboot",
   "action_auth_suspend": "Enter password to suspend",
   "action_auth_logout": "Enter password to log out",
-  "action_auth_generic": "Enter password to continue"
+  "action_auth_generic": "Enter password to continue",
+  "reload_blocked": {
+    "title": "Shell reload blocked",
+    "body": "A shell reload was attempted while the session was locked and was cancelled.",
+    "action": "Reload shell"
+  }
 }

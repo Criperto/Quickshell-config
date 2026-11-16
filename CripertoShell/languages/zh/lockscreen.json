@@ -140,5 +140,10 @@
   "action_auth_reboot": "输入密码以重启",
   "action_auth_suspend": "输入密码以睡眠",
   "action_auth_logout": "输入密码以注销",
-  "action_auth_generic": "输入密码以继续"
+  "action_auth_generic": "输入密码以继续",
+  "reload_blocked": {
+    "title": "Shell 重载已阻止",
+    "body": "尝试重载 Shell 失败，因为会话处于锁定状态。",
+    "action": "重新加载 Shell"
+  }
 }

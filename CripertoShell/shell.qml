@@ -32,6 +32,61 @@ ShellRoot {
     // instantánea). Ahorra los Process/Timer/bindings que viven en sus Scopes
     // durante el idle inicial. Mapa nombre→bool.
     property var _openedApplets: ({})
+    property string _blockedReloadMode: ""
+
+    Timer {
+        id: blockedReloadNotifyTimer
+        interval: 400
+        repeat: false
+        onTriggered: {
+            if (lockscreenApplet.isLocked || shellRoot._blockedReloadMode === "") return;
+            var mode = shellRoot._blockedReloadMode;
+            shellRoot._blockedReloadMode = "";
+            blockedReloadNotifyProc.running = false;
+            blockedReloadNotifyProc.pendingMode = mode;
+            blockedReloadNotifyProc.selectedAction = "";
+            blockedReloadNotifyProc.command = [
+                "notify-send",
+                "--urgency=low",
+                "--app-name=" + I18n.t("common.system", "System"),
+                "--icon=view-refresh-symbolic",
+                "--action=reload=" + I18n.t("lockscreen.reload_blocked.action", "Reload shell"),
+                I18n.t("lockscreen.reload_blocked.title", "Shell reload blocked"),
+                I18n.t("lockscreen.reload_blocked.body", "A shell reload was attempted while the session was locked and was cancelled.")
+            ];
+            blockedReloadNotifyProc.running = true;
+        }
+    }
+
+    Process {
+        id: blockedReloadNotifyProc
+        property string pendingMode: "reload"
+        property string selectedAction: ""
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                if (line && line.trim() === "reload") {
+                    blockedReloadNotifyProc.selectedAction = "reload";
+                }
+            }
+        }
+        onExited: (code, status) => {
+            var act = blockedReloadNotifyProc.selectedAction;
+            var mode = blockedReloadNotifyProc.pendingMode;
+            blockedReloadNotifyProc.selectedAction = "";
+            if (act === "reload" && !lockscreenApplet.isLocked) {
+                if (mode === "restart") {
+                    Quickshell.execDetached(["qs-reload", "--restart"]);
+                } else {
+                    Quickshell.reload(mode === "hardReload");
+                }
+            }
+        }
+    }
+
+    Component.onDestruction: {
+        blockedReloadNotifyProc.running = false;
+    }
 
     // ── Auto-reload watch para subcarpetas internas ──────────────────────
     // Quickshell auto-watch solo el shell.qml directo. FileView+watchChanges
@@ -44,6 +99,7 @@ ShellRoot {
     IpcHandler {
         function reload(): string {
             if (lockscreenApplet.isLocked) {
+                shellRoot._blockedReloadMode = "reload";
                 console.warn("[Shell] No se puede recargar con la pantalla bloqueada.");
                 return "No se puede recargar con la pantalla bloqueada, esperar.";
             }
@@ -53,11 +109,20 @@ ShellRoot {
 
         function hardReload(): string {
             if (lockscreenApplet.isLocked) {
+                shellRoot._blockedReloadMode = "hardReload";
                 console.warn("[Shell] No se puede recargar con la pantalla bloqueada.");
                 return "No se puede recargar con la pantalla bloqueada, esperar.";
             }
             Quickshell.reload(true);
             return "OK";
+        }
+
+        function notifyBlockedReload(mode: string): string {
+            if (lockscreenApplet.isLocked) {
+                shellRoot._blockedReloadMode = (mode && mode !== "") ? mode : "reload";
+                return "queued";
+            }
+            return "unlocked";
         }
 
         function clearAllNotifications() {
@@ -370,6 +435,13 @@ ShellRoot {
     // Lockscreen residente embebido — dispara vía: qs -c CripertoShell ipc call lockscreen lock
     LockscreenApplet {
         id: lockscreenApplet
+        onIsLockedChanged: {
+            if (!isLocked && shellRoot._blockedReloadMode !== "") {
+                blockedReloadNotifyTimer.restart();
+            } else if (isLocked) {
+                blockedReloadNotifyTimer.stop();
+            }
+        }
     }
 
     // Servicio en segundo plano para gestión de energía, inactividad e inhibidores

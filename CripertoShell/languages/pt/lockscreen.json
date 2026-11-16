@@ -140,5 +140,10 @@
   "action_auth_reboot": "Digite a senha para reiniciar",
   "action_auth_suspend": "Digite a senha para suspender",
   "action_auth_logout": "Digite a senha para encerrar sessão",
-  "action_auth_generic": "Digite sua senha para continuar"
+  "action_auth_generic": "Digite sua senha para continuar",
+  "reload_blocked": {
+    "title": "Recarga do shell bloqueada",
+    "body": "Tentou-se recarregar o shell, mas falhou porque a sessão estava bloqueada.",
+    "action": "Recarregar shell"
+  }
 }

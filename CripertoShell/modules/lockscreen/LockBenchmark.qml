@@ -7,10 +7,12 @@ Singleton {
 
     property real startTime: Date.now()
     property bool loggingEnabled: true
+    property var entries: []
 
     function reset() {
         startTime = Date.now()
         loggingEnabled = true
+        entries = []
         startupTimer.restart()
     }
 
@@ -18,25 +20,39 @@ Singleton {
         return Math.max(0, Date.now() - startTime)
     }
 
+    function _appendEntry(line) {
+        entries.push(line)
+    }
+
+    function getLogsText() {
+        return entries.join("\n")
+    }
+
     function log(category, message) {
         if (!loggingEnabled) return
         var t = elapsed()
         var msg = message !== undefined ? String(message) : ""
-        console.log("[Lockscreen +" + t + "ms] [" + category + "] " + msg)
+        var line = "[Lockscreen +" + t + "ms] [" + category + "] " + msg
+        _appendEntry(line)
+        console.log(line)
     }
 
     function logLazy(category, msgFn) {
         if (!loggingEnabled) return
         var t = elapsed()
         var msg = typeof msgFn === "function" ? msgFn() : (msgFn !== undefined ? String(msgFn) : "")
-        console.log("[Lockscreen +" + t + "ms] [" + category + "] " + msg)
+        var line = "[Lockscreen +" + t + "ms] [" + category + "] " + msg
+        _appendEntry(line)
+        console.log(line)
     }
 
     function complete(reason) {
         if (!loggingEnabled) return
         var t = elapsed()
         var r = reason ? (" (" + reason + ")") : ""
-        console.log("[Lockscreen +" + t + "ms] [Benchmark] Startup completed" + r + " - Silencing console debug logs")
+        var line = "[Lockscreen +" + t + "ms] [Benchmark] Startup completed" + r + " - Silencing console debug logs"
+        _appendEntry(line)
+        console.log(line)
         loggingEnabled = false
         startupTimer.stop()
     }
