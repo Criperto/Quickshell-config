@@ -246,60 +246,80 @@ Item {
         height: root.logoSize
         z: 2
 
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            visible: bannerLogo.status !== Image.Ready
-            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
-            layer.enabled: visible
+        // Contenedor con margen extra para que la sombra en las 4 direcciones no se recorte
+        Item {
+            anchors.centerIn: parent
+            width: logoSlot.width + 32
+            height: logoSlot.height + 32
+            layer.enabled: true
 
             Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                color: Qt.hsva(root.fallbackColor.hsvHue < 0 ? 0 : root.fallbackColor.hsvHue, root.fallbackColor.hsvSaturation, root.fallbackColor.hsvValue, 0.25)
-                border.color: Qt.rgba(1, 1, 1, 0.25)
-                border.width: 1
-            }
-
-            Image {
                 anchors.centerIn: parent
-                width: 42
-                height: 42
-                source: Theme.iconsPath + root.fallbackIcon
-                sourceSize: Qt.size(42, 42)
-                layer.enabled: true
+                width: logoSlot.width
+                height: logoSlot.height
+                radius: width / 2
+                visible: bannerLogo.status !== Image.Ready
+                color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
 
-                layer.effect: MultiEffect {
-                    colorization: 1
-                    colorizationColor: "#FFFFFF"
+                Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: Qt.hsva(root.fallbackColor.hsvHue < 0 ? 0 : root.fallbackColor.hsvHue, root.fallbackColor.hsvSaturation, root.fallbackColor.hsvValue, 0.25)
+                    border.color: Qt.rgba(1, 1, 1, 0.25)
+                    border.width: 1
+                }
+
+                Item {
+                    anchors.centerIn: parent
+                    width: 58
+                    height: 58
+                    layer.enabled: true
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 42
+                        height: 42
+                        source: Theme.iconsPath + root.fallbackIcon
+                        sourceSize: Qt.size(42, 42)
+                        layer.enabled: true
+
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: "#FFFFFF"
+                        }
+                    }
+
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: "#99000000"
+                        shadowBlur: 0.5
+                        shadowHorizontalOffset: 0
+                        shadowVerticalOffset: 0
+                    }
                 }
             }
 
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#70000000"
-                shadowBlur: 0.4
-                shadowVerticalOffset: 4
+            Image {
+                id: bannerLogo
+
+                anchors.centerIn: parent
+                width: logoSlot.width
+                height: logoSlot.height
+                source: root.logoSource
+                fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(128, 128)
+                asynchronous: true
+                visible: status === Image.Ready
+                smooth: true
             }
-        }
-
-        Image {
-            id: bannerLogo
-
-            anchors.fill: parent
-            source: root.logoSource
-            fillMode: Image.PreserveAspectFit
-            sourceSize: Qt.size(128, 128)
-            asynchronous: true
-            visible: status === Image.Ready
-            smooth: true
-            layer.enabled: visible
 
             layer.effect: MultiEffect {
                 shadowEnabled: true
-                shadowColor: "#70000000"
-                shadowBlur: 0.4
-                shadowVerticalOffset: 4
+                shadowColor: "#B8000000"
+                shadowBlur: 0.7
+                shadowHorizontalOffset: 0
+                shadowVerticalOffset: 0
+                shadowScale: 1.02
             }
         }
 
