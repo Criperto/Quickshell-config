@@ -34,32 +34,54 @@ fn run_cmd(args: &[&str]) -> String {
     }
 }
 
+fn has_sysfs_hci() -> bool {
+    let Ok(entries) = std::fs::read_dir("/sys/class/bluetooth") else {
+        return false;
+    };
+    for entry in entries.flatten() {
+        if let Some(name) = entry.file_name().to_str() {
+            if let Some(rest) = name.strip_prefix("hci") {
+                if !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()) {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
 fn get_state() -> BluetoothStatus {
     let show_out = run_cmd(&["bluetoothctl", "show"]);
-    let mut available = !show_out.is_empty();
+    let has_controller = show_out
+        .lines()
+        .any(|l| l.trim_start().starts_with("Controller "));
+    let has_sysfs = has_sysfs_hci();
+
+    let mut available = has_controller;
     let mut powered = false;
     let mut name = String::new();
     let mut discovering = false;
     let mut pairable = false;
 
-    for line in show_out.lines() {
-        let s = line.trim();
-        if let Some(rest) = s.strip_prefix("Powered:") {
-            powered = rest.trim() == "yes";
-        } else if let Some(rest) = s.strip_prefix("Alias:") {
-            name = rest.trim().to_string();
-        } else if let Some(rest) = s.strip_prefix("Discovering:") {
-            discovering = rest.trim() == "yes";
-        } else if let Some(rest) = s.strip_prefix("Pairable:") {
-            pairable = rest.trim() == "yes";
+    if has_controller {
+        for line in show_out.lines() {
+            let s = line.trim();
+            if let Some(rest) = s.strip_prefix("Powered:") {
+                powered = rest.trim() == "yes";
+            } else if let Some(rest) = s.strip_prefix("Alias:") {
+                name = rest.trim().to_string();
+            } else if let Some(rest) = s.strip_prefix("Discovering:") {
+                discovering = rest.trim() == "yes";
+            } else if let Some(rest) = s.strip_prefix("Pairable:") {
+                pairable = rest.trim() == "yes";
+            }
         }
-    }
-
-    if !available {
+    } else if has_sysfs {
+        available = true;
         let rfkill_out = run_cmd(&["rfkill", "list", "bluetooth"]);
         if !rfkill_out.is_empty() {
-            available = true;
-            powered = rfkill_out.contains("Soft blocked: no") && rfkill_out.contains("Hard blocked: no");
+            powered =
+                rfkill_out.contains("Soft blocked: no") && rfkill_out.contains("Hard blocked: no");
         }
     }
 

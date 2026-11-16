@@ -768,7 +768,8 @@ done
         for (var i = 0; i < recents.length; i++) {
             var mid = recents[i]
             var mod = (typeof ConfigRegistry !== "undefined") ? ConfigRegistry.findModule(mid) : null
-            var title = mod ? (mod.title || mid) : mid
+            if (!mod) continue
+            var title = mod.title || mid
             actions.push({
                 id: mid,
                 name: title,
@@ -790,6 +791,13 @@ done
             if (root.appMap && root.appMap[t]) {
                 root.appMap[t].actions = newActions
             }
+        }
+    }
+
+    Connections {
+        target: BluetoothState
+        function onAvailableChanged() {
+            root._updateConfigAppActions()
         }
     }
 

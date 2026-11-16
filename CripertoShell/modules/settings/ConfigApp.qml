@@ -249,6 +249,23 @@ Scope {
         }
     }
 
+    Connections {
+        target: ConfigRegistry
+        function onCategoriesChanged() {
+            root._rebuildFilterCache()
+        }
+    }
+
+    Connections {
+        target: BluetoothState
+        function onAvailableChanged() {
+            root._rebuildFilterCache()
+            if (!BluetoothState.available && ConfigAppState.activeModuleId === "bluetooth") {
+                ConfigAppState.activeModuleId = "wifi"
+            }
+        }
+    }
+
     function getTranslationKeysForModule(moduleId) {
         if (moduleId === "fonts") return ["font"];
         if (moduleId === "dotfiles" || moduleId === "thispc") return ["about"];
