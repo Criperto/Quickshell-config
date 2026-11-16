@@ -454,23 +454,38 @@ Item {
         }
     }
 
+    property bool _confLoadedOnce: false
+    property bool _confReloadPending: false
+    property bool _presetLoadedOnce: false
+
     FileView {
         id: lockscreenConfFile
         path: root.lockscreenConfPath
         preload: true
         watchChanges: true
         printErrors: false
-        onFileChanged: reload()
+        onFileChanged: {
+            root._confReloadPending = true
+            reload()
+        }
         onLoaded: {
             var txt = text()
+            var isRuntimeChange = root._confReloadPending
+            root._confReloadPending = false
+            root._confLoadedOnce = true
             if (txt && txt.trim() !== "") {
                 var m = txt.match(/^activePreset\s*=\s*([^\r\n#]+)/m)
                 if (m && m[1]) {
                     var act = m[1].trim().replace(/^['"]|['"]$/g, "")
                     if (act !== "" && act !== root.activePresetName) {
-                        LockBenchmark.log("LockscreenState", "lockscreen.conf parsed: activePreset is '" + act + "'")
-                        root.activePresetName = act
-                        root.loadPreset(act)
+                        if (isRuntimeChange || root._presetLoadedOnce || presetFileView.path !== root.activePresetSymlink) {
+                            LockBenchmark.log("LockscreenState", "lockscreen.conf parsed: activePreset is '" + act + "'")
+                            root.activePresetName = act
+                            root.loadPreset(act)
+                        } else {
+                            // En arranque inicial, active.json ya está cargándose; sólo actualizar el nombre esperado
+                            root.activePresetName = act
+                        }
                     }
                 }
             }
@@ -514,6 +529,7 @@ Item {
                 var parsed = JSON.parse(txt)
                 if (parsed && Array.isArray(parsed.objects)) {
                     root._loadStage = 0
+                    root._presetLoadedOnce = true
                     LockStateStore.replaceAll(parsed.state, parsed.objects)
                     LockAnimSlots.scanPreset(parsed.objects)
                     LockEnv.scanForMediaProgress(parsed.objects)
@@ -538,7 +554,9 @@ Item {
     }
 
     Component.onCompleted: {
-        Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
+        if (!root.enabled) {
+            Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
+        }
         LockBenchmark.log("LockscreenState", "Initialized - Preset: '" + root.activePresetName + "' (" + (root.objects ? root.objects.length : 0) + " objects currently loaded)")
     }
 }
