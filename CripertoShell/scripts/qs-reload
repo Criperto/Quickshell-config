@@ -27,7 +27,7 @@ if [[ "${1:-}" == "--restart" || "${1:-}" == "-r" ]]; then
     cleanup_orphans() {
         local qs_pids
         qs_pids=$(pgrep -f "quickshell" || true)
-        ps -u "$USER" -o pid,ppid,cmd | grep -E "inotifywait.*(quickshell|rec-|video|qt6ct|dnd)|gdbus monitor.*login1|pactl subscribe|udevadm monitor.*bluetooth" | grep -v grep | while read -r p_pid p_ppid rest; do
+        ps -u "$USER" -o pid,ppid,cmd | grep -E "inotifywait.*(quickshell|rec-|video|qt6ct|dnd)|gdbus monitor.*login1|pactl subscribe|udevadm monitor.*bluetooth|nmcli monitor" | grep -v grep | while read -r p_pid p_ppid rest; do
             local is_child=false
             for qpid in $qs_pids; do
                 if [[ "$p_ppid" == "$qpid" ]]; then
@@ -84,7 +84,7 @@ fi
 cleanup_orphans() {
     local qs_pids
     qs_pids=$(pgrep -f "quickshell" || true)
-    ps -u "$USER" -o pid,ppid,cmd | grep -E "inotifywait.*(quickshell|rec-|video|qt6ct|dnd)|gdbus monitor.*login1|pactl subscribe|udevadm monitor.*bluetooth" | grep -v grep | while read -r p_pid p_ppid rest; do
+    ps -u "$USER" -o pid,ppid,cmd | grep -E "inotifywait.*(quickshell|rec-|video|qt6ct|dnd)|gdbus monitor.*login1|pactl subscribe|udevadm monitor.*bluetooth|nmcli monitor" | grep -v grep | while read -r p_pid p_ppid rest; do
         local is_child=false
         for qpid in $qs_pids; do
             if [[ "$p_ppid" == "$qpid" ]]; then

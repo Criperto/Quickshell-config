@@ -8,7 +8,7 @@ Singleton {
     property bool   isConnected:  false
     property string currentSsid:  ""
     property bool   wifiEnabled:  true
-    property bool   wifiAvailable: true
+    property bool   wifiAvailable: false
     property var    wifiDevice:   null
 
     property bool   ethernetConnected:  false

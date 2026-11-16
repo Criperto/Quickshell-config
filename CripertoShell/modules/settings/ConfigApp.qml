@@ -519,17 +519,56 @@ Scope {
                             // ── Propiedades de Transición y Resaltado ──────
                             property var activeHighlights: []
 
-                            readonly property var flatModules: {
-                                var list = []
+                            ListModel {
+                                id: flatModulesModel
+                            }
+
+                            function _syncFlatModulesModel() {
+                                var desired = []
+                                var desiredIds = {}
                                 var cats = ConfigRegistry.categories
                                 for (var i = 0; i < cats.length; i++) {
                                     var mods = cats[i].modules
                                     for (var j = 0; j < mods.length; j++) {
-                                        list.push(mods[j])
+                                        var m = mods[j]
+                                        desired.push({ "modId": m.id, "modView": m.view || "" })
+                                        desiredIds[m.id] = true
                                     }
                                 }
-                                return list
+                                for (var k = flatModulesModel.count - 1; k >= 0; k--) {
+                                    if (!desiredIds[flatModulesModel.get(k).modId]) {
+                                        flatModulesModel.remove(k, 1)
+                                    }
+                                }
+                                for (var d = 0; d < desired.length; d++) {
+                                    var target = desired[d]
+                                    var foundIdx = -1
+                                    for (var cur = d; cur < flatModulesModel.count; cur++) {
+                                        if (flatModulesModel.get(cur).modId === target.modId) {
+                                            foundIdx = cur
+                                            break
+                                        }
+                                    }
+                                    if (foundIdx === -1) {
+                                        flatModulesModel.insert(d, target)
+                                    } else {
+                                        if (foundIdx !== d) {
+                                            flatModulesModel.move(foundIdx, d, 1)
+                                        }
+                                        if (flatModulesModel.get(d).modView !== target.modView) {
+                                            flatModulesModel.setProperty(d, "modView", target.modView)
+                                        }
+                                    }
+                                }
                             }
+
+                            Connections {
+                                target: ConfigRegistry
+                                function onCategoriesChanged() {
+                                    contentPanel._syncFlatModulesModel()
+                                }
+                            }
+
                             property Item activeLoaderItem: null
 
                             Component {
@@ -671,6 +710,7 @@ Scope {
 
                             // ── Inicialización en Carga ───────────────────
                             Component.onCompleted: {
+                                contentPanel._syncFlatModulesModel()
                                 root._rebuildFilterCache()
                             }
 
@@ -784,11 +824,12 @@ Scope {
 
                                 Repeater {
                                     id: modRepeater
-                                    model: contentPanel.flatModules
+                                    model: flatModulesModel
 
                                     Loader {
                                         id: modLoader
-                                        readonly property string modId: modelData.id
+                                        required property string modId
+                                        required property string modView
                                         readonly property bool isActive: ConfigAppState.activeModuleId === modId
 
                                         anchors.fill: parent
@@ -797,7 +838,7 @@ Scope {
                                         visible: active
                                         opacity: isActive ? 1.0 : 0.0
 
-                                        sourceComponent: active ? (modelData.view ? contentPanel.getModuleComponent(modelData.view) : formComp) : undefined
+                                        sourceComponent: active ? (modView !== "" ? contentPanel.getModuleComponent(modView) : formComp) : undefined
 
                                         Behavior on opacity {
                                             enabled: Theme.animationsEnabled
@@ -810,7 +851,7 @@ Scope {
                                                 return
                                             }
                                             if (!sourceComponent) {
-                                                sourceComponent = modelData.view ? contentPanel.getModuleComponent(modelData.view) : formComp
+                                                sourceComponent = modView !== "" ? contentPanel.getModuleComponent(modView) : formComp
                                             }
                                         }
 
