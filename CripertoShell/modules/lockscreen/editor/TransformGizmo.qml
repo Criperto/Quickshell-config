@@ -2338,6 +2338,16 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // 4.6. OVERLAY INTERACTIVO DE DEGRADADO ESTILO FIGMA (P0, P1, P2 y Stops)
+    // ─────────────────────────────────────────────────────────────────────────
+    GradientGizmoOverlay {
+        id: gradientGizmoOverlay
+        anchors.fill: parent
+        stateRef: root.stateRef
+        gizmoScale: root.gizmoScale
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // 5. TOOLTIP / HUD FLOTANTE DE INFORMACIÓN EN VIVO
     // ─────────────────────────────────────────────────────────────────────────
     Item {
@@ -2366,8 +2376,23 @@ Item {
 
                 readonly property bool isShapeParamInteraction: [
                     "pivot", "radius", "circle_sweep", "circle_start", "circle_ratio",
-                    "poly_radius", "poly_sides", "star_ratio", "star_radius", "star_points"
+                    "poly_radius", "poly_sides", "star_ratio", "star_radius", "star_points",
+                    "gradient"
                 ].indexOf(root.stateRef.activeInteractionType) !== -1
+
+                // Modo Información de Degradado Figma
+                Text {
+                    visible: root.stateRef.activeInteractionType === "gradient"
+                    text: {
+                        var isStroke = root.stateRef.activeGradientTarget === "stroke"
+                        var g = isStroke ? root.stateRef.strokeGradient : root.stateRef.gradient
+                        var t = (g && g.type) ? g.type : "linear"
+                        var tLabel = t === "radial" ? "Radial" : (t === "angular" ? "Angular" : (t === "diamond" ? "Diamante" : "Lineal"))
+                        return "Degradado (" + (isStroke ? "Borde" : "Relleno") + "): " + tLabel
+                    }
+                    color: Theme.accent
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
 
                 // Modo Información de Punto de Pivote
                 Text {

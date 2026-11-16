@@ -230,7 +230,7 @@ ColumnLayout {
                     }
 
                     Text {
-                        text: "Deja de recortar y pasa al frente si el sujeto tapa más del " + root.curThreshold + "%."
+                        text: "Deja de recortar y pasa al frente si supera el " + root.curThreshold + "% (en relojes y textos evalúa carácter por carácter)."
                         color: Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 8 }
                         elide: Text.ElideRight

@@ -14,6 +14,7 @@ EditableShape 1.0 widgets/EditableShape.qml
 EditableBattery 1.0 widgets/EditableBattery.qml
 EditableMedia 1.0 widgets/EditableMedia.qml
 singleton ColorUtils 1.0 ColorUtils.qml
+singleton LockGradientUtils 1.0 LockGradientUtils.qml
 singleton WidgetRegistry 1.0 widgets/WidgetRegistry.qml
 singleton TimeProvider 1.0 TimeProvider.qml
 WidgetWrapper 1.0 widgets/WidgetWrapper.qml

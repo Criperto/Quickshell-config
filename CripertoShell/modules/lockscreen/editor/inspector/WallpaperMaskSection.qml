@@ -628,6 +628,33 @@ ColumnLayout {
         }
     }
 
+    // ── 3b. Expansión y Difuminado Gradual (Feather estilo iPhone) ──
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 4
+
+        KitchenSinkSlider {
+            label: "Difuminado / Expansión Gradual"
+            propertyKey: "maskFeather"
+            stateRef: root.stateRef
+            value: root.stateRef ? root.stateRef.maskFeather : 0.0
+            from: 0; to: 150; stepSize: 1; suffix: " px"
+            onValueModified: val => {
+                if (root.stateRef) {
+                    root.stateRef.maskFeather = Math.max(0, val)
+                }
+            }
+        }
+
+        Text {
+            text: "Expande la silueta hacia afuera transformando el recorte en un degradado suave de opacidad (compatible con expresiones [fx])."
+            color: Theme.muted
+            font { family: Theme.fontFamily; pixelSize: 9 }
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+    }
+
     // ── 4. Invertir Máscara (Sujeto vs Fondo) ──
     ColumnLayout {
         Layout.fillWidth: true

@@ -26,7 +26,10 @@ Item {
     property real rim: 0.75
     property real lightAngle: 315
     property color tintColor: "#000000"
+    property var tintGradient: null
     property real tintAmount: 0.12
+
+    readonly property bool hasTintGradient: Boolean(root.tintGradient && root.tintGradient.enabled)
 
     property point centerPos: Qt.point(x + width * 0.5, y + height * 0.5)
     property size screenSize: Qt.size(1920, 1080)
@@ -66,6 +69,36 @@ Item {
     // En Qt RHI, binding 2 no debe ser null. Si shapeMode no usa máscara, usamos effectiveSource como fallback seguro.
     readonly property var effectiveMask: (root.shapeMode >= 0.5 && root.shapeMode < 1.5 && root.maskSource) ? maskSourceProxy : root.effectiveSource
 
+    // ── Minitextura 128x128 estática para Tinte con Degradado (live: false) ────
+    LockGradientFill {
+        id: tintGradItem
+        width: 128
+        height: 128
+        visible: false
+        gradientData: root.hasTintGradient ? root.tintGradient : null
+    }
+
+    ShaderEffectSource {
+        id: tintSourceProxy
+        visible: false
+        live: false
+        sourceItem: root.hasTintGradient ? tintGradItem : null
+        textureSize: Qt.size(128, 128)
+        smooth: true
+    }
+
+    Connections {
+        target: root
+        function onTintGradientChanged() {
+            if (root.hasTintGradient) Qt.callLater(function() { tintSourceProxy.scheduleUpdate() })
+        }
+        function onHasTintGradientChanged() {
+            if (root.hasTintGradient) Qt.callLater(function() { tintSourceProxy.scheduleUpdate() })
+        }
+    }
+
+    readonly property var effectiveTintSrc: (root.hasTintGradient && tintSourceProxy.sourceItem) ? tintSourceProxy : root.effectiveSource
+
     // ── Shader de Vidrio Líquido ──────────────────────────────────────────────
     ShaderEffect {
         anchors.fill: parent
@@ -73,6 +106,7 @@ Item {
 
         property variant src: root.effectiveSource
         property variant maskSrc: root.effectiveMask
+        property variant tintSrc: root.effectiveTintSrc
 
         property real shapeMode: root.shapeMode
         property real rotationRad: root.rotation * (Math.PI / 180.0)
@@ -101,7 +135,7 @@ Item {
         property real saturation: Math.max(0.0, root.saturation)
         property real tintAmount: Math.max(0.0, Math.min(1.0, root.tintAmount))
         property real rim: Math.max(0.0, root.rim)
-        property real _pad: 0.0
+        property real useTintGradient: root.hasTintGradient ? 1.0 : 0.0
         property vector4d shapeParams: root.shapeParams
 
         fragmentShader: Qt.resolvedUrl("shaders/liquid_glass.frag.qsb")

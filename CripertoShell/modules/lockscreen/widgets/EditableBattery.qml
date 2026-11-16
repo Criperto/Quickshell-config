@@ -52,6 +52,11 @@ WidgetWrapper {
     }
 
     readonly property real borderW: (effectiveData && effectiveData.strokeEnabled) ? (effectiveData.strokeWidth ?? 1.5) : 1.0
+    readonly property var effectiveFillGradient: effectiveData ? (effectiveData.gradient || null) : null
+    readonly property bool hasFillGradient: Boolean(!root.objLiquidGlassEnabled && root.effectiveFillGradient && root.effectiveFillGradient.enabled)
+    readonly property var effectiveStrokeGradient: effectiveData ? (effectiveData.strokeGradient || null) : null
+    readonly property bool hasStrokeGradient: Boolean(effectiveData && effectiveData.strokeEnabled && root.effectiveStrokeGradient && root.effectiveStrokeGradient.enabled)
+    readonly property var effectiveGlassTintGradient: (root.objLiquidGlassEnabled && root.effectiveFillGradient && root.effectiveFillGradient.enabled) ? root.effectiveFillGradient : null
 
     // ── Tarjeta Visual de Batería ──
     Item {
@@ -96,6 +101,7 @@ WidgetWrapper {
                 rim: root.objLiquidRim
                 lightAngle: root.objLiquidLightAngle
                 tintColor: root.cardBgColor
+                tintGradient: root.effectiveGlassTintGradient
                 tintAmount: root.objLiquidTintAmount
             }
         }
@@ -104,9 +110,35 @@ WidgetWrapper {
             id: batteryCard
             anchors.fill: parent
             radius: Math.min(width, height) * 0.28
-            color: root.objLiquidGlassEnabled ? "transparent" : root.cardBgColor
-            border.color: root.borderCol
-            border.width: root.borderW
+            color: (root.objLiquidGlassEnabled || root.hasFillGradient) ? "transparent" : root.cardBgColor
+            border.color: root.hasStrokeGradient ? "transparent" : root.borderCol
+            border.width: root.hasStrokeGradient ? 0 : root.borderW
+
+            Rectangle {
+                anchors.fill: parent
+                radius: batteryCard.radius
+                visible: root.hasFillGradient
+                color: "#ffffff"
+                layer.enabled: root.hasFillGradient && root.visible
+                layer.smooth: true
+                layer.effect: LockGradientEffect {
+                    gradientData: root.effectiveFillGradient
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: batteryCard.radius
+                visible: root.hasStrokeGradient
+                color: "transparent"
+                border.color: "#ffffff"
+                border.width: root.borderW
+                layer.enabled: root.hasStrokeGradient && root.visible
+                layer.smooth: true
+                layer.effect: LockGradientEffect {
+                    gradientData: root.effectiveStrokeGradient
+                }
+            }
 
             RowLayout {
                 anchors.fill: parent

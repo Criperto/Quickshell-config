@@ -461,9 +461,18 @@ Item {
             }
 
             // Imagen de Máscara de Wallpaper (rembg)
+            LockPropertyDriver {
+                id: driverMaskFeather
+                propName: "maskFeather"
+                baseValue: isMaskSelected ? (editorState.maskFeather ?? 0.0) : (modelData.maskFeather ?? 0.0)
+                expression: stencilItem.getExpr("maskFeather")
+            }
+            readonly property real effMaskFeather: Math.max(0.0, driverMaskFeather.value)
+
             Image {
+                id: wpMaskRawImage
                 anchors.fill: parent
-                visible: stencilItem.isWpMask
+                visible: stencilItem.isWpMask && stencilItem.effMaskFeather <= 0.5
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
                 smooth: true
@@ -497,6 +506,18 @@ Item {
                 }
             }
 
+            Loader {
+                anchors.fill: parent
+                active: stencilItem.isWpMask && stencilItem.effMaskFeather > 0.5 && wpMaskRawImage.status === Image.Ready
+                sourceComponent: LockMaskFeatherEffect {
+                    anchors.fill: parent
+                    maskItem: wpMaskRawImage
+                    featherPx: stencilItem.effMaskFeather
+                    mode: 0.0
+                    live: layerRoot._isLiveWallpaperSource
+                }
+            }
+
             Component.onCompleted: {
                 if (!layerRoot.isEditMode) return
                 if (stencilItem.isWpMask && typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
@@ -527,111 +548,125 @@ Item {
             readonly property real sRatio: isMaskSelected ? editorState.starRatio : (modelData.starRatio ?? 0.382)
             readonly property real sRadius: isMaskSelected ? editorState.starRadius : (modelData.starRadius ?? 0.0)
 
-            // Rectangle (Unified Radius)
-            Rectangle {
+            readonly property var maskFillGradient: isMaskSelected ? editorState.gradient : (modelData ? (modelData.gradient || null) : null)
+            readonly property bool hasMaskFillGradient: Boolean(!stencilItem.isWpMask && stencilItem.maskFillGradient && stencilItem.maskFillGradient.enabled)
+
+            Item {
+                id: shapeStencilBody
                 anchors.fill: parent
-                visible: !stencilItem.isWpMask && stencilItem.sType === "rectangle" && !stencilItem.radIndep
-                color: "#ffffff"
-                radius: stencilItem.radUni
-            }
+                visible: !stencilItem.isWpMask
+                layer.enabled: stencilItem.hasMaskFillGradient
+                layer.smooth: true
+                layer.effect: LockGradientEffect {
+                    gradientData: stencilItem.maskFillGradient
+                }
 
-            // Rectangle (Independent Radius)
-            Shape {
-                anchors.fill: parent
-                visible: !stencilItem.isWpMask && stencilItem.sType === "rectangle" && stencilItem.radIndep
-                preferredRendererType: Shape.CurveRenderer
-                antialiasing: true
-                smooth: true
+                // Rectangle (Unified Radius)
+                Rectangle {
+                    anchors.fill: parent
+                    visible: stencilItem.sType === "rectangle" && !stencilItem.radIndep
+                    color: "#ffffff"
+                    radius: stencilItem.radUni
+                }
 
-                ShapePath {
-                    fillColor: "#ffffff"
-                    strokeColor: "transparent"
-                    strokeWidth: 0
+                // Rectangle (Independent Radius)
+                Shape {
+                    anchors.fill: parent
+                    visible: stencilItem.sType === "rectangle" && stencilItem.radIndep
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
 
-                    startX: stencilItem.radTL; startY: 0
-                    PathLine { x: stencilItem.width - stencilItem.radTR; y: 0 }
-                    PathArc {
-                        x: stencilItem.width; y: stencilItem.radTR
-                        radiusX: stencilItem.radTR; radiusY: stencilItem.radTR
-                    }
-                    PathLine { x: stencilItem.width; y: stencilItem.height - stencilItem.radBR }
-                    PathArc {
-                        x: stencilItem.width - stencilItem.radBR; y: stencilItem.height
-                        radiusX: stencilItem.radBR; radiusY: stencilItem.radBR
-                    }
-                    PathLine { x: stencilItem.radBL; y: stencilItem.height }
-                    PathArc {
-                        x: 0; y: stencilItem.height - stencilItem.radBL
-                        radiusX: stencilItem.radBL; radiusY: stencilItem.radBL
-                    }
-                    PathLine { x: 0; y: stencilItem.radTL }
-                    PathArc {
-                        x: stencilItem.radTL; y: 0
-                        radiusX: stencilItem.radTL; radiusY: stencilItem.radTL
+                    ShapePath {
+                        fillColor: "#ffffff"
+                        strokeColor: "transparent"
+                        strokeWidth: 0
+
+                        startX: stencilItem.radTL; startY: 0
+                        PathLine { x: stencilItem.width - stencilItem.radTR; y: 0 }
+                        PathArc {
+                            x: stencilItem.width; y: stencilItem.radTR
+                            radiusX: stencilItem.radTR; radiusY: stencilItem.radTR
+                        }
+                        PathLine { x: stencilItem.width; y: stencilItem.height - stencilItem.radBR }
+                        PathArc {
+                            x: stencilItem.width - stencilItem.radBR; y: stencilItem.height
+                            radiusX: stencilItem.radBR; radiusY: stencilItem.radBR
+                        }
+                        PathLine { x: stencilItem.radBL; y: stencilItem.height }
+                        PathArc {
+                            x: 0; y: stencilItem.height - stencilItem.radBL
+                            radiusX: stencilItem.radBL; radiusY: stencilItem.radBL
+                        }
+                        PathLine { x: 0; y: stencilItem.radTL }
+                        PathArc {
+                            x: stencilItem.radTL; y: 0
+                            radiusX: stencilItem.radTL; radiusY: stencilItem.radTL
+                        }
                     }
                 }
-            }
 
-            // Polygon / Triangle
-            Shape {
-                id: stencilPoly
-                anchors.fill: parent
-                visible: !stencilItem.isWpMask && (stencilItem.sType === "polygon" || stencilItem.sType === "triangle")
-                preferredRendererType: Shape.CurveRenderer
-                antialiasing: true
-                smooth: true
+                // Polygon / Triangle
+                Shape {
+                    id: stencilPoly
+                    anchors.fill: parent
+                    visible: (stencilItem.sType === "polygon" || stencilItem.sType === "triangle")
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
 
-                ShapePath {
-                    fillColor: "#ffffff"
-                    strokeColor: "transparent"
-                    strokeWidth: 0
-                    joinStyle: ShapePath.RoundJoin
-                    capStyle: ShapePath.RoundCap
+                    ShapePath {
+                        fillColor: "#ffffff"
+                        strokeColor: "transparent"
+                        strokeWidth: 0
+                        joinStyle: ShapePath.RoundJoin
+                        capStyle: ShapePath.RoundCap
 
-                    PathSvg {
-                        path: ShapeGeometryUtils.getPolygonSvg(stencilPoly.width, stencilPoly.height, stencilItem.sType === "triangle" ? 3 : stencilItem.polySides, stencilItem.polyRadius)
+                        PathSvg {
+                            path: ShapeGeometryUtils.getPolygonSvg(stencilPoly.width, stencilPoly.height, stencilItem.sType === "triangle" ? 3 : stencilItem.polySides, stencilItem.polyRadius)
+                        }
                     }
                 }
-            }
 
-            // Circle / Ring / Arc
-            Shape {
-                id: stencilCircle
-                anchors.fill: parent
-                visible: !stencilItem.isWpMask && stencilItem.sType === "circle"
-                preferredRendererType: Shape.CurveRenderer
-                antialiasing: true
-                smooth: true
+                // Circle / Ring / Arc
+                Shape {
+                    id: stencilCircle
+                    anchors.fill: parent
+                    visible: stencilItem.sType === "circle"
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
 
-                ShapePath {
-                    fillColor: "#ffffff"
-                    strokeColor: "transparent"
-                    strokeWidth: 0
+                    ShapePath {
+                        fillColor: "#ffffff"
+                        strokeColor: "transparent"
+                        strokeWidth: 0
 
-                    PathSvg {
-                        path: ShapeGeometryUtils.getCircleArcSvg(stencilCircle.width, stencilCircle.height, stencilItem.cStart, stencilItem.cSweep, stencilItem.cRatio, 0)
+                        PathSvg {
+                            path: ShapeGeometryUtils.getCircleArcSvg(stencilCircle.width, stencilCircle.height, stencilItem.cStart, stencilItem.cSweep, stencilItem.cRatio, 0)
+                        }
                     }
                 }
-            }
 
-            // Star
-            Shape {
-                id: stencilStar
-                anchors.fill: parent
-                visible: !stencilItem.isWpMask && stencilItem.sType === "star"
-                preferredRendererType: Shape.CurveRenderer
-                antialiasing: true
-                smooth: true
+                // Star
+                Shape {
+                    id: stencilStar
+                    anchors.fill: parent
+                    visible: stencilItem.sType === "star"
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
 
-                ShapePath {
-                    fillColor: "#ffffff"
-                    strokeColor: "transparent"
-                    strokeWidth: 0
-                    joinStyle: ShapePath.RoundJoin
-                    capStyle: ShapePath.RoundCap
+                    ShapePath {
+                        fillColor: "#ffffff"
+                        strokeColor: "transparent"
+                        strokeWidth: 0
+                        joinStyle: ShapePath.RoundJoin
+                        capStyle: ShapePath.RoundCap
 
-                    PathSvg {
-                        path: ShapeGeometryUtils.getStarSvg(stencilStar.width, stencilStar.height, stencilItem.sPoints, stencilItem.sRatio, stencilItem.sRadius, 0)
+                        PathSvg {
+                            path: ShapeGeometryUtils.getStarSvg(stencilStar.width, stencilStar.height, stencilItem.sPoints, stencilItem.sRatio, stencilItem.sRadius, 0)
+                        }
                     }
                 }
             }
@@ -864,21 +899,34 @@ Item {
                 return Math.max(10, bh * sy)
             }
 
-            readonly property real occlusionRatio: {
-                if (layerRoot.isWallpaperBlurred || !activeWallpaperMask || typeof WallpaperMaskService === "undefined" || !layerRoot.wallpaperItem || layerRoot.wallpaperItem.width <= 0 || layerRoot.wallpaperItem.height <= 0) return 0.0
+            readonly property bool isClockTextObj: {
+                var t = itemContainer.modelData ? itemContainer.modelData.type : ""
+                return !WidgetRegistry.isGroup(t)
+                    && !WidgetRegistry.isWallpaperMask(t)
+                    && !WidgetRegistry.isMediaArt(t)
+                    && !WidgetRegistry.isMediaButton(t)
+                    && !WidgetRegistry.isShape(t)
+                    && !WidgetRegistry.isBattery(t)
+                    && !WidgetRegistry.isMedia(t)
+                    && !WidgetRegistry.isPasswordInput(t)
+                    && !WidgetRegistry.isPasswordSubmit(t)
+                    && !WidgetRegistry.isPowerButton(t)
+                    && !WidgetRegistry.isWeatherIcon(t)
+            }
+
+            readonly property string activeWpMaskPath: {
+                if (layerRoot.isWallpaperBlurred || !activeWallpaperMask || typeof WallpaperMaskService === "undefined") return ""
+                var _cv = WallpaperMaskService.cacheVersion
                 var modelFromObj = (activeWallpaperMask.screenModels && activeWallpaperMask.screenModels[layerRoot.screenName])
                     || (activeWallpaperMask.wallpaperModels && activeWallpaperMask.wallpaperModels[layerRoot.wallpaperPath])
                     || activeWallpaperMask.maskModelName
-                var mName = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "")
+                var mName = (layerRoot.wallpaperPath !== "")
                     ? WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
                     : (modelFromObj || "birefnet-general")
                 var inv = activeWallpaperMask.invertMask ?? false
                 var chokeVal = (activeWallpaperMask.maskChoke !== undefined && activeWallpaperMask.maskChoke !== null) ? activeWallpaperMask.maskChoke : 1.5
 
-                // 1. Primero intentar la máscara exacta del modelo solicitado
                 var p = (layerRoot.wallpaperPath !== "") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
-
-                // 2. Fallback a la máscara del monitor en disco
                 if (!p || p === "") {
                     if (typeof WallpaperConfig !== "undefined" && layerRoot.screenName !== "") {
                         p = WallpaperConfig.getMaskForMonitor(layerRoot.screenName)
@@ -894,7 +942,11 @@ Item {
                         console.warn("[LockscreenObjectsLayer] Error leyendo current_mask en cache:", e)
                     }
                 }
-                if (!p || p === "") return 0.0
+                return p || ""
+            }
+
+            readonly property real occlusionRatio: {
+                if (!activeWpMaskPath || activeWpMaskPath === "" || typeof WallpaperMaskService === "undefined" || !layerRoot.wallpaperItem || layerRoot.wallpaperItem.width <= 0 || layerRoot.wallpaperItem.height <= 0) return 0.0
 
                 var left = elemCenterX - elemWidth / 2
                 var right = elemCenterX + elemWidth / 2
@@ -906,7 +958,7 @@ Item {
                 var v0 = (top - layerRoot.wallpaperItem.y) / layerRoot.wallpaperItem.height
                 var v1 = (bottom - layerRoot.wallpaperItem.y) / layerRoot.wallpaperItem.height
 
-                return WallpaperMaskService.getOcclusionRatio(p, u0, v0, u1, v1)
+                return WallpaperMaskService.getOcclusionRatio(activeWpMaskPath, u0, v0, u1, v1)
             }
 
             property bool _overLimitState: false
@@ -920,10 +972,11 @@ Item {
                 _overLimitState = isOccludedOverLimit
             }
 
-            readonly property bool shouldDisableMaskForLimit: (depthCutoutMode === "limit_50" && isOccludedOverLimit && activeWallpaperMask !== null)
+            readonly property bool isMixedCharSplit: Boolean(isClockTextObj && depthCutoutMode === "limit_50" && activeWallpaperMask !== null && itemLoader.item && itemLoader.item.charDepthMixed)
+            readonly property bool isAllCharsOverLimit: isClockTextObj ? Boolean(itemLoader.item && itemLoader.item.charDepthAllOver) : isOccludedOverLimit
+            readonly property bool shouldDisableMaskForLimit: (depthCutoutMode === "limit_50" && isAllCharsOverLimit && activeWallpaperMask !== null)
 
-            readonly property var effectiveMasks: {
-                if (!shouldDisableMaskForLimit) return activeMasks
+            readonly property var nonWallpaperMasks: {
                 var list = []
                 for (var i = 0; i < activeMasks.length; i++) {
                     if (activeMasks[i].type !== "wallpaper_mask") {
@@ -932,6 +985,14 @@ Item {
                 }
                 return list
             }
+            readonly property bool hasNonWpClippingMask: {
+                for (var m = 0; m < nonWallpaperMasks.length; m++) {
+                    if (nonWallpaperMasks[m].maskMode === "clipping") return true
+                }
+                return false
+            }
+
+            readonly property var effectiveMasks: shouldDisableMaskForLimit ? nonWallpaperMasks : activeMasks
             readonly property bool isMaskEffectivelyActive: effectiveMasks.length > 0
             readonly property bool hasClippingMask: {
                 for (var m = 0; m < effectiveMasks.length; m++) {
@@ -957,6 +1018,7 @@ Item {
                 var minT = targetBounds.top
                 var maxB = targetBounds.bottom
 
+                var maxFeatherPad = 0.0
                 var masks = itemContainer.effectiveMasks
                 for (var i = 0; i < masks.length; i++) {
                     var mb = layerRoot.getObjectWorldBounds(masks[i])
@@ -964,12 +1026,18 @@ Item {
                     if (mb.right > maxR) maxR = mb.right
                     if (mb.top < minT) minT = mb.top
                     if (mb.bottom > maxB) maxB = mb.bottom
+                    if (masks[i].type === "wallpaper_mask") {
+                        var isMSel = layerRoot.editorState && layerRoot.editorState.selectedObjectId === masks[i].id
+                        var mf = isMSel ? (layerRoot.editorState.maskFeather ?? 0.0) : (masks[i].maskFeather ?? 0.0)
+                        if (mf > maxFeatherPad) maxFeatherPad = mf
+                    }
                 }
 
-                minL -= 64
-                minT -= 64
-                maxR += 64
-                maxB += 64
+                var pad = 64 + Math.ceil(maxFeatherPad)
+                minL -= pad
+                minT -= pad
+                maxR += pad
+                maxB += pad
 
                 var qL = Math.floor(minL / 128.0) * 128.0
                 var qT = Math.floor(minT / 128.0) * 128.0
@@ -983,6 +1051,10 @@ Item {
                     height: Math.max(128.0, qB - qT)
                 }
             }
+            readonly property real maskBoundsLeft: maskBoundsWrapper.x
+            readonly property real maskBoundsTop: maskBoundsWrapper.y
+            readonly property real maskBoundsWidth: maskBoundsWrapper.width
+            readonly property real maskBoundsHeight: maskBoundsWrapper.height
 
             Item {
                 id: maskBoundsWrapper
@@ -1024,12 +1096,9 @@ Item {
                         Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom)),
                         Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom))
                     )
-                    layer.effect: MultiEffect {
+                    layer.effect: LockAlphaMaskEffect {
                         maskSource: maskStencilContainer
-                        maskEnabled: true
-                        maskInverted: !itemContainer.hasClippingMask
-                        maskThresholdMin: itemContainer.isOnlyShapeMasks ? 0.0 : (itemContainer.hasClippingMask ? 0.05 : 0.35)
-                        maskSpreadAtMin: itemContainer.isOnlyShapeMasks ? 0.0 : (itemContainer.hasClippingMask ? 0.05 : 0.15)
+                        inverted: itemContainer.hasClippingMask ? 0.0 : 1.0
                     }
 
                     Loader {
@@ -1065,9 +1134,19 @@ Item {
                     anchors.fill: parent
                     clip: true
 
+                    readonly property bool isWpSelected: layerRoot.editorState && layerRoot.editorState.selectedObjectId === itemContainer.modelData.id
+                    LockPropertyDriver {
+                        id: driverCutoutFeather
+                        propName: "maskFeather"
+                        baseValue: wpMaskItem.isWpSelected ? (layerRoot.editorState.maskFeather ?? 0.0) : (itemContainer.modelData.maskFeather ?? 0.0)
+                        expression: LockExprAccess.getExpr("maskFeather", itemContainer.modelData, layerRoot.editorState, wpMaskItem.isWpSelected)
+                    }
+                    readonly property real effCutoutFeather: Math.max(0.0, driverCutoutFeather.value)
+                    readonly property bool showCutout: !layerRoot.isWallpaperBlurred && (!layerRoot.isEditMode || layerRoot.isSecondaryArtboard) && itemContainer.maskTargetObjs.length > 0
+
                     Image {
                         id: cutoutLayer
-                        visible: !layerRoot.isWallpaperBlurred && (!layerRoot.isEditMode || layerRoot.isSecondaryArtboard) && itemContainer.maskTargetObjs.length > 0
+                        visible: wpMaskItem.showCutout && wpMaskItem.effCutoutFeather <= 0.5
                         x: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.x : 0)
                         y: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.y : 0)
                         width: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.width : parent.width)
@@ -1107,6 +1186,22 @@ Item {
                                 }
                             }
                             return ""
+                        }
+                    }
+
+                    Loader {
+                        x: cutoutLayer.x
+                        y: cutoutLayer.y
+                        width: cutoutLayer.width
+                        height: cutoutLayer.height
+                        active: wpMaskItem.showCutout && wpMaskItem.effCutoutFeather > 0.5 && cutoutLayer.status === Image.Ready && layerRoot.wallpaperItem !== null
+                        sourceComponent: LockMaskFeatherEffect {
+                            anchors.fill: parent
+                            maskItem: cutoutLayer
+                            wallpaperSourceItem: layerRoot.wallpaperItem
+                            featherPx: wpMaskItem.effCutoutFeather
+                            mode: 1.0
+                            live: layerRoot._isLiveWallpaperSource
                         }
                     }
 
@@ -1282,6 +1377,10 @@ Item {
                     wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
                     parallaxEnabled: layerRoot.effectiveParallaxEnabled
                     isEditMode: layerRoot.isEditMode
+                    activeWallpaperMaskPath: itemContainer.activeWpMaskPath
+                    depthCutoutMode: itemContainer.depthCutoutMode
+                    depthCutoutThreshold: itemContainer.depthCutoutThreshold
+                    charPassMode: itemContainer.isMixedCharSplit ? "under" : "all"
                 }
             }
 
@@ -1368,6 +1467,113 @@ Item {
                     wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
                     parallaxEnabled: layerRoot.effectiveParallaxEnabled
                     isEditMode: layerRoot.isEditMode
+                }
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // REPEATER DE CARACTERES SOBRE EL LÍMITE (SMART DEPTH POR CARÁCTER)
+    // Solo se activa cuando un reloj/texto tiene algunos caracteres sobre el umbral y otros debajo.
+    // ─────────────────────────────────────────────────────────────────────────
+    Repeater {
+        id: frontCharRepeater
+        model: (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
+
+        delegate: Item {
+            id: frontItemContainer
+            required property var modelData
+            required property int index
+
+            readonly property int _repCount: objectsRepeater.count
+            readonly property var baseHolder: (_repCount > index) ? objectsRepeater.itemAt(index) : null
+            readonly property bool isActive: Boolean(baseHolder && baseHolder.visible && baseHolder.isMixedCharSplit && baseHolder.itemLoaderRef && baseHolder.itemLoaderRef.item)
+
+            visible: isActive
+            enabled: false
+            x: 0
+            y: 0
+            width: layerRoot.sWidth
+            height: layerRoot.sHeight
+            opacity: baseHolder ? baseHolder.opacity : 1.0
+            z: (baseHolder ? baseHolder.z : (index + 1)) + 100.0
+
+            readonly property bool hasShapeMasks: Boolean(baseHolder && baseHolder.nonWallpaperMasks && baseHolder.nonWallpaperMasks.length > 0)
+
+            Item {
+                id: frontMaskBounds
+                visible: frontItemContainer.isActive
+                x: baseHolder ? baseHolder.maskBoundsLeft : 0
+                y: baseHolder ? baseHolder.maskBoundsTop : 0
+                width: baseHolder ? baseHolder.maskBoundsWidth : layerRoot.sWidth
+                height: baseHolder ? baseHolder.maskBoundsHeight : layerRoot.sHeight
+
+                Item {
+                    id: frontStencilContainer
+                    anchors.fill: parent
+                    visible: false
+                    layer.enabled: frontItemContainer.isActive && frontItemContainer.hasShapeMasks
+                    layer.smooth: true
+                    layer.textureSize: Qt.size(
+                        Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom)),
+                        Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom))
+                    )
+
+                    Item {
+                        x: -frontMaskBounds.x
+                        y: -frontMaskBounds.y
+                        width: layerRoot.sWidth
+                        height: layerRoot.sHeight
+
+                        Repeater {
+                            model: (frontItemContainer.isActive && frontItemContainer.hasShapeMasks && baseHolder) ? baseHolder.nonWallpaperMasks : []
+                            delegate: maskStencilComp
+                        }
+                    }
+                }
+
+                Item {
+                    id: frontLoaderWrapper
+                    anchors.fill: parent
+                    layer.enabled: frontItemContainer.isActive && frontItemContainer.hasShapeMasks
+                    layer.smooth: true
+                    layer.textureSize: Qt.size(
+                        Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom)),
+                        Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom))
+                    )
+                    layer.effect: LockAlphaMaskEffect {
+                        maskSource: frontStencilContainer
+                        inverted: (baseHolder && baseHolder.hasNonWpClippingMask) ? 0.0 : 1.0
+                    }
+
+                    Loader {
+                        x: -frontMaskBounds.x
+                        y: -frontMaskBounds.y
+                        width: layerRoot.sWidth
+                        height: layerRoot.sHeight
+                        active: frontItemContainer.isActive
+                        sourceComponent: Component {
+                            EditableClock {
+                                screen: layerRoot.screen
+                                context: layerRoot.context
+                                clockData: frontItemContainer.modelData
+                                stateRef: layerRoot.editorState
+                                wallpaperItem: layerRoot.wallpaperItem
+                                wallpaperPath: layerRoot.wallpaperPath
+                                sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
+                                screenWidth: layerRoot.sWidth
+                                screenHeight: layerRoot.sHeight
+                                monitorScaleFactor: layerRoot.monitorScaleFactor
+                                wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
+                                wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
+                                wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
+                                parallaxEnabled: layerRoot.effectiveParallaxEnabled
+                                isEditMode: layerRoot.isEditMode
+                                charPassMode: "over"
+                                charSplitOverride: (baseHolder && baseHolder.itemLoaderRef && baseHolder.itemLoaderRef.item) ? baseHolder.itemLoaderRef.item.charDepthEvaluation : null
+                            }
+                        }
+                    }
                 }
             }
         }
