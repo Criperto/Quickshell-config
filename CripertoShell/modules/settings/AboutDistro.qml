@@ -1,9 +1,10 @@
 // AboutDistro.qml — vista "Acerca de → Distribución".
 //
-// Banner superior con carrusel infinito de colores (SVG → ANSI_COLOR → logo
-// desenfocado), PRETTY_NAME (fallback NAME) sin efecto 3D en hover, enlace URL
-// con degradado diagonal animado, botones de acción coloreados por ANSI_COLOR
-// (fallback top-1 del SVG) y tarjeta de información básica del sistema.
+// Banner superior con carrusel infinito (desplazamiento horizontal hacia la
+// derecha sobre degradado en diagonal), logo mitad dentro/fuera del banner
+// sin efecto 3D, PRETTY_NAME dentro en blanco, enlace URL más grande fuera con
+// degradado diagonal animado, botones por ANSI_COLOR (fallback top-1 SVG) y
+// tarjeta de información del sistema.
 
 import "."
 import CripertoShell 1.0
@@ -18,7 +19,7 @@ Item {
     id: root
 
     // Modo de color para el banner:
-    // 1) >= 2 colores extraídos del .svg del logo
+    // 1) >= 2 colores extraídos del .svg del logo (evitando oscuros/puros)
     // 2) Variaciones generadas desde ANSI_COLOR
     // 3) Logo desenfocado y reescalado atrás (o Theme.accent si tampoco hay logo)
     readonly property var bannerColors: {
@@ -45,13 +46,12 @@ Item {
             });
             return raw;
         }
-        // Fallback final cuando tampoco hay logo disponible
         var a = Theme.accent;
         var h = a.hsvHue >= 0 ? a.hsvHue : 0;
         return [
-            Qt.hsva(h, Math.min(1, a.hsvSaturation * 1.05), Math.max(0.25, a.hsvValue * 0.55), 1).toString(),
-            a.toString(),
-            Qt.hsva((h + 0.05) % 1.0, Math.max(0.2, a.hsvSaturation * 0.85), Math.min(1, a.hsvValue * 1.15 + 0.08), 1).toString()
+            Qt.hsva(h, Math.min(1, a.hsvSaturation * 1.05), Math.max(0.55, a.hsvValue * 0.80), 1).toString(),
+            Qt.hsva(h, a.hsvSaturation, Math.max(0.65, a.hsvValue), 1).toString(),
+            Qt.hsva((h + 0.05) % 1.0, Math.max(0.2, a.hsvSaturation * 0.85), Math.min(1, Math.max(0.75, a.hsvValue * 1.15 + 0.08)), 1).toString()
         ];
     }
 
@@ -75,7 +75,7 @@ Item {
         1.0
     )
 
-    // Colores aclarados para asegurar legibilidad del texto URL sobre el banner oscurecido
+    // Colores aclarados para el texto URL
     readonly property var urlGradientColors: {
         var src = effectiveGradientColors;
         var out = [];
@@ -84,7 +84,7 @@ Item {
             var h = c.hsvHue >= 0 ? c.hsvHue : 0;
             var s = c.hsvSaturation;
             var v = c.hsvValue;
-            out.push(Qt.hsva(h, s > 0.08 ? Math.max(0.25, s * 0.75) : s, Math.min(1.0, Math.max(0.82, v + 0.28)), 1.0).toString());
+            out.push(Qt.hsva(h, s > 0.08 ? Math.max(0.25, s * 0.75) : s, Math.min(1.0, Math.max(0.82, v + 0.25)), 1.0).toString());
         }
         return out;
     }
@@ -121,20 +121,36 @@ Item {
         Qt.openUrlExternally(u);
     }
 
-    function _stopPos(idx, cols) {
+    // Stops para una baldosa periodica [c0 .. c_{n-1}, c0] (hasta 4 colores)
+    function _tileStopPos(idx, cols) {
+        var count = (cols && cols.length >= 2) ? Math.min(4, cols.length) : 2;
+        if (idx >= count)
+            return 1.0;
+        return idx / count;
+    }
+
+    function _tileStopColor(idx, cols) {
+        if (!cols || cols.length === 0)
+            return Theme.accent;
+        var count = Math.min(4, cols.length);
+        if (count < 2 || idx >= count)
+            return cols[0];
+        return cols[idx];
+    }
+
+    // Stops para tira doble (carrusel del enlace URL)
+    function _doubleStopPos(idx, cols) {
         var count = (cols && cols.length >= 2) ? Math.min(4, cols.length) : 2;
         if (idx >= count * 2)
             return 1.0;
         return idx / (count * 2.0);
     }
 
-    function _stopColor(idx, cols) {
+    function _doubleStopColor(idx, cols) {
         if (!cols || cols.length === 0)
             return Theme.accent;
         var count = Math.min(4, cols.length);
-        if (count < 2)
-            return cols[0];
-        if (idx >= count * 2)
+        if (count < 2 || idx >= count * 2)
             return cols[0];
         return cols[idx % count];
     }
@@ -186,283 +202,310 @@ Item {
                 }
             }
 
-            // ── Banner Superior ──────────────────────────────────────────
-            ClippingRectangle {
-                id: banner
+            // ── Hero Banner + Logo mitad dentro/fuera + URL fuera ────────
+            Item {
+                id: heroSection
+
+                readonly property real bannerH: 132
+                readonly property real logoSize: 100
+                readonly property real overflowH: Math.max(logoSize / 2, DistroInfo.homeUrl !== "" ? (10 + urlContainer.implicitHeight + 4) : 0)
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: 158
-                radius: 14
-                color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 1)
+                implicitHeight: bannerH + overflowH
 
-                // Modos 1 y 2: Carrusel infinito horizontal hacia la derecha
-                Rectangle {
-                    id: bannerCarousel
+                ClippingRectangle {
+                    id: banner
 
-                    visible: !root.useLogoFallback
-                    width: Math.max(200, banner.width * 2)
-                    height: banner.height
-                    x: -banner.width
-
-                    NumberAnimation on x {
-                        from: -banner.width
-                        to: 0
-                        duration: 10000
-                        loops: Animation.Infinite
-                        running: root.visible && !root.useLogoFallback && banner.width > 0 && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    }
-
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-
-                        GradientStop { position: root._stopPos(0, root.effectiveGradientColors); color: root._stopColor(0, root.effectiveGradientColors) }
-                        GradientStop { position: root._stopPos(1, root.effectiveGradientColors); color: root._stopColor(1, root.effectiveGradientColors) }
-                        GradientStop { position: root._stopPos(2, root.effectiveGradientColors); color: root._stopColor(2, root.effectiveGradientColors) }
-                        GradientStop { position: root._stopPos(3, root.effectiveGradientColors); color: root._stopColor(3, root.effectiveGradientColors) }
-                        GradientStop { position: root._stopPos(4, root.effectiveGradientColors); color: root._stopColor(4, root.effectiveGradientColors) }
-                        GradientStop { position: root._stopPos(5, root.effectiveGradientColors); color: root._stopColor(5, root.effectiveGradientColors) }
-                        GradientStop { position: root._stopPos(6, root.effectiveGradientColors); color: root._stopColor(6, root.effectiveGradientColors) }
-                        GradientStop { position: root._stopPos(7, root.effectiveGradientColors); color: root._stopColor(7, root.effectiveGradientColors) }
-                        GradientStop { position: root._stopPos(8, root.effectiveGradientColors); color: root._stopColor(8, root.effectiveGradientColors) }
-                    }
-                }
-
-                // Modo 3 (Fallback): Logo propio ampliado y muy desenfocado atrás
-                Item {
-                    anchors.fill: parent
-                    visible: root.useLogoFallback
-
-                    Image {
-                        anchors.centerIn: parent
-                        width: parent.width * 1.35
-                        height: parent.height * 2.2
-                        source: root.useLogoFallback ? DistroInfo.logoPath : ""
-                        fillMode: Image.PreserveAspectCrop
-                        sourceSize: Qt.size(256, 256)
-                        asynchronous: true
-                        smooth: true
-                        layer.enabled: root.useLogoFallback && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-
-                        layer.effect: MultiEffect {
-                            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                            blur: 1.0
-                            blurMax: HyprlandConfig.quickshellBlurMax
-                        }
-                    }
-                }
-
-                // Oscurecimiento del banner para mejorar visibilidad del logo y título
-                Rectangle {
-                    anchors.fill: parent
-                    color: Qt.rgba(0, 0, 0, 0.36)
-                }
-
-                // Borde sutil sobre el banner
-                Rectangle {
-                    anchors.fill: parent
-                    radius: banner.radius
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.12)
-                }
-
-                // Contenido del Banner: Logo (sin 3D) + Pretty Name + URL diagonal
-                RowLayout {
                     anchors {
-                        fill: parent
-                        leftMargin: 36
-                        rightMargin: 24
-                        topMargin: 16
-                        bottomMargin: 16
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
                     }
-                    spacing: 18
+                    height: heroSection.bannerH
+                    radius: 14
+                    color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 1)
 
-                    // Logo estático (sin efecto 3D en hover)
+                    // Modos 1 y 2: Degradado en diagonal (-30°) desplazándose horizontalmente hacia la derecha
                     Item {
-                        width: 92
-                        height: 92
-                        Layout.alignment: Qt.AlignVCenter
+                        id: bannerCarouselWrap
 
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: width / 2
-                            visible: bannerLogo.status !== Image.Ready
-                            color: Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                            border.color: Qt.rgba(1, 1, 1, 0.25)
-                            border.width: 1
+                        readonly property real tileW: Math.max(200, banner.width)
+                        readonly property real angleDeg: -30
+                        readonly property real cosA: Math.cos(Math.abs(angleDeg) * Math.PI / 180)
+                        readonly property real period: tileW * cosA
+                        readonly property real diagH: banner.height + tileW * 1.4
 
-                            Image {
-                                anchors.centerIn: parent
-                                width: 38
-                                height: 38
-                                source: Theme.iconsPath + "lightbulb.svg"
-                                sourceSize: Qt.size(38, 38)
-                                layer.enabled: true
+                        visible: !root.useLogoFallback
+                        width: tileW * 2
+                        height: banner.height
+                        x: -tileW
 
-                                layer.effect: MultiEffect {
-                                    colorization: 1
-                                    colorizationColor: "#FFFFFF"
-                                }
-                            }
+                        NumberAnimation on x {
+                            from: -bannerCarouselWrap.tileW
+                            to: 0
+                            duration: 10000
+                            loops: Animation.Infinite
+                            running: root.visible && !root.useLogoFallback && banner.width > 0 && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         }
 
-                        Image {
-                            id: bannerLogo
-
-                            anchors.fill: parent
-                            source: DistroInfo.logoPath
-                            fillMode: Image.PreserveAspectFit
-                            sourceSize: Qt.size(128, 128)
-                            asynchronous: true
-                            visible: status === Image.Ready
-                            smooth: true
-                            layer.enabled: visible
-
-                            layer.effect: MultiEffect {
-                                shadowEnabled: true
-                                shadowColor: "#66000000"
-                                shadowBlur: 0.35
-                                shadowVerticalOffset: 3
-                            }
-                        }
-                    }
-
-                    ColumnLayout {
-                        id: bannerTextCol
-
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignVCenter
-                        spacing: 4
-
-                        // Título en blanco para máxima legibilidad sobre el banner
-                        Text {
-                            Layout.fillWidth: true
-                            text: DistroInfo.prettyName !== ""
-                                ? DistroInfo.prettyName
-                                : (DistroInfo.name !== "" ? DistroInfo.name : I18n.t("config.distro.unknown"))
-                            color: "#FFFFFF"
-                            elide: Text.ElideRight
-
-                            font {
-                                pixelSize: 22
-                                bold: true
-                                family: Theme.fontFamilyDisplay
-                            }
-                        }
-
-                        // Enlace URL con degradado diagonal animado (abajo-izq → arriba-der)
                         Item {
-                            id: urlContainer
+                            anchors.centerIn: parent
+                            width: bannerCarouselWrap.period * 5
+                            height: bannerCarouselWrap.diagH
+                            rotation: bannerCarouselWrap.angleDeg
 
-                            readonly property real textW: Math.min(urlMaskText.implicitWidth, Math.max(40, bannerTextCol.width))
+                            Row {
+                                anchors.fill: parent
+                                spacing: 0
 
-                            visible: DistroInfo.homeUrl !== ""
-                            Layout.fillWidth: true
-                            implicitHeight: urlMaskText.implicitHeight
+                                Repeater {
+                                    model: 5
 
-                            Item {
-                                id: urlMask
-
-                                width: urlContainer.textW
-                                height: urlContainer.height
-                                visible: false
-                                layer.enabled: true
-
-                                Text {
-                                    id: urlMaskText
-
-                                    width: urlContainer.textW
-                                    text: DistroInfo.homeUrl
-                                    color: "#FFFFFF"
-                                    elide: Text.ElideRight
-                                    renderType: Text.QtRendering
-
-                                    font {
-                                        pixelSize: Theme.fontSizeBody
-                                        family: Theme.fontFamily
-                                        underline: urlHov.hovered
-                                    }
-                                }
-                            }
-
-                            Item {
-                                id: urlGradSrc
-
-                                width: urlContainer.textW
-                                height: urlContainer.height
-                                visible: false
-                                clip: true
-                                layer.enabled: true
-
-                                Item {
-                                    anchors.centerIn: parent
-                                    width: Math.max(200, urlContainer.textW * 1.6 + 80)
-                                    height: Math.max(80, urlContainer.height * 2 + 80)
-                                    rotation: -32
-
-                                    Rectangle {
-                                        id: urlCarouselStrip
-
-                                        readonly property real span: Math.max(160, parent.width)
-
-                                        width: span * 2
-                                        height: parent.height
-                                        x: -span
-
-                                        NumberAnimation on x {
-                                            from: -urlCarouselStrip.span
-                                            to: 0
-                                            duration: 6500
-                                            loops: Animation.Infinite
-                                            running: root.visible && urlContainer.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        }
+                                    delegate: Rectangle {
+                                        width: bannerCarouselWrap.period
+                                        height: bannerCarouselWrap.diagH
 
                                         gradient: Gradient {
                                             orientation: Gradient.Horizontal
 
-                                            GradientStop { position: root._stopPos(0, root.urlGradientColors); color: root._stopColor(0, root.urlGradientColors) }
-                                            GradientStop { position: root._stopPos(1, root.urlGradientColors); color: root._stopColor(1, root.urlGradientColors) }
-                                            GradientStop { position: root._stopPos(2, root.urlGradientColors); color: root._stopColor(2, root.urlGradientColors) }
-                                            GradientStop { position: root._stopPos(3, root.urlGradientColors); color: root._stopColor(3, root.urlGradientColors) }
-                                            GradientStop { position: root._stopPos(4, root.urlGradientColors); color: root._stopColor(4, root.urlGradientColors) }
-                                            GradientStop { position: root._stopPos(5, root.urlGradientColors); color: root._stopColor(5, root.urlGradientColors) }
-                                            GradientStop { position: root._stopPos(6, root.urlGradientColors); color: root._stopColor(6, root.urlGradientColors) }
-                                            GradientStop { position: root._stopPos(7, root.urlGradientColors); color: root._stopColor(7, root.urlGradientColors) }
-                                            GradientStop { position: root._stopPos(8, root.urlGradientColors); color: root._stopColor(8, root.urlGradientColors) }
+                                            GradientStop { position: root._tileStopPos(0, root.effectiveGradientColors); color: root._tileStopColor(0, root.effectiveGradientColors) }
+                                            GradientStop { position: root._tileStopPos(1, root.effectiveGradientColors); color: root._tileStopColor(1, root.effectiveGradientColors) }
+                                            GradientStop { position: root._tileStopPos(2, root.effectiveGradientColors); color: root._tileStopColor(2, root.effectiveGradientColors) }
+                                            GradientStop { position: root._tileStopPos(3, root.effectiveGradientColors); color: root._tileStopColor(3, root.effectiveGradientColors) }
+                                            GradientStop { position: root._tileStopPos(4, root.effectiveGradientColors); color: root._tileStopColor(4, root.effectiveGradientColors) }
                                         }
                                     }
                                 }
                             }
+                        }
+                    }
 
-                            MultiEffect {
-                                width: urlContainer.textW
-                                height: urlContainer.height
-                                source: urlGradSrc
-                                maskEnabled: true
-                                maskSource: urlMask
-                                brightness: urlHov.hovered ? 0.16 : 0.0
+                    // Modo 3 (Fallback): Logo propio ampliado y muy desenfocado atrás
+                    Item {
+                        anchors.fill: parent
+                        visible: root.useLogoFallback
 
-                                Behavior on brightness {
-                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    NumberAnimation { duration: 100 }
-                                }
+                        Image {
+                            anchors.centerIn: parent
+                            width: parent.width * 1.35
+                            height: parent.height * 2.2
+                            source: root.useLogoFallback ? DistroInfo.logoPath : ""
+                            fillMode: Image.PreserveAspectCrop
+                            sourceSize: Qt.size(256, 256)
+                            asynchronous: true
+                            smooth: true
+                            layer.enabled: root.useLogoFallback && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+
+                            layer.effect: MultiEffect {
+                                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                                blur: 1.0
+                                blurMax: HyprlandConfig.quickshellBlurMax
                             }
+                        }
+                    }
 
-                            Item {
-                                width: urlContainer.textW
-                                height: urlContainer.height
+                    // Oscurecimiento del banner para mejorar visibilidad del logo y título
+                    Rectangle {
+                        anchors.fill: parent
+                        color: Qt.rgba(0, 0, 0, 0.32)
+                    }
 
-                                HoverHandler {
-                                    id: urlHov
+                    // Borde sutil del banner
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: banner.radius
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.12)
+                    }
+                }
+
+                // Logo mitad dentro y mitad fuera del borde inferior del banner (sin 3D)
+                Item {
+                    id: logoSlot
+
+                    x: 24
+                    y: banner.height - height / 2
+                    width: heroSection.logoSize
+                    height: heroSection.logoSize
+                    z: 2
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        visible: bannerLogo.status !== Image.Ready
+                        color: Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                        border.color: Qt.rgba(1, 1, 1, 0.25)
+                        border.width: 1
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 42
+                            height: 42
+                            source: Theme.iconsPath + "lightbulb.svg"
+                            sourceSize: Qt.size(42, 42)
+                            layer.enabled: true
+
+                            layer.effect: MultiEffect {
+                                colorization: 1
+                                colorizationColor: "#FFFFFF"
+                            }
+                        }
+                    }
+
+                    Image {
+                        id: bannerLogo
+
+                        anchors.fill: parent
+                        source: DistroInfo.logoPath
+                        fillMode: Image.PreserveAspectFit
+                        sourceSize: Qt.size(128, 128)
+                        asynchronous: true
+                        visible: status === Image.Ready
+                        smooth: true
+                        layer.enabled: visible
+
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowColor: "#70000000"
+                            shadowBlur: 0.4
+                            shadowVerticalOffset: 4
+                        }
+                    }
+                }
+
+                // Título dentro del banner (blanco para legibilidad)
+                Text {
+                    id: distroTitle
+
+                    x: logoSlot.x + logoSlot.width + 18
+                    width: Math.max(40, heroSection.width - x - 20)
+                    anchors.bottom: banner.bottom
+                    anchors.bottomMargin: 12
+                    z: 2
+                    text: DistroInfo.prettyName !== ""
+                        ? DistroInfo.prettyName
+                        : (DistroInfo.name !== "" ? DistroInfo.name : I18n.t("config.distro.unknown"))
+                    color: "#FFFFFF"
+                    elide: Text.ElideRight
+
+                    font {
+                        pixelSize: 22
+                        bold: true
+                        family: Theme.fontFamilyDisplay
+                    }
+                }
+
+                // Enlace URL fuera del banner (debajo), un poco más grande y con degradado diagonal animado
+                Item {
+                    id: urlContainer
+
+                    readonly property real textW: Math.min(urlMaskText.implicitWidth, Math.max(40, heroSection.width - x - 20))
+
+                    visible: DistroInfo.homeUrl !== ""
+                    x: logoSlot.x + logoSlot.width + 18
+                    width: textW
+                    height: urlMaskText.implicitHeight
+                    implicitHeight: urlMaskText.implicitHeight
+                    anchors.top: banner.bottom
+                    anchors.topMargin: 10
+                    z: 2
+
+                    Item {
+                        id: urlMask
+
+                        width: urlContainer.textW
+                        height: urlContainer.height
+                        visible: false
+                        layer.enabled: true
+
+                        Text {
+                            id: urlMaskText
+
+                            width: urlContainer.textW
+                            text: DistroInfo.homeUrl
+                            color: "#FFFFFF"
+                            elide: Text.ElideRight
+                            renderType: Text.QtRendering
+
+                            font {
+                                pixelSize: Math.round(Theme.fontSizeBody * 1.15)
+                                family: Theme.fontFamily
+                                underline: urlHov.hovered
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: urlGradSrc
+
+                        width: urlContainer.textW
+                        height: urlContainer.height
+                        visible: false
+                        clip: true
+                        layer.enabled: true
+
+                        Item {
+                            anchors.centerIn: parent
+                            width: Math.max(200, urlContainer.textW * 1.6 + 80)
+                            height: Math.max(80, urlContainer.height * 2 + 80)
+                            rotation: -32
+
+                            Rectangle {
+                                id: urlCarouselStrip
+
+                                readonly property real span: Math.max(160, parent.width)
+
+                                width: span * 2
+                                height: parent.height
+                                x: -span
+
+                                NumberAnimation on x {
+                                    from: -urlCarouselStrip.span
+                                    to: 0
+                                    duration: 6500
+                                    loops: Animation.Infinite
+                                    running: root.visible && urlContainer.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 }
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root._openUrl(DistroInfo.homeUrl)
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+
+                                    GradientStop { position: root._doubleStopPos(0, root.urlGradientColors); color: root._doubleStopColor(0, root.urlGradientColors) }
+                                    GradientStop { position: root._doubleStopPos(1, root.urlGradientColors); color: root._doubleStopColor(1, root.urlGradientColors) }
+                                    GradientStop { position: root._doubleStopPos(2, root.urlGradientColors); color: root._doubleStopColor(2, root.urlGradientColors) }
+                                    GradientStop { position: root._doubleStopPos(3, root.urlGradientColors); color: root._doubleStopColor(3, root.urlGradientColors) }
+                                    GradientStop { position: root._doubleStopPos(4, root.urlGradientColors); color: root._doubleStopColor(4, root.urlGradientColors) }
+                                    GradientStop { position: root._doubleStopPos(5, root.urlGradientColors); color: root._doubleStopColor(5, root.urlGradientColors) }
+                                    GradientStop { position: root._doubleStopPos(6, root.urlGradientColors); color: root._doubleStopColor(6, root.urlGradientColors) }
+                                    GradientStop { position: root._doubleStopPos(7, root.urlGradientColors); color: root._doubleStopColor(7, root.urlGradientColors) }
+                                    GradientStop { position: root._doubleStopPos(8, root.urlGradientColors); color: root._doubleStopColor(8, root.urlGradientColors) }
                                 }
                             }
                         }
+                    }
+
+                    MultiEffect {
+                        anchors.fill: parent
+                        source: urlGradSrc
+                        maskEnabled: true
+                        maskSource: urlMask
+                        brightness: urlHov.hovered ? 0.16 : 0.0
+
+                        Behavior on brightness {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 100 }
+                        }
+                    }
+
+                    HoverHandler {
+                        id: urlHov
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root._openUrl(DistroInfo.homeUrl)
                     }
                 }
             }

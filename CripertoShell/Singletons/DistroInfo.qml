@@ -116,7 +116,7 @@ Singleton {
         return "";
     }
 
-    // Genera 3 variaciones armónicas para degradado desde un color base.
+    // Genera 3 variaciones armónicas vibrantes (sin tonos oscuros) para degradado.
     function _buildVariations(hexStr) {
         if (!hexStr)
             return [];
@@ -127,10 +127,10 @@ Singleton {
         var s = c.hsvSaturation;
         var v = c.hsvValue;
 
-        var dark = Qt.hsva(h, Math.min(1, s * 1.08), Math.max(0.22, v * 0.55), 1).toString();
-        var mid = c.toString();
-        var light = Qt.hsva((h + 0.04) % 1.0, Math.max(0.15, s * 0.85), Math.min(1.0, v * 1.18 + 0.08), 1).toString();
-        return [dark, mid, light];
+        var deep = Qt.hsva(h, Math.min(1, s * 1.05), Math.max(0.55, v * 0.80), 1).toString();
+        var mid = Qt.hsva(h, s, Math.max(0.65, v), 1).toString();
+        var light = Qt.hsva((h + 0.05) % 1.0, Math.max(0.18, s * 0.85), Math.min(1.0, Math.max(0.75, v * 1.18 + 0.08)), 1).toString();
+        return [deep, mid, light];
     }
 
     // Excluye blancos/negros puros o casi puros (#ffffff / #000000), permitiendo
@@ -144,6 +144,14 @@ Singleton {
         var isNearWhite = minCh >= 0.95; // ~#f2f2f2 .. #ffffff
         var isNearBlack = maxCh <= 0.05; // ~#000000 .. #0d0d0d
         return isNearWhite || isNearBlack;
+    }
+
+    function _isDarkColor(hexStr) {
+        var c = Qt.color(hexStr);
+        if (!c || !c.valid)
+            return true;
+        var lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+        return c.hsvValue < 0.55 || lum < 0.20;
     }
 
     // Extrae colores #RRGGBB del SVG ordenados por frecuencia descendente.
@@ -167,20 +175,35 @@ Singleton {
         }
 
         var entries = [];
+        var brightChromatic = [];
         var chromaticEntries = [];
+        var brightAny = [];
         for (var key in counts) {
             if (!root._isPureBlackOrWhite(key)) {
                 var item = { hex: key, count: counts[key] };
                 entries.push(item);
                 var c = Qt.color(key);
-                if (c && c.valid && c.hsvSaturation >= 0.12)
+                var isDark = root._isDarkColor(key);
+                if (!isDark)
+                    brightAny.push(item);
+                if (c && c.valid && c.hsvSaturation >= 0.12) {
                     chromaticEntries.push(item);
+                    if (!isDark)
+                        brightChromatic.push(item);
+                }
             }
         }
-        entries.sort(function(a, b) { return b.count - a.count; });
-        chromaticEntries.sort(function(a, b) { return b.count - a.count; });
+        var byCount = function(a, b) { return b.count - a.count; };
+        entries.sort(byCount);
+        brightChromatic.sort(byCount);
+        chromaticEntries.sort(byCount);
+        brightAny.sort(byCount);
 
-        var chosen = chromaticEntries.length >= 2 ? chromaticEntries : entries;
+        var chosen = brightChromatic.length >= 2
+            ? brightChromatic
+            : (brightAny.length >= 2
+                ? brightAny
+                : (chromaticEntries.length >= 2 ? chromaticEntries : entries));
         var topList = [];
         for (var j = 0; j < chosen.length && j < 4; j++) {
             topList.push(chosen[j].hex);

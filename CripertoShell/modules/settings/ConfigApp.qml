@@ -731,7 +731,14 @@ Scope {
                                         width: 16
                                         height: 16
                                         sourceSize: Qt.size(16, 16)
-                                        source: root.currentModuleMeta ? (Theme.iconsPath + root.currentModuleMeta.icon) : ""
+                                        fillMode: Image.PreserveAspectFit
+                                        source: {
+                                            if (!root.currentModuleMeta)
+                                                return ""
+                                            if (root.currentModuleMeta.id === "distro" && DistroInfo.logoPath !== "")
+                                                return DistroInfo.logoPath
+                                            return Theme.iconsPath + root.currentModuleMeta.icon
+                                        }
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
