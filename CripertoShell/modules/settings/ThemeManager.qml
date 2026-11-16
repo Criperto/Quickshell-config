@@ -152,594 +152,29 @@ Item {
     }
 
     // Custom Color Picker Popup
-    Item {
+    ColorPickerModal {
         id: colorPickerPopup
 
         property string activeColorKey: ""
-        property real currentHue: 0
-        property real currentSaturation: 0
-        property real currentValue: 0
-        property bool _syncing: false
 
         function open(colorKey) {
             activeColorKey = colorKey;
             var hex = ThemeConfig[colorKey] || "#ffffff";
-            var c = Qt.color(hex);
-            _syncing = true;
-            currentHue = c.hsvHue !== -1 ? c.hsvHue : 0;
-            currentSaturation = c.hsvSaturation;
-            currentValue = c.hsvValue;
-            hexInputText.text = hex;
-            _syncing = false;
-            visible = true;
-        }
-
-        function close() {
-            visible = false;
-            activeColorKey = "";
-        }
-
-        function updateFromHSV() {
-            if (_syncing)
-                return ;
-
-            _syncing = true;
-            var c = Qt.hsva(currentHue, currentSaturation, currentValue, 1);
-            var hex = c.toString();
-            ThemeConfig[activeColorKey] = hex;
-            hexInputText.text = hex;
-            _syncing = false;
-        }
-
-        function updateFromHex(hex) {
-            if (_syncing)
-                return ;
-
-            var clean = hex.trim();
-            if (clean.match(/^#[0-9A-Fa-f]{6}$/) || clean.match(/^#[0-9A-Fa-f]{8}$/)) {
-                _syncing = true;
-                var c = Qt.color(clean);
-                currentHue = c.hsvHue !== -1 ? c.hsvHue : 0;
-                currentSaturation = c.hsvSaturation;
-                currentValue = c.hsvValue;
-                ThemeConfig[activeColorKey] = clean;
-                _syncing = false;
-            }
+            var titleStr = colorKey !== ""
+                ? I18n.t("config.theme.edit_color_label", "Editar Color %1").arg(colorKey.replace("color", ""))
+                : I18n.t("config.theme.edit_color", "Editar Color");
+            openColor(titleStr, hex, false);
         }
 
         anchors.fill: parent
-        visible: false
         z: 9999
-
-        // Semi-transparent overlay backdrop
-        Rectangle {
-            anchors.fill: parent
-            color: "#E0000000" // Alpha 0.88 overlay backdrop
-
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: colorPickerPopup.close()
-            }
-
+        onColorSelected: (hex) => {
+            if (activeColorKey !== "")
+                ThemeConfig[activeColorKey] = hex;
         }
-
-        // Centered Card Container
-        Rectangle {
-            id: pickerCard
-
-            anchors.centerIn: parent
-            width: 320
-            height: 380
-            radius: 16
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-            border.width: 1
-            layer.enabled: true
-
-            MouseArea {
-                anchors.fill: parent
-            }
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 18
-                spacing: 16
-
-                // Header
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Text {
-                        text: colorPickerPopup.activeColorKey !== "" ? I18n.t("config.theme.edit_color_label", "Editar Color %1").arg(colorPickerPopup.activeColorKey.replace("color", "")) : I18n.t("config.theme.edit_color", "Editar Color")
-                        color: Theme.text
-                        Layout.fillWidth: true
-
-                        font {
-                            pixelSize: 14
-                            bold: true
-                            family: Theme.fontFamily
-                        }
-
-                    }
-
-                    // Close Button (enlarged)
-                    Rectangle {
-                        width: 32
-                        height: 32
-                        radius: 16
-                        color: closeHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) : "transparent"
-
-                        HoverHandler {
-                            id: closeHover
-                        }
-
-                        Image {
-                            anchors.centerIn: parent
-                            source: Theme.iconsPath + "close.svg"
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-
-                            layer.effect: MultiEffect {
-                                colorization: 1
-                                colorizationColor: Theme.muted
-                            }
-
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: colorPickerPopup.close()
-                        }
-
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-
-                            ColorAnimation {
-                                duration: 100
-                            }
-
-                        }
-
-                    }
-
-                }
-
-                // Color Preview Block
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 16
-
-                    Rectangle {
-                        width: 54
-                        height: 54
-                        radius: 27
-                        color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, colorPickerPopup.currentValue, 1)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
-                        border.width: 1
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-
-                        Text {
-                            text: I18n.t("config.theme.hex_code", "Código Hex")
-                            color: Theme.muted
-
-                            font {
-                                pixelSize: 10
-                                bold: true
-                                family: Theme.fontFamily
-                            }
-
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            height: 32
-                            radius: 6
-                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.35)
-                            border.color: hexInputHover.hovered ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                            border.width: 1
-
-                            HoverHandler {
-                                id: hexInputHover
-                            }
-
-                            TextInput {
-                                MouseArea {
-                                    anchors.fill: parent
-                                    acceptedButtons: Qt.RightButton
-                                    onClicked: (mouse) => {
-                                        if (mouse.button === Qt.RightButton) {
-                                            sharedContextMenu.open(parent)
-                                        }
-                                    }
-                                }
-                                id: hexInputText
-
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
-                                color: Theme.text
-                                verticalAlignment: TextInput.AlignVCenter
-                                selectByMouse: true
-                                CustomTextCursor {}
-                                onTextChanged: colorPickerPopup.updateFromHex(text)
-
-                                font {
-                                    pixelSize: 12
-                                    family: Theme.fontFamilyMonospace
-                                }
-
-                            }
-
-                            Behavior on border.color {
-                                enabled: Theme.animationsEnabled
-
-                                ColorAnimation {
-                                    duration: 120
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                }
-
-                // Divider
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 1
-                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                }
-
-                // Sliders Layout
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 12
-
-                    // Hue Slider
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-
-                        Text {
-                            text: I18n.t("config.theme.hue", "Tono (Hue)")
-                            color: Theme.muted
-
-                            font {
-                                pixelSize: 11
-                                family: Theme.fontFamily
-                            }
-
-                        }
-
-                        Item {
-                            id: hueSliderTrack
-
-                            height: 12
-                            Layout.fillWidth: true
-
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 6
-
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-
-                                    GradientStop {
-                                        position: 0
-                                        color: "#FF0000"
-                                    }
-
-                                    GradientStop {
-                                        position: 0.17
-                                        color: "#FFFF00"
-                                    }
-
-                                    GradientStop {
-                                        position: 0.33
-                                        color: "#00FF00"
-                                    }
-
-                                    GradientStop {
-                                        position: 0.5
-                                        color: "#00FFFF"
-                                    }
-
-                                    GradientStop {
-                                        position: 0.67
-                                        color: "#0000FF"
-                                    }
-
-                                    GradientStop {
-                                        position: 0.83
-                                        color: "#FF00FF"
-                                    }
-
-                                    GradientStop {
-                                        position: 1
-                                        color: "#FF0000"
-                                    }
-
-                                }
-
-                            }
-
-                            Rectangle {
-                                x: colorPickerPopup.currentHue * (parent.width - width)
-                                y: (parent.height - height) / 2
-                                width: 18
-                                height: 18
-                                radius: 9
-                                color: Qt.hsva(colorPickerPopup.currentHue, 1, 1, 1)
-                                border.color: "#FFFFFF"
-                                border.width: 2
-                                layer.enabled: true
-
-                                layer.effect: MultiEffect {
-                                    shadowEnabled: true
-                                    shadowColor: "#60000000"
-                                    shadowBlur: 0.3
-                                    shadowVerticalOffset: 1
-                                }
-
-                            }
-
-                            MouseArea {
-                                function updateValue(mouse) {
-                                    var val = Math.max(0, Math.min(1, mouse.x / width));
-                                    colorPickerPopup.currentHue = val;
-                                    colorPickerPopup.updateFromHSV();
-                                }
-
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onPressed: updateValue(mouse)
-                                onPositionChanged: {
-                                    if (pressed) {
-                                        updateValue(mouse);
-                                    }
-                                }
-                            }
-
-                        }
-
-                    }
-
-                    // Saturation Slider
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-
-                        Text {
-                            text: I18n.t("config.theme.saturation", "Saturación")
-                            color: Theme.muted
-
-                            font {
-                                pixelSize: 11
-                                family: Theme.fontFamily
-                            }
-
-                        }
-
-                        Item {
-                            id: satSliderTrack
-
-                            height: 12
-                            Layout.fillWidth: true
-
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 6
-
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-
-                                    GradientStop {
-                                        position: 0
-                                        color: "#FFFFFF"
-                                    }
-
-                                    GradientStop {
-                                        position: 1
-                                        color: Qt.hsva(colorPickerPopup.currentHue, 1, 1, 1)
-                                    }
-
-                                }
-
-                            }
-
-                            Rectangle {
-                                x: colorPickerPopup.currentSaturation * (parent.width - width)
-                                y: (parent.height - height) / 2
-                                width: 18
-                                height: 18
-                                radius: 9
-                                color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, 1, 1)
-                                border.color: "#FFFFFF"
-                                border.width: 2
-                                layer.enabled: true
-
-                                layer.effect: MultiEffect {
-                                    shadowEnabled: true
-                                    shadowColor: "#60000000"
-                                    shadowBlur: 0.3
-                                    shadowVerticalOffset: 1
-                                }
-
-                            }
-
-                            MouseArea {
-                                function updateValue(mouse) {
-                                    var val = Math.max(0, Math.min(1, mouse.x / width));
-                                    colorPickerPopup.currentSaturation = val;
-                                    colorPickerPopup.updateFromHSV();
-                                }
-
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onPressed: updateValue(mouse)
-                                onPositionChanged: {
-                                    if (pressed) {
-                                        updateValue(mouse);
-                                    }
-                                }
-                            }
-
-                        }
-
-                    }
-
-                    // Value/Brightness Slider
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-
-                        Text {
-                            text: I18n.t("config.theme.brightness", "Brillo")
-                            color: Theme.muted
-
-                            font {
-                                pixelSize: 11
-                                family: Theme.fontFamily
-                            }
-
-                        }
-
-                        Item {
-                            id: valSliderTrack
-
-                            height: 12
-                            Layout.fillWidth: true
-
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 6
-
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-
-                                    GradientStop {
-                                        position: 0
-                                        color: "#000000"
-                                    }
-
-                                    GradientStop {
-                                        position: 1
-                                        color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, 1, 1)
-                                    }
-
-                                }
-
-                            }
-
-                            Rectangle {
-                                x: colorPickerPopup.currentValue * (parent.width - width)
-                                y: (parent.height - height) / 2
-                                width: 18
-                                height: 18
-                                radius: 9
-                                color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, colorPickerPopup.currentValue, 1)
-                                border.color: "#FFFFFF"
-                                border.width: 2
-                                layer.enabled: true
-
-                                layer.effect: MultiEffect {
-                                    shadowEnabled: true
-                                    shadowColor: "#60000000"
-                                    shadowBlur: 0.3
-                                    shadowVerticalOffset: 1
-                                }
-
-                            }
-
-                            MouseArea {
-                                function updateValue(mouse) {
-                                    var val = Math.max(0, Math.min(1, mouse.x / width));
-                                    colorPickerPopup.currentValue = val;
-                                    colorPickerPopup.updateFromHSV();
-                                }
-
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onPressed: updateValue(mouse)
-                                onPositionChanged: {
-                                    if (pressed) {
-                                        updateValue(mouse);
-                                    }
-                                }
-                            }
-
-                        }
-
-                    }
-
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                    height: 2
-                }
-
-                // Footer Button
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 34
-                    radius: 8
-                    color: acceptHover.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue + 0.05, 1) : Theme.accent
-
-                    HoverHandler {
-                        id: acceptHover
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: I18n.t("config.theme.accept", "Aceptar")
-                        color: "#FFFFFF"
-
-                        font {
-                            pixelSize: 12
-                            bold: true
-                            family: Theme.fontFamily
-                        }
-
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: colorPickerPopup.close()
-                    }
-
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled
-
-                        ColorAnimation {
-                            duration: 100
-                        }
-
-                    }
-
-                }
-
-            }
-
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#80000000"
-                shadowBlur: 0.6
-                shadowVerticalOffset: 6
-            }
-
+        onClosed: {
+            activeColorKey = "";
         }
-
     }
 
     // Main scrollable container
@@ -748,7 +183,15 @@ Item {
         contentHeight: mainCol.implicitHeight + 24
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        enabled: !colorPickerPopup.visible
         ScrollBar.vertical: CustomScrollBar { id: vbar }
+        layer.enabled: colorPickerPopup.visible && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+
+        layer.effect: MultiEffect {
+            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+            blur: 0.85
+            blurMax: HyprlandConfig.quickshellBlurMax
+        }
 
         ColumnLayout {
             id: mainCol
@@ -1355,11 +798,22 @@ Item {
                                     height: 20
                                     radius: 4
                                     color: ThemeConfig[colorCell.colorKey] || "#000000"
-                                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                                    border.color: swatchMa.containsMouse ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
                                     border.width: 1
 
+                                    Behavior on border.color {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+
+                                        ColorAnimation {
+                                            duration: 100
+                                        }
+                                    }
+
                                     MouseArea {
+                                        id: swatchMa
+
                                         anchors.fill: parent
+                                        hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
                                             colorPickerPopup.open(colorCell.colorKey);
