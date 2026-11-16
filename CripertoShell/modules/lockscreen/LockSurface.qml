@@ -29,11 +29,12 @@ Item {
     property bool isTestMode: false
     property bool _elementsReady: false
     property bool _unlocking: false
-    readonly property bool _canAnimateSurface: !root.isEditMode && LockEnv.animationsAllowed
+    readonly property bool _xrayActive: (typeof HyprlandConfig !== "undefined" && !!HyprlandConfig.sessionLockXray)
+    readonly property bool _canAnimateSurface: !root.isEditMode && LockEnv.animationsAllowed && (root.isTestMode || root._xrayActive)
     readonly property bool wallpaperReady: (root.monitorWallpaperPath === "" || wallpaper.status === Image.Ready || wallpaper.status === Image.Error)
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
 
-    opacity: root.isEditMode ? 1.0 : (root._unlocking ? 0.0 : ((!root._canAnimateSurface || root._elementsReady) ? 1.0 : 0.0))
+    opacity: (!root._canAnimateSurface || root.isEditMode) ? 1.0 : (root._unlocking ? 0.0 : (root._elementsReady ? 1.0 : 0.0))
 
     Behavior on opacity {
         enabled: root._canAnimateSurface
@@ -88,8 +89,8 @@ Item {
     }
 
     Connections {
-        target: wallpaper
-        function onStatusChanged() { root._tryTriggerElements() }
+        target: root
+        function onWallpaperReadyChanged() { root._tryTriggerElements() }
     }
 
     function grabFocus() {
@@ -1015,7 +1016,7 @@ Item {
                 source: root.monitorWallpaperPath
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
-                asynchronous: true
+                asynchronous: root.isEditMode || root.isTestMode
                 cache: true
                 sourceSize.width: Math.round(root.sWidth * (root.effectiveParallaxEnabled ? 1.5 : 1.1) * (root.zoomPercent > 100 ? root.zoomPercent / 100 : 1.0))
 

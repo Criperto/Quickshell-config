@@ -1,5 +1,6 @@
 LockContext 1.0 LockContext.qml
 LockSurface 1.0 LockSurface.qml
+LockscreenApplet 1.0 LockscreenApplet.qml
 LockscreenState 1.0 LockscreenState.qml
 EditorState 1.0 editor/EditorState.qml
 CameraGuidelines 1.0 editor/CameraGuidelines.qml
@@ -33,7 +34,6 @@ EditableMediaButton 1.0 widgets/EditableMediaButton.qml
 EditableWeatherIcon 1.0 widgets/EditableWeatherIcon.qml
 MicroShapeRenderer 1.0 widgets/MicroShapeRenderer.qml
 CompositeGlyphRenderer 1.0 widgets/CompositeGlyphRenderer.qml
-singleton WallpaperMaskService 1.0 WallpaperMaskService.qml
 singleton LockBenchmark 1.0 LockBenchmark.qml
 singleton LockExpressionEngine 1.0 LockExpressionEngine.qml
 LockscreenObjectsLayer 1.0 LockscreenObjectsLayer.qml

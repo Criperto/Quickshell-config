@@ -7,6 +7,9 @@ import CripertoShell 1.0
 Item {
     id: env
 
+    // ─── CICLO DE VIDA (modo embebido vs standalone) ─────────────────────────────
+    property bool lockActive: true
+
     // ─── SIMULATION OVERRIDES (Lockscreen Editor) ──────────────────────────────
     property var simOverrides: ({})
 
@@ -190,7 +193,7 @@ Item {
         id: mediaPollTimer
         interval: 1000
         repeat: true
-        running: env.isAudioPlaying && env.needsMediaProgress && env.activePlayer !== null
+        running: env.lockActive && env.isAudioPlaying && env.needsMediaProgress && env.activePlayer !== null
         onTriggered: {
             env._mediaPollTick++
         }

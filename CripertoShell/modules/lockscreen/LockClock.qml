@@ -6,10 +6,14 @@ Item {
 
     property real t: 0.0
     property int fpsCap: 30
-    property bool active: true
+    property bool active: (typeof LockEnv !== "undefined") ? LockEnv.lockActive : true
     property real _lastT: 0.0
 
     readonly property bool running: active && LockEnv.animationsAllowed
+
+    onActiveChanged: {
+        if (active) reset()
+    }
 
     FrameAnimation {
         id: frameAnim

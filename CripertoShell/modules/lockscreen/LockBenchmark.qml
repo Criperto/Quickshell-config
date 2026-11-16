@@ -5,8 +5,14 @@ import Quickshell
 Singleton {
     id: root
 
-    readonly property real startTime: Date.now()
+    property real startTime: Date.now()
     property bool loggingEnabled: true
+
+    function reset() {
+        startTime = Date.now()
+        loggingEnabled = true
+        startupTimer.restart()
+    }
 
     function elapsed() {
         return Math.max(0, Date.now() - startTime)
