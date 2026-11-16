@@ -27,7 +27,6 @@ Scope {
                 monitor.pollBuffer = []
             } else {
                 monitor.applyWifiResult()
-                ethProc.running = true
             }
         }
     }
@@ -53,15 +52,17 @@ Scope {
         }
     }
 
+    function scheduleSync() {
+        if (!ethProc.running && !pollProc.running) {
+            ethProc.running = true
+        }
+    }
+
     Timer {
         id: nmDebounceTimer
         interval: 250
         repeat: false
-        onTriggered: {
-            if (!pollProc.running && !ethProc.running) {
-                pollProc.running = true
-            }
-        }
+        onTriggered: monitor.scheduleSync()
     }
 
     // Proceso persistente y reactivo que escucha eventos de NetworkManager
@@ -84,10 +85,10 @@ Scope {
     Binding { target: WifiState; property: "wifiEnabled"; value: Networking.wifiEnabled }
     Binding { target: WifiState; property: "hasInternet"; value: Networking.connectivity === NetworkConnectivity.Full }
 
-    // ── Timer principal (solo corre cuando estamos conectados a Wi-Fi para actualizar señal) ─────────────────────────────────────────────────────
+    // ── Timer principal (solo corre cuando hay Wi-Fi disponible y conectado para actualizar señal) ──
     Timer {
         interval:         30000
-        running:          WifiState.isConnected && Theme.animationsEnabled
+        running:          WifiState.wifiAvailable && WifiState.wifiEnabled && WifiState.isConnected && Theme.animationsEnabled
         repeat:           true
         onTriggered: {
             if (!pollProc.running && !ethProc.running)
@@ -95,9 +96,22 @@ Scope {
         }
     }
 
+    Connections {
+        target: WifiState
+        function onWifiEnabledChanged() {
+            if (WifiState.wifiAvailable && WifiState.wifiEnabled) {
+                nmDebounceTimer.restart()
+            } else if (!WifiState.wifiEnabled) {
+                if (WifiState.isConnected) WifiState.isConnected = false
+                if (WifiState.currentSsid !== "") WifiState.currentSsid = ""
+                if (WifiState.signalLevel !== 0) WifiState.signalLevel = 0
+            }
+        }
+    }
+
     Component.onCompleted: {
-        // Carga inicial
-        pollProc.running = true
+        // Detectar dispositivos primero para evitar escanear Wi-Fi si no hay dongle
+        ethProc.running = true
     }
 
     function applyWifiResult() {
@@ -117,17 +131,18 @@ Scope {
 
                 if (!inUse || !ssid || isNaN(signal)) continue
 
-                WifiState.isConnected = true
-                WifiState.currentSsid = ssid
-                WifiState.signalLevel  = WifiState.signalToLevel(signal)
+                if (WifiState.isConnected !== true) WifiState.isConnected = true
+                if (WifiState.currentSsid !== ssid) WifiState.currentSsid = ssid
+                var lvl = WifiState.signalToLevel(signal)
+                if (WifiState.signalLevel !== lvl) WifiState.signalLevel = lvl
                 foundActive = true
                 break
             }
 
             if (!foundActive) {
-                WifiState.isConnected = false
-                WifiState.currentSsid = ""
-                WifiState.signalLevel  = 0
+                if (WifiState.isConnected !== false) WifiState.isConnected = false
+                if (WifiState.currentSsid !== "")    WifiState.currentSsid = ""
+                if (WifiState.signalLevel !== 0)     WifiState.signalLevel = 0
             }
         } catch(e) {
             console.log("[WifiMonitor] Error procesando resultado Wi-Fi: " + e)
@@ -161,10 +176,22 @@ Scope {
                 }
             }
 
-            WifiState.ethernetConnected  = foundEth
-            WifiState.ethernetDevice     = foundEth ? ethDevice : ""
-            WifiState.ethernetConnection = foundEth ? ethConn   : ""
-            WifiState.wifiAvailable      = foundWifi
+            var nextEthDev  = foundEth ? ethDevice : ""
+            var nextEthConn = foundEth ? ethConn   : ""
+
+            if (WifiState.ethernetConnected !== foundEth)     WifiState.ethernetConnected  = foundEth
+            if (WifiState.ethernetDevice !== nextEthDev)      WifiState.ethernetDevice     = nextEthDev
+            if (WifiState.ethernetConnection !== nextEthConn) WifiState.ethernetConnection = nextEthConn
+            if (WifiState.wifiAvailable !== foundWifi)        WifiState.wifiAvailable      = foundWifi
+
+            if (foundWifi && WifiState.wifiEnabled) {
+                if (!pollProc.running)
+                    pollProc.running = true
+            } else {
+                if (WifiState.isConnected !== false) WifiState.isConnected = false
+                if (WifiState.currentSsid !== "")    WifiState.currentSsid = ""
+                if (WifiState.signalLevel !== 0)     WifiState.signalLevel = 0
+            }
         } catch(e) {
             console.log("[WifiMonitor] Error procesando resultado Ethernet: " + e)
         }

@@ -801,6 +801,13 @@ done
         }
     }
 
+    Connections {
+        target: WifiState
+        function onWifiAvailableChanged() {
+            root._updateConfigAppActions()
+        }
+    }
+
     function _buildWallpaperSearcherActions() {
         var actions = []
         var home = Quickshell.env("HOME") || ""

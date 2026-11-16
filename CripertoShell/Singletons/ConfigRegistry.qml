@@ -20,9 +20,9 @@ QtObject {
     readonly property var categories: {
         var connectivityModules = [{
             "id": "wifi",
-            "title": I18n.t("config.modules.wifi"),
+            "title": WifiState.wifiAvailable ? I18n.t("config.modules.wifi") : "WLAN",
             "view": "WifiManager",
-            "icon": "wifi-3.svg"
+            "icon": WifiState.wifiAvailable ? "wifi-3.svg" : "ethernet.svg"
         }];
         if (BluetoothState.available) {
             connectivityModules.push({

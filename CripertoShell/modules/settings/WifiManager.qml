@@ -29,7 +29,7 @@ Item {
 
     // Radio WiFi
     property bool wifiEnabled: WifiState.wifiEnabled
-    property bool wifiAvailable: WifiState.wifiAvailable
+    readonly property bool wifiAvailable: WifiState.wifiAvailable
 
     // Estado de lista
     property bool listing: false
@@ -86,7 +86,6 @@ Item {
         Quickshell.execDetached(["env", "LC_ALL=C", "nmcli", "connection", "down", String(WifiState.currentSsid)]);
         root.showStatus(I18n.t("config.wifi.disconnected", "Desconectado."), true);
         Qt.callLater(() => {
-            listProc.running = true;
             savedListProc.running = true;
         });
     }
@@ -209,11 +208,44 @@ Item {
     }
 
     function wifiHeaderIcon() {
+        if (!root.wifiAvailable) return Theme.iconsPath + "ethernet.svg";
         if (!root.wifiEnabled || !WifiState.isConnected) return Theme.iconsPath + "wifi-off.svg";
         if (WifiState.signalLevel === 1) return Theme.iconsPath + "wifi-1.svg";
         if (WifiState.signalLevel === 2) return Theme.iconsPath + "wifi-2.svg";
         return Theme.iconsPath + "wifi-3.svg";
     }
+
+    function _syncWifiHardwareState() {
+        if (root.wifiAvailable) {
+            savedListProc.running = true;
+            hotspotStatusProc.running = true;
+            p2pProbeProc.running = true;
+            if (root.wifiEnabled) {
+                rescanProc.running = true;
+            }
+        } else {
+            listProc.running = false;
+            rescanProc.running = false;
+            savedListProc.running = false;
+            hotspotStatusProc.running = false;
+            p2pProbeProc.running = false;
+            p2pScanProc.running = false;
+            p2pPeersProc.running = false;
+            rescanDelayTimer.stop();
+            wifiModel.clear();
+            savedModel.clear();
+            p2pPeersModel.clear();
+            root.savedConnections = ({});
+            root.hotspotIface = "";
+            root.hotspotActive = false;
+            root.p2pSupported = false;
+            root.listing = false;
+            root.rescanning = false;
+            root.p2pScanning = false;
+        }
+    }
+
+    onWifiAvailableChanged: _syncWifiHardwareState()
 
     function _consumeAutoSelect() {
         var ssid = ConfigAppState.wifiAutoSelectSsid;
@@ -225,18 +257,13 @@ Item {
     }
 
     Component.onCompleted: {
-        savedProc.running = true;
-        savedListProc.running = true;
-        rescanProc.running = true;
-        hotspotStatusProc.running = true;
-        p2pProbeProc.running = true;
+        _syncWifiHardwareState();
         _consumeAutoSelect();
     }
 
     Component.onDestruction: {
         listProc.running = false;
         rescanProc.running = false;
-        savedProc.running = false;
         connectProc.running = false;
         verifyProc.running = false;
         savedListProc.running = false;
@@ -298,25 +325,8 @@ Item {
         repeat: false
         onTriggered: {
             root.rescanning = false;
-            listProc.running = true;
-        }
-    }
-
-    Process {
-        id: savedProc
-        command: ["env", "LC_ALL=C", "nmcli", "-t", "-f", "NAME", "connection", "show"]
-        running: false
-        onRunningChanged: {
-            if (!running) listProc.running = true;
-        }
-        stdout: SplitParser {
-            onRead: (line) => {
-                var n = line.trim();
-                if (n !== "") {
-                    var o = root.savedConnections;
-                    o[n] = true;
-                    root.savedConnections = o;
-                }
+            if (root.wifiAvailable && root.wifiEnabled) {
+                listProc.running = true;
             }
         }
     }
@@ -347,7 +357,6 @@ Item {
                     root.needsPassword = false;
                     successClearTimer.restart();
                     Qt.callLater(() => {
-                        listProc.running = true;
                         savedListProc.running = true;
                     });
                 } else {
@@ -407,7 +416,6 @@ Item {
                     root.needsPassword = false;
                     successClearTimer.restart();
                     Qt.callLater(() => {
-                        listProc.running = true;
                         savedListProc.running = true;
                     });
                 } else {
@@ -458,9 +466,11 @@ Item {
             if (running) {
                 root.savedBuffer = [];
             } else {
+                var savedMap = {};
                 savedModel.clear();
                 for (var i = 0; i < root.savedBuffer.length; i++) {
                     var name = root.savedBuffer[i];
+                    savedMap[name] = true;
                     // FILTRADO ESTRICTO: La red activa NO se lista en guardadas para evitar triplicación
                     if (WifiState.isConnected && WifiState.currentSsid === name) {
                         continue;
@@ -469,6 +479,10 @@ Item {
                         "name": name,
                         "isActive": false
                     });
+                }
+                root.savedConnections = savedMap;
+                if (root.wifiAvailable && root.wifiEnabled) {
+                    listProc.running = true;
                 }
             }
         }
@@ -512,7 +526,6 @@ Item {
             }
             forgetProc.out = "";
             Qt.callLater(() => {
-                listProc.running = true;
                 savedListProc.running = true;
             });
         }
@@ -531,7 +544,6 @@ Item {
             else
                 root.showStatus(I18n.t("config.wifi.connect_error", "No se pudo conectar."), false);
             Qt.callLater(() => {
-                listProc.running = true;
                 savedListProc.running = true;
             });
         }
@@ -679,6 +691,7 @@ Item {
     Connections {
         function onCurrentSsidChanged() {
             // Cuando cambia la red activa, re-filtrar las listas
+            if (!root.wifiAvailable) return;
             root.parseList();
             savedListProc.running = true;
         }
@@ -712,7 +725,7 @@ Item {
                 spacing: 4
 
                 Text {
-                    text: I18n.t("config.wifi.title", "WiFi")
+                    text: root.wifiAvailable ? I18n.t("config.wifi.title", "WiFi") : "WLAN"
                     color: Theme.text
                     font.pixelSize: 22
                     font.bold: true
@@ -720,7 +733,10 @@ Item {
                 }
 
                 Text {
-                    text: I18n.t("config.wifi.subtitle", "Gestión de redes inalámbricas")
+                    text: root.wifiAvailable
+                        ? I18n.t("config.wifi.subtitle", "Gestión de redes inalámbricas")
+                        : (I18n.t("applets.wifi.ethernet", "Ethernet")
+                            + (WifiState.ethernetDevice !== "" ? " • " + WifiState.ethernetDevice : ""))
                     color: Theme.muted
                     font.pixelSize: 11
                     font.family: Theme.fontFamily
@@ -793,7 +809,9 @@ Item {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1
-                        colorizationColor: (root.wifiEnabled && WifiState.isConnected) ? Theme.success : Theme.muted
+                        colorizationColor: root.wifiAvailable
+                            ? ((root.wifiEnabled && WifiState.isConnected) ? Theme.success : Theme.muted)
+                            : (WifiState.ethernetConnected ? Theme.success : Theme.muted)
                     }
                 }
 
@@ -805,9 +823,13 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: (root.wifiEnabled && WifiState.isConnected && WifiState.currentSsid !== "")
-                            ? WifiState.currentSsid
-                            : I18n.t("config.wifi.title", "WiFi")
+                        text: root.wifiAvailable
+                            ? ((root.wifiEnabled && WifiState.isConnected && WifiState.currentSsid !== "")
+                                ? WifiState.currentSsid
+                                : I18n.t("config.wifi.title", "WiFi"))
+                            : (WifiState.ethernetConnected && WifiState.ethernetConnection !== ""
+                                ? WifiState.ethernetConnection
+                                : I18n.t("applets.wifi.ethernet", "Ethernet"))
                         color: Theme.text
                         elide: Text.ElideRight
                         font {
@@ -820,7 +842,11 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: !root.wifiAvailable
-                            ? I18n.t("config.wifi.unavailable", "no disponible")
+                            ? (WifiState.ethernetConnected
+                                ? (WifiState.hasInternet
+                                    ? I18n.t("config.wifi.connected", "Conectado")
+                                    : I18n.t("config.wifi.connected_no_internet", "Conectado sin internet"))
+                                : I18n.t("config.wifi.disconnected_hint", "Desconectado"))
                             : !root.wifiEnabled
                                 ? I18n.t("config.wifi.disabled", "apagado")
                                 : WifiState.isConnected
@@ -828,9 +854,13 @@ Item {
                                         ? I18n.t("config.wifi.connected", "Conectado")
                                         : I18n.t("config.wifi.connected_no_internet", "Conectado sin internet"))
                                     : I18n.t("config.wifi.disconnected_hint", "Desconectado")
-                        color: (root.wifiEnabled && WifiState.isConnected)
-                            ? (WifiState.hasInternet ? Theme.success : Theme.warning)
-                            : Theme.muted
+                        color: root.wifiAvailable
+                            ? ((root.wifiEnabled && WifiState.isConnected)
+                                ? (WifiState.hasInternet ? Theme.success : Theme.warning)
+                                : Theme.muted)
+                            : (WifiState.ethernetConnected
+                                ? (WifiState.hasInternet ? Theme.success : Theme.warning)
+                                : Theme.muted)
                         elide: Text.ElideRight
                         font {
                             pixelSize: 11
@@ -841,7 +871,7 @@ Item {
 
                 // Botón Compartir QR
                 ActionButton {
-                    visible: root.wifiEnabled && WifiState.isConnected
+                    visible: root.wifiAvailable && root.wifiEnabled && WifiState.isConnected
                     Layout.alignment: Qt.AlignVCenter
                     text: I18n.t("config.wifi.share_title", "Compartir QR")
                     iconSource: Theme.iconsPath + "qr-code.svg"
@@ -852,7 +882,7 @@ Item {
 
                 // Botón Desconectar
                 ActionButton {
-                    visible: root.wifiEnabled && WifiState.isConnected
+                    visible: root.wifiAvailable && root.wifiEnabled && WifiState.isConnected
                     Layout.alignment: Qt.AlignVCenter
                     text: I18n.t("config.wifi.disconnect", "Desconectar")
                     btnColor: Theme.muted
@@ -862,7 +892,7 @@ Item {
 
                 // Botón Olvidar Red Activa
                 ActionButton {
-                    visible: root.wifiEnabled && WifiState.isConnected
+                    visible: root.wifiAvailable && root.wifiEnabled && WifiState.isConnected
                     Layout.alignment: Qt.AlignVCenter
                     text: I18n.t("config.wifi.forget", "Olvidar")
                     btnColor: Theme.warning
@@ -876,6 +906,7 @@ Item {
 
                 // Switch Maestro de WiFi (a la derecha de Olvidar)
                 FormSwitch {
+                    visible: root.wifiAvailable
                     Layout.alignment: Qt.AlignVCenter
                     Layout.leftMargin: (root.wifiEnabled && WifiState.isConnected) ? 4 : 0
                     checked: root.wifiEnabled
@@ -885,7 +916,7 @@ Item {
             }
 
             // Separador horizontal
-            Separator { visible: root.wifiEnabled }
+            Separator { visible: root.wifiAvailable && root.wifiEnabled }
 
             // ══════════════════════════════════════════════════════════════════
             // SECCIÓN 2: REDES DISPONIBLES (SUELTO)
@@ -1306,13 +1337,13 @@ Item {
             }
 
             // Separador horizontal
-            Separator { visible: savedModel.count > 0 }
+            Separator { visible: root.wifiAvailable && savedModel.count > 0 }
 
             // ══════════════════════════════════════════════════════════════════
             // SECCIÓN 3: REDES GUARDADAS (SUELTO)
             // ══════════════════════════════════════════════════════════════════
             ColumnLayout {
-                visible: savedModel.count > 0
+                visible: root.wifiAvailable && savedModel.count > 0
                 Layout.fillWidth: true
                 spacing: 6
 
@@ -1423,13 +1454,13 @@ Item {
             }
 
             // Separador horizontal
-            Separator { visible: root.hotspotIface !== "" }
+            Separator { visible: root.wifiAvailable && root.hotspotIface !== "" }
 
             // ══════════════════════════════════════════════════════════════════
             // SECCIÓN 4: ZONA WIFI (HOTSPOT) & P2P (SUELTO)
             // ══════════════════════════════════════════════════════════════════
             ColumnLayout {
-                visible: root.hotspotIface !== ""
+                visible: root.wifiAvailable && root.hotspotIface !== ""
                 Layout.fillWidth: true
                 spacing: 8
 
