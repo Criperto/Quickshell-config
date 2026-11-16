@@ -28,48 +28,58 @@ Item {
     property bool isEditMode: false
     property bool isTestMode: false
     property bool _elementsReady: false
+    property bool _unlocking: false
+    readonly property bool _canAnimateSurface: !root.isEditMode && LockEnv.animationsAllowed
     readonly property bool wallpaperReady: (root.monitorWallpaperPath === "" || wallpaper.status === Image.Ready || wallpaper.status === Image.Error)
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
 
+    opacity: root.isEditMode ? 1.0 : (root._unlocking ? 0.0 : ((!root._canAnimateSurface || root._elementsReady) ? 1.0 : 0.0))
+
+    Behavior on opacity {
+        enabled: root._canAnimateSurface
+        NumberAnimation {
+            id: surfaceOpacityAnim
+            duration: 200
+            easing.type: Easing.OutCubic
+            onRunningChanged: {
+                if (!running) {
+                    if (root._unlocking && root.context) {
+                        root.context.completeUnlock()
+                    } else if (root._elementsReady && !root.isEditMode) {
+                        LockBenchmark.log("LockSurface:" + (root.screenName || "default"), "Surface fade-in completed")
+                        LockBenchmark.complete("Lockscreen surface ready")
+                    }
+                }
+            }
+        }
+    }
+
     function _tryTriggerElements() {
-        if (!root._elementsReady && root.hyprlandReady && root.wallpaperReady && root.maskReady && (root.editorState ? (root.editorState.objects && root.editorState.objects.length > 0) : true)) {
-            LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Lockscreen scene ready (Wallpaper + Hyprland + Mask + Objects)")
+        var objectsReady = root.editorState ? (root.editorState.objects && root.editorState.objects.length > 0) : true
+        if (!root._elementsReady && root.wallpaperReady && objectsReady) {
+            LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Lockscreen scene ready (Wallpaper + Objects)")
             root._elementsReady = true
-            elementsFadeTimer.stop()
             elementsSafetyWatchdog.stop()
-            if (root.isEditMode || !Theme.animationsEnabled) {
+            if (root.isEditMode || !root._canAnimateSurface) {
                 LockBenchmark.complete("Lockscreen scene ready")
             }
         }
     }
 
     Timer {
-        id: elementsFadeTimer
-        interval: 250
-        running: !root._elementsReady
-        repeat: true
-        onTriggered: root._tryTriggerElements()
-    }
-
-    Timer {
         id: elementsSafetyWatchdog
-        interval: 2000
+        interval: 500
         running: !root._elementsReady
         repeat: false
         onTriggered: {
             if (!root._elementsReady) {
-                LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Elements safety timeout reached (2s) - forcing elements ready")
+                LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Elements safety timeout reached (500ms) - forcing elements ready")
                 root._elementsReady = true
-                elementsFadeTimer.stop()
-                LockBenchmark.complete("Elements safety timeout")
+                if (root.isEditMode || !root._canAnimateSurface) {
+                    LockBenchmark.complete("Elements safety timeout")
+                }
             }
         }
-    }
-
-    Connections {
-        target: root
-        function onHyprlandReadyChanged() { root._tryTriggerElements() }
-        function onMaskReadyChanged() { root._tryTriggerElements() }
     }
 
     Connections {
@@ -741,7 +751,6 @@ Item {
     readonly property string monitorMaskPath: root.activeMaskPath
 
     readonly property bool hasActiveMask: (_activeWpMaskObj !== null)
-    property bool _maskTimeoutReached: false
 
     onActiveMaskPathChanged: {
         if (!root.isEditMode || root.isWallpaperBlurred) return
@@ -754,36 +763,6 @@ Item {
             var inv = _activeWpMaskObj.invertMask ?? false
             var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
             WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal, root.screenName)
-        }
-    }
-
-    Timer {
-        id: maskTimeoutTimer
-        interval: 1200
-        running: !root._elementsReady && root.hasActiveMask && !root.maskReady
-        repeat: false
-        onTriggered: {
-            root._maskTimeoutReached = true
-            root._tryTriggerElements()
-        }
-    }
-
-    readonly property bool maskReady: (!hasActiveMask || _maskTimeoutReached || (activeMaskPath !== "" && maskPreload.status === Image.Ready))
-
-    Image {
-        id: maskPreload
-        source: (!root.isWallpaperBlurred && root.activeMaskPath !== "") ? ("file://" + root.activeMaskPath) : ""
-        sourceSize.width: Math.round(root.sWidth * (root.effectiveParallaxEnabled ? 1.5 : 1.1) * (root.zoomPercent > 100 ? root.zoomPercent / 100 : 1.0))
-        fillMode: Image.PreserveAspectCrop
-        smooth: true
-        asynchronous: true
-        cache: true
-        visible: false
-        onStatusChanged: {
-            if (status === Image.Ready) {
-                LockBenchmark.log("MaskPreload:" + (root.screenName || "default"), "Cutout mask loaded & cached (" + implicitWidth + "x" + implicitHeight + ")")
-            }
-            root._tryTriggerElements()
         }
     }
 
@@ -872,6 +851,7 @@ Item {
             }
         }
         root.updateFocus()
+        root._tryTriggerElements()
         if (LockBenchmark.loggingEnabled) {
             LockBenchmark.log("LockSurface:" + (root.screenName || "default"), "Created - Screen: " + (root.screen ? root.screen.name : "null") + " (" + Math.round(root.sWidth) + "x" + Math.round(root.sHeight) + ") - Parallax: " + root.effectiveParallaxEnabled + " - Wallpaper: " + root.monitorWallpaperPath)
         }
@@ -1216,6 +1196,7 @@ Item {
         wallpaperPath: root.monitorWallpaperPath
         editorState: root.editorState
         isEditMode: root.isEditMode
+        isTestMode: root.isTestMode
         context: root.context
         effectiveParallaxEnabled: root.effectiveParallaxEnabled
         elementsReady: root._elementsReady
@@ -1511,77 +1492,16 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // CAPA DE CAPTURA PRE-LOCK (Transición suave de entrada y salida con grim)
+    // TRANSICIÓN DE SALIDA AL DESBLOQUEAR (Fade-out nativo sin capturas grim)
     // ─────────────────────────────────────────────────────────────────────────
-    Image {
-        id: screenshotOverlay
-        anchors.fill: parent
-        asynchronous: true
-        cache: false
-        sourceSize.width: root.sWidth
-        sourceSize.height: root.sHeight
-        source: (root.context && root.context._shotDone) ? root.context.getScreenshotPath(root.screenName) : ""
-        fillMode: Image.PreserveAspectCrop
-        smooth: true
-        z: 2000
-        opacity: (!root.isEditMode && source !== "" && status === Image.Ready && !root.context.isSuspendLock) ? 1.0 : 0.0
-        visible: (opacity > 0 || snapFadeIn.running) && !root.isEditMode
-
-        Timer {
-            id: snapFadeTimer
-            interval: 15
-            repeat: false
-            running: !root.isEditMode && root._elementsReady && screenshotOverlay.source !== "" && screenshotOverlay.status === Image.Ready && !root.context.isSuspendLock
-            onTriggered: {
-                snapFadeOut.start()
+    Connections {
+        target: root.context
+        function onUnlockReady() {
+            if (root.isEditMode || !root._canAnimateSurface || root.opacity <= 0.01) {
+                if (root.context) root.context.completeUnlock()
+                return
             }
-        }
-
-        NumberAnimation {
-            id: snapFadeOut
-            target: screenshotOverlay
-            property: "opacity"
-            from: 1.0
-            to: 0.0
-            duration: 200
-            easing.type: Easing.OutCubic
-            onStopped: {
-                screenshotOverlay.source = ""
-                LockBenchmark.log("Screenshot:" + (root.screenName || "default"), "Pre-lock snapshot fade-out completed")
-            }
-        }
-
-        Connections {
-            target: root.context
-            function onUnlockReady() {
-                if (root.isEditMode || (root.context && root.context.isSuspendLock)) {
-                    if (root.context) root.context.completeUnlock()
-                    return
-                }
-                if (screenshotOverlay.source === "") {
-                    screenshotOverlay.source = root.context.getScreenshotPath(root.screenName)
-                }
-                if (Theme.animationsEnabled && screenshotOverlay.source !== "") {
-                    snapFadeIn.start()
-                } else {
-                    if (root.context) root.context.completeUnlock()
-                }
-            }
-        }
-
-        NumberAnimation {
-            id: snapFadeIn
-            target: screenshotOverlay
-            property: "opacity"
-            from: 0.0
-            to: 1.0
-            duration: 200
-            easing.type: Easing.OutCubic
-            onStopped: {
-                if (root.context) {
-                    root.context.completeUnlock()
-                }
-            }
+            root._unlocking = true
         }
     }
 

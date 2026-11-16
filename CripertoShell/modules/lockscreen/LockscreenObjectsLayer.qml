@@ -25,11 +25,13 @@ Item {
     property string wallpaperPath: ""
     property var editorState: null
     property bool isEditMode: false
+    property bool isTestMode: false
     property var context: null
     property bool effectiveParallaxEnabled: false
     property bool elementsReady: true
     property bool isSecondaryArtboard: false
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
+    readonly property bool _isLiveWallpaperSource: layerRoot.isEditMode || layerRoot.isTestMode
 
     readonly property bool hasActiveLiquidGlass: {
         var objs = editorState ? editorState.objects : null
@@ -40,10 +42,17 @@ Item {
         return false
     }
 
+    function _refreshStaticGlassSource() {
+        if (!layerRoot.hasActiveLiquidGlass || LockEnv.gamemodeActive) return
+        if (!layerRoot._isLiveWallpaperSource) {
+            sharedWallpaperGlassSourceItem.scheduleUpdate()
+        }
+    }
+
     ShaderEffectSource {
         id: sharedWallpaperGlassSourceItem
         visible: false
-        live: layerRoot.hasActiveLiquidGlass && !GamemodeService.gamemodeActive
+        live: layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive && (layerRoot._isLiveWallpaperSource || !layerRoot.elementsReady)
         mipmap: true
         smooth: true
         sourceItem: layerRoot.wallpaperItem
@@ -53,6 +62,22 @@ Item {
         textureSize: Qt.size(Math.round(layerRoot.sWidth), Math.round(layerRoot.sHeight))
     }
     readonly property var sharedWallpaperGlassSource: sharedWallpaperGlassSourceItem
+
+    Connections {
+        target: layerRoot.wallpaperItem
+        ignoreUnknownSignals: true
+        function onStatusChanged() { layerRoot._refreshStaticGlassSource() }
+        function onXChanged() { layerRoot._refreshStaticGlassSource() }
+        function onYChanged() { layerRoot._refreshStaticGlassSource() }
+        function onWidthChanged() { layerRoot._refreshStaticGlassSource() }
+        function onHeightChanged() { layerRoot._refreshStaticGlassSource() }
+    }
+
+    onElementsReadyChanged: {
+        if (layerRoot.elementsReady) {
+            Qt.callLater(layerRoot._refreshStaticGlassSource)
+        }
+    }
 
     // Factor de zoom debounced y cuantizado para evitar recrear texturas FBO continuamente en el zoom
     property real targetMaskZoom: 1.0
@@ -118,21 +143,7 @@ Item {
     signal submitClicked()
     signal actionTriggered(string action)
 
-    opacity: (layerRoot.isEditMode || !Theme.animationsEnabled) ? 1.0 : (layerRoot.elementsReady ? 1.0 : 0.0)
-
-    Behavior on opacity {
-        enabled: Theme.animationsEnabled && !layerRoot.isEditMode
-        NumberAnimation {
-            duration: 250
-            easing.type: Easing.OutCubic
-            onRunningChanged: {
-                if (!running && layerRoot.opacity >= 0.99 && !layerRoot.isSecondaryArtboard) {
-                    LockBenchmark.log("ObjectsLayer:" + (layerRoot.screenName || "default"), "Elements fade-in completed (opacity: 1.0) - Lockscreen fully ready")
-                    LockBenchmark.complete("Lockscreen elements ready")
-                }
-            }
-        }
-    }
+    opacity: (layerRoot.isEditMode || layerRoot.elementsReady) ? 1.0 : 0.0
 
     // ─────────────────────────────────────────────────────────────────────────
     // GESTIÓN DE TAP FUERA (onTapOutside - T3.4)
@@ -454,6 +465,7 @@ Item {
                 anchors.fill: parent
                 visible: stencilItem.isWpMask
                 fillMode: Image.PreserveAspectCrop
+                sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
                 smooth: true
                 asynchronous: true
                 cache: true
@@ -1060,10 +1072,16 @@ Item {
                         y: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.y : 0)
                         width: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.width : parent.width)
                         height: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.height : parent.height)
+                        sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
                         fillMode: Image.PreserveAspectCrop
                         smooth: true
                         asynchronous: true
                         cache: true
+                        opacity: (layerRoot.isEditMode || status === Image.Ready) ? 1.0 : 0.0
+                        Behavior on opacity {
+                            enabled: !layerRoot.isEditMode && LockEnv.animationsAllowed
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        }
                         source: {
                             if (layerRoot.isWallpaperBlurred || (layerRoot.isEditMode && !layerRoot.isSecondaryArtboard) || layerRoot.wallpaperPath === "") return ""
                             var modelFromObj = (itemContainer.modelData.screenModels && itemContainer.modelData.screenModels[layerRoot.screenName])

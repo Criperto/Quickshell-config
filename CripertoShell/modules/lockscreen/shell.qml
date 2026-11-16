@@ -35,7 +35,6 @@ ShellRoot {
 			if (!root.isTest) {
 				lock.locked = false
 			}
-			lockContext.cleanupSnapshots()
 			Qt.quit()
 		}
 	}
@@ -71,10 +70,10 @@ ShellRoot {
 
 	readonly property var sharedEditorState: root.isEdit ? (editorStateLoader.item || null) : normalState
 
-	// ── MODO PRODUCCIÓN: WlSessionLock (Bloqueo real a nivel de compositor Wayland) ──
+	// ── MODO PRODUCCIÓN: WlSessionLock (Bloqueo real inmediato en Wayland) ──
 	WlSessionLock {
 		id: lock
-		locked: false
+		locked: !root.isTest
 
 		// WlSessionLock instancia automáticamente una WlSessionLockSurface
 		// por cada monitor conectado y asigna `screen` como propiedad read-only.

@@ -23,9 +23,6 @@ Scope {
 	property bool capsLockActive: (typeof OsdManager !== "undefined") ? OsdManager.capsOn : false
 
 	property string wallpaperPath: ""
-	property string screenshotPath: ""
-	readonly property bool isSuspendLock: Quickshell.env("QS_SUSPEND_LOCK") === "1"
-	property bool _shotDone: false
 	readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
 	readonly property string _homeDir: Quickshell.env("HOME") || ""
 
@@ -53,16 +50,6 @@ Scope {
 		if (s) {
 			root.activeScreen = s
 		}
-	}
-
-	// Retorna la ruta a la captura de pantalla independiente para cada monitor
-	function getScreenshotPath(screenName) {
-		if (root.isSuspendLock || !root._shotDone) return ""
-		var sName = screenName || (root.activeScreen ? root.activeScreen.name : "")
-		if (sName !== "") {
-			return "file://" + root._xdgDir + "/qs_lock_snap_" + sName + ".png"
-		}
-		return root.screenshotPath
 	}
 
 	// ── Llamada por LockSurface al terminar su animación de salida ──
@@ -141,65 +128,19 @@ Scope {
 	function _emitReadyOnce(reason) {
 		if (_readyEmitted) return
 		_readyEmitted = true
-		readyWatchdog.stop()
 		LockBenchmark.log("LockContext", "ready() emitido: " + reason)
-		console.log("[Lockscreen] [LockContext] ready() emitido: " + reason)
 		root.ready()
-	}
-
-	Timer {
-		id: readyWatchdog
-		interval: 1200
-		repeat: false
-		onTriggered: root._emitReadyOnce("watchdog: grim no terminó a tiempo")
-	}
-
-	// Captura de pantalla pre-lock ultra-rápida en RAM (grim -l 0) por monitor en paralelo
-	Process {
-		id: screenshotProc
-		running: false
-		onExited: (exitCode, exitStatus) => {
-			root.screenshotPath = "file://" + root._xdgDir + "/qs_lock_snap.png"
-			root._shotDone = (exitCode === 0)
-			LockBenchmark.log("LockContext", "Pre-lock screenshot completed by grim in RAM (exitCode: " + exitCode + ")")
-			root._emitReadyOnce("grim exit " + exitCode)
-		}
-	}
-
-	function startScreenshot() {
-		if (isSuspendLock || root.testMode) {
-			root._shotDone = true
-			root._emitReadyOnce(isSuspendLock ? "suspend" : "testMode")
-			return
-		}
-		readyWatchdog.start()
-		var names = []
-		var screens = Quickshell.screens || []
-		for (var i = 0; i < screens.length; i++) names.push(screens[i].name)
-
-		var script =
-			'umask 077; d="${XDG_RUNTIME_DIR:-/dev/shm}"; rm -f "$d"/qs_lock_snap*.png; ' +
-			'if [ "$#" -eq 0 ]; then grim -l 0 "$d/qs_lock_snap.png"; exit; fi; ' +
-			'for o in "$@"; do grim -l 0 -o "$o" "$d/qs_lock_snap_$o.png" & done; wait'
-		screenshotProc.command = ["/bin/sh", "-c", script, "qs-lock-snap"].concat(names)
-		screenshotProc.running = true
-	}
-
-	function cleanupSnapshots() {
-		Quickshell.execDetached(["/bin/sh", "-c", 'rm -f "${XDG_RUNTIME_DIR:-/dev/shm}"/qs_lock_snap*.png'])
 	}
 
 	Component.onCompleted: {
 		root.activeScreen = resolveInitialScreen()
 		root.wallpaperPath = root._resolveWallpaper()
 		LockBenchmark.log("LockContext", "Completed - ActiveScreen: " + (root.activeScreen ? root.activeScreen.name : "null") + " - Wallpaper: " + root.wallpaperPath)
-		startScreenshot()
+		root._emitReadyOnce(root.testMode ? "testMode" : "immediate")
 	}
 
 	Component.onDestruction: {
 		root.currentText = ""
-		screenshotProc.running = false
-		cleanupSnapshots()
 	}
 
 	// Clear failure/success states once the user starts typing.
