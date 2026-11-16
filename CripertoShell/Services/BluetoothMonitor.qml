@@ -108,6 +108,22 @@ Scope {
         actionProc.running = true
     }
 
+    // ── Monitor udev de hardware Bluetooth (hotplug USB/HCI en tiempo real) ──
+    Process {
+        id: udevBtMonitor
+        command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--subsystem-match=bluetooth"]
+        running: true
+
+        stdout: SplitParser {
+            onRead: line => {
+                var s = line.trim()
+                if (s.indexOf("UDEV") !== -1 && (s.indexOf(" add ") !== -1 || s.indexOf(" remove ") !== -1 || s.indexOf(" change ") !== -1)) {
+                    monitor.scheduleSync(250)
+                }
+            }
+        }
+    }
+
     // ── Monitor de Suspensión / Despertar vía PrivacyState (reutiliza login1 monitor) ─
     Connections {
         target: PrivacyState
@@ -183,10 +199,10 @@ Scope {
             if (!data) return
 
             var avail = Boolean(data.available)
-            var enab = Boolean(data.enabled)
-            var disc = Boolean(data.discovering)
-            var name = String(data.adapterName || "")
-            var devs = data.devices || []
+            var enab = avail && Boolean(data.enabled)
+            var disc = avail && Boolean(data.discovering)
+            var name = avail ? String(data.adapterName || "") : ""
+            var devs = avail ? (data.devices || []) : []
 
             var conns = []
             for (var i = 0; i < devs.length; i++) {
@@ -221,7 +237,8 @@ Scope {
     Component.onDestruction: {
         wakeDebounceTimer.stop()
         debounceTimer.stop()
-        if (queryProc.running)  queryProc.running  = false
-        if (actionProc.running) actionProc.running = false
+        if (udevBtMonitor.running) udevBtMonitor.running = false
+        if (queryProc.running)     queryProc.running     = false
+        if (actionProc.running)    actionProc.running    = false
     }
 }

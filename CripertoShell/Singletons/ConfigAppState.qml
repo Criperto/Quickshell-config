@@ -189,8 +189,11 @@ Singleton {
     function toggle() { visible = !visible }
 
     function select(moduleId) {
-        activeModuleId = moduleId
-        recordRecentModule(moduleId)
+        var targetId = moduleId
+        if (targetId === "bluetooth" && !BluetoothState.available)
+            targetId = "wifi"
+        activeModuleId = targetId
+        recordRecentModule(targetId)
         if (!visible) open()
     }
 

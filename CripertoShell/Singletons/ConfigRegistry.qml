@@ -18,21 +18,26 @@ QtObject {
 
     // ── Categorías → módulos ─────────────────────────────────────────────
     readonly property var categories: {
-        var base = [{
-            "id": "connectivity",
-            "title": I18n.t("config.categories.connectivity"),
-            "icon": "devices.svg",
-            "modules": [{
-                "id": "wifi",
-                "title": I18n.t("config.modules.wifi"),
-                "view": "WifiManager",
-                "icon": "wifi-3.svg"
-            }, {
+        var connectivityModules = [{
+            "id": "wifi",
+            "title": I18n.t("config.modules.wifi"),
+            "view": "WifiManager",
+            "icon": "wifi-3.svg"
+        }];
+        if (BluetoothState.available) {
+            connectivityModules.push({
                 "id": "bluetooth",
                 "title": I18n.t("config.modules.bluetooth"),
                 "view": "BluetoothManager",
                 "icon": "bluetooth.svg"
-            }]
+            });
+        }
+
+        var base = [{
+            "id": "connectivity",
+            "title": I18n.t("config.categories.connectivity"),
+            "icon": "devices.svg",
+            "modules": connectivityModules
         }, {
             "id": "system",
             "title": I18n.t("config.categories.system"),
