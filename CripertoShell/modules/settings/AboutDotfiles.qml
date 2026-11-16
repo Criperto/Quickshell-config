@@ -1,6 +1,7 @@
 // AboutDotfiles.qml — vista "Acerca de → Dotfiles".
-// Datos hardcoded (los dotfiles son ese repo específico). Patrón
-// inspirado en el About de end-4/dots-hyprland.
+// Mantiene los placeholders y el easter-egg de 5 clics para DevMode sobre el
+// logo, adoptando el banner superior con Theme.color1 como fallback y botones
+// de ancho completo sin tarjeta derecha.
 
 import "."
 import CripertoShell 1.0
@@ -22,6 +23,24 @@ Item {
     readonly property string issuesUrl: "{ISSUES_URL}"
     readonly property string discussionsUrl: "{DISCUSSIONS_URL}"
     readonly property string donateUrl: "{DONATE_URL}"
+
+    readonly property color baseBtnColor: Theme.color1
+    readonly property real _h: baseBtnColor.hsvHue >= 0 ? baseBtnColor.hsvHue : 0
+    readonly property real _s: baseBtnColor.hsvSaturation
+    readonly property real _v: baseBtnColor.hsvValue
+    readonly property color readableBtnColor: Qt.hsva(
+        _h,
+        _s > 0.08 ? Math.max(0.25, _s * 0.72) : _s,
+        Math.min(1.0, Math.max(0.84, _v + 0.25)),
+        1.0
+    )
+
+    readonly property var actionButtons: [
+        { icon: "folder.svg", label: I18n.t("config.about.dotfiles_docs", "Documentación"),        url: root.docsUrl },
+        { icon: "alert.svg",  label: I18n.t("config.about.dotfiles_issues", "Problemas"),          url: root.issuesUrl },
+        { icon: "send.svg",   label: I18n.t("config.about.dotfiles_discussions", "Discusiones"),   url: root.discussionsUrl },
+        { icon: "smile.svg",  label: I18n.t("config.about.dotfiles_donate", "Donar"),              url: root.donateUrl }
+    ]
 
     function sendNotification(message) {
         var startNotify = function startNotify() {
@@ -57,21 +76,23 @@ Item {
         onExited: running = false
     }
 
+    Component.onDestruction: {
+        notifyProc.running = false;
+    }
+
     Flickable {
         id: scroll
 
         anchors.fill: parent
-        contentHeight: col.implicitHeight
+        contentHeight: col.implicitHeight + 16
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-
         ScrollBar.vertical: CustomScrollBar { id: vbar }
 
         ColumnLayout {
             id: col
 
             x: 10
-
             width: scroll.width - 20 - vbar.reservedSpace
             spacing: 14
 
@@ -90,7 +111,6 @@ Item {
                         bold: true
                         family: Theme.fontFamilyDisplay
                     }
-
                 }
 
                 Text {
@@ -101,33 +121,17 @@ Item {
                         pixelSize: 12
                         family: Theme.fontFamily
                     }
-
                 }
-
             }
 
-            AboutCard {
+            AboutHeroBanner {
+                Layout.fillWidth: true
                 title: root.name
                 url: root.homeUrl
                 logoSource: "" // TODO: agregar config/assets/dotfiles-logo.svg
                 fallbackIcon: "rocket-launch.svg"
-                actions: [{
-                    "icon": "folder.svg",
-                    "label": I18n.t("config.about.dotfiles_docs", "Documentación"),
-                    "url": root.docsUrl
-                }, {
-                    "icon": "alert.svg",
-                    "label": I18n.t("config.about.dotfiles_issues", "Problemas"),
-                    "url": root.issuesUrl
-                }, {
-                    "icon": "send.svg",
-                    "label": I18n.t("config.about.dotfiles_discussions", "Discusiones"),
-                    "url": root.discussionsUrl
-                }, {
-                    "icon": "smile.svg",
-                    "label": I18n.t("config.about.dotfiles_donate", "Donar"),
-                    "url": root.donateUrl
-                }]
+                fallbackColor: Theme.color1
+                logoClickable: true
                 onLogoClicked: (mouse) => {
                     if (mouse.button === Qt.LeftButton) {
                         if (leftClickCount === 0)
@@ -159,9 +163,25 @@ Item {
                 }
             }
 
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                Repeater {
+                    model: root.actionButtons
+
+                    delegate: AboutActionButton {
+                        required property var modelData
+
+                        Layout.fillWidth: true
+                        icon: modelData.icon
+                        label: modelData.label
+                        url: modelData.url
+                        baseColor: root.baseBtnColor
+                        foregroundColor: root.readableBtnColor
+                    }
+                }
+            }
         }
-
-
     }
-
 }
