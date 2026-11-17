@@ -786,7 +786,7 @@ WidgetWrapper {
                 // Relleno (Radio Unificado)
                 Rectangle {
                     anchors.fill: parent
-                    visible: !root.radiusIndependent && (!root.isMaskTransparentFill || root.hasFillGradient)
+                    visible: !root.radiusIndependent && !root.isMaskTransparentFill
                     color: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
                     opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
                     radius: root.radiusUniform
@@ -804,7 +804,7 @@ WidgetWrapper {
                 // Relleno (Radio Independiente)
                 Shape {
                     anchors.fill: parent
-                    visible: root.radiusIndependent && (!root.isMaskTransparentFill || root.hasFillGradient)
+                    visible: root.radiusIndependent && !root.isMaskTransparentFill
                     preferredRendererType: Shape.CurveRenderer
                     antialiasing: true
                     smooth: true
@@ -900,7 +900,7 @@ WidgetWrapper {
                 Shape {
                     id: mainCircleShape
                     anchors.fill: parent
-                    visible: !root.isMaskTransparentFill || root.hasFillGradient
+                    visible: !root.isMaskTransparentFill
                     preferredRendererType: Shape.CurveRenderer
                     antialiasing: true
                     smooth: true
@@ -956,7 +956,7 @@ WidgetWrapper {
                 Shape {
                     id: mainTriShape
                     anchors.fill: parent
-                    visible: !root.isMaskTransparentFill || root.hasFillGradient
+                    visible: !root.isMaskTransparentFill
                     preferredRendererType: Shape.CurveRenderer
                     antialiasing: true
                     smooth: true
@@ -1012,7 +1012,7 @@ WidgetWrapper {
                 Shape {
                     id: mainStarShape
                     anchors.fill: parent
-                    visible: !root.isMaskTransparentFill || root.hasFillGradient
+                    visible: !root.isMaskTransparentFill
                     preferredRendererType: Shape.CurveRenderer
                     antialiasing: true
                     smooth: true

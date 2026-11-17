@@ -467,6 +467,12 @@ WidgetWrapper {
     onDepthCutoutThresholdChanged: _scheduleCharRecompute()
     onActiveWallpaperMaskPathChanged: _scheduleCharRecompute()
     onWallpaperItemChanged: _scheduleCharRecompute()
+    onContentWChanged: _scheduleCharRecompute()
+    onContentHChanged: _scheduleCharRecompute()
+    onEffectiveHAlignChanged: _scheduleCharRecompute()
+    onObjPivotXChanged: _scheduleCharRecompute()
+    onObjPivotYChanged: _scheduleCharRecompute()
+    onIsViewportConstrainedTextChanged: _scheduleCharRecompute()
     Component.onCompleted: _scheduleCharRecompute()
 
     Connections {
@@ -636,6 +642,15 @@ WidgetWrapper {
                 color: "#ffffff"
             }
         }
+    }
+
+    Component {
+        id: fillGradEffectComp
+        LockGradientEffect { gradientData: root.effectiveFillGradient }
+    }
+    Component {
+        id: strokeGradEffectComp
+        LockGradientEffect { gradientData: root.effectiveStrokeGradient }
     }
 
     Component {
@@ -852,12 +867,11 @@ WidgetWrapper {
                         ]
 
                         Item {
+                            id: tmRaw
                             x: -24; y: -24
                             width: root.contentW + 48
                             height: root.contentH + 48
-                            layer.enabled: root.isCharPassFiltered
-                            layer.smooth: true
-                            layer.effect: root.isCharPassFiltered ? charPassMaskEffectComp : null
+                            visible: false
 
                             Item {
                                 x: 24; y: 24
@@ -895,6 +909,26 @@ WidgetWrapper {
                                     font: maskText.font
                                 }
                             }
+                        }
+                        ShaderEffectSource {
+                            id: tmTex
+                            x: -24; y: -24
+                            width: root.contentW + 48
+                            height: root.contentH + 48
+                            visible: !root.isCharPassFiltered
+                            live: true
+                            sourceItem: tmRaw
+                            smooth: true
+                        }
+
+                        LockAlphaMaskEffect {
+                            x: -24; y: -24
+                            width: root.contentW + 48
+                            height: root.contentH + 48
+                            visible: root.isCharPassFiltered
+                            source: tmTex
+                            maskSource: charPassStencilSource
+                            inverted: 0.0
                         }
                     }
                 }
@@ -951,12 +985,11 @@ WidgetWrapper {
                     ]
 
                     Item {
+                        id: lqRaw
                         x: -24; y: -24
                         width: root.contentW + 48
                         height: root.contentH + 48
-                        layer.enabled: root.isCharPassFiltered
-                        layer.smooth: true
-                        layer.effect: root.isCharPassFiltered ? charPassMaskEffectComp : null
+                        visible: false
 
                         Item {
                             x: 24; y: 24
@@ -999,6 +1032,26 @@ WidgetWrapper {
                                 }
                             }
                         }
+                    }
+                    ShaderEffectSource {
+                        id: lqTex
+                        x: -24; y: -24
+                        width: root.contentW + 48
+                        height: root.contentH + 48
+                        visible: !root.isCharPassFiltered
+                        live: true
+                        sourceItem: lqRaw
+                        smooth: true
+                    }
+
+                    LockAlphaMaskEffect {
+                        x: -24; y: -24
+                        width: root.contentW + 48
+                        height: root.contentH + 48
+                        visible: root.isCharPassFiltered
+                        source: lqTex
+                        maskSource: charPassStencilSource
+                        inverted: 0.0
                     }
                 }
             }
@@ -1100,9 +1153,7 @@ WidgetWrapper {
                             visible: root.objStrokeEnabled && (root.hasFillGradient || root.hasStrokeGradient)
                             layer.enabled: visible && root.hasStrokeGradient
                             layer.smooth: true
-                            layer.effect: LockGradientEffect {
-                                gradientData: root.effectiveStrokeGradient
-                            }
+                            layer.effect: root.hasStrokeGradient ? strokeGradEffectComp : null
 
                             Text {
                                 anchors.fill: root.isViewportConstrainedText ? undefined : parent
@@ -1138,9 +1189,7 @@ WidgetWrapper {
                             opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
                             layer.enabled: root.hasFillGradient
                             layer.smooth: true
-                            layer.effect: LockGradientEffect {
-                                gradientData: root.effectiveFillGradient
-                            }
+                            layer.effect: root.hasFillGradient ? fillGradEffectComp : null
 
                             Text {
                                 id: timeText
