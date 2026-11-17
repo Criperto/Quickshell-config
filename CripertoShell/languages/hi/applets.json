@@ -1,0 +1,97 @@
+{
+  "privacy": {
+    "camera": "कैमरा",
+    "microphone": "माइक्रोफ़ोन",
+    "title": "अभी उपयोग में",
+    "screen_share": "स्क्रीन साझाकरण",
+    "ssh_access": "SSH एक्सेस",
+    "no_activity": "कोई गतिविधि नहीं मिली",
+    "view_history": "ऑडिट इतिहास देखें"
+  },
+  "recording": {
+    "start": "रिकॉर्डिंग शुरू करें",
+    "stop": "रोकें",
+    "paused": "रुकी हुई",
+    "recording_label": "REC",
+    "ready_to_record": "रिकॉर्ड करने के लिए तैयार",
+    "app_name": "सिस्टम",
+    "saved_title": "रिकॉर्डिंग सहेजी गई",
+    "saved_body": "रिकॉर्डिंग %1 पर सहेजी गई"
+  },
+  "bluetooth": {
+    "no_adapter": "कोई ब्लूटूथ एडाप्टर नहीं मिला।",
+    "turn_on_hint": "सहेजे गए डिवाइस देखने के लिए\nब्लूटूथ चालू करें।",
+    "title": "ब्लूटूथ",
+    "state_unavailable": "· अनुपलब्ध",
+    "state_on": "· चालू",
+    "state_off": "· बंद",
+    "devices_saved": "सहेजे गए डिवाइस",
+    "no_saved_devices": "कोई सहेजा गया डिवाइस नहीं।",
+    "battery_suffix": "%",
+    "manage": "ब्लूटूथ प्रबंधित करें",
+    "error_toggle": "ब्लूटूथ की स्थिति बदली नहीं जा सकी।",
+    "error_connect": "डिवाइस से कनेक्ट नहीं हो सका।",
+    "error_disconnect": "डिवाइस से डिस्कनेक्ट नहीं हो सका।"
+  },
+  "tray": {
+    "title": "सिस्टम ट्रे",
+    "submenu": "सबमेन्यू",
+    "menu": "मेन्यू"
+  },
+  "notifications": {
+    "title": "सूचनाएँ",
+    "dnd": "DND",
+    "empty": "कोई सूचना नहीं",
+    "hidden_recording": "छिपी हुई सूचनाएँ",
+    "urgent": "तात्कालिक",
+    "dnd_disabled_title": "DND निष्क्रिय हुआ",
+    "dnd_disabled_body_singular": "DND सक्रिय रहते 1 सूचना आई।",
+    "dnd_disabled_body_plural": "DND सक्रिय रहते %1 सूचनाएँ आईं।",
+    "similar_count": "समान सूचनाएँ",
+    "expand": "सभी देखें",
+    "collapse": "समूह संकुचित करें"
+  },
+  "quicksettings": {
+    "title": "क्विक सेटिंग्स",
+    "nightlight": "नाइट लाइट",
+    "recording": "रिकॉर्डिंग",
+    "at_time": "%1 बजे",
+    "until_time": "%1 तक"
+  },
+  "volume": {
+    "manage": "वॉल्यूम प्रबंधित करें"
+  },
+  "wifi": {
+    "ethernet": "इथरनेट",
+    "title": "Wi-Fi",
+    "no_adapter": "कोई WiFi एडाप्टर उपलब्ध नहीं",
+    "disabled": "WiFi अक्षम",
+    "scanning": "नेटवर्क खोजे जा रहे हैं…",
+    "no_networks": "कोई नेटवर्क नहीं मिला",
+    "connected_no_internet": "कनेक्टेड, इंटरनेट नहीं",
+    "saved": "सहेजा गया",
+    "manage": "WiFi प्रबंधित करें"
+  },
+  "calendar": {
+    "today_label": "आज:",
+    "date_copied": "तारीख़ कॉपी हो गई",
+    "time_copied": "समय कॉपी हो गया"
+  },
+  "battery": {
+    "charging_at": "चार्ज दर",
+    "charging": "चार्ज हो रहा है",
+    "full": "पूर्ण",
+    "discharging": "डिस्चार्ज हो रहा है",
+    "to_full": "पूर्ण होने तक",
+    "remaining": "शेष"
+  },
+  "screenshot": {
+    "app_name": "सिस्टम",
+    "saved_title": "स्क्रीनशॉट सहेजा गया",
+    "saved_body": "स्क्रीनशॉट %1 पर सहेजा गया",
+    "area_title": "क्षेत्र स्क्रीनशॉट सहेजा गया",
+    "area_body": "चयन %1 पर सहेजा गया",
+    "cancelled": "स्क्रीनशॉट रद्द",
+    "error": "स्क्रीनशॉट त्रुटि"
+  }
+}

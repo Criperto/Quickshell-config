@@ -1,0 +1,66 @@
+{
+  "search_placeholder": "एप्लिकेशन खोजें…",
+  "clip_placeholder": "कॉपी करने के लिए चुनें…",
+  "apps": "एप्लिकेशन",
+  "dock": {
+    "pin": "डॉक पर पिन करें",
+    "unpin": "डॉक से अनपिन करें",
+    "actions_header": "क्रियाएँ",
+    "force_close": "ज़बरदस्ती बंद करें",
+    "pin_limit_title": "डॉक पिन सीमा पूरी हुई",
+    "pin_limit_body": "आप %1 से अधिक एप्लिकेशन पिन नहीं कर सकते, ताकि खुले ऐप्स दिखते रहें।"
+  },
+  "file_explorer": {
+    "open_folder": " फ़ोल्डर खोलें",
+    "navigation_hint": "Enter: खोलें  ·  ..: पीछे"
+  },
+  "general_menu": {
+    "placeholder_main": "सामान्य मेन्यू — एक विकल्प चुनें…",
+    "applications": "एप्लिकेशन",
+    "file_explorer": "फ़ाइल एक्सप्लोरर",
+    "wallpaper_selector": "वॉलपेपर चयनकर्ता",
+    "packages": "पैकेज",
+    "notifications": "सूचनाएँ",
+    "energy_modes": "ऊर्जा मोड",
+    "emoji_picker": "इमोजी पिकर",
+    "shortcuts": "शॉर्टकट",
+    "configuration": "कॉन्फ़िगरेशन",
+    "config_quickshell": "Quickshell कॉन्फ़िगरेशन",
+    "config_hyprland": "Hyprland कॉन्फ़िगरेशन",
+    "system": "सिस्टम",
+    "qs_control": "Quickshell नियंत्रण",
+    "qs_soft_reload": "सॉफ़्ट रीलोड",
+    "qs_hard_reload": "हार्ड रीलोड",
+    "qs_view_logs": "लॉग देखें (रीयल-टाइम)",
+    "back": "पीछे",
+    "pacman_title": "Pacman प्रबंधक",
+    "aur_yay_title": "AUR (yay)",
+    "aur_paru_title": "AUR (paru)",
+    "flatpak_title": "Flatpak प्रबंधक",
+    "install_pkg": "पैकेज इंस्टॉल करें",
+    "remove_pkg": "पैकेज हटाएँ",
+    "remove_pkg_deps": "पैकेज और निर्भरताएँ हटाएँ",
+    "update_system": "सिस्टम अपडेट करें",
+    "repair_pm": "प्रबंधक की मरम्मत करें",
+    "toggle_dnd": "परेशान न करें (DND)",
+    "clear_history": "पूरा इतिहास मिटाएँ",
+    "power_save": "बिजली बचत",
+    "balance": "संतुलित",
+    "performance": "प्रदर्शन",
+    "active": "सक्रिय",
+    "inactive": "निष्क्रिय",
+    "search_pkg_placeholder": "{pm} में पैकेज खोजें…",
+    "remove_pkg_placeholder": "{pm} से हटाने के लिए पैकेज चुनें…",
+    "empty_search": "पैकेज खोजने के लिए टाइप करें…",
+    "empty_search_installed": "इंस्टॉल किए गए पैकेज खोजने के लिए टाइप करें…"
+  },
+  "bang": {
+    "open_in": "में खोलें",
+    "placeholder": "!bang + खोज शब्द…"
+  },
+  "shortcuts_viewer": {
+    "title": "सिस्टम शॉर्टकट",
+    "subtitle": "कीबोर्ड शॉर्टकट दर्शक",
+    "comment": "इंटरैक्टिव सिस्टम कीबोर्ड शॉर्टकट दर्शक"
+  }
+}

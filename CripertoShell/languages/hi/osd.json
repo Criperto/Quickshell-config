@@ -1,0 +1,25 @@
+{
+  "capslock_on": "Caps Lock: चालू",
+  "capslock_off": "Caps Lock: बंद",
+  "urgency_critical": "गंभीर",
+  "urgency_normal": "सामान्य",
+  "urgency_low": "निम्न",
+  "bluetooth": {
+    "connected": "कनेक्टेड",
+    "disconnected": "डिस्कनेक्टेड"
+  },
+  "kblayout": {
+    "spanish": "स्पेनिश",
+    "english_us": "अंग्रेज़ी (US)",
+    "english_uk": "अंग्रेज़ी (UK)",
+    "french": "फ़्रेंच",
+    "german": "जर्मन",
+    "italian": "इतालवी",
+    "portuguese": "पुर्तगाली",
+    "russian": "रूसी",
+    "japanese": "जापानी",
+    "chinese": "चीनी",
+    "korean": "कोरियाई",
+    "arabic": "अरबी"
+  }
+}

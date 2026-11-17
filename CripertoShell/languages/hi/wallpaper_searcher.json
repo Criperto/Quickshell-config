@@ -1,0 +1,43 @@
+{
+  "header": {
+    "title": "वॉलपेपर खोजक",
+    "subtitle": "इंटरैक्टिव ऑनलाइन वॉलपेपर एक्सप्लोरर"
+  },
+  "search": {
+    "placeholder": "टैग खोजें (स्पेस से अलग)…"
+  },
+  "toggle": {
+    "nsfw": "NSFW"
+  },
+  "card": {
+    "open_original": "मूल खोलें",
+    "no_source": "कोई स्रोत नहीं",
+    "download": "डाउनलोड",
+    "set_wallpaper": "वॉलपेपर के रूप में सेट करें",
+    "set_wallpaper_video_disabled": "केवल छवियों के लिए उपलब्ध",
+    "nsfw_badge": "NSFW",
+    "video_badge": "वीडियो"
+  },
+  "paginator": {
+    "page": "पृष्ठ"
+  },
+  "error": {
+    "no_response": "कोई प्रतिक्रिया नहीं (नेटवर्क नहीं?)",
+    "parse": "प्रतिक्रिया पार्स करने में त्रुटि"
+  },
+  "notify": {
+    "downloaded_title": "छवि डाउनलोड हो गई",
+    "downloaded_body_prefix": "सहेजा गया",
+    "wallpaper_title": "वॉलपेपर लागू हुआ",
+    "wallpaper_progress": "वॉलपेपर डाउनलोड और लागू हो रहा है…",
+    "error_title": "डाउनलोड त्रुटि"
+  },
+  "comment": "ऑनलाइन वॉलपेपर खोजक और एक्सप्लोरर (Booru / Wallhaven)",
+  "actions": {
+    "yande_re": "yande.re",
+    "konachan": "Konachan",
+    "safebooru": "Safebooru",
+    "danbooru": "Danbooru",
+    "wallhaven": "Wallhaven"
+  }
+}
