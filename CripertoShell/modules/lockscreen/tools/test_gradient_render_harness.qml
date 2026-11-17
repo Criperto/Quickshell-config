@@ -288,6 +288,48 @@ PanelWindow {
                 }
             }
 
+
+            // ── Celda 10 (0,600): stops vía Repeater (QVariantList) ──
+            Item {
+                x: 400; y: 400; width: 200; height: 100
+                Repeater {
+                    model: [({ g: { enabled: true, type: "linear", p0x: 0.0, p0y: 0.5, p1x: 1.0, p1y: 0.5, p2x: 0.0, p2y: 1.0,
+                        stops: [ { pos: 0.0, colorChoice: "accent", isCustom: true, hex: "#ef4444", alpha: 1.0 },
+                                 { pos: 1.0, colorChoice: "accent", isCustom: true, hex: "#22c55e", alpha: 1.0 } ] } })]
+                    delegate: LockGradientFill {
+                        required property var modelData
+                        anchors.fill: parent
+                        gradientData: modelData.g
+                    }
+                }
+            }
+
+            // ── Celda 11: stencil con degradado alpha dentro de contenedor visible:false ──
+            Item {
+                x: 600; y: 400; width: 200; height: 200
+                Item {
+                    id: c11Stencil
+                    anchors.fill: parent
+                    visible: false
+                    layer.enabled: true
+                    Item { id: c11Raw; anchors.fill: parent; visible: false
+                        Rectangle { anchors.fill: parent; color: "#ffffff" } }
+                    ShaderEffectSource { id: c11Tex; anchors.fill: parent; visible: false; live: true; sourceItem: c11Raw }
+                    LockGradientEffect {
+                        anchors.fill: parent
+                        source: c11Tex
+                        gradientData: ({ enabled: true, type: "linear", p0x: 0.5, p0y: 0.0, p1x: 0.5, p1y: 1.0, p2x: 1.0, p2y: 0.0,
+                            stops: [ { pos: 0.0, isCustom: true, hex: "#ffffff", alpha: 1.0 }, { pos: 1.0, isCustom: true, hex: "#ffffff", alpha: 0.0 } ] })
+                    }
+                }
+                Item {
+                    anchors.fill: parent
+                    layer.enabled: true
+                    layer.effect: LockAlphaMaskEffect { maskSource: c11Stencil; inverted: 0.0 }
+                    Rectangle { anchors.fill: parent; color: "#ff8800" }
+                }
+            }
+
             Timer {
                 interval: 450
                 running: true

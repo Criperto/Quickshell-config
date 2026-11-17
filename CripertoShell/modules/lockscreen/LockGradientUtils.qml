@@ -5,6 +5,10 @@ import CripertoShell 1.0
 QtObject {
     id: root
 
+    function isArrayLike(v) {
+        return Boolean(v && typeof v === "object" && typeof v.length === "number")
+    }
+
     function typeToInt(gradType) {
         if (gradType === "radial") return 1
         if (gradType === "angular") return 2
@@ -94,7 +98,7 @@ QtObject {
             p2y = perp.y
         }
 
-        var rawStops = Array.isArray(grad.stops) ? grad.stops : []
+        var rawStops = isArrayLike(grad.stops) ? grad.stops : []
         var cleanStops = []
         for (var i = 0; i < Math.min(rawStops.length, 8); i++) {
             cleanStops.push(_sanitizeStop(rawStops[i], i === 0 ? (fallbackChoiceA || "accent") : (fallbackChoiceB || "color4"), i === 0 ? 0.0 : 1.0))

@@ -95,6 +95,18 @@ def run_gpu_harness():
     check("C6 relleno centro amarillo", c6_c[0] > 230 and c6_c[1] > 230 and c6_c[2] < 20, str(c6_c))
     check("C6 strokeGradient derecho magenta", c6_r[0] > 200 and c6_r[2] > 200 and c6_r[1] < 40, str(c6_r))
 
+    # Cell 10: stops via Repeater (QVariantList) conservan HEX personalizados
+    c10_l = im.getpixel((405, 450))
+    c10_r = im.getpixel((595, 450))
+    check("C10 Repeater stops izquierdo rojo #ef4444", c10_l[0] > 200 and c10_l[1] < 110 and c10_l[2] < 110, str(c10_l))
+    check("C10 Repeater stops derecho verde #22c55e", c10_r[1] > 150 and c10_r[0] < 90, str(c10_r))
+
+    # Cell 11: stencil degradado alpha en contenedor visible:false
+    c11_t = im.getpixel((700, 405))
+    c11_b = im.getpixel((700, 595))
+    check("C11 stencil gradiente arriba opaco", c11_t[3] > 220, str(c11_t))
+    check("C11 stencil gradiente abajo transparente", c11_b[3] < 40, str(c11_b))
+
     # Cell 7: Angular 4 cuadrantes (R, G, B, Y)
     c7_r = im.getpixel((760, 100))
     c7_b = im.getpixel((700, 160))

@@ -18,7 +18,7 @@ ColumnLayout {
         : null
     readonly property bool gradEnabled: Boolean(root.rawGrad && root.rawGrad.enabled)
     readonly property string gradType: (root.rawGrad && root.rawGrad.type) ? root.rawGrad.type : "linear"
-    readonly property var gradStops: (root.rawGrad && Array.isArray(root.rawGrad.stops)) ? root.rawGrad.stops : []
+    readonly property var gradStops: (root.rawGrad && LockGradientUtils.isArrayLike(root.rawGrad.stops)) ? root.rawGrad.stops : []
     readonly property int selStopIdx: {
         var idx = root.stateRef ? root.stateRef.selectedGradientStopIndex : 0
         return Math.max(0, Math.min(Math.max(0, gradStops.length - 1), idx))
@@ -27,8 +27,11 @@ ColumnLayout {
     readonly property bool isTargetFocused: root.stateRef && root.stateRef.activeGradientTarget === root.targetName
 
     onVisibleChanged: {
-        if (visible && root.stateRef && root.gradEnabled) {
-            root.stateRef.gradientInspectorOpen = true
+        if (!root.stateRef) return
+        if (visible && root.gradEnabled) {
+            if (!root.stateRef.gradientInspectorOpen) root.stateRef.gradientInspectorOpen = true
+        } else if (!visible && root.stateRef.activeGradientTarget === root.targetName && root.stateRef.gradientInspectorOpen) {
+            root.stateRef.gradientInspectorOpen = false
         }
     }
 

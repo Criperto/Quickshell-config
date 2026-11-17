@@ -554,12 +554,7 @@ Item {
             Item {
                 id: shapeStencilBody
                 anchors.fill: parent
-                visible: !stencilItem.isWpMask
-                layer.enabled: stencilItem.hasMaskFillGradient
-                layer.smooth: true
-                layer.effect: LockGradientEffect {
-                    gradientData: stencilItem.maskFillGradient
-                }
+                visible: false
 
                 // Rectangle (Unified Radius)
                 Rectangle {
@@ -669,6 +664,22 @@ Item {
                         }
                     }
                 }
+            }
+
+            ShaderEffectSource {
+                id: shapeStencilTex
+                anchors.fill: parent
+                visible: !stencilItem.isWpMask && !stencilItem.hasMaskFillGradient
+                live: !stencilItem.isWpMask
+                sourceItem: shapeStencilBody
+                smooth: true
+            }
+
+            LockGradientEffect {
+                anchors.fill: parent
+                visible: !stencilItem.isWpMask && stencilItem.hasMaskFillGradient
+                source: shapeStencilTex
+                gradientData: stencilItem.maskFillGradient
             }
         }
     }
@@ -1017,6 +1028,13 @@ Item {
                 var maxR = targetBounds.right
                 var minT = targetBounds.top
                 var maxB = targetBounds.bottom
+                var realDiag = Math.ceil(Math.sqrt(elemWidth * elemWidth + elemHeight * elemHeight) / 2) + 20
+                var tcx = (targetBounds.left + targetBounds.right) / 2
+                var tcy = (targetBounds.top + targetBounds.bottom) / 2
+                if (tcx - realDiag < minL) minL = tcx - realDiag
+                if (tcx + realDiag > maxR) maxR = tcx + realDiag
+                if (tcy - realDiag < minT) minT = tcy - realDiag
+                if (tcy + realDiag > maxB) maxB = tcy + realDiag
 
                 var maxFeatherPad = 0.0
                 var masks = itemContainer.effectiveMasks
