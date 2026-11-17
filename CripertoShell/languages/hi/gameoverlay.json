@@ -1,0 +1,83 @@
+{
+  "common": {
+    "adjust_hint": "↵ को ←→ से समायोजित करें"
+  },
+  "audio": {
+    "title": "ऑडियो",
+    "speakers_label": "स्पीकर",
+    "mic_label": "माइक्रोफ़ोन",
+    "apps_label": "एप्लिकेशन"
+  },
+  "multimedia": {
+    "title": "मल्टीमीडिया",
+    "no_player": "कोई सक्रिय प्लेयर नहीं"
+  },
+  "lyrics": {
+    "disabled": "गीत अक्षम",
+    "loading": "गीत खोजे जा रहे हैं…",
+    "notfound": "कोई गीत उपलब्ध नहीं",
+    "header": "गीत"
+  },
+  "power": {
+    "menu_label": "पावर",
+    "title": "ऊर्जा मोड",
+    "current": "वर्तमान: %1",
+    "powersave": "बिजली बचत",
+    "schedutil": "मानक",
+    "performance": "प्रदर्शन",
+    "charging": "चार्ज हो रहा है",
+    "charging_at": "%1W पर चार्ज हो रहा है",
+    "full": "पूर्ण",
+    "discharging": "डिस्चार्ज हो रहा है",
+    "time_hm": "%1 घं %2 मिन",
+    "time_h": "%1 घं",
+    "time_m": "%1 मिन",
+    "charging_time": "%1 · %2 पूर्ण होने तक",
+    "discharging_time": "%1 · %2 शेष",
+    "tdp_title": "पावर लिमिट",
+    "tdp_status": "STAPM %1W · Slow %2W · Fast %3W",
+    "tdp_preset_eco": "इको",
+    "tdp_preset_balanced": "संतुलित",
+    "tdp_preset_turbo": "टर्बो",
+    "tdp_custom": "कस्टम",
+    "tdp_slider_hint_active": "←→ ±1W · ↵ लागू करें",
+    "other_devices": "अन्य डिवाइस",
+    "no_bt_devices": "बैटरी वाला कोई कनेक्टेड डिवाइस नहीं",
+    "battery_status": "बैटरी: %1%",
+    "disconnect": "डिस्कनेक्ट करें"
+  },
+  "recording": {
+    "menu_label": "रिकॉर्डिंग",
+    "title": "स्क्रीन रिकॉर्डिंग",
+    "paused": "रुकी हुई",
+    "rec": "REC",
+    "ready": "तैयार",
+    "stop_prefix": "रोकें",
+    "start": "रिकॉर्डिंग शुरू करें",
+    "recent": "हाल की रिकॉर्डिंग",
+    "none_in_prefix": "में कोई रिकॉर्डिंग नहीं"
+  },
+  "stats": {
+    "menu_label": "आँकड़े",
+    "title": "उपयोग आँकड़े",
+    "cpu": "CPU",
+    "gpu": "GPU",
+    "ram": "RAM",
+    "zram": "ZRAM",
+    "swap": "Swap",
+    "net": "NET"
+  },
+  "settings": {
+    "menu_label": "सेटिंग्स",
+    "title": "सेटिंग्स",
+    "subtitle": "क्विक सेटिंग्स",
+    "wifi_label": "WiFi",
+    "bluetooth_label": "ब्लूटूथ",
+    "blue_light_label": "ब्लू लाइट फ़िल्टर",
+    "blur_label": "ब्लर",
+    "animations_label": "एनिमेशन",
+    "side_left_label": "स्थिति: बाएँ",
+    "side_right_label": "स्थिति: दाएँ",
+    "gamemode_label": "परफ़ॉर्मेंस मोड"
+  }
+}

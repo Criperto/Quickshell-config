@@ -64,6 +64,7 @@ if [[ -z "$lang" ]]; then
         ja*) lang="ja" ;;
         ru*) lang="ru" ;;
         zh*) lang="zh" ;;
+        hi*) lang="hi" ;;
         *)   lang="en" ;;
     esac
 fi

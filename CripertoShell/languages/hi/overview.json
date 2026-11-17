@@ -1,0 +1,22 @@
+{
+  "grid_cols": "ग्रिड कॉलम",
+  "grid_cols_comment": "ओवरव्यू में ग्रिड कॉलम (पंक्तियाँ स्वतः गणना होती हैं)",
+  "blur_strength": "ब्लर तीव्रता",
+  "blur_strength_comment": "प्रीव्यू पर ब्लर तीव्रता (0.0 - 1.0)",
+  "drag_follows": "ड्रैग डिफ़ॉल्ट रूप से विंडो का पालन करे",
+  "drag_follows_comment": "दूसरे वर्कस्पेस पर ड्रैग करने पर व्यवहार (true: WS पर जाएँ, false: मौन)।\nरिलीज़ पर Shift व्यवहार को उलट देता है।",
+  "resize_enabled": "किनारों से आकार बदलें",
+  "resize_enabled_comment": "ओवरव्यू में किनारों/कोनों को ड्रैग करके विंडो का आकार बदलने की अनुमति दें",
+  "tab_order": "Alt+Tab क्रम",
+  "tab_order_comment": "xy: बाएँ→दाएँ, ऊपर→नीचे (क्षैतिज पठन)।\nyx: ऊपर→नीचे, बाएँ→दाएँ (लंबवत पठन)।\nmru: सबसे हाल में उपयोग किया गया (असली Windows शैली, focusHistoryID)।",
+  "tab_reverse": "Alt+Tab दिशा उलटें",
+  "tab_reverse_comment": "true = Alt+Tab उलटी दिशा में चक्र करता है, जैसे Alt+Shift+Tab",
+  "search_autofocus": "Alt+Tab पर खोज ऑटो-फ़ोकस",
+  "search_autofocus_comment": "Alt+Tab से खोलने पर, खोज TextField को फ़ोकस करें (true) या निष्क्रिय छोड़ें (false)",
+  "restore_cursor": "पुष्टि पर कर्सर पुनर्स्थापित करें",
+  "restore_cursor_comment": "प्रत्येक Alt+Tab फ़ोकस डिस्पैच पर कर्सर स्थिति पुनर्स्थापित करें।\nfalse (डिफ़ॉल्ट): सीधा फ़ोकस डिस्पैच। true: कर्सर वहीं रहता है जहाँ था।",
+  "config_header": "वर्कस्पेस ओवरव्यू — स्थायी कॉन्फ़िगरेशन",
+  "search_placeholder": "विंडो खोजें…",
+  "header_appearance": "रूप-रंग",
+  "bg_opacity": "पृष्ठभूमि अपारदर्शिता"
+}

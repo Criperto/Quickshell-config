@@ -53,6 +53,12 @@
       "name": "Русский",
       "nameEn": "Russian",
       "author": "opencode"
+    },
+    {
+      "code": "hi",
+      "name": "हिन्दी",
+      "nameEn": "Hindi",
+      "author": "opencode"
     }
   ]
 }

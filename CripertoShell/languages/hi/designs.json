@@ -1,0 +1,138 @@
+{
+  "title": "Kitchen Sink",
+  "sections": {
+    "typography": "टाइपोग्राफ़ी",
+    "buttons": "बटन",
+    "inputs": "टेक्स्ट फ़ील्ड",
+    "switches": "स्विच और चेकबॉक्स",
+    "sliders": "स्लाइडर और प्रगति",
+    "pills": "पिल और बैज",
+    "cards": "नेस्टेड कार्ड",
+    "list": "आइटम सूची",
+    "palette": "रंग पैलेट",
+    "banners": "स्थिति बैनर",
+    "icons": "आइकन",
+    "empty": "खाली स्थिति",
+    "charts": "इंटरैक्टिव रीयल-टाइम टेलीमेट्री"
+  },
+  "title_subtitle": "प्रीमियम इंटरैक्शन और UI टेलीमेट्री प्रदर्शन",
+  "version_badge": "PRO",
+  "tabs": {
+    "controls": "नियंत्रण",
+    "visuals": "विज़ुअल",
+    "feedback": "फ़ीडबैक",
+    "analytics": "एनालिटिक्स"
+  },
+  "typography": {
+    "display": "डिस्प्ले शीर्षक — 22px Bold",
+    "heading": "हेडिंग — 16px Bold",
+    "body": "मुख्य टेक्स्ट — 13px normal",
+    "secondary": "द्वितीयक टेक्स्ट — 12px muted",
+    "caption": "कैप्शन अपरकेस · लेटर स्पेसिंग 1.5",
+    "code": "monospace · कोड · 11px",
+    "sample_display": "डिस्प्ले हेडर बोल्ड",
+    "sample_heading": "सेक्शन श्रेणी हेडर",
+    "sample_body": "उपयोगकर्ता विवरणों के लिए मानक इंटरफ़ेस मुख्य टेक्स्ट।",
+    "sample_caption": "म्यूट कंट्रास्ट वाला सहायक कैप्शन टेक्स्ट।",
+    "sample_code": "qs-reload"
+  },
+  "buttons": {
+    "primary": "प्राथमिक",
+    "secondary": "द्वितीयक",
+    "destructive": "विध्वंसक",
+    "action": "क्रिया"
+  },
+  "inputs": {
+    "search_placeholder": "कुछ खोजें…",
+    "search_placeholder_v2": "सिस्टम कॉन्फ़िगरेशन खोजें…",
+    "name_label": "नाम",
+    "name_sample": "Tomas",
+    "admin_label": "प्रशासक पहचान",
+    "disabled_label": "अक्षम",
+    "readonly_sample": "केवल-पढ़ने योग्य"
+  },
+  "switches": {
+    "on": "सक्षम",
+    "off": "अक्षम",
+    "on_state": "सक्रिय स्थिति",
+    "off_state": "अक्षम स्थिति",
+    "option_a": "विकल्प A",
+    "option_b": "विकल्प B",
+    "radio_a": "रेडियो A",
+    "radio_b": "रेडियो B",
+    "checkbox_a": "चेकबॉक्स विकल्प A",
+    "checkbox_b": "चेकबॉक्स विकल्प B",
+    "radio_x": "रेडियो विकल्प X",
+    "radio_y": "रेडियो विकल्प Y"
+  },
+  "sliders": {
+    "volume": "वॉल्यूम",
+    "download": "डाउनलोड",
+    "volume_v2": "सिस्टम वॉल्यूम",
+    "download_v2": "टेलीमेट्री एसेट डाउनलोड"
+  },
+  "pills": {
+    "active": "सक्रिय",
+    "beta": "बीटा",
+    "connected": "कनेक्टेड",
+    "warning": "चेतावनी",
+    "archived": "संग्रहीत",
+    "stable": "स्थिर",
+    "pending": "लंबित",
+    "muted_lbl": "म्यूट"
+  },
+  "cards": {
+    "level_1": "कार्ड स्तर 1",
+    "level_2": "कार्ड स्तर 2 (नेस्टेड)",
+    "level_2_body": "दृश्य पदानुक्रम बनाने हेतु बॉर्डर और पृष्ठभूमि धीरे-धीरे गहरी होती हैं। प्रत्येक स्तर पृष्ठभूमि चमक कम करता है।",
+    "tier_1": "प्रथम-स्तर नेस्टेड कार्ड",
+    "tier_2": "द्वितीय-स्तर एम्बेडेड बॉक्स",
+    "tier_2_body": "भौतिक परत और छाया ऊँचाई पदानुक्रम का प्रदर्शन।"
+  },
+  "list": {
+    "bluetooth_title": "ब्लूटूथ",
+    "bluetooth_sub": "कनेक्टेड · Sony WH-1000XM5",
+    "wifi_title": "Wi-Fi",
+    "wifi_sub": "HomeNetwork · 72 Mbps",
+    "notifications_title": "सूचनाएँ",
+    "notifications_sub": "3 अपठित"
+  },
+  "banners": {
+    "success": "क्रिया सफलतापूर्वक पूरी हुई।",
+    "warning": "चेतावनी: यह क्रिया पूर्ववत नहीं की जा सकती।",
+    "error": "त्रुटि: सर्वर से कनेक्ट नहीं हो सका।",
+    "success_v2": "कार्य सफलतापूर्वक पूरा हुआ। सभी टेलीमेट्री पैकेट सत्यापित।",
+    "error_v2": "कनेक्शन विफलता: सिस्टम टेलीमेट्री एंडपॉइंट अनुपलब्ध।"
+  },
+  "icons": {
+    "settings": "सेटिंग्स",
+    "notifications": "सूचनाएँ",
+    "bluetooth": "ब्लूटूथ",
+    "wifi": "Wi-Fi",
+    "music": "म्यूज़िक",
+    "search": "खोजें",
+    "action": "क्रिया",
+    "lock": "लॉक",
+    "camera": "कैमरा",
+    "keyboard": "कीबोर्ड",
+    "terminal": "टर्मिनल",
+    "loading": "लोड हो रहा है"
+  },
+  "empty": {
+    "title": "कोई परिणाम नहीं",
+    "hint": "दूसरा खोज शब्द आज़माएँ।",
+    "title_v2": "कोई आइटम पंजीकृत नहीं",
+    "hint_v2": "डेटाबेस प्रविष्टियाँ लाने के लिए खोज फ़िल्टर पैरामीटर समायोजित करें।"
+  },
+  "charts": {
+    "cpu_label": "CPU टेलीमेट्री",
+    "cpu_unit": "लोड",
+    "temp_label": "सिस्टम तापमान",
+    "temp_unit": "स्थिर",
+    "temp_value": "47.2°C",
+    "time_20s": "20 से पहले",
+    "time_10s": "10 से पहले",
+    "time_now": "रीयल-टाइम",
+    "tooltip_load": "लोड"
+  }
+}

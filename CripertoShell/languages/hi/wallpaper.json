@@ -1,0 +1,30 @@
+{
+  "title": "वॉलपेपर",
+  "files_count": "फ़ाइलें",
+  "loading": "वॉलपेपर लोड हो रहे हैं…",
+  "applying": "वॉलपेपर लागू हो रहा है…",
+  "no_dir_warning": "⚠ कोई वॉलपेपर फ़ोल्डर कॉन्फ़िगर नहीं है।\nConfig → Wallpaper में wallpaperDir सेट करें, या सीधे wallpaper.conf में",
+  "sort": {
+    "button": "क्रमबद्ध करें",
+    "name_asc": "नाम  A → Z",
+    "name_desc": "नाम  Z → A",
+    "date_desc": "नवीनतम पहले",
+    "date_asc": "पुराने पहले",
+    "random": "यादृच्छिक"
+  },
+  "selector_title": "वॉलपेपर बदलें",
+  "selector_subtitle": "वॉलपेपर चुनें",
+  "selector_comment": "इंटरैक्टिव वॉलपेपर चयनकर्ता",
+  "mask": {
+    "generating_title": "कटआउट मास्क बनाया जा रहा है",
+    "generating_body": "%1 के लिए कटआउट मास्क बनाया जा रहा है",
+    "generating_body_monitor": "%1 के लिए कटआउट मास्क बनाया जा रहा है (मॉनिटर %2)",
+    "cancel_button": "रद्द करें",
+    "success_title": "कटआउट मास्क तैयार",
+    "success_body": "%1 के लिए कटआउट मास्क सफलतापूर्वक बनाया गया",
+    "cancelled_title": "कटआउट रद्द",
+    "cancelled_body": "कटआउट मास्क निर्माण रद्द किया गया",
+    "failed_title": "कटआउट मास्क विफल",
+    "failed_body": "कटआउट मास्क बनाते समय एक त्रुटि हुई"
+  }
+}
