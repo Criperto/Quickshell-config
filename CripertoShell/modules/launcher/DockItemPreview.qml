@@ -58,44 +58,154 @@ Scope {
     }
 
     // ── Reactividad ante cambios de ventanas en Hyprland ─────────────────
-    property int _tlsRevision: 0
+    // Solo escuchamos eventos mientras el popup está activo para evitar
+    // evaluaciones en segundo plano cuando el dock está en reposo.
+    property var windows: []
+    property var _tlByAddr: ({})
     property var closingAddresses: ({})
+    property bool _lingerActive: false
+
+    ListModel {
+        id: windowsModel
+    }
+
+    Timer {
+        id: _lingerUnloadTimer
+        interval: 30000
+        repeat: false
+        onTriggered: {
+            if (!root.active) {
+                root._lingerActive = false
+            }
+        }
+    }
+
+    onActiveChanged: {
+        if (active) {
+            _lingerUnloadTimer.stop()
+            _lingerActive = true
+            _syncWindows()
+        } else {
+            _lingerUnloadTimer.restart()
+        }
+    }
+
+    onCurrentItemChanged: {
+        if (active) _syncWindows()
+    }
+
+    onClosingAddressesChanged: {
+        if (active) _syncWindows()
+    }
 
     Connections {
         target: Hyprland.toplevels
-        function onValuesChanged() { root._tlsRevision++ }
+        enabled: root.active
+        function onValuesChanged() { root._syncWindows() }
     }
     Connections {
         target: HyprlandEvents
-        function onWindowChanged() { root._tlsRevision++ }
+        enabled: root.active
+        function onWindowChanged() { root._syncWindows() }
     }
 
-    // ── Ventanas activas para modo preview ──────────────────────────────
-    readonly property var windows: {
-        var _rev = root._tlsRevision
-        if (!currentItem || !currentItem.toplevels) return []
+    function _syncWindows() {
+        var newArr = []
+        var newTlByAddr = ({})
+        var newWanted = ({})
 
-        var live = ({})
-        var activeTls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
-        for (var j = 0; j < activeTls.length; j++) {
-            var a = activeTls[j].address || ""
-            if (a && !a.startsWith("0x")) a = "0x" + a
-            if (a) live[a] = true
-        }
+        if (currentItem && currentItem.toplevels) {
+            var live = ({})
+            var activeTls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
+            for (var j = 0; j < activeTls.length; j++) {
+                var a = activeTls[j].address || ""
+                if (a && !a.startsWith("0x")) a = "0x" + a
+                if (a) live[a] = activeTls[j]
+            }
 
-        var arr = []
-        for (var i = 0; i < currentItem.toplevels.length; i++) {
-            var tl = currentItem.toplevels[i]
-            if (!tl) continue
-            var addr = tl.address || ""
-            if (addr && !addr.startsWith("0x")) addr = "0x" + addr
-            if (!addr || !live[addr]) continue
-            if (root.closingAddresses && root.closingAddresses[addr]) continue
             var aName = (currentItem.app && currentItem.app.name) ? currentItem.app.name : ""
-            var title = tl.title || aName || currentItem.windowClass || "?"
-            arr.push({ title: title, address: addr, tl: tl })
+            var clsFallback = currentItem.windowClass || "?"
+            for (var i = 0; i < currentItem.toplevels.length; i++) {
+                var tl = currentItem.toplevels[i]
+                if (!tl) continue
+                var addr = tl.address || ""
+                if (addr && !addr.startsWith("0x")) addr = "0x" + addr
+                if (!addr || !live[addr]) continue
+                if (root.closingAddresses && root.closingAddresses[addr]) continue
+                var liveTl = live[addr]
+                var title = liveTl.title || aName || clsFallback
+                newArr.push({ title: title, address: addr, tl: liveTl })
+                newTlByAddr[addr] = liveTl
+                newWanted[addr] = title
+            }
         }
-        return arr
+
+        // Actualizar mapa de toplevels solo si cambió alguna dirección/objeto
+        var tlChanged = false
+        var oldKeys = Object.keys(root._tlByAddr)
+        var newKeys = Object.keys(newTlByAddr)
+        if (oldKeys.length !== newKeys.length) {
+            tlChanged = true
+        } else {
+            for (var k = 0; k < newKeys.length; k++) {
+                var ak = newKeys[k]
+                if (root._tlByAddr[ak] !== newTlByAddr[ak]) {
+                    tlChanged = true
+                    break
+                }
+            }
+        }
+        if (tlChanged) {
+            root._tlByAddr = newTlByAddr
+        }
+
+        // Actualizar array público solo si hubo cambios reales (evita cascade de bindings en activewindow)
+        var arrChanged = (root.windows.length !== newArr.length)
+        if (!arrChanged) {
+            for (var m = 0; m < newArr.length; m++) {
+                if (root.windows[m].address !== newArr[m].address
+                    || root.windows[m].title !== newArr[m].title
+                    || root.windows[m].tl !== newArr[m].tl) {
+                    arrChanged = true
+                    break
+                }
+            }
+        }
+        if (arrChanged) {
+            root.windows = newArr
+        }
+
+        // Diff incremental sobre ListModel: conserva delegados ScreencopyView existentes sin destruirlos
+        for (var r = windowsModel.count - 1; r >= 0; r--) {
+            var existingAddr = windowsModel.get(r).address
+            if (newWanted[existingAddr] === undefined) {
+                windowsModel.remove(r)
+            }
+        }
+        for (var idx = 0; idx < newArr.length; idx++) {
+            var item = newArr[idx]
+            if (idx < windowsModel.count && windowsModel.get(idx).address === item.address) {
+                if (windowsModel.get(idx).title !== item.title) {
+                    windowsModel.setProperty(idx, "title", item.title)
+                }
+                continue
+            }
+            var foundIdx = -1
+            for (var s = idx + 1; s < windowsModel.count; s++) {
+                if (windowsModel.get(s).address === item.address) {
+                    foundIdx = s
+                    break
+                }
+            }
+            if (foundIdx !== -1) {
+                windowsModel.move(foundIdx, idx, 1)
+                if (windowsModel.get(idx).title !== item.title) {
+                    windowsModel.setProperty(idx, "title", item.title)
+                }
+            } else {
+                windowsModel.insert(idx, { address: item.address, title: item.title })
+            }
+        }
     }
 
     function closeWindow(address, forceKill) {
@@ -148,9 +258,9 @@ Scope {
         var titles = []
         for (var i = 0; i < currentItem.toplevels.length; i++) {
             var tl = currentItem.toplevels[i]
-            var title = tl?.title || ""
-            if (title === "") title = currentItem.app?.name || currentItem.windowClass || "?"
-            titles.push({ title: title, address: tl?.address || "" })
+            var title = (tl && tl.title) ? tl.title : ""
+            if (title === "") title = (currentItem.app && currentItem.app.name) ? currentItem.app.name : (currentItem.windowClass || "?")
+            titles.push({ title: title, address: (tl && tl.address) ? tl.address : "" })
         }
         return titles
     }
@@ -212,6 +322,9 @@ Scope {
             root.active = false
             root.currentItem = null
             root.closingAddresses = ({})
+            windowsModel.clear()
+            root._tlByAddr = ({})
+            root.windows = []
         }
     }
 
@@ -226,6 +339,7 @@ Scope {
         safetyTimer.restart()
         closingAddresses = ({})
 
+        var sameItem = (currentItem === item)
         if (active && _shown) {
             animateTransition = true
             mode          = "preview"
@@ -235,6 +349,7 @@ Scope {
             anchorY       = ay
             dockPos       = dpos
             dockOffset    = offset || 0
+            if (sameItem) _syncWindows()
         } else {
             mode          = "preview"
             animateTransition = false
@@ -248,6 +363,7 @@ Scope {
             _shown        = false
             _isEntering   = true
             _entranceTimer.restart()
+            if (sameItem) _syncWindows()
             Qt.callLater(() => {
                 root._shown = true
             })
@@ -300,6 +416,9 @@ Scope {
         active = false
         currentItem = null
         closingAddresses = ({})
+        windowsModel.clear()
+        _tlByAddr = ({})
+        windows = []
     }
 
     function close() {
@@ -309,12 +428,15 @@ Scope {
         _isEntering = false
         animateTransition = false
         _shown = false
-        if (Theme.animationsEnabled) {
+        if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
             _exitTimer.restart()
         } else {
             active = false
             currentItem = null
             closingAddresses = ({})
+            windowsModel.clear()
+            _tlByAddr = ({})
+            windows = []
         }
     }
 
@@ -336,11 +458,15 @@ Scope {
         quickCloseTimer.restart()
     }
 
-    PanelWindow {
-        id: win
-        screen: root.currentScreen
-        visible: root.active && root.currentItem !== null
-        color: "transparent"
+    LazyLoader {
+        id: winLoader
+        active: root.active || root._lingerActive
+
+        PanelWindow {
+            id: win
+            screen: root.currentScreen
+            visible: root.active && root.currentItem !== null
+            color: "transparent"
         WlrLayershell.namespace: "qs-dock-preview"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.mode === "menu" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -433,8 +559,9 @@ Scope {
             readonly property real targetHeight: root.mode === "menu" ? targetHeight_menu : targetHeight_preview
 
             // Posicionamiento
-            readonly property real _winW: win.width > 0 ? win.width : (root.currentScreen?.width ?? 1920)
-            readonly property real _winH: win.height > 0 ? win.height : (root.currentScreen?.height ?? 1080)
+            readonly property real _dpr: (win.Screen && win.Screen.devicePixelRatio > 0) ? win.Screen.devicePixelRatio : 1.0
+            readonly property real _winW: win.width > 0 ? win.width : (root.currentScreen ? root.currentScreen.width : 1920)
+            readonly property real _winH: win.height > 0 ? win.height : (root.currentScreen ? root.currentScreen.height : 1080)
 
             readonly property real extraSeparation: (root.isHoveringIcons && root.mode !== "menu")
                 ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset)
@@ -474,7 +601,7 @@ Scope {
             y: targetY
 
             Behavior on x {
-                enabled: Theme.animationsEnabled && (root.animateTransition || root._shown)
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (root.animateTransition || root._shown)
                 SpringAnimation {
                     spring: 10.00
                     damping: 0.65
@@ -483,7 +610,7 @@ Scope {
                 }
             }
             Behavior on y {
-                enabled: Theme.animationsEnabled && (root.animateTransition || root._shown)
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (root.animateTransition || root._shown)
                 SpringAnimation {
                     spring: 10.00
                     damping: 0.65
@@ -492,7 +619,7 @@ Scope {
                 }
             }
             Behavior on width {
-                enabled: Theme.animationsEnabled && root.animateTransition
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.animateTransition
                 SpringAnimation {
                     spring: 10.00
                     damping: 0.65
@@ -501,7 +628,7 @@ Scope {
                 }
             }
             Behavior on height {
-                enabled: Theme.animationsEnabled && root.animateTransition
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.animateTransition
                 SpringAnimation {
                     spring: 10.00
                     damping: 0.65
@@ -530,7 +657,7 @@ Scope {
                 yScale: root._shown ? 1.0 : 0.08
 
                 Behavior on xScale {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         spring: 10.00
                         damping: 0.65
@@ -539,7 +666,7 @@ Scope {
                     }
                 }
                 Behavior on yScale {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         spring: 10.00
                         damping: 0.65
@@ -551,7 +678,7 @@ Scope {
 
             opacity: root._shown ? 1.0 : 0.0
             Behavior on opacity {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation {
                     duration: root._shown ? 75 : 50
                     easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
@@ -594,12 +721,12 @@ Scope {
                 opacity: (root.mode === "preview") ? 1.0 : 0.0
                 visible: opacity > 0
                 Behavior on opacity {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 65; easing.type: Easing.OutCubic }
                 }
 
                 Behavior on contentX {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         spring: 6.5
                         damping: 0.85
@@ -608,12 +735,35 @@ Scope {
                     }
                 }
                 Behavior on contentY {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         spring: 6.5
                         damping: 0.85
                         mass: 0.45
                         epsilon: 0.25
+                    }
+                }
+
+                // Refresco round-robin de miniaturas no focuseadas/hovereadas cuando hay 3+
+                // ventanas abiertas: evita saturar CPU/SHM con 3+ streams live a 60Hz.
+                Timer {
+                    id: roundRobinCaptureTimer
+                    interval: 250
+                    repeat: true
+                    property int _rrIdx: 0
+                    running: root.active && root._shown && !root._isEntering && root.mode === "preview" && windowsModel.count >= 3
+                    onTriggered: {
+                        var cnt = tilesRepeater.count
+                        if (cnt < 3) return
+                        for (var tries = 0; tries < cnt; tries++) {
+                            var idx = (_rrIdx + tries) % cnt
+                            var tile = tilesRepeater.itemAt(idx)
+                            if (tile && tile.canCapture && !tile.isLive) {
+                                tile.refreshThumb()
+                                _rrIdx = (idx + 1) % cnt
+                                return
+                            }
+                        }
                     }
                 }
 
@@ -640,25 +790,31 @@ Scope {
                     width: previewRow.isHorizontal ? (flowRow.width) : tilesFlickable.width
                     height: previewRow.isHorizontal ? tilesFlickable.height : (flowRow.height)
 
-                    Row {
+                    Grid {
                         id: flowRow
+                        columns: previewRow.isHorizontal ? Math.max(1, windowsModel.count) : 1
                         spacing: previewRow.gap
 
                         Repeater {
-                            model: root.windows
+                            id: tilesRepeater
+                            model: windowsModel
 
                             delegate: Item {
                                 id: tileClip
-                                required property var modelData
+                                required property string address
+                                required property string title
                                 required property int index
 
-                                property bool isClosing: !!(root.closingAddresses && root.closingAddresses[modelData.address])
+                                property bool isClosing: !!(root.closingAddresses && root.closingAddresses[tileClip.address])
+                                readonly property var tlObj: root._tlByAddr[tileClip.address] ?? null
 
-                                readonly property int effW: previewRow._tileWidthForAddr(modelData.address)
+                                readonly property int effW: previewRow._tileWidthForAddr(tileClip.address)
                                 readonly property int effH: previewRow.tileH
 
                                 width: previewRow.isHorizontal ? effW : previewRow.width - 16
                                 height: previewRow.isHorizontal ? (previewRow.height - (previewRow.showScrollbar ? 22 : 16)) : (effH + previewRow.titleH)
+
+                                HoverHandler { id: tileHov }
 
                                 readonly property bool isTileInViewport: {
                                     if (previewRow.isHorizontal) {
@@ -671,6 +827,15 @@ Scope {
                                         var tileBottom = tileTop + height
                                         return tileBottom >= tilesFlickable.contentY - 50 &&
                                                tileTop <= tilesFlickable.contentY + tilesFlickable.height + 50
+                                    }
+                                }
+
+                                readonly property bool canCapture: root.active && root._shown && !root._isEntering && root.mode === "preview" && !tileClip.isClosing && previewBox._validForCapture && tileClip.isTileInViewport && tileClip.tlObj !== null
+                                readonly property bool isLive: canCapture && capture.captureSource !== null && (windowsModel.count <= 2 || tileHov.hovered)
+
+                                function refreshThumb() {
+                                    if (capture.captureSource && !capture.live) {
+                                        capture.captureFrame()
                                     }
                                 }
 
@@ -694,10 +859,14 @@ Scope {
                                     ScreencopyView {
                                         id: capture
                                         anchors.fill: parent
-                                        captureSource: (root.active && root._shown && !root._isEntering && root.mode === "preview" && !tileClip.isClosing && previewBox._validForCapture && tileClip.isTileInViewport)
-                                            ? (tileClip.modelData.tl?.wayland ?? null)
+                                        constraintSize: Qt.size(
+                                            Math.max(1, Math.round(tileClip.effW * previewRow._dpr)),
+                                            Math.max(1, Math.round(tileClip.effH * previewRow._dpr))
+                                        )
+                                        captureSource: (tileClip.canCapture && tileClip.tlObj)
+                                            ? tileClip.tlObj.wayland
                                             : null
-                                        live: root.active && root._shown && !root._isEntering && root.mode === "preview" && !tileClip.isClosing && captureSource !== null && tileClip.isTileInViewport
+                                        live: tileClip.isLive
                                         layer.enabled: false
 
                                         Rectangle {
@@ -724,7 +893,7 @@ Scope {
                                         anchors.leftMargin: 6
                                         anchors.rightMargin: 4
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: tileClip.modelData.title
+                                        text: tileClip.title
                                         color: Theme.text
                                         font { pixelSize: 11; family: Theme.fontFamily; weight: Font.Medium }
                                         elide: Text.ElideRight
@@ -742,7 +911,7 @@ Scope {
                                             ? Qt.rgba(1, 0.2, 0.2, 0.8)
                                             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
                                         Behavior on color {
-                                            enabled: Theme.animationsEnabled
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                             ColorAnimation { duration: 100 }
                                         }
 
@@ -761,7 +930,7 @@ Scope {
                                             acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                                             onClicked: (mouse) => {
                                                 var force = (mouse.button === Qt.MiddleButton) || ((mouse.modifiers & Qt.ShiftModifier) !== 0)
-                                                root.closeWindow(tileClip.modelData.address, force)
+                                                root.closeWindow(tileClip.address, force)
                                             }
                                         }
                                     }
@@ -773,7 +942,7 @@ Scope {
                                     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                                     z: 0
                                     onClicked: (mouse) => {
-                                        var addr = tileClip.modelData.address
+                                        var addr = tileClip.address
                                         if (mouse.button === Qt.MiddleButton) {
                                             var force = (mouse.modifiers & Qt.ShiftModifier) !== 0
                                             root.closeWindow(addr, force)
@@ -792,11 +961,10 @@ Scope {
                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
                                         : "transparent"
                                     Behavior on color {
-                                        enabled: Theme.animationsEnabled
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                         ColorAnimation { duration: 120 }
                                     }
                                     z: 1
-                                    HoverHandler { id: tileHov }
                                 }
                             }
                         }
@@ -841,7 +1009,7 @@ Scope {
                 opacity: (root.mode === "menu") ? 1.0 : 0.0
                 visible: opacity > 0
                 Behavior on opacity {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation {
                         duration: 75
                         easing.type: Easing.OutCubic
@@ -861,7 +1029,7 @@ Scope {
                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                             : "transparent"
                         Behavior on color {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             ColorAnimation { duration: 100 }
                         }
                         HoverHandler { id: actHov }
@@ -906,7 +1074,7 @@ Scope {
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                         : "transparent"
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 100 }
                     }
                     HoverHandler { id: pinHov }
@@ -939,7 +1107,7 @@ Scope {
                         ? Qt.rgba(_dangerColor.r, _dangerColor.g, _dangerColor.b, 0.22)
                         : "transparent"
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 100 }
                     }
                     HoverHandler { id: killHov }
@@ -1006,12 +1174,12 @@ Scope {
                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                             : "transparent"
                         Behavior on color {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             ColorAnimation { duration: 100 }
                         }
                         HoverHandler { id: winHov }
                         MenuMarqueeText {
-                            text: root.windowTitles[index].title
+                            text: (index >= 0 && index < root.windowTitles.length) ? root.windowTitles[index].title : ""
                             color: Theme.text
                             isHovered: winHov.hovered
                         }
@@ -1019,11 +1187,12 @@ Scope {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
+                                if (index < 0 || index >= root.windowTitles.length) { root.close(); return }
                                 var addr = root.windowTitles[index].address
                                 if (!addr || typeof addr !== 'string') { root.close(); return }
                                 addr = addr.trim()
                                 if (!addr.startsWith("0x") && !addr.startsWith("0X")) addr = "0x" + addr
-                                var tls = Hyprland.toplevels?.values ?? []
+                                var tls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
                                 var alive = false
                                 for (var i = 0; i < tls.length; i++) {
                                     var ta = (tls[i].address || "").trim()
@@ -1060,7 +1229,7 @@ Scope {
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                         : "transparent"
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 100 }
                     }
                     HoverHandler { id: launchHov }
@@ -1152,6 +1321,7 @@ Scope {
                 }
             }
             onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
+        }
         }
     }
 }
