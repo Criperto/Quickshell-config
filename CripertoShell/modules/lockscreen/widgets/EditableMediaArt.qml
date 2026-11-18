@@ -263,9 +263,14 @@ WidgetWrapper {
             border.width: root.strokeEnabled ? Math.max(1, Math.round(root.strokeWidth)) : 0
             layer.enabled: root.hasStrokeGradient && root.visible
             layer.smooth: true
-            layer.effect: LockGradientEffect {
-                gradientData: root.effectiveStrokeGradient
-            }
+            layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
+        }
+    }
+
+    Component {
+        id: strokeGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveStrokeGradient
         }
     }
 }

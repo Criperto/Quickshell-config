@@ -11,7 +11,7 @@ PanelWindow {
     visible: true
     screen: (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
     implicitWidth: 800
-    implicitHeight: 600
+    implicitHeight: 800
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
@@ -21,7 +21,7 @@ PanelWindow {
     Item {
         id: testRoot
         width: 800
-        height: 600
+        height: 800
 
             // ── Celda 1 (0,0): Lineal 3 stops Red(0) -> Green(0.5) -> Blue(1) ──
             LockGradientFill {
@@ -327,6 +327,102 @@ PanelWindow {
                     layer.enabled: true
                     layer.effect: LockAlphaMaskEffect { maskSource: c11Stencil; inverted: 0.0 }
                     Rectangle { anchors.fill: parent; color: "#ff8800" }
+                }
+            }
+
+            // ── Celda 12: Regresión lqMaskWrap + ShaderEffectSource(hideSource) con toggle false -> true ──
+            Item {
+                id: c12Cell
+                x: 0; y: 600; width: 200; height: 200
+                property bool c12Active: false
+
+                Timer {
+                    interval: 120
+                    running: true
+                    repeat: false
+                    onTriggered: c12Cell.c12Active = true
+                }
+
+                Item {
+                    id: c12Stencil
+                    anchors.fill: parent
+                    visible: false
+                    layer.enabled: c12Cell.c12Active
+                    Rectangle { x: 100; y: 0; width: 100; height: 200; color: "#ffffff" }
+                }
+
+                Component {
+                    id: c12MaskComp
+                    LockAlphaMaskEffect { maskSource: c12Stencil; inverted: 1.0 }
+                }
+
+                Item {
+                    id: c12MaskWrap
+                    anchors.fill: parent
+                    Item {
+                        anchors.fill: parent
+                        layer.enabled: c12Cell.c12Active
+                        layer.effect: c12Cell.c12Active ? c12MaskComp : null
+                        Rectangle { anchors.fill: parent; color: "#ffffff" }
+                    }
+                }
+
+                ShaderEffectSource {
+                    id: c12LiquidMask
+                    anchors.fill: parent
+                    visible: false
+                    hideSource: true
+                    live: true
+                    sourceItem: c12MaskWrap
+                }
+
+                Item {
+                    anchors.fill: parent
+                    layer.enabled: true
+                    layer.effect: LockAlphaMaskEffect { maskSource: c12LiquidMask; inverted: 0.0 }
+                    Rectangle { anchors.fill: parent; color: "#00d4ff" }
+                }
+            }
+
+            // ── Celda 13: Regresión texto sólido normal con charPass toggle false -> true ──
+            Item {
+                id: c13Cell
+                x: 200; y: 600; width: 200; height: 200
+                property bool c13Active: false
+
+                Timer {
+                    interval: 120
+                    running: true
+                    repeat: false
+                    onTriggered: c13Cell.c13Active = true
+                }
+
+                Item {
+                    id: c13Stencil
+                    anchors.fill: parent
+                    visible: false
+                    layer.enabled: c13Cell.c13Active
+                    Rectangle { x: 100; y: 0; width: 100; height: 200; color: "#ffffff" }
+                }
+
+                Component {
+                    id: c13MaskComp
+                    LockAlphaMaskEffect { maskSource: c13Stencil; inverted: 1.0 }
+                }
+
+                Item {
+                    id: c13TextCharMaskWrap
+                    anchors.fill: parent
+                    layer.enabled: c13Cell.c13Active
+                    layer.effect: c13Cell.c13Active ? c13MaskComp : null
+                    Text {
+                        anchors.centerIn: parent
+                        text: "MM"
+                        color: "#ffffff"
+                        renderType: Text.CurveRendering
+                        font.pixelSize: 110
+                        font.weight: 900
+                    }
                 }
             }
 

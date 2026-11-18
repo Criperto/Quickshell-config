@@ -488,10 +488,17 @@ WidgetWrapper {
         ignoreUnknownSignals: true
         function onGridVersionChanged() { root._scheduleCharRecompute() }
     }
+    Connections {
+        target: timeText
+        ignoreUnknownSignals: true
+        function onImplicitWidthChanged() { root._scheduleCharRecompute() }
+        function onImplicitHeightChanged() { root._scheduleCharRecompute() }
+    }
 
     function recomputeCharDepthEvaluation() {
         if (root.charSplitOverride) return
         if (root.depthCutoutMode !== "limit_50" || root.activeWallpaperMaskPath === "" || !root.wallpaperItem || root.wallpaperItem.width <= 0 || root.wallpaperItem.height <= 0 || typeof WallpaperMaskService === "undefined") {
+            _charHysteresisMap = ({})
             _computedCharDepth = { chars: [], anyOver: false, allOver: false, mixed: false, maxOcclusion: 0.0 }
             return
         }
@@ -826,12 +833,10 @@ WidgetWrapper {
                 blurMax: root.objBlurMax
             }
 
+            // Contenedor visible capturado vía hideSource para mantener el layer.effect por carácter vivo y que MultiEffect reciba la máscara filtrada
             Item {
-                id: timeTextMask
+                id: timeTextMaskWrap
                 anchors.fill: parent
-                visible: false
-                layer.enabled: true
-                layer.smooth: true
 
                 Item {
                     id: maskOuter
@@ -867,11 +872,13 @@ WidgetWrapper {
                         ]
 
                         Item {
-                            id: tmRaw
+                            id: tmCharMaskLayer
                             x: -24; y: -24
                             width: root.contentW + 48
                             height: root.contentH + 48
-                            visible: false
+                            layer.enabled: root.isCharPassFiltered
+                            layer.smooth: true
+                            layer.effect: root.isCharPassFiltered ? charPassMaskEffectComp : null
 
                             Item {
                                 x: 24; y: 24
@@ -910,28 +917,18 @@ WidgetWrapper {
                                 }
                             }
                         }
-                        ShaderEffectSource {
-                            id: tmTex
-                            x: -24; y: -24
-                            width: root.contentW + 48
-                            height: root.contentH + 48
-                            visible: !root.isCharPassFiltered
-                            live: true
-                            sourceItem: tmRaw
-                            smooth: true
-                        }
-
-                        LockAlphaMaskEffect {
-                            x: -24; y: -24
-                            width: root.contentW + 48
-                            height: root.contentH + 48
-                            visible: root.isCharPassFiltered
-                            source: tmTex
-                            maskSource: charPassStencilSource
-                            inverted: 0.0
-                        }
                     }
                 }
+            }
+
+            ShaderEffectSource {
+                id: timeTextMask
+                anchors.fill: parent
+                visible: false
+                hideSource: true
+                live: true
+                smooth: true
+                sourceItem: timeTextMaskWrap
             }
 
             MultiEffect {
@@ -953,14 +950,11 @@ WidgetWrapper {
         sourceComponent: Item {
             anchors.fill: parent
 
+            // Contenedor visible capturado vía hideSource para que charPassMaskEffectComp filtre caracteres reales en LockLiquidGlass
             Item {
-                id: clockLiquidMask
+                id: lqMaskWrap
                 width: root.contentW
                 height: root.contentH
-                visible: false
-                layer.enabled: true
-                layer.smooth: true
-                layer.mipmap: true
                 clip: root.isViewportConstrainedText
 
                 Item {
@@ -985,11 +979,13 @@ WidgetWrapper {
                     ]
 
                     Item {
-                        id: lqRaw
+                        id: lqCharMaskLayer
                         x: -24; y: -24
                         width: root.contentW + 48
                         height: root.contentH + 48
-                        visible: false
+                        layer.enabled: root.isCharPassFiltered
+                        layer.smooth: true
+                        layer.effect: root.isCharPassFiltered ? charPassMaskEffectComp : null
 
                         Item {
                             x: 24; y: 24
@@ -997,9 +993,10 @@ WidgetWrapper {
                             height: root.contentH
 
                             Text {
+                                id: liquidMaskText
                                 anchors.fill: root.isViewportConstrainedText ? undefined : parent
                                 anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
-                                x: root.isViewportConstrainedText ? root.getTrackTextX(implicitWidth) : 0
+                                x: root.isViewportConstrainedText ? root.getTrackTextX(liquidMaskText.implicitWidth) : 0
                                 horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
                                 verticalAlignment: Text.AlignVCenter
                                 text: root.displayString
@@ -1033,27 +1030,20 @@ WidgetWrapper {
                             }
                         }
                     }
-                    ShaderEffectSource {
-                        id: lqTex
-                        x: -24; y: -24
-                        width: root.contentW + 48
-                        height: root.contentH + 48
-                        visible: !root.isCharPassFiltered
-                        live: true
-                        sourceItem: lqRaw
-                        smooth: true
-                    }
-
-                    LockAlphaMaskEffect {
-                        x: -24; y: -24
-                        width: root.contentW + 48
-                        height: root.contentH + 48
-                        visible: root.isCharPassFiltered
-                        source: lqTex
-                        maskSource: charPassStencilSource
-                        inverted: 0.0
-                    }
                 }
+            }
+
+            ShaderEffectSource {
+                id: clockLiquidMask
+                width: root.contentW
+                height: root.contentH
+                visible: false
+                hideSource: true
+                live: true
+                smooth: true
+                mipmap: true
+                sourceRect: Qt.rect(0, 0, root.contentW, root.contentH)
+                sourceItem: lqMaskWrap
             }
 
             LockLiquidGlass {

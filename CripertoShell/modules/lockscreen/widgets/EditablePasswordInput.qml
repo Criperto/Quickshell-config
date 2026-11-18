@@ -301,11 +301,9 @@ WidgetWrapper {
                 }
                 color: root.hasFillGradient ? "#ffffff" : root.effectiveTextColor
                 opacity: 0.45
-                layer.enabled: root.hasFillGradient && root.visible
+                layer.enabled: root.hasFillGradient && root.visible && root.placeholderVisible
                 layer.smooth: true
-                layer.effect: LockGradientEffect {
-                    gradientData: root.effectiveFillGradient
-                }
+                layer.effect: (root.hasFillGradient && root.visible && root.placeholderVisible) ? fillGradEffectComp : null
                 font {
                     family: root.fontFamily
                     pixelSize: root.renderedFontSize
@@ -405,11 +403,9 @@ WidgetWrapper {
                                 color: root.hasFillGradient ? "#ffffff" : root.effectiveTextColor
                                 antialiasing: true
                                 smooth: true
-                                layer.enabled: root.hasFillGradient && root.visible && (!root.isCustomShapesActive || !glyphDelegate.targetObj)
+                                layer.enabled: root.hasFillGradient && root.visible && !root.placeholderVisible && (!root.isCustomShapesActive || !glyphDelegate.targetObj)
                                 layer.smooth: true
-                                layer.effect: LockGradientEffect {
-                                    gradientData: root.effectiveFillGradient
-                                }
+                                layer.effect: (root.hasFillGradient && root.visible && !root.placeholderVisible && (!root.isCustomShapesActive || !glyphDelegate.targetObj)) ? fillGradEffectComp : null
                             }
 
                             // 2. Glifo vectorial independiente con soporte de morphing e intro
@@ -477,6 +473,13 @@ WidgetWrapper {
                     root.stateRef.passwordTestingActive = true
                 }
             }
+        }
+    }
+
+    Component {
+        id: fillGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveFillGradient
         }
     }
 }

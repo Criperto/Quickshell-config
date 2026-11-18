@@ -46,7 +46,7 @@ def run_gpu_harness():
         return
 
     im = Image.open(out_img).convert("RGBA")
-    check("GPU imagen 800x600", im.size == (800, 600), f"size={im.size}")
+    check("GPU imagen 800x800", im.size == (800, 800), f"size={im.size}")
 
     # Cell 1: Linear 3 stops (R -> G -> B)
     c1_top = im.getpixel((100, 2))
@@ -133,6 +133,27 @@ def run_gpu_harness():
     check("C9 PerChar '4' sobre limite salta al frente encima del sujeto verde",
           c9_front_covered[0] > 230 and c9_front_covered[1] < 20,
           str(c9_front_covered))
+
+    # Cell 12: Regresión lqMaskWrap + hideSource con toggle false -> true
+    c12_left = im.getpixel((50, 700))
+    c12_right = im.getpixel((150, 700))
+    check("C12 lqMaskWrap hideSource toggle conserva lado visible cyan",
+          c12_left[2] > 220 and c12_left[3] > 220, str(c12_left))
+    check("C12 lqMaskWrap hideSource toggle recorta lado oculto",
+          c12_right[3] < 20, str(c12_right))
+
+    # Cell 13: Regresión texto sólido normal con charPass toggle false -> true
+    c13_left_box = [im.getpixel((x, y)) for x in range(215, 295, 5) for y in range(630, 770, 5)]
+    c13_right_box = [im.getpixel((x, y)) for x in range(305, 385, 5) for y in range(630, 770, 5)]
+    c13_left_max_r = max(p[0] for p in c13_left_box)
+    c13_left_max_a = max(p[3] for p in c13_left_box)
+    c13_right_max_a = max(p[3] for p in c13_right_box)
+    check("C13 texto normal sólido izquierdo visible tras toggle false->true",
+          c13_left_max_r > 220 and c13_left_max_a > 220,
+          f"maxR={c13_left_max_r}, maxA={c13_left_max_a}")
+    check("C13 lado derecho recortado tras toggle false->true",
+          c13_right_max_a < 20,
+          f"rightMaxA={c13_right_max_a}")
 
 
 def main():
