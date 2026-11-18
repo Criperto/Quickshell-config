@@ -10,9 +10,9 @@ import CripertoShell 1.0
 Item {
     id: modalRoot
 
-    property Item backgroundSourceItem: null
     readonly property bool isOpen: modalShell.isOpen
     readonly property bool modalActive: modalShell.modalActive
+    readonly property bool isShowing: modalShell.isShowing
     property bool loading: false
     property bool saving: false
     property string targetUuid: ""
@@ -476,7 +476,6 @@ Item {
 
     MorphModalShell {
         id: modalShell
-        backgroundSourceItem: modalRoot.backgroundSourceItem
         contextMenu: modalRoot.contextMenu
         maxModalWidth: 540
         maxModalHeight: 490

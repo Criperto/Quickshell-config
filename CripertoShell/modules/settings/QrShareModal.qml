@@ -10,10 +10,10 @@ import CripertoShell 1.0
 Item {
     id: qrRoot
 
-    property Item backgroundSourceItem: null
     property var contextMenu: null
 
     readonly property bool modalActive: qrShell.modalActive
+    readonly property bool isShowing: qrShell.isShowing
     property string ssid: ""
     property string targetUuid: ""
     property string qrSvgData: ""
@@ -130,7 +130,6 @@ Item {
 
     MorphModalShell {
         id: qrShell
-        backgroundSourceItem: qrRoot.backgroundSourceItem
         contextMenu: qrRoot.contextMenu
         maxModalWidth: 400
         maxModalHeight: 430

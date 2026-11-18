@@ -13,8 +13,8 @@ Item {
     property bool isClosing: false
     property bool isFromButton: false
     readonly property bool modalActive: isOpen || isClosing
+    readonly property bool isShowing: isOpen && !isClosing
 
-    property Item backgroundSourceItem: null
     property Item originButtonItem: null
     property var contextMenu: null
     property real maxModalWidth: 500
@@ -263,92 +263,24 @@ Item {
             opacity: 1.0 - modalBgGroup.opacity
         }
 
-        // Frosted glass y superficie tintada translúcida (sin oscurecimiento)
+        // Borde cristalino y fondo neutro (sin aclarar ni oscurecer la ventana completa)
         Item {
             id: modalBgGroup
             anchors.fill: parent
             opacity: 0.0
 
-            Item {
-                id: blurMaskItem
-                anchors.fill: parent
-                layer.enabled: card.radius > 0 && cardBlurContainer.visible
-                visible: false
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: card.radius
-                    color: "black"
-                }
-            }
-
-            Item {
-                id: cardBlurContainer
-                anchors.fill: parent
-                clip: true
-                visible: (shellRoot.isOpen || shellRoot.isClosing)
-                    && HyprlandConfig.blurEnabled
-                    && !GamemodeService.gamemodeActive
-                    && shellRoot.backgroundSourceItem !== null
-
-                layer.enabled: card.radius > 0 && visible
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    autoPaddingEnabled: false
-                    maskEnabled: card.radius > 0
-                    maskSource: blurMaskItem
-                }
-
-                readonly property real blurPadding: 96
-                readonly property real bgW: shellRoot.backgroundSourceItem ? shellRoot.backgroundSourceItem.width : shellRoot.width
-                readonly property real bgH: shellRoot.backgroundSourceItem ? shellRoot.backgroundSourceItem.height : shellRoot.height
-
-                readonly property real padLeft: Math.min(blurPadding, Math.max(0, card.x))
-                readonly property real padTop: Math.min(blurPadding, Math.max(0, card.y))
-                readonly property real padRight: Math.min(blurPadding, Math.max(0, bgW - (card.x + card.width)))
-                readonly property real padBottom: Math.min(blurPadding, Math.max(0, bgH - (card.y + card.height)))
-
-                readonly property real sampleX: Math.round(Math.max(0, card.x - padLeft))
-                readonly property real sampleY: Math.round(Math.max(0, card.y - padTop))
-                readonly property real sampleW: Math.round(Math.max(1, Math.min(bgW - sampleX, card.width + padLeft + padRight)))
-                readonly property real sampleH: Math.round(Math.max(1, Math.min(bgH - sampleY, card.height + padTop + padBottom)))
-
-                ShaderEffectSource {
-                    id: cardBlurSrc
-                    x: -Math.round(card.x - cardBlurContainer.sampleX)
-                    y: -Math.round(card.y - cardBlurContainer.sampleY)
-                    width: cardBlurContainer.sampleW
-                    height: cardBlurContainer.sampleH
-
-                    sourceItem: shellRoot.backgroundSourceItem
-                    sourceRect: Qt.rect(cardBlurContainer.sampleX, cardBlurContainer.sampleY, cardBlurContainer.sampleW, cardBlurContainer.sampleH)
-                    live: (shellRoot.isOpen || shellRoot.isClosing) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    hideSource: false
-                    layer.enabled: parent.visible
-                    layer.smooth: true
-                    layer.effect: MultiEffect {
-                        autoPaddingEnabled: false
-                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                        blur: 1.0
-                        blurMax: Math.max(96, HyprlandConfig.quickshellBlurMax)
-                        saturation: 0.15
-                    }
-                }
-            }
-
-            // Superficie translúcida luminosa (sin velo oscuro)
             Rectangle {
                 id: cardBgTint
                 anchors.fill: parent
                 radius: card.radius
-                color: Qt.hsva(
-                    Theme.surface.hsvHue >= 0 ? Theme.surface.hsvHue : 0.0,
-                    Math.min(1, Theme.surface.hsvSaturation),
-                    Math.min(1, Theme.surface.hsvValue + 0.04),
-                    (!GamemodeService.gamemodeActive && shellRoot.backgroundSourceItem !== null)
-                        ? 0.56
-                        : (GamemodeService.gamemodeActive ? 0.96 : 0.78)
-                )
+                color: (!HyprlandConfig.blurEnabled || GamemodeService.gamemodeActive)
+                    ? Qt.hsva(
+                        Theme.surface.hsvHue >= 0 ? Theme.surface.hsvHue : 0.0,
+                        Math.min(1, Theme.surface.hsvSaturation),
+                        Theme.surface.hsvValue,
+                        0.94
+                    )
+                    : "transparent"
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.16)
                 border.width: 1
             }
