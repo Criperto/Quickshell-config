@@ -680,103 +680,17 @@ Item {
                 onDoubleClicked: (mouse) => mouse.accepted = true
             }
 
-            ColumnLayout {
+            ThisPCSpecCardContent {
                 id: specCol
                 anchors.fill: parent
                 anchors.margins: 10
-                spacing: 5
-
-                // Cabecera del Tooltip (sin el texto de fijado)
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-
-                    TextEdit {
-                        id: headerTitleText
-                        Layout.fillWidth: true
-                        text: root.tokenTitle
-                        color: Theme.accent
-                        readOnly: true
-                        selectByMouse: root.pinned
-                        activeFocusOnPress: root.pinned
-                        wrapMode: TextEdit.NoWrap
-                        CustomTextCursor { selectedTextColor: Theme.accent }
-                        font {
-                            pixelSize: 11
-                            bold: true
-                            family: Theme.fontFamilyDisplay
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.RightButton
-                            enabled: root.pinned
-                            cursorShape: root.pinned ? Qt.IBeamCursor : Qt.ArrowCursor
-                            onClicked: (mouse) => {
-                                if (mouse.button === Qt.RightButton && root.contextMenu) {
-                                    root.contextMenu.open(parent)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 1
-                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                }
-
-                // Filas de Especificaciones
-                Repeater {
-                    model: root.tokenRows
-
-                    delegate: RowLayout {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Text {
-                            Layout.preferredWidth: 105
-                            text: modelData.label || ""
-                            color: Theme.muted
-                            elide: Text.ElideRight
-                            font {
-                                pixelSize: 10
-                                family: Theme.fontFamily
-                            }
-                        }
-
-                        TextEdit {
-                            id: valEdit
-                            Layout.fillWidth: true
-                            text: modelData.value || "—"
-                            color: Theme.text
-                            readOnly: true
-                            selectByMouse: root.pinned
-                            activeFocusOnPress: root.pinned
-                            wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-                            CustomTextCursor {}
-
-                            font {
-                                pixelSize: 10
-                                family: Theme.fontFamilyMonospace
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                acceptedButtons: Qt.RightButton
-                                enabled: root.pinned
-                                cursorShape: root.pinned ? Qt.IBeamCursor : Qt.ArrowCursor
-                                onClicked: (mouse) => {
-                                    if (mouse.button === Qt.RightButton && root.contextMenu) {
-                                        root.contextMenu.open(parent)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                title: root.tokenTitle
+                rows: root.tokenRows
+                pinned: root.pinned
+                contextMenu: root.contextMenu
+                labelWidth: 105
+                rowSpacing: 5
+                dividerColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
             }
         }
     }
