@@ -729,6 +729,8 @@ Item {
         contentHeight: mainCol.implicitHeight + 24
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        enabled: !(qrModal.modalActive || ipDnsModal.modalActive)
+        opacity: 1.0 - (0.55 * root._bgBlurAmount)
         layer.enabled: root._bgBlurAmount > 0.005 && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
 
         ScrollBar.vertical: CustomScrollBar { id: vbar }
@@ -1911,8 +1913,8 @@ Item {
         layer.effect: MultiEffect {
             autoPaddingEnabled: false
             blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-            blur: root._bgBlurAmount
-            blurMax: Math.max(96, HyprlandConfig.quickshellBlurMax)
+            blur: 0.78 * root._bgBlurAmount
+            blurMax: Math.min(36, Math.max(16, HyprlandConfig.quickshellBlurMax))
         }
     }
 

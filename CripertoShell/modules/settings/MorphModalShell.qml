@@ -22,6 +22,12 @@ Item {
     property string originIconName: ""
     property rect originRect: Qt.rect(0, 0, 40, 40)
 
+    property string _originText: ""
+    property string _originIconSource: ""
+    property color _originColor: "#000000"
+    property int _originFontSize: 11
+    property bool _originSubtle: false
+
     default property alias modalContent: contentContainer.data
 
     signal closed()
@@ -33,6 +39,32 @@ Item {
     z: 100
     visible: isOpen || isClosing || opacity > 0
     opacity: (isOpen || isClosing) ? 1.0 : 0.0
+
+    function _setOriginHidden(btn, hidden) {
+        if (!btn) return;
+        try {
+            if (btn.morphedOut !== undefined) {
+                btn.morphedOut = hidden;
+            }
+        } catch (e) {}
+    }
+
+    function _captureOriginStyle(btn) {
+        _originText = (btn && btn.text !== undefined) ? String(btn.text) : "";
+        _originIconSource = (btn && btn.iconSource !== undefined && btn.iconSource !== "")
+            ? String(btn.iconSource)
+            : (shellRoot.originIconName !== "" ? (Theme.iconsPath + shellRoot.originIconName) : "");
+        _originColor = (btn && btn.btnColor !== undefined) ? btn.btnColor : Theme.accent;
+        _originFontSize = (btn && btn.fontSize !== undefined) ? btn.fontSize : 11;
+        _originSubtle = (btn && btn.subtle !== undefined) ? !!btn.subtle : false;
+    }
+
+    function _releaseOrigin() {
+        _setOriginHidden(shellRoot.originButtonItem, false);
+        shellRoot.originButtonItem = null;
+    }
+
+    Component.onDestruction: shellRoot._releaseOrigin()
 
     function _measureOriginRect(btn) {
         if (!btn) return null;
@@ -50,11 +82,17 @@ Item {
         closeCardAnim.stop();
         fadeCloseAnim.stop();
 
+        if (shellRoot.originButtonItem && shellRoot.originButtonItem !== originItem) {
+            _setOriginHidden(shellRoot.originButtonItem, false);
+        }
+
         shellRoot.originButtonItem = originItem || null;
+        _captureOriginStyle(originItem);
         var rect = _measureOriginRect(originItem);
         if (rect) {
             originRect = rect;
             isFromButton = true;
+            _setOriginHidden(shellRoot.originButtonItem, true);
         } else {
             originRect = Qt.rect(
                 Math.round((shellRoot.width - targetWidth) / 2),
@@ -123,7 +161,7 @@ Item {
         if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
             isOpen = false;
             isClosing = false;
-            originButtonItem = null;
+            shellRoot._releaseOrigin();
             closed();
             return;
         }
@@ -180,7 +218,7 @@ Item {
             card.radius = 8;
             shellRoot.isOpen = false;
             shellRoot.isClosing = false;
-            shellRoot.originButtonItem = null;
+            shellRoot._releaseOrigin();
             shellRoot.closed();
         }
     }
@@ -198,7 +236,7 @@ Item {
         onFinished: {
             shellRoot.isOpen = false;
             shellRoot.isClosing = false;
-            shellRoot.originButtonItem = null;
+            shellRoot._releaseOrigin();
             shellRoot.closed();
         }
     }
@@ -216,16 +254,23 @@ Item {
         }
     }
 
-    // Fondo completamente transparente (el blur fuerte se aplica al contenido subyacente, sin oscurecer)
+    // Fondo completamente transparente (bloquea hover, clicks y scroll del menú subyacente)
     Rectangle {
         id: backdrop
         anchors.fill: parent
         color: "transparent"
         visible: shellRoot.isOpen || shellRoot.isClosing
 
+        HoverHandler {
+            enabled: shellRoot.modalActive
+            blocking: true
+        }
+
         MouseArea {
             anchors.fill: parent
             enabled: shellRoot.isOpen
+            hoverEnabled: true
+            acceptedButtons: Qt.AllButtons
             onClicked: shellRoot.close()
             onWheel: (wheel) => { wheel.accepted = true; }
         }
@@ -251,14 +296,19 @@ Item {
             shadowHorizontalOffset: 0
         }
 
-        // Apariencia del botón origen durante la transición de morfismo
+        // Único botón morfable (reemplaza visualmente al botón origen mientras está desprendido)
         Rectangle {
             id: cardBtnBg
             anchors.fill: parent
             radius: card.radius
-            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-            border.width: 1
+            readonly property real _h: shellRoot._originColor.hsvHue >= 0 ? shellRoot._originColor.hsvHue : 0.0
+            readonly property real _s: shellRoot._originColor.hsvSaturation
+            readonly property real _v: shellRoot._originColor.hsvValue
+            color: Qt.hsva(_h, _s, _v, shellRoot._originSubtle ? 0.12 : 0.28)
+            border.width: shellRoot._originSubtle ? 1 : 0
+            border.color: shellRoot._originSubtle
+                ? Qt.hsva(_h, Math.min(1, _s * 0.7), _v, 0.22)
+                : "transparent"
             visible: shellRoot.isFromButton && opacity > 0
             opacity: 1.0 - modalBgGroup.opacity
         }
@@ -286,38 +336,69 @@ Item {
             }
         }
 
-        // Contenido del botón origen durante el morph
+        // Contenido exacto del único botón morfable durante la transición
         Item {
             id: cardBtnContent
             anchors.centerIn: parent
             width: Math.min(parent.width, (shellRoot.originRect.width > 0) ? shellRoot.originRect.width : 38)
             height: Math.min(parent.height, (shellRoot.originRect.height > 0) ? shellRoot.originRect.height : 38)
-            visible: shellRoot.isFromButton && opacity > 0 && shellRoot.originIconName !== ""
+            visible: shellRoot.isFromButton && opacity > 0 && (shellRoot._originIconSource !== "" || shellRoot._originText !== "")
             opacity: 0.0
             z: 10
             clip: true
 
-            Image {
+            readonly property real _h: shellRoot._originColor.hsvHue >= 0 ? shellRoot._originColor.hsvHue : 0.0
+            readonly property color _btnTextColor: shellRoot._originSubtle
+                ? Qt.hsva(_h, Math.min(1, shellRoot._originColor.hsvSaturation * 0.72), Math.min(1, Math.max(0.84, shellRoot._originColor.hsvValue + 0.16)), 0.96)
+                : shellRoot._originColor
+
+            RowLayout {
                 anchors.centerIn: parent
-                width: 14
-                height: 14
-                source: shellRoot.originIconName !== "" ? (Theme.iconsPath + shellRoot.originIconName) : ""
-                sourceSize: Qt.size(14, 14)
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    colorization: 1.0
-                    colorizationColor: Theme.accent
+                spacing: 5
+
+                Image {
+                    visible: shellRoot._originIconSource !== ""
+                    width: 13
+                    height: 13
+                    sourceSize: Qt.size(13, 13)
+                    source: shellRoot._originIconSource
+                    layer.enabled: visible
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: cardBtnContent._btnTextColor
+                    }
+                }
+
+                Text {
+                    visible: shellRoot._originText !== ""
+                    text: shellRoot._originText
+                    color: cardBtnContent._btnTextColor
+                    font {
+                        pixelSize: shellRoot._originFontSize
+                        bold: true
+                        family: Theme.fontFamily
+                    }
                 }
             }
         }
 
-        // Captura clicks dentro de la tarjeta para evitar cerrar al clickear dentro
-        MouseArea {
+        // Captura hover, clicks y scroll dentro de la tarjeta
+        Item {
             anchors.fill: parent
-            enabled: shellRoot.isOpen
-            acceptedButtons: Qt.AllButtons
-            onClicked: {}
-            onWheel: (wheel) => { wheel.accepted = true; }
+
+            HoverHandler {
+                enabled: shellRoot.modalActive
+                blocking: true
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                enabled: shellRoot.isOpen
+                hoverEnabled: true
+                acceptedButtons: Qt.AllButtons
+                onClicked: {}
+                onWheel: (wheel) => { wheel.accepted = true; }
+            }
         }
 
         FocusScope {

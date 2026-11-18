@@ -18,12 +18,13 @@ Rectangle {
         : btnColor
     property int fontSize: 11
     property bool active: true
+    property bool morphedOut: false
     signal clicked()
 
     implicitWidth: btnRow.implicitWidth + (btn.implicitHeight >= 30 ? 24 : 18)
     implicitHeight: 30
     radius: 8
-    opacity: btn.active ? 1.0 : 0.45
+    opacity: btn.morphedOut ? 0.0 : (btn.active ? 1.0 : 0.45)
     color: !btn.active
         ? Qt.hsva(_safeH, _safeS, _safeV, btn.subtle ? 0.06 : 0.12)
         : btnMa.pressed
@@ -48,7 +49,10 @@ Rectangle {
         NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
     }
 
-    HoverHandler { id: btnHov }
+    HoverHandler {
+        id: btnHov
+        enabled: !btn.morphedOut
+    }
 
     RowLayout {
         id: btnRow
@@ -88,8 +92,8 @@ Rectangle {
     MouseArea {
         id: btnMa
         anchors.fill: parent
-        cursorShape: btn.active ? Qt.PointingHandCursor : Qt.ArrowCursor
-        enabled: btn.active
+        cursorShape: (btn.active && !btn.morphedOut) ? Qt.PointingHandCursor : Qt.ArrowCursor
+        enabled: btn.active && !btn.morphedOut
         onClicked: btn.clicked()
     }
 }
