@@ -318,21 +318,21 @@ Scope {
     property var  emojiRecentList:     []
     readonly property string emojiRecentFile: (Quickshell.env("XDG_CACHE_HOME") || ((Quickshell.env("HOME") || "") + "/.cache")) + "/quickshell/emoji_recent.txt"
 
-    readonly property var skinToneNames: [
+    readonly property var skinToneNames: root.emojiMode ? [
         I18n.t("emoji.skin.light", "Claro"),
         I18n.t("emoji.skin.medium_light", "Medio claro"),
         I18n.t("emoji.skin.medium", "Medio"),
         I18n.t("emoji.skin.medium_dark", "Medio oscuro"),
         I18n.t("emoji.skin.dark", "Oscuro")
-    ]
+    ] : []
 
     property real _lastEmojiSelfWriteMs: 0
 
     FileView {
         id: emojiRecentFileView
-        path: root.emojiRecentFile
-        preload: true
-        watchChanges: true
+        path: root.emojiMode ? root.emojiRecentFile : ""
+        preload: root.emojiMode
+        watchChanges: root.emojiMode
         printErrors: false
         onLoaded: {
             var raw = text() || ""
@@ -371,8 +371,25 @@ Scope {
 
     onEmojiModeChanged: {
         if (emojiMode) {
+            I18n.ensureEmojiLoaded()
+            emojiRecentFileView.reload()
             emojiSelectedIndex = 0
             selectedActionIndex = 0
+            emojiFilterItems(searchInput.text.startsWith(";") ? searchInput.text.slice(1) : "")
+        }
+    }
+
+    Connections {
+        target: I18n
+        enabled: root.emojiMode
+        function on_AEmojiChanged() {
+            if (!root.emojiMode) return
+            emojiRecentFileView.reload()
+            emojiFilterItems(searchInput.text.startsWith(";") ? searchInput.text.slice(1) : "")
+        }
+        function on_FEmojiChanged() {
+            if (!root.emojiMode) return
+            emojiRecentFileView.reload()
             emojiFilterItems(searchInput.text.startsWith(";") ? searchInput.text.slice(1) : "")
         }
     }
@@ -1565,9 +1582,9 @@ Scope {
                     Text {
                         anchors.centerIn: parent
                         visible: emojiMode && emojiFilteredItems.length === 0
-                        text: (emojiActiveCategory === 0 && searchInput.text.trim() === ";")
+                        text: !emojiMode ? "" : ((emojiActiveCategory === 0 && searchInput.text.trim() === ";")
                             ? I18n.t("emoji.empty.no_recents", "No hay emojis recientes")
-                            : I18n.t("emoji.empty.no_results", "Sin resultados").replace("%1", searchInput.text.slice(1).trim())
+                            : I18n.t("emoji.empty.no_results", "Sin resultados").replace("%1", searchInput.text.slice(1).trim()))
                         color: Theme.muted
                         font { pixelSize: 14; family: Theme.fontFamily }
                     }

@@ -116,7 +116,7 @@ Scope {
 
     Timer {
         id: unloadTimer
-        interval: 300000 // 5 minutos de inactividad para liberar memoria
+        interval: 90000 // 90s de inactividad para liberar memoria
         running: !root.overlayVisible && !root.isWarmingUp && root.preloadActive
         repeat: false
         onTriggered: root.preloadActive = false
