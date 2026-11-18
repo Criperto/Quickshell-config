@@ -82,6 +82,8 @@ WidgetWrapper {
         }
         return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "text")
     }
+    readonly property var effectiveGradient: (!root.isActive && effectiveData) ? (effectiveData.gradient || null) : null
+    readonly property bool hasGradient: Boolean(root.effectiveGradient && root.effectiveGradient.enabled)
 
     readonly property real effectiveOpacity: {
         var baseOp = root.objOpacity
@@ -211,6 +213,7 @@ WidgetWrapper {
                     rim: root.objLiquidRim
                     lightAngle: root.objLiquidLightAngle
                     tintColor: root.effectiveColor
+                    tintGradient: root.hasGradient ? root.effectiveGradient : null
                     tintAmount: root.objLiquidTintAmount
                 }
             }
@@ -222,13 +225,28 @@ WidgetWrapper {
                 width: root.visualGraphicWidth
                 height: root.visualGraphicHeight
                 source: Theme.iconsPath + root.currentIconName
-                sourceSize: Qt.size(64, 64)
+                sourceSize: Qt.size(Math.max(64, root.visualGraphicWidth * 2), Math.max(64, root.visualGraphicHeight * 2))
                 fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
 
                 layer.enabled: root.visible
-                layer.effect: MultiEffect {
-                    colorization: 1.0
-                    colorizationColor: root.effectiveColor
+                layer.smooth: true
+                layer.mipmap: true
+                layer.effect: root.hasGradient ? mediaGradEffectComp : mediaSolidEffectComp
+
+                Component {
+                    id: mediaSolidEffectComp
+                    MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: root.effectiveColor
+                    }
+                }
+                Component {
+                    id: mediaGradEffectComp
+                    LockGradientEffect {
+                        gradientData: root.effectiveGradient
+                    }
                 }
             }
 

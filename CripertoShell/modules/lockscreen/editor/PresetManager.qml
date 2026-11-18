@@ -79,6 +79,9 @@ Item {
             var copy = Object.assign({}, o)
             if (copy.screenModels !== undefined) copy.screenModels = {}
             if (copy.wallpaperModels !== undefined) copy.wallpaperModels = {}
+            if (copy.gradient !== undefined) copy.gradient = LockGradientUtils.clone(copy.gradient, "accent", "color4")
+            if (copy.strokeGradient !== undefined) copy.strokeGradient = LockGradientUtils.clone(copy.strokeGradient, "accent", "text")
+            if (copy.maskFeather !== undefined) copy.maskFeather = Number(copy.maskFeather) || 0.0
             return copy
         })
         return {
@@ -151,6 +154,7 @@ Item {
                           "blurEnabled","blurAmount","blurMax","glassTintOpacity",
                           "liquidGlassEnabled","liquidBezel","liquidThickness","liquidIor","liquidDispersion",
                           "liquidFrost","liquidSaturation","liquidRim","liquidLightAngle","liquidTintAmount",
+                          "gradient","strokeGradient","maskFeather",
                           "targetScreen","focusMode","responsiveScale","glyphOffsetY","glyphOffsetX"]
             for (var i = 0; i < fields.length; i++) {
                 var f = fields[i]

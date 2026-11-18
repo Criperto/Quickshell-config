@@ -218,6 +218,58 @@ ColumnLayout {
                 from: 0; to: 100; stepSize: 1; suffix: "%"
                 onValueModified: val => root.stateRef.liquidTintAmount = val / 100.0
             }
+
+            // Ayuda contextual cuando hay degradado de relleno activo sobre Liquid Glass
+            Rectangle {
+                Layout.fillWidth: true
+                visible: Boolean(root.stateRef.liquidGlassEnabled && root.stateRef.gradient && root.stateRef.gradient.enabled)
+                implicitHeight: tintHintRow.implicitHeight + 12
+                radius: 8
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.10)
+                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                border.width: 1
+
+                RowLayout {
+                    id: tintHintRow
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    spacing: 6
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.stateRef.liquidTintAmount < 0.35
+                            ? "El degradado teñirá el cristal según esta opacidad."
+                            : "Tinte con degradado activo sobre Liquid Glass."
+                        color: Theme.text
+                        wrapMode: Text.Wrap
+                        font { family: Theme.fontFamily; pixelSize: 9 }
+                    }
+
+                    Rectangle {
+                        visible: root.stateRef.liquidTintAmount < 0.35
+                        width: boostTxt.implicitWidth + 12
+                        height: 20
+                        radius: 5
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                        border.color: Theme.accent
+                        border.width: 1
+
+                        Text {
+                            id: boostTxt
+                            anchors.centerIn: parent
+                            text: "Subir a 45%"
+                            color: Theme.accent
+                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.stateRef.liquidTintAmount = 0.45
+                        }
+                    }
+                }
+            }
         }
     }
 

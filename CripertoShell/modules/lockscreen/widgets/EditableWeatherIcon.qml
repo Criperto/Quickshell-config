@@ -43,6 +43,8 @@ WidgetWrapper {
         }
         return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "text")
     }
+    readonly property var effectiveGradient: (!root.isColorMode && effectiveData) ? (effectiveData.gradient || null) : null
+    readonly property bool hasGradient: Boolean(root.effectiveGradient && root.effectiveGradient.enabled)
 
     readonly property real effectiveOpacity: root.objOpacity
 
@@ -112,6 +114,7 @@ WidgetWrapper {
                 rim: root.objLiquidRim
                 lightAngle: root.objLiquidLightAngle
                 tintColor: root.effectiveColor
+                tintGradient: root.hasGradient ? root.effectiveGradient : null
                 tintAmount: root.objLiquidTintAmount
             }
         }
@@ -131,9 +134,20 @@ WidgetWrapper {
             layer.enabled: (!root.isColorMode) && root.visible
             layer.smooth: true
             layer.mipmap: true
-            layer.effect: MultiEffect {
-                colorization: 1.0
-                colorizationColor: root.effectiveColor
+            layer.effect: root.hasGradient ? weatherGradEffectComp : weatherSolidEffectComp
+
+            Component {
+                id: weatherSolidEffectComp
+                MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: root.effectiveColor
+                }
+            }
+            Component {
+                id: weatherGradEffectComp
+                LockGradientEffect {
+                    gradientData: root.effectiveGradient
+                }
             }
         }
     }

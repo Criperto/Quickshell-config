@@ -23,12 +23,13 @@ layout(std140, binding = 0) uniform buf {
     float saturation;    // 1.0 = sin cambio
     float tintAmount;    // 0..1
     float rim;           // intensidad del brillo de borde
-    float _pad;
+    float useTintGradient; // 1.0 = tinte desde tintSrc (binding 3), 0.0 = tintColor sólido
     vec4 shapeParams;    // círculo(start, sweep, ratio, 0), poly(sides, radius, 0, 0), star(points, ratio, radius, 0)
 };
 
 layout(binding = 1) uniform sampler2D src;
 layout(binding = 2) uniform sampler2D maskSrc;
+layout(binding = 3) uniform sampler2D tintSrc;
 
 vec2 rotateVec(vec2 v, float angle) {
     float c = cos(angle);
@@ -251,7 +252,13 @@ void main() {
 
     float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
     col = mix(vec3(l), col, saturation);
-    col = mix(col, tintColor.rgb, tintAmount);
+    if (useTintGradient > 0.5) {
+        vec4 gSample = texture(tintSrc, qt_TexCoord0);
+        vec3 gRgb = (gSample.a > 0.001) ? clamp(gSample.rgb / gSample.a, 0.0, 1.0) : vec3(0.0);
+        col = mix(col, gRgb, tintAmount * clamp(gSample.a, 0.0, 1.0));
+    } else {
+        col = mix(col, tintColor.rgb, tintAmount);
+    }
     col += edge * rim;
 
     fragColor = vec4(clamp(col, 0.0, 1.0), 1.0) * cov * qt_Opacity;
