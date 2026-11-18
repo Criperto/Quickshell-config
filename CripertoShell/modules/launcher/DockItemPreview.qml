@@ -744,27 +744,14 @@ Scope {
                     }
                 }
 
-                // Refresco round-robin de miniaturas no focuseadas/hovereadas cuando hay 3+
-                // ventanas abiertas: evita saturar CPU/SHM con 3+ streams live a 60Hz.
-                Timer {
-                    id: roundRobinCaptureTimer
-                    interval: 250
-                    repeat: true
-                    property int _rrIdx: 0
-                    running: root.active && root._shown && !root._isEntering && root.mode === "preview" && windowsModel.count >= 3
-                    onTriggered: {
-                        var cnt = tilesRepeater.count
-                        if (cnt < 3) return
-                        for (var tries = 0; tries < cnt; tries++) {
-                            var idx = (_rrIdx + tries) % cnt
-                            var tile = tilesRepeater.itemAt(idx)
-                            if (tile && tile.canCapture && !tile.isLive) {
-                                tile.refreshThumb()
-                                _rrIdx = (idx + 1) % cnt
-                                return
-                            }
-                        }
-                    }
+                // Planificador escalonado a máx. 5 FPS para todas las miniaturas (live: false):
+                // evita ráfagas SHM en Vulkan/Wayland y mantiene un tope global de 20 capturas/s.
+                ScreencopyScheduler {
+                    id: captureScheduler
+                    repeater: tilesRepeater
+                    active: root.active && root._shown && !root._isEntering && root.mode === "preview" && windowsModel.count > 0
+                    perWindowIntervalMs: 200
+                    minTickIntervalMs: 50
                 }
 
                 WheelHandler {
@@ -830,11 +817,13 @@ Scope {
                                     }
                                 }
 
+                                property double lastCaptureMs: 0
                                 readonly property bool canCapture: root.active && root._shown && !root._isEntering && root.mode === "preview" && !tileClip.isClosing && previewBox._validForCapture && tileClip.isTileInViewport && tileClip.tlObj !== null
-                                readonly property bool isLive: canCapture && capture.captureSource !== null && (windowsModel.count <= 2 || tileHov.hovered)
+                                readonly property bool canRefresh: canCapture && capture.captureSource !== null && capture.hasContent && tileClip.visible && tilesFlickable.visible && win.visible
+                                readonly property bool isPriorityThumb: tileHov.hovered
 
                                 function refreshThumb() {
-                                    if (capture.captureSource && !capture.live) {
+                                    if (capture.captureSource && capture.hasContent && !capture.live) {
                                         capture.captureFrame()
                                     }
                                 }
@@ -866,8 +855,15 @@ Scope {
                                         captureSource: (tileClip.canCapture && tileClip.tlObj)
                                             ? tileClip.tlObj.wayland
                                             : null
-                                        live: tileClip.isLive
+                                        live: false
                                         layer.enabled: false
+
+                                        onCaptureSourceChanged: {
+                                            tileClip.lastCaptureMs = (captureSource !== null) ? Date.now() : 0
+                                        }
+                                        onHasContentChanged: {
+                                            if (hasContent) tileClip.lastCaptureMs = Date.now()
+                                        }
 
                                         Rectangle {
                                             anchors.fill: parent

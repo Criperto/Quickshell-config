@@ -98,6 +98,7 @@ BluetoothMonitor     1.0 Services/BluetoothMonitor.qml
 MediaColorSource     1.0 Services/MediaColorSource.qml
 AppIcon              1.0 Services/AppIcon.qml
 WaveProgressBar      1.0 Services/WaveProgressBar.qml
+ScreencopyScheduler  1.0 Services/ScreencopyScheduler.qml
 
 ContextMenu          1.0 Services/ContextMenu.qml
 CustomScrollBar      1.0 Services/CustomScrollBar.qml
