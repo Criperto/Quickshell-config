@@ -58,6 +58,13 @@ Singleton {
     property var _fWallpaperSearcher:  ({})
 
     property var availableLanguages: []
+    property bool _emojiLoaded: false
+
+    function ensureEmojiLoaded() {
+        if (!root._emojiLoaded) {
+            root._emojiLoaded = true
+        }
+    }
 
     function _parse(raw) {
         if (!raw) return ({})
@@ -112,6 +119,9 @@ Singleton {
 
     // Traducción con cascada lang → en → fallback → key. Devuelve siempre string.
     function t(path, fallback) {
+        if (path && path.indexOf("emoji.") === 0 && !root._emojiLoaded) {
+            Qt.callLater(root.ensureEmojiLoaded)
+        }
         const parts = path.split(".")
         const v1 = _lookupAny(strings, parts)
         if (typeof v1 === "string") return v1
@@ -122,6 +132,9 @@ Singleton {
 
     // Variante para arrays (días, meses, etc). Devuelve array o fallback.
     function tArr(path, fallback) {
+        if (path && path.indexOf("emoji.") === 0 && !root._emojiLoaded) {
+            Qt.callLater(root.ensureEmojiLoaded)
+        }
         const parts = path.split(".")
         const v1 = _lookupAny(strings, parts)
         if (Array.isArray(v1)) return v1
@@ -173,7 +186,7 @@ Singleton {
     FileView { path: root.langDir + "/" + root.currentLanguage + "/launcher.json";    watchChanges: true; onFileChanged: reload(); onLoaded: root._aLauncher    = root._parse(text()) }
     FileView { path: root.langDir + "/" + root.currentLanguage + "/gameoverlay.json"; watchChanges: true; onFileChanged: reload(); onLoaded: root._aGameoverlay = root._parse(text()) }
     FileView { path: root.langDir + "/" + root.currentLanguage + "/wallpaper.json";   watchChanges: true; onFileChanged: reload(); onLoaded: root._aWallpaper   = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/emoji.json";       watchChanges: true; onFileChanged: reload(); onLoaded: root._aEmoji       = root._parse(text()) }
+    FileView { path: root._emojiLoaded ? (root.langDir + "/" + root.currentLanguage + "/emoji.json") : ""; preload: root._emojiLoaded; watchChanges: root._emojiLoaded; printErrors: false; onFileChanged: if (root._emojiLoaded) reload(); onLoaded: root._aEmoji = root._parse(text()) }
     FileView { path: root.langDir + "/" + root.currentLanguage + "/designs.json";     watchChanges: true; onFileChanged: reload(); onLoaded: root._aDesigns     = root._parse(text()) }
     FileView { path: root.langDir + "/" + root.currentLanguage + "/wlogout.json";            watchChanges: true; onFileChanged: reload(); onLoaded: root._aWlogout            = root._parse(text()) }
     FileView { path: root.langDir + "/" + root.currentLanguage + "/wallpaper_searcher.json";   watchChanges: true; onFileChanged: reload(); onLoaded: root._aWallpaperSearcher   = root._parse(text()) }
@@ -189,7 +202,7 @@ Singleton {
     FileView { path: root.langDir + "/en/launcher.json";           watchChanges: true; onFileChanged: reload(); onLoaded: root._fLauncher           = root._parse(text()) }
     FileView { path: root.langDir + "/en/gameoverlay.json";        watchChanges: true; onFileChanged: reload(); onLoaded: root._fGameoverlay        = root._parse(text()) }
     FileView { path: root.langDir + "/en/wallpaper.json";          watchChanges: true; onFileChanged: reload(); onLoaded: root._fWallpaper          = root._parse(text()) }
-    FileView { path: root.langDir + "/en/emoji.json";              watchChanges: true; onFileChanged: reload(); onLoaded: root._fEmoji              = root._parse(text()) }
+    FileView { path: root._emojiLoaded ? (root.langDir + "/en/emoji.json") : ""; preload: root._emojiLoaded; watchChanges: root._emojiLoaded; printErrors: false; onFileChanged: if (root._emojiLoaded) reload(); onLoaded: root._fEmoji = root._parse(text()) }
     FileView { path: root.langDir + "/en/designs.json";            watchChanges: true; onFileChanged: reload(); onLoaded: root._fDesigns            = root._parse(text()) }
     FileView { path: root.langDir + "/en/wlogout.json";            watchChanges: true; onFileChanged: reload(); onLoaded: root._fWlogout            = root._parse(text()) }
     FileView { path: root.langDir + "/en/wallpaper_searcher.json";  watchChanges: true; onFileChanged: reload(); onLoaded: root._fWallpaperSearcher = root._parse(text()) }

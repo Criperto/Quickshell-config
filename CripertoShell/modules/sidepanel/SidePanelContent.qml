@@ -113,8 +113,8 @@ Rectangle {
     }
 
     readonly property var sink: Pipewire.defaultAudioSink
-    readonly property real volumeLevel: sink?.audio?.volume ?? 0.0
-    readonly property bool volumeMuted: sink?.audio?.muted ?? false
+    readonly property real volumeLevel: (sink && sink.audio) ? sink.audio.volume : 0.0
+    readonly property bool volumeMuted: (sink && sink.audio) ? sink.audio.muted : false
 
     // Bluetooth
     readonly property BluetoothAdapter btAdapter: Bluetooth.defaultAdapter
@@ -254,8 +254,8 @@ Rectangle {
             morphingRecordCard.visible = true;
             openRecordingMenuAnim.restart();
         } else if (clean === "privacy") {
-            updatePrivacyGeom();
             privacyMenuOpen = true; morphingPrivacyCardElevated = true;
+            updatePrivacyGeom();
             closePrivacyMenuAnim.stop();
             morphingPrivacyCard.x = panelRoot.topCenterOriginX; morphingPrivacyCard.y = 16;
             morphingPrivacyCard.width = 45; morphingPrivacyCard.height = 4;
@@ -1236,15 +1236,24 @@ Rectangle {
             }
         }
 
-        WifiSubmenu {
+        Item {
             id: wifiDetailView
             z: 20
             anchors.fill: parent
             anchors.margins: 16
             opacity: 0
             visible: false
-            panelRoot: panelRoot
-            morphingCard: morphingWifiCard
+
+            Loader {
+                anchors.fill: parent
+                active: panelRoot.wifiMenuOpen || openWifiMenuAnim.running || closeWifiMenuAnim.running
+                sourceComponent: Component {
+                    WifiSubmenu {
+                        panelRoot: panelRoot
+                        morphingCard: morphingWifiCard
+                    }
+                }
+            }
         }
     }
 
@@ -1311,15 +1320,24 @@ Rectangle {
             }
         }
 
-        BluetoothSubmenu {
+        Item {
             id: btDetailView
             z: 20
             anchors.fill: parent
             anchors.margins: 16
             opacity: 0
             visible: false
-            panelRoot: panelRoot
-            morphingCard: morphingBtCard
+
+            Loader {
+                anchors.fill: parent
+                active: panelRoot.btMenuOpen || openBtMenuAnim.running || closeBtMenuAnim.running
+                sourceComponent: Component {
+                    BluetoothSubmenu {
+                        panelRoot: panelRoot
+                        morphingCard: morphingBtCard
+                    }
+                }
+            }
         }
     }
 
@@ -1356,15 +1374,24 @@ Rectangle {
             }
         }
 
-        AudioSubmenu {
+        Item {
             id: volDetailView
             z: 20
             anchors.fill: parent
             anchors.margins: 16
             opacity: 0
             visible: false
-            panelRoot: panelRoot
-            morphingCard: morphingVolCard
+
+            Loader {
+                anchors.fill: parent
+                active: panelRoot.volMenuOpen || openVolMenuAnim.running || closeVolMenuAnim.running
+                sourceComponent: Component {
+                    AudioSubmenu {
+                        panelRoot: panelRoot
+                        morphingCard: morphingVolCard
+                    }
+                }
+            }
         }
     }
 
@@ -1385,14 +1412,26 @@ Rectangle {
 
         MouseArea { anchors.fill: parent; onClicked: (mouse) => { mouse.accepted = true } }
 
-        PrivacySubmenu {
+        Item {
             id: privacyDetailView
             z: 20
             anchors.fill: parent
             opacity: 0
             visible: false
-            panelRoot: panelRoot
-            morphingCard: morphingPrivacyCard
+            implicitHeight: privacyLoader.item ? privacyLoader.item.implicitHeight : 0
+            onImplicitHeightChanged: if (panelRoot.privacyMenuOpen) panelRoot.updatePrivacyGeom()
+
+            Loader {
+                id: privacyLoader
+                anchors.fill: parent
+                active: panelRoot.privacyMenuOpen || openPrivacyMenuAnim.running || closePrivacyMenuAnim.running
+                sourceComponent: Component {
+                    PrivacySubmenu {
+                        panelRoot: panelRoot
+                        morphingCard: morphingPrivacyCard
+                    }
+                }
+            }
         }
     }
 
@@ -1501,14 +1540,23 @@ Rectangle {
             }
         }
 
-        RecordingSubmenu {
+        Item {
             id: recordingDetailView
             z: 20
             anchors.fill: parent
             opacity: 0
             visible: false
-            panelRoot: panelRoot
-            morphingCard: morphingRecordCard
+
+            Loader {
+                anchors.fill: parent
+                active: panelRoot.recordingMenuOpen || openRecordingMenuAnim.running || closeRecordingMenuAnim.running
+                sourceComponent: Component {
+                    RecordingSubmenu {
+                        panelRoot: panelRoot
+                        morphingCard: morphingRecordCard
+                    }
+                }
+            }
         }
     }
 

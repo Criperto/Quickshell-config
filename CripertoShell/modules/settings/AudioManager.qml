@@ -897,7 +897,7 @@ Item {
                 height: 36; spacing: 8
 
                 Text {
-                    text: (Pipewire.defaultAudioSink?.audio)
+                    text: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio)
                         ? Math.round(Pipewire.defaultAudioSink.audio.volume * 100) + "%" : "0%"
                     color: Theme.text; opacity: 0.55
                     font { pixelSize: 10; family: Theme.fontFamily }
@@ -911,9 +911,9 @@ Item {
 
                     property real dragVol: 0.0
                     readonly property real vol:
-                        sinkDrag.active ? dragVol : (Pipewire.defaultAudioSink?.audio ? Pipewire.defaultAudioSink.audio.volume : 0)
+                        sinkDrag.active ? dragVol : ((Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) ? Pipewire.defaultAudioSink.audio.volume : 0)
                     readonly property bool muted:
-                        Pipewire.defaultAudioSink?.audio && Pipewire.defaultAudioSink.audio.muted
+                        (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) ? Pipewire.defaultAudioSink.audio.muted : false
 
                     Rectangle {
                         width: parent.width; height: 6
@@ -948,11 +948,11 @@ Item {
                             xAxis.enabled: true; yAxis.enabled: false
                             onActiveChanged: {
                                 if (active) {
-                                    sinkSliderTrack.dragVol = Pipewire.defaultAudioSink?.audio ? AudioConfig.clampVolume(Pipewire.defaultAudioSink.audio.volume) : 0
+                                    sinkSliderTrack.dragVol = (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) ? AudioConfig.clampVolume(Pipewire.defaultAudioSink.audio.volume) : 0
                                 }
                             }
                             onCentroidChanged: {
-                                if (!active || !Pipewire.defaultAudioSink?.audio) return
+                                if (!active || !Pipewire.defaultAudioSink || !Pipewire.defaultAudioSink.audio) return
                                 var localX = sinkSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
                                 var rawVol = localX / sinkSliderTrack.width
                                 var steppedVol = AudioConfig.clampVolume(rawVol)
@@ -975,7 +975,7 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         onClicked: (mouse) => {
-                            if (!Pipewire.defaultAudioSink?.audio) return
+                            if (!Pipewire.defaultAudioSink || !Pipewire.defaultAudioSink.audio) return
                             var newVol = AudioConfig.clampVolume(mouse.x / sinkSliderTrack.width)
                             if (AudioConfig.unmuteOnVolumeChange && newVol > 0
                                     && Pipewire.defaultAudioSink.audio.muted)
@@ -990,7 +990,7 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
 
                     readonly property bool muted:
-                        Pipewire.defaultAudioSink?.audio && Pipewire.defaultAudioSink.audio.muted
+                        (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) ? Pipewire.defaultAudioSink.audio.muted : false
 
                     color: muted
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.85)
@@ -1016,7 +1016,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             var sk = Pipewire.defaultAudioSink
-                            if (sk?.audio) sk.audio.muted = !sk.audio.muted
+                            if (sk && sk.audio) sk.audio.muted = !sk.audio.muted
                         }
                     }
                 }
@@ -1050,7 +1050,7 @@ Item {
                 height: 36; spacing: 8
 
                 Text {
-                    text: (Pipewire.defaultAudioSource?.audio)
+                    text: (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio)
                         ? Math.round(Pipewire.defaultAudioSource.audio.volume * 100) + "%" : "0%"
                     color: Theme.text; opacity: 0.55
                     font { pixelSize: 10; family: Theme.fontFamily }
@@ -1064,9 +1064,9 @@ Item {
 
                     property real dragVol: 0.0
                     readonly property real vol:
-                        micDrag.active ? dragVol : (Pipewire.defaultAudioSource?.audio ? Pipewire.defaultAudioSource.audio.volume : 0)
+                        micDrag.active ? dragVol : ((Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) ? Pipewire.defaultAudioSource.audio.volume : 0)
                     readonly property bool muted:
-                        Pipewire.defaultAudioSource?.audio && Pipewire.defaultAudioSource.audio.muted
+                        (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) ? Pipewire.defaultAudioSource.audio.muted : false
 
                     Rectangle {
                         width: parent.width; height: 6
@@ -1101,11 +1101,11 @@ Item {
                             xAxis.enabled: true; yAxis.enabled: false
                             onActiveChanged: {
                                 if (active) {
-                                    micSliderTrack.dragVol = Pipewire.defaultAudioSource?.audio ? AudioConfig.clampVolume(Pipewire.defaultAudioSource.audio.volume) : 0
+                                    micSliderTrack.dragVol = (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) ? AudioConfig.clampVolume(Pipewire.defaultAudioSource.audio.volume) : 0
                                 }
                             }
                             onCentroidChanged: {
-                                if (!active || !Pipewire.defaultAudioSource?.audio) return
+                                if (!active || !Pipewire.defaultAudioSource || !Pipewire.defaultAudioSource.audio) return
                                 var localX = micSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
                                 var rawVol = localX / micSliderTrack.width
                                 var steppedVol = AudioConfig.clampVolume(rawVol)
@@ -1125,7 +1125,7 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         onClicked: (mouse) => {
-                            if (Pipewire.defaultAudioSource?.audio)
+                            if (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio)
                                 Pipewire.defaultAudioSource.audio.volume =
                                     AudioConfig.clampVolume(mouse.x / micSliderTrack.width)
                         }
@@ -1137,7 +1137,7 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
 
                     readonly property bool muted:
-                        Pipewire.defaultAudioSource?.audio && Pipewire.defaultAudioSource.audio.muted
+                        (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) ? Pipewire.defaultAudioSource.audio.muted : false
 
                     color: muted
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.85)
@@ -1163,7 +1163,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             var src = Pipewire.defaultAudioSource
-                            if (src?.audio) src.audio.muted = !src.audio.muted
+                            if (src && src.audio) src.audio.muted = !src.audio.muted
                         }
                     }
                 }
@@ -1199,9 +1199,9 @@ Item {
                     required property int index
 
                     readonly property PwNode appNode: modelData.source
-                    readonly property bool appMuted: appNode?.audio ? appNode.audio.muted : false
+                    readonly property bool appMuted: (appNode && appNode.audio) ? appNode.audio.muted : false
                     property real dragVol: 0.0
-                    readonly property real appVol:   appDragH.active ? dragVol : (appNode?.audio ? appNode.audio.volume : 0)
+                    readonly property real appVol:   appDragH.active ? dragVol : ((appNode && appNode.audio) ? appNode.audio.volume : 0)
 
                     Layout.fillWidth: true
                     height: 70
@@ -1211,7 +1211,7 @@ Item {
                     PwNodePeakMonitor {
                         id: appPeakMonitor
                         node: appNode
-                        enabled: true
+                        enabled: root.visible && (root.Window.window ? root.Window.window.visible : false)
                     }
 
                     Item {
@@ -1338,11 +1338,11 @@ Item {
                                     xAxis.enabled: true; yAxis.enabled: false
                                     onActiveChanged: {
                                         if (active) {
-                                            dragVol = appNode?.audio ? AudioConfig.clampVolume(appNode.audio.volume, AudioConfig.maxAppBoost) : 0
+                                            dragVol = (appNode && appNode.audio) ? AudioConfig.clampVolume(appNode.audio.volume, AudioConfig.maxAppBoost) : 0
                                         }
                                     }
                                     onCentroidChanged: {
-                                        if (!active || !appNode?.audio) return
+                                        if (!active || !appNode || !appNode.audio) return
                                         var localX = appSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
                                         var rawVol = (localX / appSliderTrack.width) * AudioConfig.maxAppBoost
                                         var steppedVol = AudioConfig.clampVolume(rawVol, AudioConfig.maxAppBoost)
@@ -1362,7 +1362,7 @@ Item {
                             MouseArea {
                                 anchors.fill: parent
                                 onClicked: (mouse) => {
-                                    if (appNode?.audio) {
+                                    if (appNode && appNode.audio) {
                                         var rawVol = (mouse.x / appSliderTrack.width) * AudioConfig.maxAppBoost
                                         appNode.audio.volume = AudioConfig.clampVolume(rawVol, AudioConfig.maxAppBoost)
                                     }
@@ -1396,7 +1396,7 @@ Item {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    if (appNode?.audio) appNode.audio.muted = !appNode.audio.muted
+                                    if (appNode && appNode.audio) appNode.audio.muted = !appNode.audio.muted
                                 }
                             }
                         }

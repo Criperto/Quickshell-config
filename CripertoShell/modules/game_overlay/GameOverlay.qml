@@ -721,15 +721,23 @@ PanelWindow {
                     onClicked: (mouse) => mouse.accepted = true
                 }
 
-                // Precarga todos los .qml de menú; solo cambia visibilidad al navegar
+                // Carga bajo demanda de cada menú al seleccionarlo por primera vez
                 Repeater {
                     id: menuPreloader
                     model: w.isTargetScreen ? w.menuItems : []
                     delegate: Loader {
                         id: menuLoader
                         anchors.fill: parent
-                        source: modelData.source
+                        property bool _hasBeenDisplayed: false
                         visible: index === w.displayedMenu
+                        active: w.isTargetScreen && (index === w.displayedMenu || _hasBeenDisplayed)
+                        source: modelData.source
+                        onVisibleChanged: {
+                            if (visible && !_hasBeenDisplayed) _hasBeenDisplayed = true
+                        }
+                        Component.onCompleted: {
+                            if (visible) _hasBeenDisplayed = true
+                        }
                         onLoaded: {
                             if (!item) return
                             // Foco teclado
