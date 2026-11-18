@@ -10,7 +10,8 @@ ShellRoot {
 	settings.watchFiles: false
 
 	readonly property bool isEdit: Quickshell.env("QS_LOCK_EDIT") === "1"
-	readonly property bool isTest: isEdit || Quickshell.env("QS_LOCK_TEST") === "1"
+	readonly property bool isGradHarness: Quickshell.env("QS_LOCK_GRADIENT_TEST") === "1"
+	readonly property bool isTest: isEdit || isGradHarness || Quickshell.env("QS_LOCK_TEST") === "1"
 	readonly property string editPreset: isEdit ? (Quickshell.env("QS_LOCK_PRESET") || "") : ""
 
 	Component.onCompleted: {
@@ -101,7 +102,7 @@ ShellRoot {
 	// directamente al monitor nativo especificado, cubriendo el 100% de la pantalla
 	// con foco exclusivo y sin requerir reposicionamiento manual de ventanas XDG.
 	Variants {
-		model: root.isTest ? Quickshell.screens : []
+		model: (root.isTest && !root.isGradHarness) ? Quickshell.screens : []
 
 		PanelWindow {
 			id: testWindow
@@ -137,6 +138,11 @@ ShellRoot {
 				focus: true
 			}
 		}
+	}
+
+	Loader {
+		active: root.isGradHarness
+		source: root.isGradHarness ? Qt.resolvedUrl("tools/test_gradient_render_harness.qml") : ""
 	}
 
 }

@@ -162,6 +162,8 @@ WidgetWrapper {
     }
 
     readonly property color effectiveTextColor: root.getExpr("textColor") !== "" ? driverTextColor.value : root.baseTextColor
+    readonly property var effectiveFillGradient: effectiveData ? (effectiveData.gradient || null) : null
+    readonly property bool hasFillGradient: Boolean(root.effectiveFillGradient && root.effectiveFillGradient.enabled)
 
     readonly property string objTextAlign: effectiveData ? (effectiveData.textAlign ?? "center") : "center"
     readonly property int effectiveHAlign: {
@@ -268,6 +270,7 @@ WidgetWrapper {
                 rim: root.objLiquidRim
                 lightAngle: root.objLiquidLightAngle
                 tintColor: root.effectiveTextColor
+                tintGradient: root.hasFillGradient ? root.effectiveFillGradient : null
                 tintAmount: root.objLiquidTintAmount
             }
         }
@@ -296,8 +299,11 @@ WidgetWrapper {
                     }
                     return I18n.t("common.auth.password_placeholder")
                 }
-                color: root.effectiveTextColor
+                color: root.hasFillGradient ? "#ffffff" : root.effectiveTextColor
                 opacity: 0.45
+                layer.enabled: root.hasFillGradient && root.visible && root.placeholderVisible
+                layer.smooth: true
+                layer.effect: (root.hasFillGradient && root.visible && root.placeholderVisible) ? fillGradEffectComp : null
                 font {
                     family: root.fontFamily
                     pixelSize: root.renderedFontSize
@@ -394,9 +400,12 @@ WidgetWrapper {
                                 anchors.fill: parent
                                 visible: !root.isCustomShapesActive || !glyphDelegate.targetObj
                                 radius: width / 2
-                                color: root.effectiveTextColor
+                                color: root.hasFillGradient ? "#ffffff" : root.effectiveTextColor
                                 antialiasing: true
                                 smooth: true
+                                layer.enabled: root.hasFillGradient && root.visible && !root.placeholderVisible && (!root.isCustomShapesActive || !glyphDelegate.targetObj)
+                                layer.smooth: true
+                                layer.effect: (root.hasFillGradient && root.visible && !root.placeholderVisible && (!root.isCustomShapesActive || !glyphDelegate.targetObj)) ? fillGradEffectComp : null
                             }
 
                             // 2. Glifo vectorial independiente con soporte de morphing e intro
@@ -464,6 +473,13 @@ WidgetWrapper {
                     root.stateRef.passwordTestingActive = true
                 }
             }
+        }
+    }
+
+    Component {
+        id: fillGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveFillGradient
         }
     }
 }

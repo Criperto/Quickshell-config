@@ -260,6 +260,12 @@ WidgetWrapper {
 
     readonly property color effectiveStrokeColor: root.getExpr("strokeColor") !== "" ? driverStrokeColor.value : objStrokeColor
 
+    readonly property var effectiveFillGradient: effectiveData ? (effectiveData.gradient || null) : null
+    readonly property bool hasFillGradient: Boolean(!root.objLiquidGlassEnabled && root.effectiveFillGradient && root.effectiveFillGradient.enabled)
+    readonly property var effectiveStrokeGradient: effectiveData ? (effectiveData.strokeGradient || null) : null
+    readonly property bool hasStrokeGradient: Boolean(!root.isMask && root.objStrokeEnabled && root.effectiveStrokeGradient && root.effectiveStrokeGradient.enabled)
+    readonly property var effectiveGlassTintGradient: (root.objLiquidGlassEnabled && root.effectiveFillGradient && root.effectiveFillGradient.enabled) ? root.effectiveFillGradient : null
+
     // ── Sombra Proyectada ──
     readonly property bool objShadowEnabled: (!root.isMask) && (effectiveData ? (effectiveData.shadowEnabled ?? false) : false)
 
@@ -739,6 +745,7 @@ WidgetWrapper {
                 rim: root.objLiquidRim
                 lightAngle: root.objLiquidLightAngle
                 tintColor: root.objFillColor
+                tintGradient: root.effectiveGlassTintGradient
                 tintAmount: root.objLiquidTintAmount
             }
         }
@@ -773,137 +780,271 @@ WidgetWrapper {
 
             // ── A. RECTÁNGULO CON RADIO UNIFICADO O POR ESQUINA ──
             Item {
+                id: rectGroup
                 anchors.fill: parent
                 visible: root.shapeType === "rectangle"
+                readonly property real hsw: (root.objStrokeEnabled && root.objStrokeWidth > 0) ? (root.objStrokeWidth * 0.5 + 0.5) : (root.hasFillGradient ? 0.5 : 0.0)
+                readonly property real maxR: Math.max(0.0, Math.min(shapeContainer.width, shapeContainer.height) * 0.5 - hsw)
+                readonly property real rtl: Math.min(maxR, Math.max(0.0, root.radiusTopLeft - hsw))
+                readonly property real rtr: Math.min(maxR, Math.max(0.0, root.radiusTopRight - hsw))
+                readonly property real rbr: Math.min(maxR, Math.max(0.0, root.radiusBottomRight - hsw))
+                readonly property real rbl: Math.min(maxR, Math.max(0.0, root.radiusBottomLeft - hsw))
 
-                // Modo Radio Unificado
+                // Relleno (Radio Unificado)
                 Rectangle {
                     anchors.fill: parent
-                    visible: !root.radiusIndependent
-                    color: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
+                    visible: !root.radiusIndependent && !root.isMaskTransparentFill
+                    color: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
+                    opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
                     radius: root.radiusUniform
                     antialiasing: true
                     smooth: true
-                    border.color: root.objStrokeEnabled ? root.effectiveStrokeColor : "transparent"
-                    border.width: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                    border.color: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
+                    border.width: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                    layer.enabled: root.hasFillGradient && root.visible
+                    layer.smooth: true
+                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
                 }
 
-                // Modo Radio Independiente por Esquina (Vía ShapePath con Arcos)
+                // Relleno (Radio Independiente)
                 Shape {
                     anchors.fill: parent
-                    visible: root.radiusIndependent
+                    visible: root.radiusIndependent && !root.isMaskTransparentFill
                     preferredRendererType: Shape.CurveRenderer
                     antialiasing: true
                     smooth: true
                     asynchronous: false
+                    opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
+                    layer.enabled: root.hasFillGradient && root.visible
+                    layer.smooth: true
+                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
 
                     ShapePath {
-                        fillColor: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
-                        strokeColor: root.objStrokeEnabled ? root.effectiveStrokeColor : "transparent"
-                        strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                        fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
+                        strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
+                        strokeWidth: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.objStrokeWidth : 0
 
-                        // Esquina Superior Izquierda
-                        startX: root.radiusTopLeft; startY: 0
-
-                        // Borde Superior hacia Superior Derecha
-                        PathLine { x: shapeContainer.width - root.radiusTopRight; y: 0 }
+                        startX: rectGroup.hsw + rectGroup.rtl; startY: rectGroup.hsw
+                        PathLine { x: shapeContainer.width - rectGroup.hsw - rectGroup.rtr; y: rectGroup.hsw }
                         PathArc {
-                            x: shapeContainer.width; y: root.radiusTopRight
-                            radiusX: root.radiusTopRight; radiusY: root.radiusTopRight
+                            x: shapeContainer.width - rectGroup.hsw; y: rectGroup.hsw + rectGroup.rtr
+                            radiusX: rectGroup.rtr; radiusY: rectGroup.rtr
                         }
-
-                        // Borde Derecho hacia Inferior Derecha
-                        PathLine { x: shapeContainer.width; y: shapeContainer.height - root.radiusBottomRight }
+                        PathLine { x: shapeContainer.width - rectGroup.hsw; y: shapeContainer.height - rectGroup.hsw - rectGroup.rbr }
                         PathArc {
-                            x: shapeContainer.width - root.radiusBottomRight; y: shapeContainer.height
-                            radiusX: root.radiusBottomRight; radiusY: root.radiusBottomRight
+                            x: shapeContainer.width - rectGroup.hsw - rectGroup.rbr; y: shapeContainer.height - rectGroup.hsw
+                            radiusX: rectGroup.rbr; radiusY: rectGroup.rbr
                         }
-
-                        // Borde Inferior hacia Inferior Izquierda
-                        PathLine { x: root.radiusBottomLeft; y: shapeContainer.height }
+                        PathLine { x: rectGroup.hsw + rectGroup.rbl; y: shapeContainer.height - rectGroup.hsw }
                         PathArc {
-                            x: 0; y: shapeContainer.height - root.radiusBottomLeft
-                            radiusX: root.radiusBottomLeft; radiusY: root.radiusBottomLeft
+                            x: rectGroup.hsw; y: shapeContainer.height - rectGroup.hsw - rectGroup.rbl
+                            radiusX: rectGroup.rbl; radiusY: rectGroup.rbl
                         }
-
-                        // Borde Izquierdo hacia Superior Izquierda
-                        PathLine { x: 0; y: root.radiusTopLeft }
+                        PathLine { x: rectGroup.hsw; y: rectGroup.hsw + rectGroup.rtl }
                         PathArc {
-                            x: root.radiusTopLeft; y: 0
-                            radiusX: root.radiusTopLeft; radiusY: root.radiusTopLeft
+                            x: rectGroup.hsw + rectGroup.rtl; y: rectGroup.hsw
+                            radiusX: rectGroup.rtl; radiusY: rectGroup.rtl
                         }
+                    }
+                }
+
+                // Contorno independiente cuando hay degradado en relleno o en borde (Rectángulo Unificado)
+                Rectangle {
+                    anchors.fill: parent
+                    visible: !root.radiusIndependent && !root.isMask && root.objStrokeEnabled && (root.hasStrokeGradient || root.hasFillGradient)
+                    color: "transparent"
+                    radius: root.radiusUniform
+                    antialiasing: true
+                    smooth: true
+                    border.color: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
+                    border.width: root.objStrokeWidth
+                    layer.enabled: root.hasStrokeGradient && root.visible
+                    layer.smooth: true
+                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
+                }
+
+                // Contorno independiente (Rectángulo Independiente)
+                Shape {
+                    anchors.fill: parent
+                    visible: root.radiusIndependent && !root.isMask && root.objStrokeEnabled && (root.hasStrokeGradient || root.hasFillGradient)
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
+                    layer.enabled: root.hasStrokeGradient && root.visible
+                    layer.smooth: true
+                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
+                        strokeWidth: root.objStrokeWidth
+                        startX: rectGroup.hsw + rectGroup.rtl; startY: rectGroup.hsw
+                        PathLine { x: shapeContainer.width - rectGroup.hsw - rectGroup.rtr; y: rectGroup.hsw }
+                        PathArc { x: shapeContainer.width - rectGroup.hsw; y: rectGroup.hsw + rectGroup.rtr; radiusX: rectGroup.rtr; radiusY: rectGroup.rtr }
+                        PathLine { x: shapeContainer.width - rectGroup.hsw; y: shapeContainer.height - rectGroup.hsw - rectGroup.rbr }
+                        PathArc { x: shapeContainer.width - rectGroup.hsw - rectGroup.rbr; y: shapeContainer.height - rectGroup.hsw; radiusX: rectGroup.rbr; radiusY: rectGroup.rbr }
+                        PathLine { x: rectGroup.hsw + rectGroup.rbl; y: shapeContainer.height - rectGroup.hsw }
+                        PathArc { x: rectGroup.hsw; y: shapeContainer.height - rectGroup.hsw - rectGroup.rbl; radiusX: rectGroup.rbl; radiusY: rectGroup.rbl }
+                        PathLine { x: rectGroup.hsw; y: rectGroup.hsw + rectGroup.rtl }
+                        PathArc { x: rectGroup.hsw + rectGroup.rtl; y: rectGroup.hsw; radiusX: rectGroup.rtl; radiusY: rectGroup.rtl }
                     }
                 }
             }
 
             // ── B. CÍRCULO / ELIPSE / ARCO VECTORIAL ──
-            Shape {
-                id: mainCircleShape
+            Item {
+                id: circleGroup
                 anchors.fill: parent
                 visible: root.shapeType === "circle"
-                preferredRendererType: Shape.CurveRenderer
-                antialiasing: true
-                smooth: true
+                readonly property real sw: (root.objStrokeEnabled && root.objStrokeWidth > 0) ? (root.objStrokeWidth + 1.0) : (root.hasFillGradient ? 1.0 : 0.0)
 
-                readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                Shape {
+                    id: mainCircleShape
+                    anchors.fill: parent
+                    visible: !root.isMaskTransparentFill
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
+                    opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
+                    layer.enabled: root.hasFillGradient && root.visible
+                    layer.smooth: true
+                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
+                    ShapePath {
+                        fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
+                        strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
+                        strokeWidth: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                        capStyle: ShapePath.RoundCap
+                        joinStyle: ShapePath.RoundJoin
+                        PathSvg {
+                            path: ShapeGeometryUtils.getCircleArcSvg(mainCircleShape.width, mainCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, circleGroup.sw)
+                        }
+                    }
+                }
 
-                ShapePath {
-                    fillColor: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
-                    strokeColor: root.objStrokeEnabled ? root.effectiveStrokeColor : "transparent"
-                    strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
-                    capStyle: ShapePath.RoundCap
-                    joinStyle: ShapePath.RoundJoin
-
-                    PathSvg {
-                        path: ShapeGeometryUtils.getCircleArcSvg(mainCircleShape.width, mainCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, mainCircleShape.sw)
+                Shape {
+                    id: strokeCircleShape
+                    anchors.fill: parent
+                    visible: !root.isMask && root.objStrokeEnabled && (root.hasStrokeGradient || root.hasFillGradient)
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
+                    layer.enabled: root.hasStrokeGradient && root.visible
+                    layer.smooth: true
+                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
+                        strokeWidth: root.objStrokeWidth
+                        capStyle: ShapePath.RoundCap
+                        joinStyle: ShapePath.RoundJoin
+                        PathSvg {
+                            path: ShapeGeometryUtils.getCircleArcSvg(strokeCircleShape.width, strokeCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, circleGroup.sw)
+                        }
                     }
                 }
             }
 
             // ── C. POLÍGONO / TRIÁNGULO VECTORIAL ──
-            Shape {
-                id: mainTriShape
+            Item {
+                id: triGroup
                 anchors.fill: parent
                 visible: root.shapeType === "triangle" || root.shapeType === "polygon"
-                preferredRendererType: Shape.CurveRenderer
-                antialiasing: true
-                smooth: true
+                readonly property real sw: (root.objStrokeEnabled && root.objStrokeWidth > 0) ? (root.objStrokeWidth + 1.0) : (root.hasFillGradient ? 1.0 : 0.0)
 
-                readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                Shape {
+                    id: mainTriShape
+                    anchors.fill: parent
+                    visible: !root.isMaskTransparentFill
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
+                    opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
+                    layer.enabled: root.hasFillGradient && root.visible
+                    layer.smooth: true
+                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
+                    ShapePath {
+                        fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
+                        strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
+                        strokeWidth: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                        joinStyle: ShapePath.RoundJoin
+                        capStyle: ShapePath.RoundCap
+                        PathSvg {
+                            path: ShapeGeometryUtils.getPolygonSvg(mainTriShape.width, mainTriShape.height, root.polygonSides, root.polygonRadius, triGroup.sw)
+                        }
+                    }
+                }
 
-                ShapePath {
-                    fillColor: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
-                    strokeColor: root.objStrokeEnabled ? root.effectiveStrokeColor : "transparent"
-                    strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
-                    joinStyle: ShapePath.RoundJoin
-                    capStyle: ShapePath.RoundCap
-
-                    PathSvg {
-                        path: ShapeGeometryUtils.getPolygonSvg(mainTriShape.width, mainTriShape.height, root.polygonSides, root.polygonRadius, mainTriShape.sw)
+                Shape {
+                    id: strokeTriShape
+                    anchors.fill: parent
+                    visible: !root.isMask && root.objStrokeEnabled && (root.hasStrokeGradient || root.hasFillGradient)
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
+                    layer.enabled: root.hasStrokeGradient && root.visible
+                    layer.smooth: true
+                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
+                        strokeWidth: root.objStrokeWidth
+                        joinStyle: ShapePath.RoundJoin
+                        capStyle: ShapePath.RoundCap
+                        PathSvg {
+                            path: ShapeGeometryUtils.getPolygonSvg(strokeTriShape.width, strokeTriShape.height, root.polygonSides, root.polygonRadius, triGroup.sw)
+                        }
                     }
                 }
             }
 
             // ── D. ESTRELLA VECTORIAL ──
-            Shape {
-                id: mainStarShape
+            Item {
+                id: starGroup
                 anchors.fill: parent
                 visible: root.shapeType === "star"
-                preferredRendererType: Shape.CurveRenderer
-                antialiasing: true
-                smooth: true
+                readonly property real sw: (root.objStrokeEnabled && root.objStrokeWidth > 0) ? (root.objStrokeWidth + 1.0) : (root.hasFillGradient ? 1.0 : 0.0)
 
-                readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                Shape {
+                    id: mainStarShape
+                    anchors.fill: parent
+                    visible: !root.isMaskTransparentFill
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
+                    opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
+                    layer.enabled: root.hasFillGradient && root.visible
+                    layer.smooth: true
+                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
+                    ShapePath {
+                        fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
+                        strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
+                        strokeWidth: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                        joinStyle: ShapePath.RoundJoin
+                        capStyle: ShapePath.RoundCap
+                        PathSvg {
+                            path: ShapeGeometryUtils.getStarSvg(mainStarShape.width, mainStarShape.height, root.starPoints, root.starRatio, root.starRadius, starGroup.sw)
+                        }
+                    }
+                }
 
-                ShapePath {
-                    fillColor: root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor
-                    strokeColor: root.objStrokeEnabled ? root.effectiveStrokeColor : "transparent"
-                    strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
-                    joinStyle: ShapePath.RoundJoin
-                    capStyle: ShapePath.RoundCap
-
-                    PathSvg {
-                        path: ShapeGeometryUtils.getStarSvg(mainStarShape.width, mainStarShape.height, root.starPoints, root.starRatio, root.starRadius, mainStarShape.sw)
+                Shape {
+                    id: strokeStarShape
+                    anchors.fill: parent
+                    visible: !root.isMask && root.objStrokeEnabled && (root.hasStrokeGradient || root.hasFillGradient)
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+                    smooth: true
+                    layer.enabled: root.hasStrokeGradient && root.visible
+                    layer.smooth: true
+                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
+                        strokeWidth: root.objStrokeWidth
+                        joinStyle: ShapePath.RoundJoin
+                        capStyle: ShapePath.RoundCap
+                        PathSvg {
+                            path: ShapeGeometryUtils.getStarSvg(strokeStarShape.width, strokeStarShape.height, root.starPoints, root.starRatio, root.starRadius, starGroup.sw)
+                        }
                     }
                 }
             }
@@ -917,6 +1058,20 @@ WidgetWrapper {
                 border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.40)
                 radius: root.shapeType === "rectangle" ? (!root.radiusIndependent ? root.radiusUniform : 0) : (root.isCircle ? width / 2 : 0)
             }
+        }
+    }
+
+    Component {
+        id: fillGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveFillGradient
+        }
+    }
+
+    Component {
+        id: strokeGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveStrokeGradient
         }
     }
 

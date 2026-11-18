@@ -223,6 +223,10 @@ WidgetWrapper {
             var mm = Qt.formatDateTime(root.currentDate, "mm")
             return hh + "\n" + mm // Vertical apilado
         }
+        if (tf === 7) return Qt.formatDateTime(root.currentDate, "hh").padStart(2, "0").charAt(0) // Hora 1er dígito
+        if (tf === 8) return Qt.formatDateTime(root.currentDate, "hh").padStart(2, "0").charAt(1) // Hora 2do dígito
+        if (tf === 9) return Qt.formatDateTime(root.currentDate, "mm").padStart(2, "0").charAt(0) // Minuto 1er dígito
+        if (tf === 10) return Qt.formatDateTime(root.currentDate, "mm").padStart(2, "0").charAt(1) // Minuto 2do dígito
         return Qt.formatDateTime(root.currentDate, "hh:mm")
     }
 
@@ -306,6 +310,7 @@ WidgetWrapper {
                 trackMarqueeAnim.restart()
             }
         }
+        root._scheduleCharRecompute()
     }
 
     function getTrackTextX(implicitW) {
@@ -415,6 +420,262 @@ WidgetWrapper {
         return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "black")
     }
 
+    readonly property var effectiveFillGradient: effectiveData ? (effectiveData.gradient || null) : null
+    readonly property bool hasFillGradient: Boolean(!root.objLiquidGlassEnabled && root.effectiveFillGradient && root.effectiveFillGradient.enabled)
+    readonly property var effectiveStrokeGradient: effectiveData ? (effectiveData.strokeGradient || null) : null
+    readonly property bool hasStrokeGradient: Boolean(root.objStrokeEnabled && root.effectiveStrokeGradient && root.effectiveStrokeGradient.enabled)
+    readonly property var effectiveGlassTintGradient: (root.objLiquidGlassEnabled && root.effectiveFillGradient && root.effectiveFillGradient.enabled) ? root.effectiveFillGradient : null
+
+    // ── Máscara y Oclusión Individual por Carácter (Smart Depth Cutout) ──
+    property string activeWallpaperMaskPath: ""
+    property string depthCutoutMode: "normal"
+    property real depthCutoutThreshold: 0.5
+    property string charPassMode: "all" // "all" | "under" | "over"
+    property var charSplitOverride: null
+    readonly property bool isCharPassFiltered: root.charPassMode === "under" || root.charPassMode === "over"
+
+    TextMetrics {
+        id: charPrefixMetrics
+        font: timeText.font
+    }
+    FontMetrics {
+        id: charFontMetrics
+        font: timeText.font
+    }
+
+    property var _charHysteresisMap: ({})
+    property var _computedCharDepth: ({ chars: [], anyOver: false, allOver: false, mixed: false, maxOcclusion: 0.0 })
+    readonly property var charDepthEvaluation: root.charSplitOverride ? root.charSplitOverride : root._computedCharDepth
+
+    Timer {
+        id: charDepthTimer
+        interval: 0
+        repeat: false
+        onTriggered: root.recomputeCharDepthEvaluation()
+    }
+
+    function _scheduleCharRecompute() {
+        if (!root.charSplitOverride && !charDepthTimer.running) {
+            charDepthTimer.start()
+        }
+    }
+
+    onObjPosXChanged: _scheduleCharRecompute()
+    onObjPosYChanged: _scheduleCharRecompute()
+    onRenderedFontSizeChanged: _scheduleCharRecompute()
+    onObjLetterSpacingChanged: _scheduleCharRecompute()
+    onObjRotationChanged: _scheduleCharRecompute()
+    onEffScaleXChanged: _scheduleCharRecompute()
+    onEffScaleYChanged: _scheduleCharRecompute()
+    onObjPerspXChanged: _scheduleCharRecompute()
+    onObjPerspYChanged: _scheduleCharRecompute()
+    onObjPerspDistChanged: _scheduleCharRecompute()
+    onAuthShakeXChanged: _scheduleCharRecompute()
+    onDepthCutoutModeChanged: _scheduleCharRecompute()
+    onDepthCutoutThresholdChanged: _scheduleCharRecompute()
+    onActiveWallpaperMaskPathChanged: _scheduleCharRecompute()
+    onWallpaperItemChanged: _scheduleCharRecompute()
+    onContentWChanged: _scheduleCharRecompute()
+    onContentHChanged: _scheduleCharRecompute()
+    onEffectiveHAlignChanged: _scheduleCharRecompute()
+    onObjPivotXChanged: _scheduleCharRecompute()
+    onObjPivotYChanged: _scheduleCharRecompute()
+    onIsViewportConstrainedTextChanged: _scheduleCharRecompute()
+    Component.onCompleted: _scheduleCharRecompute()
+
+    Connections {
+        target: root.wallpaperItem
+        ignoreUnknownSignals: true
+        function onXChanged() { root._scheduleCharRecompute() }
+        function onYChanged() { root._scheduleCharRecompute() }
+        function onWidthChanged() { root._scheduleCharRecompute() }
+        function onHeightChanged() { root._scheduleCharRecompute() }
+    }
+    Connections {
+        target: WallpaperMaskService
+        ignoreUnknownSignals: true
+        function onGridVersionChanged() { root._scheduleCharRecompute() }
+    }
+    Connections {
+        target: timeText
+        ignoreUnknownSignals: true
+        function onImplicitWidthChanged() { root._scheduleCharRecompute() }
+        function onImplicitHeightChanged() { root._scheduleCharRecompute() }
+    }
+
+    function recomputeCharDepthEvaluation() {
+        if (root.charSplitOverride) return
+        if (root.depthCutoutMode !== "limit_50" || root.activeWallpaperMaskPath === "" || !root.wallpaperItem || root.wallpaperItem.width <= 0 || root.wallpaperItem.height <= 0 || typeof WallpaperMaskService === "undefined") {
+            _charHysteresisMap = ({})
+            _computedCharDepth = { chars: [], anyOver: false, allOver: false, mixed: false, maxOcclusion: 0.0 }
+            return
+        }
+        var s = root.displayString
+        if (!s || s.length === 0) {
+            _computedCharDepth = { chars: [], anyOver: false, allOver: false, mixed: false, maxOcclusion: 0.0 }
+            return
+        }
+        var lines = s.split("\n")
+        var lineCount = Math.max(1, lines.length)
+        var totalH = Math.max(8.0, timeText.implicitHeight)
+        var lineH = totalH / lineCount
+        var blockTopY = (root.contentH - totalH) * 0.5
+        var capH = charFontMetrics.capHeight > 2 ? charFontMetrics.capHeight : (root.renderedFontSize * 0.72)
+        var inkH = Math.min(lineH, Math.max(8.0, capH * 1.15))
+
+        var ratioX = root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
+        var pivX = root.contentW * root.objPivotX
+        var rotRad = root.objRotation * (Math.PI / 180.0)
+        var cosR = Math.cos(rotRad)
+        var sinR = Math.sin(rotRad)
+        var halfW = root.contentW * 0.5
+        var halfH = root.contentH * 0.5
+        var wpX = root.wallpaperItem.x
+        var wpY = root.wallpaperItem.y
+        var wpW = root.wallpaperItem.width
+        var wpH = root.wallpaperItem.height
+        var th = root.depthCutoutThreshold
+
+        var chars = []
+        var anyOver = false
+        var nonSpaceCount = 0
+        var overCount = 0
+        var maxOcc = 0.0
+        var nextHyst = {}
+
+        for (var li = 0; li < lines.length; li++) {
+            var lineStr = lines[li]
+            charPrefixMetrics.text = lineStr
+            var lineW = charPrefixMetrics.advanceWidth
+            var lineX0 = root.isViewportConstrainedText
+                ? root.getTrackTextX(lineW)
+                : (root.effectiveHAlign === Text.AlignLeft ? 0.0 : (root.effectiveHAlign === Text.AlignRight ? (root.contentW - lineW) : (root.contentW - lineW) * 0.5))
+
+            var lineTop = blockTopY + li * lineH
+            var inkY0 = lineTop + (lineH - inkH) * 0.5
+            var inkY1 = inkY0 + inkH
+            var stripY = (lineCount === 1 || li === 0) ? -24.0 : lineTop
+            var stripB = (lineCount === 1 || li === lineCount - 1) ? (root.contentH + 24.0) : (lineTop + lineH)
+
+            for (var ci = 0; ci < lineStr.length; ci++) {
+                var ch = lineStr.charAt(ci)
+                if (ci > 0) {
+                    charPrefixMetrics.text = lineStr.slice(0, ci)
+                }
+                var adv0 = (ci === 0) ? 0.0 : charPrefixMetrics.advanceWidth
+                charPrefixMetrics.text = lineStr.slice(0, ci + 1)
+                var adv1 = charPrefixMetrics.advanceWidth
+                var cx0 = lineX0 + adv0
+                var cx1 = lineX0 + adv1
+                var stripL = (ci === 0) ? Math.min(cx0 - 24.0, -24.0) : cx0
+                var stripR = (ci === lineStr.length - 1) ? Math.max(cx1 + 24.0, root.contentW + 24.0) : cx1
+
+                var isSpace = /\s/.test(ch)
+                var occ = 0.0
+                var isOver = false
+                if (!isSpace && cx1 > cx0 + 0.5) {
+                    nonSpaceCount++
+                    var ptsX = [cx0, cx1, cx1, cx0]
+                    var ptsY = [inkY0, inkY0, inkY1, inkY1]
+                    var minSX = 1e9, maxSX = -1e9, minSY = 1e9, maxSY = -1e9
+                    for (var k = 0; k < 4; k++) {
+                        var sxL = pivX + (ptsX[k] - pivX) * ratioX + root.authShakeX
+                        var dx = sxL - halfW
+                        var dy = ptsY[k] - halfH
+                        var wx = root.objPosX + (dx * cosR - dy * sinR)
+                        var wy = root.objPosY + (dx * sinR + dy * cosR)
+                        if (wx < minSX) minSX = wx
+                        if (wx > maxSX) maxSX = wx
+                        if (wy < minSY) minSY = wy
+                        if (wy > maxSY) maxSY = wy
+                    }
+                    var u0 = (minSX - wpX) / wpW
+                    var u1 = (maxSX - wpX) / wpW
+                    var v0 = (minSY - wpY) / wpH
+                    var v1 = (maxSY - wpY) / wpH
+                    occ = WallpaperMaskService.getOcclusionRatio(root.activeWallpaperMaskPath, u0, v0, u1, v1)
+                    if (occ > maxOcc) maxOcc = occ
+
+                    var hKey = li + "_" + ci
+                    var prevState = Boolean(root._charHysteresisMap[hKey])
+                    if (occ > th + 0.005) isOver = true
+                    else if (occ < th - 0.005) isOver = false
+                    else isOver = prevState
+                    nextHyst[hKey] = isOver
+                    if (isOver) {
+                        anyOver = true
+                        overCount++
+                    }
+                }
+                chars.push({
+                    ch: ch,
+                    sx: stripL,
+                    sy: stripY,
+                    sw: Math.max(1.0, stripR - stripL),
+                    sh: Math.max(1.0, stripB - stripY),
+                    occ: occ,
+                    overLimit: isOver
+                })
+            }
+        }
+        _charHysteresisMap = nextHyst
+        _computedCharDepth = {
+            chars: chars,
+            anyOver: anyOver,
+            allOver: (nonSpaceCount > 0 && overCount >= nonSpaceCount),
+            mixed: (anyOver && overCount < nonSpaceCount),
+            maxOcclusion: maxOcc,
+            overCount: overCount,
+            totalCount: nonSpaceCount
+        }
+    }
+
+    readonly property bool charDepthAnyOver: Boolean(charDepthEvaluation && charDepthEvaluation.anyOver)
+    readonly property bool charDepthAllOver: Boolean(charDepthEvaluation && charDepthEvaluation.allOver)
+    readonly property bool charDepthMixed: Boolean(charDepthEvaluation && charDepthEvaluation.mixed)
+    readonly property real maxCharOcclusionRatio: (charDepthEvaluation && charDepthEvaluation.maxOcclusion !== undefined) ? charDepthEvaluation.maxOcclusion : 0.0
+
+    // Stencil local de caracteres (compartido por las 4 capas en modo mixto behind/front)
+    Item {
+        id: charPassStencilSource
+        width: root.contentW + 48
+        height: root.contentH + 48
+        visible: false
+        layer.enabled: root.isCharPassFiltered
+        layer.smooth: true
+
+        Repeater {
+            model: root.isCharPassFiltered ? (root.charDepthEvaluation ? root.charDepthEvaluation.chars : []) : []
+            delegate: Rectangle {
+                required property var modelData
+                readonly property bool showThisChar: (root.charPassMode === "over") ? Boolean(modelData.overLimit) : (!modelData.overLimit)
+                visible: showThisChar
+                x: Math.round(modelData.sx + 24)
+                y: Math.round(modelData.sy + 24)
+                width: Math.ceil(modelData.sw)
+                height: Math.ceil(modelData.sh)
+                color: "#ffffff"
+            }
+        }
+    }
+
+    Component {
+        id: fillGradEffectComp
+        LockGradientEffect { gradientData: root.effectiveFillGradient }
+    }
+    Component {
+        id: strokeGradEffectComp
+        LockGradientEffect { gradientData: root.effectiveStrokeGradient }
+    }
+
+    Component {
+        id: charPassMaskEffectComp
+        LockAlphaMaskEffect {
+            maskSource: charPassStencilSource
+            inverted: 0.0
+        }
+    }
+
     readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
     readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
     readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
@@ -490,36 +751,52 @@ WidgetWrapper {
                     blurMax: 48
                 }
 
-                Text {
-                    id: shadowText
-                    anchors.fill: root.isViewportConstrainedText ? undefined : parent
-                    anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
-                    x: root.isViewportConstrainedText ? root.getTrackTextX(shadowText.implicitWidth) : 0
-                    horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
-                    verticalAlignment: Text.AlignVCenter
-                    text: root.displayString
-                    color: root.objShadowColor
-                    renderType: Text.CurveRendering
+                Item {
+                    id: shadowCharMaskWrap
+                    x: -24; y: -24
+                    width: root.contentW + 48
+                    height: root.contentH + 48
+                    layer.enabled: root.isCharPassFiltered
+                    layer.smooth: true
+                    layer.effect: root.isCharPassFiltered ? charPassMaskEffectComp : null
 
-                    font {
-                        family: root.objFontFamily
-                        pixelSize: root.renderedFontSize
-                        weight: root.objFontWeight
-                        styleName: root.objStyleName
-                        italic: root.objFontItalic
-                        letterSpacing: root.objLetterSpacing
+                    Item {
+                        x: 24; y: 24
+                        width: root.contentW
+                        height: root.contentH
+
+                        Text {
+                            id: shadowText
+                            anchors.fill: root.isViewportConstrainedText ? undefined : parent
+                            anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
+                            x: root.isViewportConstrainedText ? root.getTrackTextX(shadowText.implicitWidth) : 0
+                            horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
+                            verticalAlignment: Text.AlignVCenter
+                            text: root.displayString
+                            color: root.objShadowColor
+                            renderType: Text.CurveRendering
+
+                            font {
+                                family: root.objFontFamily
+                                pixelSize: root.renderedFontSize
+                                weight: root.objFontWeight
+                                styleName: root.objStyleName
+                                italic: root.objFontItalic
+                                letterSpacing: root.objLetterSpacing
+                            }
+                        }
+
+                        Text {
+                            id: shadowTextRepeat
+                            visible: root.isViewportConstrainedText && root.trackTextOverflows
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: root.marqueeOffset + root.marqueeStride
+                            text: root.displayString
+                            color: root.objShadowColor
+                            renderType: Text.CurveRendering
+                            font: shadowText.font
+                        }
                     }
-                }
-
-                Text {
-                    id: shadowTextRepeat
-                    visible: root.isViewportConstrainedText && root.trackTextOverflows
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: root.marqueeOffset + root.marqueeStride
-                    text: root.displayString
-                    color: root.objShadowColor
-                    renderType: Text.CurveRendering
-                    font: shadowText.font
                 }
             }
         }
@@ -564,12 +841,10 @@ WidgetWrapper {
                 blurMax: root.objBlurMax
             }
 
+            // Contenedor visible capturado vía hideSource para mantener el layer.effect por carácter vivo y que MultiEffect reciba la máscara filtrada
             Item {
-                id: timeTextMask
+                id: timeTextMaskWrap
                 anchors.fill: parent
-                visible: false
-                layer.enabled: true
-                layer.smooth: true
 
                 Item {
                     id: maskOuter
@@ -604,38 +879,64 @@ WidgetWrapper {
                             }
                         ]
 
-                        Text {
-                            id: maskText
-                            anchors.fill: root.isViewportConstrainedText ? undefined : parent
-                            anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
-                            x: root.isViewportConstrainedText ? root.getTrackTextX(maskText.implicitWidth) : 0
-                            horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
-                            verticalAlignment: Text.AlignVCenter
-                            text: root.displayString
-                            color: "#ffffff"
-                            renderType: Text.CurveRendering
-                            font {
-                                family: root.objFontFamily
-                                pixelSize: root.renderedFontSize
-                                letterSpacing: root.objLetterSpacing
-                                weight: root.objFontWeight
-                                styleName: root.objStyleName
-                                italic: root.objFontItalic
-                            }
-                        }
+                        Item {
+                            id: tmCharMaskLayer
+                            x: -24; y: -24
+                            width: root.contentW + 48
+                            height: root.contentH + 48
+                            layer.enabled: root.isCharPassFiltered
+                            layer.smooth: true
+                            layer.effect: root.isCharPassFiltered ? charPassMaskEffectComp : null
 
-                        Text {
-                            id: maskTextRepeat
-                            visible: root.isViewportConstrainedText && root.trackTextOverflows
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: root.marqueeOffset + root.marqueeStride
-                            text: root.displayString
-                            color: "#ffffff"
-                            renderType: Text.CurveRendering
-                            font: maskText.font
+                            Item {
+                                x: 24; y: 24
+                                width: root.contentW
+                                height: root.contentH
+
+                                Text {
+                                    id: maskText
+                                    anchors.fill: root.isViewportConstrainedText ? undefined : parent
+                                    anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
+                                    x: root.isViewportConstrainedText ? root.getTrackTextX(maskText.implicitWidth) : 0
+                                    horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: root.displayString
+                                    color: "#ffffff"
+                                    renderType: Text.CurveRendering
+                                    font {
+                                        family: root.objFontFamily
+                                        pixelSize: root.renderedFontSize
+                                        letterSpacing: root.objLetterSpacing
+                                        weight: root.objFontWeight
+                                        styleName: root.objStyleName
+                                        italic: root.objFontItalic
+                                    }
+                                }
+
+                                Text {
+                                    id: maskTextRepeat
+                                    visible: root.isViewportConstrainedText && root.trackTextOverflows
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: root.marqueeOffset + root.marqueeStride
+                                    text: root.displayString
+                                    color: "#ffffff"
+                                    renderType: Text.CurveRendering
+                                    font: maskText.font
+                                }
+                            }
                         }
                     }
                 }
+            }
+
+            ShaderEffectSource {
+                id: timeTextMask
+                anchors.fill: parent
+                visible: false
+                hideSource: true
+                live: true
+                smooth: true
+                sourceItem: timeTextMaskWrap
             }
 
             MultiEffect {
@@ -657,14 +958,11 @@ WidgetWrapper {
         sourceComponent: Item {
             anchors.fill: parent
 
+            // Contenedor visible capturado vía hideSource para que charPassMaskEffectComp filtre caracteres reales en LockLiquidGlass
             Item {
-                id: clockLiquidMask
+                id: lqMaskWrap
                 width: root.contentW
                 height: root.contentH
-                visible: false
-                layer.enabled: true
-                layer.smooth: true
-                layer.mipmap: true
                 clip: root.isViewportConstrainedText
 
                 Item {
@@ -688,42 +986,72 @@ WidgetWrapper {
                         }
                     ]
 
-                    Text {
-                        anchors.fill: root.isViewportConstrainedText ? undefined : parent
-                        anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
-                        x: root.isViewportConstrainedText ? root.getTrackTextX(implicitWidth) : 0
-                        horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
-                        verticalAlignment: Text.AlignVCenter
-                        text: root.displayString
-                        color: "#ffffff"
-                        renderType: Text.CurveRendering
-                        font {
-                            family: root.objFontFamily
-                            pixelSize: root.renderedFontSize
-                            letterSpacing: root.objLetterSpacing
-                            weight: root.objFontWeight
-                            styleName: root.objStyleName
-                            italic: root.objFontItalic
-                        }
-                    }
+                    Item {
+                        id: lqCharMaskLayer
+                        x: -24; y: -24
+                        width: root.contentW + 48
+                        height: root.contentH + 48
+                        layer.enabled: root.isCharPassFiltered
+                        layer.smooth: true
+                        layer.effect: root.isCharPassFiltered ? charPassMaskEffectComp : null
 
-                    Text {
-                        visible: root.isViewportConstrainedText && root.trackTextOverflows
-                        anchors.verticalCenter: parent.verticalCenter
-                        x: root.marqueeOffset + root.marqueeStride
-                        text: root.displayString
-                        color: "#ffffff"
-                        renderType: Text.CurveRendering
-                        font {
-                            family: root.objFontFamily
-                            pixelSize: root.renderedFontSize
-                            letterSpacing: root.objLetterSpacing
-                            weight: root.objFontWeight
-                            styleName: root.objStyleName
-                            italic: root.objFontItalic
+                        Item {
+                            x: 24; y: 24
+                            width: root.contentW
+                            height: root.contentH
+
+                            Text {
+                                id: liquidMaskText
+                                anchors.fill: root.isViewportConstrainedText ? undefined : parent
+                                anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
+                                x: root.isViewportConstrainedText ? root.getTrackTextX(liquidMaskText.implicitWidth) : 0
+                                horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
+                                verticalAlignment: Text.AlignVCenter
+                                text: root.displayString
+                                color: "#ffffff"
+                                renderType: Text.CurveRendering
+                                font {
+                                    family: root.objFontFamily
+                                    pixelSize: root.renderedFontSize
+                                    letterSpacing: root.objLetterSpacing
+                                    weight: root.objFontWeight
+                                    styleName: root.objStyleName
+                                    italic: root.objFontItalic
+                                }
+                            }
+
+                            Text {
+                                visible: root.isViewportConstrainedText && root.trackTextOverflows
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: root.marqueeOffset + root.marqueeStride
+                                text: root.displayString
+                                color: "#ffffff"
+                                renderType: Text.CurveRendering
+                                font {
+                                    family: root.objFontFamily
+                                    pixelSize: root.renderedFontSize
+                                    letterSpacing: root.objLetterSpacing
+                                    weight: root.objFontWeight
+                                    styleName: root.objStyleName
+                                    italic: root.objFontItalic
+                                }
+                            }
                         }
                     }
                 }
+            }
+
+            ShaderEffectSource {
+                id: clockLiquidMask
+                width: root.contentW
+                height: root.contentH
+                visible: false
+                hideSource: true
+                live: true
+                smooth: true
+                mipmap: true
+                sourceRect: Qt.rect(0, 0, root.contentW, root.contentH)
+                sourceItem: lqMaskWrap
             }
 
             LockLiquidGlass {
@@ -750,6 +1078,7 @@ WidgetWrapper {
                 rim: root.objLiquidRim
                 lightAngle: root.objLiquidLightAngle
                 tintColor: root.objTextColor
+                tintGradient: root.effectiveGlassTintGradient
                 tintAmount: root.objLiquidTintAmount
             }
         }
@@ -801,49 +1130,113 @@ WidgetWrapper {
                 layer.enabled: root.hasPerspective
                 layer.smooth: true
 
-                Text {
-                    id: timeText
-                    anchors.fill: root.isViewportConstrainedText ? undefined : parent
-                    anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
-                    x: root.isViewportConstrainedText ? root.getTrackTextX(timeText.implicitWidth) : 0
-                    horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
-                    verticalAlignment: Text.AlignVCenter
-                    text: root.displayString
-                    color: root.objLiquidGlassEnabled
-                        ? "transparent"
-                        : (root.objBlurEnabled
-                            ? Qt.hsva(root.objTextColor.hsvHue,
-                                      root.objTextColor.hsvSaturation,
-                                      root.objTextColor.hsvValue,
-                                      root.objGlassTintOpacity)
-                            : root.objTextColor)
-                    renderType: Text.CurveRendering
+                Item {
+                    id: timeTextCharMaskWrap
+                    x: -24; y: -24
+                    width: root.contentW + 48
+                    height: root.contentH + 48
+                    layer.enabled: root.isCharPassFiltered
+                    layer.smooth: true
+                    layer.effect: root.isCharPassFiltered ? charPassMaskEffectComp : null
 
-                    style: root.objStrokeEnabled ? Text.Outline : Text.Normal
-                    styleColor: root.objStrokeColor
+                    Item {
+                        x: 24; y: 24
+                        width: root.contentW
+                        height: root.contentH
 
-                    font {
-                        family: root.objFontFamily
-                        pixelSize: root.renderedFontSize
-                        letterSpacing: root.objLetterSpacing
-                        weight: root.objFontWeight
-                        styleName: root.objStyleName
-                        italic: root.objFontItalic
+                        // Capa independiente de contorno cuando hay degradado en relleno o borde
+                        Item {
+                            id: strokeTextLayer
+                            anchors.fill: parent
+                            visible: root.objStrokeEnabled && (root.hasFillGradient || root.hasStrokeGradient)
+                            layer.enabled: visible && root.hasStrokeGradient
+                            layer.smooth: true
+                            layer.effect: root.hasStrokeGradient ? strokeGradEffectComp : null
+
+                            Text {
+                                anchors.fill: root.isViewportConstrainedText ? undefined : parent
+                                anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
+                                x: root.isViewportConstrainedText ? root.getTrackTextX(implicitWidth) : 0
+                                horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
+                                verticalAlignment: Text.AlignVCenter
+                                text: root.displayString
+                                color: "transparent"
+                                renderType: Text.CurveRendering
+                                style: Text.Outline
+                                styleColor: root.hasStrokeGradient ? "#ffffff" : root.objStrokeColor
+                                font: timeText.font
+                            }
+
+                            Text {
+                                visible: root.isViewportConstrainedText && root.trackTextOverflows
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: root.marqueeOffset + root.marqueeStride
+                                text: root.displayString
+                                color: "transparent"
+                                renderType: Text.CurveRendering
+                                style: Text.Outline
+                                styleColor: root.hasStrokeGradient ? "#ffffff" : root.objStrokeColor
+                                font: timeText.font
+                            }
+                        }
+
+                        // Capa de relleno principal (sólido o degradado)
+                        Item {
+                            id: fillTextLayer
+                            anchors.fill: parent
+                            opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
+                            layer.enabled: root.hasFillGradient
+                            layer.smooth: true
+                            layer.effect: root.hasFillGradient ? fillGradEffectComp : null
+
+                            Text {
+                                id: timeText
+                                anchors.fill: root.isViewportConstrainedText ? undefined : parent
+                                anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
+                                x: root.isViewportConstrainedText ? root.getTrackTextX(timeText.implicitWidth) : 0
+                                horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
+                                verticalAlignment: Text.AlignVCenter
+                                text: root.displayString
+                                color: root.objLiquidGlassEnabled
+                                    ? "transparent"
+                                    : (root.hasFillGradient
+                                        ? "#ffffff"
+                                        : (root.objBlurEnabled
+                                            ? Qt.hsva(root.objTextColor.hsvHue,
+                                                      root.objTextColor.hsvSaturation,
+                                                      root.objTextColor.hsvValue,
+                                                      root.objGlassTintOpacity)
+                                            : root.objTextColor))
+                                renderType: Text.CurveRendering
+
+                                style: (root.objStrokeEnabled && !root.hasFillGradient && !root.hasStrokeGradient) ? Text.Outline : Text.Normal
+                                styleColor: root.objStrokeColor
+
+                                font {
+                                    family: root.objFontFamily
+                                    pixelSize: root.renderedFontSize
+                                    letterSpacing: root.objLetterSpacing
+                                    weight: root.objFontWeight
+                                    styleName: root.objStyleName
+                                    italic: root.objFontItalic
+                                }
+                            }
+
+                            Text {
+                                id: timeTextRepeat
+                                visible: root.isViewportConstrainedText && root.trackTextOverflows
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: root.marqueeOffset + root.marqueeStride
+                                text: root.displayString
+                                color: timeText.color
+                                renderType: Text.CurveRendering
+
+                                style: timeText.style
+                                styleColor: timeText.styleColor
+                                font: timeText.font
+                            }
+                        }
                     }
-                }
-
-                Text {
-                    id: timeTextRepeat
-                    visible: root.isViewportConstrainedText && root.trackTextOverflows
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: root.marqueeOffset + root.marqueeStride
-                    text: root.displayString
-                    color: timeText.color
-                    renderType: Text.CurveRendering
-
-                    style: timeText.style
-                    styleColor: timeText.styleColor
-                    font: timeText.font
                 }
             }
         }

@@ -92,6 +92,10 @@ ColumnLayout {
             FormatBtn { label: "Solo Minutos"; formatIndex: 4 }
             FormatBtn { label: "Solo Segundos"; formatIndex: 5 }
             FormatBtn { label: "Vertical (hh/mm)"; formatIndex: 6 }
+            FormatBtn { label: "Hora 1°"; formatIndex: 7 }
+            FormatBtn { label: "Hora 2°"; formatIndex: 8 }
+            FormatBtn { label: "Minuto 1°"; formatIndex: 9 }
+            FormatBtn { label: "Minuto 2°"; formatIndex: 10 }
         }
     }
 

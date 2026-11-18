@@ -49,13 +49,80 @@ ColumnLayout {
 
     // ── Color de Relleno ─────────────────────────
     SectionDivider {
-        label: "Color de Relleno"
-        visible: !root.stateRef.isMask
+        label: root.stateRef.isMask ? "Opacidad / Degradado de Máscara" : "Color de Relleno"
+    }
+
+    // Aviso y botón rápido cuando la figura actúa como Máscara de recorte
+    Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: maskGradHintCol.implicitHeight + 14
+        radius: 8
+        visible: root.stateRef.isMask
+        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+        border.width: 1
+
+        ColumnLayout {
+            id: maskGradHintCol
+            anchors { top: parent.top; left: parent.left; right: parent.right; margins: 7 }
+            spacing: 6
+
+            Text {
+                text: "La opacidad del degradado (100% → 0%) desvanece gradualmente los elementos recortados por esta máscara."
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: 9 }
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                height: 22
+                radius: 5
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                border.color: Theme.accent
+                border.width: 1
+                Text {
+                    anchors.centerIn: parent
+                    text: "Aplicar Desvanecido 100% → 0% (Vertical)"
+                    color: Theme.accent
+                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        var fadeGrad = {
+                            enabled: true,
+                            type: "linear",
+                            p0x: 0.5, p0y: 0.0,
+                            p1x: 0.5, p1y: 1.0,
+                            p2x: 1.0, p2y: 0.0,
+                            stops: [
+                                { pos: 0.0, colorChoice: "white", isCustom: true, hex: "#ffffff", alpha: 1.0 },
+                                { pos: 1.0, colorChoice: "white", isCustom: true, hex: "#ffffff", alpha: 0.0 }
+                            ]
+                        }
+                        root.stateRef.activeGradientTarget = "fill"
+                        root.stateRef.gradientInspectorOpen = true
+                        root.stateRef.gradient = fadeGrad
+                        root.stateRef.syncToSelectedObject(true)
+                        root.stateRef.pushHistorySnapshot("Aplicar Degradado de Opacidad en Máscara")
+                    }
+                }
+            }
+        }
+    }
+
+    GradientEditorSection {
+        id: shapeFillGradEditor
+        stateRef: root.stateRef
+        targetProperty: "gradient"
     }
 
     // Opacidad de relleno
     KitchenSinkSlider {
-        visible: !root.stateRef.isMask
+        visible: !root.stateRef.isMask && !shapeFillGradEditor.gradEnabled
         label: "Opacidad de Relleno"
         propertyKey: "fillAlpha"
         stateRef: root.stateRef
@@ -67,7 +134,7 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 10
-        visible: !root.stateRef.isMask
+        visible: !root.stateRef.isMask && !shapeFillGradEditor.gradEnabled
 
         // Muestra del color actual con alpha y campo de expresión
         ColorExpressionInput {
@@ -362,14 +429,25 @@ ColumnLayout {
             onValueModified: val => root.stateRef.strokeWidth = val
         }
 
-        // Muestra de color actual de borde y campo de expresión
-        ColorExpressionInput {
-            label: "Color de Borde / Expresión"
-            propertyKey: "strokeColor"
+        GradientEditorSection {
+            id: shapeStrokeGradEditor
             stateRef: root.stateRef
-            currentColor: root.stateRef.resolvedStrokeColor
-            currentHex: root.stateRef.customStrokeHex
+            targetProperty: "strokeGradient"
         }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            visible: !shapeStrokeGradEditor.gradEnabled
+
+            // Muestra de color actual de borde y campo de expresión
+            ColorExpressionInput {
+                label: "Color de Borde / Expresión"
+                propertyKey: "strokeColor"
+                stateRef: root.stateRef
+                currentColor: root.stateRef.resolvedStrokeColor
+                currentHex: root.stateRef.customStrokeHex
+            }
 
         // Paleta semántica Theme para el borde
         Flow {
@@ -458,6 +536,7 @@ ColumnLayout {
                 from: 0; to: 100; stepSize: 1; suffix: "%"
                 onValueModified: val => { root.stateRef.customStrokeVal = val / 100.0; root.stateRef.updateStrokeHexFromHsv() }
             }
+        }
         }
     }
 

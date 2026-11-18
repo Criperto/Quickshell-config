@@ -118,9 +118,16 @@ ColumnLayout {
     // ── 3. Color de Respaldo (Sin Portada) ───────────────────
     SectionDivider { label: "Color de Respaldo (Sin Portada)" }
 
+    GradientEditorSection {
+        id: mediaArtFillGradEditor
+        stateRef: root.stateRef
+        targetProperty: "gradient"
+    }
+
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 10
+        visible: !mediaArtFillGradEditor.gradEnabled
 
         ColorExpressionInput {
             label: "Color de Fondo / Expresión"
@@ -224,8 +231,15 @@ ColumnLayout {
             onValueModified: val => root.stateRef.strokeWidth = val
         }
 
+        GradientEditorSection {
+            id: mediaArtStrokeGradEditor
+            stateRef: root.stateRef
+            targetProperty: "strokeGradient"
+        }
+
         RowLayout {
             Layout.fillWidth: true
+            visible: !mediaArtStrokeGradEditor.gradEnabled
             Text {
                 text: "Color de Borde"
                 color: Theme.muted
@@ -243,6 +257,7 @@ ColumnLayout {
         Flow {
             Layout.fillWidth: true
             spacing: 6
+            visible: !mediaArtStrokeGradEditor.gradEnabled
 
             readonly property var strokePalette: [
                 { key: "accent",     col: Theme.accent },
@@ -278,6 +293,7 @@ ColumnLayout {
 
         SquishySwitch {
             label: "Ajuste Fino HSV (Borde)"
+            visible: !mediaArtStrokeGradEditor.gradEnabled
             checked: root.stateRef.isCustomStrokeColor
             onToggled: val => root.stateRef.isCustomStrokeColor = val
         }
@@ -285,7 +301,7 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
-            visible: root.stateRef.isCustomStrokeColor
+            visible: !mediaArtStrokeGradEditor.gradEnabled && root.stateRef.isCustomStrokeColor
 
             KitchenSinkSlider {
                 label: "Tono del Borde (Hue)"

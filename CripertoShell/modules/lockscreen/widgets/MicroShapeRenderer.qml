@@ -125,6 +125,11 @@ Item {
     readonly property color effFillColor: exprFillColor !== "" ? driverFillColor.value : baseFillColor
     readonly property color effStrokeColor: exprStrokeColor !== "" ? driverStrokeColor.value : baseStrokeColor
 
+    readonly property var effectiveFillGradient: isShapeSelected ? stateRef.gradient : (shapeData ? (shapeData.gradient || null) : null)
+    readonly property bool hasFillGradient: Boolean(root.effectiveFillGradient && root.effectiveFillGradient.enabled)
+    readonly property var effectiveStrokeGradient: isShapeSelected ? stateRef.strokeGradient : (shapeData ? (shapeData.strokeGradient || null) : null)
+    readonly property bool hasStrokeGradient: Boolean(root.strokeEnabled && root.effectiveStrokeGradient && root.effectiveStrokeGradient.enabled)
+
     readonly property color fillColor: effFillColor
     readonly property color strokeColor: effStrokeColor
 
@@ -527,6 +532,19 @@ Item {
             readonly property string sType: stencilItem.isMaskSelected ? stateRef.shapeType : (modelData.shapeType ?? "rectangle")
             readonly property bool radIndep: stencilItem.isMaskSelected ? stateRef.radiusIndependent : (modelData.radiusIndependent ?? false)
             readonly property real radUni: ((stencilItem.getMaskExpr("radiusUniform") !== "" ? driverMaskRadiusUniform.value : (stencilItem.isMaskSelected ? stateRef.radiusUniform : (modelData.radiusUniform ?? 4.0))) ?? 4.0) * root.fitScale
+            readonly property var maskFillGrad: stencilItem.isMaskSelected ? stateRef.gradient : (modelData ? (modelData.gradient || null) : null)
+            readonly property bool hasMaskGrad: Boolean(maskFillGrad && maskFillGrad.enabled)
+
+            Component {
+                id: stencilMaskGradComp
+                LockGradientEffect {
+                    gradientData: stencilItem.maskFillGrad
+                }
+            }
+
+            layer.enabled: stencilItem.hasMaskGrad
+            layer.smooth: true
+            layer.effect: stencilItem.hasMaskGrad ? stencilMaskGradComp : null
 
             // 1. Rectangle (Unified Radius)
             Rectangle {
@@ -635,14 +653,13 @@ Item {
 
     Component {
         id: microMaskEffectComp
-        MultiEffect {
+        LockAlphaMaskEffect {
             maskSource: microStencilContainer
-            maskEnabled: true
-            maskInverted: !root.hasClippingMask
+            inverted: root.hasClippingMask ? 0.0 : 1.0
         }
     }
 
-    // ── Envoltorio de la Forma con MultiEffect cuando hay máscara activa ──
+    // ── Envoltorio de la Forma con LockAlphaMaskEffect cuando hay máscara activa ──
     Item {
         id: microShapeWrapper
         anchors.fill: parent
@@ -672,11 +689,27 @@ Item {
                     var scaledR = (origR ?? 4.0) * root.fitScale
                     return Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, scaledR)))
                 }
-                color: root.fillColor
+                color: root.hasFillGradient ? "#ffffff" : root.fillColor
                 antialiasing: true
                 smooth: true
-                border.width: root.strokeEnabled ? Math.max(1, Math.round(root.scaledStrokeWidth)) : 0
-                border.color: root.strokeEnabled ? root.strokeColor : "transparent"
+                border.width: (!root.hasStrokeGradient && !root.hasFillGradient && root.strokeEnabled) ? Math.max(1, Math.round(root.scaledStrokeWidth)) : 0
+                border.color: (!root.hasStrokeGradient && !root.hasFillGradient && root.strokeEnabled) ? root.strokeColor : "transparent"
+                layer.enabled: root.hasFillGradient
+                layer.smooth: true
+                layer.effect: root.hasFillGradient ? fillGradEffectComp : null
+            }
+            Rectangle {
+                anchors.fill: parent
+                visible: root.shapeType === "rectangle" && !(root.isShapeSelected ? stateRef.radiusIndependent : (root.shapeData && root.shapeData.radiusIndependent)) && root.strokeEnabled && (root.hasStrokeGradient || root.hasFillGradient)
+                radius: standardRect.radius
+                color: "transparent"
+                antialiasing: true
+                smooth: true
+                border.width: Math.max(1, Math.round(root.scaledStrokeWidth))
+                border.color: root.hasStrokeGradient ? "#ffffff" : root.strokeColor
+                layer.enabled: root.hasStrokeGradient
+                layer.smooth: true
+                layer.effect: root.hasStrokeGradient ? strokeGradEffectComp : null
             }
 
             // 2. Rectángulo con Esquinas Independientes
@@ -687,6 +720,9 @@ Item {
                 preferredRendererType: Shape.CurveRenderer
                 antialiasing: true
                 smooth: true
+                layer.enabled: root.hasFillGradient
+                layer.smooth: true
+                layer.effect: root.hasFillGradient ? fillGradEffectComp : null
 
                 readonly property real rTL: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, root.effRadiusTopLeft * root.fitScale)))
                 readonly property real rTR: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, root.effRadiusTopRight * root.fitScale)))
@@ -694,9 +730,9 @@ Item {
                 readonly property real rBL: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, root.effRadiusBottomLeft * root.fitScale)))
 
                 ShapePath {
-                    fillColor: root.fillColor
-                    strokeColor: root.strokeEnabled ? root.strokeColor : "transparent"
-                    strokeWidth: root.strokeEnabled ? root.scaledStrokeWidth : 0
+                    fillColor: root.hasFillGradient ? "#ffffff" : root.fillColor
+                    strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.strokeEnabled) ? root.strokeColor : "transparent"
+                    strokeWidth: (!root.hasStrokeGradient && !root.hasFillGradient && root.strokeEnabled) ? root.scaledStrokeWidth : 0
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
 
@@ -723,6 +759,33 @@ Item {
                     }
                 }
             }
+            Shape {
+                id: independentRectStrokeShape
+                anchors.fill: parent
+                visible: independentRectShape.visible && root.strokeEnabled && (root.hasStrokeGradient || root.hasFillGradient)
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
+                smooth: true
+                layer.enabled: root.hasStrokeGradient
+                layer.smooth: true
+                layer.effect: root.hasStrokeGradient ? strokeGradEffectComp : null
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: root.hasStrokeGradient ? "#ffffff" : root.strokeColor
+                    strokeWidth: root.scaledStrokeWidth
+                    joinStyle: ShapePath.RoundJoin
+                    capStyle: ShapePath.RoundCap
+                    startX: independentRectShape.rTL; startY: 0
+                    PathLine { x: independentRectShape.width - independentRectShape.rTR; y: 0 }
+                    PathArc { x: independentRectShape.width; y: independentRectShape.rTR; radiusX: independentRectShape.rTR; radiusY: independentRectShape.rTR }
+                    PathLine { x: independentRectShape.width; y: independentRectShape.height - independentRectShape.rBR }
+                    PathArc { x: independentRectShape.width - independentRectShape.rBR; y: independentRectShape.height; radiusX: independentRectShape.rBR; radiusY: independentRectShape.rBR }
+                    PathLine { x: independentRectShape.rBL; y: independentRectShape.height }
+                    PathArc { x: 0; y: independentRectShape.height - independentRectShape.rBL; radiusX: independentRectShape.rBL; radiusY: independentRectShape.rBL }
+                    PathLine { x: 0; y: independentRectShape.rTL }
+                    PathArc { x: independentRectShape.rTL; y: 0; radiusX: independentRectShape.rTL; radiusY: independentRectShape.rTL }
+                }
+            }
 
             // 3. Formas Vectoriales Analíticas (Círculo/Arco, Estrella, Polígono/Triángulo)
             Shape {
@@ -732,13 +795,16 @@ Item {
                 preferredRendererType: Shape.CurveRenderer
                 antialiasing: true
                 smooth: true
+                layer.enabled: root.hasFillGradient
+                layer.smooth: true
+                layer.effect: root.hasFillGradient ? fillGradEffectComp : null
 
                 readonly property real sw: root.strokeEnabled ? root.scaledStrokeWidth : 0
 
                 ShapePath {
-                    fillColor: root.fillColor
-                    strokeColor: root.strokeEnabled ? root.strokeColor : "transparent"
-                    strokeWidth: vectorShape.sw
+                    fillColor: root.hasFillGradient ? "#ffffff" : root.fillColor
+                    strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.strokeEnabled) ? root.strokeColor : "transparent"
+                    strokeWidth: (!root.hasStrokeGradient && !root.hasFillGradient && root.strokeEnabled) ? vectorShape.sw : 0
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
 
@@ -767,6 +833,61 @@ Item {
                     }
                 }
             }
+            Shape {
+                id: vectorStrokeShape
+                anchors.fill: parent
+                visible: vectorShape.visible && root.strokeEnabled && (root.hasStrokeGradient || root.hasFillGradient)
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
+                smooth: true
+                layer.enabled: root.hasStrokeGradient
+                layer.smooth: true
+                layer.effect: root.hasStrokeGradient ? strokeGradEffectComp : null
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: root.hasStrokeGradient ? "#ffffff" : root.strokeColor
+                    strokeWidth: vectorShape.sw
+                    joinStyle: ShapePath.RoundJoin
+                    capStyle: ShapePath.RoundCap
+                    PathSvg {
+                        path: {
+                            if (root.shapeType === "circle") {
+                                return ShapeGeometryUtils.getCircleArcSvg(
+                                    vectorShape.width, vectorShape.height,
+                                    root.effCircleStart, root.effCircleSweep, root.effCircleRatio,
+                                    vectorShape.sw)
+                            } else if (root.shapeType === "star") {
+                                var starR = (root.effStarRadius ?? 0.0) * root.fitScale
+                                return ShapeGeometryUtils.getStarSvg(
+                                    vectorShape.width, vectorShape.height,
+                                    root.effStarPoints, root.effStarRatio, starR,
+                                    vectorShape.sw)
+                            } else {
+                                var sides = (root.shapeType === "triangle") ? 3 : root.effPolygonSides
+                                var polyR = (root.effPolygonRadius ?? 0.0) * root.fitScale
+                                return ShapeGeometryUtils.getPolygonSvg(
+                                    vectorShape.width, vectorShape.height,
+                                    sides, polyR,
+                                    vectorShape.sw)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: fillGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveFillGradient
+        }
+    }
+
+    Component {
+        id: strokeGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveStrokeGradient
         }
     }
 }
