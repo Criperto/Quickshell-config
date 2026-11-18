@@ -39,7 +39,7 @@ ColumnLayout {
     property string activeActionUuid: ""
 
     signal statusMessage(string msg, bool ok)
-    signal openIpModal(string uuid, string name, string iface, bool isActive)
+    signal openIpModal(string uuid, string name, string iface, bool isActive, var originItem)
     signal refreshRequested()
 
     readonly property string formattedSpeed: {
@@ -217,14 +217,14 @@ ColumnLayout {
         ethRoot.statusMessage(I18n.t("common.status.copied", "Copiado al portapapeles."), true);
     }
 
-    function _openActiveIpModal() {
+    function _openActiveIpModal(originItem) {
         if (ethRoot.ethUuid !== "") {
-            ethRoot.openIpModal(ethRoot.ethUuid, ethRoot.ethConnection, ethRoot.ethDevice, true);
+            ethRoot.openIpModal(ethRoot.ethUuid, ethRoot.ethConnection, ethRoot.ethDevice, true, originItem || null);
             return;
         }
         if (ethRoot.wiredModel.count > 0) {
             var first = ethRoot.wiredModel.get(0);
-            ethRoot.openIpModal(first.uuid, first.name, first.device || ethRoot.ethDevice, !!first.isActive);
+            ethRoot.openIpModal(first.uuid, first.name, first.device || ethRoot.ethDevice, !!first.isActive, originItem || null);
         }
     }
 
@@ -468,6 +468,7 @@ ColumnLayout {
         }
 
         NetworkActionButton {
+            id: ethIpBtn
             visible: ethRoot.ethUuid !== "" || ethRoot.wiredModel.count > 0
             Layout.alignment: Qt.AlignVCenter
             text: I18n.t("config.wifi.eth_config_ip", "Configurar IP / DNS")
@@ -475,7 +476,7 @@ ColumnLayout {
             btnColor: Theme.accent
             implicitHeight: 28
             fontSize: 10
-            onClicked: ethRoot._openActiveIpModal()
+            onClicked: ethRoot._openActiveIpModal(ethIpBtn)
         }
 
         NetworkSwitch {
@@ -591,7 +592,8 @@ ColumnLayout {
                     ? I18n.t("config.wifi.cancel", "Cancelar")
                     : I18n.t("config.wifi.eth_new_profile", "Nuevo perfil")
                 iconSource: ethRoot.showNewProfileForm ? "" : Theme.iconsPath + "add.svg"
-                btnColor: ethRoot.showNewProfileForm ? Theme.muted : Theme.accent
+                btnColor: ethRoot.showNewProfileForm ? Theme.color2 : Theme.accent
+                subtle: ethRoot.showNewProfileForm
                 implicitHeight: 26
                 fontSize: 10
                 onClicked: {
@@ -717,6 +719,7 @@ ColumnLayout {
                         }
 
                         NetworkActionButton {
+                            id: profIpBtn
                             Layout.alignment: Qt.AlignVCenter
                             text: I18n.t("config.wifi.eth_config_ip_short", "IP / DNS")
                             btnColor: Theme.accent
@@ -727,15 +730,16 @@ ColumnLayout {
                                 model.uuid,
                                 model.name,
                                 model.device || ethRoot.ethDevice,
-                                !!model.isActive
+                                !!model.isActive,
+                                profIpBtn
                             )
                         }
 
                         NetworkActionButton {
                             Layout.alignment: Qt.AlignVCenter
                             text: I18n.t("config.wifi.eth_clone_btn", "Duplicar")
-                            btnColor: Theme.muted
-                            textColor: Theme.text
+                            btnColor: Theme.color2
+                            subtle: true
                             implicitHeight: 26
                             fontSize: 10
                             active: !ethProfItem.isBusy && !profileActionProc.running

@@ -39,12 +39,6 @@ Item {
     property var listBuffer: []
     property var savedConnections: ({})
 
-    // QR overlay
-    property bool qrVisible: false
-    property string qrSvgData: ""
-    property string qrPassword: ""
-    property bool qrShowPassword: false
-
     // Hotspot
     property string hotspotIface: ""
     property bool hotspotActive: false
@@ -97,16 +91,6 @@ Item {
         if (!name || connectSavedProc.running) return;
         connectSavedProc.command = ["env", "LC_ALL=C", "nmcli", "connection", "up", String(name)];
         connectSavedProc.running = true;
-    }
-
-    function openQrShare() {
-        if (!WifiState.isConnected || WifiState.currentSsid === "") return;
-        root.qrSvgData = "";
-        root.qrPassword = "";
-        root.qrVisible = true;
-        pskProc.environment = { "WSSID": String(WifiState.currentSsid) };
-        pskProc.command = ["/bin/sh", "-c", 'LC_ALL=C nmcli -s -t -g 802-11-wireless-security.psk connection show id "$WSSID" 2>/dev/null'];
-        pskProc.running = true;
     }
 
     function toggleHotspot() {
@@ -280,8 +264,6 @@ Item {
         savedListProc.running = false;
         forgetProc.running = false;
         connectSavedProc.running = false;
-        qrProc.running = false;
-        pskProc.running = false;
         hotspotStatusProc.running = false;
         hotspotToggleProc.running = false;
         p2pProbeProc.running = false;
@@ -607,38 +589,6 @@ Item {
     }
 
     // ── QR code para red activa ──────────────────────────────────────────────
-    Process {
-        id: qrProc
-        command: ["/bin/sh", "-c", "echo"]
-        running: false
-        onExited: (code, status) => {
-            if (code !== 0 || root.qrSvgData === "") {
-                root.showStatus(I18n.t("config.wifi.forget_error", "No se pudo generar el QR."), false);
-                root.qrVisible = false;
-            }
-        }
-        stdout: StdioCollector {
-            onStreamFinished: { root.qrSvgData = text; }
-        }
-    }
-
-    Process {
-        id: pskProc
-        command: ["/bin/sh", "-c", "echo"]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.qrPassword = text.trim();
-                qrProc.environment = {
-                    "WSSID": String(WifiState.currentSsid),
-                    "WPSK": String(root.qrPassword)
-                };
-                qrProc.command = ["/bin/sh", "-c", 'qrencode -o - -t SVG "WIFI:T:WPA;S:${WSSID};P:${WPSK};;"'];
-                qrProc.running = true;
-            }
-        }
-    }
-
     // ── Hotspot ──────────────────────────────────────────────────────────────
     Process {
         id: hotspotStatusProc
@@ -763,11 +713,12 @@ Item {
     // ──────────────────────────────────────────────────────────────────────────
 
     Flickable {
+        id: bgContent
         anchors.fill: parent
         contentHeight: mainCol.implicitHeight + 24
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        layer.enabled: (root.qrVisible || ipDnsModal.isOpen) && !GamemodeService.gamemodeActive
+        layer.enabled: (qrModal.modalActive || ipDnsModal.modalActive) && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
 
         ScrollBar.vertical: CustomScrollBar { id: vbar }
 
@@ -920,6 +871,7 @@ Item {
 
                 // Botón Configurar IP / DNS (red WiFi activa)
                 NetworkActionButton {
+                    id: wifiIpBtn
                     visible: root.wifiAvailable && root.wifiEnabled && WifiState.isConnected && root.activeWifiUuid !== ""
                     Layout.alignment: Qt.AlignVCenter
                     text: I18n.t("config.wifi.eth_config_ip_short", "IP / DNS")
@@ -931,19 +883,21 @@ Item {
                         WifiState.currentSsid,
                         "802-11-wireless",
                         root.activeWifiDevice,
-                        true
+                        true,
+                        wifiIpBtn
                     )
                 }
 
                 // Botón Compartir QR
                 NetworkActionButton {
+                    id: qrShareBtn
                     visible: root.wifiAvailable && root.wifiEnabled && WifiState.isConnected
                     Layout.alignment: Qt.AlignVCenter
                     text: I18n.t("config.wifi.share_title", "Compartir QR")
                     iconSource: Theme.iconsPath + "qr-code.svg"
                     btnColor: Theme.accent
                     implicitHeight: 30
-                    onClicked: root.openQrShare()
+                    onClicked: qrModal.open(WifiState.currentSsid, root.activeWifiUuid, qrShareBtn)
                 }
 
                 // Botón Desconectar
@@ -951,7 +905,8 @@ Item {
                     visible: root.wifiAvailable && root.wifiEnabled && WifiState.isConnected
                     Layout.alignment: Qt.AlignVCenter
                     text: I18n.t("config.wifi.disconnect", "Desconectar")
-                    btnColor: Theme.muted
+                    btnColor: Theme.color2
+                    subtle: true
                     implicitHeight: 30
                     onClicked: root.disconnectActive()
                 }
@@ -1374,7 +1329,8 @@ Item {
 
                                     NetworkActionButton {
                                         text: I18n.t("config.wifi.cancel", "Cancelar")
-                                        btnColor: Theme.muted
+                                        btnColor: Theme.color2
+                                        subtle: true
                                         implicitHeight: 28
                                         fontSize: 10
                                         onClicked: {
@@ -1532,8 +1488,8 @@ Item {
                 wiredModel: wiredProfilesModel
                 contextMenu: sharedContextMenu
                 onStatusMessage: (msg, ok) => root.showStatus(msg, ok)
-                onOpenIpModal: (uuid, name, iface, isActive) => {
-                    ipDnsModal.openForProfile(uuid, name, "802-3-ethernet", iface, isActive);
+                onOpenIpModal: (uuid, name, iface, isActive, originItem) => {
+                    ipDnsModal.openForProfile(uuid, name, "802-3-ethernet", iface, isActive, originItem);
                 }
                 onRefreshRequested: profileRefreshTimer.restart()
             }
@@ -1942,149 +1898,21 @@ Item {
         }
 
         layer.effect: MultiEffect {
-            blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            blur: 0.65
-            blurMax: HyprlandConfig.quickshellBlurMax
+            autoPaddingEnabled: false
+            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+            blur: 1.0
+            blurMax: Math.max(96, HyprlandConfig.quickshellBlurMax)
         }
     }
 
     // ──────────────────────────────────────────────────────────────────────────
     // MODAL QR OVERLAY
     // ──────────────────────────────────────────────────────────────────────────
-    Rectangle {
-        anchors.fill: parent
-        visible: root.qrVisible
-        radius: 20
-        z: 100
-        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.92)
-
-        MouseArea { anchors.fill: parent }
-
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 20
-            spacing: 12
-
-            Item { Layout.fillHeight: true }
-
-            Text {
-                Layout.fillWidth: true
-                text: I18n.t("config.wifi.qr_title", "Compartir red")
-                color: Theme.text
-                horizontalAlignment: Text.AlignHCenter
-                font {
-                    pixelSize: 16
-                    bold: true
-                    family: Theme.fontFamilyDisplay
-                }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                text: WifiState.currentSsid
-                color: Theme.accent
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
-                font {
-                    pixelSize: 14
-                    bold: true
-                    family: Theme.fontFamily
-                }
-            }
-
-            // QR Container
-            Rectangle {
-                Layout.alignment: Qt.AlignHCenter
-                implicitWidth: 200
-                implicitHeight: 200
-                radius: 12
-                color: Theme.text
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
-
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: 10
-                    source: root.qrSvgData !== "" ? "image://svg/" + root.qrSvgData : ""
-                    fillMode: Image.PreserveAspectFit
-                }
-
-                Text {
-                    visible: root.qrSvgData === ""
-                    anchors.centerIn: parent
-                    text: I18n.t("config.wifi.generating_qr", "Generando código…")
-                    color: Theme.surface
-                    font {
-                        pixelSize: 12
-                        family: Theme.fontFamily
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 8
-
-                Text {
-                    text: I18n.t("config.wifi.password_label", "Contraseña:")
-                    color: Theme.muted
-                    font {
-                        pixelSize: 11
-                        family: Theme.fontFamily
-                    }
-                }
-
-                Text {
-                    text: root.qrShowPassword ? root.qrPassword : "••••••••"
-                    color: Theme.text
-                    font {
-                        pixelSize: 11
-                        bold: true
-                        family: Theme.fontFamilyMonospace
-                    }
-                }
-
-                Rectangle {
-                    implicitWidth: showPwLbl.implicitWidth + 10
-                    implicitHeight: 20
-                    radius: 4
-                    color: showPwHov.hovered
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
-                        : "transparent"
-
-                    HoverHandler { id: showPwHov }
-
-                    Text {
-                        id: showPwLbl
-                        anchors.centerIn: parent
-                        text: root.qrShowPassword ? I18n.t("config.wifi.hide", "Ocultar") : I18n.t("config.wifi.show", "Mostrar")
-                        color: Theme.accent
-                        font {
-                            pixelSize: 9
-                            bold: true
-                            family: Theme.fontFamily
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.qrShowPassword = !root.qrShowPassword
-                    }
-                }
-            }
-
-            NetworkActionButton {
-                Layout.alignment: Qt.AlignHCenter
-                text: I18n.t("config.wifi.close", "Cerrar")
-                btnColor: Theme.muted
-                textColor: Theme.text
-                implicitHeight: 32
-                onClicked: root.qrVisible = false
-            }
-
-            Item { Layout.fillHeight: true }
-        }
+    QrShareModal {
+        id: qrModal
+        backgroundSourceItem: bgContent
+        contextMenu: sharedContextMenu
+        onStatusMessage: (msg, ok) => root.showStatus(msg, ok)
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -2092,6 +1920,7 @@ Item {
     // ──────────────────────────────────────────────────────────────────────────
     IpDnsModal {
         id: ipDnsModal
+        backgroundSourceItem: bgContent
         contextMenu: sharedContextMenu
         onApplied: (uuid, ok, message) => {
             root.showStatus(message, ok);

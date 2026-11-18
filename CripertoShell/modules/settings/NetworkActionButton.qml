@@ -9,7 +9,13 @@ Rectangle {
     property string text: ""
     property string iconSource: ""
     property color btnColor: Theme.accent
-    property color textColor: btnColor
+    property bool subtle: false
+    readonly property real _safeH: btnColor.hsvHue >= 0 ? btnColor.hsvHue : 0.0
+    readonly property real _safeS: btnColor.hsvSaturation
+    readonly property real _safeV: btnColor.hsvValue
+    property color textColor: btn.subtle
+        ? Qt.hsva(_safeH, Math.min(1, _safeS * 0.72), Math.min(1, Math.max(0.84, _safeV + 0.16)), 0.96)
+        : btnColor
     property int fontSize: 11
     property bool active: true
     signal clicked()
@@ -19,12 +25,18 @@ Rectangle {
     radius: 8
     opacity: btn.active ? 1.0 : 0.45
     color: !btn.active
-        ? Qt.hsva(btnColor.hsvHue, btnColor.hsvSaturation, btnColor.hsvValue, 0.12)
+        ? Qt.hsva(_safeH, _safeS, _safeV, btn.subtle ? 0.06 : 0.12)
         : btnMa.pressed
-            ? Qt.hsva(btnColor.hsvHue, btnColor.hsvSaturation, Math.min(1, btnColor.hsvValue + 0.15), 0.60)
+            ? Qt.hsva(_safeH, _safeS, Math.min(1, _safeV + 0.15), btn.subtle ? 0.28 : 0.60)
             : btnHov.hovered
-                ? Qt.hsva(btnColor.hsvHue, btnColor.hsvSaturation, btnColor.hsvValue, 0.42)
-                : Qt.hsva(btnColor.hsvHue, btnColor.hsvSaturation, btnColor.hsvValue, 0.28)
+                ? Qt.hsva(_safeH, _safeS, _safeV, btn.subtle ? 0.20 : 0.42)
+                : Qt.hsva(_safeH, _safeS, _safeV, btn.subtle ? 0.12 : 0.28)
+    border.width: btn.subtle ? 1 : 0
+    border.color: btn.subtle
+        ? (btnHov.hovered
+            ? Qt.hsva(_safeH, Math.min(1, _safeS * 0.8), _safeV, 0.36)
+            : Qt.hsva(_safeH, Math.min(1, _safeS * 0.7), _safeV, 0.22))
+        : "transparent"
     scale: (btn.active && btnMa.pressed) ? 0.94 : 1.0
 
     Behavior on color {
