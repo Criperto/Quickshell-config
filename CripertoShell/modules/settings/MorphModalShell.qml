@@ -289,15 +289,6 @@ Item {
         color: "transparent"
         clip: true
 
-        layer.enabled: (modalBgGroup.opacity > 0.005) && !GamemodeService.gamemodeActive
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: Qt.rgba(0, 0, 0, 0.35 * modalBgGroup.opacity)
-            shadowBlur: 0.55
-            shadowVerticalOffset: 6
-            shadowHorizontalOffset: 0
-        }
-
         // Único botón morfable (reemplaza visualmente al botón origen mientras está desprendido)
         Rectangle {
             id: cardBtnBg
