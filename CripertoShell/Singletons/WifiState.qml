@@ -11,9 +11,12 @@ Singleton {
     property bool   wifiAvailable: false
     property var    wifiDevice:   null
 
+    property bool   ethernetAvailable:  false
     property bool   ethernetConnected:  false
+    property string ethernetState:      ""
     property string ethernetDevice:     ""
     property string ethernetConnection: ""
+    property string ethernetUuid:       ""
 
     property bool   hasInternet:  false
 

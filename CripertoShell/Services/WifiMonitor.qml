@@ -12,7 +12,7 @@ Scope {
 
     Process {
         id: pollProc
-        command: ["env", "LC_ALL=C", "nmcli", "-t", "-e", "no", "-f", "IN-USE,SSID,SIGNAL", "dev", "wifi", "list", "--rescan", "no"]
+        command: ["env", "LC_ALL=C.UTF-8", "nmcli", "-t", "-e", "no", "-f", "IN-USE,SSID,SIGNAL", "dev", "wifi", "list", "--rescan", "no"]
         running: false
 
         stdout: SplitParser {
@@ -33,7 +33,7 @@ Scope {
 
     Process {
         id: ethProc
-        command: ["env", "LC_ALL=C", "nmcli", "-t", "-e", "no", "-f", "DEVICE,TYPE,STATE,CONNECTION", "dev"]
+        command: ["env", "LC_ALL=C.UTF-8", "nmcli", "-t", "-e", "no", "-f", "TYPE,STATE,DEVICE,CON-UUID,CONNECTION", "dev"]
         running: false
 
         stdout: SplitParser {
@@ -68,7 +68,7 @@ Scope {
     // Proceso persistente y reactivo que escucha eventos de NetworkManager
     Process {
         id: nmMonitor
-        command: ["env", "LC_ALL=C", "nmcli", "monitor"]
+        command: ["env", "LC_ALL=C.UTF-8", "nmcli", "monitor"]
         running: true
         stdout: SplitParser {
             onRead: line => {
@@ -151,37 +151,60 @@ Scope {
 
     function applyEthResult() {
         try {
-            var foundEth   = false
-            var ethDevice  = ""
-            var ethConn    = ""
-            var foundWifi  = false
+            var foundEthAny  = false
+            var bestEthPrio  = -1
+            var bestEthState = ""
+            var bestEthDev   = ""
+            var bestEthConn  = ""
+            var bestEthUuid  = ""
+            var foundWifi    = false
 
             for (var i = 0; i < (ethBuffer || []).length; i++) {
-                var line  = ethBuffer[i]
+                var line = ethBuffer[i]
                 if (!line) continue
                 var parts = line.split(":")
-                if (parts.length < 4) continue
+                if (parts.length < 5) continue
 
-                var device     = (parts[0] || "").trim()
-                var type       = (parts[1] || "").trim()
-                var state      = (parts[2] || "").trim()
-                var connection = parts.slice(3).join(":").trim()
+                var type = (parts[0] || "").trim()
+                if (type === "wifi") {
+                    foundWifi = true
+                    continue
+                }
+                if (type !== "ethernet") continue
 
-                if (type === "wifi") foundWifi = true
+                var state      = (parts[1] || "").trim()
+                var device     = (parts[2] || "").trim()
+                var uuid       = (parts[3] || "").trim()
+                var connection = parts.slice(4).join(":").trim()
+                if (device === "") continue
 
-                if (!foundEth && type === "ethernet" && state === "connected") {
-                    foundEth  = true
-                    ethDevice = device
-                    ethConn   = connection
+                var prio = 0
+                if (state === "connected") prio = 3
+                else if (state.indexOf("connecting") === 0) prio = 2
+                else if (state === "disconnected") prio = 1
+
+                if (!foundEthAny || prio > bestEthPrio) {
+                    foundEthAny  = true
+                    bestEthPrio  = prio
+                    bestEthState = state
+                    bestEthDev   = device
+                    bestEthConn  = (state === "connected") ? connection : ""
+                    bestEthUuid  = (state === "connected") ? uuid : ""
                 }
             }
 
-            var nextEthDev  = foundEth ? ethDevice : ""
-            var nextEthConn = foundEth ? ethConn   : ""
+            var isEthConn   = foundEthAny && bestEthState === "connected"
+            var nextEthDev  = foundEthAny ? bestEthDev   : ""
+            var nextEthSt   = foundEthAny ? bestEthState : ""
+            var nextEthConn = isEthConn   ? bestEthConn  : ""
+            var nextEthUuid = isEthConn   ? bestEthUuid  : ""
 
-            if (WifiState.ethernetConnected !== foundEth)     WifiState.ethernetConnected  = foundEth
+            if (WifiState.ethernetAvailable !== foundEthAny)  WifiState.ethernetAvailable  = foundEthAny
+            if (WifiState.ethernetConnected !== isEthConn)    WifiState.ethernetConnected  = isEthConn
+            if (WifiState.ethernetState !== nextEthSt)        WifiState.ethernetState      = nextEthSt
             if (WifiState.ethernetDevice !== nextEthDev)      WifiState.ethernetDevice     = nextEthDev
             if (WifiState.ethernetConnection !== nextEthConn) WifiState.ethernetConnection = nextEthConn
+            if (WifiState.ethernetUuid !== nextEthUuid)       WifiState.ethernetUuid       = nextEthUuid
             if (WifiState.wifiAvailable !== foundWifi)        WifiState.wifiAvailable      = foundWifi
 
             if (foundWifi && WifiState.wifiEnabled) {
