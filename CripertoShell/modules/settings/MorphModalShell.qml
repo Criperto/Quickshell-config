@@ -24,9 +24,10 @@ Item {
 
     property string _originText: ""
     property string _originIconSource: ""
+    property int _originIconSize: 13
     property color _originColor: "#000000"
+    property color _originTextColor: "#000000"
     property int _originFontSize: 11
-    property bool _originSubtle: false
 
     default property alias modalContent: contentContainer.data
 
@@ -54,9 +55,10 @@ Item {
         _originIconSource = (btn && btn.iconSource !== undefined && btn.iconSource !== "")
             ? String(btn.iconSource)
             : (shellRoot.originIconName !== "" ? (Theme.iconsPath + shellRoot.originIconName) : "");
+        _originIconSize = (btn && btn.iconSize !== undefined) ? btn.iconSize : 13;
         _originColor = (btn && btn.btnColor !== undefined) ? btn.btnColor : Theme.accent;
+        _originTextColor = (btn && btn.textColor !== undefined) ? btn.textColor : _originColor;
         _originFontSize = (btn && btn.fontSize !== undefined) ? btn.fontSize : 11;
-        _originSubtle = (btn && btn.subtle !== undefined) ? !!btn.subtle : false;
     }
 
     function _releaseOrigin() {
@@ -304,11 +306,7 @@ Item {
             readonly property real _h: shellRoot._originColor.hsvHue >= 0 ? shellRoot._originColor.hsvHue : 0.0
             readonly property real _s: shellRoot._originColor.hsvSaturation
             readonly property real _v: shellRoot._originColor.hsvValue
-            color: Qt.hsva(_h, _s, _v, shellRoot._originSubtle ? 0.12 : 0.28)
-            border.width: shellRoot._originSubtle ? 1 : 0
-            border.color: shellRoot._originSubtle
-                ? Qt.hsva(_h, Math.min(1, _s * 0.7), _v, 0.22)
-                : "transparent"
+            color: Qt.hsva(_h, _s, _v, 0.28)
             visible: shellRoot.isFromButton && opacity > 0
             opacity: 1.0 - modalBgGroup.opacity
         }
@@ -347,32 +345,27 @@ Item {
             z: 10
             clip: true
 
-            readonly property real _h: shellRoot._originColor.hsvHue >= 0 ? shellRoot._originColor.hsvHue : 0.0
-            readonly property color _btnTextColor: shellRoot._originSubtle
-                ? Qt.hsva(_h, Math.min(1, shellRoot._originColor.hsvSaturation * 0.72), Math.min(1, Math.max(0.84, shellRoot._originColor.hsvValue + 0.16)), 0.96)
-                : shellRoot._originColor
-
             RowLayout {
                 anchors.centerIn: parent
-                spacing: 5
+                spacing: 6
 
                 Image {
                     visible: shellRoot._originIconSource !== ""
-                    width: 13
-                    height: 13
-                    sourceSize: Qt.size(13, 13)
+                    width: shellRoot._originIconSize
+                    height: shellRoot._originIconSize
+                    sourceSize: Qt.size(shellRoot._originIconSize, shellRoot._originIconSize)
                     source: shellRoot._originIconSource
                     layer.enabled: visible
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: cardBtnContent._btnTextColor
+                        colorizationColor: shellRoot._originTextColor
                     }
                 }
 
                 Text {
                     visible: shellRoot._originText !== ""
                     text: shellRoot._originText
-                    color: cardBtnContent._btnTextColor
+                    color: shellRoot._originTextColor
                     font {
                         pixelSize: shellRoot._originFontSize
                         bold: true

@@ -33,8 +33,13 @@ Singleton {
     // si el módulo "users" es visible en el sidebar.
     property bool currentUserIsSudoer: false
 
+    readonly property bool opInFlight: _opRunning
+    property string _creatingUsername: ""
+    property string _completedCreatedUsername: ""
+
     signal usersRefreshed()
     signal rootUnlockFailed()
+    signal userCreated(string username)
 
     onSelectedUsernameChanged: {
         if (selectedUsername !== "root") rootUnlocked = false
@@ -151,6 +156,16 @@ Singleton {
         root.users = list
         root.loading = false
         root.usersRefreshed()
+        if (root._completedCreatedUsername !== "") {
+            var createdName = root._completedCreatedUsername
+            root._completedCreatedUsername = ""
+            for (var j = 0; j < list.length; j++) {
+                if (list[j].username === createdName) {
+                    root.userCreated(createdName)
+                    break
+                }
+            }
+        }
     }
 
     // ── Helpers de quoting / askpass ────────────────────────────────────
@@ -180,6 +195,10 @@ Singleton {
     function _drainQueue() {
         if (_opQueue.length === 0) {
             _opRunning = false
+            if (root._creatingUsername !== "" && root.lastError === "") {
+                root._completedCreatedUsername = root._creatingUsername
+            }
+            root._creatingUsername = ""
             root.refresh()
             return
         }
@@ -278,7 +297,10 @@ Singleton {
             root._pendingPwValue = ""
             // Reabilitar stdin para próxima invocación.
             chpasswdProc.stdinEnabled = true
-            if (code !== 0) root.lastError = "chpasswd failed (" + code + ")"
+            if (code !== 0) {
+                root.lastError = "chpasswd failed (" + code + ")"
+                root._creatingUsername = ""
+            }
             root._drainQueue()
         }
     }
@@ -331,6 +353,7 @@ Singleton {
         onExited: (code, status) => {
             if (code !== 0) {
                 root.lastError = "useradd failed (" + code + ")"
+                root._creatingUsername = ""
                 // Descartar ops siguientes (incluido el changePassword
                 // encolado): no queremos setear password sobre un user
                 // que no se creó.
@@ -341,6 +364,9 @@ Singleton {
     }
 
     function createUser(username, gecos, password, asAdmin) {
+        root.lastError = ""
+        root._creatingUsername = ""
+        root._completedCreatedUsername = ""
         // ── Validaciones en QML antes de invocar shell ──────────────────
         var uname = String(username)
         if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(uname)) {
@@ -358,6 +384,8 @@ Singleton {
             root.lastError = "Empty password"
             return
         }
+
+        root._creatingUsername = uname
 
         // ── Op 1: useradd ───────────────────────────────────────────────
         var safeUser  = _shSingleQuote(uname)
@@ -495,6 +523,8 @@ Singleton {
     Component.onCompleted: refresh()
 
     Component.onDestruction: {
+        root._creatingUsername = ""
+        root._completedCreatedUsername = ""
         if (getentProc.running)      getentProc.running      = false
         if (wheelProc.running)       wheelProc.running       = false
         if (setGecosProc.running)    setGecosProc.running    = false

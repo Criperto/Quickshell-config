@@ -39,167 +39,22 @@ Item {
 
     // ── Componentes Reutilizables de Interfaz ──────────────────────────────────
 
-    // 1. Botón Estilizado Rectangular (Estilo Restaurar / Acción con feedback elástico)
-    component StyledButton: Rectangle {
-        id: sbtn
-        property string text: ""
-        property string iconSource: ""
-        property color btnColor: Theme.accent
-        signal clicked()
-
+    // 1. Botón Estilizado Rectangular (Estilo base unificado)
+    component StyledButton: SettingsActionButton {
         implicitHeight: 32
-        implicitWidth: Math.max(72, btnRow.implicitWidth + 28)
-        radius: 8
-
-        color: sbtnMouse.pressed
-            ? Qt.hsva(sbtn.btnColor.hsvHue, sbtn.btnColor.hsvSaturation, sbtn.btnColor.hsvValue, 0.26)
-            : sbtnHov.hovered
-              ? Qt.hsva(sbtn.btnColor.hsvHue, sbtn.btnColor.hsvSaturation, sbtn.btnColor.hsvValue, 0.16)
-              : Qt.hsva(sbtn.btnColor.hsvHue, sbtn.btnColor.hsvSaturation, sbtn.btnColor.hsvValue, 0.08)
-
-        border.color: sbtnHov.hovered
-            ? Qt.hsva(sbtn.btnColor.hsvHue, sbtn.btnColor.hsvSaturation, sbtn.btnColor.hsvValue, 0.45)
-            : Qt.hsva(sbtn.btnColor.hsvHue, sbtn.btnColor.hsvSaturation, sbtn.btnColor.hsvValue, 0.22)
-        border.width: 1
-
-        scale: sbtnMouse.pressed ? 0.94 : (sbtnHov.hovered ? 1.02 : 1.0)
-
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 150 }
-        }
-        Behavior on border.color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 150 }
-        }
-        Behavior on scale {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
-        }
-
-        HoverHandler { id: sbtnHov }
-
-        MouseArea {
-            id: sbtnMouse
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: sbtn.clicked()
-        }
-
-        Row {
-            id: btnRow
-            anchors.centerIn: parent
-            spacing: 6
-
-            Image {
-                visible: sbtn.iconSource !== ""
-                width: 14; height: 14
-                sourceSize: Qt.size(14, 14)
-                source: sbtn.iconSource
-                anchors.verticalCenter: parent.verticalCenter
-                smooth: true
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    colorization: 1.0
-                    colorizationColor: sbtn.btnColor
-                }
-            }
-
-            Text {
-                text: sbtn.text
-                color: sbtn.btnColor
-                anchors.verticalCenter: parent.verticalCenter
-                font {
-                    pixelSize: 12
-                    bold: true
-                    family: Theme.fontFamily
-                }
-            }
-        }
+        fontSize: 12
+        iconSize: 14
+        horizontalPadding: 28
     }
 
     // 2. Botón de Ícono Compacto Cuadrado con Tooltip (Editar / Borrar)
-    component IconButton: Rectangle {
-        id: ibtn
-        property string iconSource: ""
+    component IconButton: SettingsActionButton {
         property color iconColor: Theme.text
-        property string tooltipText: ""
-        signal clicked()
-
+        btnColor: iconColor
+        textColor: iconColor
         implicitWidth: 32
         implicitHeight: 32
-        radius: 6
-
-        color: ibtnMouse.pressed
-            ? Qt.hsva(ibtn.iconColor.hsvHue, ibtn.iconColor.hsvSaturation, ibtn.iconColor.hsvValue, 0.22)
-            : ibtnHov.hovered
-              ? Qt.hsva(ibtn.iconColor.hsvHue, ibtn.iconColor.hsvSaturation, ibtn.iconColor.hsvValue, 0.14)
-              : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
-
-        border.color: ibtnHov.hovered
-            ? Qt.hsva(ibtn.iconColor.hsvHue, ibtn.iconColor.hsvSaturation, ibtn.iconColor.hsvValue, 0.35)
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        border.width: 1
-
-        scale: ibtnMouse.pressed ? 0.90 : (ibtnHov.hovered ? 1.08 : 1.0)
-
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 150 }
-        }
-        Behavior on border.color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 150 }
-        }
-        Behavior on scale {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
-        }
-
-        HoverHandler { id: ibtnHov }
-
-        MouseArea {
-            id: ibtnMouse
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: ibtn.clicked()
-        }
-
-        Image {
-            anchors.centerIn: parent
-            width: 16; height: 16
-            sourceSize: Qt.size(16, 16)
-            source: ibtn.iconSource
-            smooth: true
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                colorization: 1.0
-                colorizationColor: ibtn.iconColor
-            }
-        }
-
-        ToolTip {
-            visible: ibtnHov.hovered && ibtn.tooltipText !== ""
-            text: ibtn.tooltipText
-            delay: 350
-            padding: 6
-            leftPadding: 10
-            rightPadding: 10
-            background: Rectangle {
-                radius: 6
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 0.95)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
-                border.width: 1
-            }
-            contentItem: Text {
-                text: ibtn.tooltipText
-                color: Theme.text
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Theme.fontSizeSmall
-                }
-            }
-        }
+        iconSize: 16
     }
 
     // 3. Separador de Sección (idéntico a SchemaForm / WeatherManager)

@@ -426,40 +426,14 @@ Item {
                             }
                         }
 
-                        Rectangle {
-                            width: 32; height: 32
-                            radius: 8
-                            color: refHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15) : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.06, 1)
-                            border.color: refHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                            border.width: 1
-
-                            HoverHandler { id: refHov }
-
-                            Image {
-                                anchors.centerIn: parent
-                                width: 16; height: 16
-                                source: Theme.iconsPath + "refresh.svg"
-                                sourceSize: Qt.size(16, 16)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: refHov.hovered ? Theme.accent : Theme.text
-                                }
-
-                                // REGLA: NumberAnimation estándar en rotación (NO RotationAnimator)
-                                NumberAnimation on rotation {
-                                    running: WeatherService.isLoading
-                                    from: 0; to: 360
-                                    duration: 800
-                                    loops: Animation.Infinite
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: WeatherService.refresh()
-                            }
+                        SettingsActionButton {
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            iconSize: 16
+                            iconSource: Theme.iconsPath + "refresh.svg"
+                            iconSpin: WeatherService.isLoading
+                            btnColor: Theme.accent
+                            onClicked: WeatherService.refresh()
                         }
                     }
                 }
@@ -504,44 +478,14 @@ Item {
                         Item { Layout.fillWidth: true }
 
                         // Botón Detectar Ahora
-                        Rectangle {
-                            height: 28
-                            implicitWidth: detectRow.implicitWidth + 16
-                            radius: 8
-                            color: detHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                            border.width: 1
-                            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-
-                            HoverHandler { id: detHov }
-
-                            RowLayout {
-                                id: detectRow
-                                anchors.centerIn: parent
-                                spacing: 6
-
-                                Image {
-                                    width: 14; height: 14
-                                    source: Theme.iconsPath + "search.svg"
-                                    sourceSize: Qt.size(14, 14)
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect {
-                                        colorization: 1.0
-                                        colorizationColor: Theme.accent
-                                    }
-                                }
-
-                                Text {
-                                    text: I18n.t("config.weather.detect_now", "Detectar ahora")
-                                    color: Theme.accent
-                                    font { pixelSize: Theme.fontSizeBodySecondary; bold: true; family: Theme.fontFamily }
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: WeatherService.detectLocation()
-                            }
+                        SettingsActionButton {
+                            implicitHeight: 30
+                            fontSize: Theme.fontSizeBodySecondary
+                            iconSize: 14
+                            iconSource: Theme.iconsPath + "search.svg"
+                            text: I18n.t("config.weather.detect_now", "Detectar ahora")
+                            btnColor: Theme.accent
+                            onClicked: WeatherService.detectLocation()
                         }
                     }
 

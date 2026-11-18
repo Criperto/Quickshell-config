@@ -790,44 +790,14 @@ Item {
                                 Behavior on opacity { NumberAnimation { duration: 150 } }
 
                                 // Botón editar
-                                Button {
+                                SettingsActionButton {
                                     id: editBangBtn
-                                    flat: true
-                                    implicitWidth: 32; implicitHeight: 32
-                                    background: Rectangle {
-                                        radius: 6
-                                        color: parent.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent"
-                                    }
-                                    contentItem: Image {
-                                        source: Theme.iconsPath + "edit.svg"
-                                        sourceSize: Qt.size(16, 16)
-                                        anchors.centerIn: parent
-                                        layer.enabled: true
-                                        layer.effect: MultiEffect {
-                                            colorization: 1.0
-                                            colorizationColor: Theme.text
-                                        }
-                                    }
-                                    ToolTip {
-                                        id: editTip
-                                        visible: editBangBtn.hovered
-                                        text: I18n.t("config.applauncher.bang_modal_edit")
-                                        delay: 350
-                                        padding: 8
-                                        leftPadding: 12
-                                        rightPadding: 12
-                                        background: Rectangle {
-                                            radius: 8
-                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
-                                            border.width: 1
-                                            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
-                                        }
-                                        contentItem: Text {
-                                            text: editTip.text
-                                            color: Theme.text
-                                            font { family: Theme.fontFamily; pixelSize: 12 }
-                                        }
-                                    }
+                                    implicitWidth: 30
+                                    implicitHeight: 30
+                                    iconSize: 15
+                                    iconSource: Theme.iconsPath + "edit.svg"
+                                    btnColor: Theme.accent
+                                    tooltipText: I18n.t("config.applauncher.bang_modal_edit")
                                     onClicked: {
                                         bangEditIndex = index
                                         bangEditName = modelData.name
@@ -842,44 +812,14 @@ Item {
                                 }
 
                                 // Botón eliminar
-                                Button {
+                                SettingsActionButton {
                                     id: delBangBtn
-                                    flat: true
-                                    implicitWidth: 32; implicitHeight: 32
-                                    background: Rectangle {
-                                        radius: 6
-                                        color: parent.hovered ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.12) : "transparent"
-                                    }
-                                    contentItem: Image {
-                                        source: Theme.iconsPath + "delete.svg"
-                                        sourceSize: Qt.size(16, 16)
-                                        anchors.centerIn: parent
-                                        layer.enabled: true
-                                        layer.effect: MultiEffect {
-                                            colorization: 1.0
-                                            colorizationColor: Theme.danger
-                                        }
-                                    }
-                                    ToolTip {
-                                        id: delTip
-                                        visible: delBangBtn.hovered
-                                        text: "Eliminar búsqueda rápida"
-                                        delay: 350
-                                        padding: 8
-                                        leftPadding: 12
-                                        rightPadding: 12
-                                        background: Rectangle {
-                                            radius: 8
-                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
-                                            border.width: 1
-                                            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
-                                        }
-                                        contentItem: Text {
-                                            text: delTip.text
-                                            color: Theme.text
-                                            font { family: Theme.fontFamily; pixelSize: 12 }
-                                        }
-                                    }
+                                    implicitWidth: 30
+                                    implicitHeight: 30
+                                    iconSize: 15
+                                    iconSource: Theme.iconsPath + "delete.svg"
+                                    btnColor: Theme.danger
+                                    tooltipText: "Eliminar búsqueda rápida"
                                     onClicked: AppService.deleteBang(index)
                                 }
                             }
@@ -889,49 +829,24 @@ Item {
             }
 
             // Botón Añadir Bang
-            Rectangle {
+            SettingsActionButton {
                 id: addBangBtn
                 Layout.fillWidth: true
-                height: 38
-                radius: 8
-                color: addBangHov.containsMouse
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.08)
-                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                border.width: 1
-                Behavior on color { ColorAnimation { duration: 120 } }
-
-                HoverHandler { id: addBangHov }
-
-                RowLayout {
-                    anchors.centerIn: parent
-                    spacing: 6
-                    Image {
-                        source: Theme.iconsPath + "add.svg"
-                        sourceSize: Qt.size(14, 14)
-                        layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
-                    }
-                    Text {
-                        text: I18n.t("config.applauncher.bang_add")
-                        color: Theme.accent
-                        font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        bangEditIndex = -1
-                        bangEditName = ""
-                        bangEditPrefix = ""
-                        bangEditUrl = ""
-                        bangEditNameInput.text = ""
-                        bangEditPrefixInput.text = ""
-                        bangEditUrlInput.text = ""
-                        bangEditMode = true
-                    }
+                implicitHeight: 36
+                text: I18n.t("config.applauncher.bang_add")
+                iconSource: Theme.iconsPath + "add.svg"
+                iconSize: 14
+                btnColor: Theme.accent
+                fontSize: 12
+                onClicked: {
+                    bangEditIndex = -1
+                    bangEditName = ""
+                    bangEditPrefix = ""
+                    bangEditUrl = ""
+                    bangEditNameInput.text = ""
+                    bangEditPrefixInput.text = ""
+                    bangEditUrlInput.text = ""
+                    bangEditMode = true
                 }
             }
 
@@ -950,69 +865,31 @@ Item {
                     Layout.fillWidth: true
                 }
 
-                Rectangle {
+                SettingsActionButton {
                     id: resetBtn
-                    implicitWidth: resetLbl.implicitWidth + 24
                     implicitHeight: 32
-                    radius: 8
-                    color: resetMa.pressed 
-                        ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.6) 
-                        : (resetHov.containsMouse ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28))
-                    scale: resetMa.pressed ? 0.94 : 1
-
-                    HoverHandler {
-                        id: resetHov
-                    }
-
-                    Text {
-                        id: resetLbl
-                        anchors.centerIn: parent
-                        text: I18n.t("config.schema.restore_defaults", "Restaurar valores por defecto")
-                        color: Theme.warning
-                        font {
-                            pixelSize: 12
-                            bold: true
-                            family: Theme.fontFamily
-                        }
-                    }
-
-                    MouseArea {
-                        id: resetMa
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            AppService.search_generic_name = true;
-                            AppService.search_categories = false;
-                            AppService.search_keywords = false;
-                            AppService.preview_position = "right";
-                            AppService.preview_width = 320;
-                            AppService.preview_height = 180;
-                            AppService.show_shortcut_hint = true;
-                            AppService.bgOpacity = 0.75;
-                            AppService.compactRadius = -1;
-                            AppService.expandedRadius = -1;
-                            AppService.highlightRadius = 10;
-                            AppService.bangsJson = JSON.stringify([
-                                {name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""},
-                                {name:"X",prefix:"!x",url:"https://x.com/search?q={query}",icon:""},
-                                {name:"Reddit",prefix:"!r",url:"https://www.reddit.com/search/?q={query}",icon:""},
-                                {name:"DuckDuckGo",prefix:"!d",url:"https://duckduckgo.com/?q={query}",icon:""},
-                                {name:"TikTok",prefix:"!tt",url:"https://www.tiktok.com/search?q={query}",icon:""}
-                            ]);
-                        }
-                    }
-
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: 80
-                            easing.type: Easing.OutQuad
-                        }
-                    }
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 150
-                        }
+                    fontSize: 12
+                    text: I18n.t("config.schema.restore_defaults", "Restaurar valores por defecto")
+                    btnColor: Theme.warning
+                    onClicked: {
+                        AppService.search_generic_name = true;
+                        AppService.search_categories = false;
+                        AppService.search_keywords = false;
+                        AppService.preview_position = "right";
+                        AppService.preview_width = 320;
+                        AppService.preview_height = 180;
+                        AppService.show_shortcut_hint = true;
+                        AppService.bgOpacity = 0.75;
+                        AppService.compactRadius = -1;
+                        AppService.expandedRadius = -1;
+                        AppService.highlightRadius = 10;
+                        AppService.bangsJson = JSON.stringify([
+                            {name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""},
+                            {name:"X",prefix:"!x",url:"https://x.com/search?q={query}",icon:""},
+                            {name:"Reddit",prefix:"!r",url:"https://www.reddit.com/search/?q={query}",icon:""},
+                            {name:"DuckDuckGo",prefix:"!d",url:"https://duckduckgo.com/?q={query}",icon:""},
+                            {name:"TikTok",prefix:"!tt",url:"https://www.tiktok.com/search?q={query}",icon:""}
+                        ]);
                     }
                 }
             }
@@ -1231,73 +1108,31 @@ Item {
                     spacing: 12
 
                     // Guardar
-                    Rectangle {
-                        implicitWidth: saveBangLbl.implicitWidth + 28
+                    SettingsActionButton {
+                        text: I18n.t("config.applauncher.bang_save")
+                        btnColor: Theme.accent
                         implicitHeight: 34
-                        radius: 8
-                        color: root._bangCanSave
-                            ? (saveBangMa.pressed
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.6)
-                                : (saveBangHov.containsMouse
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
-                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)))
-                            : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.15)
-                        scale: (root._bangCanSave && saveBangMa.pressed) ? 0.96 : 1
-                        Behavior on color { ColorAnimation { duration: 80 } }
-                        Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
-
-                        HoverHandler { id: saveBangHov; enabled: root._bangCanSave }
-                        Text {
-                            id: saveBangLbl
-                            anchors.centerIn: parent
-                            text: I18n.t("config.applauncher.bang_save")
-                            color: root._bangCanSave ? Theme.accent : Theme.muted
-                            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-                        }
-                        MouseArea {
-                            id: saveBangMa
-                            anchors.fill: parent
-                            cursorShape: root._bangCanSave ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            enabled: root._bangCanSave
-                            onClicked: {
-                                var finalPrefix = "!" + root.bangEditPrefix.trim()
-                                if (root.bangEditIndex >= 0)
-                                    AppService.editBang(root.bangEditIndex, root.bangEditName.trim(), finalPrefix, root.bangEditUrl.trim())
-                                else
-                                    AppService.addBang(root.bangEditName.trim(), finalPrefix, root.bangEditUrl.trim())
-                                root.bangEditMode = false
-                            }
+                        horizontalPadding: 28
+                        fontSize: 12
+                        active: root._bangCanSave
+                        onClicked: {
+                            var finalPrefix = "!" + root.bangEditPrefix.trim()
+                            if (root.bangEditIndex >= 0)
+                                AppService.editBang(root.bangEditIndex, root.bangEditName.trim(), finalPrefix, root.bangEditUrl.trim())
+                            else
+                                AppService.addBang(root.bangEditName.trim(), finalPrefix, root.bangEditUrl.trim())
+                            root.bangEditMode = false
                         }
                     }
 
                     // Cancelar
-                    Rectangle {
-                        implicitWidth: cancelBangLbl.implicitWidth + 28
+                    SettingsActionButton {
+                        text: I18n.t("config.applauncher.bang_cancel")
+                        btnColor: Theme.color2
                         implicitHeight: 34
-                        radius: 8
-                        color: cancelBangMa.pressed
-                            ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-                            : (cancelBangHov.containsMouse
-                                ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                                : "transparent")
-                        scale: cancelBangMa.pressed ? 0.96 : 1
-                        Behavior on color { ColorAnimation { duration: 80 } }
-                        Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
-
-                        HoverHandler { id: cancelBangHov }
-                        Text {
-                            id: cancelBangLbl
-                            anchors.centerIn: parent
-                            text: I18n.t("config.applauncher.bang_cancel")
-                            color: Theme.text
-                            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-                        }
-                        MouseArea {
-                            id: cancelBangMa
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.bangEditMode = false
-                        }
+                        horizontalPadding: 28
+                        fontSize: 12
+                        onClicked: root.bangEditMode = false
                     }
                 }
             }

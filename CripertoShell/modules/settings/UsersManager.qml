@@ -28,6 +28,7 @@ Item {
     property string _localPassword: ""
     property string _localPasswordConfirm: ""
     property bool _showPassword: false
+    property string _createdSuccessUsername: ""
     readonly property string _usernameRegex: "^[a-z_][a-z0-9_-]{0,31}$"
     readonly property bool _localUsernameValid: {
         var re = new RegExp(root._usernameRegex);
@@ -113,9 +114,29 @@ Item {
     }
 
     Component.onCompleted: _resetLocals()
+    Component.onDestruction: createdSuccessTimer.stop()
+
+    Timer {
+        id: createdSuccessTimer
+        interval: 1600
+        repeat: false
+        onTriggered: {
+            var targetUser = root._createdSuccessUsername;
+            root._createdSuccessUsername = "";
+            if (targetUser !== "") {
+                UsersState.createMode = false;
+                UsersState.selectedUsername = targetUser;
+                usersListView.syncCurrentIndex();
+            }
+        }
+    }
 
     Connections {
         function onSelectedUsernameChanged() {
+            if (UsersState.selectedUsername !== "") {
+                createdSuccessTimer.stop();
+                root._createdSuccessUsername = "";
+            }
             root._resetLocals();
         }
 
@@ -125,6 +146,12 @@ Item {
 
         function onRootUnlockedChanged() {
             root._resetLocals();
+        }
+
+        function onUserCreated(username) {
+            if (!username || username === "") return;
+            root._createdSuccessUsername = username;
+            createdSuccessTimer.restart();
         }
 
         target: UsersState
@@ -186,73 +213,22 @@ Item {
                     spacing: 8
 
                     // Botón "Añadir nuevo usuario"
-                    Rectangle {
+                    SettingsActionButton {
                         id: addBtn
-
                         Layout.fillWidth: true
                         implicitHeight: 36
-                        radius: 8
-                        scale: addBtnMA.pressed ? 0.94 : (addBtnHov.hovered ? 1.02 : 1.0)
-                        color: addBtnMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : addBtnHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                        border.width: 1
-
-                        HoverHandler {
-                            id: addBtnHov
+                        text: I18n.t("config.users.add_new", "Añadir nuevo usuario")
+                        iconSource: Theme.iconsPath + "add.svg"
+                        iconSize: 14
+                        iconSpacing: 8
+                        btnColor: Theme.accent
+                        fontSize: 12
+                        onClicked: {
+                            createdSuccessTimer.stop();
+                            root._createdSuccessUsername = "";
+                            UsersState.createMode = true;
+                            UsersState.selectedUsername = "";
                         }
-
-                        RowLayout {
-                            anchors.centerIn: parent
-                            spacing: 8
-
-                            Text {
-                                text: "+"
-                                color: Theme.accent
-                                font.pixelSize: 18
-                                font.bold: true
-                                font.family: Theme.fontFamily
-                            }
-
-                            Text {
-                                text: I18n.t("config.users.add_new", "Añadir nuevo usuario")
-                                color: Theme.text
-                                font.pixelSize: 12
-                                font.family: Theme.fontFamily
-                                font.bold: true
-                            }
-
-                        }
-
-                        MouseArea {
-                            id: addBtnMA
-
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                UsersState.createMode = true;
-                                UsersState.selectedUsername = "";
-                            }
-                        }
-
-                        Behavior on scale {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-
-                            NumberAnimation {
-                                duration: 120
-                                easing.type: Easing.OutCubic
-                            }
-
-                        }
-
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-
-                            ColorAnimation {
-                                duration: 100
-                            }
-
-                        }
-
                     }
 
                     // Separador
@@ -472,7 +448,7 @@ Item {
                 // Estado 1: placeholder vacío
                 Text {
                     anchors.centerIn: parent
-                    visible: !editPanel.hasContent
+                    visible: !editPanel.hasContent && root._createdSuccessUsername === ""
                     text: I18n.t("config.users.select_user", "Seleccioná un usuario")
                     color: Theme.muted
                     font.pixelSize: 14
@@ -484,7 +460,7 @@ Item {
                     anchors.centerIn: parent
                     width: Math.min(editPanel.width - 64, 360)
                     spacing: 14
-                    visible: editPanel.hasContent && root._rootLocked
+                    visible: editPanel.hasContent && root._rootLocked && root._createdSuccessUsername === ""
 
                     Image {
                         Layout.alignment: Qt.AlignHCenter
@@ -523,61 +499,72 @@ Item {
                         font.family: Theme.fontFamily
                     }
 
-                    Rectangle {
+                    SettingsActionButton {
                         Layout.alignment: Qt.AlignHCenter
                         Layout.topMargin: 4
-                        implicitWidth: unlockTxt.implicitWidth + 28
                         implicitHeight: 36
-                        radius: 8
-                        scale: unlockMA.pressed ? 0.94 : (unlockHov.hovered ? 1.02 : 1.0)
-                        color: unlockMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42) : unlockHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.32) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                        border.width: 1
-
-                        HoverHandler {
-                            id: unlockHov
-                        }
-
-                        Text {
-                            id: unlockTxt
-
-                            anchors.centerIn: parent
-                            text: I18n.t("config.users.unlock", "Desbloquear")
-                            color: Theme.accent
-                            font.pixelSize: 12
-                            font.bold: true
-                            font.family: Theme.fontFamily
-                        }
-
-                        MouseArea {
-                            id: unlockMA
-
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: UsersState.unlockRoot()
-                        }
-
-                        Behavior on scale {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-
-                            NumberAnimation {
-                                duration: 120
-                                easing.type: Easing.OutCubic
-                            }
-
-                        }
-
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-
-                            ColorAnimation {
-                                duration: 100
-                            }
-
-                        }
-
+                        horizontalPadding: 28
+                        fontSize: 12
+                        text: I18n.t("config.users.unlock", "Desbloquear")
+                        btnColor: Theme.accent
+                        onClicked: UsersState.unlockRoot()
                     }
 
+                }
+
+                // Estado 3: usuario recién creado con éxito (cubre todo el panel derecho)
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    width: Math.min(editPanel.width - 64, 380)
+                    spacing: 14
+                    visible: root._createdSuccessUsername !== ""
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        width: 72
+                        height: 72
+                        radius: 36
+                        color: Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.22)
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 36
+                            height: 36
+                            source: Theme.iconsPath + "check.svg"
+                            sourceSize: Qt.size(36, 36)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.success
+                            }
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: I18n.t("config.users.created_success", "Se ha creado el usuario perfectamente")
+                        color: Theme.text
+                        font {
+                            pixelSize: 16
+                            bold: true
+                            family: Theme.fontFamilyDisplay
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        text: root._createdSuccessUsername !== "" ? ("@" + root._createdSuccessUsername) : ""
+                        color: Theme.success
+                        font {
+                            pixelSize: 12
+                            bold: true
+                            family: Theme.fontFamilyMonospace
+                        }
+                    }
                 }
 
                 // Estado 2: form
@@ -588,7 +575,7 @@ Item {
                     anchors.topMargin: 4
                     anchors.bottomMargin: 4
                     spacing: 14
-                    visible: editPanel.hasContent && !root._rootLocked
+                    visible: editPanel.hasContent && !root._rootLocked && root._createdSuccessUsername === ""
 
                     // ── Header con avatar grande y nombre ────────────────
                     RowLayout {
@@ -1346,7 +1333,7 @@ Item {
                         spacing: 8
 
                         // Botón Eliminar (solo edición, no es uno mismo, no es last admin)
-                        Rectangle {
+                        SettingsActionButton {
                             id: deleteBtn
 
                             readonly property bool _canDelete: {
@@ -1370,59 +1357,17 @@ Item {
                             }
 
                             visible: _canDelete
-                            implicitWidth: deleteTxt.implicitWidth + 24
                             implicitHeight: 36
-                            radius: 8
-                            scale: deleteMA.pressed ? 0.94 : (deleteHov.hovered ? 1.02 : 1.0)
-                            color: deleteMA.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28) : deleteHov.hovered ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.16) : "transparent"
-                            border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.55)
-                            border.width: 1
-
-                            HoverHandler {
-                                id: deleteHov
+                            horizontalPadding: 24
+                            fontSize: 12
+                            text: I18n.t("config.users.delete_user", "Eliminar")
+                            btnColor: Theme.warning
+                            active: !UsersState.opInFlight
+                            onClicked: {
+                                var su = UsersState.selectedUser;
+                                if (su)
+                                    UsersState.deleteUser(su.username);
                             }
-
-                            Text {
-                                id: deleteTxt
-
-                                anchors.centerIn: parent
-                                text: I18n.t("config.users.delete_user", "Eliminar")
-                                color: Theme.warning
-                                font.pixelSize: 12
-                                font.family: Theme.fontFamily
-                                font.bold: true
-                            }
-
-                            MouseArea {
-                                id: deleteMA
-
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    var su = UsersState.selectedUser;
-                                    if (su)
-                                        UsersState.deleteUser(su.username);
-
-                                }
-                            }
-
-                            Behavior on scale {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-
-                                NumberAnimation {
-                                    duration: 120
-                                    easing.type: Easing.OutCubic
-                                }
-                            }
-
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-
-                                ColorAnimation {
-                                    duration: 100
-                                }
-                            }
-
                         }
 
                         // Spacer
@@ -1431,129 +1376,51 @@ Item {
                         }
 
                         // Botón Cancelar (solo si hay algo para cancelar)
-                        Rectangle {
+                        SettingsActionButton {
                             id: cancelBtn
-
-                            visible: UsersState.createMode || root.dirty
-                            implicitWidth: cancelTxt.implicitWidth + 28
+                            visible: (UsersState.createMode || root.dirty) && !UsersState.opInFlight
                             implicitHeight: 36
-                            radius: 8
-                            scale: cancelMA.pressed ? 0.94 : (cancelHov.hovered ? 1.02 : 1.0)
-                            color: cancelMA.pressed ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.16) : cancelHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) : "transparent"
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
-                            border.width: 1
-
-                            HoverHandler {
-                                id: cancelHov
+                            horizontalPadding: 28
+                            fontSize: 12
+                            text: I18n.t("config.users.cancel", "Cancelar")
+                            btnColor: Theme.color2
+                            onClicked: {
+                                if (UsersState.createMode)
+                                    UsersState.createMode = false;
+                                else
+                                    root._resetLocals();
                             }
-
-                            Text {
-                                id: cancelTxt
-
-                                anchors.centerIn: parent
-                                text: I18n.t("config.users.cancel", "Cancelar")
-                                color: Theme.text
-                                font.pixelSize: 12
-                                font.family: Theme.fontFamily
-                            }
-
-                            MouseArea {
-                                id: cancelMA
-
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (UsersState.createMode)
-                                        UsersState.createMode = false;
-                                    else
-                                        root._resetLocals();
-                                }
-                            }
-
-                            Behavior on scale {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-
-                                NumberAnimation {
-                                    duration: 120
-                                    easing.type: Easing.OutCubic
-                                }
-                            }
-
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-
-                                ColorAnimation {
-                                    duration: 100
-                                }
-                            }
-
                         }
 
-                        // Botón Aplicar / Crear (filled accent)
-                        Rectangle {
+                        // Botón Aplicar / Crear
+                        SettingsActionButton {
                             id: primaryBtn
 
                             readonly property bool _isCreate: UsersState.createMode
                             readonly property bool _enabled: {
+                                if (UsersState.opInFlight)
+                                    return false;
+
                                 if (_isCreate)
                                     return root._localUsernameValid && root._passwordsFilled && root._passwordsMatch;
 
                                 return root.dirty && (!root._showPassword || root._localPassword.length === 0 || root._passwordsMatch);
                             }
 
-                            implicitWidth: primaryTxt.implicitWidth + 32
                             implicitHeight: 36
-                            radius: 8
-                            opacity: _enabled ? 1 : 0.45
-                            scale: primaryMA.pressed ? 0.94 : (primaryHov.hovered && _enabled ? 1.02 : 1.0)
-                            color: primaryMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55) : primaryHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-
-                            HoverHandler {
-                                id: primaryHov
+                            horizontalPadding: 32
+                            fontSize: 12
+                            btnColor: Theme.accent
+                            active: _enabled
+                            text: UsersState.opInFlight
+                                ? (_isCreate ? I18n.t("config.users.creating", "Creando usuario…") : I18n.t("config.users.applying", "Aplicando…"))
+                                : (_isCreate ? I18n.t("config.users.create", "Crear") : I18n.t("config.users.apply", "Aplicar"))
+                            onClicked: {
+                                if (primaryBtn._isCreate)
+                                    UsersState.createUser(root._localUsername, root._localGecos, root._localPassword, root._localIsAdmin);
+                                else
+                                    root._applyChanges();
                             }
-
-                            Text {
-                                id: primaryTxt
-
-                                anchors.centerIn: parent
-                                text: primaryBtn._isCreate ? I18n.t("config.users.create", "Crear") : I18n.t("config.users.apply", "Aplicar")
-                                color: Theme.text
-                                font.pixelSize: 12
-                                font.family: Theme.fontFamily
-                                font.bold: true
-                            }
-
-                            MouseArea {
-                                id: primaryMA
-
-                                anchors.fill: parent
-                                enabled: primaryBtn._enabled
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ForbiddenCursor
-                                onClicked: {
-                                    if (primaryBtn._isCreate)
-                                        UsersState.createUser(root._localUsername, root._localGecos, root._localPassword, root._localIsAdmin);
-                                    else
-                                        root._applyChanges();
-                                }
-                            }
-
-                            Behavior on scale {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-
-                                NumberAnimation {
-                                    duration: 120
-                                    easing.type: Easing.OutCubic
-                                }
-                            }
-
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-
-                                ColorAnimation {
-                                    duration: 100
-                                }
-                            }
-
                         }
 
                     }

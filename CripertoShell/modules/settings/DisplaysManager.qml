@@ -360,15 +360,20 @@ Item {
             blurMax: HyprlandConfig.quickshellBlurMax
         }
 
-        Flickable {
-        id: scroll
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 6
 
-        anchors.fill: parent
-        contentHeight: mainCol.implicitHeight
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        interactive: !root._isDraggingMonitor && !root._isPanning
-        ScrollBar.vertical: CustomScrollBar { id: vbar }
+            Flickable {
+                id: scroll
+
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentHeight: mainCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: !root._isDraggingMonitor && !root._isPanning
+                ScrollBar.vertical: CustomScrollBar { id: vbar }
 
         ColumnLayout {
             id: mainCol
@@ -425,131 +430,27 @@ Item {
                 RowLayout {
                     spacing: 4
                     enabled: DisplaysState.monitors.length > 1 && root.selectedName !== ""
-                    opacity: enabled ? 1.0 : 0.4
 
-                    // Izquierda
-                    Rectangle {
-                        width: 28; height: 26; radius: 6
-                        color: btnAlLeftMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35) : btnAlLeftHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                        border.width: 1
-                        scale: btnAlLeftMa.pressed ? 0.92 : 1.0
-                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
-                        HoverHandler { id: btnAlLeftHov }
-                        MouseArea { id: btnAlLeftMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("left") }
-                        Image {
-                            anchors.centerIn: parent
-                            width: 14; height: 14
-                            source: Theme.iconsPath + "align-horizontal-left.svg"
-                            sourceSize: Qt.size(14, 14)
-                            layer.enabled: true
-                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: parent.parent.enabled ? (btnAlLeftHov.hovered ? Theme.accent : Theme.text) : Theme.muted }
-                        }
-                    }
+                    Repeater {
+                        model: [
+                            { mode: "left",    icon: "align-horizontal-left.svg" },
+                            { mode: "centerH", icon: "align-horizontal-center.svg" },
+                            { mode: "right",   icon: "align-horizontal-right.svg" },
+                            { mode: "top",     icon: "align-vertical-top.svg" },
+                            { mode: "centerV", icon: "align-vertical-center.svg" },
+                            { mode: "bottom",  icon: "align-vertical-bottom.svg" }
+                        ]
 
-                    // Centro H
-                    Rectangle {
-                        width: 28; height: 26; radius: 6
-                        color: btnAlCHMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35) : btnAlCHHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                        border.width: 1
-                        scale: btnAlCHMa.pressed ? 0.92 : 1.0
-                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
-                        HoverHandler { id: btnAlCHHov }
-                        MouseArea { id: btnAlCHMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("centerH") }
-                        Image {
-                            anchors.centerIn: parent
-                            width: 14; height: 14
-                            source: Theme.iconsPath + "align-horizontal-center.svg"
-                            sourceSize: Qt.size(14, 14)
-                            layer.enabled: true
-                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: parent.parent.enabled ? (btnAlCHHov.hovered ? Theme.accent : Theme.text) : Theme.muted }
-                        }
-                    }
-
-                    // Derecha
-                    Rectangle {
-                        width: 28; height: 26; radius: 6
-                        color: btnAlRightMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35) : btnAlRightHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                        border.width: 1
-                        scale: btnAlRightMa.pressed ? 0.92 : 1.0
-                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
-                        HoverHandler { id: btnAlRightHov }
-                        MouseArea { id: btnAlRightMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("right") }
-                        Image {
-                            anchors.centerIn: parent
-                            width: 14; height: 14
-                            source: Theme.iconsPath + "align-horizontal-right.svg"
-                            sourceSize: Qt.size(14, 14)
-                            layer.enabled: true
-                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: parent.parent.enabled ? (btnAlRightHov.hovered ? Theme.accent : Theme.text) : Theme.muted }
-                        }
-                    }
-
-                    // Arriba
-                    Rectangle {
-                        width: 28; height: 26; radius: 6
-                        color: btnAlTopMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35) : btnAlTopHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                        border.width: 1
-                        scale: btnAlTopMa.pressed ? 0.92 : 1.0
-                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
-                        HoverHandler { id: btnAlTopHov }
-                        MouseArea { id: btnAlTopMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("top") }
-                        Image {
-                            anchors.centerIn: parent
-                            width: 14; height: 14
-                            source: Theme.iconsPath + "align-vertical-top.svg"
-                            sourceSize: Qt.size(14, 14)
-                            layer.enabled: true
-                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: parent.parent.enabled ? (btnAlTopHov.hovered ? Theme.accent : Theme.text) : Theme.muted }
-                        }
-                    }
-
-                    // Centro V
-                    Rectangle {
-                        width: 28; height: 26; radius: 6
-                        color: btnAlCVMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35) : btnAlCVHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                        border.width: 1
-                        scale: btnAlCVMa.pressed ? 0.92 : 1.0
-                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
-                        HoverHandler { id: btnAlCVHov }
-                        MouseArea { id: btnAlCVMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("centerV") }
-                        Image {
-                            anchors.centerIn: parent
-                            width: 14; height: 14
-                            source: Theme.iconsPath + "align-vertical-center.svg"
-                            sourceSize: Qt.size(14, 14)
-                            layer.enabled: true
-                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: parent.parent.enabled ? (btnAlCVHov.hovered ? Theme.accent : Theme.text) : Theme.muted }
-                        }
-                    }
-
-                    // Abajo
-                    Rectangle {
-                        width: 28; height: 26; radius: 6
-                        color: btnAlBottomMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35) : btnAlBottomHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                        border.width: 1
-                        scale: btnAlBottomMa.pressed ? 0.92 : 1.0
-                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
-                        HoverHandler { id: btnAlBottomHov }
-                        MouseArea { id: btnAlBottomMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("bottom") }
-                        Image {
-                            anchors.centerIn: parent
-                            width: 14; height: 14
-                            source: Theme.iconsPath + "align-vertical-bottom.svg"
-                            sourceSize: Qt.size(14, 14)
-                            layer.enabled: true
-                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: parent.parent.enabled ? (btnAlBottomHov.hovered ? Theme.accent : Theme.text) : Theme.muted }
+                        delegate: SettingsActionButton {
+                            required property var modelData
+                            implicitWidth: 28
+                            implicitHeight: 26
+                            iconSize: 14
+                            iconSource: Theme.iconsPath + modelData.icon
+                            btnColor: Theme.accent
+                            textColor: hovered ? Theme.accent : Theme.text
+                            active: DisplaysState.monitors.length > 1 && root.selectedName !== ""
+                            onClicked: root.alignSelected(modelData.mode)
                         }
                     }
                 }
@@ -566,56 +467,17 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 // Botón Centrar Vista (Estilo Kitchen Sink V2 Spring-Action Secondary Button)
-                Rectangle {
+                SettingsActionButton {
                     id: btnCenterView
-
-                    implicitWidth: rowCenterViewContent.implicitWidth + 24
+                    text: I18n.t("config.displays.recenter", "Centrar Vista")
+                    iconSource: Theme.iconsPath + "center-focus.svg"
+                    iconSize: 14
+                    btnColor: Theme.accent
+                    textColor: Theme.text
                     implicitHeight: 28
-                    radius: 8
-                    color: btnCenterViewMa.pressed
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35)
-                        : btnCenterViewHov.hovered
-                          ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.3, Theme.accent.hsvValue, 0.20)
-                          : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.12)
-                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                    border.width: 1
-
-                    scale: btnCenterViewMa.pressed ? 0.94 : 1.0
-                    Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
-                    Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
-
-                    HoverHandler { id: btnCenterViewHov }
-                    MouseArea {
-                        id: btnCenterViewMa
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.autoCenterCanvas(true)
-                    }
-
-                    RowLayout {
-                        id: rowCenterViewContent
-                        anchors.centerIn: parent
-                        spacing: 6
-
-                        Image {
-                            width: 14; height: 14
-                            source: Theme.iconsPath + "center-focus.svg"
-                            sourceSize: Qt.size(14, 14)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: Theme.accent
-                            }
-                        }
-
-                        Text {
-                            text: I18n.t("config.displays.recenter", "Centrar Vista")
-                            color: Theme.text
-                            font.pixelSize: 11
-                            font.bold: true
-                            font.family: Theme.fontFamily
-                        }
-                    }
+                    fontSize: 11
+                    horizontalPadding: 24
+                    onClicked: root.autoCenterCanvas(true)
                 }
             }
 
@@ -3020,57 +2882,23 @@ Item {
                         Layout.topMargin: 6
                         spacing: 8
 
-                        Rectangle {
-                            Layout.preferredHeight: 28
+                        SettingsActionButton {
                             Layout.fillWidth: true
-                            radius: 8
-                            color: addWsMA.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.35)
-                            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.3)
-                            border.width: 1
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "+ " + I18n.t("config.displays.add_workspace", "Agregar Workspace")
-                                color: Theme.accent
-                                font.pixelSize: 11
-                                font.bold: true
-                                font.family: Theme.fontFamily
-                            }
-
-                            MouseArea {
-                                id: addWsMA
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: DisplaysState.addWorkspace(root.selectedName || "")
-                            }
+                            implicitHeight: 28
+                            fontSize: 11
+                            text: "+ " + I18n.t("config.displays.add_workspace", "Agregar Workspace")
+                            btnColor: Theme.accent
+                            onClicked: DisplaysState.addWorkspace(root.selectedName || "")
                         }
 
-                        Rectangle {
-                            Layout.preferredHeight: 28
+                        SettingsActionButton {
                             Layout.preferredWidth: 140
-                            radius: 8
+                            implicitHeight: 28
+                            fontSize: 11
                             visible: DisplaysState.workspaceRules.length > 1
-                            color: removeWsMA.containsMouse ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.20) : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.35)
-                            border.color: Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.3)
-                            border.width: 1
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "- " + I18n.t("config.displays.remove_workspace", "Quitar último")
-                                color: Theme.danger
-                                font.pixelSize: 11
-                                font.bold: true
-                                font.family: Theme.fontFamily
-                            }
-
-                            MouseArea {
-                                id: removeWsMA
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: DisplaysState.removeWorkspace()
-                            }
+                            text: "- " + I18n.t("config.displays.remove_workspace", "Quitar último")
+                            btnColor: Theme.danger
+                            onClicked: DisplaysState.removeWorkspace()
                         }
                     }
                     // ColumnLayout wsContent
@@ -3090,10 +2918,9 @@ Item {
 
             }
 
-            // Espaciador inferior para no solapar con el dock flotante de Aplicar/Cancelar
             Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 72
+                Layout.preferredHeight: 8
             }
 
         }
@@ -3102,211 +2929,39 @@ Item {
 
     }
 
-    // ── Dock flotante de Aplicar y Cancelar (anclado a la esquina inferior derecha) ──
-    Rectangle {
-        id: floatingActionDock
-
-        z: 100
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.rightMargin: 24
-        anchors.bottomMargin: 20
-
-        implicitWidth: dockRow.implicitWidth + 16
-        implicitHeight: dockRow.implicitHeight + 12
-        radius: 12
-
-        // Fondo 100% opaco para tapar limpiamente el contenido que pase por debajo
-        color: Qt.hsva(Theme.surface.hsvHue,
-                       Math.min(1, Theme.surface.hsvSaturation),
-                       Math.min(1, Theme.surface.hsvValue + 0.08),
-                       1.0)
-        border.width: 1
-        border.color: DisplaysState.hasChanges
-            ? Theme.accent
-            : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
-
-        // Sombra proyectada (drop shadow) limpia hacia abajo, SIN desenfocar el dock ni su texto
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: "#90000000"
-            shadowBlur: 0.6
-            shadowVerticalOffset: 4
-            shadowHorizontalOffset: 0
-        }
-
-        Behavior on border.color {
-            enabled: Theme.animationsEnabled
-            ColorAnimation { duration: 150 }
-        }
-
-        Behavior on implicitWidth {
-            enabled: Theme.animationsEnabled
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            // Absorbe clics para evitar interactuar con el scroll subyacente
-        }
-
+        // ── Pie de página fijo sin sub-fondo (estilo Fecha y Hora) ──────────────
         RowLayout {
-            id: dockRow
-
-            anchors.centerIn: parent
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            Layout.bottomMargin: 4
             spacing: 8
 
-            // Botón Cancelar (solo si hay cambios pendientes)
-            Rectangle {
-                id: cancelBtn
+            Item { Layout.fillWidth: true }
 
+            SettingsActionButton {
                 visible: DisplaysState.hasChanges
-                implicitWidth: cancelRow.implicitWidth + 24
+                text: I18n.t("config.displays.cancel", "Cancelar")
+                iconSource: Theme.iconsPath + "x.svg"
+                iconSize: 13
+                btnColor: Theme.color2
                 implicitHeight: 34
-                radius: 8
-                color: cancelMA.pressed
-                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.22)
-                    : cancelHov.hovered
-                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
-                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
-                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
-                scale: cancelMA.pressed ? 0.94 : 1
-
-                HoverHandler {
-                    id: cancelHov
-                }
-
-                RowLayout {
-                    id: cancelRow
-
-                    anchors.centerIn: parent
-                    spacing: 6
-
-                    Image {
-                        source: Theme.iconsPath + "x.svg"
-                        sourceSize: Qt.size(13, 13)
-                        Layout.preferredWidth: 13
-                        Layout.preferredHeight: 13
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1
-                            colorizationColor: Theme.muted
-                        }
-                    }
-
-                    Text {
-                        id: cancelTxt
-
-                        text: I18n.t("config.displays.cancel", "Cancelar")
-                        color: Theme.text
-                        font.pixelSize: 12
-                        font.bold: true
-                        font.family: Theme.fontFamily
-                    }
-
-                }
-
-                MouseArea {
-                    id: cancelMA
-
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: DisplaysState.refresh()
-                }
-
-                Behavior on color {
-                    enabled: Theme.animationsEnabled
-                    ColorAnimation { duration: 80 }
-                }
-
-                Behavior on scale {
-                    enabled: Theme.animationsEnabled
-                    NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
-                }
-
+                fontSize: 12
+                horizontalPadding: 28
+                onClicked: DisplaysState.refresh()
             }
 
-            // Botón Aplicar
-            Rectangle {
-                id: saveBtn
-
-                implicitWidth: saveContentRow.implicitWidth + 26
+            SettingsActionButton {
+                text: I18n.t("config.displays.apply", "Aplicar")
+                btnColor: Theme.accent
                 implicitHeight: 34
-                radius: 8
-                color: saveMA.pressed
-                    ? (DisplaysState.hasChanges
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 1.0)
-                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35))
-                    : saveHov.hovered
-                        ? (DisplaysState.hasChanges
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.08), 1.0)
-                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25))
-                        : (DisplaysState.hasChanges
-                            ? Theme.accent
-                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18))
-                border.width: 1
-                border.color: DisplaysState.hasChanges
-                    ? Theme.accent
-                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                scale: saveMA.pressed ? 0.94 : 1
-
-                HoverHandler {
-                    id: saveHov
-                }
-
-                RowLayout {
-                    id: saveContentRow
-
-                    anchors.centerIn: parent
-                    spacing: 6
-
-                    Text {
-                        id: saveTxt
-
-                        text: I18n.t("config.displays.apply", "Aplicar")
-                        color: DisplaysState.hasChanges
-                            ? (Theme.contrastRatio(Theme.accent, "#000000") > Theme.contrastRatio(Theme.accent, "#ffffff") ? "#000000" : "#ffffff")
-                            : Theme.accent
-                        font.pixelSize: 12
-                        font.bold: true
-                        font.family: Theme.fontFamily
-                    }
-
-                    Rectangle {
-                        visible: DisplaysState.hasChanges
-                        Layout.preferredWidth: 6
-                        Layout.preferredHeight: 6
-                        radius: 3
-                        color: Theme.contrastRatio(Theme.accent, "#000000") > Theme.contrastRatio(Theme.accent, "#ffffff") ? "#000000" : "#ffffff"
-                    }
-
-                }
-
-                MouseArea {
-                    id: saveMA
-
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.saveAndApply()
-                }
-
-                Behavior on color {
-                    enabled: Theme.animationsEnabled
-                    ColorAnimation { duration: 80 }
-                }
-
-                Behavior on scale {
-                    enabled: Theme.animationsEnabled
-                    NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
-                }
-
+                fontSize: 13
+                horizontalPadding: 32
+                indicatorVisible: DisplaysState.hasChanges
+                opacity: DisplaysState.hasChanges ? 1.0 : 0.72
+                onClicked: root.saveAndApply()
             }
-
         }
-
-    }
+    } // ColumnLayout
 
     } // Item displaysContentContainer
 
@@ -3327,75 +2982,15 @@ Item {
             }
         }
 
-        Rectangle {
+        SettingsActionButton {
             id: genLuaBtn
-
             anchors.centerIn: parent
-            width: Math.min(360, parent.width - 48)
-            implicitHeight: Math.max(50, genBtnText.implicitHeight + 24)
-            radius: 10
-            color: genLuaMa.pressed
-                ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.60)
-                : genLuaHov.hovered
-                    ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42)
-                    : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
-            border.width: 1
-            border.color: genLuaHov.hovered
-                ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.75)
-                : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.50)
-            scale: genLuaMa.pressed ? 0.94 : 1.0
-
-            HoverHandler {
-                id: genLuaHov
-            }
-
-            Text {
-                id: genBtnText
-
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    verticalCenter: parent.verticalCenter
-                    leftMargin: 16
-                    rightMargin: 16
-                }
-                text: I18n.t("config.displays.generate_lua_files", "Generar archivos monitors.lua y workspaces.lua")
-                color: Theme.warning
-                wrapMode: Text.WordWrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Theme.fontSizeBody + 1
-                    bold: true
-                }
-            }
-
-            MouseArea {
-                id: genLuaMa
-
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: DisplaysState.generateDefaultLuaFiles()
-            }
-
-            Behavior on color {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                ColorAnimation { duration: 80 }
-            }
-
-            Behavior on border.color {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                ColorAnimation { duration: 80 }
-            }
-
-            Behavior on scale {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
-            }
+            implicitHeight: 42
+            fontSize: Theme.fontSizeBody + 1
+            horizontalPadding: 28
+            text: I18n.t("config.displays.generate_lua_files", "Generar archivos monitors.lua y workspaces.lua")
+            btnColor: Theme.warning
+            onClicked: DisplaysState.generateDefaultLuaFiles()
         }
     }
 
@@ -5319,101 +4914,29 @@ Item {
                     }
                 }
 
-                // Botones de Acción Estilo SudoAskDialog (Spring Buttons)
+                // Botones de Acción
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
 
-                    // Revertir (Secondary Spring Button idéntico a SudoAskDialog)
-                    Rectangle {
+                    SettingsActionButton {
                         id: btnRevert
                         Layout.fillWidth: true
                         implicitHeight: 36
-                        radius: 10
-                        color: revertMa.pressed
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Math.min(1, Theme.accent.hsvValue + 0.10), 0.28)
-                            : revertHov.containsMouse
-                              ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.18)
-                              : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.10)
-
-                        scale: revertMa.pressed ? 0.94 : 1.0
-
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                            ColorAnimation { duration: 100 }
-                        }
-                        Behavior on scale {
-                            enabled: Theme.animationsEnabled
-                            NumberAnimation { duration: 200; easing.type: Easing.OutBack }
-                        }
-
-                        HoverHandler { id: revertHov }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: I18n.t("config.displays.revert", "Revertir") + " (Esc)"
-                            color: revertHov.containsMouse ? Theme.text : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation * 0.3, Theme.text.hsvValue, 0.85)
-                            font {
-                                pixelSize: 13
-                                bold: true
-                                family: Theme.fontFamily
-                            }
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                ColorAnimation { duration: 100 }
-                            }
-                        }
-
-                        MouseArea {
-                            id: revertMa
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.confirmRevert()
-                        }
+                        fontSize: 13
+                        text: I18n.t("config.displays.revert", "Revertir") + " (Esc)"
+                        btnColor: Theme.color2
+                        onClicked: root.confirmRevert()
                     }
 
-                    // Mantener (Primary Spring Button idéntico a SudoAskDialog)
-                    Rectangle {
+                    SettingsActionButton {
                         id: btnKeep
                         Layout.fillWidth: true
                         implicitHeight: 36
-                        radius: 10
-                        color: keepMa.pressed
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
-                            : keepHov.containsMouse
-                              ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                              : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
-
-                        scale: keepMa.pressed ? 0.92 : 1.0
-
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                            ColorAnimation { duration: 100 }
-                        }
-                        Behavior on scale {
-                            enabled: Theme.animationsEnabled
-                            NumberAnimation { duration: 250; easing.type: Easing.OutBack }
-                        }
-
-                        HoverHandler { id: keepHov }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: I18n.t("config.displays.keep", "Mantener") + " (Enter)"
-                            color: Theme.accent
-                            font {
-                                pixelSize: 13
-                                bold: true
-                                family: Theme.fontFamily
-                            }
-                        }
-
-                        MouseArea {
-                            id: keepMa
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.confirmKeep()
-                        }
+                        fontSize: 13
+                        text: I18n.t("config.displays.keep", "Mantener") + " (Enter)"
+                        btnColor: Theme.accent
+                        onClicked: root.confirmKeep()
                     }
                 }
             }

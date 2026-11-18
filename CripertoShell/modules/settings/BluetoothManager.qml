@@ -560,7 +560,7 @@ Item {
                             }
                         }
 
-                        ActionButton {
+                        SettingsActionButton {
                             visible: aliasInput.activeFocus && aliasInput.text !== root.btAlias
                             text: I18n.t("config.bluetooth.save", "Guardar")
                             btnColor: Theme.success
@@ -754,18 +754,18 @@ Item {
                                         }
 
                                         // Botón Desconectar
-                                        ActionButton {
+                                        SettingsActionButton {
                                             visible: device.connected
                                             Layout.alignment: Qt.AlignVCenter
                                             text: I18n.t("config.wifi.disconnect", "Desconectar")
-                                            btnColor: Theme.muted
+                                            btnColor: Theme.color2
                                             implicitHeight: 26
                                             fontSize: 10
                                             onClicked: root.tryDisconnect(device)
                                         }
 
                                         // Botón Olvidar
-                                        ActionButton {
+                                        SettingsActionButton {
                                             visible: !device.connected && !pairedItem.isThisConnecting
                                             Layout.alignment: Qt.AlignVCenter
                                             text: I18n.t("config.bluetooth.forget", "Olvidar")
@@ -844,81 +844,21 @@ Item {
                     }
 
                     // Botón Buscar
-                    Rectangle {
-                        implicitWidth: scanRow.implicitWidth + 24
+                    SettingsActionButton {
+                        text: root.isScanning
+                            ? I18n.t("config.bluetooth.searching", "Buscando…")
+                            : I18n.t("config.bluetooth.search", "Buscar")
+                        iconSource: Theme.iconsPath + "refresh.svg"
+                        iconSize: 11
+                        iconSpacing: 5
+                        iconSpin: root.isScanning
+                        btnColor: Theme.accent
                         implicitHeight: 28
-                        radius: 8
-                        color: scanMa.pressed && !root.isScanning
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.60)
-                            : scanHov.hovered && !root.isScanning
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
-                                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                        scale: scanMa.pressed && !root.isScanning ? 0.94 : 1.0
-
-                        HoverHandler {
-                            id: scanHov
-                        }
-
-                        RowLayout {
-                            id: scanRow
-                            anchors.centerIn: parent
-                            spacing: 5
-
-                            Image {
-                                id: scanIcon
-                                width: 11
-                                height: 11
-                                sourceSize: Qt.size(11, 11)
-                                source: Theme.iconsPath + "refresh.svg"
-                                layer.enabled: true
-
-                                NumberAnimation {
-                                    target: scanIcon
-                                    property: "rotation"
-                                    from: 0
-                                    to: 360
-                                    duration: 900
-                                    loops: (GamemodeService.gamemodeActive || !Theme.animationsEnabled) ? 0 : Animation.Infinite
-                                    running: root.isScanning
-                                    onStopped: scanIcon.rotation = 0
-                                }
-
-                                layer.effect: MultiEffect {
-                                    colorization: 1
-                                    colorizationColor: Theme.accent
-                                }
-                            }
-
-                            Text {
-                                text: root.isScanning
-                                    ? I18n.t("config.bluetooth.searching", "Buscando…")
-                                    : I18n.t("config.bluetooth.search", "Buscar")
-                                color: Theme.accent
-                                font {
-                                    pixelSize: 10
-                                    bold: true
-                                    family: Theme.fontFamily
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: scanMa
-                            anchors.fill: parent
-                            cursorShape: !root.isScanning ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: {
-                                if (!root.isScanning && root.adapter && !root.adapter.discovering)
-                                    root.startScan();
-                            }
-                        }
-
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            ColorAnimation { duration: 80 }
-                        }
-                        Behavior on scale {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                        fontSize: 10
+                        horizontalPadding: 24
+                        onClicked: {
+                            if (!root.isScanning && root.adapter && !root.adapter.discovering)
+                                root.startScan();
                         }
                     }
                 }
@@ -1036,7 +976,7 @@ Item {
                                         }
 
                                         // Botón Parear
-                                        ActionButton {
+                                        SettingsActionButton {
                                             Layout.alignment: Qt.AlignVCenter
                                             text: nearbyItem.isThisPairing
                                                 ? I18n.t("config.bluetooth.pairing", "Pareando…")
@@ -1274,109 +1214,28 @@ Item {
                 Layout.fillWidth: true
                 spacing: 10
 
-                Rectangle {
+                SettingsActionButton {
                     Layout.fillWidth: true
-                    implicitHeight: 38
-                    radius: 10
-                    color: cancelMa.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.6) : cancelHov.containsMouse ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
-                    scale: cancelMa.pressed ? 0.94 : 1
-
-                    HoverHandler {
-                        id: cancelHov
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: I18n.t("config.bluetooth.cancel", "Cancelar")
-                        color: Theme.warning
-
-                        font {
-                            pixelSize: 12
-                            bold: true
-                            family: Theme.fontFamily
-                        }
-
-                    }
-
-                    MouseArea {
-                        id: cancelMa
-
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.pairCancel()
-                    }
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 80
-                        }
-
-                    }
-
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: 80
-                            easing.type: Easing.OutCubic
-                        }
-
-                    }
-
+                    implicitHeight: 36
+                    fontSize: 12
+                    text: I18n.t("config.bluetooth.cancel", "Cancelar")
+                    btnColor: Theme.warning
+                    onClicked: root.pairCancel()
                 }
 
-                Rectangle {
+                SettingsActionButton {
                     Layout.fillWidth: true
-                    implicitHeight: 38
-                    radius: 10
-                    color: okMa.pressed ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Math.min(1, Theme.success.hsvValue + 0.18), 0.65) : okHov.containsMouse ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.45) : Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.28)
-                    scale: okMa.pressed ? 0.94 : 1
-
-                    HoverHandler {
-                        id: okHov
+                    implicitHeight: 36
+                    fontSize: 12
+                    text: root.pendingKind === "pin" ? I18n.t("config.bluetooth.send_pin", "Enviar PIN") : I18n.t("config.bluetooth.accept", "Aceptar")
+                    btnColor: Theme.success
+                    onClicked: {
+                        if (root.pendingKind === "pin")
+                            root.pairRespondPin(pinInput.text);
+                        else
+                            root.pairRespondYesNo(true);
                     }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: root.pendingKind === "pin" ? I18n.t("config.bluetooth.send_pin", "Enviar PIN") : I18n.t("config.bluetooth.accept", "Aceptar")
-                        color: Theme.success
-
-                        font {
-                            pixelSize: 12
-                            bold: true
-                            family: Theme.fontFamily
-                        }
-
-                    }
-
-                    MouseArea {
-                        id: okMa
-
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (root.pendingKind === "pin")
-                                root.pairRespondPin(pinInput.text);
-                            else
-                                root.pairRespondYesNo(true);
-                        }
-                    }
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 80
-                        }
-
-                    }
-
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: 80
-                            easing.type: Easing.OutCubic
-                        }
-
-                    }
-
                 }
-
             }
 
         }
@@ -1385,89 +1244,12 @@ Item {
 
     // ── Local Components ──────────────────────────────────────────────────
 
-
     component Separator: Rectangle {
         Layout.fillWidth: true
         height: 1
         color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
         Layout.topMargin: 4
         Layout.bottomMargin: 4
-    }
-
-    component ActionButton: Rectangle {
-        id: btn
-        property string text: ""
-        property string iconSource: ""
-        property color btnColor: Theme.accent
-        property color textColor: btnColor
-        property int fontSize: 11
-        property bool active: true
-        signal clicked()
-
-        implicitWidth: btnRow.implicitWidth + (btn.implicitHeight >= 30 ? 24 : 18)
-        implicitHeight: 30
-        radius: 8
-        color: !btn.active
-            ? Qt.hsva(btnColor.hsvHue, btnColor.hsvSaturation, btnColor.hsvValue, 0.12)
-            : btnMa.pressed
-                ? Qt.hsva(btnColor.hsvHue, btnColor.hsvSaturation, Math.min(1, btnColor.hsvValue + 0.15), 0.60)
-                : btnHov.hovered
-                    ? Qt.hsva(btnColor.hsvHue, btnColor.hsvSaturation, btnColor.hsvValue, 0.42)
-                    : Qt.hsva(btnColor.hsvHue, btnColor.hsvSaturation, btnColor.hsvValue, 0.28)
-        scale: (btn.active && btnMa.pressed) ? 0.94 : 1.0
-
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 80 }
-        }
-        Behavior on scale {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
-        }
-
-        HoverHandler { id: btnHov }
-
-        RowLayout {
-            id: btnRow
-            anchors.centerIn: parent
-            spacing: 5
-
-            Loader {
-                active: btn.iconSource !== ""
-                visible: active
-                sourceComponent: Component {
-                    Image {
-                        width: 13
-                        height: 13
-                        sourceSize: Qt.size(13, 13)
-                        source: btn.iconSource
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1
-                            colorizationColor: btn.textColor
-                        }
-                    }
-                }
-            }
-
-            Text {
-                text: btn.text
-                color: btn.textColor
-                font {
-                    pixelSize: btn.fontSize
-                    bold: true
-                    family: Theme.fontFamily
-                }
-            }
-        }
-
-        MouseArea {
-            id: btnMa
-            anchors.fill: parent
-            cursorShape: btn.active ? Qt.PointingHandCursor : Qt.ArrowCursor
-            enabled: btn.active
-            onClicked: btn.clicked()
-        }
     }
 
     component FormRow: Item {

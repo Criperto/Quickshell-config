@@ -515,7 +515,8 @@
         "applying": "Aplicando…",
         "creating": "Criando usuário…",
         "deleting": "Excluindo usuário…",
-        "error_generic": "Erro: {msg}"
+        "error_generic": "Erro: {msg}",
+        "created_success": "Usuário criado com sucesso"
     },
     "categories": {
         "connectivity": "Conectividade",
@@ -1447,7 +1448,8 @@
         "val_edid": "Via EDID",
         "val_inherit": "Herdar (-1)",
         "val_prev_focus": "Ao foco anterior (1)",
-        "val_forced": "Forçado (2)"
+        "val_forced": "Forçado (2)",
+        "wiki": "Wiki do Hyprland"
     },
     "shortcuts_title": "Atalhos de teclado",
     "shortcuts_subtitle": "Gerenciar os atalhos de teclado do sistema e das aplicações",
