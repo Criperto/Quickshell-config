@@ -264,61 +264,27 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 6
-                spacing: 8
+                spacing: 12
 
                 Item {
                     Layout.fillWidth: true
                 }
 
-                Rectangle {
-                    implicitWidth: resetLbl.implicitWidth + 24
+                SettingsActionButton {
+                    visible: root.moduleId === "hyprland"
+                    text: I18n.t("config.hyprland.wiki", "Wiki de Hyprland")
+                    btnColor: Theme.warning
                     implicitHeight: 32
-                    radius: 8
-                    color: resetMa.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.6) : resetHov.containsMouse ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
-                    scale: resetMa.pressed ? 0.94 : 1
+                    fontSize: Theme.fontSizeBody
+                    onClicked: Qt.openUrlExternally("https://wiki.hypr.land/")
+                }
 
-                    HoverHandler {
-                        id: resetHov
-                    }
-
-                    Text {
-                        id: resetLbl
-
-                        anchors.centerIn: parent
-                        text: I18n.t("config.schema.restore_defaults", "Restaurar valores por defecto")
-                        color: Theme.warning
-
-                        font {
-                            pixelSize: Theme.fontSizeBody
-                            bold: true
-                            family: Theme.fontFamily
-                        }
-
-                    }
-
-                    MouseArea {
-                        id: resetMa
-
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: ConfigRegistry.resetModule(root.moduleId)
-                    }
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 80
-                        }
-
-                    }
-
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: 80
-                            easing.type: Easing.OutCubic
-                        }
-
-                    }
-
+                SettingsActionButton {
+                    text: I18n.t("config.schema.restore_defaults", "Restaurar valores por defecto")
+                    btnColor: Theme.warning
+                    implicitHeight: 32
+                    fontSize: Theme.fontSizeBody
+                    onClicked: ConfigRegistry.resetModule(root.moduleId)
                 }
 
             }

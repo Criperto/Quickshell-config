@@ -991,80 +991,22 @@ Item {
                     Item { Layout.fillWidth: true }
 
                     // Botón de Buscar Redes
-                    Rectangle {
-                        implicitWidth: scanRow.implicitWidth + 24
+                    NetworkActionButton {
+                        text: (root.rescanning || root.listing)
+                            ? I18n.t("config.wifi.searching", "Buscando…")
+                            : I18n.t("config.wifi.search", "Buscar redes")
+                        iconSource: Theme.iconsPath + "refresh.svg"
+                        iconSize: 11
+                        iconSpacing: 5
+                        iconSpin: root.rescanning || root.listing
+                        btnColor: Theme.accent
                         implicitHeight: 28
-                        radius: 8
-                        color: scanMa.pressed && !root.rescanning
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.60)
-                            : scanHov.hovered && !root.rescanning
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
-                                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                        scale: scanMa.pressed && !root.rescanning ? 0.94 : 1.0
-
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            ColorAnimation { duration: 80 }
-                        }
-                        Behavior on scale {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
-                        }
-
-                        HoverHandler { id: scanHov }
-
-                        RowLayout {
-                            id: scanRow
-                            anchors.centerIn: parent
-                            spacing: 5
-
-                            Image {
-                                id: scanIcon
-                                width: 11
-                                height: 11
-                                sourceSize: Qt.size(11, 11)
-                                source: Theme.iconsPath + "refresh.svg"
-                                layer.enabled: true
-
-                                NumberAnimation {
-                                    target: scanIcon
-                                    property: "rotation"
-                                    from: 0
-                                    to: 360
-                                    duration: 900
-                                    loops: (GamemodeService.gamemodeActive || !Theme.animationsEnabled) ? 0 : Animation.Infinite
-                                    running: root.rescanning || root.listing
-                                    onStopped: scanIcon.rotation = 0
-                                }
-
-                                layer.effect: MultiEffect {
-                                    colorization: 1
-                                    colorizationColor: Theme.accent
-                                }
-                            }
-
-                            Text {
-                                text: (root.rescanning || root.listing)
-                                    ? I18n.t("config.wifi.searching", "Buscando…")
-                                    : I18n.t("config.wifi.search", "Buscar redes")
-                                color: Theme.accent
-                                font {
-                                    pixelSize: 10
-                                    bold: true
-                                    family: Theme.fontFamily
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: scanMa
-                            anchors.fill: parent
-                            cursorShape: !root.rescanning ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: {
-                                if (!root.rescanning && !rescanProc.running) {
-                                    root.manualRescan = true;
-                                    rescanProc.running = true;
-                                }
+                        fontSize: 10
+                        horizontalPadding: 24
+                        onClicked: {
+                            if (!root.rescanning && !rescanProc.running) {
+                                root.manualRescan = true;
+                                rescanProc.running = true;
                             }
                         }
                     }
@@ -1302,33 +1244,13 @@ Item {
                                         }
 
                                         // Botón Mostrar/Ocultar Contraseña
-                                        Rectangle {
-                                            implicitWidth: inlineTglText.implicitWidth + 10
-                                            implicitHeight: 20
-                                            radius: 4
-                                            color: inlineTglHov.hovered
-                                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
-                                                : "transparent"
-
-                                            HoverHandler { id: inlineTglHov }
-
-                                            Text {
-                                                id: inlineTglText
-                                                anchors.centerIn: parent
-                                                text: inlinePwInput.showInlinePw ? I18n.t("config.wifi.hide", "Ocultar") : I18n.t("config.wifi.show", "Mostrar")
-                                                color: Theme.accent
-                                                font {
-                                                    pixelSize: 9
-                                                    bold: true
-                                                    family: Theme.fontFamily
-                                                }
-                                            }
-
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: inlinePwInput.showInlinePw = !inlinePwInput.showInlinePw
-                                            }
+                                        NetworkActionButton {
+                                            text: inlinePwInput.showInlinePw ? I18n.t("config.wifi.hide", "Ocultar") : I18n.t("config.wifi.show", "Mostrar")
+                                            btnColor: Theme.accent
+                                            implicitHeight: 22
+                                            fontSize: 9
+                                            horizontalPadding: 12
+                                            onClicked: inlinePwInput.showInlinePw = !inlinePwInput.showInlinePw
                                         }
                                     }
                                 }

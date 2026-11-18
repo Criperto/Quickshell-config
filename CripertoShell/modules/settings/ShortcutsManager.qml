@@ -19,7 +19,7 @@ Item {
     property string searchText: ""
     
     // Estado de Edición de Atajo
-    property bool isEditingShortcut: false
+    readonly property bool isEditingShortcut: editModalShell.isOpen
     property string editShortcutId: ""
     property string editShortcutInputText: ""
     property bool isEditingAppShortcut: false
@@ -27,7 +27,7 @@ Item {
     property string editAppCommand: ""
 
     // Estado para añadir App Personalizada
-    property bool isAddingApp: false
+    readonly property bool isAddingApp: addAppModalShell.isOpen
     property string newAppName: ""
     property string newAppCommand: ""
     property string newAppShortcutText: ""
@@ -277,57 +277,6 @@ Item {
         }
     }
 
-    // Botón reutilizable con el diseño del sistema
-    component FormButton: Rectangle {
-        id: btn
-        property string text: ""
-        property bool active: true
-        
-        // Estilo moderno traslúcido como los botones inferiores (por defecto estilo accent)
-        property color bgNormal: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-        property color bgHover: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
-        property color bgPressed: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.6)
-        property color bgDisabled: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
-        property color textColor: Theme.accent
-        property color textDisabledColor: Theme.muted
-
-        signal clicked()
-
-        implicitWidth: btnText.implicitWidth + 24
-        implicitHeight: 32
-        radius: 8
-        
-        color: !btn.active ? btn.bgDisabled : (ma.pressed ? btn.bgPressed : (hov.hovered ? btn.bgHover : btn.bgNormal))
-        scale: btn.active && ma.pressed ? 0.94 : (btn.active && hov.hovered ? 1.02 : 1.0)
-
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 80 }
-        }
-        Behavior on scale {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
-        }
-
-        Text {
-            id: btnText
-            anchors.centerIn: parent
-            text: btn.text
-            color: !btn.active ? btn.textDisabledColor : btn.textColor
-            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-        }
-
-        HoverHandler { id: hov; enabled: btn.active }
-
-        MouseArea {
-            id: ma
-            anchors.fill: parent
-            cursorShape: btn.active ? Qt.PointingHandCursor : Qt.ArrowCursor
-            enabled: btn.active
-            onClicked: btn.clicked()
-        }
-    }
-
     // ── Procesos para interactuar con qs-helper shortcuts ──────────────────────
     readonly property string qsHelperBin: Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper"
 
@@ -403,12 +352,12 @@ Item {
         listShortcutsProc.running = true;
     }
 
-    function startEditingShortcut(shortcutId, currentKeysList) {
+    function startEditingShortcut(shortcutId, currentKeysList, originItem) {
         root.editShortcutId = shortcutId;
         var keysText = currentKeysList ? currentKeysList.join(" + ") : "";
         root.editShortcutInputText = keysText;
         shortcutInput.text = keysText;
-        
+
         var isApp = !isEditingSystemShortcut();
         root.isEditingAppShortcut = isApp;
         if (isApp) {
@@ -427,8 +376,8 @@ Item {
             editAppNameInput.text = appName;
             editAppCmdInput.text = appCmd;
         }
-        
-        root.isEditingShortcut = true;
+
+        editModalShell.openFrom(originItem || null);
         focusTimer.restart();
     }
 
@@ -452,7 +401,7 @@ Item {
                 setShortcutProc.running = true;
             }
         }
-        root.isEditingShortcut = false;
+        editModalShell.close();
     }
 
     function unassignShortcut(shortcutId) {
@@ -468,7 +417,7 @@ Item {
         addCustomAppProc.keysStr = keysStr;
         addCustomAppProc.running = false;
         addCustomAppProc.running = true;
-        root.isAddingApp = false;
+        addAppModalShell.close();
     }
 
     function deleteCustomApp(shortcutId, varname) {
@@ -669,24 +618,50 @@ Item {
 
     Timer {
         id: focusTimer
-        interval: 50
+        interval: 90
         repeat: false
         onTriggered: {
-            if (root.isEditingShortcut) {
+            if (editModalShell.isShowing) {
                 shortcutInput.forceActiveFocus();
                 shortcutInput.selectAll();
+            } else if (addAppModalShell.isShowing) {
+                appNameInput.forceActiveFocus();
             }
         }
     }
 
+    readonly property bool _anyModalShowing: editModalShell.isShowing || addAppModalShell.isShowing
+    property real _bgBlurAmount: _anyModalShowing ? 1.0 : 0.0
+
+    Behavior on _bgBlurAmount {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation {
+            duration: 240
+            easing.type: Easing.OutCubic
+        }
+    }
+
     Component.onCompleted: refreshShortcuts()
+    Component.onDestruction: {
+        focusTimer.stop();
+        listShortcutsProc.running = false;
+        setShortcutProc.running = false;
+        editAppShortcutProc.running = false;
+        unassignShortcutProc.running = false;
+        addCustomAppProc.running = false;
+        deleteCustomAppProc.running = false;
+    }
 
     // ── Diseño de UI Principal ──────────────────────────────────────────────────
     Flickable {
+        id: bgContent
         anchors.fill: parent
         contentHeight: mainCol.implicitHeight + 40
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        enabled: !(editModalShell.modalActive || addAppModalShell.modalActive)
+        opacity: 1.0 - (0.55 * root._bgBlurAmount)
+        layer.enabled: root._bgBlurAmount > 0.005 && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
         ScrollBar.vertical: CustomScrollBar { id: vbar }
 
         ColumnLayout {
@@ -1009,158 +984,42 @@ Item {
                                         spacing: 6
 
                                         // Editar / Cambiar shortcut
-                                        Button {
+                                        SettingsActionButton {
                                             id: editBtn
-                                            flat: true
-                                            implicitWidth: 32; implicitHeight: 32
-                                            scale: pressed ? 0.90 : (hovered ? 1.08 : 1.0)
-                                            Behavior on scale {
-                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
-                                            }
-                                            background: Rectangle {
-                                                radius: 6
-                                                color: parent.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent"
-                                                Behavior on color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 80 }
-                                                }
-                                            }
-                                            contentItem: Image {
-                                                source: Theme.iconsPath + "edit.svg"
-                                                sourceSize: Qt.size(16, 16)
-                                                anchors.centerIn: parent
-                                                layer.enabled: true
-                                                layer.effect: MultiEffect {
-                                                    colorization: 1.0
-                                                    colorizationColor: Theme.text
-                                                }
-                                            }
-                                            ToolTip {
-                                                id: editTip
-                                                visible: editBtn.hovered
-                                                text: "Cambiar atajo"
-                                                delay: 350
-                                                padding: 8
-                                                leftPadding: 12
-                                                rightPadding: 12
-                                                background: Rectangle {
-                                                    radius: 8
-                                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
-                                                    border.width: 1
-                                                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
-                                                }
-                                                contentItem: Text {
-                                                    text: editTip.text
-                                                    color: Theme.text
-                                                    font { family: Theme.fontFamily; pixelSize: 12 }
-                                                }
-                                            }
-                                            onClicked: startEditingShortcut(modelData.id, modelData.keys)
+                                            implicitWidth: 30
+                                            implicitHeight: 30
+                                            iconSize: 15
+                                            iconSource: Theme.iconsPath + "edit.svg"
+                                            btnColor: Theme.accent
+                                            tooltipText: "Cambiar atajo"
+                                            morphLocked: editModalShell.modalActive && root.editShortcutId === modelData.id
+                                            onClicked: root.startEditingShortcut(modelData.id, modelData.keys, editBtn)
                                         }
 
                                         // Desasignar (solo usuario y si está asignado)
-                                        Button {
+                                        SettingsActionButton {
                                             id: unassignBtn
-                                            flat: true
                                             visible: !modelData.is_system && modelData.is_assigned
-                                            implicitWidth: 32; implicitHeight: 32
-                                            scale: pressed ? 0.90 : (hovered ? 1.08 : 1.0)
-                                            Behavior on scale {
-                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
-                                            }
-                                            background: Rectangle {
-                                                radius: 6
-                                                color: parent.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent"
-                                                Behavior on color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 80 }
-                                                }
-                                            }
-                                            contentItem: Image {
-                                                source: Theme.iconsPath + "close.svg"
-                                                sourceSize: Qt.size(16, 16)
-                                                anchors.centerIn: parent
-                                                layer.enabled: true
-                                                layer.effect: MultiEffect {
-                                                    colorization: 1.0
-                                                    colorizationColor: Theme.muted
-                                                }
-                                            }
-                                            ToolTip {
-                                                id: unassignTip
-                                                visible: unassignBtn.hovered
-                                                text: "Desasignar atajo"
-                                                delay: 350
-                                                padding: 8
-                                                leftPadding: 12
-                                                rightPadding: 12
-                                                background: Rectangle {
-                                                    radius: 8
-                                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
-                                                    border.width: 1
-                                                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
-                                                }
-                                                contentItem: Text {
-                                                    text: unassignTip.text
-                                                    color: Theme.text
-                                                    font { family: Theme.fontFamily; pixelSize: 12 }
-                                                }
-                                            }
-                                            onClicked: unassignShortcut(modelData.id)
+                                            implicitWidth: 30
+                                            implicitHeight: 30
+                                            iconSize: 15
+                                            iconSource: Theme.iconsPath + "close.svg"
+                                            btnColor: Theme.color2
+                                            tooltipText: "Desasignar atajo"
+                                            onClicked: root.unassignShortcut(modelData.id)
                                         }
 
                                         // Borrar (solo apps de usuario)
-                                        Button {
+                                        SettingsActionButton {
                                             id: deleteBtn
-                                            flat: true
                                             visible: !modelData.is_system
-                                            implicitWidth: 32; implicitHeight: 32
-                                            scale: pressed ? 0.90 : (hovered ? 1.08 : 1.0)
-                                            Behavior on scale {
-                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
-                                            }
-                                            background: Rectangle {
-                                                radius: 6
-                                                color: parent.hovered ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.12) : "transparent"
-                                                Behavior on color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 80 }
-                                                }
-                                            }
-                                            contentItem: Image {
-                                                source: Theme.iconsPath + "delete.svg"
-                                                sourceSize: Qt.size(16, 16)
-                                                anchors.centerIn: parent
-                                                layer.enabled: true
-                                                layer.effect: MultiEffect {
-                                                    colorization: 1.0
-                                                    colorizationColor: Theme.danger
-                                                }
-                                            }
-                                            ToolTip {
-                                                id: deleteTip
-                                                visible: deleteBtn.hovered
-                                                text: "Eliminar aplicación"
-                                                delay: 350
-                                                padding: 8
-                                                leftPadding: 12
-                                                rightPadding: 12
-                                                background: Rectangle {
-                                                    radius: 8
-                                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
-                                                    border.width: 1
-                                                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
-                                                }
-                                                contentItem: Text {
-                                                    text: deleteTip.text
-                                                    color: Theme.text
-                                                    font { family: Theme.fontFamily; pixelSize: 12 }
-                                                }
-                                            }
-                                            onClicked: deleteCustomApp(modelData.id, modelData.app_variable)
+                                            implicitWidth: 30
+                                            implicitHeight: 30
+                                            iconSize: 15
+                                            iconSource: Theme.iconsPath + "delete.svg"
+                                            btnColor: Theme.danger
+                                            tooltipText: "Eliminar aplicación"
+                                            onClicked: root.deleteCustomApp(modelData.id, modelData.app_variable)
                                         }
                                     }
                                 }
@@ -1181,122 +1040,62 @@ Item {
                 }
 
                 // Botón Wiki de Hyprland
-                Rectangle {
+                SettingsActionButton {
                     id: wikiBtn
-                    implicitWidth: wikiLbl.implicitWidth + 24
+                    text: I18n.t("config.hyprland.wiki", "Wiki de Hyprland")
+                    btnColor: Theme.warning
                     implicitHeight: 32
-                    radius: 8
-                    color: wikiMa.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.6) : wikiHov.hovered ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
-                    scale: wikiMa.pressed ? 0.94 : (wikiHov.hovered ? 1.02 : 1.0)
-
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        ColorAnimation { duration: 80 }
-                    }
-                    Behavior on scale {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
-                    }
-
-                    HoverHandler { id: wikiHov }
-
-                    Text {
-                        id: wikiLbl
-                        anchors.centerIn: parent
-                        text: "Wiki de Hyprland"
-                        color: Theme.warning
-                        font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-                    }
-
-                    MouseArea {
-                        id: wikiMa
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Qt.openUrlExternally("https://wiki.hypr.land/Configuring/Binds/")
-                    }
+                    fontSize: 12
+                    onClicked: Qt.openUrlExternally("https://wiki.hypr.land/Configuring/Binds/")
                 }
 
-                // Botón Añadir Atajo de Aplicación (Estilo Restablecer)
-                Rectangle {
+                // Botón Añadir Atajo de Aplicación (morphing origen)
+                SettingsActionButton {
                     id: addAppBtn
-                    implicitWidth: addAppLbl.implicitWidth + 24
+                    text: "Añadir atajo de aplicación"
+                    btnColor: Theme.warning
                     implicitHeight: 32
-                    radius: 8
-                    color: addAppMa.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.6) : addAppHov.hovered ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
-                    scale: addAppMa.pressed ? 0.94 : (addAppHov.hovered ? 1.02 : 1.0)
-
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        ColorAnimation { duration: 80 }
-                    }
-                    Behavior on scale {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
-                    }
-
-                    HoverHandler { id: addAppHov }
-
-                    Text {
-                        id: addAppLbl
-                        anchors.centerIn: parent
-                        text: "Añadir atajo de aplicación"
-                        color: Theme.warning
-                        font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-                    }
-
-                    MouseArea {
-                        id: addAppMa
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.newAppName = "";
-                            root.newAppCommand = "";
-                            root.newAppShortcutText = "";
-                            appNameInput.text = "";
-                            appCmdInput.text = "";
-                            appShortcutInput.text = "";
-                            root.isAddingApp = true;
-                        }
+                    fontSize: 12
+                    onClicked: {
+                        root.newAppName = "";
+                        root.newAppCommand = "";
+                        root.newAppShortcutText = "";
+                        appNameInput.text = "";
+                        appCmdInput.text = "";
+                        appShortcutInput.text = "";
+                        addAppModalShell.openFrom(addAppBtn);
+                        focusTimer.restart();
                     }
                 }
             }
+        }
+
+        layer.effect: MultiEffect {
+            autoPaddingEnabled: false
+            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+            blur: 0.78 * root._bgBlurAmount
+            blurMax: Math.min(36, Math.max(16, HyprlandConfig.quickshellBlurMax))
         }
     }
 
-    // ── MODAL: Modificar Atajo de Teclado (Overlay) ───────────────────────────
-    Rectangle {
-        id: editOverlay
-        anchors.fill: parent
-        color: "#D9050508" // Backdrop oscuro premium
-        visible: root.isEditingShortcut
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.isEditingShortcut = false
+    // ── MODAL: Modificar Atajo de Teclado (MorphModalShell estilo Wi-Fi) ────
+    MorphModalShell {
+        id: editModalShell
+        contextMenu: sharedContextMenu
+        maxModalWidth: 460
+        maxModalHeight: root.isEditingAppShortcut ? 410 : 310
+        originIconName: "edit.svg"
+        onClosed: {
+            root.clearAllPhysicalKeys();
+            root.isEditingAppShortcut = false;
+            root.editAppName = "";
+            root.editAppCommand = "";
         }
 
-        Rectangle {
-            id: editCard
-            anchors.centerIn: parent
-            width: 440; height: root.isEditingAppShortcut ? 360 : 280; radius: 16
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1.0)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-            border.width: 1
-
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#E0000000"
-                shadowBlur: 0.8
-                shadowVerticalOffset: 12
-            }
-            
-            MouseArea { anchors.fill: parent }
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 26
-                spacing: 12
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 24
+            spacing: 12
 
                 Text {
                     text: root.isEditingAppShortcut ? "MODIFICAR ATAJO DE APLICACIÓN" : "MODIFICAR ATAJO DE TECLADO"
@@ -1562,58 +1361,39 @@ Item {
                     property bool isSystem: isEditingSystemShortcut()
                     property bool isEmpty: parseInputKeys(root.editShortcutInputText).length === 0
 
-                    FormButton {
+                    SettingsActionButton {
                         text: "Guardar"
+                        btnColor: Theme.accent
+                        implicitHeight: 32
+                        fontSize: 12
                         active: parent.duplicate === null && !(parent.isEmpty && parent.isSystem) && (!root.isEditingAppShortcut || (root.editAppName !== "" && root.editAppCommand !== ""))
                         onClicked: saveEditedShortcut()
                     }
 
-                    FormButton {
+                    SettingsActionButton {
                         text: "Cancelar"
-                        bgNormal: "transparent"
-                        bgHover: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                        bgPressed: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-                        textColor: Theme.text
-                        onClicked: root.isEditingShortcut = false
+                        btnColor: Theme.color2
+                        implicitHeight: 32
+                        fontSize: 12
+                        onClicked: editModalShell.close()
                     }
                 }
             }
         }
-    }
 
-    // ── MODAL: Añadir App Personalizada (Overlay) ─────────────────────────────
-    Rectangle {
-        id: addAppOverlay
-        anchors.fill: parent
-        color: "#D9050508"
-        visible: root.isAddingApp
+    // ── MODAL: Añadir App Personalizada (MorphModalShell estilo Wi-Fi) ──────
+    MorphModalShell {
+        id: addAppModalShell
+        contextMenu: sharedContextMenu
+        maxModalWidth: 430
+        maxModalHeight: 390
+        originIconName: "add.svg"
+        onClosed: root.clearAllPhysicalKeys()
 
-        MouseArea {
+        ColumnLayout {
             anchors.fill: parent
-            onClicked: root.isAddingApp = false
-        }
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: 400; height: 350; radius: 16
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1.0)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-            border.width: 1
-
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#E0000000"
-                shadowBlur: 0.8
-                shadowVerticalOffset: 12
-            }
-            
-            MouseArea { anchors.fill: parent }
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 24
-                spacing: 10
+            anchors.margins: 24
+            spacing: 10
 
                 Text {
                     text: "NUEVO ATAJO DE APLICACIÓN"
@@ -1826,17 +1606,19 @@ Item {
                     
                     property var duplicate: checkDuplicateShortcut(root.newAppShortcutText, "")
 
-                    FormButton {
+                    SettingsActionButton {
                         text: "Cancelar"
-                        bgNormal: "transparent"
-                        bgHover: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                        bgPressed: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-                        textColor: Theme.text
-                        onClicked: root.isAddingApp = false
+                        btnColor: Theme.color2
+                        implicitHeight: 32
+                        fontSize: 12
+                        onClicked: addAppModalShell.close()
                     }
 
-                    FormButton {
+                    SettingsActionButton {
                         text: "Guardar"
+                        btnColor: Theme.accent
+                        implicitHeight: 32
+                        fontSize: 12
                         active: root.newAppName !== "" && root.newAppCommand !== "" && parent.duplicate === null
                         onClicked: {
                             var keysList = parseInputKeys(root.newAppShortcutText);
@@ -1846,7 +1628,6 @@ Item {
                 }
             }
         }
-    }
 
     ContextMenu {
         id: sharedContextMenu

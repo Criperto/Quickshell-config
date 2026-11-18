@@ -515,7 +515,8 @@
         "applying": "正在应用…",
         "creating": "正在创建用户…",
         "deleting": "正在删除用户…",
-        "error_generic": "错误：{msg}"
+        "error_generic": "错误：{msg}",
+        "created_success": "用户已成功创建"
     },
     "categories": {
         "connectivity": "网络与连接",
@@ -1447,7 +1448,8 @@
         "val_edid": "根据 EDID",
         "val_inherit": "继承 (-1)",
         "val_prev_focus": "移至上次焦点 (1)",
-        "val_forced": "强制 (2)"
+        "val_forced": "强制 (2)",
+        "wiki": "Hyprland Wiki"
     },
     "shortcuts_title": "键盘快捷键",
     "shortcuts_subtitle": "管理系统及应用程序的键盘快捷键",

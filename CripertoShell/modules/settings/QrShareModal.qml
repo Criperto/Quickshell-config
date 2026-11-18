@@ -278,39 +278,19 @@ Item {
                     }
                 }
 
-                Rectangle {
-                    implicitWidth: showPwLbl.implicitWidth + 12
-                    implicitHeight: 24
-                    radius: 6
-                    color: showPwHov.hovered
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
-                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-
-                    HoverHandler { id: showPwHov }
-
-                    Text {
-                        id: showPwLbl
-                        anchors.centerIn: parent
-                        text: qrRoot.showPassword ? I18n.t("config.wifi.hide", "Ocultar") : I18n.t("config.wifi.show", "Mostrar")
-                        color: Theme.accent
-                        font {
-                            pixelSize: 10
-                            bold: true
-                            family: Theme.fontFamily
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            qrRoot.showPassword = !qrRoot.showPassword;
-                            if (qrRoot.showPassword) {
-                                Qt.callLater(() => {
-                                    qrPwInput.forceActiveFocus();
-                                    qrPwInput.selectAll();
-                                });
-                            }
+                NetworkActionButton {
+                    text: qrRoot.showPassword ? I18n.t("config.wifi.hide", "Ocultar") : I18n.t("config.wifi.show", "Mostrar")
+                    btnColor: Theme.accent
+                    implicitHeight: 26
+                    fontSize: 10
+                    horizontalPadding: 14
+                    onClicked: {
+                        qrRoot.showPassword = !qrRoot.showPassword;
+                        if (qrRoot.showPassword) {
+                            Qt.callLater(() => {
+                                qrPwInput.forceActiveFocus();
+                                qrPwInput.selectAll();
+                            });
                         }
                     }
                 }
