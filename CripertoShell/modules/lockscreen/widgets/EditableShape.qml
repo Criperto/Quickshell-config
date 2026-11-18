@@ -796,9 +796,7 @@ WidgetWrapper {
                     border.width: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.objStrokeWidth : 0
                     layer.enabled: root.hasFillGradient && root.visible
                     layer.smooth: true
-                    layer.effect: LockGradientEffect {
-                        gradientData: root.effectiveFillGradient
-                    }
+                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
                 }
 
                 // Relleno (Radio Independiente)
@@ -812,9 +810,7 @@ WidgetWrapper {
                     opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
                     layer.enabled: root.hasFillGradient && root.visible
                     layer.smooth: true
-                    layer.effect: LockGradientEffect {
-                        gradientData: root.effectiveFillGradient
-                    }
+                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
 
                     ShapePath {
                         fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
@@ -857,9 +853,7 @@ WidgetWrapper {
                     border.width: root.objStrokeWidth
                     layer.enabled: root.hasStrokeGradient && root.visible
                     layer.smooth: true
-                    layer.effect: LockGradientEffect {
-                        gradientData: root.effectiveStrokeGradient
-                    }
+                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
                 }
 
                 // Contorno independiente (Rectángulo Independiente)
@@ -871,9 +865,7 @@ WidgetWrapper {
                     smooth: true
                     layer.enabled: root.hasStrokeGradient && root.visible
                     layer.smooth: true
-                    layer.effect: LockGradientEffect {
-                        gradientData: root.effectiveStrokeGradient
-                    }
+                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
                     ShapePath {
                         fillColor: "transparent"
                         strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
@@ -907,9 +899,7 @@ WidgetWrapper {
                     opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
                     layer.enabled: root.hasFillGradient && root.visible
                     layer.smooth: true
-                    layer.effect: LockGradientEffect {
-                        gradientData: root.effectiveFillGradient
-                    }
+                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
                     ShapePath {
                         fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
                         strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
@@ -931,9 +921,7 @@ WidgetWrapper {
                     smooth: true
                     layer.enabled: root.hasStrokeGradient && root.visible
                     layer.smooth: true
-                    layer.effect: LockGradientEffect {
-                        gradientData: root.effectiveStrokeGradient
-                    }
+                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
                     ShapePath {
                         fillColor: "transparent"
                         strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
@@ -963,9 +951,7 @@ WidgetWrapper {
                     opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
                     layer.enabled: root.hasFillGradient && root.visible
                     layer.smooth: true
-                    layer.effect: LockGradientEffect {
-                        gradientData: root.effectiveFillGradient
-                    }
+                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
                     ShapePath {
                         fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
                         strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
@@ -987,9 +973,7 @@ WidgetWrapper {
                     smooth: true
                     layer.enabled: root.hasStrokeGradient && root.visible
                     layer.smooth: true
-                    layer.effect: LockGradientEffect {
-                        gradientData: root.effectiveStrokeGradient
-                    }
+                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
                     ShapePath {
                         fillColor: "transparent"
                         strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
@@ -1019,9 +1003,7 @@ WidgetWrapper {
                     opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
                     layer.enabled: root.hasFillGradient && root.visible
                     layer.smooth: true
-                    layer.effect: LockGradientEffect {
-                        gradientData: root.effectiveFillGradient
-                    }
+                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
                     ShapePath {
                         fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
                         strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
@@ -1043,9 +1025,7 @@ WidgetWrapper {
                     smooth: true
                     layer.enabled: root.hasStrokeGradient && root.visible
                     layer.smooth: true
-                    layer.effect: LockGradientEffect {
-                        gradientData: root.effectiveStrokeGradient
-                    }
+                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
                     ShapePath {
                         fillColor: "transparent"
                         strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
@@ -1068,6 +1048,20 @@ WidgetWrapper {
                 border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.40)
                 radius: root.shapeType === "rectangle" ? (!root.radiusIndependent ? root.radiusUniform : 0) : (root.isCircle ? width / 2 : 0)
             }
+        }
+    }
+
+    Component {
+        id: fillGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveFillGradient
+        }
+    }
+
+    Component {
+        id: strokeGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveStrokeGradient
         }
     }
 

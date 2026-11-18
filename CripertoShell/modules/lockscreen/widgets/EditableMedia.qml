@@ -124,9 +124,7 @@ WidgetWrapper {
                 color: "#ffffff"
                 layer.enabled: root.hasFillGradient && root.visible
                 layer.smooth: true
-                layer.effect: LockGradientEffect {
-                    gradientData: root.effectiveFillGradient
-                }
+                layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
             }
 
             Rectangle {
@@ -138,9 +136,7 @@ WidgetWrapper {
                 border.width: root.borderW
                 layer.enabled: root.hasStrokeGradient && root.visible
                 layer.smooth: true
-                layer.effect: LockGradientEffect {
-                    gradientData: root.effectiveStrokeGradient
-                }
+                layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
             }
 
             ColumnLayout {
@@ -316,6 +312,20 @@ WidgetWrapper {
                     }
                 }
             }
+        }
+    }
+
+    Component {
+        id: fillGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveFillGradient
+        }
+    }
+
+    Component {
+        id: strokeGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveStrokeGradient
         }
     }
 }

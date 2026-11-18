@@ -19,6 +19,7 @@ Item {
 
     onFeatherPxChanged: if (!root.live) scheduleUpdate()
     onMaskItemChanged: if (!root.live) Qt.callLater(scheduleUpdate)
+    Component.onCompleted: if (!root.live) Qt.callLater(scheduleUpdate)
 
     ShaderEffectSource {
         id: maskProxy

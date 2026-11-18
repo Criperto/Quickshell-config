@@ -1277,7 +1277,7 @@ Item {
             }
 
             if (item.isMask) {
-                if (item.maskTargetIds && Array.isArray(item.maskTargetIds)) {
+                if (item.maskTargetIds && LockGradientUtils.isArrayLike(item.maskTargetIds)) {
                     item.maskTargetIds = item.maskTargetIds.map(function(tid) {
                         return idMap[tid] ? idMap[tid] : tid
                     })
