@@ -46,7 +46,7 @@ def run_gpu_harness():
         return
 
     im = Image.open(out_img).convert("RGBA")
-    check("GPU imagen 800x800", im.size == (800, 800), f"size={im.size}")
+    check("GPU imagen 1000x800", im.size == (1000, 800), f"size={im.size}")
 
     # Cell 1: Linear 3 stops (R -> G -> B)
     c1_top = im.getpixel((100, 2))
@@ -170,6 +170,35 @@ def run_gpu_harness():
         max_a = max(p[3] for p in box)
         check(f"C15 dígito reloj {label} renderiza con píxeles visibles", max_a > 200, f"maxA={max_a}")
 
+    # Cell 16 (800, 0): Loader false -> true para LockGradientEffect dentro de stencil
+    c16_top = im.getpixel((900, 12))
+    c16_bot = im.getpixel((900, 188))
+    check("C16 stencil Loader dinámico conserva opacidad superior",
+          c16_top[0] > 210 and c16_top[2] > 130 and c16_top[3] > 210, str(c16_top))
+    check("C16 stencil Loader dinámico atenúa opacidad inferior",
+          c16_bot[3] < 35, str(c16_bot))
+
+    # Cell 17 (800, 200): Caché compartida LockMaskFeatherEffect (hideSource:true)
+    c17_left = im.getpixel((840, 300))
+    c17_e1 = im.getpixel((882, 300))[3]
+    c17_e2 = im.getpixel((890, 300))[3]
+    c17_e3 = im.getpixel((898, 300))[3]
+    c17_right = im.getpixel((960, 300))
+    check("C17 feather compartido conserva lado visible verde/cyan",
+          c17_left[1] > 220 and c17_left[3] > 220, str(c17_left))
+    check("C17 feather compartido suaviza borde central monotono",
+          255 >= c17_e1 > c17_e2 > c17_e3 > 0, f"{c17_e1}, {c17_e2}, {c17_e3}")
+    check("C17 feather compartido recorta lado enmascarado",
+          c17_right[3] < 20, str(c17_right))
+
+    # Cell 18 (800, 400): LockLiquidGlass con tintGradLoader activo desde frame inicial
+    c18_left = im.getpixel((845, 500))
+    c18_right = im.getpixel((955, 500))
+    check("C18 LockLiquidGlass tiñe rojo en extremo izquierdo del degradado",
+          c18_left[0] > 140 and c18_left[2] < 80, str(c18_left))
+    check("C18 LockLiquidGlass tiñe azul en extremo derecho del degradado",
+          c18_right[2] > 140 and c18_right[0] < 80, str(c18_right))
+
 
 def main():
     gpu_only = "--gpu-only" in sys.argv
@@ -215,8 +244,16 @@ def main():
         check("LockscreenObjectsLayer usa LockMaskFeatherEffect", "LockMaskFeatherEffect" in layer)
         check("EditableClock soporta per-character depth cutout (charPassMode)", "charPassMode" in clk)
         check("LockscreenObjectsLayer renderiza frontCharRepeater para caracteres sobre límite", "frontCharRepeater" in layer)
+        check("LockscreenObjectsLayer usa wpFeatherCacheRepeater compartido y maxActiveWpMaskZ",
+              "wpFeatherCacheRepeater" in layer and "maxActiveWpMaskZ" in layer)
+        check("EditorState expone copyGradient, pasteGradient, gradientGizmoVisible e isCompositeClock2x2",
+              "copiedGradient" in es and "function copyGradient(" in es and "function pasteGradient(" in es
+              and "gradientGizmoVisible" in es and "isCompositeClock2x2" in es)
+        lg = rd("widgets/LockLiquidGlass.qml")
+        check("LockLiquidGlass usa tintGradLoader bajo demanda", "tintGradLoader" in lg)
         typo = rd("editor/inspector/TypographySection.qml")
         lp = rd("editor/LayersPanel.qml")
+        check("LayersPanel expone plantilla compuesta Reloj 2x2", "isCompositeClock2x2" in lp)
         for fmt in (7, 8, 9, 10):
             check(f"EditableClock soporta timeFormat === {fmt}", f"tf === {fmt}" in clk)
             check(f"TypographySection expone formatIndex: {fmt}", f"formatIndex: {fmt}" in typo)

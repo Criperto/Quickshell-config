@@ -25,6 +25,16 @@ ColumnLayout {
     }
     readonly property var activeStop: (gradStops.length > selStopIdx) ? gradStops[selStopIdx] : null
     readonly property bool isTargetFocused: root.stateRef && root.stateRef.activeGradientTarget === root.targetName
+    readonly property real targetContentW: {
+        if (!root.stateRef) return 200
+        var sel = root.stateRef.selectedObject
+        return Math.max(10, (sel && sel.activeContentWidth > 0) ? sel.activeContentWidth : root.stateRef.baseWidth)
+    }
+    readonly property real targetContentH: {
+        if (!root.stateRef) return 200
+        var sel = root.stateRef.selectedObject
+        return Math.max(10, (sel && sel.activeContentHeight > 0) ? sel.activeContentHeight : root.stateRef.baseHeight)
+    }
 
     onVisibleChanged: {
         if (!root.stateRef) return
@@ -178,9 +188,7 @@ ColumnLayout {
                             if (modelData.id !== "linear" && prevType === "linear") {
                                 g.p0x = 0.5; g.p0y = 0.5
                                 g.p1x = 0.95; g.p1y = 0.5
-                                var w = root.stateRef ? Math.max(10, root.stateRef.baseWidth) : 200
-                                var h = root.stateRef ? Math.max(10, root.stateRef.baseHeight) : 200
-                                var perp = LockGradientUtils.computePerpendicularP2(g.p0x, g.p0y, g.p1x, g.p1y, w, h)
+                                var perp = LockGradientUtils.computePerpendicularP2(g.p0x, g.p0y, g.p1x, g.p1y, root.targetContentW, root.targetContentH)
                                 g.p2x = perp.x; g.p2y = perp.y
                             } else if (modelData.id === "linear" && prevType !== "linear") {
                                 g.p0x = 0.5; g.p0y = 0.0
@@ -194,7 +202,7 @@ ColumnLayout {
             }
         }
 
-        // Barra de Gizmo en Lienzo + Invertir + Rotar 90°
+        // Barra de Gizmo en Lienzo + Visibilidad + Invertir + Rotar 90°
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
@@ -208,7 +216,7 @@ ColumnLayout {
                 border.width: 1
                 Text {
                     anchors.centerIn: parent
-                    text: root.isTargetFocused ? ("Gizmo Activo (" + (root.targetName === "stroke" ? "Borde" : "Relleno") + ")") : "Ajustar en Lienzo"
+                    text: root.isTargetFocused ? ("Gizmo: " + (root.targetName === "stroke" ? "Borde" : "Relleno")) : "Ajustar en Lienzo"
                     color: root.isTargetFocused ? Theme.accent : Theme.text
                     font { family: Theme.fontFamily; pixelSize: 9; bold: root.isTargetFocused }
                 }
@@ -219,13 +227,34 @@ ColumnLayout {
                         if (root.stateRef) {
                             root.stateRef.activeGradientTarget = root.targetName
                             root.stateRef.gradientInspectorOpen = true
+                            root.stateRef.gradientGizmoVisible = true
                         }
                     }
                 }
             }
 
             Rectangle {
-                width: 60; height: 22; radius: 5
+                id: gizmoVisBtn
+                readonly property bool gizmoOn: Boolean(root.stateRef && root.stateRef.gradientGizmoVisible)
+                width: 48; height: 22; radius: 5
+                color: gizmoOn ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                border.color: gizmoOn ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                border.width: 1
+                Text {
+                    anchors.centerIn: parent
+                    text: gizmoVisBtn.gizmoOn ? "👁 Ver" : "Oculto"
+                    color: gizmoVisBtn.gizmoOn ? Theme.accent : Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: 9 }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (root.stateRef) root.stateRef.gradientGizmoVisible = !root.stateRef.gradientGizmoVisible
+                }
+            }
+
+            Rectangle {
+                width: 56; height: 22; radius: 5
                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
@@ -238,7 +267,7 @@ ColumnLayout {
             }
 
             Rectangle {
-                width: 60; height: 22; radius: 5
+                width: 46; height: 22; radius: 5
                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
@@ -246,10 +275,91 @@ ColumnLayout {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        var w = root.stateRef ? Math.max(10, root.stateRef.baseWidth) : 200
-                        var h = root.stateRef ? Math.max(10, root.stateRef.baseHeight) : 200
-                        root.commitGrad(LockGradientUtils.rotate90(root.rawGrad, w, h), true)
+                    onClicked: root.commitGrad(LockGradientUtils.rotate90(root.rawGrad, root.targetContentW, root.targetContentH), true)
+                }
+            }
+        }
+
+        // Copiar / Pegar Degradado + Presets Rápidos de 1 Clic
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 4
+
+            Rectangle {
+                width: 54; height: 20; radius: 5
+                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                border.width: 1
+                Text { anchors.centerIn: parent; text: "Copiar"; color: Theme.text; font { family: Theme.fontFamily; pixelSize: 9 } }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (root.stateRef) root.stateRef.copyGradient(root.targetName)
+                }
+            }
+
+            Rectangle {
+                id: pasteGradBtn
+                readonly property bool canPaste: Boolean(root.stateRef && root.stateRef.copiedGradient)
+                width: 52; height: 20; radius: 5
+                opacity: canPaste ? 1.0 : 0.40
+                color: canPaste ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+                border.color: canPaste ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                border.width: 1
+                Text { anchors.centerIn: parent; text: "Pegar"; color: pasteGradBtn.canPaste ? Theme.accent : Theme.muted; font { family: Theme.fontFamily; pixelSize: 9 } }
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: pasteGradBtn.canPaste
+                    cursorShape: pasteGradBtn.canPaste ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: if (root.stateRef) root.stateRef.pasteGradient(root.targetName)
+                }
+            }
+
+            Repeater {
+                model: [
+                    { label: "Tema", stops: [
+                        { pos: 0.0, isCustom: false, colorChoice: "accent", hex: "#ffffff", alpha: 1.0 },
+                        { pos: 1.0, isCustom: false, colorChoice: "color4", hex: "#ffffff", alpha: 1.0 }
+                    ]},
+                    { label: "100→0%", stops: [
+                        { pos: 0.0, isCustom: false, colorChoice: "text", hex: "#ffffff", alpha: 1.0 },
+                        { pos: 1.0, isCustom: false, colorChoice: "text", hex: "#ffffff", alpha: 0.0 }
+                    ]},
+                    { label: "Atardecer", stops: [
+                        { pos: 0.0, isCustom: true, colorChoice: "accent", hex: "#ff6b6b", alpha: 1.0 },
+                        { pos: 0.5, isCustom: true, colorChoice: "accent", hex: "#feca57", alpha: 1.0 },
+                        { pos: 1.0, isCustom: true, colorChoice: "accent", hex: "#5f27cd", alpha: 1.0 }
+                    ]},
+                    { label: "Cristal", stops: [
+                        { pos: 0.0,  isCustom: false, colorChoice: "white", hex: "#ffffff", alpha: 0.75 },
+                        { pos: 0.55, isCustom: false, colorChoice: "white", hex: "#ffffff", alpha: 0.15 },
+                        { pos: 1.0,  isCustom: false, colorChoice: "white", hex: "#ffffff", alpha: 0.45 }
+                    ]}
+                ]
+                delegate: Rectangle {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    height: 20
+                    radius: 5
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                    border.width: 1
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData.label
+                        color: Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 9 }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            var g = LockGradientUtils.clone(root.rawGrad)
+                            g.enabled = true
+                            g.stops = modelData.stops.map(function(st) { return Object.assign({}, st) })
+                            if (root.stateRef) root.stateRef.selectedGradientStopIndex = 0
+                            root.commitGrad(g, true)
+                        }
                     }
                 }
             }

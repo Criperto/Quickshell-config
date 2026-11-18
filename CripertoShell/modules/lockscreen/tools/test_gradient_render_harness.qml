@@ -10,7 +10,7 @@ PanelWindow {
     id: win
     visible: true
     screen: (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
-    implicitWidth: 800
+    implicitWidth: 1000
     implicitHeight: 800
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -20,8 +20,10 @@ PanelWindow {
 
     Item {
         id: testRoot
-        width: 800
+        width: 1000
         height: 800
+        property bool c16Active: false
+        Timer { interval: 90; running: true; repeat: false; onTriggered: testRoot.c16Active = true }
 
             // ── Celda 1 (0,0): Lineal 3 stops Red(0) -> Green(0.5) -> Blue(1) ──
             LockGradientFill {
@@ -478,6 +480,104 @@ PanelWindow {
                         screenWidth: 100; screenHeight: 100; isEditMode: false
                         clockData: ({ id: "c15_m2", type: "clock", timeFormat: 10, posX_ratio: 0.5, posY_ratio: 0.5, baseFontSize: 56, textColorChoice: "custom", textCustomHex: "#ffaa00" })
                     }
+                }
+            }
+
+            // ── Celda 16 (800, 0): Stencil mask con Loader false->true para LockGradientEffect ──
+            Item {
+                x: 800; y: 0; width: 200; height: 200
+                Item {
+                    id: c16Stencil; anchors.fill: parent; visible: false; layer.enabled: true
+                    Item {
+                        id: c16Body; anchors.fill: parent; visible: false
+                        Rectangle { anchors.fill: parent; color: "#ffffff" }
+                    }
+                    ShaderEffectSource { id: c16BodyTex; anchors.fill: parent; visible: !testRoot.c16Active; live: true; sourceItem: c16Body }
+                    Loader {
+                        anchors.fill: parent
+                        active: testRoot.c16Active
+                        sourceComponent: Component {
+                            LockGradientEffect {
+                                anchors.fill: parent
+                                source: c16BodyTex
+                                gradientData: ({
+                                    enabled: true, type: "linear",
+                                    p0x: 0.5, p0y: 0.0, p1x: 0.5, p1y: 1.0, p2x: 1.0, p2y: 0.0,
+                                    stops: [
+                                        { pos: 0.0, isCustom: true, hex: "#ffffff", alpha: 1.0 },
+                                        { pos: 1.0, isCustom: true, hex: "#ffffff", alpha: 0.0 }
+                                    ]
+                                })
+                            }
+                        }
+                    }
+                }
+                Item {
+                    anchors.fill: parent
+                    layer.enabled: true
+                    layer.effect: LockAlphaMaskEffect { maskSource: c16Stencil; inverted: 0.0 }
+                    Rectangle { anchors.fill: parent; color: "#ff00aa" }
+                }
+            }
+
+            // ── Celda 17 (800, 200): Caché compartida LockMaskFeatherEffect (hideSource:true) ──
+            Item {
+                x: 800; y: 200; width: 200; height: 200
+                Image {
+                    id: c17RawMask; anchors.fill: parent; visible: false; asynchronous: false
+                    source: "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"200\"><rect x=\"100\" y=\"0\" width=\"100\" height=\"200\" fill=\"white\"/></svg>"
+                }
+                Loader {
+                    id: c17FeatherLoader; anchors.fill: parent; active: c17RawMask.status === Image.Ready
+                    sourceComponent: Component {
+                        LockMaskFeatherEffect {
+                            anchors.fill: parent
+                            maskItem: c17RawMask
+                            featherPx: 25.0
+                            mode: 0.0
+                            live: false
+                        }
+                    }
+                }
+                ShaderEffectSource {
+                    id: c17SharedFeather; anchors.fill: parent; visible: false; hideSource: true; live: true
+                    sourceItem: c17FeatherLoader.item
+                }
+                Item {
+                    id: c17Stencil; anchors.fill: parent; visible: false; layer.enabled: true
+                    ShaderEffectSource { anchors.fill: parent; live: true; sourceItem: c17SharedFeather }
+                }
+                Item {
+                    anchors.fill: parent
+                    layer.enabled: true
+                    layer.effect: LockAlphaMaskEffect { maskSource: c17Stencil; inverted: 1.0 }
+                    Rectangle { anchors.fill: parent; color: "#00ff88" }
+                }
+            }
+
+            // ── Celda 18 (800, 400): LockLiquidGlass con tintGradLoader inicial sin textura negra ──
+            Item {
+                x: 800; y: 400; width: 200; height: 200
+                clip: true
+                Rectangle {
+                    id: c18Bg
+                    x: 0; y: 0; width: 200; height: 200
+                    color: "#222222"
+                }
+                LockLiquidGlass {
+                    x: 10; y: 10; width: 180; height: 180
+                    wallpaperItem: c18Bg
+                    screenSize: Qt.size(200, 200)
+                    centerPos: Qt.point(100, 100)
+                    tintAmount: 0.80
+                    tintGradient: ({
+                        enabled: true, type: "linear",
+                        p0x: 0.0, p0y: 0.5, p1x: 1.0, p1y: 0.5, p2x: 0.0, p2y: 1.0,
+                        stops: [
+                            { pos: 0.0, isCustom: true, hex: "#ff2200", alpha: 1.0 },
+                            { pos: 1.0, isCustom: true, hex: "#0066ff", alpha: 1.0 }
+                        ]
+                    })
                 }
             }
 

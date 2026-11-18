@@ -647,6 +647,99 @@ Item {
 
     function addNewObjectFromTemplate(tpl) {
         if (!tpl) return null
+        if (tpl.isCompositeClock2x2) {
+            if (!canAddObjectType("clock")) return null
+            var nowMs = Date.now()
+            var vpCenter = getViewportCenterRatio()
+            var sW = (screenWidth > 0) ? screenWidth : 1920
+            var sH = (screenHeight > 0) ? screenHeight : 1080
+            var grpCenterX = vpCenter.x * sW
+            var grpCenterY = vpCenter.y * sH
+            var grpId = "group_" + nowMs
+            var baseZ = objects.length + 1
+            var targetScreenVal = root.activeScreen
+                ? (root.activeScreen === (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null) ? "primary" : (root.activeScreen.name || "primary"))
+                : "primary"
+
+            var digitDefs = [
+                { id: "clock_" + (nowMs + 1), name: "Hora (1° Díg.)",   timeFormat: 7,  ox: -42, oy: -56, color: "text" },
+                { id: "clock_" + (nowMs + 2), name: "Hora (2° Díg.)",   timeFormat: 8,  ox:  42, oy: -56, color: "accent" },
+                { id: "clock_" + (nowMs + 3), name: "Minuto (1° Díg.)", timeFormat: 9,  ox: -42, oy:  56, color: "accent" },
+                { id: "clock_" + (nowMs + 4), name: "Minuto (2° Díg.)", timeFormat: 10, ox:  42, oy:  56, color: "text" }
+            ]
+
+            var grpW = 196
+            var grpH = 236
+            var grpObj = {
+                id: grpId,
+                type: "group",
+                name: tpl.name || "Reloj 2×2",
+                zIndex: baseZ + digitDefs.length,
+                visible: true,
+                locked: false,
+                groupId: null,
+                groupOffsetX: null,
+                groupOffsetY: null,
+                collapsed: false,
+                childrenIds: digitDefs.map(function(d) { return d.id }),
+                isMaskGroup: false,
+                isMask: false,
+                maskTargetId: null,
+                maskTargetIds: [],
+                maskCollapsed: false,
+                maskMode: "cutout",
+                depthCutoutMode: "normal",
+                depthCutoutThreshold: 50,
+                posX_ratio: Number(vpCenter.x.toFixed(4)),
+                posY_ratio: Number(vpCenter.y.toFixed(4)),
+                baseWidth: grpW,
+                baseHeight: grpH,
+                groupWidth: grpW,
+                groupHeight: grpH,
+                scaleX: 1.0,
+                scaleY: 1.0,
+                uniformScale: 1.0,
+                rotation: 0.0,
+                pivotX: 0.5,
+                pivotY: 0.5,
+                perspectiveX: 0.0,
+                perspectiveY: 0.0,
+                perspectiveDistance: 800.0,
+                elementOpacity: 1.0,
+                parallaxFollow: false,
+                parallaxFactor: 1.0,
+                targetScreen: targetScreenVal,
+                responsiveScale: false
+            }
+
+            var nextArr = objects.slice()
+            for (var di = 0; di < digitDefs.length; di++) {
+                var d = digitDefs[di]
+                var child = createObjectByType("clock", d.id, d.name, baseZ + di)
+                child.groupId = grpId
+                child.groupOffsetX = d.ox
+                child.groupOffsetY = d.oy
+                child.targetScreen = targetScreenVal
+                child.responsiveScale = false
+                child.timeFormat = d.timeFormat
+                child.baseFontSize = 115
+                child.baseWidth = 90
+                child.baseHeight = 115
+                child.textColorChoice = d.color
+                child.posX_ratio = Number(((grpCenterX + d.ox) / sW).toFixed(4))
+                child.posY_ratio = Number(((grpCenterY + d.oy) / sH).toFixed(4))
+                nextArr.push(child)
+            }
+            nextArr.push(grpObj)
+            objects = nextArr
+            selectedObjectId = grpId
+            selectedObjectIds = [grpId]
+            syncFromSelectedObject()
+            commitObjectsNow()
+            commitAction("Añadir " + grpObj.name)
+            requestEditorFocus()
+            return grpObj
+        }
         if (!canAddObjectType(tpl.type || "clock")) return null
         var newObj = createObjectByType(tpl.type || "clock")
         if (tpl.iconName !== undefined) newObj.iconName = tpl.iconName
@@ -3380,13 +3473,42 @@ Item {
     property string activeGradientTarget: "fill"
     property int selectedGradientStopIndex: 0
     property bool gradientInspectorOpen: false
+    property bool gradientGizmoVisible: true
+    property var copiedGradient: null
+    property string _lastGradientSyncId: ""
     readonly property bool gradientHandlesVisible: {
         if (!selectedObject || selectedObject.type === "wallpaper_mask" || selectedObject.type === "group") return false
-        if (!hudVisible || !panelVisible || activeTab !== 2 || !gradientInspectorOpen) return false
+        if (!hudVisible || !panelVisible || activeTab !== 2 || !gradientInspectorOpen || !gradientGizmoVisible) return false
         if (activeGradientTarget === "stroke") {
             return strokeEnabled && Boolean(strokeGradient && strokeGradient.enabled)
         }
         return Boolean(gradient && gradient.enabled)
+    }
+
+    function copyGradient(targetName) {
+        var isStroke = (targetName === "stroke")
+        var src = isStroke ? strokeGradient : gradient
+        if (!src) return
+        copiedGradient = LockGradientUtils.clone(src, "accent", isStroke ? "text" : "color4")
+    }
+
+    function pasteGradient(targetName) {
+        if (!copiedGradient || !selectedObject) return
+        var isStroke = (targetName === "stroke")
+        var fbB = isStroke ? "text" : "color4"
+        var cloned = LockGradientUtils.clone(copiedGradient, "accent", fbB)
+        cloned.enabled = true
+        if (isStroke) {
+            strokeGradient = cloned
+            activeGradientTarget = "stroke"
+        } else {
+            gradient = cloned
+            activeGradientTarget = "fill"
+        }
+        selectedGradientStopIndex = 0
+        gradientInspectorOpen = true
+        syncToSelectedObject(true)
+        pushHistorySnapshotDebounced(isStroke ? "Pegar Degradado de Borde" : "Pegar Degradado")
     }
 
     property bool shadowEnabled: false
@@ -3469,6 +3591,9 @@ Item {
         var obj = selectedObject
         if (!obj) {
             isSyncing = true
+            _lastGradientSyncId = ""
+            selectedGradientStopIndex = 0
+            activeGradientTarget = "fill"
             groupId = ""
             groupOffsetX = 0
             groupOffsetY = 0
@@ -3644,7 +3769,18 @@ Item {
         customStrokeVal = obj.customStrokeVal ?? 0.0
         gradient = obj.gradient ? LockGradientUtils.clone(obj.gradient, "accent", "color4") : LockGradientUtils.createDefaultGradient("accent", "color4")
         strokeGradient = obj.strokeGradient ? LockGradientUtils.clone(obj.strokeGradient, "accent", "text") : LockGradientUtils.createDefaultGradient("accent", "text")
-        selectedGradientStopIndex = 0
+        var switchedObj = (_lastGradientSyncId !== obj.id)
+        _lastGradientSyncId = obj.id
+        if (switchedObj) {
+            selectedGradientStopIndex = 0
+            if (activeGradientTarget === "stroke" && !(strokeEnabled && strokeGradient && strokeGradient.enabled)) {
+                activeGradientTarget = "fill"
+            }
+        } else {
+            var targetG = (activeGradientTarget === "stroke") ? strokeGradient : gradient
+            var maxIdx = (targetG && LockGradientUtils.isArrayLike(targetG.stops)) ? Math.max(0, targetG.stops.length - 1) : 0
+            selectedGradientStopIndex = Math.max(0, Math.min(maxIdx, selectedGradientStopIndex))
+        }
 
         shadowEnabled = obj.shadowEnabled ?? false
         shadowOffsetX = obj.shadowOffsetX ?? 4.0
@@ -3940,6 +4076,7 @@ Item {
                 "liquidGlassEnabled", "liquidBezel", "liquidThickness", "liquidIor", "liquidDispersion",
                 "liquidFrost", "liquidSaturation", "liquidRim", "liquidLightAngle", "liquidTintAmount",
                 "gradient", "strokeGradient",
+                "timeFormat", "maskFeather",
                 "radiusUniform", "hoverPressEffects",
                 "fontChoice", "baseFontSize", "letterSpacing", "textAlign",
                 "perspectiveX", "perspectiveY", "perspectiveDistance"

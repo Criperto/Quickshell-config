@@ -215,6 +215,37 @@ Item {
         }
     }
 
+    // Badge flotante identificando el eje activo (Relleno vs Borde)
+    Rectangle {
+        id: axisTargetBadge
+        readonly property real midX: (root.p0px + root.p1px) * 0.5
+        readonly property real midY: (root.p0py + root.p1py) * 0.5
+        readonly property real dx: root.p1px - root.p0px
+        readonly property real dy: root.p1py - root.p0py
+        readonly property real len: Math.max(1.0, Math.hypot(dx, dy))
+        readonly property real nx: -dy / len
+        readonly property real ny: dx / len
+        x: Math.round(midX + nx * 20 - width * 0.5)
+        y: Math.round(midY + ny * 20 - height * 0.5)
+        width: badgeLbl.implicitWidth + 12
+        height: 18
+        radius: 9
+        z: 8
+        enabled: false
+        opacity: 0.90
+        color: Qt.rgba(0.08, 0.08, 0.12, 0.82)
+        border.color: root.isStrokeTarget ? Theme.color4 : Theme.accent
+        border.width: 1
+
+        Text {
+            id: badgeLbl
+            anchors.centerIn: parent
+            text: root.isStrokeTarget ? "Borde" : "Relleno"
+            color: "#ffffff"
+            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+        }
+    }
+
     // ── Handle P0 (Origen / Stop 0) ──────────────────────────────────────────
     Item {
         id: handleP0
@@ -316,7 +347,7 @@ Item {
         id: handleP1
         x: root.p1px
         y: root.p1py
-        z: 10
+        z: (Math.hypot(root.p1px - root.p0px, root.p1py - root.p0py) < 10) ? 12 : 10
 
         property real startD1x: 0
         property real startD1y: 0

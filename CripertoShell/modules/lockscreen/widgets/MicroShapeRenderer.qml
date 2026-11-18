@@ -535,11 +535,16 @@ Item {
             readonly property var maskFillGrad: stencilItem.isMaskSelected ? stateRef.gradient : (modelData ? (modelData.gradient || null) : null)
             readonly property bool hasMaskGrad: Boolean(maskFillGrad && maskFillGrad.enabled)
 
+            Component {
+                id: stencilMaskGradComp
+                LockGradientEffect {
+                    gradientData: stencilItem.maskFillGrad
+                }
+            }
+
             layer.enabled: stencilItem.hasMaskGrad
             layer.smooth: true
-            layer.effect: LockGradientEffect {
-                gradientData: stencilItem.maskFillGrad
-            }
+            layer.effect: stencilItem.hasMaskGrad ? stencilMaskGradComp : null
 
             // 1. Rectangle (Unified Radius)
             Rectangle {
@@ -691,9 +696,7 @@ Item {
                 border.color: (!root.hasStrokeGradient && !root.hasFillGradient && root.strokeEnabled) ? root.strokeColor : "transparent"
                 layer.enabled: root.hasFillGradient
                 layer.smooth: true
-                layer.effect: LockGradientEffect {
-                    gradientData: root.effectiveFillGradient
-                }
+                layer.effect: root.hasFillGradient ? fillGradEffectComp : null
             }
             Rectangle {
                 anchors.fill: parent
@@ -706,9 +709,7 @@ Item {
                 border.color: root.hasStrokeGradient ? "#ffffff" : root.strokeColor
                 layer.enabled: root.hasStrokeGradient
                 layer.smooth: true
-                layer.effect: LockGradientEffect {
-                    gradientData: root.effectiveStrokeGradient
-                }
+                layer.effect: root.hasStrokeGradient ? strokeGradEffectComp : null
             }
 
             // 2. Rectángulo con Esquinas Independientes
@@ -721,9 +722,7 @@ Item {
                 smooth: true
                 layer.enabled: root.hasFillGradient
                 layer.smooth: true
-                layer.effect: LockGradientEffect {
-                    gradientData: root.effectiveFillGradient
-                }
+                layer.effect: root.hasFillGradient ? fillGradEffectComp : null
 
                 readonly property real rTL: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, root.effRadiusTopLeft * root.fitScale)))
                 readonly property real rTR: Math.min(width / 2.0, Math.min(height / 2.0, Math.max(0.0, root.effRadiusTopRight * root.fitScale)))
@@ -769,9 +768,7 @@ Item {
                 smooth: true
                 layer.enabled: root.hasStrokeGradient
                 layer.smooth: true
-                layer.effect: LockGradientEffect {
-                    gradientData: root.effectiveStrokeGradient
-                }
+                layer.effect: root.hasStrokeGradient ? strokeGradEffectComp : null
                 ShapePath {
                     fillColor: "transparent"
                     strokeColor: root.hasStrokeGradient ? "#ffffff" : root.strokeColor
@@ -800,9 +797,7 @@ Item {
                 smooth: true
                 layer.enabled: root.hasFillGradient
                 layer.smooth: true
-                layer.effect: LockGradientEffect {
-                    gradientData: root.effectiveFillGradient
-                }
+                layer.effect: root.hasFillGradient ? fillGradEffectComp : null
 
                 readonly property real sw: root.strokeEnabled ? root.scaledStrokeWidth : 0
 
@@ -847,9 +842,7 @@ Item {
                 smooth: true
                 layer.enabled: root.hasStrokeGradient
                 layer.smooth: true
-                layer.effect: LockGradientEffect {
-                    gradientData: root.effectiveStrokeGradient
-                }
+                layer.effect: root.hasStrokeGradient ? strokeGradEffectComp : null
                 ShapePath {
                     fillColor: "transparent"
                     strokeColor: root.hasStrokeGradient ? "#ffffff" : root.strokeColor
@@ -881,6 +874,20 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    Component {
+        id: fillGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveFillGradient
+        }
+    }
+
+    Component {
+        id: strokeGradEffectComp
+        LockGradientEffect {
+            gradientData: root.effectiveStrokeGradient
         }
     }
 }
