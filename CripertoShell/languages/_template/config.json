@@ -788,7 +788,11 @@
         "restore_defaults": "",
         "separator": "",
         "search_placeholder": "",
-        "syncing_from": ""
+        "syncing_from": "",
+        "enter_folder_path": "",
+        "enter_file_path": "",
+        "enter_folders_multi": "",
+        "enter_files_multi": ""
     },
     "sidepanel": {
         "header_position": "",

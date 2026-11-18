@@ -788,7 +788,11 @@
         "restore_defaults": "还原默认选项",
         "separator": "分隔符",
         "search_placeholder": "搜索选项或栏目...",
-        "syncing_from": "syncing value from %1"
+        "syncing_from": "syncing value from %1",
+        "enter_folder_path": "输入文件夹路径...",
+        "enter_file_path": "输入文件路径...",
+        "enter_folders_multi": "输入以 \":\" 分隔的文件夹路径...",
+        "enter_files_multi": "输入以 \":\" 分隔的文件路径..."
     },
     "sidepanel": {
         "header_position": "Position",

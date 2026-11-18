@@ -788,7 +788,11 @@
         "restore_defaults": "デフォルト値に戻す",
         "separator": "セパレーター",
         "search_placeholder": "オプションまたはセクションを検索...",
-        "syncing_from": "syncing value from %1"
+        "syncing_from": "syncing value from %1",
+        "enter_folder_path": "フォルダーパスを入力...",
+        "enter_file_path": "ファイルパスを入力...",
+        "enter_folders_multi": "\":\" で区切ってフォルダーパスを入力...",
+        "enter_files_multi": "\":\" で区切ってファイルパスを入力..."
     },
     "sidepanel": {
         "header_position": "Position",

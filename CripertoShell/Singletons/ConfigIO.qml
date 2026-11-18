@@ -134,6 +134,149 @@ QtObject {
         preload: true
     }
 
+    property FileView userDirsFile
+
+    userDirsFile: FileView {
+        path: (Quickshell.env("HOME") || "") + "/.config/user-dirs.dirs"
+        preload: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+    }
+
+    readonly property var xdgDirs: {
+        var dirs = {};
+        var home = Quickshell.env("HOME") || "";
+        var content = userDirsFile.text() || "";
+        if (content !== "") {
+            var lines = content.split("\n");
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].trim();
+                var match = line.match(/^XDG_([A-Z_]+)_DIR\s*=\s*"([^"]+)"/);
+                if (match) {
+                    var val = match[2].replace("$HOME", home).replace("${HOME}", home);
+                    if (val.length > 1) val = val.replace(/\/+$/, "");
+                    dirs[match[1]] = val;
+                }
+            }
+        }
+        return dirs;
+    }
+
+    function _normalizeAbsPath(p) {
+        if (!p) return "";
+        var s = String(p).trim();
+        if (s.length > 1) s = s.replace(/\/+$/, "");
+        return s;
+    }
+
+    function resolvePath(path) {
+        if (!path) return "";
+        var p = String(path).trim();
+        var home = Quickshell.env("HOME") || "";
+        if (p === "~") return home;
+        if (p.startsWith("~/")) p = home + p.substring(1);
+        p = p.replace(/\$HOME/g, home).replace(/\$\{HOME\}/g, home);
+        for (var key in xdgDirs) {
+            var val = xdgDirs[key];
+            var regex = new RegExp("\\$XDG_" + key + "_DIR", "g");
+            var regexCurly = new RegExp("\\$\\{XDG_" + key + "_DIR\\}", "g");
+            p = p.replace(regex, val).replace(regexCurly, val);
+        }
+        p = p.replace(/\$([A-Za-z0-9_]+)/g, function(match, name) {
+            var envVal = Quickshell.env(name);
+            return envVal ? envVal : match;
+        });
+        return _normalizeAbsPath(p);
+    }
+
+    function resolvePaths(rawDirs) {
+        if (!rawDirs) return [];
+        var parts = String(rawDirs).split(/[:;]/);
+        var out = [];
+        for (var i = 0; i < parts.length; i++) {
+            var resolved = resolvePath(parts[i]);
+            if (resolved !== "") out.push(resolved);
+        }
+        return out;
+    }
+
+    function contractPath(rawPath) {
+        var norm = _normalizeAbsPath(rawPath);
+        if (norm === "") return "";
+
+        var home = _normalizeAbsPath(Quickshell.env("HOME") || "");
+        var bestKey = "";
+        var bestPath = "";
+
+        for (var key in xdgDirs) {
+            var xdgPath = _normalizeAbsPath(xdgDirs[key]);
+            if (!xdgPath || xdgPath === home) continue;
+            if (norm === xdgPath || norm.startsWith(xdgPath + "/")) {
+                if (xdgPath.length > bestPath.length) {
+                    bestKey = key;
+                    bestPath = xdgPath;
+                }
+            }
+        }
+
+        if (bestKey !== "") {
+            return "$XDG_" + bestKey + "_DIR" + norm.substring(bestPath.length);
+        }
+        if (home !== "" && (norm === home || norm.startsWith(home + "/"))) {
+            return "~" + norm.substring(home.length);
+        }
+        return norm;
+    }
+
+    function mergePickedPaths(currentValue, rawOutput, multiPath) {
+        var rawLines = String(rawOutput || "").split(/\r?\n/);
+        var picked = [];
+        for (var i = 0; i < rawLines.length; i++) {
+            var line = rawLines[i].trim();
+            if (line !== "") {
+                var resolvedLine = resolvePath(line);
+                var c = contractPath(resolvedLine);
+                if (c !== "") picked.push({ "saved": c, "resolved": resolvedLine });
+            }
+        }
+        if (picked.length === 0) return "";
+
+        if (!multiPath) {
+            return picked[0].saved;
+        }
+
+        var cur = String(currentValue || "").trim();
+        var appendMode = /[:;]$/.test(cur);
+        var resultParts = [];
+        var seenResolved = {};
+
+        if (appendMode) {
+            var baseVal = cur.replace(/[:;]+$/, "");
+            if (baseVal !== "") {
+                var existing = baseVal.split(/[:;]/);
+                for (var e = 0; e < existing.length; e++) {
+                    var part = existing[e].trim();
+                    if (part === "") continue;
+                    resultParts.push(part);
+                    var resPart = resolvePath(part);
+                    if (resPart !== "") seenResolved[resPart] = true;
+                    seenResolved[part] = true;
+                }
+            }
+        }
+
+        for (var p = 0; p < picked.length; p++) {
+            var item = picked[p];
+            if (seenResolved[item.resolved] || seenResolved[item.saved]) continue;
+            seenResolved[item.resolved] = true;
+            seenResolved[item.saved] = true;
+            resultParts.push(item.saved);
+        }
+
+        return resultParts.join(":");
+    }
+
     // Señal emitida cuando un lookup del keyring se resuelve
     signal keyringPasswordResolved(string moduleId, string key, string password)
 

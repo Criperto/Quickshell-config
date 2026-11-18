@@ -35,45 +35,6 @@ Item {
         return module.schema || [];
     }
     property bool isDragging: false
-    readonly property var xdgDirs: {
-        var dirs = {
-        };
-        var home = Quickshell.env("HOME") || "";
-        if (xdgDirsFile.text() !== "") {
-            var lines = xdgDirsFile.text().split("\n");
-            for (var i = 0; i < lines.length; i++) {
-                var line = lines[i].trim();
-                var match = line.match(/^XDG_([A-Z_]+)_DIR\s*=\s*"([^"]+)"/);
-                if (match) {
-                    var val = match[2].replace("$HOME", home).replace("${HOME}", home);
-                    dirs[match[1]] = val;
-                }
-            }
-        }
-        return dirs;
-    }
-
-    function resolvePath(path) {
-        if (!path)
-            return "";
-
-        var p = path.trim();
-        var home = Quickshell.env("HOME") || "";
-        if (p === "~")
-            return home;
-
-        if (p.startsWith("~/"))
-            p = home + p.substring(1);
-
-        p = p.replace(/\$HOME/g, home).replace(/\$\{HOME\}/g, home);
-        for (var key in root.xdgDirs) {
-            var val = root.xdgDirs[key];
-            var regex = new RegExp("\\$XDG_" + key + "_DIR", "g");
-            var regexCurly = new RegExp("\\$\\{XDG_" + key + "_DIR\\}", "g");
-            p = p.replace(regex, val).replace(regexCurly, val);
-        }
-        return p;
-    }
 
     function formatFieldLabel(entry) {
         if (!entry)
@@ -88,49 +49,6 @@ Item {
             return label + " (" + details + ")";
         }
         return label;
-    }
-
-    // ── XDG User Dirs Parser ─────────────────────────────────────────────
-    FileView {
-        id: xdgDirsFile
-
-        path: (Quickshell.env("HOME") || "") + "/.config/user-dirs.dirs"
-    }
-
-    Process {
-        id: pickerProc
-
-        property string activeKey: ""
-        property string activeModuleId: ""
-        property bool isDirectoryMode: false
-        property string activeFilter: ""
-
-        command: {
-            var cmd = [Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper", "file-picker"];
-            if (isDirectoryMode)
-                cmd.push("--directory");
-
-            if (activeFilter)
-                cmd.push("--filter", activeFilter);
-
-            return cmd;
-        }
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var rawPath = text.trim();
-                if (rawPath === "")
-                    return ;
-
-                var home = Quickshell.env("HOME") || "";
-                var savedPath = rawPath;
-                if (rawPath.startsWith(home))
-                    savedPath = "~" + rawPath.substring(home.length);
-
-                ConfigRegistry.setValue(pickerProc.activeModuleId, pickerProc.activeKey, savedPath);
-            }
-        }
-
     }
 
     Flickable {
@@ -414,7 +332,7 @@ Item {
     Component {
         id: fileField
 
-        ColumnLayout {
+        Item {
             id: ff
 
             property var entry
@@ -426,184 +344,25 @@ Item {
                 var v = ConfigRegistry.getValue(ff.moduleId, ff.entry.key);
                 return v === undefined ? (ff.entry.default ?? "") : v;
             }
-            readonly property string resolvedVal: root.resolvePath(ff.val)
-            readonly property bool hasVariables: ff.val.indexOf("~") >= 0 || ff.val.indexOf("$") >= 0
 
             width: parent ? parent.width : 0
-            spacing: 4
+            implicitHeight: pickerField.implicitHeight
 
-            Text {
-                text: ff.entry ? root.formatFieldLabel(ff.entry) : ""
-                color: Theme.muted
-
-                font {
-                    pixelSize: Theme.fontSizeBodySecondary
-                    family: Theme.fontFamily
-                    capitalization: Font.AllUppercase
-                    letterSpacing: 0.8
+            PathPickerField {
+                id: pickerField
+                anchors.left: parent.left
+                anchors.right: parent.right
+                title: ff.entry ? root.formatFieldLabel(ff.entry) : ""
+                value: ff.val
+                isDirectory: !!(ff.entry && ff.entry.type === "directory")
+                multiPath: !!(ff.entry && (ff.entry.multiple === true || ff.entry.multiPath === true))
+                filter: (ff.entry && ff.entry.filter) ? ff.entry.filter : ""
+                contextMenu: sharedContextMenu
+                onValChanged: newVal => {
+                    if (ff.entry)
+                        ConfigRegistry.setValue(ff.moduleId, ff.entry.key, newVal);
                 }
-
             }
-
-            RowLayout {
-                Layout.fillWidth: true
-                height: 38
-                spacing: 6
-
-                // Input de texto para la ruta
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    radius: 10
-                    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
-                    border.color: pathInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                    border.width: 1
-
-                    TextInput {
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.RightButton
-                            onClicked: (mouse) => {
-                                if (mouse.button === Qt.RightButton) {
-                                    sharedContextMenu.open(parent)
-                                }
-                            }
-                        }
-                        id: pathInput
-
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.text
-                        clip: true
-                        text: ff.val
-                        onTextEdited: {
-                            ConfigRegistry.setValue(ff.moduleId, ff.entry.key, text);
-                        }
-
-                        anchors {
-                            fill: parent
-                            leftMargin: 10
-                            rightMargin: 10
-                        }
-
-                        font {
-                            pixelSize: Theme.fontSizeBody
-                            family: Theme.fontFamily
-                        }
-
-                        CustomTextCursor {}
-
-                        Connections {
-                            function onValChanged() {
-                                pathInput.text = ff.val;
-                            }
-
-                            target: ff
-                        }
-                    }
-
-                    Text {
-                        text: ff.entry && ff.entry.type === "directory" ? I18n.t("config.schema.enter_folder_path", "Escribe la ruta de la carpeta...") : I18n.t("config.schema.enter_file_path", "Escribe la ruta del archivo...")
-                        color: Theme.muted
-                        verticalAlignment: Text.AlignVCenter
-                        visible: pathInput.text === "" && !pathInput.activeFocus
-
-                        font {
-                            pixelSize: Theme.fontSizeBody
-                            family: Theme.fontFamily
-                            italic: true
-                        }
-
-                        anchors {
-                            fill: parent
-                            leftMargin: 10
-                            rightMargin: 10
-                        }
-
-                    }
-
-                    Behavior on border.color {
-                        ColorAnimation {
-                            duration: 150
-                        }
-
-                    }
-
-                }
-
-                // Botón abrir selector
-                Rectangle {
-                    Layout.preferredWidth: 34
-                    Layout.fillHeight: true
-                    radius: 8
-                    color: folderMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15) : (folderHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.08) : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.03), 0.35))
-                    border.color: folderHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                    border.width: 1
-
-                    HoverHandler {
-                        id: folderHov
-                    }
-
-                    Image {
-                        anchors.centerIn: parent
-                        source: Theme.iconsPath + (ff.entry && ff.entry.type === "directory" ? "folder.svg" : "attach-file.svg")
-                        sourceSize: Qt.size(16, 16)
-                        layer.enabled: true
-
-                        layer.effect: MultiEffect {
-                            colorization: 1
-                            colorizationColor: folderHov.hovered ? Theme.accent : Theme.muted
-                        }
-
-                    }
-
-                    MouseArea {
-                        id: folderMa
-
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            pickerProc.activeModuleId = ff.moduleId;
-                            pickerProc.activeKey = ff.entry.key;
-                            pickerProc.isDirectoryMode = (ff.entry.type === "directory");
-                            pickerProc.activeFilter = ff.entry.filter || "";
-                            pickerProc.running = false;
-                            pickerProc.running = true;
-                        }
-                    }
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 100
-                        }
-
-                    }
-
-                    Behavior on border.color {
-                        ColorAnimation {
-                            duration: 100
-                        }
-
-                    }
-
-                }
-
-            }
-
-            // Sub-etiqueta con la ruta absoluta resuelta si tiene variables
-            Text {
-                text: "→ " + ff.resolvedVal
-                color: Theme.muted
-                visible: ff.hasVariables && ff.resolvedVal !== ""
-                Layout.leftMargin: 4
-
-                font {
-                    pixelSize: Theme.fontSizeBodySecondary
-                    family: Theme.fontFamily
-                    italic: true
-                }
-
-            }
-
         }
 
     }

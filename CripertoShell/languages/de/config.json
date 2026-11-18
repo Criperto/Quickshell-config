@@ -788,7 +788,11 @@
         "restore_defaults": "Standardwerte wiederherstellen",
         "separator": "Trennlinie",
         "search_placeholder": "Option oder Bereich suchen...",
-        "syncing_from": "syncing value from %1"
+        "syncing_from": "syncing value from %1",
+        "enter_folder_path": "Ordnerpfad eingeben...",
+        "enter_file_path": "Dateipfad eingeben...",
+        "enter_folders_multi": "Ordnerpfade getrennt durch \":\" eingeben...",
+        "enter_files_multi": "Dateipfade getrennt durch \":\" eingeben..."
     },
     "sidepanel": {
         "header_position": "Position",
