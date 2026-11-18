@@ -846,6 +846,38 @@ Item {
                                     previewFontBold: true
                                 },
                                 {
+                                    name: "Hora (1° Díg.)",
+                                    type: "clock",
+                                    timeFormat: 7,
+                                    previewText: Qt.formatDateTime(new Date(), "hh").padStart(2, "0").charAt(0),
+                                    previewSub: "Decena Hora",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Hora (2° Díg.)",
+                                    type: "clock",
+                                    timeFormat: 8,
+                                    previewText: Qt.formatDateTime(new Date(), "hh").padStart(2, "0").charAt(1),
+                                    previewSub: "Unidad Hora",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Minuto (1° Díg.)",
+                                    type: "clock",
+                                    timeFormat: 9,
+                                    previewText: Qt.formatDateTime(new Date(), "mm").padStart(2, "0").charAt(0),
+                                    previewSub: "Decena Min.",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Minuto (2° Díg.)",
+                                    type: "clock",
+                                    timeFormat: 10,
+                                    previewText: Qt.formatDateTime(new Date(), "mm").padStart(2, "0").charAt(1),
+                                    previewSub: "Unidad Min.",
+                                    previewFontBold: true
+                                },
+                                {
                                     name: "Fecha Completa",
                                     type: "date",
                                     dateFormat: 0,

@@ -223,6 +223,10 @@ WidgetWrapper {
             var mm = Qt.formatDateTime(root.currentDate, "mm")
             return hh + "\n" + mm // Vertical apilado
         }
+        if (tf === 7) return Qt.formatDateTime(root.currentDate, "hh").padStart(2, "0").charAt(0) // Hora 1er dígito
+        if (tf === 8) return Qt.formatDateTime(root.currentDate, "hh").padStart(2, "0").charAt(1) // Hora 2do dígito
+        if (tf === 9) return Qt.formatDateTime(root.currentDate, "mm").padStart(2, "0").charAt(0) // Minuto 1er dígito
+        if (tf === 10) return Qt.formatDateTime(root.currentDate, "mm").padStart(2, "0").charAt(1) // Minuto 2do dígito
         return Qt.formatDateTime(root.currentDate, "hh:mm")
     }
 

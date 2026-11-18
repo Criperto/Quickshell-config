@@ -780,8 +780,15 @@ WidgetWrapper {
 
             // ── A. RECTÁNGULO CON RADIO UNIFICADO O POR ESQUINA ──
             Item {
+                id: rectGroup
                 anchors.fill: parent
                 visible: root.shapeType === "rectangle"
+                readonly property real hsw: (root.objStrokeEnabled && root.objStrokeWidth > 0) ? (root.objStrokeWidth * 0.5 + 0.5) : (root.hasFillGradient ? 0.5 : 0.0)
+                readonly property real maxR: Math.max(0.0, Math.min(shapeContainer.width, shapeContainer.height) * 0.5 - hsw)
+                readonly property real rtl: Math.min(maxR, Math.max(0.0, root.radiusTopLeft - hsw))
+                readonly property real rtr: Math.min(maxR, Math.max(0.0, root.radiusTopRight - hsw))
+                readonly property real rbr: Math.min(maxR, Math.max(0.0, root.radiusBottomRight - hsw))
+                readonly property real rbl: Math.min(maxR, Math.max(0.0, root.radiusBottomLeft - hsw))
 
                 // Relleno (Radio Unificado)
                 Rectangle {
@@ -817,26 +824,26 @@ WidgetWrapper {
                         strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
                         strokeWidth: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.objStrokeWidth : 0
 
-                        startX: root.radiusTopLeft; startY: 0
-                        PathLine { x: shapeContainer.width - root.radiusTopRight; y: 0 }
+                        startX: rectGroup.hsw + rectGroup.rtl; startY: rectGroup.hsw
+                        PathLine { x: shapeContainer.width - rectGroup.hsw - rectGroup.rtr; y: rectGroup.hsw }
                         PathArc {
-                            x: shapeContainer.width; y: root.radiusTopRight
-                            radiusX: root.radiusTopRight; radiusY: root.radiusTopRight
+                            x: shapeContainer.width - rectGroup.hsw; y: rectGroup.hsw + rectGroup.rtr
+                            radiusX: rectGroup.rtr; radiusY: rectGroup.rtr
                         }
-                        PathLine { x: shapeContainer.width; y: shapeContainer.height - root.radiusBottomRight }
+                        PathLine { x: shapeContainer.width - rectGroup.hsw; y: shapeContainer.height - rectGroup.hsw - rectGroup.rbr }
                         PathArc {
-                            x: shapeContainer.width - root.radiusBottomRight; y: shapeContainer.height
-                            radiusX: root.radiusBottomRight; radiusY: root.radiusBottomRight
+                            x: shapeContainer.width - rectGroup.hsw - rectGroup.rbr; y: shapeContainer.height - rectGroup.hsw
+                            radiusX: rectGroup.rbr; radiusY: rectGroup.rbr
                         }
-                        PathLine { x: root.radiusBottomLeft; y: shapeContainer.height }
+                        PathLine { x: rectGroup.hsw + rectGroup.rbl; y: shapeContainer.height - rectGroup.hsw }
                         PathArc {
-                            x: 0; y: shapeContainer.height - root.radiusBottomLeft
-                            radiusX: root.radiusBottomLeft; radiusY: root.radiusBottomLeft
+                            x: rectGroup.hsw; y: shapeContainer.height - rectGroup.hsw - rectGroup.rbl
+                            radiusX: rectGroup.rbl; radiusY: rectGroup.rbl
                         }
-                        PathLine { x: 0; y: root.radiusTopLeft }
+                        PathLine { x: rectGroup.hsw; y: rectGroup.hsw + rectGroup.rtl }
                         PathArc {
-                            x: root.radiusTopLeft; y: 0
-                            radiusX: root.radiusTopLeft; radiusY: root.radiusTopLeft
+                            x: rectGroup.hsw + rectGroup.rtl; y: rectGroup.hsw
+                            radiusX: rectGroup.rtl; radiusY: rectGroup.rtl
                         }
                     }
                 }
@@ -870,24 +877,25 @@ WidgetWrapper {
                         fillColor: "transparent"
                         strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
                         strokeWidth: root.objStrokeWidth
-                        startX: root.radiusTopLeft; startY: 0
-                        PathLine { x: shapeContainer.width - root.radiusTopRight; y: 0 }
-                        PathArc { x: shapeContainer.width; y: root.radiusTopRight; radiusX: root.radiusTopRight; radiusY: root.radiusTopRight }
-                        PathLine { x: shapeContainer.width; y: shapeContainer.height - root.radiusBottomRight }
-                        PathArc { x: shapeContainer.width - root.radiusBottomRight; y: shapeContainer.height; radiusX: root.radiusBottomRight; radiusY: root.radiusBottomRight }
-                        PathLine { x: root.radiusBottomLeft; y: shapeContainer.height }
-                        PathArc { x: 0; y: shapeContainer.height - root.radiusBottomLeft; radiusX: root.radiusBottomLeft; radiusY: root.radiusBottomLeft }
-                        PathLine { x: 0; y: root.radiusTopLeft }
-                        PathArc { x: root.radiusTopLeft; y: 0; radiusX: root.radiusTopLeft; radiusY: root.radiusTopLeft }
+                        startX: rectGroup.hsw + rectGroup.rtl; startY: rectGroup.hsw
+                        PathLine { x: shapeContainer.width - rectGroup.hsw - rectGroup.rtr; y: rectGroup.hsw }
+                        PathArc { x: shapeContainer.width - rectGroup.hsw; y: rectGroup.hsw + rectGroup.rtr; radiusX: rectGroup.rtr; radiusY: rectGroup.rtr }
+                        PathLine { x: shapeContainer.width - rectGroup.hsw; y: shapeContainer.height - rectGroup.hsw - rectGroup.rbr }
+                        PathArc { x: shapeContainer.width - rectGroup.hsw - rectGroup.rbr; y: shapeContainer.height - rectGroup.hsw; radiusX: rectGroup.rbr; radiusY: rectGroup.rbr }
+                        PathLine { x: rectGroup.hsw + rectGroup.rbl; y: shapeContainer.height - rectGroup.hsw }
+                        PathArc { x: rectGroup.hsw; y: shapeContainer.height - rectGroup.hsw - rectGroup.rbl; radiusX: rectGroup.rbl; radiusY: rectGroup.rbl }
+                        PathLine { x: rectGroup.hsw; y: rectGroup.hsw + rectGroup.rtl }
+                        PathArc { x: rectGroup.hsw + rectGroup.rtl; y: rectGroup.hsw; radiusX: rectGroup.rtl; radiusY: rectGroup.rtl }
                     }
                 }
             }
 
             // ── B. CÍRCULO / ELIPSE / ARCO VECTORIAL ──
             Item {
+                id: circleGroup
                 anchors.fill: parent
                 visible: root.shapeType === "circle"
-                readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                readonly property real sw: (root.objStrokeEnabled && root.objStrokeWidth > 0) ? (root.objStrokeWidth + 1.0) : (root.hasFillGradient ? 1.0 : 0.0)
 
                 Shape {
                     id: mainCircleShape
@@ -907,7 +915,7 @@ WidgetWrapper {
                         capStyle: ShapePath.RoundCap
                         joinStyle: ShapePath.RoundJoin
                         PathSvg {
-                            path: ShapeGeometryUtils.getCircleArcSvg(mainCircleShape.width, mainCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, parent.parent.sw)
+                            path: ShapeGeometryUtils.getCircleArcSvg(mainCircleShape.width, mainCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, circleGroup.sw)
                         }
                     }
                 }
@@ -929,7 +937,7 @@ WidgetWrapper {
                         capStyle: ShapePath.RoundCap
                         joinStyle: ShapePath.RoundJoin
                         PathSvg {
-                            path: ShapeGeometryUtils.getCircleArcSvg(strokeCircleShape.width, strokeCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, parent.parent.sw)
+                            path: ShapeGeometryUtils.getCircleArcSvg(strokeCircleShape.width, strokeCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, circleGroup.sw)
                         }
                     }
                 }
@@ -937,9 +945,10 @@ WidgetWrapper {
 
             // ── C. POLÍGONO / TRIÁNGULO VECTORIAL ──
             Item {
+                id: triGroup
                 anchors.fill: parent
                 visible: root.shapeType === "triangle" || root.shapeType === "polygon"
-                readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                readonly property real sw: (root.objStrokeEnabled && root.objStrokeWidth > 0) ? (root.objStrokeWidth + 1.0) : (root.hasFillGradient ? 1.0 : 0.0)
 
                 Shape {
                     id: mainTriShape
@@ -959,7 +968,7 @@ WidgetWrapper {
                         joinStyle: ShapePath.RoundJoin
                         capStyle: ShapePath.RoundCap
                         PathSvg {
-                            path: ShapeGeometryUtils.getPolygonSvg(mainTriShape.width, mainTriShape.height, root.polygonSides, root.polygonRadius, parent.parent.sw)
+                            path: ShapeGeometryUtils.getPolygonSvg(mainTriShape.width, mainTriShape.height, root.polygonSides, root.polygonRadius, triGroup.sw)
                         }
                     }
                 }
@@ -981,7 +990,7 @@ WidgetWrapper {
                         joinStyle: ShapePath.RoundJoin
                         capStyle: ShapePath.RoundCap
                         PathSvg {
-                            path: ShapeGeometryUtils.getPolygonSvg(strokeTriShape.width, strokeTriShape.height, root.polygonSides, root.polygonRadius, parent.parent.sw)
+                            path: ShapeGeometryUtils.getPolygonSvg(strokeTriShape.width, strokeTriShape.height, root.polygonSides, root.polygonRadius, triGroup.sw)
                         }
                     }
                 }
@@ -989,9 +998,10 @@ WidgetWrapper {
 
             // ── D. ESTRELLA VECTORIAL ──
             Item {
+                id: starGroup
                 anchors.fill: parent
                 visible: root.shapeType === "star"
-                readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                readonly property real sw: (root.objStrokeEnabled && root.objStrokeWidth > 0) ? (root.objStrokeWidth + 1.0) : (root.hasFillGradient ? 1.0 : 0.0)
 
                 Shape {
                     id: mainStarShape
@@ -1011,7 +1021,7 @@ WidgetWrapper {
                         joinStyle: ShapePath.RoundJoin
                         capStyle: ShapePath.RoundCap
                         PathSvg {
-                            path: ShapeGeometryUtils.getStarSvg(mainStarShape.width, mainStarShape.height, root.starPoints, root.starRatio, root.starRadius, parent.parent.sw)
+                            path: ShapeGeometryUtils.getStarSvg(mainStarShape.width, mainStarShape.height, root.starPoints, root.starRatio, root.starRadius, starGroup.sw)
                         }
                     }
                 }
@@ -1033,7 +1043,7 @@ WidgetWrapper {
                         joinStyle: ShapePath.RoundJoin
                         capStyle: ShapePath.RoundCap
                         PathSvg {
-                            path: ShapeGeometryUtils.getStarSvg(strokeStarShape.width, strokeStarShape.height, root.starPoints, root.starRatio, root.starRadius, parent.parent.sw)
+                            path: ShapeGeometryUtils.getStarSvg(strokeStarShape.width, strokeStarShape.height, root.starPoints, root.starRatio, root.starRadius, starGroup.sw)
                         }
                     }
                 }
