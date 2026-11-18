@@ -135,6 +135,7 @@ done
 
     function markFinished(appId) {
         if (!appId) return
+        if (Object.keys(root._launchingApps).length === 0) return
         var cleanId = appId.toLowerCase().replace(/\.desktop$/i, "").replace(/^__cls:/, "")
         var map = Object.assign({}, root._launchingApps)
         var found = false
@@ -193,6 +194,7 @@ done
             root._checkWindowOpened(cls, title)
         }
         function onWindowChanged() {
+            if (Object.keys(root._launchingApps).length === 0) return
             if (!Hyprland.toplevels || !Hyprland.toplevels.values) return
             var tls = Hyprland.toplevels.values
             for (var i = 0; i < tls.length; i++) {
