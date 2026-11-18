@@ -1520,88 +1520,29 @@ Item {
                             onDoubleClicked: (mouse) => mouse.accepted = true
                         }
 
-                        ColumnLayout {
+                        ThisPCSpecCardContent {
                             id: monSpecCol
                             anchors.fill: parent
                             anchors.margins: 10
-                            spacing: 4
-
-                            TextEdit {
-                                Layout.fillWidth: true
-                                text: root.isLaptop ? I18n.t("config.about.laptop_screen", "Pantalla de Laptop") : I18n.t("config.about.displays", "Pantallas")
-                                color: Theme.accent
-                                readOnly: true
-                                selectByMouse: stationContainer.stationPinned
-                                activeFocusOnPress: stationContainer.stationPinned
-                                wrapMode: TextEdit.NoWrap
-                                font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay }
-                                CustomTextCursor { selectedTextColor: Theme.accent }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    acceptedButtons: Qt.RightButton
-                                    enabled: stationContainer.stationPinned
-                                    cursorShape: stationContainer.stationPinned ? Qt.IBeamCursor : Qt.ArrowCursor
-                                    onClicked: (mouse) => {
-                                        if (mouse.button === Qt.RightButton && sharedContextMenu) {
-                                            sharedContextMenu.open(parent)
-                                        }
+                            title: root.isLaptop ? I18n.t("config.about.laptop_screen", "Pantalla de Laptop") : I18n.t("config.about.displays", "Pantallas")
+                            pinned: stationContainer.stationPinned
+                            contextMenu: sharedContextMenu
+                            labelWidth: 80
+                            rowSpacing: 4
+                            dividerColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                            rows: {
+                                var out = []
+                                var mons = DisplaysState.monitors
+                                if (mons && mons.length > 0) {
+                                    for (var i = 0; i < mons.length; i++) {
+                                        var m = mons[i]
+                                        out.push({ label: m.name, value: m.width + "x" + m.height + " @ " + m.refresh + "Hz" })
+                                        out.push({ label: "  " + I18n.t("config.about.scale", "Escala"), value: Math.round(m.scale * 100) + "%" + (m.vrr ? " · VRR" : "") })
                                     }
+                                } else {
+                                    out.push({ label: I18n.t("config.about.status", "Estado"), value: I18n.t("config.about.status_active", "Activo") })
                                 }
-                            }
-
-                            Rectangle { Layout.fillWidth: true; height: 1; color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) }
-
-                            Repeater {
-                                model: {
-                                    var out = []
-                                    var mons = DisplaysState.monitors
-                                    if (mons && mons.length > 0) {
-                                        for (var i = 0; i < mons.length; i++) {
-                                            var m = mons[i]
-                                            out.push({ label: m.name, value: m.width + "x" + m.height + " @ " + m.refresh + "Hz" })
-                                            out.push({ label: "  " + I18n.t("config.about.scale", "Escala"), value: Math.round(m.scale * 100) + "%" + (m.vrr ? " · VRR" : "") })
-                                        }
-                                    } else {
-                                        out.push({ label: I18n.t("config.about.status", "Estado"), value: I18n.t("config.about.status_active", "Activo") })
-                                    }
-                                    return out
-                                }
-                                delegate: RowLayout {
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    spacing: 8
-                                    Text {
-                                        Layout.preferredWidth: 80
-                                        text: modelData.label
-                                        color: Theme.muted
-                                        font { pixelSize: 10; family: Theme.fontFamily }
-                                        elide: Text.ElideRight
-                                    }
-                                    TextEdit {
-                                        Layout.fillWidth: true
-                                        text: modelData.value
-                                        color: Theme.text
-                                        readOnly: true
-                                        selectByMouse: stationContainer.stationPinned
-                                        activeFocusOnPress: stationContainer.stationPinned
-                                        wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-                                        font { pixelSize: 10; family: Theme.fontFamilyMonospace }
-                                        CustomTextCursor {}
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            acceptedButtons: Qt.RightButton
-                                            enabled: stationContainer.stationPinned
-                                            cursorShape: stationContainer.stationPinned ? Qt.IBeamCursor : Qt.ArrowCursor
-                                            onClicked: (mouse) => {
-                                                if (mouse.button === Qt.RightButton && sharedContextMenu) {
-                                                    sharedContextMenu.open(parent)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                                return out
                             }
                         }
                     }
