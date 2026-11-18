@@ -426,6 +426,61 @@ PanelWindow {
                 }
             }
 
+            // ── Celda 14: Círculo EditableShape con strokeGradient 6px sin corte FBO en los 4 polos ──
+            Item {
+                x: 425; y: 625; width: 150; height: 150
+                EditableShape {
+                    anchors.fill: parent
+                    screenWidth: 150; screenHeight: 150; isEditMode: false
+                    shapeData: ({
+                        id: "c14_circle_stroke", type: "shape", shapeType: "circle",
+                        posX_ratio: 0.5, posY_ratio: 0.5, baseWidth: 150, baseHeight: 150,
+                        fillAlpha: 0.0, strokeEnabled: true, strokeWidth: 6.0,
+                        strokeGradient: {
+                            enabled: true, type: "linear", p0x: 0.0, p0y: 0.0, p1x: 1.0, p1y: 1.0, p2x: 0.0, p2y: 1.0,
+                            stops: [ { pos: 0.0, isCustom: true, hex: "#ffffff", alpha: 1.0 }, { pos: 1.0, isCustom: true, hex: "#00ffcc", alpha: 1.0 } ]
+                        }
+                    })
+                }
+            }
+
+            // ── Celda 15: Variantes de reloj divididas en 4 dígitos (hh[0], hh[1], mm[0], mm[1]) ──
+            Item {
+                x: 600; y: 600; width: 200; height: 200
+                Item {
+                    x: 0; y: 0; width: 100; height: 100
+                    EditableClock {
+                        anchors.fill: parent
+                        screenWidth: 100; screenHeight: 100; isEditMode: false
+                        clockData: ({ id: "c15_h1", type: "clock", timeFormat: 7, posX_ratio: 0.5, posY_ratio: 0.5, baseFontSize: 56, textColorChoice: "custom", textCustomHex: "#ff5577" })
+                    }
+                }
+                Item {
+                    x: 100; y: 0; width: 100; height: 100
+                    EditableClock {
+                        anchors.fill: parent
+                        screenWidth: 100; screenHeight: 100; isEditMode: false
+                        clockData: ({ id: "c15_h2", type: "clock", timeFormat: 8, posX_ratio: 0.5, posY_ratio: 0.5, baseFontSize: 56, textColorChoice: "custom", textCustomHex: "#55ff77" })
+                    }
+                }
+                Item {
+                    x: 0; y: 100; width: 100; height: 100
+                    EditableClock {
+                        anchors.fill: parent
+                        screenWidth: 100; screenHeight: 100; isEditMode: false
+                        clockData: ({ id: "c15_m1", type: "clock", timeFormat: 9, posX_ratio: 0.5, posY_ratio: 0.5, baseFontSize: 56, textColorChoice: "custom", textCustomHex: "#55aaff" })
+                    }
+                }
+                Item {
+                    x: 100; y: 100; width: 100; height: 100
+                    EditableClock {
+                        anchors.fill: parent
+                        screenWidth: 100; screenHeight: 100; isEditMode: false
+                        clockData: ({ id: "c15_m2", type: "clock", timeFormat: 10, posX_ratio: 0.5, posY_ratio: 0.5, baseFontSize: 56, textColorChoice: "custom", textCustomHex: "#ffaa00" })
+                    }
+                }
+            }
+
             Timer {
                 interval: 450
                 running: true

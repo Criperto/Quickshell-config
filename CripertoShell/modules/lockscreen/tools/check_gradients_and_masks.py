@@ -155,6 +155,21 @@ def run_gpu_harness():
           c13_right_max_a < 20,
           f"rightMaxA={c13_right_max_a}")
 
+    # Cell 14: Círculo EditableShape con strokeGradient 6px sin aplanamiento en bordes cardinales
+    c14_right_edge = sum(1 for y in range(625, 775) if im.getpixel((574, y))[3] > 200)
+    c14_top_center = im.getpixel((500, 628))
+    check("C14 círculo EditableShape stroke 6px sin corte plano derecho",
+          c14_right_edge < 28, f"rightEdgeBrightPx={c14_right_edge}")
+    check("C14 círculo EditableShape stroke 6px visible en polo superior",
+          c14_top_center[1] > 200 and c14_top_center[2] > 200 and c14_top_center[3] > 200, str(c14_top_center))
+
+    # Cell 15: Reloj en 4 dígitos independientes (timeFormat 7, 8, 9, 10)
+    for label, x0, y0, ch_idx in [("h1(tf=7)", 600, 600, 0), ("h2(tf=8)", 700, 600, 1),
+                                  ("m1(tf=9)", 600, 700, 2), ("m2(tf=10)", 700, 700, 0)]:
+        box = [im.getpixel((x, y)) for x in range(x0 + 15, x0 + 85, 3) for y in range(y0 + 15, y0 + 85, 3)]
+        max_a = max(p[3] for p in box)
+        check(f"C15 dígito reloj {label} renderiza con píxeles visibles", max_a > 200, f"maxA={max_a}")
+
 
 def main():
     gpu_only = "--gpu-only" in sys.argv
@@ -200,6 +215,12 @@ def main():
         check("LockscreenObjectsLayer usa LockMaskFeatherEffect", "LockMaskFeatherEffect" in layer)
         check("EditableClock soporta per-character depth cutout (charPassMode)", "charPassMode" in clk)
         check("LockscreenObjectsLayer renderiza frontCharRepeater para caracteres sobre límite", "frontCharRepeater" in layer)
+        typo = rd("editor/inspector/TypographySection.qml")
+        lp = rd("editor/LayersPanel.qml")
+        for fmt in (7, 8, 9, 10):
+            check(f"EditableClock soporta timeFormat === {fmt}", f"tf === {fmt}" in clk)
+            check(f"TypographySection expone formatIndex: {fmt}", f"formatIndex: {fmt}" in typo)
+            check(f"LayersPanel expone plantilla timeFormat: {fmt}", f"timeFormat: {fmt}" in lp)
 
     print(f"\n{len(FAILS)} checks fallidos")
     return 1 if FAILS else 0
