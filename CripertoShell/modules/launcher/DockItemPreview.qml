@@ -27,6 +27,10 @@ Scope {
     property bool active: false
     property bool _shown: false
     property bool _isEntering: false
+    property bool _awaitingReveal: false
+    property bool _minDelayElapsed: false
+    property int _prewarmLimit: 0
+    readonly property int _prewarmTargetMax: 5
     property string mode: "preview" // "preview" | "menu"
     property var currentItem: null
     property ShellScreen currentScreen: null
@@ -305,7 +309,44 @@ Scope {
         }
     }
 
-    // Timer de estabilización de entrada: durante este tiempo ScreencopyView está en pausa
+    // Retardo de 100ms en hover antes de mostrar la tarjeta; mientras está invisible,
+    // _prewarmStepTimer activa las previews de a 1 para evitar picos SHM.
+    Timer {
+        id: _revealDelayTimer
+        interval: 100
+        repeat: false
+        onTriggered: {
+            if (!root.active || !root._awaitingReveal || root.mode !== "preview") return
+            root._minDelayElapsed = true
+            root._tryRevealPreview()
+        }
+    }
+
+    Timer {
+        id: _prewarmStepTimer
+        interval: 18
+        repeat: true
+        running: root.active && root.mode === "preview" && root._prewarmLimit < windowsModel.count
+        onTriggered: {
+            if (root._prewarmLimit < windowsModel.count) {
+                root._prewarmLimit++
+            }
+        }
+    }
+
+    Timer {
+        id: _prewarmSafetyTimer
+        interval: 350
+        repeat: false
+        onTriggered: {
+            if (root.active && root._awaitingReveal && root.mode === "preview") {
+                if (closeDebounce.running && !root._shown) return
+                root._revealPreview()
+            }
+        }
+    }
+
+    // Timer de estabilización tras mostrarse la tarjeta
     Timer {
         id: _entranceTimer
         interval: 100
@@ -325,7 +366,44 @@ Scope {
             windowsModel.clear()
             root._tlByAddr = ({})
             root.windows = []
+            root._awaitingReveal = false
+            root._minDelayElapsed = false
+            root._prewarmLimit = 0
         }
+    }
+
+    function _revealPreview() {
+        _revealDelayTimer.stop()
+        _prewarmSafetyTimer.stop()
+        safetyTimer.restart()
+        _awaitingReveal = false
+        _minDelayElapsed = true
+        _isEntering = true
+        _entranceTimer.restart()
+        Qt.callLater(() => {
+            if (root.active && root.mode === "preview") {
+                root._shown = true
+            }
+        })
+    }
+
+    function _tryRevealPreview() {
+        if (!root.active || !root._awaitingReveal || root.mode !== "preview") return
+        if (!root._minDelayElapsed) return
+        if (closeDebounce.running && !root._shown) return
+
+        var rep = (winLoader.item && winLoader.item.tilesRepeater) ? winLoader.item.tilesRepeater : null
+        if (!rep || rep.count <= 0) return
+
+        var targetCount = Math.min(root._prewarmTargetMax, rep.count)
+        for (var i = 0; i < targetCount; i++) {
+            var tile = rep.itemAt(i)
+            if (!tile) return
+            if (tile.shouldWaitPrewarm && !tile.hasCapturedContent) {
+                return
+            }
+        }
+        root._revealPreview()
     }
 
     // ── Funciones de Apertura / Cierre ──────────────────────────────────
@@ -341,8 +419,16 @@ Scope {
 
         var sameItem = (currentItem === item)
         if (active && _shown) {
+            _revealDelayTimer.stop()
+            _prewarmSafetyTimer.stop()
+            _awaitingReveal   = false
+            _minDelayElapsed  = true
             animateTransition = true
-            mode          = "preview"
+            mode              = "preview"
+            if (!sameItem) {
+                _prewarmLimit = 1
+                if (winLoader.item) winLoader.item.resetScroll()
+            }
             currentItem   = item
             currentScreen = screen
             anchorX       = ax
@@ -350,23 +436,51 @@ Scope {
             dockPos       = dpos
             dockOffset    = offset || 0
             if (sameItem) _syncWindows()
-        } else {
-            mode          = "preview"
+        } else if (active && !sameItem) {
+            // Cambió de ícono mientras aún estaba pre-calentando en invisible
             animateTransition = false
+            mode              = "preview"
+            _shown            = false
+            _isEntering       = false
+            _awaitingReveal   = true
+            _minDelayElapsed  = false
+            _prewarmLimit     = 1
+            if (winLoader.item) winLoader.item.resetScroll()
             currentItem   = item
             currentScreen = screen
             anchorX       = ax
             anchorY       = ay
             dockPos       = dpos
             dockOffset    = offset || 0
-            active        = true
-            _shown        = false
-            _isEntering   = true
-            _entranceTimer.restart()
+            _revealDelayTimer.restart()
+            _prewarmSafetyTimer.restart()
+        } else if (active && sameItem && _awaitingReveal) {
+            mode          = "preview"
+            currentScreen = screen
+            anchorX       = ax
+            anchorY       = ay
+            dockPos       = dpos
+            dockOffset    = offset || 0
+            _syncWindows()
+            Qt.callLater(_tryRevealPreview)
+        } else {
+            mode              = "preview"
+            animateTransition = false
+            _shown            = false
+            _isEntering       = false
+            _awaitingReveal   = true
+            _minDelayElapsed  = false
+            _prewarmLimit     = 1
+            currentItem       = item
+            currentScreen     = screen
+            anchorX           = ax
+            anchorY           = ay
+            dockPos           = dpos
+            dockOffset        = offset || 0
+            active            = true
+            _revealDelayTimer.restart()
+            _prewarmSafetyTimer.restart()
             if (sameItem) _syncWindows()
-            Qt.callLater(() => {
-                root._shown = true
-            })
         }
     }
 
@@ -374,6 +488,10 @@ Scope {
         closeDebounce.stop()
         quickCloseTimer.stop()
         _exitTimer.stop()
+        _revealDelayTimer.stop()
+        _prewarmSafetyTimer.stop()
+        _awaitingReveal  = false
+        _minDelayElapsed = true
         safetyTimer.restart()
         closingAddresses = ({})
 
@@ -400,7 +518,7 @@ Scope {
             _isEntering   = true
             _entranceTimer.restart()
             Qt.callLater(() => {
-                root._shown = true
+                if (root.active && root.mode === "menu") root._shown = true
             })
         }
     }
@@ -408,8 +526,13 @@ Scope {
     function closeImmediate() {
         quickCloseTimer.stop()
         closeDebounce.stop()
+        _revealDelayTimer.stop()
+        _prewarmSafetyTimer.stop()
         _entranceTimer.stop()
         _exitTimer.stop()
+        _awaitingReveal = false
+        _minDelayElapsed = false
+        _prewarmLimit = 0
         _isEntering = false
         animateTransition = false
         _shown = false
@@ -424,13 +547,19 @@ Scope {
     function close() {
         quickCloseTimer.stop()
         closeDebounce.stop()
+        _revealDelayTimer.stop()
+        _prewarmSafetyTimer.stop()
         _entranceTimer.stop()
+        _awaitingReveal = false
+        _minDelayElapsed = false
         _isEntering = false
         animateTransition = false
+        var wasShown = _shown
         _shown = false
-        if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+        if (wasShown && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
             _exitTimer.restart()
         } else {
+            _prewarmLimit = 0
             active = false
             currentItem = null
             closingAddresses = ({})
@@ -443,7 +572,7 @@ Scope {
     function cancelClose() {
         closeDebounce.stop()
         quickCloseTimer.stop()
-        if (active && !_shown) {
+        if (active && !_shown && _exitTimer.running) {
             _exitTimer.stop()
             _shown = true
         }
@@ -464,9 +593,17 @@ Scope {
 
         PanelWindow {
             id: win
+            readonly property alias tilesRepeater: tilesRepeater
+            function resetScroll() {
+                tilesFlickable.contentX = 0
+                tilesFlickable.contentY = 0
+            }
+
             screen: root.currentScreen
             visible: root.active && root.currentItem !== null
             color: "transparent"
+            mask: root._shown ? null : emptyInputRegion
+            Region { id: emptyInputRegion }
         WlrLayershell.namespace: "qs-dock-preview"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.mode === "menu" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -687,6 +824,7 @@ Scope {
 
             HoverHandler {
                 id: rowHover
+                enabled: root._shown
                 onHoveredChanged: {
                     if (hovered) root.cancelClose()
                     else         root.scheduleClose()
@@ -818,8 +956,10 @@ Scope {
                                 }
 
                                 property double lastCaptureMs: 0
-                                readonly property bool canCapture: root.active && root._shown && !root._isEntering && root.mode === "preview" && !tileClip.isClosing && previewBox._validForCapture && tileClip.isTileInViewport && tileClip.tlObj !== null
-                                readonly property bool canRefresh: canCapture && capture.captureSource !== null && capture.hasContent && tileClip.visible && tilesFlickable.visible && win.visible
+                                readonly property bool hasCapturedContent: capture.hasContent
+                                readonly property bool shouldWaitPrewarm: !tileClip.isClosing && previewBox._validForCapture && tileClip.isTileInViewport && tileClip.tlObj !== null
+                                readonly property bool canCapture: root.active && root.mode === "preview" && tileClip.shouldWaitPrewarm && (tileClip.index < root._prewarmLimit)
+                                readonly property bool canRefresh: root._shown && !root._isEntering && canCapture && capture.captureSource !== null && capture.hasContent && tileClip.visible && tilesFlickable.visible && win.visible
                                 readonly property bool isPriorityThumb: tileHov.hovered
 
                                 function refreshThumb() {
@@ -862,7 +1002,10 @@ Scope {
                                             tileClip.lastCaptureMs = (captureSource !== null) ? Date.now() : 0
                                         }
                                         onHasContentChanged: {
-                                            if (hasContent) tileClip.lastCaptureMs = Date.now()
+                                            if (hasContent) {
+                                                tileClip.lastCaptureMs = Date.now()
+                                                root._tryRevealPreview()
+                                            }
                                         }
 
                                         Rectangle {
@@ -1259,6 +1402,7 @@ Scope {
         MouseArea {
             id: dismissArea
             z: 0
+            enabled: root._shown
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
