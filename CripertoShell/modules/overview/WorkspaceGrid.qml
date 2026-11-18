@@ -104,26 +104,13 @@ Item {
         anchors.fill: canvas
         z: root.draggingAddress !== "" ? 3 : 1
 
-        // Refresco round-robin de thumbs no focuseados/hovereadas cuando hay 4+ ventanas
-        Timer {
-            id: roundRobinTimer
-            interval: 250
-            repeat: true
-            property int _rrIdx: 0
-            running: OverviewState.visible && thumbsRepeater.count >= 4
-            onTriggered: {
-                var cnt = thumbsRepeater.count
-                if (cnt < 4) return
-                for (var tries = 0; tries < cnt; tries++) {
-                    var idx = (_rrIdx + tries) % cnt
-                    var w = thumbsRepeater.itemAt(idx)
-                    if (w && w.isThumbVisible && w.canCapture && !w.isLive) {
-                        w.refreshThumb()
-                        _rrIdx = (idx + 1) % cnt
-                        return
-                    }
-                }
-            }
+        // Planificador escalonado a máx. 5 FPS para las miniaturas (live: false)
+        ScreencopyScheduler {
+            id: captureScheduler
+            repeater: thumbsRepeater
+            active: OverviewState.visible && thumbsRepeater.count > 0
+            perWindowIntervalMs: 200
+            minTickIntervalMs: 50
         }
 
         Repeater {
@@ -153,9 +140,9 @@ Item {
                 readonly property var szArr: (fresh && fresh.size) ? fresh.size : [0, 0]
                 readonly property bool shouldShowThumb: targetTile !== null && fresh !== null && szArr[0] > 0 && szArr[1] > 0
 
-                readonly property bool isThumbVisible: tileClipWrapper.visible
-                readonly property alias canCapture: thumb.canCapture
-                readonly property alias isLive: thumb.isLive
+                readonly property bool canRefresh: tileClipWrapper.visible && thumb.canRefresh
+                readonly property alias isPriorityThumb: thumb.isPriorityThumb
+                property alias lastCaptureMs: thumb.lastCaptureMs
                 function refreshThumb() { thumb.refreshThumb() }
 
                 x: targetTile ? targetTile.x : 0
@@ -180,7 +167,6 @@ Item {
                 WindowThumb {
                     id: thumb
                     toplevel: tileClipWrapper.modelData
-                    totalWindowsCount: thumbsRepeater.count
 
                     readonly property real tileMonX: tileClipWrapper.targetTile ? tileClipWrapper.targetTile.monX : 0
                     readonly property real tileMonY: tileClipWrapper.targetTile ? tileClipWrapper.targetTile.monY : 0

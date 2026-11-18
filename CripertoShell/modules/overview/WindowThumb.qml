@@ -21,13 +21,14 @@ Item {
     property var gridRef: null
     property string address: (toplevel && toplevel.address) ? toplevel.address : ""
     property bool inThisTile: true
-    property int totalWindowsCount: 1
 
+    property double lastCaptureMs: 0
     readonly property bool canCapture: OverviewState.visible && root.visible && root.inThisTile && thumbBg._validForCapture && root.toplevel !== null
-    readonly property bool isLive: canCapture && matchesQuery && capture.captureSource !== null && (!OverviewState.anyWindowInteracting || root.isResizing || root.dragActive) && (root.totalWindowsCount <= 3 || dragArea.containsMouse || root.isFocused)
+    readonly property bool canRefresh: canCapture && capture.captureSource !== null && capture.hasContent && capture.visible && matchesQuery && (!OverviewState.anyWindowInteracting || root.isResizing || root.dragActive)
+    readonly property bool isPriorityThumb: dragArea.containsMouse || root.isFocused
 
     function refreshThumb() {
-        if (capture.captureSource && !capture.live) {
+        if (capture.captureSource && capture.hasContent && !capture.live) {
             capture.captureFrame()
         }
     }
@@ -465,7 +466,7 @@ Item {
 
         readonly property bool validForCapture: _validForCapture
 
-        // Preview live con blur smooth (estilo end-4)
+        // Preview a máx. 5 FPS (live: false) con blur smooth (estilo end-4)
         ScreencopyView {
             id: capture
             anchors.fill: parent
@@ -474,14 +475,21 @@ Item {
                 Math.max(1, Math.round(root.initH * thumbBg._dpr))
             )
             captureSource: root.canCapture ? root.toplevel.wayland : null
-            live: root.isLive
+            live: false
             paintCursor: false
             smooth: true
 
-            layer.enabled: OverviewState.visible && root.visible && root.inThisTile && HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive && OverviewState.blurStrength > 0
+            onCaptureSourceChanged: {
+                root.lastCaptureMs = (captureSource !== null) ? Date.now() : 0
+            }
+            onHasContentChanged: {
+                if (hasContent) root.lastCaptureMs = Date.now()
+            }
+
+            layer.enabled: OverviewState.visible && root.visible && root.inThisTile && capture.hasContent && HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive && OverviewState.blurStrength > 0
             layer.smooth: true
             layer.effect: MultiEffect {
-                blurEnabled: OverviewState.visible && root.visible && root.inThisTile && HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive && OverviewState.blurStrength > 0
+                blurEnabled: OverviewState.visible && root.visible && root.inThisTile && capture.hasContent && HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive && OverviewState.blurStrength > 0
                 blurMax: HyprlandConfig.quickshellBlurMax
                 blur: OverviewState.blurStrength
                 blurMultiplier: 1.2
