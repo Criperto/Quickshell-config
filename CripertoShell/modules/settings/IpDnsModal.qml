@@ -7,10 +7,12 @@ import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
 
-Rectangle {
+Item {
     id: modalRoot
 
-    property bool isOpen: false
+    property Item backgroundSourceItem: null
+    readonly property bool isOpen: modalShell.isOpen
+    readonly property bool modalActive: modalShell.modalActive
     property bool loading: false
     property bool saving: false
     property string targetUuid: ""
@@ -39,12 +41,9 @@ Rectangle {
     signal applied(string uuid, bool ok, string message)
 
     anchors.fill: parent
-    visible: modalRoot.isOpen
-    radius: 20
     z: 100
-    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.94)
 
-    function openForProfile(uuid, name, conType, iface, active) {
+    function openForProfile(uuid, name, conType, iface, active, originItem) {
         if (!uuid || uuid === "") return;
         modalRoot.targetUuid = String(uuid);
         modalRoot.targetName = String(name || "");
@@ -54,7 +53,6 @@ Rectangle {
         modalRoot.errorText = "";
         modalRoot.loading = true;
         modalRoot.saving = false;
-        modalRoot.isOpen = true;
 
         modalRoot.ip4Method = "auto";
         modalRoot.ip4Address = "";
@@ -74,17 +72,21 @@ Rectangle {
             "connection", "show", "uuid", modalRoot.targetUuid
         ];
         loadProc.running = true;
-        Qt.callLater(() => { modalFocusScope.forceActiveFocus(); });
+        modalShell.openFrom(originItem || null);
     }
 
-    function close() {
+    function _cleanupOnClose() {
         loadProc.running = false;
         modifyProc.running = false;
         reapplyProc.running = false;
         activateProc.running = false;
         modalRoot.loading = false;
         modalRoot.saving = false;
-        modalRoot.isOpen = false;
+    }
+
+    function close() {
+        _cleanupOnClose();
+        modalShell.close();
     }
 
     function _isValidIpv4(ip) {
@@ -181,13 +183,66 @@ Rectangle {
         return out.length > 0 ? out.join(",") : null;
     }
 
+    function _isValidHostname(h) {
+        if (!h || h === "" || /\s/.test(h) || h.indexOf("#") !== -1) return false;
+        var clean = (h.length > 1 && h.charAt(h.length - 1) === ".") ? h.slice(0, -1) : h;
+        if (clean === "" || clean.length > 253) return false;
+        var labels = clean.split(".");
+        for (var i = 0; i < labels.length; i++) {
+            if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(labels[i])) return false;
+        }
+        return true;
+    }
+
+    function _isValidDnsToken(token, isV6) {
+        var body = (token || "").trim();
+        if (body === "") return false;
+        var low = body.toLowerCase();
+        if (low.indexOf("dns+tls://") === 0) body = body.slice(10);
+        else if (low.indexOf("dns+udp://") === 0) body = body.slice(10);
+
+        var hashIdx = body.indexOf("#");
+        if (hashIdx !== -1) {
+            var host = body.slice(hashIdx + 1);
+            if (!_isValidHostname(host)) return false;
+            body = body.slice(0, hashIdx);
+        }
+        if (body === "") return false;
+
+        if (isV6) {
+            if (body.charAt(0) === "[") {
+                var closeIdx = body.indexOf("]");
+                if (closeIdx <= 1) return false;
+                var inner = body.slice(1, closeIdx);
+                var suffix = body.slice(closeIdx + 1);
+                if (suffix !== "") {
+                    if (!/^:\d{1,5}$/.test(suffix)) return false;
+                    var p6 = parseInt(suffix.slice(1), 10);
+                    if (isNaN(p6) || p6 < 1 || p6 > 65535) return false;
+                }
+                return _isValidIpv6(inner);
+            }
+            return _isValidIpv6(body);
+        }
+
+        var colonIdx = body.indexOf(":");
+        if (colonIdx !== -1) {
+            var portStr = body.slice(colonIdx + 1);
+            if (!/^\d{1,5}$/.test(portStr)) return false;
+            var p4 = parseInt(portStr, 10);
+            if (isNaN(p4) || p4 < 1 || p4 > 65535) return false;
+            body = body.slice(0, colonIdx);
+        }
+        return _isValidIpv4(body);
+    }
+
     function _normalizeDnsList(raw, isV6) {
         var parts = (raw || "").trim().split(/[\s,;]+/);
         var out = [];
         for (var i = 0; i < parts.length; i++) {
             var token = parts[i].trim();
             if (token === "") continue;
-            if (isV6 ? !_isValidIpv6(token) : !_isValidIpv4(token)) return null;
+            if (!_isValidDnsToken(token, isV6)) return null;
             out.push(token);
         }
         return out.join(",");
@@ -370,13 +425,10 @@ Rectangle {
                 reapplyProc.command = ["env", "LC_ALL=C.UTF-8", "nmcli", "device", "reapply", modalRoot.targetIface];
                 reapplyProc.running = true;
             } else {
-                modalRoot.saving = false;
-                modalRoot.isOpen = false;
-                modalRoot.applied(
-                    modalRoot.targetUuid,
-                    true,
-                    I18n.t("config.wifi.ip_applied", "Configuración IP/DNS aplicada a \"{name}\".").replace("{name}", modalRoot.targetName)
-                );
+                var okMsg = I18n.t("config.wifi.ip_applied", "Configuración IP/DNS aplicada a \"{name}\".").replace("{name}", modalRoot.targetName);
+                var okUuid = modalRoot.targetUuid;
+                modalRoot.close();
+                modalRoot.applied(okUuid, true, okMsg);
             }
         }
     }
@@ -386,13 +438,10 @@ Rectangle {
         running: false
         onExited: (code, status) => {
             if (code === 0) {
-                modalRoot.saving = false;
-                modalRoot.isOpen = false;
-                modalRoot.applied(
-                    modalRoot.targetUuid,
-                    true,
-                    I18n.t("config.wifi.ip_applied", "Configuración IP/DNS aplicada a \"{name}\".").replace("{name}", modalRoot.targetName)
-                );
+                var okMsg = I18n.t("config.wifi.ip_applied", "Configuración IP/DNS aplicada a \"{name}\".").replace("{name}", modalRoot.targetName);
+                var okUuid = modalRoot.targetUuid;
+                modalRoot.close();
+                modalRoot.applied(okUuid, true, okMsg);
             } else {
                 activateProc.command = ["env", "LC_ALL=C.UTF-8", "nmcli", "connection", "up", "uuid", modalRoot.targetUuid];
                 activateProc.running = true;
@@ -409,15 +458,13 @@ Rectangle {
             }
         }
         onExited: (code, status) => {
-            modalRoot.saving = false;
             if (code === 0) {
-                modalRoot.isOpen = false;
-                modalRoot.applied(
-                    modalRoot.targetUuid,
-                    true,
-                    I18n.t("config.wifi.ip_applied", "Configuración IP/DNS aplicada a \"{name}\".").replace("{name}", modalRoot.targetName)
-                );
+                var okMsg = I18n.t("config.wifi.ip_applied", "Configuración IP/DNS aplicada a \"{name}\".").replace("{name}", modalRoot.targetName);
+                var okUuid = modalRoot.targetUuid;
+                modalRoot.close();
+                modalRoot.applied(okUuid, true, okMsg);
             } else {
+                modalRoot.saving = false;
                 modalRoot.errorText = modalRoot._lastErrOut !== ""
                     ? modalRoot._lastErrOut
                     : I18n.t("config.wifi.ip_apply_error", "No se pudo aplicar la configuración IP/DNS.");
@@ -425,28 +472,22 @@ Rectangle {
         }
     }
 
-    Component.onDestruction: {
-        loadProc.running = false;
-        modifyProc.running = false;
-        reapplyProc.running = false;
-        activateProc.running = false;
-    }
+    Component.onDestruction: modalRoot._cleanupOnClose()
 
-    // Bloqueador de clicks de fondo
-    MouseArea { anchors.fill: parent }
-
-    FocusScope {
-        id: modalFocusScope
-        anchors.fill: parent
-        focus: modalRoot.isOpen
-        Keys.onEscapePressed: {
-            if (!modalRoot.saving) modalRoot.close();
-        }
+    MorphModalShell {
+        id: modalShell
+        backgroundSourceItem: modalRoot.backgroundSourceItem
+        contextMenu: modalRoot.contextMenu
+        maxModalWidth: 540
+        maxModalHeight: 490
+        originIconName: "settings.svg"
+        onClosed: modalRoot._cleanupOnClose()
 
         Flickable {
+            id: modalFlick
             anchors.fill: parent
             anchors.margins: 20
-            contentHeight: modalCol.implicitHeight + 12
+            contentHeight: modalCol.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
@@ -454,7 +495,8 @@ Rectangle {
 
             ColumnLayout {
                 id: modalCol
-                width: parent.width - modalVbar.reservedSpace
+                width: modalFlick.width - modalVbar.reservedSpace
+                height: Math.max(implicitHeight, modalFlick.height)
                 spacing: 12
 
                 // Cabecera modal
@@ -558,27 +600,14 @@ Rectangle {
                     }
 
                     // Selector DHCP / Manual
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
-
-                        NetworkActionButton {
-                            Layout.fillWidth: true
-                            implicitHeight: 28
-                            fontSize: 10
-                            text: I18n.t("config.wifi.ip_method_dhcp", "Automático (DHCP)")
-                            btnColor: modalRoot.ip4Method === "auto" ? Theme.accent : Theme.muted
-                            onClicked: modalRoot.ip4Method = "auto"
-                        }
-
-                        NetworkActionButton {
-                            Layout.fillWidth: true
-                            implicitHeight: 28
-                            fontSize: 10
-                            text: I18n.t("config.wifi.ip_method_manual", "Manual (Estática)")
-                            btnColor: modalRoot.ip4Method === "manual" ? Theme.accent : Theme.muted
-                            onClicked: modalRoot.ip4Method = "manual"
-                        }
+                    NetworkSegmentedPicker {
+                        active: !modalRoot.saving
+                        options: [
+                            { value: "auto", label: I18n.t("config.wifi.ip_method_dhcp", "Automático (DHCP)") },
+                            { value: "manual", label: I18n.t("config.wifi.ip_method_manual", "Manual (Estática)") }
+                        ]
+                        currentValue: modalRoot.ip4Method
+                        onSelected: (val) => { modalRoot.ip4Method = val; }
                     }
 
                     // IPv4/CIDR y Gateway (solo en Manual)
@@ -712,36 +741,15 @@ Rectangle {
                         }
                     }
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
-
-                        NetworkActionButton {
-                            Layout.fillWidth: true
-                            implicitHeight: 28
-                            fontSize: 10
-                            text: I18n.t("config.wifi.ip_method_auto", "Automático")
-                            btnColor: modalRoot.ip6Method === "auto" ? Theme.accent : Theme.muted
-                            onClicked: modalRoot.ip6Method = "auto"
-                        }
-
-                        NetworkActionButton {
-                            Layout.fillWidth: true
-                            implicitHeight: 28
-                            fontSize: 10
-                            text: I18n.t("config.wifi.ip_method_manual", "Manual (Estática)")
-                            btnColor: modalRoot.ip6Method === "manual" ? Theme.accent : Theme.muted
-                            onClicked: modalRoot.ip6Method = "manual"
-                        }
-
-                        NetworkActionButton {
-                            Layout.fillWidth: true
-                            implicitHeight: 28
-                            fontSize: 10
-                            text: I18n.t("config.wifi.ip_method_disabled", "Deshabilitado")
-                            btnColor: modalRoot.ip6Method === "disabled" ? Theme.accent : Theme.muted
-                            onClicked: modalRoot.ip6Method = "disabled"
-                        }
+                    NetworkSegmentedPicker {
+                        active: !modalRoot.saving
+                        options: [
+                            { value: "auto", label: I18n.t("config.wifi.ip_method_auto", "Automático") },
+                            { value: "manual", label: I18n.t("config.wifi.ip_method_manual", "Manual (Estática)") },
+                            { value: "disabled", label: I18n.t("config.wifi.ip_method_disabled", "Deshabilitado") }
+                        ]
+                        currentValue: modalRoot.ip6Method
+                        onSelected: (val) => { modalRoot.ip6Method = val; }
                     }
 
                     ColumnLayout {
@@ -829,6 +837,8 @@ Rectangle {
                     }
                 }
 
+                Item { Layout.fillHeight: true }
+
                 // Pie de acciones
                 RowLayout {
                     Layout.fillWidth: true
@@ -839,8 +849,8 @@ Rectangle {
 
                     NetworkActionButton {
                         text: I18n.t("config.wifi.cancel", "Cancelar")
-                        btnColor: Theme.muted
-                        textColor: Theme.text
+                        btnColor: Theme.color2
+                        subtle: true
                         implicitHeight: 30
                         active: !modalRoot.saving
                         onClicked: modalRoot.close()
