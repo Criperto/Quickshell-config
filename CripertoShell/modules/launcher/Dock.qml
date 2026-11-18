@@ -38,6 +38,7 @@ Scope {
     // vacío si refreshToplevels() no fue llamado. Mantenemos nuestro propio
     // mapa y lo actualizamos cada vez que cambia el conteo de toplevels.
     property var _clientsMap: ({})
+    property var _dockClientsMap: ({})
     property bool _clientsMapLoaded: false
 
     // valuesChanged dispara en cada openwindow/closewindow (count no notifica).
@@ -87,8 +88,64 @@ Scope {
                         if (a && !a.startsWith("0x")) a = "0x" + a
                         if (a) map[a] = c
                     }
-                    root._clientsMap = map
-                    root._clientsMapLoaded = true
+                    var oldGeom = root._clientsMap || ({})
+                    var oldStruct = root._dockClientsMap || ({})
+                    var newKeys = Object.keys(map)
+                    var geomChanged = !root._clientsMapLoaded || (Object.keys(oldGeom).length !== newKeys.length)
+                    var structChanged = !root._clientsMapLoaded || (Object.keys(oldStruct).length !== newKeys.length)
+
+                    for (var k = 0; k < newKeys.length && (!geomChanged || !structChanged); k++) {
+                        var addrKey = newKeys[k]
+                        var nc = map[addrKey]
+                        if (!geomChanged) {
+                            var oc = oldGeom[addrKey]
+                            if (!oc) {
+                                geomChanged = true
+                            } else {
+                                var oAt = oc.at || []
+                                var nAt = nc.at || []
+                                var oSz = oc.size || []
+                                var nSz = nc.size || []
+                                var oWs = (oc.workspace && oc.workspace.id !== undefined) ? oc.workspace.id : -1
+                                var nWs = (nc.workspace && nc.workspace.id !== undefined) ? nc.workspace.id : -1
+                                if ((oc["class"] || "") !== (nc["class"] || "")
+                                    || (oc.initialClass || "") !== (nc.initialClass || "")
+                                    || !!oc.floating !== !!nc.floating
+                                    || oWs !== nWs
+                                    || oAt[0] !== nAt[0] || oAt[1] !== nAt[1]
+                                    || oSz[0] !== nSz[0] || oSz[1] !== nSz[1]) {
+                                    geomChanged = true
+                                }
+                            }
+                        }
+                        if (!structChanged) {
+                            var sc = oldStruct[addrKey]
+                            if (!sc) {
+                                structChanged = true
+                            } else {
+                                var oSws = (sc.workspace && sc.workspace.id !== undefined) ? sc.workspace.id : -1
+                                var nSws = (nc.workspace && nc.workspace.id !== undefined) ? nc.workspace.id : -1
+                                var oldVirtual = (sc.title === "qs-config" || sc.title === "qs-wallpaper-searcher" || sc.title === "qs-shortcuts-viewer") ? sc.title : ""
+                                var newVirtual = (nc.title === "qs-config" || nc.title === "qs-wallpaper-searcher" || nc.title === "qs-shortcuts-viewer") ? nc.title : ""
+                                if ((sc["class"] || "") !== (nc["class"] || "")
+                                    || (sc.initialClass || "") !== (nc.initialClass || "")
+                                    || oSws !== nSws
+                                    || oldVirtual !== newVirtual) {
+                                    structChanged = true
+                                }
+                            }
+                        }
+                    }
+
+                    if (geomChanged) {
+                        root._clientsMap = map
+                    }
+                    if (structChanged) {
+                        root._dockClientsMap = map
+                    }
+                    if (!root._clientsMapLoaded) {
+                        root._clientsMapLoaded = true
+                    }
                 } catch(e) {
                     console.warn("[Dock] Failed to parse hyprctl clients JSON:", e.message)
                 }
@@ -196,9 +253,9 @@ Scope {
         repeat: true
         running: DockConfig.autoHide && DockConfig.enabled && root._hasFloatingWindows
         onTriggered: {
-            if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
-            _clientsProc.running = false
-            _clientsProc.running = true
+            if (!_clientsProc.running) {
+                _clientsProc.running = true
+            }
         }
     }
 
@@ -228,18 +285,18 @@ Scope {
             //                     workspace.monitor.name; si no hay info,
             //                     incluye todos como fallback single-monitor).
             readonly property var _wsToplevels: {
-                var _trigger = Hyprland.toplevels?.count ?? 0
+                var _trigger = (Hyprland.toplevels ? Hyprland.toplevels.count : 0)
                 var out = []
-                var tls = Hyprland.toplevels?.values ?? []
+                var tls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
                 var allWs = DockConfig.scope === "all_workspaces"
-                var monName = modelData?.name ?? ""
+                var monName = (modelData && modelData.name) ? modelData.name : ""
                 for (var i = 0; i < tls.length; i++) {
                     var ws = tls[i].workspace
                     if (allWs) {
-                        var mon = ws?.monitor?.name
+                        var mon = (ws && ws.monitor) ? ws.monitor.name : ""
                         if (!mon || mon === monName) out.push(tls[i])
                     } else {
-                        var wsId = ws?.id ?? -2
+                        var wsId = (ws && ws.id !== undefined) ? ws.id : -2
                         if (wsId === _activeWsId) out.push(tls[i])
                     }
                 }
@@ -251,9 +308,9 @@ Scope {
             // (overlap detection) — los iconos del dock siguen usando _wsToplevels.
             readonly property var _currentWsToplevels: {
                 var out = []
-                var tls = Hyprland.toplevels?.values ?? []
+                var tls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
                 for (var i = 0; i < tls.length; i++) {
-                    var wsId = tls[i].workspace?.id ?? -2
+                    var wsId = (tls[i].workspace && tls[i].workspace.id !== undefined) ? tls[i].workspace.id : -2
                     if (wsId === _activeWsId) out.push(tls[i])
                 }
                 return out
@@ -592,10 +649,10 @@ Scope {
             readonly property var dockItems: {
                 if (!root._isReady) return []
 
-                // Leer _appsVer y _clientsMap aquí garantiza que este binding se re-evalúa
-                // cuando se actualizan desktop entries/iconos o tras hyprctl clients -j.
+                // Leer _appsVer y _dockClientsMap aquí garantiza que este binding se re-evalúa
+                // solo ante cambios estructurales (clases/ventanas/workspace), no por cambios de foco o movimiento.
                 var _appsVer = AppService.appsVersion
-                var _map = root._clientsMap
+                var _map = root._dockClientsMap
                 var items = []
                 var seen = ({})
                 var localClassCache = ({})
@@ -659,7 +716,7 @@ Scope {
                         matched = AppService.appByWindowClass(ident.cls, ident.title)
                         localClassCache[ident.cls] = matched
                     }
-                    var key = matched?.id ?? ("__cls:" + ident.cls.toLowerCase())
+                    var key = (matched && matched.id) ? matched.id : ("__cls:" + ident.cls.toLowerCase())
                     var normKey = key.replace(/\.desktop$/i, "").toLowerCase()
                     var clsKey = ident.cls.toLowerCase()
 
@@ -844,8 +901,8 @@ Scope {
                 ? Math.max(_bottomBarClearance, BarStyleConfig.effectiveExclusionZone + HyprlandConfig.gapsOut)
                 : HyprlandConfig.gapsOut
 
-            readonly property int _maxVerticalLen: Math.max(200, (modelData?.height ?? 1080) - _topBarClearance - _bottomBarClearance)
-            readonly property int _maxHorizontalLen: Math.max(200, Math.round(modelData?.width ?? 1920))
+            readonly property int _maxVerticalLen: Math.max(200, ((modelData && modelData.height) ? modelData.height : 1080) - _topBarClearance - _bottomBarClearance)
+            readonly property int _maxHorizontalLen: Math.max(200, Math.round((modelData && modelData.width) ? modelData.width : 1920))
             readonly property int _horizGapTotal: Math.max(0, HyprlandConfig.gapsOut * 2)
             readonly property int _vertMaxGapTotal: Math.max(0, (_topWinGap - _topBarClearance) + (_bottomWinGap - _bottomBarClearance))
             readonly property bool _useGapCentering: DockConfig.widthMode === "dynamic" || DockConfig.usesGapSpec(DockConfig.fixedSize)
@@ -1121,10 +1178,10 @@ Scope {
             // Rect del dock en coordenadas globales (para overlap con toplevels)
             // Incluye edgeGap para que el calculo de overlap sea preciso.
             readonly property rect _dockRect: {
-                var monX = _monitor?.x ?? 0
-                var monY = _monitor?.y ?? 0
-                var sw = modelData?.width ?? 1920
-                var sh = modelData?.height ?? 1080
+                var monX = (_monitor && _monitor.x !== undefined) ? _monitor.x : 0
+                var monY = (_monitor && _monitor.y !== undefined) ? _monitor.y : 0
+                var sw = (modelData && modelData.width) ? modelData.width : 1920
+                var sh = (modelData && modelData.height) ? modelData.height : 1080
                 var thick = _itemH + 8
                 var len = screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen
                 var gap = DockConfig.effectiveEdgeGap
@@ -1358,8 +1415,8 @@ Scope {
                 interval: screenScope._effectiveDwellInterval
                 repeat: false
                 onTriggered: {
-                    var fMon = Hyprland.focusedMonitor?.name ?? ""
-                    var isThisMon = !fMon || fMon === (screenScope.modelData?.name ?? "")
+                    var fMon = (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : ""
+                    var isThisMon = !fMon || fMon === ((screenScope.modelData && screenScope.modelData.name) ? screenScope.modelData.name : "")
                     if (screenScope.isEdgeSensorHovered && isThisMon) {
                         screenScope._activateHover()
                     }
@@ -1405,8 +1462,8 @@ Scope {
             Connections {
                 target: HyprlandEvents
                 function onFocusedMonChanged() {
-                    var currentMon = Hyprland.focusedMonitor?.name ?? ""
-                    if (currentMon && currentMon !== (screenScope.modelData?.name ?? "")) {
+                    var currentMon = (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : ""
+                    if (currentMon && currentMon !== ((screenScope.modelData && screenScope.modelData.name) ? screenScope.modelData.name : "")) {
                         edgeDwellTimer.stop()
                         if (screenScope._hovered && !previewMenu.active) {
                             screenScope.isEdgeSensorHovered = false
@@ -2201,8 +2258,8 @@ Scope {
                                                     if (screenScope.dragActive && screenScope.dragSourceIdx === dockItem.index) {
                                                         var src = screenScope.dragSourceIdx
                                                         var tgt = screenScope.dragTargetIdx
-                                                        var srcId = dockItems[src]?.appId || ""
-                                                        var tgtId = dockItems[tgt]?.appId || ""
+                                                        var srcId = (dockItems[src] && dockItems[src].appId) ? dockItems[src].appId : ""
+                                                        var tgtId = (dockItems[tgt] && dockItems[tgt].appId) ? dockItems[tgt].appId : ""
 
                                                         var snapDelta = (tgt - src) * screenScope._cellPitch
                                                         screenScope._snapDragTo(snapDelta)
@@ -2257,7 +2314,7 @@ Scope {
                                                                 if (previewMenu.active) previewMenu.closeImmediate()
                                                                 var tls = dockItem.item.toplevels || []
                                                                 var live = ({})
-                                                                var activeTls = Hyprland.toplevels?.values ?? []
+                                                                var activeTls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
                                                                 for (var li = 0; li < activeTls.length; li++) {
                                                                     var la = activeTls[li].address || ""
                                                                     if (la && !la.startsWith("0x")) la = "0x" + la
