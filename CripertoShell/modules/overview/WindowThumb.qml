@@ -19,8 +19,18 @@ Item {
 
     property var toplevel
     property var gridRef: null
-    property string address: toplevel?.address ?? ""
+    property string address: (toplevel && toplevel.address) ? toplevel.address : ""
     property bool inThisTile: true
+    property int totalWindowsCount: 1
+
+    readonly property bool canCapture: OverviewState.visible && root.visible && root.inThisTile && thumbBg._validForCapture && root.toplevel !== null
+    readonly property bool isLive: canCapture && matchesQuery && capture.captureSource !== null && (!OverviewState.anyWindowInteracting || root.isResizing || root.dragActive) && (root.totalWindowsCount <= 3 || dragArea.containsMouse || root.isFocused)
+
+    function refreshThumb() {
+        if (capture.captureSource && !capture.live) {
+            capture.captureFrame()
+        }
+    }
 
     // Posición/tamaño objetivo (set por WorkspaceGrid)
     property real initX: 0
@@ -40,7 +50,7 @@ Item {
 
     readonly property bool resizeAllowed: {
         if (!OverviewState.resizeEnabled) return false
-        var wsId = freshInfo?.workspace?.id ?? toplevel?.workspace?.id ?? -1
+        var wsId = (freshInfo && freshInfo.workspace) ? freshInfo.workspace.id : ((toplevel && toplevel.workspace) ? toplevel.workspace.id : -1)
         if (wsId < 0) return false
         var clients = OverviewState.clientsByAddr
         var count = 0
@@ -67,17 +77,17 @@ Item {
     width:  initW
     height: initH
 
-    Behavior on x      { enabled: Theme.animationsEnabled && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    Behavior on y      { enabled: Theme.animationsEnabled && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    Behavior on width  { enabled: Theme.animationsEnabled && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    Behavior on height { enabled: Theme.animationsEnabled && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on x      { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on y      { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on width  { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
-    readonly property var ipc: toplevel?.lastIpcObject ?? ({})
+    readonly property var ipc: (toplevel && toplevel.lastIpcObject) ? toplevel.lastIpcObject : ({})
     readonly property var freshInfo: {
         var addr = root.address
         if (!addr) return null
         var a = addr.startsWith("0x") ? addr : "0x" + addr
-        return OverviewState.clientsByAddr[a] ?? null
+        return OverviewState.clientsByAddr[a] || null
     }
     readonly property var _virtualDesktopMap: ({
         "qs-config": { desktopId: "quickshell-config.desktop", fallbackKey: "config.schema.title", fallbackName: "Configuración" },
@@ -86,14 +96,14 @@ Item {
     })
 
     readonly property string windowClass: {
-        var cls = (freshInfo?.class ?? ipc.class ?? "").toString()
-        var ttl = (toplevel?.title ?? "").toString()
+        var cls = (freshInfo && freshInfo["class"] !== undefined) ? freshInfo["class"].toString() : ((ipc && ipc["class"] !== undefined) ? ipc["class"].toString() : "")
+        var ttl = (toplevel && toplevel.title) ? toplevel.title.toString() : ""
         if (_virtualDesktopMap[ttl]) return ttl
         if (_virtualDesktopMap[cls]) return cls
         return cls
     }
 
-    readonly property string lowerTitle: (toplevel?.title ?? "").toLowerCase()
+    readonly property string lowerTitle: (toplevel && toplevel.title) ? toplevel.title.toLowerCase() : ""
     readonly property string lowerClass: windowClass.toLowerCase()
     readonly property bool matchesQuery: {
         var base = lowerTitle + " " + lowerClass
@@ -111,7 +121,7 @@ Item {
 
     opacity: matchesQuery ? 1.0 : 0.25
     Behavior on opacity {
-        enabled: Theme.animationsEnabled
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
          NumberAnimation { duration: 150 } }
 
     Drag.active: dragArea.drag.active
@@ -207,9 +217,9 @@ Item {
                    || Math.abs(y - _startY) > 1
         var a = address
         if (a && !a.startsWith("0x")) a = "0x" + a
-        var wsId = freshInfo?.workspace?.id ?? toplevel?.workspace?.id ?? -1
-        var tile = gridRef?.getTile(wsId)
-        var isFloat = !!freshInfo?.floating
+        var wsId = (freshInfo && freshInfo.workspace) ? freshInfo.workspace.id : ((toplevel && toplevel.workspace) ? toplevel.workspace.id : -1)
+        var tile = gridRef ? gridRef.getTile(wsId) : null
+        var isFloat = !!(freshInfo && freshInfo.floating)
         if (changed && tile && a) {
             if (isFloat) {
                 // Flotante: resize + move absolutos, ambos con window= filter
@@ -235,7 +245,7 @@ Item {
                     var tDist = tInfo ? ((tInfo.at[0] | 0) + (tInfo.at[1] | 0)) : 0
                     var sDist = sibling ? ((sibling.at[0] | 0) + (sibling.at[1] | 0)) : Infinity
                     var siblingIsCloser = (sDist < tDist)
-                    var closer = siblingIsCloser ? sibling : (tInfo ?? freshInfo)
+                    var closer = siblingIsCloser ? sibling : (tInfo || freshInfo)
                     var closerAddr = closer ? closer.address : a
                     if (closerAddr && !closerAddr.startsWith("0x")) closerAddr = "0x" + closerAddr
 
@@ -300,7 +310,7 @@ Item {
 
     // Custom payload accesible desde DropArea via drop.source
     property string windowAddress: root.address
-    property int sourceWsId: gridRef?.draggingFromWs ?? -1
+    property int sourceWsId: gridRef ? gridRef.draggingFromWs : -1
 
     Timer {
         id: yieldFocusTimer
@@ -417,7 +427,7 @@ Item {
         }
 
         Behavior on color {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
              ColorAnimation { duration: 150 } }
     }
 
@@ -430,18 +440,22 @@ Item {
         color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.35)
         clip: true
 
+        readonly property real _dpr: (Window.window && Window.window.Screen && Window.window.Screen.devicePixelRatio > 0)
+            ? Window.window.Screen.devicePixelRatio
+            : 1.0
+
         // Tamaño válido del surface — gate de captura para no romper buffers SHM
         // cuando hyprctl reporta size <= 0 (dwindle con muchas divisiones) o
         // el item del thumb tiene dimensiones inválidas.
         readonly property bool _validForCapture: {
             if (width < 4 || height < 4) return false
-            // Primary: hyprctl clients data (refreshed every 500ms)
-            var sz = root.freshInfo?.size
+            // Primary: hyprctl clients data
+            var sz = root.freshInfo ? root.freshInfo.size : null
             if (sz && sz.length >= 2) {
                 if (sz[0] <= 0 || sz[1] <= 0) return false
             } else {
                 // Fallback: toplevel's own IPC object
-                var ipcSz = root.ipc?.size
+                var ipcSz = root.ipc ? root.ipc.size : null
                 if (ipcSz && ipcSz.length >= 2) {
                     if (ipcSz[0] <= 0 || ipcSz[1] <= 0) return false
                 }
@@ -455,8 +469,12 @@ Item {
         ScreencopyView {
             id: capture
             anchors.fill: parent
-            captureSource: OverviewState.visible && root.visible && root.inThisTile && thumbBg._validForCapture ? (root.toplevel?.wayland ?? null) : null
-            live: OverviewState.visible && root.visible && root.inThisTile && matchesQuery && captureSource !== null && (!OverviewState.anyWindowInteracting || root.isResizing || root.dragActive)
+            constraintSize: Qt.size(
+                Math.max(1, Math.round(root.initW * thumbBg._dpr)),
+                Math.max(1, Math.round(root.initH * thumbBg._dpr))
+            )
+            captureSource: root.canCapture ? root.toplevel.wayland : null
+            live: root.isLive
             paintCursor: false
             smooth: true
 
@@ -633,7 +651,7 @@ Item {
             if (root.gridRef) {
                 var srcWs = root.sourceWsId >= 0
                     ? root.sourceWsId
-                    : (root.toplevel?.workspace?.id ?? -1)
+                    : ((root.toplevel && root.toplevel.workspace) ? root.toplevel.workspace.id : -1)
                 root.gridRef.draggingFromWs = srcWs
                 root.gridRef.draggingAddress = root.address
                 // Default target = source. DropArea.onEntered no dispara si el drag
@@ -647,14 +665,14 @@ Item {
 
         onReleased: (mouse) => {
             var grid = root.gridRef
-            var targetWs = grid?.draggingTargetWs ?? -1
-            var fromWs = grid?.draggingFromWs ?? -1
+            var targetWs = grid ? grid.draggingTargetWs : -1
+            var fromWs = grid ? grid.draggingFromWs : -1
             var a = root.address
             if (a && !a.startsWith("0x")) a = "0x" + a
 
             if (drag.active && grid) {
                 var fresh = grid.freshClient(a)
-                var isFloating = !!fresh?.floating
+                var isFloating = !!(fresh && fresh.floating)
 
                 var fromTile = grid.getTile(fromWs)
                 if (!fromTile) {
