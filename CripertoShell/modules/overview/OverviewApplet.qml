@@ -63,7 +63,7 @@ Scope {
 
     Timer {
         id: unloadTimer
-        interval: 300000 // 5 minutes inactivity timeout to free up memory
+        interval: 60000 // 60s inactivity timeout to release memory and GPU FBOs
         running: !OverviewState.visible && root.preloadActive
         repeat: false
         onTriggered: root.preloadActive = false
@@ -179,10 +179,10 @@ Scope {
                 transformOrigin: BarStyleConfig.barAtBottom ? Item.Bottom : Item.Top
 
                 Behavior on opacity {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                 Behavior on scale   {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         spring: 10.00
                         damping: 0.65
@@ -191,7 +191,7 @@ Scope {
                     }
                 }
                 Behavior on y       {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         spring: 10.00
                         damping: 0.65

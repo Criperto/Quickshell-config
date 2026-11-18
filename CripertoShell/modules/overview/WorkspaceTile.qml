@@ -14,9 +14,9 @@ Rectangle {
     required property int wsId
     property var gridRef: null
 
-    readonly property bool isActive: Hyprland.focusedWorkspace?.id === root.wsId
-    readonly property bool isDragTarget: gridRef?.draggingTargetWs === root.wsId
-                                      && gridRef?.draggingFromWs !== root.wsId
+    readonly property bool isActive: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === root.wsId)
+    readonly property bool isDragTarget: (root.gridRef && root.gridRef.draggingTargetWs === root.wsId
+                                       && root.gridRef.draggingFromWs !== root.wsId)
 
     radius: 10
     color: isDragTarget
@@ -32,10 +32,10 @@ Rectangle {
     border.width: isDragTarget ? 3 : (isActive ? 2 : 1)
 
     Behavior on color        {
-        enabled: Theme.animationsEnabled
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
          ColorAnimation { duration: 150 } }
     Behavior on border.color {
-        enabled: Theme.animationsEnabled
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
          ColorAnimation { duration: 150 } }
 
     // Número workspace (background, debajo de las ventanas en z)
@@ -63,7 +63,7 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         z: 0
         onClicked: (mouse) => {
-            if (root.gridRef?.draggingTargetWs !== -1) return
+            if (root.gridRef && root.gridRef.draggingTargetWs !== -1) return
 
             if (mouse.button === Qt.RightButton) {
                 Hyprland.dispatch("hl.dsp.focus({workspace=" + root.wsId + "})")

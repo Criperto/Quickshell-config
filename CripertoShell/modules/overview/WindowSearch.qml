@@ -51,11 +51,14 @@ Rectangle {
             return
         }
 
-        var ts = Hyprland.toplevels?.values ?? []
+        var ts = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
         for (var i = 0; i < ts.length; i++) {
             var t = ts[i]
-            var title = (t?.title ?? "").toLowerCase()
-            var cls = (t?.lastIpcObject?.class ?? "").toString().toLowerCase()
+            if (!t) continue
+            var title = (t.title || "").toLowerCase()
+            var cls = (t.lastIpcObject && t.lastIpcObject["class"] !== undefined)
+                ? t.lastIpcObject["class"].toString().toLowerCase()
+                : ""
             var matchHay = title + " " + cls
             if (title === "qs-config" || cls === "qs-config") {
                 matchHay += " configuracion settings config ajustes preferencias"

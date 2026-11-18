@@ -16,21 +16,38 @@ Item {
     property int _tryIdx: 0
     property bool _allFailed: false
     property bool _loading: false
+    property bool _needsLoad: false
 
-    onAppClassChanged: tryLoad()
-    Component.onCompleted: tryLoad()
+    onAppClassChanged: {
+        if (visible) tryLoad()
+        else _needsLoad = true
+    }
+    onVisibleChanged: {
+        if (visible && (_needsLoad || (!_loading && !_allFailed && _srcs.length === 0))) {
+            tryLoad()
+        }
+    }
+    Component.onCompleted: {
+        if (visible) tryLoad()
+        else _needsLoad = true
+    }
 
-    function reloadIcon() { 
+    function reloadIcon() {
         _allFailed = false
-        tryLoad() 
+        if (visible) tryLoad()
+        else _needsLoad = true
     }
 
     Connections {
         target: AppService
-        function onAppsReady() { root.tryLoad() }
+        function onAppsReady() {
+            if (root.visible) root.tryLoad()
+            else root._needsLoad = true
+        }
     }
 
     function tryLoad() {
+        _needsLoad = false
         _allFailed = false
         _loading = false
         _tryIdx = -1

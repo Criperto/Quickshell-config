@@ -13,7 +13,9 @@ Item {
     id: root
 
     property ShellScreen targetScreen: null
-    readonly property string currentMonitorName: targetScreen?.name ?? Hyprland.focusedMonitor?.name ?? ""
+    readonly property string currentMonitorName: (targetScreen && targetScreen.name)
+        ? targetScreen.name
+        : ((Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : "")
     readonly property var wsList: {
         var _trigger = OverviewState.workspaceMonitors
         var list = OverviewState.getWorkspacesForMonitor(currentMonitorName)
@@ -34,46 +36,55 @@ Item {
     property string draggingAddress: ""
 
     property var _tiles: ({})
+    property int _tilesRevision: 0
     function getTile(wsId) { return _tiles[wsId] }
 
     function freshClient(addr) {
         if (!addr) return null
         var a = addr.startsWith("0x") ? addr : "0x" + addr
-        return OverviewState.clientsByAddr[a] ?? null
+        return OverviewState.clientsByAddr[a] || null
     }
 
     Flow {
         id: canvas
+        z: 0
         width: root.width > 0 ? root.width : (root.cols * root.tileWidth + (root.cols - 1) * root.spacing)
         spacing: root.spacing
 
-        // Un Item por workspace: backplate + ventanas propias con clip
+        // Un Item por workspace: únicamente backplate + drop target
         Repeater {
             model: root.wsList
             delegate: Item {
                 id: wsTileRoot
+                required property int modelData
                 readonly property int wsId: modelData
 
-                Component.onCompleted: root._tiles[wsId] = wsTileRoot
-                Component.onDestruction: delete root._tiles[wsId]
+                Component.onCompleted: {
+                    root._tiles[wsId] = wsTileRoot
+                    root._tilesRevision++
+                }
+                Component.onDestruction: {
+                    if (root._tiles[wsId] === wsTileRoot) {
+                        delete root._tiles[wsId]
+                        root._tilesRevision++
+                    }
+                }
 
                 // Lookup del monitor específico de este workspace
                 readonly property string monitorName: OverviewState.workspaceMonitors[wsId] || root.currentMonitorName
                 readonly property var monObj: HyprlandEvents.getMonitor(monitorName) || (root.targetScreen ? HyprlandEvents.getMonitor(root.targetScreen) : null) || Hyprland.focusedMonitor
                 
                 readonly property real monScale: (monObj && monObj.scale > 0) ? monObj.scale : 1.0
-                readonly property real monW: (monObj?.width ?? 1920) / monScale
-                readonly property real monH: (monObj?.height ?? 1080) / monScale
-                readonly property real monX: monObj?.x ?? 0
-                readonly property real monY: monObj?.y ?? 0
+                readonly property real monW: ((monObj && monObj.width) ? monObj.width : 1920) / monScale
+                readonly property real monH: ((monObj && monObj.height) ? monObj.height : 1080) / monScale
+                readonly property real monX: (monObj && monObj.x !== undefined) ? monObj.x : 0
+                readonly property real monY: (monObj && monObj.y !== undefined) ? monObj.y : 0
                 
                 readonly property real scale: monW > 0 ? (root.tileWidth / monW) : 1.0
+                readonly property alias backplateRef: backplate
                 
                 width: root.tileWidth
                 height: monH * scale
-                // Elevar la capa del workspace entero si estamos arrastrando
-                // una ventana desde aquí, para que flote por encima de los demás.
-                z: root.draggingFromWs === wsTileRoot.wsId ? 999 : 0
 
                 // Backplate
                 WorkspaceTile {
@@ -82,77 +93,141 @@ Item {
                     wsId: wsTileRoot.wsId
                     gridRef: root
                 }
+            }
+        }
+    }
 
-                // Contenedor con clip: las ventanas flotantes que salen de la
-                // pantalla se recortan igual que en la pantalla real.
-                // Durante un drag, se mantiene recortado MIENTRAS el mouse esté
-                // sobre el workspace original. Al salir (para mover a otro WS),
-                // el clip se desactiva para que la ventana se vea por encima.
-                Item {
-                    id: windowsClip
-                    anchors.fill: parent
-                    // Desclipear solo cuando el thumb entró en OTRO tile (cross-ws intencional).
-                    // Si targetWs==-1 (thumb en gap o fuera de todos los tiles), mantener clip.
-                    clip: root.draggingAddress === ""
-                       || root.draggingTargetWs === wsTileRoot.wsId
-                       || (root.draggingFromWs === wsTileRoot.wsId && root.draggingTargetWs === -1)
+    // Capa única de ventanas O(N): instancia un único WindowThumb por toplevel abierto
+    // en lugar de duplicarlo en cada tile de workspace (W × N → N).
+    Item {
+        id: thumbsLayer
+        anchors.fill: canvas
+        z: root.draggingAddress !== "" ? 3 : 1
 
-                    Repeater {
-                        model: Hyprland.toplevels?.values ?? []
-                        delegate: WindowThumb {
-                            id: thumb
-                            required property var modelData
-                            toplevel: modelData
-
-                            readonly property string addrKey: (modelData?.address ?? "").startsWith("0x") 
-                                ? (modelData?.address ?? "") 
-                                : "0x" + (modelData?.address ?? "")
-                            readonly property var fresh: OverviewState.clientsByAddr[addrKey] ?? null
-
-                            readonly property int thumbWsId: fresh?.workspace?.id
-                                                          ?? (modelData?.workspace?.id ?? -1)
-                            readonly property bool _isMyTile: thumbWsId === wsTileRoot.wsId
-
-                            readonly property var atArr: fresh?.at ?? [0, 0]
-                            readonly property var szArr: fresh?.size ?? [0, 0]
-
-                            readonly property real rawX: (atArr[0] - wsTileRoot.monX) * wsTileRoot.scale
-                            readonly property real rawY: (atArr[1] - wsTileRoot.monY) * wsTileRoot.scale
-                            readonly property real rawW: Math.max(20, szArr[0] * wsTileRoot.scale)
-                            readonly property real rawH: Math.max(15, szArr[1] * wsTileRoot.scale)
-
-                            visible: _isMyTile && fresh && szArr[0] > 0 && szArr[1] > 0
-                            inThisTile: _isMyTile
-
-                            // Z-order: Dragging/Resizing = topmost
-                            // Floating windows = siempre encima de las tiled (+1000 base)
-                            // isFocused = +500 extra para asegurar que la ventana activa le gane a focusHistoryID
-                            // focusHistoryID: 0 = más reciente; mayor = atrás.
-                            z: (Drag.active || thumb.isResizing) ? 9999 : (
-                                (fresh?.floating ? 2000 : 1000) +
-                                (thumb.isFocused ? 500 : 0) -
-                                (fresh?.focusHistoryID ?? 999)
-                            )
-
-                            gridRef: root
-                            initX: rawX
-                            initY: rawY
-                            initW: rawW
-                            initH: rawH
-                        }
+        // Refresco round-robin de thumbs no focuseados/hovereadas cuando hay 4+ ventanas
+        Timer {
+            id: roundRobinTimer
+            interval: 250
+            repeat: true
+            property int _rrIdx: 0
+            running: OverviewState.visible && thumbsRepeater.count >= 4
+            onTriggered: {
+                var cnt = thumbsRepeater.count
+                if (cnt < 4) return
+                for (var tries = 0; tries < cnt; tries++) {
+                    var idx = (_rrIdx + tries) % cnt
+                    var w = thumbsRepeater.itemAt(idx)
+                    if (w && w.isThumbVisible && w.canCapture && !w.isLive) {
+                        w.refreshThumb()
+                        _rrIdx = (idx + 1) % cnt
+                        return
                     }
                 }
+            }
+        }
 
-                // Overlay de borde: se dibuja por encima del windowsClip para 
-                // asegurar que el contorno del grid "pise" o "coma" el borde de la ventana
-                Rectangle {
-                    anchors.fill: parent
-                    color: "transparent"
-                    radius: backplate.radius
-                    border.color: backplate.border.color
-                    border.width: backplate.border.width
-                    enabled: false // Ignora clicks para no bloquear el drag-and-drop ni el MouseArea del fondo
+        Repeater {
+            id: thumbsRepeater
+            model: (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
+
+            delegate: Item {
+                id: tileClipWrapper
+                required property var modelData
+
+                readonly property string addrKey: {
+                    var raw = (modelData && modelData.address) ? modelData.address : ""
+                    if (!raw) return ""
+                    return raw.startsWith("0x") ? raw : "0x" + raw
                 }
+                readonly property var fresh: addrKey ? (OverviewState.clientsByAddr[addrKey] || null) : null
+                readonly property int thumbWsId: (fresh && fresh.workspace)
+                    ? fresh.workspace.id
+                    : ((modelData && modelData.workspace) ? modelData.workspace.id : -1)
+
+                readonly property var targetTile: {
+                    void root._tilesRevision
+                    return root._tiles[thumbWsId] || null
+                }
+
+                readonly property var atArr: (fresh && fresh.at) ? fresh.at : [0, 0]
+                readonly property var szArr: (fresh && fresh.size) ? fresh.size : [0, 0]
+                readonly property bool shouldShowThumb: targetTile !== null && fresh !== null && szArr[0] > 0 && szArr[1] > 0
+
+                readonly property bool isThumbVisible: tileClipWrapper.visible
+                readonly property alias canCapture: thumb.canCapture
+                readonly property alias isLive: thumb.isLive
+                function refreshThumb() { thumb.refreshThumb() }
+
+                x: targetTile ? targetTile.x : 0
+                y: targetTile ? targetTile.y : 0
+                width: targetTile ? targetTile.width : 0
+                height: targetTile ? targetTile.height : 0
+
+                clip: targetTile !== null && (
+                    root.draggingAddress === ""
+                    || root.draggingTargetWs === tileClipWrapper.thumbWsId
+                    || (root.draggingFromWs === tileClipWrapper.thumbWsId && root.draggingTargetWs === -1)
+                )
+
+                visible: shouldShowThumb
+
+                z: (thumb.Drag.active || thumb.isResizing) ? 9999 : (
+                    ((fresh && fresh.floating) ? 2000 : 1000) +
+                    (thumb.isFocused ? 500 : 0) -
+                    ((fresh && fresh.focusHistoryID !== undefined) ? fresh.focusHistoryID : 999)
+                )
+
+                WindowThumb {
+                    id: thumb
+                    toplevel: tileClipWrapper.modelData
+                    totalWindowsCount: thumbsRepeater.count
+
+                    readonly property real tileMonX: tileClipWrapper.targetTile ? tileClipWrapper.targetTile.monX : 0
+                    readonly property real tileMonY: tileClipWrapper.targetTile ? tileClipWrapper.targetTile.monY : 0
+                    readonly property real tileScale: tileClipWrapper.targetTile ? tileClipWrapper.targetTile.scale : 1.0
+
+                    readonly property real rawX: (tileClipWrapper.atArr[0] - tileMonX) * tileScale
+                    readonly property real rawY: (tileClipWrapper.atArr[1] - tileMonY) * tileScale
+                    readonly property real rawW: Math.max(20, tileClipWrapper.szArr[0] * tileScale)
+                    readonly property real rawH: Math.max(15, tileClipWrapper.szArr[1] * tileScale)
+
+                    visible: tileClipWrapper.shouldShowThumb
+                    inThisTile: tileClipWrapper.targetTile !== null
+
+                    gridRef: root
+                    initX: rawX
+                    initY: rawY
+                    initW: rawW
+                    initH: rawH
+                }
+            }
+        }
+    }
+
+    // Overlay de bordes por encima de las ventanas clipeadas (debajo cuando se arrastra)
+    Item {
+        id: bordersLayer
+        anchors.fill: canvas
+        z: 2
+        enabled: false
+
+        Repeater {
+            model: root.wsList
+            delegate: Rectangle {
+                required property int modelData
+                readonly property var tile: {
+                    void root._tilesRevision
+                    return root._tiles[modelData] || null
+                }
+                visible: tile !== null
+                x: tile ? tile.x : 0
+                y: tile ? tile.y : 0
+                width: tile ? tile.width : 0
+                height: tile ? tile.height : 0
+                color: "transparent"
+                radius: (tile && tile.backplateRef) ? tile.backplateRef.radius : 10
+                border.color: (tile && tile.backplateRef) ? tile.backplateRef.border.color : "transparent"
+                border.width: (tile && tile.backplateRef) ? tile.backplateRef.border.width : 0
             }
         }
     }
