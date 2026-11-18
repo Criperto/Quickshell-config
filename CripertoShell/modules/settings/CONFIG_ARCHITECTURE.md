@@ -279,13 +279,14 @@ itera cada entrada generando el control visual apropiado:
 | `enum`      | Pills clicables | Fila de botones pastilla, uno por opción |
 | `string`    | TextInput       | Campo de texto libre |
 | `list`      | TextInput       | Campo de texto que se split/join por separator |
+| `file` / `directory` | `PathPickerField` | Input de ruta + botón portal XDG (`qs-helper file-picker`) + expansión `~` / `$XDG_*_DIR`; soporta `multiple: true` (`:` como separador, append automático si termina en `:`, `--multiple` en diálogo XDG) |
 
 ### Estructura de una entrada de schema
 
 ```javascript
 {
   key:     "maxVisible",       // nombre de la property en el singleton
-  type:    "int",              // bool | int | real | enum | string | list
+  type:    "int",              // bool | int | real | enum | string | list | file | directory
   min:     1,                  // (opcional, int/real) valor mínimo
   max:     20,                 // (opcional, int/real) valor máximo
   default: 5,                  // valor por defecto (usado por resetModule)
@@ -296,6 +297,8 @@ itera cada entrada generando el control visual apropiado:
   values:  ["a","b","c"],     // (solo enum) opciones válidas
   separator: ";",             // (solo list) separador entre elementos
   widget:  "input",           // (opcional, int/real) fuerza TextInput en vez de slider
+  filter:  "*.glsl;*.frag",   // (opcional, file) filtro para el diálogo XDG
+  multiple: true,             // (opcional, file/directory) permite múltiples rutas separadas por ':'
 }
 ```
 

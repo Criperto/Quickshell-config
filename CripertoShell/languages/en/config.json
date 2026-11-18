@@ -788,7 +788,11 @@
         "restore_defaults": "Restore default values",
         "separator": "Separator",
         "search_placeholder": "Search option or section...",
-        "syncing_from": "syncing value from %1"
+        "syncing_from": "syncing value from %1",
+        "enter_folder_path": "Enter folder path...",
+        "enter_file_path": "Enter file path...",
+        "enter_folders_multi": "Enter folder paths separated by \":\"...",
+        "enter_files_multi": "Enter file paths separated by \":\"..."
     },
     "sidepanel": {
         "header_position": "Position",

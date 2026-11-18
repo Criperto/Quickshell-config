@@ -788,7 +788,11 @@
         "restore_defaults": "Восстановить значения по умолчанию",
         "separator": "Разделитель",
         "search_placeholder": "Найти опцию или раздел...",
-        "syncing_from": "syncing value from %1"
+        "syncing_from": "syncing value from %1",
+        "enter_folder_path": "Введите путь к папке...",
+        "enter_file_path": "Введите путь к файлу...",
+        "enter_folders_multi": "Введите пути к папкам через \":\"...",
+        "enter_files_multi": "Введите пути к файлам через \":\"..."
     },
     "sidepanel": {
         "header_position": "Position",

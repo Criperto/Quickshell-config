@@ -70,7 +70,8 @@ Singleton {
         "header": I18n.t("config.wallpaper.header_folder")
     }, {
         "key": "wallpaperDir",
-        "type": "string",
+        "type": "directory",
+        "multiple": true,
         "default": "$XDG_PICTURES_DIR/Wallpapers:/usr/share/wallpapers",
         "label": I18n.t("config.wallpaper.wallpaper_dir"),
         "comment": I18n.t("config.wallpaper.wallpaper_dir_comment")

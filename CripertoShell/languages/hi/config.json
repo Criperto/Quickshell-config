@@ -788,7 +788,11 @@
         "restore_defaults": "डिफ़ॉल्ट मान पुनर्स्थापित करें",
         "separator": "विभाजक",
         "search_placeholder": "विकल्प या सेक्शन खोजें…",
-        "syncing_from": "%1 से मान सिंक हो रहा है"
+        "syncing_from": "%1 से मान सिंक हो रहा है",
+        "enter_folder_path": "फ़ोल्डर पथ दर्ज करें...",
+        "enter_file_path": "फ़ाइल पथ दर्ज करें...",
+        "enter_folders_multi": "\":\" से अलग किए गए फ़ोल्डर पथ दर्ज करें...",
+        "enter_files_multi": "\":\" से अलग किए गए फ़ाइल पथ दर्ज करें..."
     },
     "sidepanel": {
         "header_position": "स्थिति",

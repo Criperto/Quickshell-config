@@ -84,6 +84,21 @@ Singleton {
         "label": "Prueba Selector Carpeta",
         "comment": "Permite escribir la ruta o buscar directorios usando atajos XDG"
     }, {
+        "key": "testMultiDirs",
+        "type": "directory",
+        "multiple": true,
+        "default": "$XDG_PICTURES_DIR:$XDG_VIDEOS_DIR",
+        "label": "Prueba Múltiples Carpetas (:)",
+        "comment": "Soporta varias rutas separadas por ':'. Si termina en ':' agrega la seleccionada al lado"
+    }, {
+        "key": "testMultiFiles",
+        "type": "file",
+        "multiple": true,
+        "default": "",
+        "filter": "Imágenes:*.png:*.jpg:*.jpeg:*.webp",
+        "label": "Prueba Múltiples Archivos (:)",
+        "comment": "Permite elegir varios archivos o añadir al final tras escribir ':'"
+    }, {
         "key": "testEnumCombo",
         "type": "enum",
         "default": "opcion2",
@@ -123,6 +138,8 @@ Singleton {
     property string testColor: "#ff3377"
     property string testFile: "~/Descargas/imagen.png"
     property string testDir: "$XDG_VIDEOS_DIR"
+    property string testMultiDirs: "$XDG_PICTURES_DIR:$XDG_VIDEOS_DIR"
+    property string testMultiFiles: ""
     property var testRange: [20, 80]
     property string testPassword: "SuperSecretKey123"
     property bool devModeActive: false

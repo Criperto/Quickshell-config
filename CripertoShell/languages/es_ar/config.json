@@ -788,7 +788,11 @@
         "restore_defaults": "Restaurar valores por defecto",
         "separator": "Separador",
         "search_placeholder": "Buscar opción o sección...",
-        "syncing_from": "sincronizando valor desde %1"
+        "syncing_from": "sincronizando valor desde %1",
+        "enter_folder_path": "Escribí la ruta de la carpeta...",
+        "enter_file_path": "Escribí la ruta del archivo...",
+        "enter_folders_multi": "Escribí rutas de carpetas separadas por \":\"...",
+        "enter_files_multi": "Escribí rutas de archivos separadas por \":\"..."
     },
     "sidepanel": {
         "header_position": "Posición",
