@@ -712,13 +712,24 @@ Item {
     // INTERFAZ GRÁFICA (ELEMENTOS SUELTOS: SIN TARJETAS/CUADRADOS DE FONDO)
     // ──────────────────────────────────────────────────────────────────────────
 
+    readonly property bool _anyModalShowing: qrModal.isShowing || ipDnsModal.isShowing
+    property real _bgBlurAmount: _anyModalShowing ? 1.0 : 0.0
+
+    Behavior on _bgBlurAmount {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation {
+            duration: 240
+            easing.type: Easing.OutCubic
+        }
+    }
+
     Flickable {
         id: bgContent
         anchors.fill: parent
         contentHeight: mainCol.implicitHeight + 24
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        layer.enabled: (qrModal.modalActive || ipDnsModal.modalActive) && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+        layer.enabled: root._bgBlurAmount > 0.005 && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
 
         ScrollBar.vertical: CustomScrollBar { id: vbar }
 
@@ -1900,7 +1911,7 @@ Item {
         layer.effect: MultiEffect {
             autoPaddingEnabled: false
             blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-            blur: 1.0
+            blur: root._bgBlurAmount
             blurMax: Math.max(96, HyprlandConfig.quickshellBlurMax)
         }
     }
@@ -1910,7 +1921,6 @@ Item {
     // ──────────────────────────────────────────────────────────────────────────
     QrShareModal {
         id: qrModal
-        backgroundSourceItem: bgContent
         contextMenu: sharedContextMenu
         onStatusMessage: (msg, ok) => root.showStatus(msg, ok)
     }
@@ -1920,7 +1930,6 @@ Item {
     // ──────────────────────────────────────────────────────────────────────────
     IpDnsModal {
         id: ipDnsModal
-        backgroundSourceItem: bgContent
         contextMenu: sharedContextMenu
         onApplied: (uuid, ok, message) => {
             root.showStatus(message, ok);
