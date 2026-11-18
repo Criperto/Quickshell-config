@@ -132,7 +132,7 @@ Item {
         id: qrShell
         contextMenu: qrRoot.contextMenu
         maxModalWidth: 400
-        maxModalHeight: 430
+        maxModalHeight: 416
         originIconName: "qr-code.svg"
         onClosed: {
             pskProc.running = false;
@@ -142,8 +142,8 @@ Item {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 22
-            spacing: 12
+            anchors.margins: 24
+            spacing: 0
 
             Text {
                 Layout.fillWidth: true
@@ -159,6 +159,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
+                Layout.topMargin: 4
                 text: qrRoot.ssid
                 color: Theme.accent
                 horizontalAlignment: Text.AlignHCenter
@@ -168,6 +169,11 @@ Item {
                     bold: true
                     family: Theme.fontFamily
                 }
+            }
+
+            Item {
+                Layout.fillHeight: true
+                Layout.minimumHeight: 12
             }
 
             // Contenedor QR (Data URI SVG directo con píxeles nítidos)
@@ -206,13 +212,17 @@ Item {
             }
 
             // Contraseña seleccionable reutilizando CustomTextCursor y ContextMenu
-            RowLayout {
+            Row {
+                id: pwRow
                 visible: qrRoot.qrPassword !== ""
                 Layout.alignment: Qt.AlignHCenter
-                Layout.maximumWidth: 320
+                Layout.topMargin: 16
                 spacing: 8
 
                 Text {
+                    id: pwLabel
+                    height: 28
+                    verticalAlignment: Text.AlignVCenter
                     text: I18n.t("config.wifi.password_label", "Contraseña:")
                     color: Theme.muted
                     font {
@@ -224,9 +234,13 @@ Item {
                 Rectangle {
                     id: pwSelectBox
                     readonly property real _h2: Theme.color2.hsvHue >= 0 ? Theme.color2.hsvHue : 0.0
-                    Layout.preferredWidth: Math.min(200, Math.max(88, qrPwInput.contentWidth + 16))
-                    implicitHeight: 26
-                    radius: 6
+                    width: {
+                        var innerMax = Math.max(240, qrShell.targetWidth - 48);
+                        var avail = Math.max(88, Math.min(184, innerMax - pwLabel.implicitWidth - pwToggleBtn.implicitWidth - 16));
+                        return Math.min(avail, Math.max(88, Math.ceil(qrPwInput.contentWidth) + 18));
+                    }
+                    height: 28
+                    radius: 7
                     color: Qt.hsva(_h2, Theme.color2.hsvSaturation, Theme.color2.hsvValue, 0.08)
                     border.color: qrPwInput.activeFocus
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
@@ -236,9 +250,10 @@ Item {
                     TextInput {
                         id: qrPwInput
                         anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
+                        anchors.leftMargin: 9
+                        anchors.rightMargin: 9
                         verticalAlignment: TextInput.AlignVCenter
+                        horizontalAlignment: contentWidth <= width ? TextInput.AlignHCenter : TextInput.AlignLeft
                         readOnly: true
                         selectByMouse: true
                         activeFocusOnPress: true
@@ -279,10 +294,12 @@ Item {
                 }
 
                 NetworkActionButton {
+                    id: pwToggleBtn
                     text: qrRoot.showPassword ? I18n.t("config.wifi.hide", "Ocultar") : I18n.t("config.wifi.show", "Mostrar")
                     btnColor: Theme.accent
-                    implicitHeight: 26
-                    fontSize: 10
+                    implicitHeight: 28
+                    height: 28
+                    fontSize: 11
                     horizontalPadding: 14
                     onClicked: {
                         qrRoot.showPassword = !qrRoot.showPassword;
@@ -296,7 +313,10 @@ Item {
                 }
             }
 
-            Item { Layout.fillHeight: true }
+            Item {
+                Layout.fillHeight: true
+                Layout.minimumHeight: 14
+            }
 
             NetworkActionButton {
                 Layout.alignment: Qt.AlignHCenter
