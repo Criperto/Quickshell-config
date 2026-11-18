@@ -292,6 +292,154 @@ Item {
         return LockGeometry.getObjectWorldPos(obj, sWidth, sHeight, editorState, false)
     }
 
+    property int wpFeatherCacheRevision: 0
+
+    function resolveWpMaskPath(maskObj) {
+        if (!maskObj || maskObj.type !== "wallpaper_mask") return ""
+        var modelFromObj = (maskObj.screenModels && maskObj.screenModels[layerRoot.screenName])
+            || (maskObj.wallpaperModels && maskObj.wallpaperModels[layerRoot.wallpaperPath])
+            || maskObj.maskModelName
+        var mName = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "")
+            ? WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
+            : (modelFromObj || "birefnet-general")
+        var inv = maskObj.invertMask ?? false
+        var chokeVal = (maskObj.maskChoke !== undefined && maskObj.maskChoke !== null) ? maskObj.maskChoke : 1.5
+
+        var _v = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.cacheVersion : 0
+
+        var p = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "")
+            ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal)
+            : ""
+        if (p && p !== "") return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
+
+        if (typeof WallpaperConfig !== "undefined" && layerRoot.screenName !== "") {
+            var monMask = WallpaperConfig.getMaskForMonitor(layerRoot.screenName)
+            if (monMask && monMask !== "") {
+                return (monMask.indexOf("://") === -1 && monMask.indexOf("/") === 0) ? ("file://" + monMask) : monMask
+            }
+        }
+        return ""
+    }
+
+    function getSharedWpFeatherSource(maskId) {
+        var _rev = layerRoot.wpFeatherCacheRevision
+        if (!maskId || maskId === "") return null
+        for (var i = 0; i < wpFeatherCacheRepeater.count; i++) {
+            var entry = wpFeatherCacheRepeater.itemAt(i)
+            if (entry && entry.cacheMaskId === maskId && entry.isCacheReady) {
+                return entry.sharedFeatherSource
+            }
+        }
+        return null
+    }
+
+    function getWallpaperMaskEffectiveZ(wpMaskObj) {
+        if (!wpMaskObj || !layerRoot.editorState || !layerRoot.editorState.objects) return 0
+        var maxTargetZ = 0
+        var targets = wpMaskObj.maskTargetIds || (wpMaskObj.maskTargetId ? [wpMaskObj.maskTargetId] : [])
+        var allTargetIds = {}
+        for (var k = 0; k < targets.length; k++) allTargetIds[targets[k]] = true
+        for (var i = 0; i < layerRoot.editorState.objects.length; i++) {
+            var o = layerRoot.editorState.objects[i]
+            if (WidgetRegistry.isGroup(o.type)) continue
+            var matched = Boolean(allTargetIds[o.id])
+            var curGid = o.groupId
+            var guardGid = 0
+            while (!matched && curGid && guardGid++ < 64) {
+                if (allTargetIds[curGid]) matched = true
+                var g = layerRoot.editorState.getObjectById(curGid)
+                curGid = g ? g.groupId : null
+            }
+            if (!matched) continue
+            var tz = o.zIndex ?? 1
+            if (o.groupId) {
+                var parentGrp = layerRoot.editorState.getObjectById(o.groupId)
+                if (parentGrp && parentGrp.zIndex !== undefined && parentGrp.zIndex !== null && tz > parentGrp.zIndex) {
+                    tz = parentGrp.zIndex
+                }
+            }
+            if (tz > maxTargetZ) maxTargetZ = tz
+        }
+        return (maxTargetZ > 0) ? (maxTargetZ + 0.05) : (wpMaskObj.zIndex ?? 0)
+    }
+
+    // Caché compartida 1-a-1 de blur/feather para wallpaper_mask (mode: 0.0)
+    // Evita ejecutar N shaders mask_feather cuando N widgets usan la misma máscara.
+    Repeater {
+        id: wpFeatherCacheRepeater
+        model: (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
+        onCountChanged: layerRoot.wpFeatherCacheRevision++
+
+        delegate: Item {
+            id: wpFeatherEntry
+            required property var modelData
+
+            readonly property string cacheMaskId: modelData ? (modelData.id || "") : ""
+            readonly property bool isWpMaskObj: Boolean(modelData && modelData.type === "wallpaper_mask" && modelData.isMask === true && modelData.visible !== false && !layerRoot.isWallpaperBlurred)
+            readonly property bool matchesScreen: !isWpMaskObj ? false : (layerRoot.isScreenTargetMatch(modelData.targetScreen) || !layerRoot.hasSpecificScreenWallpaperMask)
+            readonly property bool hasTargets: Boolean(modelData && ((modelData.maskTargetIds && modelData.maskTargetIds.length > 0) || modelData.maskTargetId))
+            readonly property bool isCacheSelected: Boolean(isWpMaskObj && layerRoot.editorState && layerRoot.editorState.selectedObjectId === modelData.id)
+
+            LockPropertyDriver {
+                id: cacheDriverMaskFeather
+                propName: "maskFeather"
+                baseValue: wpFeatherEntry.isCacheSelected ? (layerRoot.editorState.maskFeather ?? 0.0) : ((wpFeatherEntry.modelData && wpFeatherEntry.modelData.maskFeather) ?? 0.0)
+                expression: wpFeatherEntry.isWpMaskObj ? LockExprAccess.getExpr("maskFeather", wpFeatherEntry.modelData, layerRoot.editorState, wpFeatherEntry.isCacheSelected) : ""
+            }
+            readonly property real effFeather: Math.max(0.0, cacheDriverMaskFeather.value)
+            readonly property bool isActiveCache: Boolean(isWpMaskObj && matchesScreen && hasTargets && effFeather > 0.5)
+            readonly property bool isCacheReady: Boolean(isActiveCache && featherRawImg.status === Image.Ready && featherFxLoader.status === Loader.Ready && featherFxLoader.item !== null)
+            property alias sharedFeatherSource: sharedFeatherTex
+
+            onIsCacheReadyChanged: layerRoot.wpFeatherCacheRevision++
+            Component.onDestruction: layerRoot.wpFeatherCacheRevision++
+
+            visible: isCacheReady
+            enabled: false
+            x: 0
+            y: 0
+            width: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.width : layerRoot.sWidth)
+            height: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.height : layerRoot.sHeight)
+
+            Image {
+                id: featherRawImg
+                anchors.fill: parent
+                visible: false
+                fillMode: Image.PreserveAspectCrop
+                sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
+                smooth: true
+                asynchronous: true
+                cache: true
+                source: wpFeatherEntry.isActiveCache ? layerRoot.resolveWpMaskPath(wpFeatherEntry.modelData) : ""
+            }
+
+            Loader {
+                id: featherFxLoader
+                anchors.fill: parent
+                active: wpFeatherEntry.isActiveCache && featherRawImg.status === Image.Ready
+                sourceComponent: Component {
+                    LockMaskFeatherEffect {
+                        anchors.fill: parent
+                        maskItem: featherRawImg
+                        featherPx: wpFeatherEntry.effFeather
+                        mode: 0.0
+                        live: layerRoot._isLiveWallpaperSource
+                    }
+                }
+            }
+
+            ShaderEffectSource {
+                id: sharedFeatherTex
+                anchors.fill: parent
+                visible: false
+                hideSource: true
+                live: true
+                smooth: true
+                sourceItem: wpFeatherEntry.isCacheReady ? featherFxLoader.item : null
+            }
+        }
+    }
+
     function getObjectWorldBounds(obj) {
         if (!obj) return { left: 0, top: 0, right: sWidth, bottom: sHeight }
         if (obj.type === "wallpaper_mask") {
@@ -468,6 +616,8 @@ Item {
                 expression: stencilItem.getExpr("maskFeather")
             }
             readonly property real effMaskFeather: Math.max(0.0, driverMaskFeather.value)
+            readonly property var sharedFeatherTexSrc: stencilItem.isWpMask ? layerRoot.getSharedWpFeatherSource(stencilItem.modelData ? stencilItem.modelData.id : "") : null
+            readonly property bool useSharedFeather: Boolean(stencilItem.isWpMask && stencilItem.effMaskFeather > 0.5 && stencilItem.sharedFeatherTexSrc !== null)
 
             Image {
                 id: wpMaskRawImage
@@ -478,43 +628,29 @@ Item {
                 smooth: true
                 asynchronous: true
                 cache: true
-                source: {
-                    if (!stencilItem.isWpMask) return ""
-                    var modelFromObj = (stencilItem.modelData.screenModels && stencilItem.modelData.screenModels[layerRoot.screenName])
-                        || (stencilItem.modelData.wallpaperModels && stencilItem.modelData.wallpaperModels[layerRoot.wallpaperPath])
-                        || stencilItem.modelData.maskModelName
-                    var mName = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "")
-                        ? WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
-                        : (modelFromObj || "birefnet-general")
-                    var inv = stencilItem.modelData.invertMask ?? false
-                    var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
+                source: (stencilItem.isWpMask && !stencilItem.useSharedFeather) ? layerRoot.resolveWpMaskPath(stencilItem.modelData) : ""
+            }
 
-                    var _v = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.cacheVersion : 0
-
-                    // 1. Primero intentar la máscara exacta del modelo solicitado desde WallpaperMaskService (memoria O(1))
-                    var p = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
-                    if (p && p !== "") return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
-
-                    // 2. Si aún no está en cache de WallpaperMaskService, fallback al cache de disco de este monitor
-                    if (typeof WallpaperConfig !== "undefined" && layerRoot.screenName !== "") {
-                        var monMask = WallpaperConfig.getMaskForMonitor(layerRoot.screenName)
-                        if (monMask && monMask !== "") {
-                            return (monMask.indexOf("://") === -1 && monMask.indexOf("/") === 0) ? ("file://" + monMask) : monMask
-                        }
-                    }
-                    return ""
-                }
+            ShaderEffectSource {
+                id: sharedFeatherProxy
+                anchors.fill: parent
+                visible: stencilItem.useSharedFeather
+                live: true
+                smooth: true
+                sourceItem: stencilItem.useSharedFeather ? stencilItem.sharedFeatherTexSrc : null
             }
 
             Loader {
                 anchors.fill: parent
-                active: stencilItem.isWpMask && stencilItem.effMaskFeather > 0.5 && wpMaskRawImage.status === Image.Ready
-                sourceComponent: LockMaskFeatherEffect {
-                    anchors.fill: parent
-                    maskItem: wpMaskRawImage
-                    featherPx: stencilItem.effMaskFeather
-                    mode: 0.0
-                    live: layerRoot._isLiveWallpaperSource
+                active: stencilItem.isWpMask && stencilItem.effMaskFeather > 0.5 && !stencilItem.useSharedFeather && wpMaskRawImage.status === Image.Ready
+                sourceComponent: Component {
+                    LockMaskFeatherEffect {
+                        anchors.fill: parent
+                        maskItem: wpMaskRawImage
+                        featherPx: stencilItem.effMaskFeather
+                        mode: 0.0
+                        live: layerRoot._isLiveWallpaperSource
+                    }
                 }
             }
 
@@ -675,11 +811,18 @@ Item {
                 smooth: true
             }
 
-            LockGradientEffect {
+            Loader {
+                id: maskFillGradLoader
                 anchors.fill: parent
-                visible: !stencilItem.isWpMask && stencilItem.hasMaskFillGradient
-                source: shapeStencilTex
-                gradientData: stencilItem.maskFillGradient
+                active: !stencilItem.isWpMask && stencilItem.hasMaskFillGradient
+                visible: active
+                sourceComponent: Component {
+                    LockGradientEffect {
+                        anchors.fill: parent
+                        source: shapeStencilTex
+                        gradientData: stencilItem.maskFillGradient
+                    }
+                }
             }
         }
     }
@@ -737,8 +880,10 @@ Item {
                 return res
             }
 
+            readonly property real baseZ: modelData.zIndex ?? (index + 1)
+            readonly property real maxActiveWpMaskZ: activeWallpaperMask ? layerRoot.getWallpaperMaskEffectiveZ(activeWallpaperMask) : baseZ
+
             z: {
-                var baseZ = modelData.zIndex ?? (index + 1)
                 if (modelData.isMask && maskTargetObjs.length > 0) {
                     var maxTargetZ = 0
                     for (var t = 0; t < maskTargetObjs.length; t++) {
@@ -757,7 +902,7 @@ Item {
                         return maxTargetZ + 0.05
                     }
                 }
-                return baseZ + (shouldDisableMaskForLimit ? 100.0 : 0.0)
+                return shouldDisableMaskForLimit ? Math.max(baseZ, maxActiveWpMaskZ + 0.02) : baseZ
             }
 
             function getEffectiveGroupOpacity(startGroupId) {
@@ -1181,29 +1326,7 @@ Item {
                         }
                         source: {
                             if (layerRoot.isWallpaperBlurred || (layerRoot.isEditMode && !layerRoot.isSecondaryArtboard) || layerRoot.wallpaperPath === "") return ""
-                            var modelFromObj = (itemContainer.modelData.screenModels && itemContainer.modelData.screenModels[layerRoot.screenName])
-                                || (itemContainer.modelData.wallpaperModels && itemContainer.modelData.wallpaperModels[layerRoot.wallpaperPath])
-                                || itemContainer.modelData.maskModelName
-                            var mName = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "")
-                                ? WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
-                                : (modelFromObj || "birefnet-general")
-                            var inv = itemContainer.modelData.invertMask ?? false
-                            var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
-
-                            var _v = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.cacheVersion : 0
-
-                            // 1. Primero intentar la máscara exacta del modelo solicitado
-                            var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
-                            if (p && p !== "") return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
-
-                            // 2. Fallback a la máscara del monitor en disco
-                            if (typeof WallpaperConfig !== "undefined" && layerRoot.screenName !== "") {
-                                var monMask = WallpaperConfig.getMaskForMonitor(layerRoot.screenName)
-                                if (monMask && monMask !== "") {
-                                    return (monMask.indexOf("://") === -1 && monMask.indexOf("/") === 0) ? ("file://" + monMask) : monMask
-                                }
-                            }
-                            return ""
+                            return layerRoot.resolveWpMaskPath(itemContainer.modelData)
                         }
                     }
 
@@ -1494,6 +1617,29 @@ Item {
     // REPEATER DE CARACTERES SOBRE EL LÍMITE (SMART DEPTH POR CARÁCTER)
     // Solo se activa cuando un reloj/texto tiene algunos caracteres sobre el umbral y otros debajo.
     // ─────────────────────────────────────────────────────────────────────────
+    Component {
+        id: frontCharClockComp
+        EditableClock {
+            screen: layerRoot.screen
+            context: layerRoot.context
+            clockData: ({})
+            stateRef: layerRoot.editorState
+            wallpaperItem: layerRoot.wallpaperItem
+            wallpaperPath: layerRoot.wallpaperPath
+            sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
+            screenWidth: layerRoot.sWidth
+            screenHeight: layerRoot.sHeight
+            monitorScaleFactor: layerRoot.monitorScaleFactor
+            wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
+            wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
+            wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
+            parallaxEnabled: layerRoot.effectiveParallaxEnabled
+            isEditMode: layerRoot.isEditMode
+            charPassMode: "over"
+            charSplitOverride: null
+        }
+    }
+
     Repeater {
         id: frontCharRepeater
         model: (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
@@ -1514,7 +1660,7 @@ Item {
             width: layerRoot.sWidth
             height: layerRoot.sHeight
             opacity: baseHolder ? baseHolder.opacity : 1.0
-            z: (baseHolder ? baseHolder.z : (index + 1)) + 100.0
+            z: baseHolder ? Math.max(baseHolder.z + 0.01, baseHolder.maxActiveWpMaskZ + 0.02) : (index + 1)
 
             readonly property bool hasShapeMasks: Boolean(baseHolder && baseHolder.nonWallpaperMasks && baseHolder.nonWallpaperMasks.length > 0)
 
@@ -1565,31 +1711,30 @@ Item {
                     }
 
                     Loader {
+                        id: frontCharLoader
                         x: -frontMaskBounds.x
                         y: -frontMaskBounds.y
                         width: layerRoot.sWidth
                         height: layerRoot.sHeight
                         active: frontItemContainer.isActive
-                        sourceComponent: Component {
-                            EditableClock {
-                                screen: layerRoot.screen
-                                context: layerRoot.context
-                                clockData: frontItemContainer.modelData
-                                stateRef: layerRoot.editorState
-                                wallpaperItem: layerRoot.wallpaperItem
-                                wallpaperPath: layerRoot.wallpaperPath
-                                sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
-                                screenWidth: layerRoot.sWidth
-                                screenHeight: layerRoot.sHeight
-                                monitorScaleFactor: layerRoot.monitorScaleFactor
-                                wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
-                                wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
-                                wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
-                                parallaxEnabled: layerRoot.effectiveParallaxEnabled
-                                isEditMode: layerRoot.isEditMode
-                                charPassMode: "over"
-                                charSplitOverride: (baseHolder && baseHolder.itemLoaderRef && baseHolder.itemLoaderRef.item) ? baseHolder.itemLoaderRef.item.charDepthEvaluation : null
+                        sourceComponent: frontCharClockComp
+                        onLoaded: {
+                            if (item) {
+                                item.clockData = frontItemContainer.modelData
+                                item.charSplitOverride = (baseHolder && baseHolder.itemLoaderRef && baseHolder.itemLoaderRef.item) ? baseHolder.itemLoaderRef.item.charDepthEvaluation : null
                             }
+                        }
+                        Binding {
+                            target: frontCharLoader.item
+                            property: "clockData"
+                            value: frontItemContainer.modelData
+                            when: frontCharLoader.item !== null
+                        }
+                        Binding {
+                            target: frontCharLoader.item
+                            property: "charSplitOverride"
+                            value: (baseHolder && baseHolder.itemLoaderRef && baseHolder.itemLoaderRef.item) ? baseHolder.itemLoaderRef.item.charDepthEvaluation : null
+                            when: frontCharLoader.item !== null
                         }
                     }
                 }

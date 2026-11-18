@@ -23,6 +23,23 @@ float evalFeatheredAlpha(vec2 uv) {
     }
 
     vec2 pxStep = 1.0 / max(itemSize, vec2(1.0));
+    if (a0 <= 0.002 && featherPx > 4.0) {
+        // Rechazo rápido por mipmap en fondo vacío antes de iterar los 56 taps
+        float coarseLod = clamp(log2(max(featherPx * 0.30, 1.0)), 1.0, 2.5);
+        vec2 fOff = featherPx * pxStep;
+        float coarseMax = textureLod(maskSrc, uv, coarseLod).a;
+        vec2 cOffs[8] = vec2[8](
+            vec2(0.60, 0.0), vec2(-0.60, 0.0), vec2(0.0, 0.60), vec2(0.0, -0.60),
+            vec2(0.70, 0.70), vec2(-0.70, 0.70), vec2(0.70, -0.70), vec2(-0.70, -0.70)
+        );
+        for (int ci = 0; ci < 8; ++ci) {
+            coarseMax = max(coarseMax, textureLod(maskSrc, clamp(uv + cOffs[ci] * fOff, vec2(0.0), vec2(1.0)), coarseLod).a);
+        }
+        if (coarseMax <= 0.0005) {
+            return 0.0;
+        }
+    }
+
     float maxAlpha = a0;
 
     // Interleaved Gradient Noise por píxel para eliminar anillos discretos

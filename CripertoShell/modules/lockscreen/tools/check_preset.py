@@ -76,7 +76,10 @@ RE_CALL = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 def check_preset(file_path):
     print(f"\nVerificando preset: {file_path}")
     if not os.path.isfile(file_path):
-        return [f"Archivo no encontrado: {file_path}"]
+        err = f"Archivo no encontrado: {file_path}"
+        print("  [ERRORES (1)]:")
+        print(f"    ✗ {err}")
+        return [err]
 
     try:
         with open(file_path, "r", encoding="utf-8") as f:
@@ -259,9 +262,10 @@ def check_preset(file_path):
 def main():
     presets = sys.argv[1:]
     if not presets:
+        base = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
         presets = [
-            "presets/lockscreens/por_defecto.json",
-            "presets/lockscreens/por_defecto_2.json"
+            os.path.join(base, "presets/lockscreens/por_defecto_2.json"),
+            os.path.join(base, "presets/lockscreens/por_defecto_liquid.json"),
         ]
 
     total_errors = 0
