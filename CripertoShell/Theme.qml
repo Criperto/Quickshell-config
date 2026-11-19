@@ -37,27 +37,30 @@ Singleton {
     readonly property string iconsPath: "file://" + homeDir + "/.config/quickshell/CripertoShell/icons/"
 
     // ── Colores especiales ────────────────────────────────────────────────────
-    property color background: pywal ? pywal.special.background : "#000000"
-    property color foreground: pywal ? pywal.special.foreground : "#ffffff"
-    property color cursor:     pywal ? pywal.special.cursor     : "#ffffff"
+    readonly property var _special: (pywal && pywal.special) ? pywal.special : null
+    readonly property var _colors:  (pywal && pywal.colors)  ? pywal.colors  : null
+
+    property color background: (_special && _special.background) ? _special.background : "#000000"
+    property color foreground: (_special && _special.foreground) ? _special.foreground : "#ffffff"
+    property color cursor:     (_special && _special.cursor)     ? _special.cursor     : "#ffffff"
 
     // ── Paleta completa de 16 colores ─────────────────────────────────────────
-    property color color0:  pywal ? pywal.colors.color0  : "#000000"
-    property color color1:  pywal ? pywal.colors.color1  : "#ff0000"
-    property color color2:  pywal ? pywal.colors.color2  : "#00ff00"
-    property color color3:  pywal ? pywal.colors.color3  : "#ffff00"
-    property color color4:  pywal ? pywal.colors.color4  : "#0000ff"
-    property color color5:  pywal ? pywal.colors.color5  : "#ff00ff"
-    property color color6:  pywal ? pywal.colors.color6  : "#00ffff"
-    property color color7:  pywal ? pywal.colors.color7  : "#ffffff"
-    property color color8:  pywal ? pywal.colors.color8  : "#808080"
-    property color color9:  pywal ? pywal.colors.color9  : "#ff8080"
-    property color color10: pywal ? pywal.colors.color10 : "#80ff80"
-    property color color11: pywal ? pywal.colors.color11 : "#ffff80"
-    property color color12: pywal ? pywal.colors.color12 : "#8080ff"
-    property color color13: pywal ? pywal.colors.color13 : "#ff80ff"
-    property color color14: pywal ? pywal.colors.color14 : "#80ffff"
-    property color color15: pywal ? pywal.colors.color15 : "#ffffff"
+    property color color0:  (_colors && _colors.color0)  ? _colors.color0  : "#000000"
+    property color color1:  (_colors && _colors.color1)  ? _colors.color1  : "#ff0000"
+    property color color2:  (_colors && _colors.color2)  ? _colors.color2  : "#00ff00"
+    property color color3:  (_colors && _colors.color3)  ? _colors.color3  : "#ffff00"
+    property color color4:  (_colors && _colors.color4)  ? _colors.color4  : "#0000ff"
+    property color color5:  (_colors && _colors.color5)  ? _colors.color5  : "#ff00ff"
+    property color color6:  (_colors && _colors.color6)  ? _colors.color6  : "#00ffff"
+    property color color7:  (_colors && _colors.color7)  ? _colors.color7  : "#ffffff"
+    property color color8:  (_colors && _colors.color8)  ? _colors.color8  : "#808080"
+    property color color9:  (_colors && _colors.color9)  ? _colors.color9  : "#ff8080"
+    property color color10: (_colors && _colors.color10) ? _colors.color10 : "#80ff80"
+    property color color11: (_colors && _colors.color11) ? _colors.color11 : "#ffff80"
+    property color color12: (_colors && _colors.color12) ? _colors.color12 : "#8080ff"
+    property color color13: (_colors && _colors.color13) ? _colors.color13 : "#ff80ff"
+    property color color14: (_colors && _colors.color14) ? _colors.color14 : "#80ffff"
+    property color color15: (_colors && _colors.color15) ? _colors.color15 : "#ffffff"
 
     // Detecta si el tema cargado es oscuro o claro
     readonly property bool isDark: relLuminance(background) < 0.5
@@ -243,5 +246,3 @@ Singleton {
         return iconsPath + "bluetooth.svg"
     }
 }
-// ln -sf ~/.config/quickshell/Theme.qml ~/.config/quickshell/nueva_subcarpeta/Theme.qml
-//ln -sf ../Theme.qml Theme.qml

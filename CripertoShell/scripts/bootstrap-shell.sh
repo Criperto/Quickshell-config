@@ -3,7 +3,7 @@ set -euo pipefail
 
 # bootstrap-shell.sh — Prepara CripertoShell para ejecutarse de forma autosuficiente
 # Compila qs-helper, vincula comandos en ~/.local/bin, instala temas GTK locales si faltan
-# y genera una paleta pywal inicial usando assets/default-wallpaper.jpg.
+# y genera una paleta matugen inicial usando assets/default-wallpaper.jpg.
 
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SHELL_ROOT="$(cd "$SCRIPTS_DIR/.." && pwd)"
@@ -13,7 +13,7 @@ THEMES_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/themes"
 WAL_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/wal"
 
 missing=()
-for cmd in qs cargo wal magick jq; do
+for cmd in qs cargo matugen jq; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
         missing+=("$cmd")
     fi
@@ -50,10 +50,10 @@ for theme_name in CripertoGTK CripertoBridge; do
 done
 
 if [[ ! -s "$WAL_CACHE/colors.json" ]] && [[ -f "$DEFAULT_WP" ]]; then
-    echo "==> Generando paleta inicial pywal con default-wallpaper.jpg..."
+    echo "==> Generando paleta inicial matugen con default-wallpaper.jpg..."
     "$SCRIPTS_DIR/wallpaper.sh" --theme-only -q "$DEFAULT_WP" || true
-    if [[ ! -s "$WAL_CACHE/colors.json" ]]; then
-        wal -i "$DEFAULT_WP" -n -s -t -q --backend wal || true
+    if [[ ! -s "$WAL_CACHE/colors.json" ]] && [[ -x "$LOCAL_BIN/qs-helper" ]]; then
+        "$LOCAL_BIN/qs-helper" theme image "$DEFAULT_WP" --out-dir "$WAL_CACHE" >/dev/null || true
     fi
 fi
 

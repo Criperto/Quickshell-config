@@ -1,10 +1,8 @@
 #!/bin/bash
-# uso: ./wallpaper.sh [-b <backend>] [--cols16 lighten|darken] [-q] /ruta/archivo
-# backends pywal: matugen (default), wal, colorthief, colorz, haishoku, etc.
-# -q: silencioso (sin progreso)
+# uso: ./wallpaper.sh [-m <monitor>|--all|--theme-only] [--mode dark|light] [--scheme <scheme>] [-q] /ruta/archivo
 
-BACKEND="matugen"
-COLS16=""
+MODE=""
+SCHEME="smart"
 QUIET=0
 TARGET_MON=""
 TARGET_ALL=0
@@ -13,20 +11,23 @@ SYNC_MASK=0
 ARGS=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        -b) BACKEND="$2"; shift 2 ;;
-        --cols16) COLS16="$2"; shift 2 ;;
+        -b|--backend) shift 2 ;; # legado pywal, ignorado (matugen nativo)
+        --cols16) shift 2 ;;     # legado pywal, ignorado
+        --mode) MODE="$2"; shift 2 ;;
+        --scheme) SCHEME="$2"; shift 2 ;;
         -m|--monitor) TARGET_MON="$2"; shift 2 ;;
         --all) TARGET_ALL=1; shift ;;
         --theme-only|--colors-only) THEME_ONLY=1; shift ;;
         --sync-mask) SYNC_MASK=1; shift ;;
         -q|--quiet) QUIET=1; shift ;;
         -h|--help)
-            echo "uso: $0 [-m <monitor>|--all|--theme-only] [-b <backend>] [--cols16 lighten|darken] [-q] /ruta/archivo"
+            echo "uso: $0 [-m <monitor>|--all|--theme-only] [--mode dark|light] [--scheme <scheme>] [-q] /ruta/archivo"
             echo "  -m, --monitor <mon>         Aplica el wallpaper solo al monitor especificado (ej. HDMI-A-1)"
             echo "  --all                       Aplica el wallpaper a todas las pantallas conectadas"
-            echo "  --theme-only, --colors-only Solo genera la paleta de pywal/tema, sin cambiar el fondo en pantalla"
+            echo "  --theme-only, --colors-only Solo genera la paleta con matugen, sin cambiar el fondo en pantalla"
+            echo "  --mode <dark|light>         Fuerza modo oscuro o claro (si se omite, lee lightMode de theme.conf)"
+            echo "  --scheme <scheme>           Esquema Material You (default: smart)"
             echo "  --sync-mask                 Espera a que rembg genere la máscara antes de salir (bloqueante)"
-            echo "  backend default:            matugen"
             echo "  -q                          Silencioso"
             exit 0
             ;;
@@ -35,8 +36,16 @@ while [[ $# -gt 0 ]]; do
 done
 set -- "${ARGS[@]}"
 
-if [ -z "$1" ]; then
+if [ -z "${1:-}" ]; then
     echo "Ingrese una ruta valida a un archivo."
+    exit 1
+fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+QS_HELPER="$SCRIPT_DIR/../bin/qs-helper"
+[[ -x "$QS_HELPER" ]] || QS_HELPER="$(command -v qs-helper 2>/dev/null || echo "")"
+if [[ -z "$QS_HELPER" || ! -x "$QS_HELPER" ]]; then
+    echo "[wallpaper.sh] Error: qs-helper no encontrado/ejecutable" >&2
     exit 1
 fi
 
@@ -46,14 +55,10 @@ if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "${XDG_RUNTIME_DIR:-}" ]]; then
     PID_FILE="$XDG_RUNTIME_DIR/qs_wallpaper.pid"
     REMBG_PID_FILE="$XDG_RUNTIME_DIR/qs_rembg.pid"
     WAL_FRAME_TMP="$XDG_RUNTIME_DIR/qs_wal_frame.png"
-    WAL_GRAY_TMP="$XDG_RUNTIME_DIR/qs_wal_gray.png"
-    PYWAL_OVERLAY="$XDG_RUNTIME_DIR/qs-pywal-site"
 else
     PID_FILE="/dev/shm/qs_wallpaper_${USER_TAG}.pid"
     REMBG_PID_FILE="/dev/shm/qs_rembg_${USER_TAG}.pid"
     WAL_FRAME_TMP="/dev/shm/qs_wal_frame_${USER_TAG}.png"
-    WAL_GRAY_TMP="/dev/shm/qs_wal_gray_${USER_TAG}.png"
-    PYWAL_OVERLAY="/dev/shm/qs-pywal-site-${USER_TAG}"
 fi
 if [[ -f "$PID_FILE" ]]; then
     OLD_PID=$(cat "$PID_FILE" 2>/dev/null)
@@ -91,7 +96,6 @@ C_RST=$'\033[0m'
 C_DIM=$'\033[2m'
 C_BLU=$'\033[1;34m'
 C_GRN=$'\033[1;32m'
-C_YLW=$'\033[1;33m'
 
 step() {
     [[ "$QUIET" -eq 1 ]] && return
@@ -109,10 +113,9 @@ done_msg() {
 
 # ── Setup ───────────────────────────────────────────────────────────────────
 step 5 "Validando entrada"
-CACHE_DIR="$HOME/.cache/qs-wallpaper"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/qs-wallpaper"
 mkdir -p "$CACHE_DIR/thumbs"
 info "archivo: $1"
-info "backend: $BACKEND${COLS16:+  cols16=$COLS16}"
 
 step 10 "Detectando tipo MIME"
 MIME=$(file --mime-type -b "$1")
@@ -127,15 +130,10 @@ else
     WAL_SRC="$1"
 fi
 
-# ── Mono detection ──────────────────────────────────────────────────────────
-step 30 "Analizando saturación (detección monocroma)"
-SAT_MEAN=$(magick "$WAL_SRC" -colorspace HSL -channel G -separate +channel -format "%[fx:mean]" info:)
-MONO=$(awk -v m="$SAT_MEAN" 'BEGIN { print (m < 0.12) ? 1 : 0 }')
-info "mean sat: $SAT_MEAN  →  $([ "$MONO" = "1" ] && echo "monocroma" || echo "color")"
-
 # ── Check Theme Config ──────────────────────────────────────────────────────
 USE_WALLPAPER_COLOR="true"
 THEME_SRC="primary"
+THEME_LIGHT="false"
 THEME_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/theme.conf"
 if [ -f "$THEME_CONF" ]; then
     VAL=$(grep -E '^useWallpaperColor\s*=\s*' "$THEME_CONF" | cut -d= -f2 | tr -d '[:space:]')
@@ -146,128 +144,70 @@ if [ -f "$THEME_CONF" ]; then
     if [ -n "$SRC" ]; then
         THEME_SRC="$SRC"
     fi
+    LVAL=$(grep -E '^lightMode\s*=\s*' "$THEME_CONF" | cut -d= -f2 | tr -d '[:space:]')
+    if [ "$LVAL" = "true" ]; then
+        THEME_LIGHT="true"
+    fi
+fi
+
+if [[ -z "$MODE" ]]; then
+    if [[ "$THEME_LIGHT" == "true" ]]; then
+        MODE="light"
+    else
+        MODE="dark"
+    fi
 fi
 
 # Decidir si este monitor debe generar la paleta
 SHOULD_GENERATE_PALETTE=1
-if [ "$FORCE_WALLPAPER_COLOR" != "true" ] && [ -n "$TARGET_MON" ]; then
+if [ "${FORCE_WALLPAPER_COLOR:-}" != "true" ] && [ -n "$TARGET_MON" ]; then
     if [ "$THEME_SRC" = "primary" ]; then
         PRIMARY_MON=$(hyprctl monitors -j 2>/dev/null | jq -r '.[0].name' 2>/dev/null || echo "")
         if [[ -n "$PRIMARY_MON" && "$TARGET_MON" != "$PRIMARY_MON" ]]; then
             SHOULD_GENERATE_PALETTE=0
-            info "Monitor $TARGET_MON no es la fuente de color ($THEME_SRC); omitiendo pywal"
+            info "Monitor $TARGET_MON no es la fuente de color ($THEME_SRC); omitiendo matugen"
         fi
     elif [ "$THEME_SRC" = "focused" ]; then
         FOCUSED_MON=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused == true) | .name' 2>/dev/null || echo "")
         if [[ -n "$FOCUSED_MON" && "$TARGET_MON" != "$FOCUSED_MON" ]]; then
             SHOULD_GENERATE_PALETTE=0
-            info "Monitor $TARGET_MON no es el enfocado; omitiendo pywal"
+            info "Monitor $TARGET_MON no es el enfocado; omitiendo matugen"
         fi
     else
-        # Monitor específico (ej. "HDMI-A-1")
         if [ "$TARGET_MON" != "$THEME_SRC" ]; then
             SHOULD_GENERATE_PALETTE=0
-            info "Monitor $TARGET_MON no coincide con la fuente configurada ($THEME_SRC); omitiendo pywal"
+            info "Monitor $TARGET_MON no coincide con la fuente configurada ($THEME_SRC); omitiendo matugen"
         fi
     fi
 fi
 
-# ── Wal palette ─────────────────────────────────────────────────────────────
-WAL_FLAGS=(-q --backend "$BACKEND")
-[[ -n "$COLS16" ]] && WAL_FLAGS+=(--cols16 "$COLS16")
-
+# ── Matugen palette + templates ─────────────────────────────────────────────
+PALETTE_UPDATED=0
 if [ "$USE_WALLPAPER_COLOR" = "true" ] && [ "$SHOULD_GENERATE_PALETTE" = "1" ]; then
-    if [ "$MONO" = "1" ]; then
-        step 45 "Generando paleta (mono → backend wal forzado)"
-        magick "$WAL_SRC" -modulate 100,0 "$WAL_GRAY_TMP"
-        wal -i "$WAL_GRAY_TMP" -q --saturate 0 --backend wal -b 0a0a0a
+    step 45 "Generando paleta con matugen (mode=$MODE, scheme=$SCHEME)"
+    if "$QS_HELPER" theme image "$WAL_SRC" --mode "$MODE" --scheme "$SCHEME" >/dev/null; then
+        PALETTE_UPDATED=1
     else
-        # Determinar el intérprete Python que usa `wal` para comprobar backends
-        WAL_PY="$(command -v python3 2>/dev/null || echo python3)"
-        WAL_BIN="$(command -v wal 2>/dev/null || echo "")"
-        if [[ -n "$WAL_BIN" && -r "$WAL_BIN" ]]; then
-            _wal_shebang=$(head -n1 "$WAL_BIN" 2>/dev/null | sed -n 's/^#![[:space:]]*//p' | awk '{print $1}')
-            if [[ -n "$_wal_shebang" && "$_wal_shebang" != */env && -x "$_wal_shebang" ]]; then
-                WAL_PY="$_wal_shebang"
-            fi
-        fi
-
-        # Si el backend es matugen/matugenlight y no puede importarse desde site-packages
-        # (ej. matugen*.py solo existe en ~/.config/wal/backends/), crear overlay en $PYWAL_OVERLAY
-        if [[ "$BACKEND" == "matugen" || "$BACKEND" == "matugenlight" ]]; then
-            if ! "$WAL_PY" -B -c "import importlib, sys; importlib.import_module('pywal.backends.' + sys.argv[1])" "$BACKEND" >/dev/null 2>&1; then
-                if [[ -f "$HOME/.config/wal/backends/${BACKEND}.py" ]]; then
-                    PYWAL_SYS_DIR=$("$WAL_PY" -B -c "import pywal, os; print(os.path.dirname(pywal.__file__))" 2>/dev/null || echo "")
-                    if [[ -n "$PYWAL_SYS_DIR" && -d "$PYWAL_SYS_DIR" ]]; then
-                        rm -rf "$PYWAL_OVERLAY" 2>/dev/null || true
-                        mkdir -p "$PYWAL_OVERLAY/pywal/backends"
-                        for item in "$PYWAL_SYS_DIR"/*; do
-                            [[ -e "$item" ]] || continue
-                            base=$(basename "$item")
-                            [[ "$base" == "backends" || "$base" == "__pycache__" ]] && continue
-                            ln -sfn "$item" "$PYWAL_OVERLAY/pywal/$base"
-                        done
-                        if [[ -d "$PYWAL_SYS_DIR/backends" ]]; then
-                            for b in "$PYWAL_SYS_DIR/backends"/*; do
-                                [[ -e "$b" ]] || continue
-                                base=$(basename "$b")
-                                [[ "$base" == "__pycache__" ]] && continue
-                                ln -sfn "$b" "$PYWAL_OVERLAY/pywal/backends/$base"
-                            done
-                        fi
-                        for ub in "$HOME/.config/wal/backends"/matugen*.py; do
-                            [[ -f "$ub" ]] || continue
-                            ln -sfn "$ub" "$PYWAL_OVERLAY/pywal/backends/$(basename "$ub")"
-                        done
-                        export PYTHONPATH="$PYWAL_OVERLAY${PYTHONPATH:+:$PYTHONPATH}"
-                    fi
-                fi
-            fi
-        fi
-
-        step 45 "Generando paleta (backend $BACKEND)"
-        if [[ "$BACKEND" != "wal" ]] && ! "$WAL_PY" -B -c "import importlib, sys; importlib.import_module('pywal.backends.' + sys.argv[1])" "$BACKEND" >/dev/null 2>&1; then
-            echo "[wallpaper.sh] Advertencia: pywal.backends.$BACKEND no importable; usando fallback --backend wal" >&2
-            WAL_FLAGS=(-q --backend wal)
-            [[ -n "$COLS16" ]] && WAL_FLAGS+=(--cols16 "$COLS16")
-        fi
-
-        WAL_OUT=""
-        WAL_RC=0
-        WAL_OUT=$(wal -i "$WAL_SRC" "${WAL_FLAGS[@]}" 2>&1) || WAL_RC=$?
-        if [[ -n "$WAL_OUT" ]]; then
-            printf '%s\n' "$WAL_OUT" | grep -v "^Error: open /dev/tty" || true
-        fi
-        if [[ "$WAL_RC" -ne 0 && "$BACKEND" != "wal" ]]; then
-            echo "[wallpaper.sh] Advertencia: wal --backend $BACKEND falló (rc=$WAL_RC); usando fallback --backend wal" >&2
-            WAL_FALLBACK_FLAGS=(-q --backend wal)
-            [[ -n "$COLS16" ]] && WAL_FALLBACK_FLAGS+=(--cols16 "$COLS16")
-            WAL_OUT=$(wal -i "$WAL_SRC" "${WAL_FALLBACK_FLAGS[@]}" 2>&1) || true
-            if [[ -n "$WAL_OUT" ]]; then
-                printf '%s\n' "$WAL_OUT" | grep -v "^Error: open /dev/tty" || true
-            fi
-        fi
+        echo "[wallpaper.sh] Advertencia: qs-helper theme image falló" >&2
     fi
-    info "color1: $(sed -n '2p' ~/.cache/wal/colors 2>/dev/null || echo "")"
+    info "color1: $(sed -n '2p' "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors" 2>/dev/null || echo "")"
 else
     step 45 "Omitiendo generación de paleta (tema fijo o monitor no seleccionado como fuente)"
 fi
 
 if [[ "$THEME_ONLY" -eq 0 ]]; then
-    # ── Persist state ───────────────────────────────────────────────────────────
+    # ── Persist state ───────────────────────────────────────────────────────
     step 55 "Guardando estado en cache"
     ABS_WALL_PATH=$(realpath "$1" 2>/dev/null || echo "$1")
 
-    # Detección de transparencia / canal alfa
+    # Detección de transparencia / canal alfa nativa en Rust (cero magick)
     HAS_ALPHA=0
     MIME_LOWER=$(echo "$MIME" | tr '[:upper:]' '[:lower:]')
     if [[ "$MIME_LOWER" == *"png"* || "$MIME_LOWER" == *"webp"* || "$MIME_LOWER" == *"gif"* ]]; then
-        ALPHA_VAL=$(magick "$WAL_SRC" -format "%A" info: 2>/dev/null || echo "Undefined")
-        if [[ "$ALPHA_VAL" == "Blend" || "$ALPHA_VAL" == "True" ]]; then
-            HAS_ALPHA=1
-        fi
+        HAS_ALPHA=$("$QS_HELPER" has-alpha "$WAL_SRC" 2>/dev/null || echo "0")
     fi
 
+    MON_LIST=""
     if [[ -n "$TARGET_MON" ]]; then
         info "Guardando wallpaper para monitor: $TARGET_MON"
         echo "$1" > "$CACHE_DIR/current_$TARGET_MON"
@@ -281,7 +221,6 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         info "Guardando wallpaper global para todos los monitores"
         echo "$1" > "$CACHE_DIR/current"
         echo "$HAS_ALPHA" > "$CACHE_DIR/has_alpha"
-        # Actualizar también los caches individuales de cada monitor activo
         if command -v hyprctl >/dev/null 2>&1; then
             MON_LIST=$(hyprctl monitors -j 2>/dev/null | jq -r '.[].name' 2>/dev/null || echo "")
             for m in $MON_LIST; do
@@ -291,19 +230,17 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         fi
     fi
 
-    # ── Generar y asociar máscara de recorte de fondo por monitor ───────────────
+    # ── Generar y asociar máscara de recorte de fondo por monitor ───────────
     step 60 "Generando / verificando máscara de recorte de profundidad (rembg)"
-    REMBG_SCRIPT="$HOME/.config/quickshell/CripertoShell/scripts/rembg/rembg_runner.py"
+    REMBG_SCRIPT="$SCRIPT_DIR/rembg/rembg_runner.py"
     ABS_MASK_PATH=""
     if [[ -f "$REMBG_SCRIPT" ]]; then
-        # 1. Determinar modelo preferido para este wallpaper específico
         REMBG_MODEL=""
         REMBG_CHOKE="1.5"
         ACTIVE_PRESET="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/CripertoShell/presets/lockscreens/active.json"
         [[ -f "$ACTIVE_PRESET" ]] || ACTIVE_PRESET="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/CripertoShell/modules/lockscreen/presets/default.json"
-        MASK_INDEX="$HOME/.cache/qs-wallpaper/masks/index.json"
+        MASK_INDEX="$CACHE_DIR/masks/index.json"
 
-        # A) Buscar en index.json (wallpaperModels o caché previa)
         if [[ -f "$MASK_INDEX" ]] && command -v jq >/dev/null 2>&1; then
             _wm=$(jq -r --arg wp "$ABS_WALL_PATH" '(.wallpaperModels // {})[$wp] // empty' "$MASK_INDEX" 2>/dev/null || echo "")
             if [[ -n "$_wm" ]]; then
@@ -314,7 +251,6 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
             fi
         fi
 
-        # B) Auto-detección por palabras clave en ruta/nombre del wallpaper si aún no tiene modelo
         if [[ -z "$REMBG_MODEL" ]]; then
             _lower_path=$(echo "$ABS_WALL_PATH" | tr '[:upper:]' '[:lower:]')
             if [[ "$_lower_path" =~ (anime|konachan|yande\.re|danbooru|pixiv|manga|draw|illustration) ]]; then
@@ -322,7 +258,6 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
             fi
         fi
 
-        # C) Leer modelo y choke del preset activo de lockscreen como fallback
         if [[ -f "$ACTIVE_PRESET" ]] && command -v jq >/dev/null 2>&1; then
             _pm=$(jq -r '[.objects[] | select(.type == "wallpaper_mask") | .maskModelName // empty] | last // empty' "$ACTIVE_PRESET" 2>/dev/null || echo "")
             _pc=$(jq -r '[.objects[] | select(.type == "wallpaper_mask") | .maskChoke // empty] | last // empty' "$ACTIVE_PRESET" 2>/dev/null || echo "")
@@ -331,7 +266,6 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         fi
 
         [[ -z "$REMBG_MODEL" ]] && REMBG_MODEL="birefnet-general"
-
         info "Usando modelo rembg: $REMBG_MODEL, choke: $REMBG_CHOKE"
 
         apply_mask_to_caches() {
@@ -352,7 +286,6 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
             fi
         }
 
-        # 1. Comprobación instantánea en index.json (0ms, sin lanzar Python)
         CACHE_KEY="${ABS_WALL_PATH}:${REMBG_MODEL}:0:${REMBG_CHOKE}"
         if [[ -f "$MASK_INDEX" ]] && command -v jq >/dev/null 2>&1; then
             _cached_file=$(jq -r --arg k "$CACHE_KEY" '(.cache // {})[$k] // empty' "$MASK_INDEX" 2>/dev/null || echo "")
@@ -365,7 +298,6 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         if [[ -n "$ABS_MASK_PATH" ]]; then
             apply_mask_to_caches "$ABS_MASK_PATH"
         else
-            # 2. No está en caché: generar en segundo plano con nice 19 (o síncrono si --sync-mask)
             info "Máscara no está en caché: ejecutando rembg en segundo plano (nice 19)..."
             run_bg_rembg() {
                 local out_json
@@ -376,32 +308,16 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
                 bg_mask=$(echo "$out_json" | jq -r '.mask_path // empty' 2>/dev/null || echo "")
                 if [[ -n "$bg_mask" && -f "$bg_mask" ]]; then
                     apply_mask_to_caches "$bg_mask"
-                    # Actualizar wallpaper.conf con la máscara recién generada
                     local w_conf="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/wallpaper.conf"
                     if [[ -f "$w_conf" ]]; then
-                        CONF_FILE="$w_conf" T_MON="$TARGET_MON" T_ALL="$TARGET_ALL" M_LIST="$MON_LIST" M_PATH="$bg_mask" python3 -c '
-import os, sys, re
-conf = os.environ.get("CONF_FILE")
-t_mon = os.environ.get("T_MON")
-t_all = os.environ.get("T_ALL") == "1"
-m_list = os.environ.get("M_LIST")
-m_path = os.environ.get("M_PATH")
-if conf and os.path.exists(conf) and m_path:
-    try:
-        with open(conf, "r", encoding="utf-8") as f: content = f.read()
-        if t_mon:
-            k = f"monitor.{t_mon}.mask"
-            p = rf"^{re.escape(k)}\s*=.*$"
-            content = re.sub(p, f"{k} = {m_path}", content, flags=re.M) if re.search(p, content, re.M) else content.rstrip() + f"\n{k} = {m_path}\n"
-        elif t_all:
-            content = re.sub(r"^(monitor\.[^.]+\.mask)\s*=.*$", rf"\1 = {m_path}", content, flags=re.M)
-            if m_list:
-                for mon in m_list.split():
-                    if not re.search(rf"^monitor\.{re.escape(mon)}\.mask\s*=.*$", content, re.M):
-                        content = content.rstrip() + f"\nmonitor.{mon}.mask = {m_path}\n"
-        with open(conf, "w", encoding="utf-8") as f: f.write(content)
-    except Exception: pass
-'
+                        local conf_args=(--conf "$w_conf" --mask "$bg_mask" --mask-only)
+                        if [[ -n "$TARGET_MON" ]]; then
+                            conf_args+=(--monitor "$TARGET_MON")
+                        elif [[ "$TARGET_ALL" -eq 1 ]]; then
+                            conf_args+=(--all)
+                            [[ -n "$MON_LIST" ]] && conf_args+=(--monitors "$MON_LIST")
+                        fi
+                        "$QS_HELPER" wallpaper-conf "${conf_args[@]}" 2>/dev/null || true
                     fi
                 fi
                 rm -f "$REMBG_PID_FILE" 2>/dev/null || true
@@ -416,78 +332,31 @@ if conf and os.path.exists(conf) and m_path:
         fi
     fi
 
-    # ── Update wallpaper.conf recents y monitor config ──────────────────────────
+    # ── Update wallpaper.conf recents y monitor config (Rust nativo) ────────
     step 65 "Actualizando recientes y configuración en wallpaper.conf"
     WALL_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/wallpaper.conf"
     if [[ -f "$WALL_CONF" ]]; then
-        CURRENT_RECENTS=$(grep -E '^recents\s*=' "$WALL_CONF" | cut -d= -f2- | xargs)
-        IFS='|' read -ra RECENTS_ARR <<< "$CURRENT_RECENTS"
-        NEW_RECENTS=("$ABS_WALL_PATH")
-        for r in "${RECENTS_ARR[@]}"; do
-            r=$(echo "$r" | xargs)
-            if [[ -z "$r" || "$r" == "$ABS_WALL_PATH" ]]; then
-                continue
-            fi
-            if [[ "${#NEW_RECENTS[@]}" -ge 15 ]]; then
-                break
-            fi
-            NEW_RECENTS+=("$r")
-        done
-        NEW_RECENTS_STR=$(IFS='|'; echo "${NEW_RECENTS[*]}")
-        CONF_FILE="$WALL_CONF" NEW_VAL="$NEW_RECENTS_STR" T_MON="$TARGET_MON" T_ALL="$TARGET_ALL" M_LIST="$MON_LIST" W_PATH="$ABS_WALL_PATH" M_PATH="$ABS_MASK_PATH" python3 -c '
-import os, sys, re
-conf = os.environ.get("CONF_FILE")
-val = os.environ.get("NEW_VAL")
-t_mon = os.environ.get("T_MON")
-t_all = os.environ.get("T_ALL") == "1"
-m_list = os.environ.get("M_LIST")
-w_path = os.environ.get("W_PATH")
-m_path = os.environ.get("M_PATH")
-if not conf or not os.path.exists(conf):
-    sys.exit(0)
-try:
-    with open(conf, "r", encoding="utf-8") as f:
-        content = f.read()
-    if re.search(r"^recents\s*=", content, re.M):
-        content = re.sub(r"^recents\s*=.*$", f"recents = {val}", content, flags=re.M)
-    else:
-        content = content.rstrip() + f"\n\nrecents = {val}\n"
-    if t_mon:
-        key_wp = f"monitor.{t_mon}.wallpaper"
-        pat_wp = rf"^{re.escape(key_wp)}\s*=.*$"
-        if re.search(pat_wp, content, re.M):
-            content = re.sub(pat_wp, f"{key_wp} = {w_path}", content, flags=re.M)
-        else:
-            content = content.rstrip() + f"\n{key_wp} = {w_path}\n"
-        if m_path:
-            key_mk = f"monitor.{t_mon}.mask"
-            pat_mk = rf"^{re.escape(key_mk)}\s*=.*$"
-            if re.search(pat_mk, content, re.M):
-                content = re.sub(pat_mk, f"{key_mk} = {m_path}", content, flags=re.M)
-            else:
-                content = content.rstrip() + f"\n{key_mk} = {m_path}\n"
-    elif t_all:
-        content = re.sub(r"^(monitor\.[^.]+\.wallpaper)\s*=.*$", rf"\1 = {w_path}", content, flags=re.M)
-        if m_path:
-            content = re.sub(r"^(monitor\.[^.]+\.mask)\s*=.*$", rf"\1 = {m_path}", content, flags=re.M)
-        if m_list:
-            for mon in m_list.split():
-                if not re.search(rf"^monitor\.{re.escape(mon)}\.wallpaper\s*=.*$", content, re.M):
-                    content = content.rstrip() + f"\nmonitor.{mon}.wallpaper = {w_path}\n"
-                if m_path and not re.search(rf"^monitor\.{re.escape(mon)}\.mask\s*=.*$", content, re.M):
-                    content = content.rstrip() + f"\nmonitor.{mon}.mask = {m_path}\n"
-    with open(conf, "w", encoding="utf-8") as f:
-        f.write(content)
-except Exception as e:
-    sys.exit(1)
-'
+        CONF_ARGS=(--conf "$WALL_CONF" --wallpaper "$ABS_WALL_PATH" --max-recents 15)
+        [[ -n "$ABS_MASK_PATH" ]] && CONF_ARGS+=(--mask "$ABS_MASK_PATH")
+        if [[ -n "$TARGET_MON" ]]; then
+            CONF_ARGS+=(--monitor "$TARGET_MON")
+        elif [[ "$TARGET_ALL" -eq 1 ]]; then
+            CONF_ARGS+=(--all)
+            [[ -n "$MON_LIST" ]] && CONF_ARGS+=(--monitors "$MON_LIST")
+        fi
+        "$QS_HELPER" wallpaper-conf "${CONF_ARGS[@]}" || true
     fi
 else
     info "Modo theme-only activo: omitiendo persistencia de wallpaper"
 fi
 
-# ── Scripts Postrun ─────────────────────────────────────────────────────────
-POSTRUN_DIR="$HOME/.config/wal/postrun"
+# ── Recarga en vivo de Kitty y scripts Postrun ──────────────────────────────
+if [[ "$PALETTE_UPDATED" -eq 1 ]]; then
+    pkill -x -USR1 -u "${USER:-$(id -un)}" kitty 2>/dev/null || true
+fi
+
+POSTRUN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/matugen/postrun"
+[[ -d "$POSTRUN_DIR" ]] || POSTRUN_DIR="$HOME/.config/wal/postrun"
 if [[ -d "$POSTRUN_DIR" ]]; then
     step 75 "Ejecutando scripts postrun dinámicos"
     for script in "$POSTRUN_DIR"/*; do

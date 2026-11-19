@@ -5,13 +5,14 @@ mod file_picker;
 mod icons;
 mod shortcuts;
 mod spell;
+mod theme;
 
 use std::env;
 
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
-        eprintln!("Uso: qs-helper <desktop | file-picker | icons | cursors | shortcuts | spell | bluetooth> [args...]");
+        eprintln!("Uso: qs-helper <desktop | file-picker | icons | cursors | shortcuts | spell | bluetooth | theme | has-alpha | wallpaper-conf> [args...]");
         std::process::exit(1);
     }
 
@@ -24,6 +25,9 @@ fn main() {
         "shortcuts" => shortcuts::run(&args[2..]),
         "spell" => spell::run(&args[2..]),
         "bluetooth" => bluetooth::run(&args[2..]),
+        "theme" => theme::run_theme(&args[2..]),
+        "has-alpha" => theme::run_has_alpha(&args[2..]),
+        "wallpaper-conf" => theme::run_wallpaper_conf(&args[2..]),
         "-h" | "--help" | "help" => {
             println!("qs-helper — Suite de utilidades de alto rendimiento para Quickshell");
             println!("\nSubcomandos disponibles:");
@@ -34,6 +38,9 @@ fn main() {
             println!("  shortcuts      Administrador de atajos para Hyprland");
             println!("  spell          Gestor de diccionarios Hunspell");
             println!("  bluetooth      Extractor y controlador de estado Bluetooth");
+            println!("  theme          Generar paleta Material You y plantillas vía Matugen");
+            println!("  has-alpha      Detectar canal alfa/transparencia en PNG/WebP/GIF");
+            println!("  wallpaper-conf Actualizar atómicamente wallpaper.conf");
         }
         unknown => {
             eprintln!("Error: Subcomando desconocido '{}'", unknown);
