@@ -18,10 +18,11 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Bluetooth
 
-Rectangle {
+ClippingRectangle {
     id: panelRoot
     readonly property Item hostPanel: panelRoot
     clip: true
+    contentUnderBorder: true
 
     signal closeRequested()
 
@@ -1638,6 +1639,7 @@ Rectangle {
         id: wallpaperSubmenuLayer
         z: 25
         anchors.fill: parent
+        clip: true
         opacity: panelRoot.wallpaperMenuOpen ? 1 : 0
         visible: opacity > 0
         enabled: panelRoot.wallpaperMenuOpen
