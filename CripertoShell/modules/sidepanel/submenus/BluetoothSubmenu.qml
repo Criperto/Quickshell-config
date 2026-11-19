@@ -59,7 +59,7 @@ Item {
             Rectangle {
                 width: 32; height: 32; radius: 8
                 clip: true
-                color: Qt.rgba(1, 1, 1, 0.12)
+                color: Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.12)
 
                 Image {
                     anchors.centerIn: parent
@@ -112,7 +112,7 @@ Item {
                         var raw = root.btEnabled ? I18n.t("applets.bluetooth.state_on", "Activado") : I18n.t("applets.bluetooth.state_off", "Desactivado")
                         return raw.replace(/^[·\s-]+/, "")
                     }
-                    color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
+                    color: Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.78)
                     font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
                     Layout.fillWidth: true
                     elide: Text.ElideRight
@@ -122,7 +122,9 @@ Item {
             // Switch ON/OFF
             Rectangle {
                 width: 38; height: 22; radius: 11
-                color: root.btEnabled ? Qt.rgba(1, 1, 1, 0.35) : Qt.rgba(0, 0, 0, 0.4)
+                color: root.btEnabled
+                    ? Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.25)
+                    : Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.16)
 
                 Rectangle {
                     width: 16; height: 16; radius: 8
@@ -157,7 +159,7 @@ Item {
                 text: !root.btAvailable
                     ? I18n.t("applets.bluetooth.no_adapter", "Sin adaptador Bluetooth")
                     : I18n.t("applets.bluetooth.turn_on_hint", "Enciende Bluetooth para ver dispositivos.")
-                color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.6)
+                color: Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.72)
                 font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading }
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -195,7 +197,7 @@ Item {
                                     clip: true
                                     color: device.connected
                                         ? root.contentTextColor
-                                        : (itemHov.hovered ? Qt.rgba(1, 1, 1, 0.14) : "transparent")
+                                        : (itemHov.hovered ? Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.12) : "transparent")
                                     HoverHandler { id: itemHov }
 
                                     RowLayout {
@@ -310,8 +312,8 @@ Item {
                                                                 return I18n.t("common.states.connected", "Conectado")
                                                             }
                                                             color: device.connected
-                                                                ? Qt.hsva(root.activeBtColor.hsvHue, root.activeBtColor.hsvSaturation, root.activeBtColor.hsvValue, 0.8)
-                                                                : Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
+                                                                ? Qt.rgba(root.activeBtColor.r, root.activeBtColor.g, root.activeBtColor.b, 0.85)
+                                                                : Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.78)
                                                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
                                                             onTextChanged: subClip.offset = 0
                                                         }

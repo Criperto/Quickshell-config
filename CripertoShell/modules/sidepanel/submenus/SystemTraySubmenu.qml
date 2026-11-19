@@ -107,8 +107,8 @@ Item {
                 height: 32
                 radius: 10
                 color: backMa.containsPress
-                    ? Qt.rgba(0, 0, 0, 0.35)
-                    : (backMa.containsMouse ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.20))
+                    ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.22)
+                    : (backMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10))
 
                 Image {
                     anchors.centerIn: parent
@@ -230,8 +230,8 @@ Item {
                                 anchors.centerIn: parent
                                 radius: Math.round(iconGridView.tileSize * 0.27)
                                 color: tileMa.containsPress
-                                    ? Qt.rgba(1, 1, 1, 0.18)
-                                    : (tileMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.05))
+                                    ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
+                                    : (tileMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05))
 
                                 Image {
                                     anchors.centerIn: parent

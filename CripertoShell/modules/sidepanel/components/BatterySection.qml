@@ -141,8 +141,8 @@ Item {
                         property real fillW: pillFillRect.width
                         property color fillColor: BatteryState.state === 1 ? Theme.color1 : Theme.color15
                         property color emptyColor: Qt.hsva(fillColor.hsvHue, fillColor.hsvSaturation, fillColor.hsvValue * (BatteryState.state === 1 ? 0.5 : 0.4), 1)
-                        property color colorOnFill: (0.299 * fillColor.r + 0.587 * fillColor.g + 0.114 * fillColor.b) > 0.5 ? "#111111" : "#ffffff"
-                        property color colorOnEmpty: (0.299 * emptyColor.r + 0.587 * emptyColor.g + 0.114 * emptyColor.b) > 0.5 ? "#111111" : "#ffffff"
+                        property color colorOnFill: Theme.textOn(fillColor)
+                        property color colorOnEmpty: Theme.textOn(emptyColor)
 
                         anchors.fill: parent
 

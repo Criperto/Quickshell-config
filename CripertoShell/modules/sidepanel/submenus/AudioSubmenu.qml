@@ -12,7 +12,9 @@ Item {
     property var panelRoot: null
     property var morphingCard: null
     readonly property color activeVolColor: (panelRoot && panelRoot.activeVolColor !== undefined) ? panelRoot.activeVolColor : Theme.surface
-    readonly property color contentTextColor: Theme.accent
+    readonly property color contentTextColor: morphingCard ? morphingCard.contentTextColor : Theme.textOn(activeVolColor)
+    readonly property color contentMutedColor: Qt.rgba(contentTextColor.r, contentTextColor.g, contentTextColor.b, 0.72)
+    readonly property color accentReadableColor: Theme.readableOn(Theme.accent, activeVolColor, 4.0)
 
     // ── Mantener nodos PipeWire vivos ──────────────────────────────────────
     PwObjectTracker { objects: [ Pipewire.defaultAudioSink, Pipewire.defaultAudioSource ] }
@@ -132,9 +134,9 @@ Item {
                         id: nameTextA
                         x: nameClip.offset
                         text: nameClip.nameText
-                        color: Theme.accent
+                        color: root.contentTextColor
                         font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily; bold: true }
-                        opacity: (mixerRoot.node && mixerRoot.node.audio) ? (mixerRoot.node.audio.muted ? 0.4 : 1.0) : 1.0
+                        opacity: (mixerRoot.node && mixerRoot.node.audio) ? (mixerRoot.node.audio.muted ? 0.45 : 1.0) : 1.0
                     }
 
                     Text {
@@ -158,8 +160,8 @@ Item {
                         const app  = mixerRoot.node.properties["application.name"] ?? mixerRoot.node.name
                         return (nick && nick !== "" && nick !== app) ? `— ${nick}` : ""
                     }
-                    color: Theme.accent
-                    opacity: (mixerRoot.node && mixerRoot.node.audio && mixerRoot.node.audio.muted) ? 0.25 : 0.6
+                    color: root.contentMutedColor
+                    opacity: (mixerRoot.node && mixerRoot.node.audio && mixerRoot.node.audio.muted) ? 0.45 : 1.0
                     font { pixelSize: Theme.fontSizeSmall; family: Theme.fontFamily }
                     elide: Text.ElideRight
                 }
@@ -171,8 +173,7 @@ Item {
 
                     Text {
                         text: (mixerRoot.node && mixerRoot.node.audio) ? `${Math.round(mixerRoot.node.audio.volume * 100)}%` : "0%"
-                        color: Theme.accent
-                        opacity: 0.75
+                        color: root.contentMutedColor
                         font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily; bold: true }
                         Layout.preferredWidth: 34
                     }
@@ -306,7 +307,7 @@ Item {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: (mixerRoot.node && mixerRoot.node.audio && mixerRoot.node.audio.muted) ? Theme.textOn(Theme.accent) : Theme.accent
+                        colorizationColor: (mixerRoot.node && mixerRoot.node.audio && mixerRoot.node.audio.muted) ? Theme.textOn(Theme.accent) : root.accentReadableColor
                     }
                 }
 
@@ -334,7 +335,7 @@ Item {
             Rectangle {
                 width: 32; height: 32; radius: 8
                 clip: true
-                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                color: Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.12)
 
                 Image {
                     anchors.centerIn: parent
@@ -344,7 +345,7 @@ Item {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: Theme.accent
+                        colorizationColor: root.contentTextColor
                     }
                 }
 
@@ -366,13 +367,13 @@ Item {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: Theme.accent
+                        colorizationColor: root.accentReadableColor
                     }
                 }
 
                 Text {
                     text: I18n.t("applets.volume.title", "Audio")
-                    color: Theme.accent
+                    color: root.contentTextColor
                     font { family: Theme.fontFamily; pixelSize: Math.round(15 * Theme.fontSizeScale); bold: true }
                 }
             }
@@ -416,7 +417,7 @@ Item {
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization: 1.0
-                                colorizationColor: Theme.accent
+                                colorizationColor: root.accentReadableColor
                             }
                         }
 
@@ -452,7 +453,7 @@ Item {
                                 x: sinkBoxClip.overflows ? sinkBoxClip.offset : 0
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: sinkBoxClip.sinkBoxText
-                                color: Theme.accent
+                                color: root.contentTextColor
                                 font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                             }
 
@@ -478,7 +479,7 @@ Item {
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization: 1.0
-                                colorizationColor: Theme.accent
+                                colorizationColor: root.contentTextColor
                             }
                         }
                     }
@@ -572,7 +573,7 @@ Item {
                                             layer.enabled: true
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
-                                                colorizationColor: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : Theme.accent
+                                                colorizationColor: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : root.contentTextColor
                                             }
                                         }
 
@@ -607,7 +608,7 @@ Item {
                                                 x: sinkItemClip.overflows ? sinkItemClip.offset : 0
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: sinkItemClip.itemText
-                                                color: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : Theme.accent
+                                                color: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : root.contentTextColor
                                                 font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: sinkItemDel.isCurrent }
                                             }
 
@@ -660,7 +661,7 @@ Item {
 
                 Text {
                     text: Math.round(((Pipewire.defaultAudioSink?.audio?.volume) || 0) * 100) + "%"
-                    color: Theme.accent
+                    color: root.contentTextColor
                     font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                     Layout.preferredWidth: 40
                 }
@@ -803,7 +804,7 @@ Item {
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: (Pipewire.defaultAudioSink?.audio?.muted) ? Theme.textOn(Theme.accent) : Theme.accent
+                            colorizationColor: (Pipewire.defaultAudioSink?.audio?.muted) ? Theme.textOn(Theme.accent) : root.accentReadableColor
                         }
                     }
 
@@ -854,7 +855,7 @@ Item {
             clip: true
 
             readonly property color btnBaseBg: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-            readonly property color btnContentColor: Theme.accent
+            readonly property color btnContentColor: Theme.readableOn(Theme.accent, root.activeVolColor, 4.5)
 
             color: gestionMa.pressed
                 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)

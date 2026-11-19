@@ -13,6 +13,7 @@ import CripertoShell 1.0
 Item {
     id: root
 
+    readonly property color accentTextColor: Theme.readableOn(Theme.accent, Theme.surface, 4.5)
     property var today: new Date()
     property int displayYear: today.getFullYear()
     property int displayMonth: today.getMonth()
@@ -344,7 +345,7 @@ Item {
                     // Rango Térmico Mín / Máx
                     Text {
                         text: Math.round(WeatherService.tempMin) + "°  /  " + Math.round(WeatherService.tempMax) + "°"
-                        color: Theme.accent
+                        color: root.accentTextColor
                         font {
                             family: Theme.fontFamilyMonospace
                             pixelSize: Theme.fontSizeSmall
@@ -399,7 +400,7 @@ Item {
 
                             layer.effect: MultiEffect {
                                 colorization: 1
-                                colorizationColor: Theme.accent
+                                colorizationColor: root.accentTextColor
                             }
 
                         }
@@ -446,7 +447,7 @@ Item {
 
                             layer.effect: MultiEffect {
                                 colorization: 1
-                                colorizationColor: Theme.accent
+                                colorizationColor: root.accentTextColor
                             }
 
                         }
@@ -497,7 +498,7 @@ Item {
                                     width: calendarCard.width / 7
                                     horizontalAlignment: Text.AlignHCenter
                                     text: modelData
-                                    color: Theme.accent
+                                    color: root.accentTextColor
 
                                     font {
                                         family: Theme.fontFamily
@@ -702,7 +703,7 @@ Item {
                             Text {
                                 Layout.preferredWidth: 48
                                 text: modelData.day
-                                color: index === 0 ? Theme.accent : Theme.text
+                                color: index === 0 ? root.accentTextColor : Theme.text
                                 font {
                                     family: Theme.fontFamily
                                     pixelSize: Math.round(14 * Theme.fontSizeScale)
@@ -719,7 +720,7 @@ Item {
                                 layer.enabled: !WeatherConfig.useColoredIcons
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
-                                    colorizationColor: index === 0 ? Theme.accent : Theme.text
+                                    colorizationColor: index === 0 ? root.accentTextColor : Theme.text
                                 }
                             }
 

@@ -114,13 +114,9 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: 16
-            color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
-                ? Qt.hsva(Theme.surface.hsvHue,
-                          Math.min(1, Theme.surface.hsvSaturation),
-                          Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
-                : Qt.hsva(Theme.surface.hsvHue,
-                          Math.min(1, Theme.surface.hsvSaturation),
-                          Math.min(1, Theme.surface.hsvValue + 0.05), 0.72)
+            color: Theme.elevatedSurface(
+                Theme.surface, 0.05, -0.04,
+                (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled) ? 1.0 : 0.72)
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
             border.width: 1
 
@@ -346,13 +342,9 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: 20
-            color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
-                ? Qt.hsva(Theme.surface.hsvHue,
-                          Math.min(1, Theme.surface.hsvSaturation),
-                          Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
-                : Qt.hsva(Theme.surface.hsvHue,
-                          Math.min(1, Theme.surface.hsvSaturation),
-                          Math.min(1, Theme.surface.hsvValue + 0.05), 0.72)
+            color: Theme.elevatedSurface(
+                Theme.surface, 0.05, -0.04,
+                (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled) ? 1.0 : 0.72)
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
             border.width: 1
 

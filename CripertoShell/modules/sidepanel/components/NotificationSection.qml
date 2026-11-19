@@ -12,6 +12,8 @@ ColumnLayout {
     spacing: 10
 
     property Item panelRoot
+    readonly property color panelAccentTextColor: Theme.readableOn(Theme.accent, Theme.surface, 4.5)
+    readonly property color accentTextColor: Theme.readableOn(Theme.accent, BarStyleConfig.appletBgColor, 4.5)
 
     property int draggingNid: -1
     property real draggingOffset: 0
@@ -471,7 +473,7 @@ ColumnLayout {
 
                     Rectangle {
                         width: 12; height: 12; radius: 6
-                        color: Theme.text
+                        color: NotificationStore.doNotDisturb ? Theme.textOn(Theme.success) : Theme.text
                         anchors.verticalCenter: parent.verticalCenter
                         x: NotificationStore.doNotDisturb ? parent.width - width - 3 : 3
                         Behavior on x {
@@ -553,7 +555,7 @@ ColumnLayout {
                         id: clearLabel
                         anchors.centerIn: parent
                         text: I18n.t("common.actions.clear")
-                        color: Theme.accent
+                        color: notifSection.panelAccentTextColor
                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
                     }
                     HoverHandler { id: clearHov }
@@ -994,7 +996,7 @@ ColumnLayout {
                                             ? I18n.t("osd.urgency_normal")
                                             : I18n.t("osd.urgency_low"))
                                     color: notifDel.itemUrgency === 2
-                                        ? Theme.accent
+                                        ? notifSection.accentTextColor
                                         : (notifDel.itemUrgency === 1 ? Theme.text : Theme.muted)
                                     font { family: Theme.fontFamily; pixelSize: Theme.fontSizeCaption; bold: true }
                                 }
@@ -1165,7 +1167,7 @@ ColumnLayout {
                                 }
                                 Text {
                                     id: openLabel; anchors.centerIn: parent
-                                    text: I18n.t("common.actions.open"); color: Theme.accent
+                                    text: I18n.t("common.actions.open"); color: notifSection.accentTextColor
                                     font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
                                 }
                                 HoverHandler { id: openHov }
@@ -1208,7 +1210,7 @@ ColumnLayout {
                                     Text {
                                         id: extraLabel; anchors.centerIn: parent
                                         text:  modelData.text || ""
-                                        color: Theme.accent
+                                        color: notifSection.accentTextColor
                                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
                                     }
                                     HoverHandler { id: extraHov }
@@ -1261,7 +1263,7 @@ ColumnLayout {
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
-                                            colorizationColor: Theme.accent
+                                            colorizationColor: notifSection.accentTextColor
                                         }
                                     }
 
@@ -1275,7 +1277,7 @@ ColumnLayout {
 
                                     Text {
                                         text: I18n.t("applets.notifications.expand", "Ver todas")
-                                        color: Theme.accent
+                                        color: notifSection.accentTextColor
                                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
                                     }
 
@@ -1291,7 +1293,7 @@ ColumnLayout {
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
-                                            colorizationColor: Theme.accent
+                                            colorizationColor: notifSection.accentTextColor
                                         }
                                     }
                                 }
@@ -1533,7 +1535,7 @@ ColumnLayout {
                                                         id: childOpenLabel
                                                         anchors.centerIn: parent
                                                         text: I18n.t("common.actions.open")
-                                                        color: Theme.accent
+                                                        color: notifSection.accentTextColor
                                                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
                                                     }
                                                     HoverHandler { id: childOpenHov }
@@ -1564,7 +1566,7 @@ ColumnLayout {
                                                             id: childExtraLabel
                                                             anchors.centerIn: parent
                                                             text: modelData.text || ""
-                                                            color: Theme.accent
+                                                            color: notifSection.accentTextColor
                                                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
                                                         }
                                                         HoverHandler { id: childExtraHov }

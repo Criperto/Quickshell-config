@@ -126,9 +126,7 @@ RowLayout {
                 Layout.preferredWidth: 58
                 Layout.preferredHeight: 28
                 radius: 8
-                color: Qt.hsva(Theme.surface.hsvHue,
-                               Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+                color: Theme.elevatedSurface(Theme.surface, 0.04, -0.06, 1.0)
                 border.color: pageInput.activeFocus
                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
@@ -194,7 +192,7 @@ RowLayout {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: Theme.accent
+                        colorizationColor: Theme.readableOn(Theme.accent, Theme.surface, 4.5)
                     }
                 }
                 MouseArea {

@@ -38,9 +38,7 @@ Item {
         id: box
         anchors.fill: parent
         radius: 10
-        color: Qt.hsva(Theme.surface.hsvHue,
-                       Math.min(1, Theme.surface.hsvSaturation),
-                       Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+        color: Theme.elevatedSurface(Theme.surface, 0.04, -0.06, 1.0)
         border.color: tagsInput.activeFocus
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
@@ -194,7 +192,7 @@ Item {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: Theme.accent
+                        colorizationColor: Theme.readableOn(Theme.accent, Theme.surface, 4.5)
                     }
                 }
                 MouseArea {
@@ -220,9 +218,7 @@ Item {
         anchors.topMargin: 6
         width: box.width
         radius: 10
-        color: Qt.hsva(Theme.surface.hsvHue,
-                       Math.min(1, Theme.surface.hsvSaturation),
-                       Math.min(1, Theme.surface.hsvValue + 0.08), 0.98)
+        color: Theme.elevatedSurface(Theme.surface, 0.08, -0.08, 0.98)
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
         border.width: 1
         visible: opacity > 0.01
@@ -281,7 +277,7 @@ Item {
                         id: suggText
                         anchors.centerIn: parent
                         text: modelData.name + (modelData.count > 0 ? "  " + modelData.count : "")
-                        color: Theme.accent
+                        color: Theme.readableOn(Theme.accent, Theme.surface, 4.5)
                         font { pixelSize: 10; bold: true; family: Theme.fontFamily }
                     }
                     MouseArea {

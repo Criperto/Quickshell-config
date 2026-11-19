@@ -218,9 +218,7 @@ Item {
         id: cardClip
         anchors.fill: parent
         radius: 12
-        color: Qt.hsva(Theme.surface.hsvHue,
-                       Math.min(1, Theme.surface.hsvSaturation),
-                       Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+        color: Theme.elevatedSurface(Theme.surface, 0.04, -0.06, 1.0)
         border.color: hoverArea.hovered
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)

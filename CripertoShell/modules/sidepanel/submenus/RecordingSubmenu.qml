@@ -15,8 +15,8 @@ Item {
     readonly property bool recording: RecordingState.recording
     readonly property bool paused: RecordingState.paused
     readonly property string elapsedFormatted: RecordingState.elapsedFormatted
-    // Color de contenido (blanco si grabando en fondo rojo, o color de texto normal)
-    readonly property color contentColor: recording ? "#ffffff" : Theme.text
+    // Color de contenido (blanco si grabando en fondo rojo, o color de texto contrastado sobre wifiOffColor)
+    readonly property color contentColor: recording ? "#ffffff" : ((panelRoot && panelRoot.wifiOffTextColor !== undefined) ? panelRoot.wifiOffTextColor : Theme.text)
 
     implicitHeight: mainLayout.implicitHeight + 24
 
@@ -44,7 +44,11 @@ Item {
                 width: 32
                 height: 32
                 radius: 10
-                color: backMa.containsPress ? Qt.rgba(0, 0, 0, 0.35) : (backMa.containsMouse ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.2))
+                color: backMa.containsPress
+                    ? Qt.rgba(root.contentColor.r, root.contentColor.g, root.contentColor.b, 0.22)
+                    : (backMa.containsMouse
+                        ? Qt.rgba(root.contentColor.r, root.contentColor.g, root.contentColor.b, 0.16)
+                        : Qt.rgba(root.contentColor.r, root.contentColor.g, root.contentColor.b, 0.10))
 
                 Image {
                     anchors.centerIn: parent

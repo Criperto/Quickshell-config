@@ -11,6 +11,9 @@ ColumnLayout {
     spacing: 14
 
     property Item panelRoot
+    readonly property color _offText: (panelRoot && panelRoot.wifiOffTextColor !== undefined) ? panelRoot.wifiOffTextColor : Theme.text
+    readonly property color _offMuted: Qt.rgba(_offText.r, _offText.g, _offText.b, 0.72)
+    readonly property color _volAccent: Theme.readableOn(Theme.accent, (panelRoot && panelRoot.wifiOffColor !== undefined) ? panelRoot.wifiOffColor : Theme.surface, 4.0)
     property alias wifiButton: wifiBtn
     property alias btButton: btBtn
     property alias recordingButton: recBtn
@@ -77,7 +80,7 @@ ColumnLayout {
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization: 1.0
-                                colorizationColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                                colorizationColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : qsGrid._offText
                             }
                         }
 
@@ -85,7 +88,7 @@ ColumnLayout {
                             text: WifiState.wifiEnabled
                                 ? (WifiState.currentSsid !== "" ? WifiState.currentSsid : "WI-FI")
                                 : "WI-FI"
-                            color: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                            color: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : qsGrid._offText
                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                             elide: Text.ElideRight
                             Layout.fillWidth: true
@@ -107,7 +110,7 @@ ColumnLayout {
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                            colorizationColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : qsGrid._offText
                         }
                     }
                 }
@@ -165,13 +168,13 @@ ColumnLayout {
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization: 1.0
-                                colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                                colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : qsGrid._offText
                             }
                         }
 
                         Text {
                             text: I18n.t("applets.bluetooth.title", "Bluetooth")
-                            color: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                            color: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : qsGrid._offText
                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                             elide: Text.ElideRight
                             Layout.fillWidth: true
@@ -193,7 +196,7 @@ ColumnLayout {
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                            colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : qsGrid._offText
                         }
                     }
                 }
@@ -241,7 +244,7 @@ ColumnLayout {
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: panelRoot.nightlightActive ? Theme.textOn(Theme.accent) : Theme.text
+                            colorizationColor: panelRoot.nightlightActive ? Theme.textOn(Theme.accent) : qsGrid._offText
                         }
                     }
 
@@ -252,7 +255,7 @@ ColumnLayout {
 
                         Text {
                             text: I18n.t("applets.quicksettings.nightlight", "Luz nocturna")
-                            color: panelRoot.nightlightActive ? Theme.textOn(Theme.accent) : Theme.text
+                            color: panelRoot.nightlightActive ? Theme.textOn(Theme.accent) : qsGrid._offText
                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                             elide: Text.ElideRight
                             Layout.fillWidth: true
@@ -262,8 +265,8 @@ ColumnLayout {
                             id: nightlightSubText
                             text: panelRoot.nightlightSubtitle
                             color: panelRoot.nightlightActive
-                                ? Qt.rgba(Theme.textOn(Theme.accent).r, Theme.textOn(Theme.accent).g, Theme.textOn(Theme.accent).b, 0.75)
-                                : Theme.muted
+                                ? Qt.rgba(Theme.textOn(Theme.accent).r, Theme.textOn(Theme.accent).g, Theme.textOn(Theme.accent).b, 0.78)
+                                : qsGrid._offMuted
                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: false }
                             elide: Text.ElideRight
                             Layout.fillWidth: true
@@ -337,13 +340,13 @@ ColumnLayout {
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
-                                    colorizationColor: panelRoot.recordingActive ? "#ffffff" : Theme.text
+                                    colorizationColor: panelRoot.recordingActive ? "#ffffff" : qsGrid._offText
                                 }
                             }
 
                             Text {
                                 text: I18n.t("applets.quicksettings.recording", "Grabación")
-                                color: panelRoot.recordingActive ? "#ffffff" : Theme.text
+                                color: panelRoot.recordingActive ? "#ffffff" : qsGrid._offText
                                 font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
@@ -366,7 +369,7 @@ ColumnLayout {
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: panelRoot.recordingActive ? "#ffffff" : Theme.muted
+                            colorizationColor: panelRoot.recordingActive ? "#ffffff" : qsGrid._offMuted
                         }
                     }
                 }
@@ -401,7 +404,7 @@ ColumnLayout {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: Theme.accent
+                        colorizationColor: qsGrid._volAccent
                     }
                 }
 
@@ -419,7 +422,7 @@ ColumnLayout {
             // Texto Porcentaje
             Text {
                 text: Math.round((panelRoot.volumeLevel || 0) * 100) + "%"
-                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.65)
+                color: Qt.rgba(qsGrid._offText.r, qsGrid._offText.g, qsGrid._offText.b, 0.85)
                 font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                 Layout.preferredWidth: 38
             }
@@ -532,7 +535,7 @@ ColumnLayout {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: Theme.accent
+                        colorizationColor: qsGrid._volAccent
                     }
                 }
 
