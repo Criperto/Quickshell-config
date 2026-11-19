@@ -125,8 +125,8 @@ Scope {
                             } else {
                                 var oSws = (sc.workspace && sc.workspace.id !== undefined) ? sc.workspace.id : -1
                                 var nSws = (nc.workspace && nc.workspace.id !== undefined) ? nc.workspace.id : -1
-                                var oldVirtual = (sc.title === "qs-config" || sc.title === "qs-wallpaper-searcher" || sc.title === "qs-shortcuts-viewer") ? sc.title : ""
-                                var newVirtual = (nc.title === "qs-config" || nc.title === "qs-wallpaper-searcher" || nc.title === "qs-shortcuts-viewer") ? nc.title : ""
+                                var oldVirtual = (sc.title === "qs-config" || sc.title === "qs-shortcuts-viewer") ? sc.title : ""
+                                var newVirtual = (nc.title === "qs-config" || nc.title === "qs-shortcuts-viewer") ? nc.title : ""
                                 if ((sc["class"] || "") !== (nc["class"] || "")
                                     || (sc.initialClass || "") !== (nc.initialClass || "")
                                     || oSws !== nSws
@@ -806,7 +806,7 @@ Scope {
                 return dockItems.length - 1
             }
 
-            readonly property var _virtualWindowIds: ["qs-config", "qs-wallpaper-searcher", "qs-shortcuts-viewer"]
+            readonly property var _virtualWindowIds: ["qs-config", "qs-shortcuts-viewer"]
 
             function _matchVirtualIdent(cls, initCls, title) {
                 for (var i = 0; i < _virtualWindowIds.length; i++) {

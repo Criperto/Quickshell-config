@@ -319,11 +319,6 @@
         "bang_cancel": "取消"
     },
     "wallpaper_searcher": {
-        "title": "打开模式",
-        "comment": "壁纸搜索器打开方式 (window | panel-left | panel-right)",
-        "label_window": "窗口",
-        "label_panel_left": "左面板",
-        "label_panel_right": "右面板",
         "disable_notifications": "禁用通知",
         "disable_notifications_comment": "图片下载完成后不显示通知",
         "sfw_dir": "SFW 下载文件夹",

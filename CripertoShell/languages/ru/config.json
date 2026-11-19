@@ -319,11 +319,6 @@
         "bang_cancel": "Отмена"
     },
     "wallpaper_searcher": {
-        "title": "Режим открытия",
-        "comment": "Как открывается поиск обоев (window | panel-left | panel-right)",
-        "label_window": "Окно",
-        "label_panel_left": "Левая панель",
-        "label_panel_right": "Правая панель",
         "disable_notifications": "Отключить уведомления",
         "disable_notifications_comment": "Не показывать уведомления о завершении загрузки изображения",
         "sfw_dir": "Папка загрузок SFW",

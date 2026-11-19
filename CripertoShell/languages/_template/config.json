@@ -319,11 +319,6 @@
         "bang_cancel": ""
     },
     "wallpaper_searcher": {
-        "title": "",
-        "comment": "",
-        "label_window": "",
-        "label_panel_left": "",
-        "label_panel_right": "",
         "disable_notifications": "",
         "disable_notifications_comment": "",
         "sfw_dir": "",

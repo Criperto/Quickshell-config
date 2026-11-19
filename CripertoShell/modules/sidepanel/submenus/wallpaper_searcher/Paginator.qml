@@ -5,7 +5,6 @@
 //   • Bordes reactivos e inputs suavizados.
 //   • Unificación de radios y colores con la estética de kitchen-sink-v2.qml.
 
-import "."
 import CripertoShell 1.0
 import QtQuick
 import QtQuick.Layouts
@@ -45,13 +44,13 @@ RowLayout {
         scale: pbMa.pressed ? 0.90 : (pbHov.hovered && enabledBtn ? 1.12 : 1.0)
 
         Behavior on color   {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
              ColorAnimation { duration: 100 } }
         Behavior on opacity {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
              NumberAnimation { duration: 120 } }
         Behavior on scale   {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
              NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
 
         HoverHandler { id: pbHov }
@@ -98,7 +97,7 @@ RowLayout {
                 : I18n.t("wallpaper_searcher.paginator.page", "Página") + " " + BooruService.currentPage
             color: labelHov.hovered ? Theme.accent : Theme.text
             Behavior on color {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                  ColorAnimation { duration: 100 } }
             font { pixelSize: 12; bold: true; family: Theme.fontFamily }
 
@@ -135,7 +134,7 @@ RowLayout {
                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
                 Behavior on border.color {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      ColorAnimation { duration: 150 } }
 
                 TextInput {
@@ -179,10 +178,10 @@ RowLayout {
                 scale: sendMa.pressed ? 0.90 : (sendHov.hovered ? 1.12 : 1.0)
 
                 Behavior on color {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      ColorAnimation { duration: 80 } }
                 Behavior on scale {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
 
                 HoverHandler { id: sendHov }

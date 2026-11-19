@@ -1,12 +1,7 @@
-// WallpaperSearcherContent.qml — Contenido de la tarjeta del buscador de wallpapers con diseño premium.
+// WallpaperSearcherContent.qml — Submenú secreto del buscador de wallpapers para SidePanel.
 //
-// Reutilizable en modo ventana (FloatingWindow) y modo panel (PanelWindow).
-// Rediseñado con:
-//   • Fondo de tarjeta con brillo de seguimiento del cursor en tiempo real (Mouse Tracker Glow).
-//   • Header premium con ícono vectorizado, títulos limpios y botón cerrar interactivo (Easing.OutBack).
-//   • Diseño alineado con los componentes del kitchen-sink-v2.qml.
+// Gestionado íntegramente por SidePanel (posición, tamaño, animaciones y cierre).
 
-import "."
 import CripertoShell 1.0
 import QtQuick
 import QtQuick.Layouts
@@ -18,16 +13,11 @@ Item {
 
     signal closeRequested
 
-    // "" = ventana (todas redondeadas), "left" / "right" = panel lateral
-    property string squareSide: ""
-
-    readonly property real _r: squareSide === "" ? 0 : 20
-    readonly property real _tl: squareSide === "left"  ? 0 : _r
-    readonly property real _bl: squareSide === "left"  ? 0 : _r
-    readonly property real _tr: squareSide === "right" ? 0 : _r
-    readonly property real _br: squareSide === "right" ? 0 : _r
-
     property bool isResizing: false
+
+    function focusInput() {
+        if (searchInput) searchInput.focusInput()
+    }
 
     onWidthChanged: {
         isResizing = true
@@ -50,109 +40,44 @@ Item {
 
     Keys.onEscapePressed: root.closeRequested()
 
+    Component.onCompleted: BooruService.ensureInitialFetch()
+
     TapHandler {
         onTapped: if (bottomPillLayout.editing) bottomPillLayout.editing = false
     }
 
-    // ── Capa de fondo y contenido (bajo los paneles flotantes) ───────────
+    // ── Capa de contenido (bajo las píldoras flotantes) ──────────────────
     Item {
         id: underLayer
         anchors.fill: parent
+        clip: true
 
-        // ── Fondo de Card con Glow Dinámico y Efecto Vidrio (kitchen-sink-v2 style) ──
-        Rectangle {
-            id: bgCard
+        BooruGrid {
+            id: booruGrid
             anchors.fill: parent
-            topLeftRadius:     root._tl
-            topRightRadius:    root._tr
-            bottomLeftRadius:  root._bl
-            bottomRightRadius: root._br
-            color: Qt.hsva(Theme.surface.hsvHue,
-                           Math.min(1, Theme.surface.hsvSaturation),
-                           Math.min(1, Theme.surface.hsvValue + 0.05),
-                           GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity)
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor:   "#D0000000"
-                shadowBlur:    0.8
-                shadowVerticalOffset: 12
-                shadowHorizontalOffset: 0
-            }
-
-            // Rastreador de Mouse para el brillo de fondo dinámico
-            MouseArea {
-                id: globalMouseTracker
-                anchors.fill: parent
-                hoverEnabled: true
-                propagateComposedEvents: true
-                acceptedButtons: Qt.NoButton // No bloquea los clicks
-            }
-
-            // Círculo de glow suave que sigue al cursor
-            Rectangle {
-                z: -1
-                width: 320; height: 320; radius: 160
-                x: globalMouseTracker.mouseX - 160
-                y: globalMouseTracker.mouseY - 160
-                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
-                opacity: globalMouseTracker.containsMouse ? 1 : 0
-                Behavior on opacity {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 300 }
-                }
-                visible: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                layer.enabled: visible && HyprlandConfig.blurEnabled
-                layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                    blurMax: HyprlandConfig.quickshellBlurMax
-                    blur: 0.9
-                }
-            }
-        }
-
-        // ── Contenido (clip con radios por esquina) ───────────────────────────
-        Rectangle {
-            anchors.fill: parent
-            topLeftRadius:     root._tl
-            topRightRadius:    root._tr
-            bottomLeftRadius:  root._bl
-            bottomRightRadius: root._br
-            color: "transparent"
-            clip: true
-
-            BooruGrid {
-                id: booruGrid
-                anchors.fill: parent
-                topPadding: topFloatingPill.height + 12
-                bottomPadding: bottomFloatingPill.height + 32
-                leftPadding: 16
-                rightPadding: 16
-                isResizing: root.isResizing
-            }
+            topPadding: topFloatingPill.height + 24
+            bottomPadding: bottomFloatingPill.height + 28
+            leftPadding: 12
+            rightPadding: 12
+            isResizing: root.isResizing
         }
     }
 
-    // Panel superior flotante (píldora pegada arriba)
+    // Panel superior flotante (píldora con header, fuentes y buscador)
     Item {
         id: topFloatingPill
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.topMargin: 0
-        anchors.leftMargin: 0
-        anchors.rightMargin: 0
-        height: topPillLayout.implicitHeight + 24
+        anchors.margins: 12
+        height: topPillLayout.implicitHeight + 20
         z: 100
 
-        // 1. Capa de Blur recortada a las esquinas (ClippingRectangle nativo, estilo ConfigApp)
+        // 1. Capa de Blur recortada a las esquinas redondeadas
         ClippingRectangle {
             id: topBlurBackdrop
             anchors.fill: parent
-            topLeftRadius:     root._tl
-            topRightRadius:    root._tr
-            bottomLeftRadius:  16
-            bottomRightRadius: 16
+            radius: 16
             clip: true
             color: "transparent"
             visible: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
@@ -188,10 +113,7 @@ Item {
         // 2. Fondo de color, bordes y sombras
         Rectangle {
             anchors.fill: parent
-            topLeftRadius:     root._tl
-            topRightRadius:    root._tr
-            bottomLeftRadius:  16
-            bottomRightRadius: 16
+            radius: 16
             color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
                 ? Qt.hsva(Theme.surface.hsvHue,
                           Math.min(1, Theme.surface.hsvSaturation),
@@ -205,8 +127,8 @@ Item {
             layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             layer.effect: MultiEffect {
                 shadowEnabled: true
-                shadowColor:   "#80000000"
-                shadowBlur:    0.6
+                shadowColor: "#80000000"
+                shadowBlur: 0.6
                 shadowVerticalOffset: 8
             }
         }
@@ -216,19 +138,56 @@ Item {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.margins: 12
+            anchors.margins: 10
             spacing: 8
 
-            // Header Premium (Estilo kitchen-sink-v2.qml)
+            // Header con botón Volver, título y toggle NSFW
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: 2
-                spacing: 10
+                spacing: 8
+
+                Rectangle {
+                    width: 32
+                    height: 32
+                    radius: 10
+                    color: backMa.containsPress
+                        ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.22)
+                        : (backMa.containsMouse
+                            ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                            : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08))
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 150 }
+                    }
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 16
+                        height: 16
+                        source: Theme.iconsPath + "chevron-left.svg"
+                        sourceSize: Qt.size(16, 16)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.text
+                        }
+                    }
+
+                    MouseArea {
+                        id: backMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.closeRequested()
+                    }
+                }
 
                 Image {
-                    width: 24; height: 24
+                    width: 20
+                    height: 20
                     source: Theme.iconsPath + "image.svg"
-                    sourceSize: Qt.size(24, 24)
+                    sourceSize: Qt.size(20, 20)
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
@@ -237,28 +196,98 @@ Item {
                 }
 
                 ColumnLayout {
+                    Layout.fillWidth: true
                     spacing: 0
+
                     Text {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
                         text: I18n.t("wallpaper_searcher.header.title", "WALLPAPER SEARCHER")
                         color: Theme.text
-                        font { pixelSize: 14; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 0.5 }
+                        font { pixelSize: 13; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 0.4 }
                     }
                     Text {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
                         text: I18n.t("wallpaper_searcher.header.subtitle", "Interactive Online Wallpaper Explorer")
                         color: Theme.muted
                         font { pixelSize: 9; family: Theme.fontFamily }
                     }
                 }
+
+                // Toggle NSFW compacto
+                RowLayout {
+                    spacing: 6
+
+                    Text {
+                        text: I18n.t("wallpaper_searcher.toggle.nsfw", "NSFW")
+                        color: BooruService.allowNsfw ? Theme.warning : Theme.muted
+                        font {
+                            pixelSize: 10
+                            bold: true
+                            family: Theme.fontFamily
+                            letterSpacing: 0.6
+                            capitalization: Font.AllUppercase
+                        }
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 150 }
+                        }
+                    }
+
+                    Rectangle {
+                        id: nsfwTrack
+                        width: 38
+                        height: 20
+                        radius: 10
+                        color: BooruService.allowNsfw
+                            ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.70)
+                            : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 220 }
+                        }
+
+                        Rectangle {
+                            id: nsfwThumb
+                            width: nsfwMouse.pressed ? 18 : 14
+                            height: 14
+                            radius: 7
+                            color: Theme.text
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: BooruService.allowNsfw ? parent.width - width - 3 : 3
+
+                            Behavior on x {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 250; easing.type: Easing.OutBack }
+                            }
+                            Behavior on width {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                            }
+                        }
+
+                        MouseArea {
+                            id: nsfwMouse
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                BooruService.allowNsfw = !BooruService.allowNsfw
+                                BooruService.makeRequest(BooruService.currentTags, 1)
+                            }
+                        }
+                    }
+                }
             }
 
-            // Chips de fuente + toggle NSFW
+            // Chips de fuente (ancho completo)
             SourceChips {
                 Layout.fillWidth: true
                 onProviderChanged: BooruService.makeRequest(BooruService.currentTags, 1)
-                onNsfwChanged:     BooruService.makeRequest(BooruService.currentTags, 1)
             }
 
             SearchInput {
+                id: searchInput
                 Layout.fillWidth: true
                 Layout.preferredHeight: 40
                 z: 50
@@ -266,17 +295,17 @@ Item {
         }
     }
 
-    // Panel inferior flotante (píldora)
+    // Panel inferior flotante (píldora paginador)
     Item {
         id: bottomFloatingPill
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottomMargin: 16
+        anchors.bottomMargin: 14
         width: bottomPillLayout.implicitWidth + 32
         height: bottomPillLayout.implicitHeight + 16
         z: 100
 
-        // 1. Capa de Blur recortada a las esquinas redondeadas (ClippingRectangle nativo, estilo ConfigApp)
+        // 1. Capa de Blur recortada a las esquinas redondeadas
         ClippingRectangle {
             id: bottomBlurBackdrop
             anchors.fill: parent
@@ -330,8 +359,8 @@ Item {
             layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             layer.effect: MultiEffect {
                 shadowEnabled: true
-                shadowColor:   "#80000000"
-                shadowBlur:    0.6
+                shadowColor: "#80000000"
+                shadowBlur: 0.6
                 shadowVerticalOffset: 8
             }
         }

@@ -812,10 +812,6 @@ done
 
     function _buildWallpaperSearcherActions() {
         var actions = []
-        var home = Quickshell.env("HOME") || ""
-        var shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")
-        var wsPath = shellRoot + "/wallpaper_searcher/shell.qml"
-        var qmlImport = home + "/.config/quickshell:" + home + "/.config"
         var serviceDefs = [
             { id: "yande.re", name: I18n.t("wallpaper_searcher.actions.yande_re", "yande.re") },
             { id: "konachan", name: I18n.t("wallpaper_searcher.actions.konachan", "Konachan") },
@@ -829,7 +825,7 @@ done
             actions.push({
                 id: "ws-action-" + s.id,
                 name: s.name,
-                exec: "env -u QS_CONFIG_NAME QT_FORCE_HTTP1_1=1 QML_IMPORT_PATH=\"" + qmlImport + "\" qs --no-duplicate -p " + wsPath,
+                exec: "qs -c CripertoShell ipc call panel sidepanelWallpapersWithProvider " + s.id,
                 execute: (function(targetProvider) {
                     return function() { root.launchWallpaperSearcher(targetProvider) }
                 })(s.id)
@@ -839,55 +835,8 @@ done
     }
 
     function launchWallpaperSearcher(provider) {
-        var home = Quickshell.env("HOME") || ""
-        var shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")
-        var wsPath = shellRoot + "/wallpaper_searcher/shell.qml"
-        var cfgDir = (Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/cripertoshell"
-        var statePath = cfgDir + "/wallpaper_searcher_state.json"
         var targetProvider = (provider && typeof provider === "string") ? provider : ""
-
-        if (targetProvider) {
-            var script = "F='" + statePath + "'; " +
-                         "DIR=$(dirname \"$F\"); mkdir -p \"$DIR\"; " +
-                         "ALLOW=$(grep -oP '\"allowNsfw\":\\s*\\K(true|false)' \"$F\" 2>/dev/null || echo false); " +
-                         "printf '{\"allowNsfw\":%s,\"provider\":\"" + targetProvider + "\"}' \"$ALLOW\" > \"$F\""
-            Quickshell.execDetached(["sh", "-c", script])
-        }
-
-        var isRunning = false
-        if (root.isHyprland) {
-            var tls = Hyprland.toplevels ? Hyprland.toplevels.values : []
-            for (var i = 0; i < tls.length; i++) {
-                var t = tls[i]
-                var ttl = (t && t.title) ? t.title.toString() : ""
-                var cls = (t && t.lastIpcObject && t.lastIpcObject.class) ? t.lastIpcObject.class.toString() : ""
-                if (ttl === "qs-wallpaper-searcher" || cls === "qs-wallpaper-searcher") {
-                    isRunning = true
-                    var a = t.address || ""
-                    if (a && !a.startsWith("0x")) a = "0x" + a
-                    if (a) {
-                        Hyprland.dispatch("hl.dsp.focus({window=\"address:" + a + "\"})")
-                    } else {
-                        Hyprland.dispatch("hl.dsp.focus({window=\"title:qs-wallpaper-searcher\"})")
-                    }
-                    break
-                }
-            }
-        }
-
-        if (!isRunning) {
-            var qmlImport = home + "/.config/quickshell:" + home + "/.config"
-            Quickshell.execDetached([
-                "env",
-                "-u", "QS_CONFIG_NAME",
-                "QT_FORCE_HTTP1_1=1",
-                "QML_IMPORT_PATH=" + qmlImport,
-                "qs",
-                "--no-duplicate",
-                "-p",
-                wsPath
-            ])
-        }
+        SidePanelConfig.openWithSubmenu("wallpapers", targetProvider)
     }
 
     function launchShortcutsViewer() {
@@ -976,10 +925,6 @@ done
         })
 
         // ── Wallpaper Searcher Virtual Desktop Entry ──
-        var home = Quickshell.env("HOME") || ""
-        var shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")
-        var wsPath = shellRoot + "/wallpaper_searcher/shell.qml"
-        var qmlImport = home + "/.config/quickshell:" + home + "/.config"
         var wsName = I18n.t("wallpaper_searcher.header.title", "Buscador de Wallpapers")
         var wsGeneric = I18n.t("wallpaper_searcher.header.subtitle", "Explorador interactivo de wallpapers y arte")
         var wsComment = I18n.t("wallpaper_searcher.comment", "Buscador y explorador interactivo de wallpapers online (Booru / Wallhaven)")
@@ -991,9 +936,9 @@ done
             generic: wsGeneric,
             comment: wsComment,
             icon: "preferences-desktop-wallpaper",
-            command: ["env", "-u", "QS_CONFIG_NAME", "QT_FORCE_HTTP1_1=1", "QML_IMPORT_PATH=" + qmlImport, "qs", "--no-duplicate", "-p", wsPath],
-            exec: "env -u QS_CONFIG_NAME QT_FORCE_HTTP1_1=1 QML_IMPORT_PATH=\"" + qmlImport + "\" qs --no-duplicate -p " + wsPath,
-            startupClass: "qs-wallpaper-searcher",
+            command: ["qs", "-c", "CripertoShell", "ipc", "call", "panel", "sidepanelWallpapers"],
+            exec: "qs -c CripertoShell ipc call panel sidepanelWallpapers",
+            startupClass: "qs-sidepanel",
             noDisplay: false,
             runInTerminal: false,
             isVirtual: true,
@@ -1010,9 +955,9 @@ done
             cats: ["Graphics", "Network", "Settings"],
             kw: ["wallpaper", "wallpapers", "fondos", "fondo", "booru", "yande.re", "konachan",
                  "safebooru", "danbooru", "wallhaven", "anime", "arte", "imagenes", "fotos",
-                 "descargar", "searcher", "buscador", "qs-wallpaper-searcher"],
+                 "descargar", "searcher", "buscador", "sidepanel"],
             icon: "preferences-desktop-wallpaper",
-            startup_class: "qs-wallpaper-searcher",
+            startup_class: "qs-sidepanel",
             is_local: true
         }
 
@@ -1067,6 +1012,9 @@ done
         })
 
         // ── Shortcuts Viewer Virtual Desktop Entry ("Atajos del sistema") ──
+        var home = Quickshell.env("HOME") || ""
+        var shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")
+        var qmlImport = home + "/.config/quickshell:" + home + "/.config"
         var svPath = shellRoot + "/shortcuts_viewer/shortcuts-viewer.qml"
         var svName = I18n.t("launcher.shortcuts_viewer.title", "Atajos del sistema")
         var svGeneric = I18n.t("launcher.shortcuts_viewer.subtitle", "Visor de atajos de teclado")
@@ -1389,9 +1337,6 @@ done
         if (tStr === "qs-config" || cStr === "qs-config" || (cStr === "org.quickshell" && tStr === "qs-config")) {
             return root.appById("quickshell-config.desktop")
         }
-        if (tStr === "qs-wallpaper-searcher" || cStr === "qs-wallpaper-searcher" || (cStr === "org.quickshell" && tStr === "qs-wallpaper-searcher")) {
-            return root.appById("quickshell-wallpaper-searcher.desktop")
-        }
         if (tStr === "qs-shortcuts-viewer" || cStr === "qs-shortcuts-viewer" || (cStr === "org.quickshell" && tStr === "qs-shortcuts-viewer")) {
             return root.appById("quickshell-shortcuts-viewer.desktop")
         }
@@ -1415,9 +1360,6 @@ done
 
         if (clsLower === "qs-config" || clsLower === "quickshell-config") {
             return root.appById("quickshell-config.desktop")
-        }
-        if (clsLower === "qs-wallpaper-searcher" || clsLower === "quickshell-wallpaper-searcher") {
-            return root.appById("quickshell-wallpaper-searcher.desktop")
         }
         if (clsLower === "qs-shortcuts-viewer" || clsLower === "quickshell-shortcuts-viewer") {
             return root.appById("quickshell-shortcuts-viewer.desktop")

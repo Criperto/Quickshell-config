@@ -29,7 +29,23 @@ Rectangle {
         if (activePage !== 0) {
             snapFinishAllCloseAnims()
         }
-        mainContentLayer.opacity = Qt.binding(function() { return panelRoot.activePage === 0 ? 1 : 0 })
+        mainContentLayer.opacity = Qt.binding(function() { return panelRoot.mainContentTargetOpacity })
+    }
+
+    Keys.onEscapePressed: (event) => {
+        if (panelRoot.wallpaperMenuOpen) {
+            panelRoot.closeWallpaperMenu();
+            event.accepted = true;
+        } else if (panelRoot.anySubmenuOpen) {
+            panelRoot.closeAllMorphMenus();
+            event.accepted = true;
+        } else if (panelRoot.activePage !== 0) {
+            panelRoot.activePage = 0;
+            event.accepted = true;
+        } else {
+            panelRoot.closeRequested();
+            event.accepted = true;
+        }
     }
 
     Component.onCompleted: NotificationStore.markAllRead()
@@ -51,7 +67,9 @@ Rectangle {
     property bool privacyMenuOpen: false
     property bool trayMenuOpen: false
     property bool morphingTrayCardElevated: false
-    readonly property bool anySubmenuOpen: wifiMenuOpen || btMenuOpen || volMenuOpen || privacyMenuOpen || recordingMenuOpen || trayMenuOpen
+    property bool wallpaperMenuOpen: false
+    readonly property bool anySubmenuOpen: wifiMenuOpen || btMenuOpen || volMenuOpen || privacyMenuOpen || recordingMenuOpen || trayMenuOpen || wallpaperMenuOpen
+    readonly property real mainContentTargetOpacity: (panelRoot.wallpaperMenuOpen || (panelRoot.trayMenuOpen && trayDetailView && trayDetailView.currentApp !== null)) ? 0 : (panelRoot.activePage === 0 ? 1 : 0)
 
     property real topSectionHeight: 220
     property var  privacyGeom: ({ x: 16, y: 16, width: panelRoot.width - 32, height: 220 })
@@ -202,6 +220,7 @@ Rectangle {
         if (clean !== "recording" && recordingMenuOpen) closeRecordingMenu();
         if (clean !== "privacy" && privacyMenuOpen) closePrivacyMenu();
         if (clean !== "tray" && trayMenuOpen) closeTrayMenu();
+        if (clean !== "wallpapers" && wallpaperMenuOpen) closeWallpaperMenu();
     }
 
     function openMorphMenu(name) {
@@ -280,6 +299,36 @@ Rectangle {
     function closePrivacyMenu() { if (privacyMenuOpen) { privacyMenuOpen = false; openPrivacyMenuAnim.stop(); closePrivacyMenuAnim.restart(); } }
     function closeTrayMenu() { if (trayMenuOpen) { trayMenuOpen = false; openTrayMenuAnim.stop(); closeTrayMenuAnim.restart(); } }
 
+    function openWallpaperMenu(provider) {
+        var prov = (provider !== undefined && provider !== null) ? provider.toString().trim() : "";
+        if (wallpaperMenuOpen) {
+            if (prov !== "") BooruService.openWithProvider(prov);
+            if (wallpaperSubmenuLoader.item && typeof wallpaperSubmenuLoader.item.focusInput === "function") {
+                wallpaperSubmenuLoader.item.focusInput();
+            }
+            return;
+        }
+        resetSubmenus();
+        wallpaperMenuOpen = true;
+        mainContentLayer.opacity = 0;
+        mainContentLayer.enabled = false;
+        BooruService.openWithProvider(prov);
+        if (wallpaperSubmenuLoader.item && typeof wallpaperSubmenuLoader.item.focusInput === "function") {
+            Qt.callLater(function() {
+                if (wallpaperSubmenuLoader.item && panelRoot.wallpaperMenuOpen) {
+                    wallpaperSubmenuLoader.item.focusInput();
+                }
+            });
+        }
+    }
+
+    function closeWallpaperMenu() {
+        if (!wallpaperMenuOpen) return;
+        wallpaperMenuOpen = false;
+        mainContentLayer.opacity = Qt.binding(function() { return panelRoot.mainContentTargetOpacity; });
+        mainContentLayer.enabled = true;
+    }
+
     function snapFinishAllCloseAnims() {
         var configs = [
             { closeAnim: closeWifiMenuAnim, detailView: wifiDetailView, btnContent: wifiCardBtnContent, menuOpenProp: 'wifiMenuOpen', elevatedProp: 'morphingCardElevated', morphingCard: null },
@@ -352,7 +401,8 @@ Rectangle {
             }
         }
 
-        mainContentLayer.opacity = 1;
+        wallpaperMenuOpen = false;
+        mainContentLayer.opacity = Qt.binding(function() { return panelRoot.mainContentTargetOpacity; });
         mainContentLayer.enabled = true;
         topSectionGroup.opacity = 1;
         activePage = 0;
@@ -381,9 +431,13 @@ Rectangle {
         }
     }
 
-    function openSubmenuByName(name) {
+    function openSubmenuByName(name, param) {
         if (!name) return
         var clean = name.toString().toLowerCase().trim()
+        if (clean === "wallpapers" || clean === "wallpaper" || clean === "fondos" || clean === "wallpaper_searcher" || clean === "wallhaven" || clean === "booru") {
+            openWallpaperMenu(param || "")
+            return
+        }
         if (clean === "calendar" || clean === "calendario" || clean === "clock" || clean === "reloj") {
             resetSubmenus()
             activePage = 1
@@ -1098,9 +1152,9 @@ Rectangle {
         y: 16
         width: parent.width
         height: parent.height - 44
-        opacity: (panelRoot.trayMenuOpen && trayDetailView.currentApp !== null) ? 0 : (panelRoot.activePage === 0 ? 1 : 0)
+        opacity: panelRoot.mainContentTargetOpacity
         visible: opacity > 0
-        enabled: panelRoot.activePage === 0 && !wifiMenuOpen && !btMenuOpen && !volMenuOpen && !recordingMenuOpen && !(trayMenuOpen && trayDetailView.currentApp !== null)
+        enabled: panelRoot.activePage === 0 && !wifiMenuOpen && !btMenuOpen && !volMenuOpen && !recordingMenuOpen && !wallpaperMenuOpen && !(trayMenuOpen && trayDetailView.currentApp !== null)
 
         Behavior on x {
             enabled: Theme.animationsEnabled
@@ -1570,12 +1624,55 @@ Rectangle {
         y: 16
         width: parent.width - 32
         height: parent.height - 44
-        opacity: panelRoot.activePage === 1 ? 1 : 0
+        opacity: (panelRoot.activePage === 1 && !panelRoot.wallpaperMenuOpen) ? 1 : 0
         visible: opacity > 0
-        enabled: panelRoot.activePage === 1
+        enabled: panelRoot.activePage === 1 && !panelRoot.wallpaperMenuOpen
 
         Behavior on x { enabled: Theme.animationsEnabled; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
         Behavior on opacity { enabled: Theme.animationsEnabled; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // SUBMENÚ SECRETO: BUSCADOR DE WALLPAPERS (abierto solo por atajo / IPC)
+    // ─────────────────────────────────────────────────────────────────────────
+    Item {
+        id: wallpaperSubmenuLayer
+        z: 25
+        anchors.fill: parent
+        opacity: panelRoot.wallpaperMenuOpen ? 1 : 0
+        visible: opacity > 0
+        enabled: panelRoot.wallpaperMenuOpen
+
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+        }
+
+        // Absorbe clics para que no pasen a capas inferiores
+        MouseArea {
+            anchors.fill: parent
+            z: -1
+            onClicked: (mouse) => { mouse.accepted = true }
+        }
+
+        Loader {
+            id: wallpaperSubmenuLoader
+            anchors.fill: parent
+            active: panelRoot.wallpaperMenuOpen || wallpaperSubmenuLayer.opacity > 0
+            asynchronous: false
+            sourceComponent: Component {
+                WallpaperSearcherContent {
+                    onCloseRequested: panelRoot.closeWallpaperMenu()
+                }
+            }
+            onLoaded: {
+                if (item && typeof item.focusInput === "function") {
+                    Qt.callLater(function() {
+                        if (item && panelRoot.wallpaperMenuOpen) item.focusInput()
+                    })
+                }
+            }
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────

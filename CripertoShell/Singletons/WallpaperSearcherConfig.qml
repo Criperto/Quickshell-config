@@ -7,12 +7,6 @@ Singleton {
     id: root
 
     readonly property var schema: [
-        { key: "searcherWindowMode", type: "enum",
-          default: "window",
-          values: ["window", "panel-left", "panel-right"],
-          labels: [I18n.t("config.wallpaper_searcher.label_window"), I18n.t("config.wallpaper_searcher.label_panel_left"), I18n.t("config.wallpaper_searcher.label_panel_right")],
-          label: I18n.t("config.wallpaper_searcher.title"),
-          comment: I18n.t("config.wallpaper_searcher.comment") },
         { key: "disableNotifications", type: "bool",
           default: false,
           label: I18n.t("config.wallpaper_searcher.disable_notifications"),
@@ -30,7 +24,6 @@ Singleton {
           comment: I18n.t("config.wallpaper_searcher.cache_max_mb_comment") }
     ]
 
-    property string searcherWindowMode: "window"
     property bool   disableNotifications: false
     property string sfwDir: "$XDG_PICTURES_DIR/Wallpapers/SFW"
     property string nsfwDir: "$XDG_PICTURES_DIR/Wallpapers/NSFW"

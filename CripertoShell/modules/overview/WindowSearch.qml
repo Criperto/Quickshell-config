@@ -63,9 +63,6 @@ Rectangle {
             if (title === "qs-config" || cls === "qs-config") {
                 matchHay += " configuracion settings config ajustes preferencias"
             }
-            if (title === "qs-wallpaper-searcher" || cls === "qs-wallpaper-searcher") {
-                matchHay += " wallpaper wallpapers fondos booru danbooru yande konachan safebooru wallhaven arte imagenes fotos buscador"
-            }
             if (title === "qs-shortcuts-viewer" || cls === "qs-shortcuts-viewer") {
                 matchHay += " shortcuts atajos teclas teclado keyboard viewer visor combinaciones keybinds"
             }

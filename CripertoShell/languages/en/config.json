@@ -319,11 +319,6 @@
         "bang_cancel": "Cancel"
     },
     "wallpaper_searcher": {
-        "title": "Opening mode",
-        "comment": "How the wallpaper searcher opens (window | panel-left | panel-right)",
-        "label_window": "Window",
-        "label_panel_left": "Left panel",
-        "label_panel_right": "Right panel",
         "disable_notifications": "Disable notifications",
         "disable_notifications_comment": "Suppress notifications when an image has finished downloading",
         "sfw_dir": "SFW Downloads Folder",
