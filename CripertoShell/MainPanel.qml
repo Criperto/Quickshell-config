@@ -463,17 +463,8 @@ PanelWindow {
         readonly property bool hasCover: player !== null && (player.trackArtUrl || "") !== ""
     }
 
-    // ── EXTRACTOR DE COLOR + PRELOAD DE LETRAS ───────────────────────────────
-    // Lógica vive en MediaColorSource.qml. Loader gateado a la pantalla primaria
-    // pa que solo se cargue una vez, no por cada monitor (Variants).
-    // Tiene que vivir adentro del PanelWindow (no en ShellRoot) pa que el Canvas
-    // tenga scene graph y pueda pintar.
-    Loader {
-        active: modelData === Quickshell.screens[0]
-        sourceComponent: MediaColorSource {}
-    }
-
     // (Auto-DND movido a NotificationStore — singleton, corre una sola vez)
+    // (Extracción de color de portada movida a MediaColors — singleton vía matugen --dry-run)
 
     // ── CONTENEDOR DE RENDERIZADO VISUAL CON TRANSFORM GPU ──────────────────
     // Permite que la capa Wayland tenga margins = 0 fijos y exclusiveZone asignado de golpe,

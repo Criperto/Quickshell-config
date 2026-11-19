@@ -158,6 +158,12 @@ if [[ -z "$MODE" ]]; then
     fi
 fi
 
+# Si ThemeConfig forzó la regeneración (ej. al alternar useWallpaperColor=true
+# antes de que termine el debounce de escritura de theme.conf), respetar el override.
+if [ "${FORCE_WALLPAPER_COLOR:-}" = "true" ]; then
+    USE_WALLPAPER_COLOR="true"
+fi
+
 # Decidir si este monitor debe generar la paleta
 SHOULD_GENERATE_PALETTE=1
 if [ "${FORCE_WALLPAPER_COLOR:-}" != "true" ] && [ -n "$TARGET_MON" ]; then

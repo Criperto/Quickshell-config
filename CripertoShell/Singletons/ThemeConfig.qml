@@ -161,30 +161,41 @@ Singleton {
         }
     }
 
-    function _applyColorMap(colors) {
+    function _applyColorMap(colors, saveToDisk) {
         if (!colors) return;
         binder._loading = true;
         try {
-            if (colors.color0)  root.color0  = colors.color0;
-            if (colors.color1)  root.color1  = colors.color1;
-            if (colors.color2)  root.color2  = colors.color2;
-            if (colors.color3)  root.color3  = colors.color3;
-            if (colors.color4)  root.color4  = colors.color4;
-            if (colors.color5)  root.color5  = colors.color5;
-            if (colors.color6)  root.color6  = colors.color6;
-            if (colors.color7)  root.color7  = colors.color7;
-            if (colors.color8)  root.color8  = colors.color8;
-            if (colors.color9)  root.color9  = colors.color9;
-            if (colors.color10) root.color10 = colors.color10;
-            if (colors.color11) root.color11 = colors.color11;
-            if (colors.color12) root.color12 = colors.color12;
-            if (colors.color13) root.color13 = colors.color13;
-            if (colors.color14) root.color14 = colors.color14;
-            if (colors.color15) root.color15 = colors.color15;
+            if (colors.color0  && root.color0  !== colors.color0)  root.color0  = colors.color0;
+            if (colors.color1  && root.color1  !== colors.color1)  root.color1  = colors.color1;
+            if (colors.color2  && root.color2  !== colors.color2)  root.color2  = colors.color2;
+            if (colors.color3  && root.color3  !== colors.color3)  root.color3  = colors.color3;
+            if (colors.color4  && root.color4  !== colors.color4)  root.color4  = colors.color4;
+            if (colors.color5  && root.color5  !== colors.color5)  root.color5  = colors.color5;
+            if (colors.color6  && root.color6  !== colors.color6)  root.color6  = colors.color6;
+            if (colors.color7  && root.color7  !== colors.color7)  root.color7  = colors.color7;
+            if (colors.color8  && root.color8  !== colors.color8)  root.color8  = colors.color8;
+            if (colors.color9  && root.color9  !== colors.color9)  root.color9  = colors.color9;
+            if (colors.color10 && root.color10 !== colors.color10) root.color10 = colors.color10;
+            if (colors.color11 && root.color11 !== colors.color11) root.color11 = colors.color11;
+            if (colors.color12 && root.color12 !== colors.color12) root.color12 = colors.color12;
+            if (colors.color13 && root.color13 !== colors.color13) root.color13 = colors.color13;
+            if (colors.color14 && root.color14 !== colors.color14) root.color14 = colors.color14;
+            if (colors.color15 && root.color15 !== colors.color15) root.color15 = colors.color15;
         } finally {
             binder._loading = false;
         }
-        binder.saveConfig();
+        if (saveToDisk !== false) {
+            binder.saveConfig();
+        }
+    }
+
+    Connections {
+        target: Theme
+        function onPywalChanged() {
+            if (!binder._loading && root.useWallpaperColor && Theme.pywal && Theme.pywal.colors) {
+                root._applyColorMap(Theme.pywal.colors, false);
+            }
+        }
     }
 
     // FileView to read selected theme JSON file
