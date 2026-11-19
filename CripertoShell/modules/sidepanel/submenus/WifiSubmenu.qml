@@ -236,7 +236,7 @@ Item {
                 height: 32
                 radius: 8
                 clip: true
-                color: Qt.rgba(1, 1, 1, 0.12)
+                color: Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.12)
 
                 Image {
                     anchors.centerIn: parent
@@ -323,7 +323,7 @@ Item {
                     }
 
                     text: stateText
-                    color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
+                    color: Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.78)
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     visible: opacity > 0
@@ -354,7 +354,7 @@ Item {
                 height: 28
                 radius: 8
                 Layout.alignment: Qt.AlignVCenter
-                color: rescanHov.containsMouse && WifiState.wifiEnabled && !root.scanning ? Qt.rgba(1, 1, 1, 0.18) : "transparent"
+                color: rescanHov.containsMouse && WifiState.wifiEnabled && !root.scanning ? Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.14) : "transparent"
 
                 Image {
                     id: sidePanelRescanIcon
@@ -417,7 +417,9 @@ Item {
                 width: 38
                 height: 22
                 radius: 11
-                color: WifiState.wifiEnabled ? Qt.rgba(1, 1, 1, 0.35) : Qt.rgba(0, 0, 0, 0.4)
+                color: WifiState.wifiEnabled
+                    ? Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.25)
+                    : Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.16)
 
                 Rectangle {
                     width: 16
@@ -452,7 +454,7 @@ Item {
                 width: parent.width - 32
                 visible: !WifiState.wifiEnabled
                 text: I18n.t("applets.wifi.no_networks", "No hay redes disponibles.")
-                color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.6)
+                color: Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.72)
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
 
@@ -482,7 +484,7 @@ Item {
                             height: 44
                             radius: 12
                             clip: true
-                            color: model.inUse ? root.contentTextColor : (itemMa.hovered ? Qt.rgba(1, 1, 1, 0.14) : "transparent")
+                            color: model.inUse ? root.contentTextColor : (itemMa.hovered ? Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.12) : "transparent")
 
                             RowLayout {
                                 anchors.fill: parent
@@ -571,7 +573,9 @@ Item {
                                         readonly property bool showSub: model.inUse || root.isSaved(model.ssid)
 
                                         text: model.inUse ? I18n.t("common.states.connected", "Conectado") : I18n.t("applets.wifi.saved", "Guardada")
-                                        color: model.inUse ? Qt.hsva(root.activeWifiColor.hsvHue, root.activeWifiColor.hsvSaturation, root.activeWifiColor.hsvValue, 0.8) : Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
+                                        color: model.inUse
+                                            ? Qt.rgba(root.activeWifiColor.r, root.activeWifiColor.g, root.activeWifiColor.b, 0.85)
+                                            : Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.78)
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                         visible: opacity > 0

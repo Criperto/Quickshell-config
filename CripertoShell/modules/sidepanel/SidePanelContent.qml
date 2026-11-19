@@ -20,6 +20,7 @@ import Quickshell.Bluetooth
 
 Rectangle {
     id: panelRoot
+    readonly property Item hostPanel: panelRoot
     clip: true
 
     signal closeRequested()
@@ -149,16 +150,14 @@ Rectangle {
     topRightRadius: (!isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.effectiveCornerRadius
     bottomRightRadius: (!isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.effectiveCornerRadius
 
-    color: Qt.hsva(Theme.surface.hsvHue,
-                   Math.min(1, Theme.surface.hsvSaturation),
-                   Math.min(1, Theme.surface.hsvValue + 0.1),
-                   SidePanelConfig.effectiveBgOpacity)
+    color: Theme.elevatedSurface(Theme.surface, 0.10, -0.04, SidePanelConfig.effectiveBgOpacity)
     border.width: 1
     border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
 
     // Colores dinámicos uniformes para Wi-Fi (solamente 2 estados ON / OFF con 100% opacidad)
     readonly property color wifiOnColor: Theme.accent
-    readonly property color wifiOffColor: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1.0, Theme.surface.hsvValue + 0.14), 1.0)
+    readonly property color wifiOffColor: Theme.elevatedSurface(Theme.surface, 0.14, -0.10, 1.0)
+    readonly property color wifiOffTextColor: Theme.textOn(wifiOffColor)
     readonly property color activeWifiColor: WifiState.wifiEnabled ? wifiOnColor : wifiOffColor
     property bool morphingCardElevated: false
 
@@ -1190,7 +1189,7 @@ Rectangle {
                 // ── 2. SECCIÓN AJUSTES RÁPIDOS ──────────────────────────────────
                 QuickSettingsGrid {
                     id: qs
-                    panelRoot: panelRoot
+                    panelRoot: hostPanel
                 }
             }
 
@@ -1204,7 +1203,7 @@ Rectangle {
 
             // ── 3. SECCIÓN NOTIFICACIONES ─────────────────────────────────────
             NotificationSection {
-                panelRoot: panelRoot
+                panelRoot: hostPanel
             }
         }
     }
@@ -1225,7 +1224,7 @@ Rectangle {
             enabled: Theme.animationsEnabled
             ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
         }
-        property color contentTextColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
+        property color contentTextColor: WifiState.wifiEnabled ? Theme.textOn(panelRoot.activeWifiColor) : panelRoot.wifiOffTextColor
         Behavior on contentTextColor {
             enabled: Theme.animationsEnabled
             ColorAnimation { duration: 200 }
@@ -1265,11 +1264,11 @@ Rectangle {
                         }
                         sourceSize: Qt.size(18, 18)
                         layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text }
+                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: morphingWifiCard.contentTextColor }
                     }
                     Text {
                         text: WifiState.wifiEnabled ? (WifiState.currentSsid !== "" ? WifiState.currentSsid : "WI-FI") : "WI-FI"
-                        color: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                        color: morphingWifiCard.contentTextColor
                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -1285,7 +1284,7 @@ Rectangle {
                     source: Theme.iconsPath + "chevron-right.svg"
                     sourceSize: Qt.size(16, 16)
                     layer.enabled: true
-                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text }
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: morphingWifiCard.contentTextColor }
                 }
             }
         }
@@ -1303,7 +1302,7 @@ Rectangle {
                 active: panelRoot.wifiMenuOpen || openWifiMenuAnim.running || closeWifiMenuAnim.running
                 sourceComponent: Component {
                     WifiSubmenu {
-                        panelRoot: panelRoot
+                        panelRoot: hostPanel
                         morphingCard: morphingWifiCard
                     }
                 }
@@ -1321,7 +1320,7 @@ Rectangle {
         radius: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.radius : (panelRoot.btMenuOpen ? SidePanelConfig.effectiveCornerRadius : 16)
         color: panelRoot.activeBtColor
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
-        property color contentTextColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+        property color contentTextColor: panelRoot.btEnabled ? Theme.textOn(panelRoot.activeBtColor) : panelRoot.wifiOffTextColor
         Behavior on contentTextColor { enabled: Theme.animationsEnabled; ColorAnimation { duration: 200 } }
         clip: true
         opacity: panelRoot.morphingBtCardElevated ? 1 : 0
@@ -1349,11 +1348,11 @@ Rectangle {
                         source: Theme.iconsPath + (panelRoot.btEnabled ? "bluetooth-connected.svg" : "bluetooth-off.svg")
                         sourceSize: Qt.size(18, 18)
                         layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text }
+                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: morphingBtCard.contentTextColor }
                     }
                     Text {
                         text: I18n.t("applets.bluetooth.title", "Bluetooth")
-                        color: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                        color: morphingBtCard.contentTextColor
                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -1369,7 +1368,7 @@ Rectangle {
                     source: Theme.iconsPath + "chevron-right.svg"
                     sourceSize: Qt.size(16, 16)
                     layer.enabled: true
-                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text }
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: morphingBtCard.contentTextColor }
                 }
             }
         }
@@ -1387,7 +1386,7 @@ Rectangle {
                 active: panelRoot.btMenuOpen || openBtMenuAnim.running || closeBtMenuAnim.running
                 sourceComponent: Component {
                     BluetoothSubmenu {
-                        panelRoot: panelRoot
+                        panelRoot: hostPanel
                         morphingCard: morphingBtCard
                     }
                 }
@@ -1405,7 +1404,7 @@ Rectangle {
         radius: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.radius : (panelRoot.volMenuOpen ? SidePanelConfig.effectiveCornerRadius : 14)
         color: panelRoot.volMenuOpen ? panelRoot.activeVolColor : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
-        property color contentTextColor: Theme.accent
+        property color contentTextColor: panelRoot.wifiOffTextColor
         Behavior on contentTextColor { enabled: Theme.animationsEnabled; ColorAnimation { duration: 200 } }
         clip: true
         opacity: (panelRoot.morphingVolCardElevated || openVolMenuAnim.running || closeVolMenuAnim.running) ? 1 : 0
@@ -1424,7 +1423,7 @@ Rectangle {
                 source: Theme.iconsPath + "chevron-right.svg"
                 sourceSize: Qt.size(16, 16)
                 layer.enabled: true
-                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.readableOn(Theme.accent, panelRoot.wifiOffColor, 4.0) }
             }
         }
 
@@ -1441,7 +1440,7 @@ Rectangle {
                 active: panelRoot.volMenuOpen || openVolMenuAnim.running || closeVolMenuAnim.running
                 sourceComponent: Component {
                     AudioSubmenu {
-                        panelRoot: panelRoot
+                        panelRoot: hostPanel
                         morphingCard: morphingVolCard
                     }
                 }
@@ -1481,7 +1480,7 @@ Rectangle {
                 active: panelRoot.privacyMenuOpen || openPrivacyMenuAnim.running || closePrivacyMenuAnim.running
                 sourceComponent: Component {
                     PrivacySubmenu {
-                        panelRoot: panelRoot
+                        panelRoot: hostPanel
                         morphingCard: morphingPrivacyCard
                     }
                 }
@@ -1525,7 +1524,7 @@ Rectangle {
             anchors.fill: parent
             opacity: 0
             visible: false
-            panelRoot: panelRoot
+            panelRoot: hostPanel
             morphingCard: morphingTrayCard
         }
     }
@@ -1569,11 +1568,11 @@ Rectangle {
                         source: Theme.iconsPath + "screen-record.svg"
                         sourceSize: Qt.size(18, 18)
                         layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: panelRoot.recordingActive ? "#ffffff" : Theme.text }
+                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: panelRoot.recordingActive ? "#ffffff" : panelRoot.wifiOffTextColor }
                     }
                     Text {
                         text: I18n.t("applets.quicksettings.recording", "Grabación")
-                        color: panelRoot.recordingActive ? "#ffffff" : Theme.text
+                        color: panelRoot.recordingActive ? "#ffffff" : panelRoot.wifiOffTextColor
                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -1589,7 +1588,7 @@ Rectangle {
                     source: Theme.iconsPath + "chevron-right.svg"
                     sourceSize: Qt.size(14, 14)
                     layer.enabled: true
-                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: panelRoot.recordingActive ? "#ffffff" : Theme.muted }
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: panelRoot.recordingActive ? "#ffffff" : Qt.rgba(panelRoot.wifiOffTextColor.r, panelRoot.wifiOffTextColor.g, panelRoot.wifiOffTextColor.b, 0.65) }
                 }
             }
         }
@@ -1606,7 +1605,7 @@ Rectangle {
                 active: panelRoot.recordingMenuOpen || openRecordingMenuAnim.running || closeRecordingMenuAnim.running
                 sourceComponent: Component {
                     RecordingSubmenu {
-                        panelRoot: panelRoot
+                        panelRoot: hostPanel
                         morphingCard: morphingRecordCard
                     }
                 }

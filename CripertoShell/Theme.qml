@@ -151,6 +151,39 @@ Singleton {
         return contrastRatio(bg, color15) > contrastRatio(bg, color0) ? color15 : color0
     }
 
+    // Ensures a foreground color achieves at least `minRatio` contrast on `bg`.
+    // Returns `fg` unchanged when already legible; otherwise blends toward `textOn(bg)`.
+    function readableOn(fg, bg, minRatio) {
+        var target = (minRatio !== undefined) ? minRatio : 4.5
+        if (contrastRatio(fg, bg) >= target)
+            return fg
+        var anchor = textOn(bg)
+        for (var i = 1; i <= 10; i++) {
+            var t = i / 10.0
+            var candidate = Qt.rgba(
+                fg.r + (anchor.r - fg.r) * t,
+                fg.g + (anchor.g - fg.g) * t,
+                fg.b + (anchor.b - fg.b) * t,
+                fg.a
+            )
+            if (contrastRatio(candidate, bg) >= target)
+                return candidate
+        }
+        return anchor
+    }
+
+    // Shifts a surface color cleanly for dark (lighten) or light (darken) themes.
+    function elevatedSurface(base, darkDelta, lightDelta, alpha) {
+        var dDark = (darkDelta !== undefined) ? darkDelta : 0.14
+        var dLight = (lightDelta !== undefined) ? lightDelta : -0.09
+        var v = isDark
+            ? Math.min(1.0, base.hsvValue + dDark)
+            : Math.max(0.0, base.hsvValue + dLight)
+        var a = (alpha !== undefined) ? alpha : base.a
+        var h = base.hsvHue < 0 ? 0.0 : base.hsvHue
+        return Qt.hsva(h, Math.min(1.0, base.hsvSaturation), v, a)
+    }
+
     // ── Helper para íconos de dispositivos Bluetooth según Class of Device (CoD) / Icon / Nombre ──────
     function getBtDeviceIcon(device) {
         if (!device) return iconsPath + "bluetooth.svg"

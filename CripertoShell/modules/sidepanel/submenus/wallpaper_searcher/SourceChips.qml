@@ -81,7 +81,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     text: chipItem.modelData
-                    color: chipItem.active ? Theme.accent : (chipHov.hovered ? Theme.text : Theme.muted)
+                    color: chipItem.active ? Theme.readableOn(Theme.accent, Theme.surface, 4.5) : (chipHov.hovered ? Theme.text : Theme.muted)
                     font {
                         pixelSize: chipItem.width > 0 && chipItem.width < 66 ? 9 : 10
                         bold: chipItem.active
