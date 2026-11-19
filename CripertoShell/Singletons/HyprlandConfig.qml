@@ -1484,16 +1484,36 @@ Singleton {
         onFileChanged: reload()
     }
 
+    property string _keybindUserText: ""
+    property string _keybindLocalText: ""
+
     FileView {
         id: keybindUserFile
         path: root.homeDir + "/.config/hypr/keybinduser.lua"
         watchChanges: true
         preload: true
         onLoaded: {
+            root._keybindUserText = text()
             try {
-                root.parseKeybindUser(text())
+                root.parseKeybindUsers()
             } catch (e) {
                 console.error("Failed to parse keybinduser.lua:", e)
+            }
+        }
+        onFileChanged: reload()
+    }
+
+    FileView {
+        id: keybindLocalFile
+        path: root.homeDir + "/.config/hypr/keybinduser.local.lua"
+        watchChanges: true
+        preload: true
+        onLoaded: {
+            root._keybindLocalText = text()
+            try {
+                root.parseKeybindUsers()
+            } catch (e) {
+                console.error("Failed to parse keybinduser.local.lua:", e)
             }
         }
         onFileChanged: reload()
@@ -1786,6 +1806,11 @@ Singleton {
         _assignIfChanged("disableSplash", _readLuaField(content, ["misc"], "disable_splash_rendering", true))
     }
 
+    function parseKeybindUsers() {
+        if (root._keybindUserText) parseKeybindUser(root._keybindUserText)
+        if (root._keybindLocalText) parseKeybindUser(root._keybindLocalText)
+    }
+
     function parseKeybindUser(content) {
         if (!content) return
         var lines = content.split("\n")
@@ -1793,22 +1818,23 @@ Singleton {
         for (var i = 0; i < lines.length; i++) {
             var l = lines[i].trim()
             if (l === "") continue
-            if (l.startsWith("--Name:")) {
-                var mName = l.match(/--Name:\s*"([^"]*)"/)
+            if (l.startsWith("--Name:") || l.startsWith("-- Name:")) {
+                var mName = l.match(/--\s*Name:\s*"([^"]*)"/)
                 if (mName) lastName = mName[1]
                 continue
             }
-            if (lastName !== "" && l.indexOf("hl.bind") !== -1) {
-                var mCmd = l.match(/hl\.dsp\.exec_cmd\(\s*(?:(["'])(.*)\1|\[\[([\s\S]*?)\]\])\s*\)/)
+            if (lastName !== "" && l.indexOf("hl.bind(") !== -1 && !l.startsWith("--")) {
+                var mCmd = l.match(/hl\.dsp\.exec_cmd\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|\[\[([\s\S]*?)\]\])\s*\)/)
                 if (mCmd) {
-                    var val = mCmd[2] || mCmd[3]
-                    if (lastName === "config.shortcuts.browser") root.browser = val
-                    else if (lastName === "config.shortcuts.mail") root.mail = val
-                    else if (lastName === "config.shortcuts.terminal") root.terminal = val
-                    else if (lastName === "config.shortcuts.filemanager") root.fileManager = val
-                    else if (lastName === "config.shortcuts.calculator") root.calculator = val
-                    else if (lastName === "config.shortcuts.tools") root.tools = val
-                    else if (lastName === "config.shortcuts.taskmanager") root.taskManager = val
+                    var val = mCmd[1] !== undefined ? mCmd[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\')
+                            : (mCmd[2] !== undefined ? mCmd[2].replace(/\\'/g, "'").replace(/\\\\/g, '\\') : mCmd[3])
+                    if (lastName === "config.shortcuts.browser") _assignIfChanged("browser", val)
+                    else if (lastName === "config.shortcuts.mail") _assignIfChanged("mail", val)
+                    else if (lastName === "config.shortcuts.terminal") _assignIfChanged("terminal", val)
+                    else if (lastName === "config.shortcuts.filemanager") _assignIfChanged("fileManager", val)
+                    else if (lastName === "config.shortcuts.calculator") _assignIfChanged("calculator", val)
+                    else if (lastName === "config.shortcuts.tools") _assignIfChanged("tools", val)
+                    else if (lastName === "config.shortcuts.taskmanager") _assignIfChanged("taskManager", val)
                 }
                 lastName = ""
             }
