@@ -271,22 +271,45 @@ struct ShortcutItem {
     command: String,
 }
 
+fn resolve_user_shortcut_file(shortcut_id: &str) -> PathBuf {
+    let hypr_dir = get_hypr_dir();
+    let local_file = hypr_dir.join("keybinduser.local.lua");
+    if local_file.exists() {
+        if let Ok(content) = fs::read_to_string(&local_file) {
+            let needle = format!("--Name: \"{}\"", shortcut_id);
+            if content.contains(&needle) {
+                return local_file;
+            }
+        }
+    }
+    hypr_dir.join("keybinduser.lua")
+}
+
+fn norm_keys_sig(keys: &[String]) -> String {
+    keys.iter()
+        .map(|k| k.trim().to_uppercase())
+        .collect::<Vec<_>>()
+        .join("+")
+}
+
 fn load_all_shortcuts() -> Vec<ShortcutItem> {
     let hypr_dir = get_hypr_dir();
     let sys_file = hypr_dir.join("keybindsys.lua");
     let user_file = hypr_dir.join("keybinduser.lua");
+    let local_file = hypr_dir.join("keybinduser.local.lua");
 
     let system_programs = parse_system_programs(&sys_file);
-    let mut shortcuts = Vec::new();
+    let mut shortcuts: Vec<ShortcutItem> = Vec::new();
 
     let title_re = Regex::new(r"(?i)^--\s*Title:\s*([\w\.\-]+)").unwrap();
     let name_re = Regex::new(r#"(?i)--\s*Name:\s*"([^"]*)"(?:\s*--\s*CustomName:\s*"([^"]*)")?"#).unwrap();
-    let cmd_re = Regex::new(r#"hl\.dsp\.exec_cmd\(\s*(?:"([^"]*)"|'([^']*)'|\[\[([\s\S]*?)\]\])\s*\)"#).unwrap();
+    let cmd_re = Regex::new(r#"hl\.dsp\.exec_cmd\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|\[\[([\s\S]*?)\]\])\s*\)"#).unwrap();
 
-    let mut process_file = |filepath: &PathBuf, is_system: bool| {
+    let parse_file = |filepath: &PathBuf, is_system: bool| -> Vec<ShortcutItem> {
+        let mut parsed = Vec::new();
         let content = match fs::read_to_string(filepath) {
             Ok(c) => c,
-            Err(_) => return,
+            Err(_) => return parsed,
         };
 
         let mut current_category = if is_system {
@@ -300,7 +323,6 @@ fn load_all_shortcuts() -> Vec<ShortcutItem> {
         for line in content.lines() {
             let line_strip = line.trim();
 
-            // Category title
             if let Some(caps) = title_re.captures(line_strip) {
                 current_category = caps[1].to_string();
                 last_name_comment = None;
@@ -308,8 +330,7 @@ fn load_all_shortcuts() -> Vec<ShortcutItem> {
                 continue;
             }
 
-            // Name comment
-            if line_strip.starts_with("--") {
+            if line_strip.starts_with("--") && !line_strip.contains("hl.bind(") {
                 if let Some(caps) = name_re.captures(line_strip) {
                     last_name_comment = Some(caps[1].to_string());
                     last_custom_name = caps.get(2).map(|m| m.as_str().to_string());
@@ -317,7 +338,7 @@ fn load_all_shortcuts() -> Vec<ShortcutItem> {
                 continue;
             }
 
-            if line_strip.contains("hl.bind") {
+            if line_strip.contains("hl.bind(") {
                 if line_strip.contains("hl.dsp.submap") || line_strip.contains("disabled_binds") {
                     continue;
                 }
@@ -343,23 +364,25 @@ fn load_all_shortcuts() -> Vec<ShortcutItem> {
                         }
                     }
                 } else if let Some(caps) = cmd_re.captures(&action_expr) {
-                    let c = caps
-                        .get(1)
-                        .or_else(|| caps.get(2))
-                        .or_else(|| caps.get(3))
-                        .map(|m| m.as_str().to_string());
+                    let c = if let Some(m) = caps.get(1) {
+                        Some(m.as_str().replace("\\\"", "\"").replace("\\\\", "\\"))
+                    } else if let Some(m) = caps.get(2) {
+                        Some(m.as_str().replace("\\'", "'").replace("\\\\", "\\"))
+                    } else {
+                        caps.get(3).map(|m| m.as_str().to_string())
+                    };
                     app_cmd = c;
                 }
 
                 let id = last_name_comment.take().unwrap_or_else(|| {
-                    format!("custom_shortcut_{}", shortcuts.len())
+                    format!("custom_shortcut_{}", parsed.len())
                 });
                 let custom_name = last_custom_name.take();
 
                 let cmd_clean = app_cmd.clone().unwrap_or_else(|| action_expr.clone());
                 let action_desc = custom_name.clone().unwrap_or_else(|| id.clone());
 
-                shortcuts.push(ShortcutItem {
+                parsed.push(ShortcutItem {
                     id,
                     custom_name,
                     category: current_category.clone(),
@@ -374,15 +397,51 @@ fn load_all_shortcuts() -> Vec<ShortcutItem> {
                 });
             }
         }
+        parsed
     };
 
-    process_file(&sys_file, true);
-    process_file(&user_file, false);
+    shortcuts.extend(parse_file(&sys_file, true));
+    let base_start_idx = shortcuts.len();
+    shortcuts.extend(parse_file(&user_file, false));
+
+    // Aplicar keybinduser.local.lua con prioridad sobre keybinduser.lua
+    for mut local_item in parse_file(&local_file, false) {
+        let local_sig = norm_keys_sig(&local_item.keys);
+        let mut matched_idx: Option<usize> = None;
+
+        for (idx, existing) in shortcuts.iter().enumerate().skip(base_start_idx) {
+            let same_named_id = !local_item.id.starts_with("custom_shortcut_")
+                && existing.id == local_item.id;
+            let same_keys = !local_sig.is_empty()
+                && existing.is_assigned
+                && norm_keys_sig(&existing.keys) == local_sig;
+            if same_named_id || same_keys {
+                matched_idx = Some(idx);
+                break;
+            }
+        }
+
+        if let Some(idx) = matched_idx {
+            if local_item.custom_name.is_none() {
+                local_item.custom_name = shortcuts[idx].custom_name.clone();
+                if let Some(ref cn) = local_item.custom_name {
+                    local_item.action = cn.clone();
+                }
+            }
+            shortcuts[idx] = local_item;
+        } else {
+            if local_item.id.starts_with("custom_shortcut_") {
+                local_item.id = format!("custom_shortcut_{}", shortcuts.len());
+            }
+            shortcuts.push(local_item);
+        }
+    }
+
     shortcuts
 }
 
 fn update_shortcut(shortcut_id: &str, keys_list: &[String]) -> bool {
-    let user_file = get_hypr_dir().join("keybinduser.lua");
+    let user_file = resolve_user_shortcut_file(shortcut_id);
     if !user_file.exists() {
         return false;
     }
@@ -437,7 +496,7 @@ fn update_shortcut(shortcut_id: &str, keys_list: &[String]) -> bool {
 }
 
 fn unassign_shortcut(shortcut_id: &str) -> bool {
-    let user_file = get_hypr_dir().join("keybinduser.lua");
+    let user_file = resolve_user_shortcut_file(shortcut_id);
     if !user_file.exists() {
         return false;
     }
@@ -483,7 +542,13 @@ fn add_custom_app(app_name: &str, cmd_str: &str, keys_list: &[String]) -> serde_
     }
 
     let shortcut_id = format!("config.shortcuts.{}", varname);
-    let user_file = get_hypr_dir().join("keybinduser.lua");
+    let hypr_dir = get_hypr_dir();
+    let local_file = hypr_dir.join("keybinduser.local.lua");
+    let user_file = if local_file.exists() {
+        local_file
+    } else {
+        hypr_dir.join("keybinduser.lua")
+    };
 
     if user_file.exists() {
         let keys_lua = if !keys_list.is_empty() {
@@ -492,10 +557,11 @@ fn add_custom_app(app_name: &str, cmd_str: &str, keys_list: &[String]) -> serde_
             "\"\"".to_string()
         };
         let comment_prefix = if keys_list.is_empty() { "-- " } else { "" };
+        let cmd_escaped = cmd_str.replace('\\', "\\\\").replace('"', "\\\"");
 
         if let Ok(mut f) = fs::OpenOptions::new().append(true).open(&user_file) {
             let _ = writeln!(f, "\n--Name: \"{}\" --CustomName: \"{}\"", shortcut_id, app_name);
-            let _ = writeln!(f, "{}hl.bind({}, hl.dsp.exec_cmd(\"{}\"))", comment_prefix, keys_lua, cmd_str);
+            let _ = writeln!(f, "{}hl.bind({}, hl.dsp.exec_cmd(\"{}\"))", comment_prefix, keys_lua, cmd_escaped);
         }
     }
 
@@ -506,7 +572,7 @@ fn add_custom_app(app_name: &str, cmd_str: &str, keys_list: &[String]) -> serde_
 }
 
 fn delete_custom_app(shortcut_id: &str) -> bool {
-    let user_file = get_hypr_dir().join("keybinduser.lua");
+    let user_file = resolve_user_shortcut_file(shortcut_id);
     if !user_file.exists() {
         return false;
     }
@@ -544,7 +610,7 @@ fn delete_custom_app(shortcut_id: &str) -> bool {
 }
 
 fn edit_app_shortcut(shortcut_id: &str, new_name: &str, new_cmd: &str, new_keys: &[String]) -> bool {
-    let user_file = get_hypr_dir().join("keybinduser.lua");
+    let user_file = resolve_user_shortcut_file(shortcut_id);
     if !user_file.exists() {
         return false;
     }
@@ -583,7 +649,8 @@ fn edit_app_shortcut(shortcut_id: &str, new_name: &str, new_cmd: &str, new_keys:
         "\"\"".to_string()
     };
     let comment_prefix = if new_keys.is_empty() { "-- " } else { "" };
-    lines[b_idx] = format!("{}hl.bind({}, hl.dsp.exec_cmd(\"{}\"))", comment_prefix, new_keys_lua, new_cmd);
+    let cmd_escaped = new_cmd.replace('\\', "\\\\").replace('"', "\\\"");
+    lines[b_idx] = format!("{}hl.bind({}, hl.dsp.exec_cmd(\"{}\"))", comment_prefix, new_keys_lua, cmd_escaped);
 
     if let Ok(mut f) = File::create(&user_file) {
         for l in lines {
