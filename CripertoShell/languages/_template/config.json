@@ -959,7 +959,19 @@
         "new_preset_placeholder": "",
         "save": "",
         "delete": "",
-        "alpha": ""
+        "alpha": "",
+        "matugen_scheme": "",
+        "matugen_scheme_comment": "",
+        "scheme_smart": "",
+        "scheme_tonal_spot": "",
+        "scheme_vibrant": "",
+        "scheme_expressive": "",
+        "scheme_content": "",
+        "scheme_fidelity": "",
+        "scheme_fruit_salad": "",
+        "scheme_rainbow": "",
+        "scheme_neutral": "",
+        "scheme_monochrome": ""
     },
     "hyprland": {
         "title": "",

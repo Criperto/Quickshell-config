@@ -959,7 +959,19 @@
         "new_preset_placeholder": "Nom du nouveau préréglage...",
         "save": "Enregistrer",
         "delete": "Supprimer",
-        "alpha": "Opacité (Alpha)"
+        "alpha": "Opacité (Alpha)",
+        "matugen_scheme": "Schéma de couleurs (Matugen)",
+        "matugen_scheme_comment": "Choisissez comment Matugen génère la palette à partir du fond d’écran.",
+        "scheme_smart": "Intelligent (Auto)",
+        "scheme_tonal_spot": "Normal (Tonal Spot)",
+        "scheme_vibrant": "Vibrant",
+        "scheme_expressive": "Expressif (Expressive)",
+        "scheme_content": "Contenu (Content)",
+        "scheme_fidelity": "Fidèle (Fidelity)",
+        "scheme_fruit_salad": "Fruité (Fruit Salad)",
+        "scheme_rainbow": "Arc-en-ciel (Rainbow)",
+        "scheme_neutral": "Neutre (Neutral)",
+        "scheme_monochrome": "Monochrome"
     },
     "hyprland": {
         "title": "Hyprland",

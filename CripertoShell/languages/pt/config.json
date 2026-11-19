@@ -959,7 +959,19 @@
         "new_preset_placeholder": "Nome da nova predefinição...",
         "save": "Salvar",
         "delete": "Excluir",
-        "alpha": "Opacidade (Alpha)"
+        "alpha": "Opacidade (Alpha)",
+        "matugen_scheme": "Esquema de cores (Matugen)",
+        "matugen_scheme_comment": "Escolha como o Matugen gera a paleta a partir do papel de parede.",
+        "scheme_smart": "Inteligente (Auto)",
+        "scheme_tonal_spot": "Normal (Tonal Spot)",
+        "scheme_vibrant": "Vibrante (Vibrant)",
+        "scheme_expressive": "Expressivo (Expressive)",
+        "scheme_content": "Conteúdo (Content)",
+        "scheme_fidelity": "Fiel (Fidelity)",
+        "scheme_fruit_salad": "Frutal (Fruit Salad)",
+        "scheme_rainbow": "Arco-íris (Rainbow)",
+        "scheme_neutral": "Neutro (Neutral)",
+        "scheme_monochrome": "Monocromático (Monochrome)"
     },
     "hyprland": {
         "title": "Hyprland",

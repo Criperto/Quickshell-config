@@ -959,7 +959,19 @@
         "new_preset_placeholder": "Name der neuen Voreinstellung...",
         "save": "Speichern",
         "delete": "Löschen",
-        "alpha": "Deckkraft (Alpha)"
+        "alpha": "Deckkraft (Alpha)",
+        "matugen_scheme": "Farbschema-Modus (Matugen)",
+        "matugen_scheme_comment": "Wähle, wie Matugen die Farbpalette aus dem Hintergrundbild erzeugt.",
+        "scheme_smart": "Intelligent (Auto)",
+        "scheme_tonal_spot": "Normal (Tonal Spot)",
+        "scheme_vibrant": "Lebhaft (Vibrant)",
+        "scheme_expressive": "Ausdrucksstark (Expressive)",
+        "scheme_content": "Inhalt (Content)",
+        "scheme_fidelity": "Originalgetreu (Fidelity)",
+        "scheme_fruit_salad": "Fruchtig (Fruit Salad)",
+        "scheme_rainbow": "Regenbogen (Rainbow)",
+        "scheme_neutral": "Neutral",
+        "scheme_monochrome": "Monochrom"
     },
     "hyprland": {
         "title": "Hyprland",

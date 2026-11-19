@@ -57,6 +57,28 @@ Singleton {
             "default": "primary",
             "label": I18n.t("config.theme.wallpaper_color_source", "Fuente de color del tema"),
             "comment": I18n.t("config.theme.wallpaper_color_source_comment", "Elige qué pantalla provee el wallpaper para generar la paleta de colores")
+        },
+        {
+            "key": "matugenScheme",
+            "type": "enum",
+            "widget": "combobox",
+            "default": "smart",
+            "showIf": "useWallpaperColor",
+            "values": ["smart", "tonal-spot", "vibrant", "expressive", "content", "fidelity", "fruit-salad", "rainbow", "neutral", "monochrome"],
+            "labels": [
+                I18n.t("config.theme.scheme_smart", "Inteligente (Auto)"),
+                I18n.t("config.theme.scheme_tonal_spot", "Normal (Tonal Spot)"),
+                I18n.t("config.theme.scheme_vibrant", "Vívido (Vibrant)"),
+                I18n.t("config.theme.scheme_expressive", "Expresivo (Expressive)"),
+                I18n.t("config.theme.scheme_content", "Contenido (Content)"),
+                I18n.t("config.theme.scheme_fidelity", "Fiel (Fidelity)"),
+                I18n.t("config.theme.scheme_fruit_salad", "Frutal (Fruit Salad)"),
+                I18n.t("config.theme.scheme_rainbow", "Arcoíris (Rainbow)"),
+                I18n.t("config.theme.scheme_neutral", "Neutro (Neutral)"),
+                I18n.t("config.theme.scheme_monochrome", "Monocromo (Monochrome)")
+            ],
+            "label": I18n.t("config.theme.matugen_scheme", "Esquema de colores (Matugen)"),
+            "comment": I18n.t("config.theme.matugen_scheme_comment", "Elegí cómo Matugen genera la paleta a partir del fondo de pantalla.")
         }
     ]
 
@@ -65,6 +87,7 @@ Singleton {
     property bool lightMode: false
     property string activePreset: ""
     property string wallpaperColorSource: "primary"
+    property string matugenScheme: "smart"
 
     readonly property bool applying: matugenProcess.running || wallpaperProcess.running
 
@@ -383,6 +406,7 @@ Singleton {
                 _resolveShellDir() + "/scripts/wallpaper.sh",
                 "--theme-only",
                 "--mode", mode,
+                "--scheme", root.matugenScheme || "smart",
                 path
             ];
             wallpaperProcess.running = false;
@@ -476,6 +500,13 @@ Singleton {
     }
 
     onWallpaperColorSourceChanged: {
+        if (binder._loading) return;
+        if (useWallpaperColor) {
+            applyCurrentWallpaperColor();
+        }
+    }
+
+    onMatugenSchemeChanged: {
         if (binder._loading) return;
         if (useWallpaperColor) {
             applyCurrentWallpaperColor();

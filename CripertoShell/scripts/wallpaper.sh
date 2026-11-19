@@ -3,6 +3,7 @@
 
 MODE=""
 SCHEME="smart"
+SCHEME_SET=0
 QUIET=0
 TARGET_MON=""
 TARGET_ALL=0
@@ -14,7 +15,7 @@ while [[ $# -gt 0 ]]; do
         -b|--backend) shift 2 ;; # legado pywal, ignorado (matugen nativo)
         --cols16) shift 2 ;;     # legado pywal, ignorado
         --mode) MODE="$2"; shift 2 ;;
-        --scheme) SCHEME="$2"; shift 2 ;;
+        --scheme) SCHEME="$2"; SCHEME_SET=1; shift 2 ;;
         -m|--monitor) TARGET_MON="$2"; shift 2 ;;
         --all) TARGET_ALL=1; shift ;;
         --theme-only|--colors-only) THEME_ONLY=1; shift ;;
@@ -147,6 +148,12 @@ if [ -f "$THEME_CONF" ]; then
     LVAL=$(grep -E '^lightMode\s*=\s*' "$THEME_CONF" | cut -d= -f2 | tr -d '[:space:]')
     if [ "$LVAL" = "true" ]; then
         THEME_LIGHT="true"
+    fi
+    if [[ "$SCHEME_SET" -eq 0 ]]; then
+        MSCHEME=$(grep -E '^matugenScheme\s*=\s*' "$THEME_CONF" | cut -d= -f2 | tr -d '[:space:]')
+        if [ -n "$MSCHEME" ]; then
+            SCHEME="$MSCHEME"
+        fi
     fi
 fi
 

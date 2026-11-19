@@ -959,7 +959,19 @@
         "new_preset_placeholder": "Nombre del nuevo preset...",
         "save": "Guardar",
         "delete": "Eliminar",
-        "alpha": "Opacidad (Alpha)"
+        "alpha": "Opacidad (Alpha)",
+        "matugen_scheme": "Esquema de colores (Matugen)",
+        "matugen_scheme_comment": "Elige cómo Matugen genera la paleta a partir del fondo de pantalla.",
+        "scheme_smart": "Inteligente (Auto)",
+        "scheme_tonal_spot": "Normal (Tonal Spot)",
+        "scheme_vibrant": "Vívido (Vibrant)",
+        "scheme_expressive": "Expresivo (Expressive)",
+        "scheme_content": "Contenido (Content)",
+        "scheme_fidelity": "Fiel (Fidelity)",
+        "scheme_fruit_salad": "Frutal (Fruit Salad)",
+        "scheme_rainbow": "Arcoíris (Rainbow)",
+        "scheme_neutral": "Neutro (Neutral)",
+        "scheme_monochrome": "Monocromo (Monochrome)"
     },
     "hyprland": {
         "title": "Hyprland",
