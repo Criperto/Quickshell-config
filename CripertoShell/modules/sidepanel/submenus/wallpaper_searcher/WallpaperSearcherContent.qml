@@ -10,6 +10,7 @@ import Quickshell.Widgets
 
 Item {
     id: root
+    clip: true
 
     signal closeRequested
 
@@ -47,14 +48,16 @@ Item {
     }
 
     // ── Capa de contenido (bajo las píldoras flotantes) ──────────────────
-    Item {
+    ClippingRectangle {
         id: underLayer
         anchors.fill: parent
         clip: true
+        color: "transparent"
 
         BooruGrid {
             id: booruGrid
             anchors.fill: parent
+            clip: true
             topPadding: topFloatingPill.height + 24
             bottomPadding: bottomFloatingPill.height + 28
             leftPadding: 12
