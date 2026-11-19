@@ -5,7 +5,6 @@
 //   • Popover de sugerencias con sombra flotante y chips elásticos.
 //   • Botón de búsqueda con Spring Physics táctil (Easing.OutBack).
 
-import "."
 import CripertoShell 1.0
 import QtQuick
 import QtQuick.Layouts
@@ -19,6 +18,10 @@ Item {
     readonly property TextInput inputField: tagsInput
 
     signal submitted(string text)
+
+    function focusInput() {
+        tagsInput.forceActiveFocus()
+    }
 
     function _lastWord(s) {
         const m = s.match(/(\S+)$/)
@@ -43,7 +46,7 @@ Item {
             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
         border.width: 1
         Behavior on border.color {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
              ColorAnimation { duration: 150 } }
 
         RowLayout {
@@ -63,7 +66,7 @@ Item {
                     colorization: 1.0
                     colorizationColor: tagsInput.activeFocus ? Theme.accent : Theme.muted
                     Behavior on colorizationColor {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                          ColorAnimation { duration: 150 } }
                 }
             }
@@ -125,7 +128,14 @@ Item {
                         }
                     }
 
-                    Component.onCompleted: forceActiveFocus()
+                    Component.onCompleted: {
+                        if (BooruService.currentTags !== "") {
+                            text = BooruService.currentTags
+                            cursorPosition = text.length
+                            BooruService.tagSuggestions = []
+                        }
+                        forceActiveFocus()
+                    }
                 }
             }
 
@@ -168,10 +178,10 @@ Item {
                 
                 scale: submitMa.pressed ? 0.92 : 1.0
                 Behavior on color {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      ColorAnimation { duration: 100 } }
                 Behavior on scale {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
 
                 HoverHandler { id: submitHov }
@@ -259,10 +269,10 @@ Item {
                     scale: suggHov.hovered ? 1.04 : 1.0
 
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                          ColorAnimation { duration: 100 } }
                     Behavior on scale {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                          NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
 
                     HoverHandler { id: suggHov }

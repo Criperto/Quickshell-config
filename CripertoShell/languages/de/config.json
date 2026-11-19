@@ -319,11 +319,6 @@
         "bang_cancel": "Abbrechen"
     },
     "wallpaper_searcher": {
-        "title": "Öffnungsmodus",
-        "comment": "Wie sich der Wallpaper-Sucher öffnet (Fenster | linke Leiste | rechte Leiste)",
-        "label_window": "Fenster",
-        "label_panel_left": "Linke Leiste",
-        "label_panel_right": "Rechte Leiste",
         "disable_notifications": "Benachrichtigungen deaktivieren",
         "disable_notifications_comment": "Keine Benachrichtigung beim Abschluss eines Bild-Downloads anzeigen",
         "sfw_dir": "SFW Download-Ordner",

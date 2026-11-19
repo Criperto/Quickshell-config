@@ -92,7 +92,6 @@ Item {
     }
     readonly property var _virtualDesktopMap: ({
         "qs-config": { desktopId: "quickshell-config.desktop", fallbackKey: "config.schema.title", fallbackName: "Configuración" },
-        "qs-wallpaper-searcher": { desktopId: "quickshell-wallpaper-searcher.desktop", fallbackKey: "wallpaper_searcher.header.title", fallbackName: "Buscador de Wallpapers" },
         "qs-shortcuts-viewer": { desktopId: "quickshell-shortcuts-viewer.desktop", fallbackKey: "launcher.shortcuts_viewer.title", fallbackName: "Atajos del sistema" }
     })
 

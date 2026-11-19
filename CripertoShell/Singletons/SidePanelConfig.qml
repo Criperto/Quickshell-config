@@ -188,11 +188,11 @@ Singleton {
     }
 
     // ── Señales y Métodos de Control Unidireccional ──────────────────────────
-    signal requestOpenWithSubmenu(string name)
+    signal requestOpenWithSubmenu(string name, string param)
     signal requestToggle()
 
-    function openWithSubmenu(name) {
-        requestOpenWithSubmenu(name || "")
+    function openWithSubmenu(name, param) {
+        requestOpenWithSubmenu(name || "", param || "")
     }
 
     function toggle() {

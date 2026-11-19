@@ -5,7 +5,6 @@
 //   • Botones de acción Frosted con rebote de escala interactiva (Easing.OutBack).
 //   • Tooltips alineados al sistema de temas de Quickshell con sombras fluidas.
 
-import "."
 import CripertoShell 1.0
 import Quickshell
 import QtQuick
@@ -52,6 +51,9 @@ Item {
     readonly property real ratio: (post.width > 0 && post.height > 0)
         ? Math.max(0.55, Math.min(1.6, post.width / post.height))
         : 0.85
+
+    readonly property int actionBtnSize: Math.min(38, Math.max(26, Math.floor((root.width - 28) / 4)))
+    readonly property int actionSpacing: Math.min(8, Math.max(4, Math.floor((root.width - 4 * actionBtnSize - 16) / 3)))
 
     implicitWidth: 200
     implicitHeight: width / ratio
@@ -122,8 +124,8 @@ Item {
         property Item backdrop                 // ítem cuyos píxeles se blurean por detrás
         signal triggered()
 
-        implicitWidth: 38
-        implicitHeight: 38
+        implicitWidth: root.actionBtnSize
+        implicitHeight: root.actionBtnSize
         opacity: enabledBtn ? 1 : 0.35
 
         // Rebote de escala interactiva en el botón
@@ -179,8 +181,10 @@ Item {
             id: ico
             anchors.centerIn: parent
             source: fb.iconSource
-            sourceSize.width: 18; sourceSize.height: 18
-            width: 18; height: 18
+            sourceSize.width: Math.round(root.actionBtnSize * 0.48)
+            sourceSize.height: Math.round(root.actionBtnSize * 0.48)
+            width: Math.round(root.actionBtnSize * 0.48)
+            height: Math.round(root.actionBtnSize * 0.48)
             layer.enabled: true
             layer.effect: MultiEffect {
                 colorization: 1.0
@@ -222,8 +226,9 @@ Item {
             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
         border.width: 1
         Behavior on border.color {
-            enabled: Theme.animationsEnabled
-             ColorAnimation { duration: 150 } }
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 150 }
+        }
 
         Image {
             id: thumb
@@ -254,8 +259,8 @@ Item {
                 property: "rotation"
                 from: 0; to: 360
                 duration: 900
-                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                running: cardSpinner.visible
+                loops: Animation.Infinite
+                running: cardSpinner.visible && !GamemodeService.gamemodeActive
             }
         }
 
@@ -331,8 +336,9 @@ Item {
             opacity: hoverArea.hovered ? 1 : 0
             visible: opacity > 0.01
             Behavior on opacity {
-                enabled: Theme.animationsEnabled
-                 NumberAnimation { duration: 180 } }
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 180 }
+            }
 
             // Tinte oscuro suave para mejorar contraste de los botones flotantes.
             Rectangle {
@@ -342,7 +348,7 @@ Item {
 
             RowLayout {
                 anchors.centerIn: parent
-                spacing: 8
+                spacing: root.actionSpacing
 
                 FrostedAction {
                     backdrop: thumb
@@ -392,8 +398,9 @@ Item {
         opacity: active && text !== "" ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity {
-            enabled: Theme.animationsEnabled
-             NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+        }
 
         width: tipRec.width
         height: tipRec.height + 6
@@ -402,14 +409,14 @@ Item {
         y: {
             if (!targetItem) return 0
             const p = root.mapFromItem(targetItem, 0, 0)
-            return p.y - height - 8
+            return Math.max(4, p.y - height - 8)
         }
 
-        // Centrado horizontalmente con respecto al botón que lo dispara
+        // Centrado horizontalmente con respecto al botón que lo dispara (acotado a la tarjeta)
         x: {
             if (!targetItem) return 0
             const p = root.mapFromItem(targetItem, targetItem.width / 2, 0)
-            return p.x - width / 2
+            return Math.max(4, Math.min(root.width - width - 4, p.x - width / 2))
         }
 
         Rectangle {

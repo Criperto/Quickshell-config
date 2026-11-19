@@ -12,7 +12,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 pragma Singleton
-import "."
 import QtQuick
 import CripertoShell 1.0
 import Quickshell
@@ -140,6 +139,35 @@ Singleton {
     // ── Persistencia simple del toggle NSFW ───────────────────────────────────
     readonly property string statePath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/wallpaper_searcher_state.json"
     property bool stateLoaded: false
+    property string _pendingProvider: ""
+    property bool _wantsInitialFetch: false
+    property bool _initialFetched: false
+
+    function ensureInitialFetch() {
+        _wantsInitialFetch = true
+        if (stateLoaded && !_initialFetched && !loading && posts.length === 0) {
+            _initialFetched = true
+            makeRequest(currentTags, currentPage)
+        }
+    }
+
+    function openWithProvider(provider) {
+        var target = (provider && providers[provider]) ? provider : ""
+        if (!stateLoaded) {
+            if (target !== "") _pendingProvider = target
+            _wantsInitialFetch = true
+            return
+        }
+        if (target !== "" && currentProvider !== target) {
+            _initialFetched = true
+            setProvider(target)
+            return
+        }
+        if (!_initialFetched && !loading && posts.length === 0) {
+            _initialFetched = true
+            makeRequest(currentTags, currentPage)
+        }
+    }
 
     FileView {
         id: stateFile
@@ -155,22 +183,45 @@ Singleton {
                     if (root.stateLoaded && root.currentProvider !== s.provider) {
                         root.currentProvider = s.provider
                         root.currentPage = 1
-                        makeRequest("", 1)
+                        if (root._wantsInitialFetch) {
+                            root._initialFetched = true
+                            makeRequest("", 1)
+                        }
                         return
-                    } else {
+                    } else if (!root.stateLoaded) {
                         root.currentProvider = s.provider
                     }
                 }
             } catch (e) { /* archivo vacío o corrupto: ignorar */ }
             if (!root.stateLoaded) {
-                root.stateLoaded = true
-                makeRequest("", 1)
+                if (root._pendingProvider !== "" && providers[root._pendingProvider]) {
+                    const pending = root._pendingProvider
+                    root._pendingProvider = ""
+                    root.currentProvider = pending
+                    root.stateLoaded = true
+                    root._persistState()
+                } else {
+                    root.stateLoaded = true
+                }
+                if (root._wantsInitialFetch) {
+                    root._initialFetched = true
+                    makeRequest("", 1)
+                }
             }
         }
         onLoadFailed: function(error) {
             if (!root.stateLoaded) {
+                const hadPending = root._pendingProvider !== "" && providers[root._pendingProvider]
+                if (hadPending) {
+                    root.currentProvider = root._pendingProvider
+                    root._pendingProvider = ""
+                }
                 root.stateLoaded = true
-                makeRequest("", 1)
+                if (hadPending) root._persistState()
+                if (root._wantsInitialFetch) {
+                    root._initialFetched = true
+                    makeRequest("", 1)
+                }
             }
         }
     }
@@ -256,6 +307,7 @@ Singleton {
 
     // ── Fetch principal de posts ──────────────────────────────────────────────
     function makeRequest(tagsStr, page) {
+        _initialFetched = true
         currentTags = tagsStr
         currentPage = Math.max(1, page | 0)
         errorMessage = ""
@@ -540,7 +592,8 @@ Singleton {
 
     function _applyWallpaper() {
         root._updateProgress(100)
-        const wallpaperScript = ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/wallpaper.sh")
+        const shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")
+        const wallpaperScript = shellRoot + "/scripts/wallpaper.sh"
         wallpaperApplyProc.command = [wallpaperScript, curlProc.dest]
         wallpaperApplyProc.running = true
     }
@@ -636,7 +689,8 @@ Singleton {
         cachePruneProc.running = false
         postsProc.running = false
         tagsProc.running = false
-        picturesDirProc.running = false
+        resolveDir.running = false
+        persistProc.running = false
         notifInitProc.running = false
         curlProc.running = false
         wallpaperApplyProc.running = false

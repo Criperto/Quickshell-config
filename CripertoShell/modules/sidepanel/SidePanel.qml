@@ -36,8 +36,8 @@ Scope {
 
     Connections {
         target: SidePanelConfig
-        function onRequestOpenWithSubmenu(name) {
-            root.openWithSubmenu(name);
+        function onRequestOpenWithSubmenu(name, param) {
+            root.openWithSubmenu(name, param);
         }
         function onRequestToggle() {
             root.toggle();
@@ -98,6 +98,7 @@ Scope {
 
     property ShellScreen pendingTargetScreen: null
     property string pendingSubmenu: ""
+    property string pendingSubmenuArg: ""
 
     function isDifferentMonitor(focused: ShellScreen): bool {
         if (!focused || !targetScreen) return false;
@@ -121,20 +122,23 @@ Scope {
 
             if (root.pendingSubmenu && root.pendingSubmenu !== "") {
                 var sub = root.pendingSubmenu;
+                var subArg = root.pendingSubmenuArg;
                 root.pendingSubmenu = "";
+                root.pendingSubmenuArg = "";
                 Qt.callLater(function() {
                     if (sidePanelContent && typeof sidePanelContent.openSubmenuByName === "function")
-                        sidePanelContent.openSubmenuByName(sub);
+                        sidePanelContent.openSubmenuByName(sub, subArg);
                 });
             }
             NotificationStore.markAllRead();
         }
     }
 
-    function migrateToMonitor(screen: ShellScreen, submenu) {
+    function migrateToMonitor(screen: ShellScreen, submenu, submenuArg) {
         if (!screen) return;
         pendingTargetScreen = screen;
         pendingSubmenu = (submenu !== undefined) ? submenu : "";
+        pendingSubmenuArg = (submenuArg !== undefined && submenuArg !== null) ? submenuArg.toString() : "";
         closeTimer.stop();
         openTimer.stop();
 
@@ -147,10 +151,12 @@ Scope {
             open();
             if (pendingSubmenu && pendingSubmenu !== "") {
                 var sub = pendingSubmenu;
+                var subArg = pendingSubmenuArg;
                 pendingSubmenu = "";
+                pendingSubmenuArg = "";
                 Qt.callLater(function() {
                     if (sidePanelContent && typeof sidePanelContent.openSubmenuByName === "function")
-                        sidePanelContent.openSubmenuByName(sub);
+                        sidePanelContent.openSubmenuByName(sub, subArg);
                 });
             }
         }
@@ -182,6 +188,7 @@ Scope {
         migrateTimer.stop();
         pendingTargetScreen = null;
         pendingSubmenu = "";
+        pendingSubmenuArg = "";
         if (!_panelOpen && !active)
             return ;
 
@@ -225,16 +232,18 @@ Scope {
         }
     }
 
-    function openWithSubmenu(name) {
+    function openWithSubmenu(name, param) {
         if (!name || name === "") {
             toggle();
             return ;
         }
         var clean = name.toString().toLowerCase().trim();
+        var arg = (param !== undefined && param !== null) ? param.toString().trim() : "";
+        var isWallpapers = (clean === "wallpapers" || clean === "wallpaper" || clean === "fondos" || clean === "wallpaper_searcher" || clean === "wallhaven" || clean === "booru");
         var focused = resolveFocusedScreen();
         if (isDifferentMonitor(focused)) {
             if (_panelOpen || migrateTimer.running) {
-                migrateToMonitor(focused, clean);
+                migrateToMonitor(focused, clean, arg);
                 return;
             }
             targetScreen = focused;
@@ -248,6 +257,14 @@ Scope {
 
         // Si el mismo submenú ya está abierto en el mismo monitor, actuar como toggle cerrando el panel
         if ((_panelOpen || openTimer.running) && sidePanelContent) {
+            if (isWallpapers && sidePanelContent.wallpaperMenuOpen) {
+                if (arg !== "" && BooruService.currentProvider !== arg) {
+                    sidePanelContent.openWallpaperMenu(arg);
+                    return ;
+                }
+                close();
+                return ;
+            }
             var menuOpenProp = "";
             if (clean === "wifi" || clean === "network" || clean === "red") menuOpenProp = "wifiMenuOpen";
             else if (clean === "bluetooth" || clean === "bt") menuOpenProp = "btMenuOpen";
@@ -265,7 +282,7 @@ Scope {
         open();
         Qt.callLater(function() {
             if (sidePanelContent && typeof sidePanelContent.openSubmenuByName === "function")
-                sidePanelContent.openSubmenuByName(clean);
+                sidePanelContent.openSubmenuByName(clean, arg);
         });
     }
 
@@ -316,7 +333,11 @@ Scope {
         screen: root.targetScreen ?? root.resolveFocusedScreen()
         visible: root._windowVisible
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root.active ? (root.hasFullscreenWindow ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.active
+            ? ((root.hasFullscreenWindow || (root.sidePanelContent && root.sidePanelContent.wallpaperMenuOpen))
+                ? WlrKeyboardFocus.Exclusive
+                : WlrKeyboardFocus.OnDemand)
+            : WlrKeyboardFocus.None
         WlrLayershell.namespace: BarStyleConfig.effectiveAppletOpacity < 0.5 ? "qsf-sidepanel" : "qs-sidepanel"
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"

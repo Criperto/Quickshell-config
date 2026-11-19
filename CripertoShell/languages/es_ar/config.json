@@ -319,11 +319,6 @@
         "bang_cancel": "Cancelar"
     },
     "wallpaper_searcher": {
-        "title": "Modo de apertura",
-        "comment": "Cómo se abre el buscador de fondos (window | panel-left | panel-right)",
-        "label_window": "Ventana",
-        "label_panel_left": "Panel izquierdo",
-        "label_panel_right": "Panel derecho",
         "disable_notifications": "Desactivar notificaciones",
         "disable_notifications_comment": "Suprimir notificaciones cuando termina de descargar una imagen",
         "sfw_dir": "Carpeta descargas SFW",

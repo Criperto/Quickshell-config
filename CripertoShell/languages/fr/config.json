@@ -319,11 +319,6 @@
         "bang_cancel": "Annuler"
     },
     "wallpaper_searcher": {
-        "title": "Mode d'ouverture",
-        "comment": "Comment s'ouvre le chercheur de wallpapers (window | panel-left | panel-right)",
-        "label_window": "Fenêtre",
-        "label_panel_left": "Panneau gauche",
-        "label_panel_right": "Panneau droit",
         "disable_notifications": "Désactiver les notifications",
         "disable_notifications_comment": "Ne pas afficher de notification lorsqu'une image a fini de télécharger",
         "sfw_dir": "Dossier de téléchargements SFW",

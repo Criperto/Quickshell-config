@@ -52,6 +52,7 @@ singleton WeatherConfig         1.0 Singletons/WeatherConfig.qml
 singleton WeatherService        1.0 Singletons/WeatherService.qml
 singleton LockscreenConfig      1.0 Singletons/LockscreenConfig.qml
 singleton WallpaperMaskService  1.0 Singletons/WallpaperMaskService.qml
+singleton BooruService          1.0 modules/sidepanel/submenus/wallpaper_searcher/BooruService.qml
 singleton SpellConfig           1.0 Singletons/SpellConfig.qml
 singleton SpellService          1.0 Singletons/SpellService.qml
 singleton EnergyConfig          1.0 Singletons/EnergyConfig.qml
@@ -109,6 +110,12 @@ MediaWidget          1.0 modules/bar/widgets/MediaWidget.qml
 ClockWidget          1.0 modules/bar/widgets/ClockWidget.qml
 SidePanel        1.0 modules/sidepanel/SidePanel.qml
 SidePanelContent 1.0 modules/sidepanel/SidePanelContent.qml
+WallpaperSearcherContent 1.0 modules/sidepanel/submenus/wallpaper_searcher/WallpaperSearcherContent.qml
+BooruCard        1.0 modules/sidepanel/submenus/wallpaper_searcher/BooruCard.qml
+BooruGrid        1.0 modules/sidepanel/submenus/wallpaper_searcher/BooruGrid.qml
+Paginator        1.0 modules/sidepanel/submenus/wallpaper_searcher/Paginator.qml
+SearchInput      1.0 modules/sidepanel/submenus/wallpaper_searcher/SearchInput.qml
+SourceChips      1.0 modules/sidepanel/submenus/wallpaper_searcher/SourceChips.qml
 GameOverlayApplet 1.0 modules/game_overlay/GameOverlayApplet.qml
 GameOverlay      1.0 modules/game_overlay/GameOverlay.qml
 

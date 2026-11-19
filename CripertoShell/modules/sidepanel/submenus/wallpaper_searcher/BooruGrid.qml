@@ -5,7 +5,6 @@
 //   • posts vacíos sin loading → empty state
 //   • errorMessage no vacío   → banner arriba
 
-import "."
 import CripertoShell 1.0
 import QtQuick
 import QtQuick.Controls
@@ -24,16 +23,17 @@ Item {
     readonly property int cellGap: 8
 
     property int _stableCols: 2
-    readonly property int cols: isResizing ? _stableCols : Math.max(2, Math.floor((width - leftPadding - rightPadding) / 220))
-    readonly property real cellW: (width - leftPadding - rightPadding - (cols - 1) * cellGap) / cols
+    readonly property real _usableWidth: Math.max(100, width - leftPadding - rightPadding - (vbar ? vbar.reservedSpace : 0))
+    readonly property int cols: isResizing ? _stableCols : Math.max(2, Math.floor(_usableWidth / 220))
+    readonly property real cellW: (_usableWidth - (cols - 1) * cellGap) / cols
 
     Component.onCompleted: {
-        _stableCols = Math.max(2, Math.floor((width - leftPadding - rightPadding) / 220))
+        _stableCols = Math.max(2, Math.floor(_usableWidth / 220))
     }
 
     onIsResizingChanged: {
         if (!isResizing) {
-            _stableCols = Math.max(2, Math.floor((width - leftPadding - rightPadding) / 220))
+            _stableCols = Math.max(2, Math.floor(_usableWidth / 220))
         }
     }
 
@@ -85,8 +85,8 @@ Item {
                 property: "rotation"
                 from: 0; to: 360
                 duration: 900
-                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                running: loadingContainer.visible
+                loops: Animation.Infinite
+                running: loadingContainer.visible && !GamemodeService.gamemodeActive
             }
         }
     }

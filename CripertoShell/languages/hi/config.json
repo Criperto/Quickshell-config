@@ -319,11 +319,6 @@
         "bang_cancel": "रद्द करें"
     },
     "wallpaper_searcher": {
-        "title": "खुलने का मोड",
-        "comment": "वॉलपेपर खोजक कैसे खुले (window | panel-left | panel-right)",
-        "label_window": "विंडो",
-        "label_panel_left": "बायाँ पैनल",
-        "label_panel_right": "दायाँ पैनल",
         "disable_notifications": "सूचनाएँ अक्षम करें",
         "disable_notifications_comment": "छवि डाउनलोड पूरा होने पर सूचनाएँ दबाएँ",
         "sfw_dir": "SFW डाउनलोड फ़ोल्डर",

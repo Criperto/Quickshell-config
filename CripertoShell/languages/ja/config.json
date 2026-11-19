@@ -319,11 +319,6 @@
         "bang_cancel": "キャンセル"
     },
     "wallpaper_searcher": {
-        "title": "表示モード",
-        "comment": "壁紙サーチャーの開き方 (window | panel-left | panel-right)",
-        "label_window": "ウィンドウ",
-        "label_panel_left": "左パネル",
-        "label_panel_right": "右パネル",
         "disable_notifications": "通知を無効にする",
         "disable_notifications_comment": "画像のダウンロード完了時に通知を表示しない",
         "sfw_dir": "SFWダウンロードフォルダ",
