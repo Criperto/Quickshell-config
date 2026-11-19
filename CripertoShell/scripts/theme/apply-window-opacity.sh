@@ -36,37 +36,29 @@ if [[ "$TARGET_MENU_OP" -gt 90 ]]; then TARGET_MENU_OP=90; fi
 if [[ "$TARGET_MENU_OP" -lt 20 ]]; then TARGET_MENU_OP=20; fi
 REDUCE_MENU=$(( 100 - TARGET_MENU_OP ))
 
-# A) Asegurar plantillas mutables en ~/.config/wal/templates/ (sin tocar los templates inmutables del repo)
-WAL_TMPL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/wal/templates"
-mkdir -p "$WAL_TMPL_DIR"
+# A) Asegurar plantillas mutables en ~/.config/matugen/templates/ (sin tocar los templates inmutables del repo)
+MATUGEN_CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/matugen"
+MATUGEN_TMPL_DIR="$MATUGEN_CONF_DIR/templates"
+MATUGEN_CFG="$MATUGEN_CONF_DIR/config.toml"
+mkdir -p "$MATUGEN_TMPL_DIR"
 
 REPO_KVCONFIG="$SCRIPT_DIR/qt/pywal.kvconfig"
 if [[ ! -f "$REPO_KVCONFIG" && -f "${REPO_KVCONFIG}.bak" ]]; then
     REPO_KVCONFIG="${REPO_KVCONFIG}.bak"
 fi
-TEMPLATE_KVCONFIG="$WAL_TMPL_DIR/pywal.kvconfig"
+TEMPLATE_KVCONFIG="$MATUGEN_TMPL_DIR/pywal.kvconfig"
 if [[ -L "$TEMPLATE_KVCONFIG" || ! -f "$TEMPLATE_KVCONFIG" ]]; then
     [[ -f "$REPO_KVCONFIG" ]] && { rm -f "$TEMPLATE_KVCONFIG"; cp -f "$REPO_KVCONFIG" "$TEMPLATE_KVCONFIG"; }
 fi
 
-ACTIVE_KVCONFIG="$HOME/.cache/wal/pywal.kvconfig"
-WAL_COLORS="$HOME/.cache/wal/colors.json"
+ACTIVE_KVCONFIG="${XDG_CACHE_HOME:-$HOME/.cache}/wal/pywal.kvconfig"
+MATUGEN_COLORS="${XDG_CACHE_HOME:-$HOME/.cache}/wal/matugen_colors.json"
 
-# Si el kvconfig activo no existe o contiene placeholders sin compilar ({color),
-# regenerarlo desde la plantilla evaluando los colores reales de Pywal
-if [[ ! -f "$ACTIVE_KVCONFIG" ]] || grep -q '\{color' "$ACTIVE_KVCONFIG" 2>/dev/null; then
-    if [[ -f "$WAL_COLORS" && -f "$TEMPLATE_KVCONFIG" ]]; then
-        python3 -B -c '
-import pywal, json, os, sys
-colors_file = sys.argv[1]
-template_file = sys.argv[2]
-output_file = sys.argv[3]
-if os.path.isfile(colors_file) and os.path.isfile(template_file):
-    with open(colors_file) as f:
-        colors = json.load(f)
-    flat = pywal.export.flatten_colors(colors)
-    pywal.export.template(flat, template_file, output_file)
-' "$WAL_COLORS" "$TEMPLATE_KVCONFIG" "$ACTIVE_KVCONFIG" 2>/dev/null || true
+# Si el kvconfig activo no existe o contiene placeholders sin compilar ({{colors.),
+# regenerarlo con matugen json
+if [[ ! -f "$ACTIVE_KVCONFIG" ]] || grep -q '\{\{colors\.' "$ACTIVE_KVCONFIG" 2>/dev/null; then
+    if [[ -f "$MATUGEN_COLORS" && -f "$MATUGEN_CFG" ]] && command -v matugen >/dev/null 2>&1; then
+        matugen json "$MATUGEN_COLORS" -c "$MATUGEN_CFG" -q 2>/dev/null || true
     fi
 fi
 
@@ -79,7 +71,7 @@ if [[ -f "$ACTIVE_KVCONFIG" ]]; then
         "$ACTIVE_KVCONFIG"
 fi
 
-# B) Modificar plantilla mutable de wal en ~/.config/wal/templates/
+# B) Modificar plantilla mutable de matugen en ~/.config/matugen/templates/
 if [[ -f "$TEMPLATE_KVCONFIG" ]]; then
     sed -i -E \
         -e "s/^[[:space:]]*reduce_window_opacity=.*/reduce_window_opacity=$REDUCE_WIN/" \
@@ -91,58 +83,39 @@ fi
 
 # C) Actualizar opacidad dinámica de subfondos de botones (píldoras de toolbar en Dolphin) y lineedits
 PILL_ALPHA=$(awk -v op="$OPACITY" 'BEGIN { a = (op / 100) * 0.40 + 0.05; printf "%.2f", (a > 0.60 ? 0.60 : (a < 0.12 ? 0.12 : a)) }')
-ACTIVE_SVG="$HOME/.cache/wal/pywal.svg"
+ACTIVE_SVG="${XDG_CACHE_HOME:-$HOME/.cache}/wal/pywal.svg"
 REPO_SVG="$SCRIPT_DIR/qt/pywal.svg"
-TEMPLATE_SVG="$WAL_TMPL_DIR/pywal.svg"
+TEMPLATE_SVG="$MATUGEN_TMPL_DIR/pywal.svg"
 if [[ -L "$TEMPLATE_SVG" || ! -f "$TEMPLATE_SVG" ]]; then
     [[ -f "$REPO_SVG" ]] && { rm -f "$TEMPLATE_SVG"; cp -f "$REPO_SVG" "$TEMPLATE_SVG"; }
 fi
 
-if [[ ! -f "$ACTIVE_SVG" ]] || grep -q '\{color' "$ACTIVE_SVG" 2>/dev/null; then
-    if [[ -f "$WAL_COLORS" && -f "$TEMPLATE_SVG" ]]; then
-        python3 -B -c '
-import pywal, json, os, sys
-colors_file = sys.argv[1]
-template_file = sys.argv[2]
-output_file = sys.argv[3]
-if os.path.isfile(colors_file) and os.path.isfile(template_file):
-    with open(colors_file) as f:
-        colors = json.load(f)
-    flat = pywal.export.flatten_colors(colors)
-    pywal.export.template(flat, template_file, output_file)
-' "$WAL_COLORS" "$TEMPLATE_SVG" "$ACTIVE_SVG" 2>/dev/null || true
+if [[ ! -f "$ACTIVE_SVG" ]] || grep -q '\{\{colors\.' "$ACTIVE_SVG" 2>/dev/null; then
+    if [[ -f "$MATUGEN_COLORS" && -f "$MATUGEN_CFG" ]] && command -v matugen >/dev/null 2>&1; then
+        matugen json "$MATUGEN_COLORS" -c "$MATUGEN_CFG" -q 2>/dev/null || true
     fi
 fi
 
-python3 -B -c '
-import sys, re, os
+_patch_svg_pill_alpha() {
+    local svg_path="$1"
+    local alpha_val="$2"
+    [[ -f "$svg_path" ]] || return 0
+    local tmp
+    tmp=$(mktemp)
+    awk -v alpha="$alpha_val" '
+        /id="(rect1629|rect1626|rect1595|path1592|rect1607|path1604|rect43255|rect43257|rect43253|rect43263)"/ {
+            if ($0 ~ /fill-opacity:[[:space:]]*[0-9.]+/) {
+                gsub(/fill-opacity:[[:space:]]*[0-9.]+/, "fill-opacity:" alpha)
+            } else if ($0 ~ /style="/) {
+                sub(/style="/, "style=\"fill-opacity:" alpha ";")
+            }
+        }
+        { print }
+    ' "$svg_path" > "$tmp" && mv -f "$tmp" "$svg_path" || rm -f "$tmp"
+}
 
-active_svg = sys.argv[1]
-template_svg = sys.argv[2]
-alpha = sys.argv[3]
-
-targets = ["rect1629", "rect1626", "rect1595", "path1592", "rect1607", "path1604", "rect43255", "rect43257", "rect43253", "rect43263"]
-target_re = re.compile(r"(<(?:rect|path)\b[^>]*\bid=[\x22\x27](?:" + "|".join(targets) + r")[\x22\x27][^>]*>)")
-
-def patch_tag(tag, alpha_val):
-    if "fill-opacity:" in tag:
-        return re.sub(r"fill-opacity:\s*[0-9.]+", f"fill-opacity:{alpha_val}", tag)
-    elif "style=\"" in tag:
-        return tag.replace("style=\"", f"style=\"fill-opacity:{alpha_val};")
-    return tag
-
-for path in [active_svg, template_svg]:
-    if not os.path.isfile(path): continue
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            content = f.read()
-        new_content = target_re.sub(lambda m: patch_tag(m.group(1), alpha), content)
-        if new_content != content:
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(new_content)
-    except Exception:
-        pass
-' "$ACTIVE_SVG" "$TEMPLATE_SVG" "$PILL_ALPHA" 2>/dev/null || true
+_patch_svg_pill_alpha "$ACTIVE_SVG" "$PILL_ALPHA"
+_patch_svg_pill_alpha "$TEMPLATE_SVG" "$PILL_ALPHA"
 
 # Notificar a Kvantum
 if command -v kvantummanager >/dev/null 2>&1; then

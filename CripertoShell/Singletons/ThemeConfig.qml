@@ -52,13 +52,6 @@ Singleton {
             "label": "Active Preset"
         },
         {
-            "key": "pywalBackend",
-            "type": "string",
-            "default": "matugen",
-            "label": "Pywal Color Backend",
-            "comment": "Which color generation backend to use"
-        },
-        {
             "key": "wallpaperColorSource",
             "type": "string",
             "default": "primary",
@@ -71,10 +64,9 @@ Singleton {
     property string customThemeName: "amarillo"
     property bool lightMode: false
     property string activePreset: ""
-    property string pywalBackend: "matugen"
     property string wallpaperColorSource: "primary"
 
-    readonly property bool applying: walProcess.running || wallpaperProcess.running
+    readonly property bool applying: matugenProcess.running || wallpaperProcess.running
 
     property string color0: "#151309"
     property string color1: "#B28C00"
@@ -113,7 +105,7 @@ Singleton {
         onFileChanged: reload()
     }
 
-    // Process to run ~/wallpaper.sh
+    // Process to run wallpaper.sh
     Process {
         id: wallpaperProcess
         running: false
@@ -125,28 +117,41 @@ Singleton {
         }
     }
 
-    // Process to run wal -f
+    // Process to run qs-helper theme (color / json)
     Process {
-        id: walProcess
+        id: matugenProcess
+        property bool syncColorsFromOutput: false
         running: false
         stdout: SplitParser {
-            onRead: line => console.log("[ThemeConfig - walProcess stdout]", line)
+            onRead: line => {
+                if (!matugenProcess.syncColorsFromOutput) return;
+                var trimmed = line.trim();
+                if (!trimmed.startsWith("{")) return;
+                try {
+                    var parsed = JSON.parse(trimmed);
+                    if (parsed && parsed.colors) {
+                        root._applyColorMap(parsed.colors);
+                    }
+                } catch(e) {
+                    console.warn("[ThemeConfig] Failed to parse qs-helper theme output:", e);
+                }
+            }
         }
         stderr: SplitParser {
-            onRead: line => console.warn("[ThemeConfig - walProcess stderr]", line)
+            onRead: line => console.warn("[ThemeConfig - matugenProcess stderr]", line)
         }
-        onRunningChanged: {
-            if (!running) {
+        onExited: exitCode => {
+            if (exitCode === 0) {
                 postrunProcess.running = false;
                 postrunProcess.running = true;
             }
         }
     }
 
-    // Process to execute pywal postrun scripts and hyprctl reload
+    // Process to execute matugen postrun scripts, reload kitty, and reload hyprland
     Process {
         id: postrunProcess
-        command: ["bash", "-c", "if [ -d \"$HOME/.config/wal/postrun\" ]; then for s in \"$HOME/.config/wal/postrun\"/*; do [ -x \"$s\" ] && \"$s\"; done; fi; hyprctl reload"]
+        command: ["bash", "-c", "DIR=\"${XDG_CONFIG_HOME:-$HOME/.config}/matugen/postrun\"; [ -d \"$DIR\" ] || DIR=\"$HOME/.config/wal/postrun\"; if [ -d \"$DIR\" ]; then for s in \"$DIR\"/*; do [ -x \"$s\" ] && \"$s\"; done; fi; pkill -x -USR1 -u \"${USER:-$(id -un)}\" kitty 2>/dev/null || true; hyprctl reload"]
         running: false
         stdout: SplitParser {
             onRead: line => console.log("[ThemeConfig - postrunProcess stdout]", line)
@@ -154,6 +159,32 @@ Singleton {
         stderr: SplitParser {
             onRead: line => console.warn("[ThemeConfig - postrunProcess stderr]", line)
         }
+    }
+
+    function _applyColorMap(colors) {
+        if (!colors) return;
+        binder._loading = true;
+        try {
+            if (colors.color0)  root.color0  = colors.color0;
+            if (colors.color1)  root.color1  = colors.color1;
+            if (colors.color2)  root.color2  = colors.color2;
+            if (colors.color3)  root.color3  = colors.color3;
+            if (colors.color4)  root.color4  = colors.color4;
+            if (colors.color5)  root.color5  = colors.color5;
+            if (colors.color6)  root.color6  = colors.color6;
+            if (colors.color7)  root.color7  = colors.color7;
+            if (colors.color8)  root.color8  = colors.color8;
+            if (colors.color9)  root.color9  = colors.color9;
+            if (colors.color10) root.color10 = colors.color10;
+            if (colors.color11) root.color11 = colors.color11;
+            if (colors.color12) root.color12 = colors.color12;
+            if (colors.color13) root.color13 = colors.color13;
+            if (colors.color14) root.color14 = colors.color14;
+            if (colors.color15) root.color15 = colors.color15;
+        } finally {
+            binder._loading = false;
+        }
+        binder.saveConfig();
     }
 
     // FileView to read selected theme JSON file
@@ -166,31 +197,8 @@ Singleton {
             try {
                 var data = JSON.parse(text());
                 if (data && data.colors) {
-                    binder._loading = true; // disable auto-saving during updates
-                    try {
-                        root.color0 = data.colors.color0 || root.color0;
-                        root.color1 = data.colors.color1 || root.color1;
-                        root.color2 = data.colors.color2 || root.color2;
-                        root.color3 = data.colors.color3 || root.color3;
-                        root.color4 = data.colors.color4 || root.color4;
-                        root.color5 = data.colors.color5 || root.color5;
-                        root.color6 = data.colors.color6 || root.color6;
-                        root.color7 = data.colors.color7 || root.color7;
-                        root.color8 = data.colors.color8 || root.color8;
-                        root.color9 = data.colors.color9 || root.color9;
-                        root.color10 = data.colors.color10 || root.color10;
-                        root.color11 = data.colors.color11 || root.color11;
-                        root.color12 = data.colors.color12 || root.color12;
-                        root.color13 = data.colors.color13 || root.color13;
-                        root.color14 = data.colors.color14 || root.color14;
-                        root.color15 = data.colors.color15 || root.color15;
-                    } finally {
-                        binder._loading = false;
-                    }
-                    binder.saveConfig();
-
-                    // Apply the JSON to pywal
-                    runWalWithFile(path);
+                    root._applyColorMap(data.colors);
+                    runMatugenWithJsonFile(path);
                 }
             } catch(e) {
                 console.warn("[ThemeConfig] Failed to parse theme JSON: " + e);
@@ -268,142 +276,37 @@ Singleton {
         activePreset = presetName;
     }
 
-    function getPredefinedThemeColors(themeName, isLight) {
-        var hue = 0.14; // Default Amarillo
-        var isMonochrome = false;
+    readonly property var predefinedThemeSeeds: ({
+        "rojo":       { "seed": "#E53935", "scheme": "vibrant" },
+        "naranja":    { "seed": "#FB8C00", "scheme": "vibrant" },
+        "amarillo":   { "seed": "#FDD835", "scheme": "vibrant" },
+        "lima":       { "seed": "#C0CA33", "scheme": "vibrant" },
+        "verde":      { "seed": "#43A047", "scheme": "vibrant" },
+        "cian":       { "seed": "#00ACC1", "scheme": "vibrant" },
+        "azul_claro": { "seed": "#29B6F6", "scheme": "vibrant" },
+        "azul":       { "seed": "#1E88E5", "scheme": "vibrant" },
+        "morado":     { "seed": "#8E24AA", "scheme": "vibrant" },
+        "magenta":    { "seed": "#D81B60", "scheme": "vibrant" },
+        "rosa":       { "seed": "#F48FB1", "scheme": "vibrant" },
+        "blanco":     { "seed": "#E0E0E0", "scheme": "monochrome" },
+        "gris_claro": { "seed": "#9E9E9E", "scheme": "monochrome" },
+        "gris":       { "seed": "#616161", "scheme": "monochrome" }
+    })
 
-        if (themeName === "rojo") {
-            hue = 0.0;
-        } else if (themeName === "naranja") {
-            hue = 0.08;
-        } else if (themeName === "amarillo") {
-            hue = 0.14;
-        } else if (themeName === "lima") {
-            hue = 0.24;
-        } else if (themeName === "verde") {
-            hue = 0.33;
-        } else if (themeName === "cian") {
-            hue = 0.50;
-        } else if (themeName === "azul_claro") {
-            hue = 0.56;
-        } else if (themeName === "azul") {
-            hue = 0.63;
-        } else if (themeName === "morado") {
-            hue = 0.76;
-        } else if (themeName === "magenta") {
-            hue = 0.83;
-        } else if (themeName === "rosa") {
-            hue = 0.92;
-        } else if (themeName === "blanco") {
-            isMonochrome = true;
-            hue = 0.0;
-        } else if (themeName === "gris_claro") {
-            isMonochrome = true;
-            hue = 0.0;
-        } else if (themeName === "gris") {
-            isMonochrome = true;
-            hue = 0.0;
+    function _resolveShellDir() {
+        if (Quickshell.shellDir) {
+            return Quickshell.shellDir.toString().replace("file://", "");
         }
+        return (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell";
+    }
 
-        function hsvaToHex(h, s, v) {
-            var c = Qt.hsva(h, s, v, 1.0);
-            var hex = c.toString();
-            if (hex.length === 9) {
-                return "#" + hex.substring(3);
-            }
-            return hex;
-        }
+    function _resolveQsHelper() {
+        return _resolveShellDir() + "/bin/qs-helper";
+    }
 
-        var obj = {
-            "special": {},
-            "colors": {}
-        };
-
-        if (isLight) {
-            // Light Mode
-            var bgH = hue;
-            var bgS = isMonochrome ? 0.0 : 0.10;
-            var bgV = themeName === "gris" ? 0.82 : (themeName === "gris_claro" ? 0.90 : 0.98);
-            
-            var fgH = hue;
-            var fgS = isMonochrome ? 0.0 : 0.15;
-            var fgV = 0.12;
-            
-            var c0 = hsvaToHex(bgH, bgS, bgV);
-            var c7 = hsvaToHex(fgH, fgS, fgV);
-            var c15 = hsvaToHex(fgH, fgS + 0.05, 0.05);
-            
-            obj.special.background = c0;
-            obj.special.foreground = c7;
-            obj.special.cursor = c7;
-            
-            obj.colors.color0 = c0;
-            obj.colors.color7 = c7;
-            obj.colors.color8 = hsvaToHex(bgH, bgS + 0.05, bgV - 0.10);
-            obj.colors.color15 = c15;
-            
-            if (isMonochrome) {
-                var baseV = (themeName === "blanco") ? 0.45 : (themeName === "gris_claro" ? 0.35 : 0.25);
-                for (var i = 1; i <= 6; i++) {
-                    obj.colors["color" + i] = hsvaToHex(0, 0, baseV + (i - 1) * 0.04);
-                    obj.colors["color" + (i + 8)] = hsvaToHex(0, 0, baseV + (i - 1) * 0.04 - 0.10);
-                }
-            } else {
-                var hues = [hue, hue + 0.03, hue - 0.03, hue + 0.06, hue - 0.06, hue + 0.09];
-                var sats = [0.80, 0.70, 0.60, 0.50, 0.40, 0.30];
-                var vals = [0.60, 0.65, 0.70, 0.75, 0.80, 0.85];
-                var satsB = [0.90, 0.80, 0.70, 0.60, 0.50, 0.40];
-                var valsB = [0.50, 0.55, 0.60, 0.65, 0.70, 0.75];
-                for (var i = 1; i <= 6; i++) {
-                    var h = (hues[i - 1] + 1.0) % 1.0;
-                    obj.colors["color" + i] = hsvaToHex(h, sats[i - 1], vals[i - 1]);
-                    obj.colors["color" + (i + 8)] = hsvaToHex(h, satsB[i - 1], valsB[i - 1]);
-                }
-            }
-        } else {
-            // Dark Mode
-            var bgH = hue;
-            var bgS = isMonochrome ? 0.0 : 0.16;
-            var bgV = themeName === "blanco" ? 0.10 : (themeName === "gris_claro" ? 0.07 : 0.05);
-            
-            var fgH = hue;
-            var fgS = isMonochrome ? 0.0 : 0.08;
-            var fgV = 0.90;
-            
-            var c0 = hsvaToHex(bgH, bgS, bgV);
-            var c7 = hsvaToHex(fgH, fgS, fgV);
-            var c15 = hsvaToHex(fgH, fgS - 0.04, 0.98);
-            
-            obj.special.background = c0;
-            obj.special.foreground = c7;
-            obj.special.cursor = c7;
-            
-            obj.colors.color0 = c0;
-            obj.colors.color7 = c7;
-            obj.colors.color8 = hsvaToHex(bgH, bgS + 0.04, bgV + 0.08);
-            obj.colors.color15 = c15;
-            
-            if (isMonochrome) {
-                var baseV = (themeName === "blanco") ? 0.80 : (themeName === "gris_claro" ? 0.65 : 0.50);
-                for (var i = 1; i <= 6; i++) {
-                    obj.colors["color" + i] = hsvaToHex(0, 0, baseV - (i - 1) * 0.05);
-                    obj.colors["color" + (i + 8)] = hsvaToHex(0, 0, baseV - (i - 1) * 0.05 + 0.10);
-                }
-            } else {
-                var hues = [hue, hue + 0.03, hue - 0.03, hue + 0.06, hue - 0.06, hue + 0.09];
-                var sats = [0.75, 0.65, 0.55, 0.45, 0.35, 0.25];
-                var vals = [0.80, 0.85, 0.90, 0.95, 1.00, 1.00];
-                var satsB = [0.85, 0.75, 0.65, 0.55, 0.45, 0.35];
-                var valsB = [0.90, 0.95, 1.00, 1.00, 1.00, 1.00];
-                for (var i = 1; i <= 6; i++) {
-                    var h = (hues[i - 1] + 1.0) % 1.0;
-                    obj.colors["color" + i] = hsvaToHex(h, sats[i - 1], vals[i - 1]);
-                    obj.colors["color" + (i + 8)] = hsvaToHex(h, satsB[i - 1], valsB[i - 1]);
-                }
-            }
-        }
-
-        return obj;
+    function getPredefinedThemePreview(themeName) {
+        var entry = predefinedThemeSeeds[themeName];
+        return entry ? entry.seed : "#FDD835";
     }
 
     function selectAndApplyTheme(themeName) {
@@ -416,45 +319,27 @@ Singleton {
 
     function loadAndApplyTheme(themeName) {
         activePreset = "";
-        var data = getPredefinedThemeColors(themeName, root.lightMode);
-
-        binder._loading = true; // disable auto-saving during updates
-        try {
-            root.color0 = data.colors.color0;
-            root.color1 = data.colors.color1;
-            root.color2 = data.colors.color2;
-            root.color3 = data.colors.color3;
-            root.color4 = data.colors.color4;
-            root.color5 = data.colors.color5;
-            root.color6 = data.colors.color6;
-            root.color7 = data.colors.color7;
-            root.color8 = data.colors.color8;
-            root.color9 = data.colors.color9;
-            root.color10 = data.colors.color10;
-            root.color11 = data.colors.color11;
-            root.color12 = data.colors.color12;
-            root.color13 = data.colors.color13;
-            root.color14 = data.colors.color14;
-            root.color15 = data.colors.color15;
-        } finally {
-            binder._loading = false;
-        }
-        binder.saveConfig();
-
-        var obj = {
-            "wallpaper": "custom",
-            "alpha": "100",
-            "special": data.special,
-            "colors": data.colors
-        };
-        customColorsWriter.setText(JSON.stringify(obj, null, 4));
-        runWalWithFile(customColorsWriter.path);
+        var entry = predefinedThemeSeeds[themeName] || predefinedThemeSeeds["amarillo"];
+        var mode = root.lightMode ? "light" : "dark";
+        matugenProcess.syncColorsFromOutput = true;
+        matugenProcess.command = [
+            _resolveQsHelper(),
+            "theme", "color", entry.seed,
+            "--mode", mode,
+            "--scheme", entry.scheme
+        ];
+        matugenProcess.running = false;
+        matugenProcess.running = true;
     }
 
-    function runWalWithFile(jsonPath) {
-        walProcess.command = ["wal", "-f", jsonPath];
-        walProcess.running = false;
-        walProcess.running = true;
+    function runMatugenWithJsonFile(jsonPath) {
+        matugenProcess.syncColorsFromOutput = false;
+        matugenProcess.command = [
+            _resolveQsHelper(),
+            "theme", "json", jsonPath
+        ];
+        matugenProcess.running = false;
+        matugenProcess.running = true;
     }
 
     function getThemeWallpaperPath() {
@@ -480,12 +365,13 @@ Singleton {
     function applyCurrentWallpaperColor() {
         var path = getThemeWallpaperPath();
         if (path) {
+            var mode = root.lightMode ? "light" : "dark";
             wallpaperProcess.command = [
                 "env",
                 "FORCE_WALLPAPER_COLOR=true",
-                (Quickshell.shellDir ?? ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/wallpaper.sh",
+                _resolveShellDir() + "/scripts/wallpaper.sh",
                 "--theme-only",
-                "-b", pywalBackend,
+                "--mode", mode,
                 path
             ];
             wallpaperProcess.running = false;
@@ -493,7 +379,7 @@ Singleton {
         }
     }
 
-    // Debounce manual edits to prevent too many pywal runs in real-time
+    // Debounce manual edits to prevent too many matugen runs in real-time
     Timer {
         id: applyCustomColorsDebounce
         interval: 350
@@ -528,8 +414,15 @@ Singleton {
                     "color15": root.color15
                 }
             };
-            customColorsWriter.setText(JSON.stringify(obj, null, 4));
-            runWalWithFile(customColorsWriter.path);
+            var jsonPayload = JSON.stringify(obj, null, 4);
+            matugenProcess.syncColorsFromOutput = false;
+            matugenProcess.command = [
+                "bash", "-c",
+                "printf '%s' \"$1\" > \"$2\" && exec \"$3\" theme json \"$2\"",
+                "_", jsonPayload, customColorsWriter.path, root._resolveQsHelper()
+            ];
+            matugenProcess.running = false;
+            matugenProcess.running = true;
         }
     }
 
@@ -587,20 +480,15 @@ Singleton {
 
     onLightModeChanged: {
         if (binder._loading) return;
-        if (!useWallpaperColor) {
+        if (useWallpaperColor) {
+            applyCurrentWallpaperColor();
+        } else if (activePreset === "") {
             loadAndApplyTheme(customThemeName);
         }
     }
 
-    onPywalBackendChanged: {
-        if (binder._loading) return;
-        if (useWallpaperColor) {
-            applyCurrentWallpaperColor();
-        }
-    }
-
     function postApply(raw) {
-        // If loaded Externally while running, sync back to pywal
+        // If loaded Externally while running, sync back to matugen
         if (!useWallpaperColor) {
             applyCustomColorsDebounce.restart();
         }

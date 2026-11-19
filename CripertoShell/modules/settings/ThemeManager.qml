@@ -58,13 +58,10 @@ Item {
     }]
     property bool advancedOpen: false
     property var customPresets: []
-    property var functionalBackends: ["matugen", "wal"]
 
     function refreshPresets() {
         listPresetsProc.running = false;
         listPresetsProc.running = true;
-        listBackendsProc.running = false;
-        listBackendsProc.running = true;
     }
 
     onAdvancedOpenChanged: {
@@ -74,31 +71,6 @@ Item {
     }
     Component.onCompleted: {
         refreshPresets();
-    }
-
-    Process {
-        id: listBackendsProc
-
-        property var tempBackendsList: []
-
-        command: ["python3", "-B", "-c", "import subprocess, pywal.colors; print('\\n'.join([b for b in pywal.colors.list_backends() if subprocess.run(['python3', '-B', '-c', f'import pywal.backends.{b}'], capture_output=True).returncode == 0]))"]
-        running: false
-        onRunningChanged: {
-            if (!running && listBackendsProc.tempBackendsList.length > 0) {
-                root.functionalBackends = listBackendsProc.tempBackendsList;
-                listBackendsProc.tempBackendsList = [];
-            }
-        }
-
-        stdout: SplitParser {
-            onRead: (line) => {
-                var b = line.trim();
-                if (b !== "")
-                    listBackendsProc.tempBackendsList.push(b);
-
-            }
-        }
-
     }
 
     Process {
@@ -295,7 +267,6 @@ Item {
             }
 
             FormRow {
-                visible: !ThemeConfig.useWallpaperColor
                 title: I18n.t("config.theme.light_mode")
                 comment: I18n.t("config.theme.light_mode_comment")
 
@@ -475,59 +446,6 @@ Item {
                 }
             }
 
-            ColumnLayout {
-                visible: ThemeConfig.useWallpaperColor
-                Layout.fillWidth: true
-                spacing: 8
-
-                Text {
-                    text: I18n.t("config.theme.pywal_backend")
-                    color: Theme.text
-
-                    font {
-                        pixelSize: 13
-                        bold: true
-                        family: Theme.fontFamily
-                    }
-
-                }
-
-                Text {
-                    text: I18n.t("config.theme.pywal_backend_comment")
-                    color: Theme.muted
-
-                    font {
-                        pixelSize: 11
-                        family: Theme.fontFamily
-                    }
-
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                    height: 4
-                }
-
-                SegmentedPicker {
-                    currentValue: ThemeConfig.pywalBackend
-                    options: {
-                        var opts = [];
-                        for (var i = 0; i < root.functionalBackends.length; i++) {
-                            var b = root.functionalBackends[i];
-                            opts.push({
-                                "value": b,
-                                "label": b
-                            });
-                        }
-                        return opts;
-                    }
-                    onSelected: (val) => {
-                        return ThemeConfig.pywalBackend = val;
-                    }
-                }
-
-            }
-
             // ── PREDEFINED THEMES ───────────────────────────────────────────
             ColumnLayout {
                 Layout.fillWidth: true
@@ -600,10 +518,7 @@ Item {
 
                                 Rectangle {
                                     anchors.fill: parent
-                                    color: {
-                                        var data = ThemeConfig.getPredefinedThemeColors(themeCircle.modelData.id, false);
-                                        return data.colors.color1;
-                                    }
+                                    color: ThemeConfig.getPredefinedThemePreview(themeCircle.modelData.id)
                                 }
 
                             }
@@ -1087,7 +1002,7 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 text: I18n.t("config.theme.save", "Guardar")
-                                color: Theme.accentText || "#ffffff"
+                                color: Theme.textOn(Theme.accent)
 
                                 font {
                                     pixelSize: 12
@@ -1257,7 +1172,7 @@ Item {
 
                                         layer.effect: MultiEffect {
                                             colorization: 1
-                                            colorizationColor: Theme.red || "#ff3333"
+                                            colorizationColor: Theme.danger
                                         }
 
                                     }
