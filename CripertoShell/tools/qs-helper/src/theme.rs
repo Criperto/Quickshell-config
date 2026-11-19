@@ -203,7 +203,7 @@ fn build_16_from_matugen(matugen_json: &Value, mode: &str, scheme: &str, source_
             cols.push(pal_tone(matugen_json, "neutral", "40", "#5e5e5e")); // 14
             cols.push(pal_tone(matugen_json, "neutral", "10", "#1b1b1b")); // 15
         } else {
-            cols.push("#0a0a0a".to_string()); // 0
+            cols.push(pal_tone(matugen_json, "neutral", "15", "#242424")); // 0
             cols.push(pal_tone(matugen_json, "neutral", "80", "#c6c6c6")); // 1
             cols.push(pal_tone(matugen_json, "neutral", "70", "#ababab")); // 2
             cols.push(pal_tone(matugen_json, "neutral", "60", "#909090")); // 3
@@ -241,7 +241,13 @@ fn build_16_from_matugen(matugen_json: &Value, mode: &str, scheme: &str, source_
         cols.push(pal_tone(matugen_json, "error", "50", "#de3730")); // 14
         cols.push(pal_tone(matugen_json, "neutral", "10", "#1b1b1f")); // 15
     } else {
-        cols.push(pal_tone(matugen_json, "neutral", "5", "#101114")); // 0
+        let bg_surface = color_val(
+            matugen_json,
+            "surface_container",
+            mode,
+            &pal_tone(matugen_json, "neutral", "15", "#201f24"),
+        );
+        cols.push(bg_surface); // 0
         cols.push(pal_tone(matugen_json, "primary", "60", "#6890df")); // 1
         cols.push(pal_tone(matugen_json, "secondary", "60", "#898cb2")); // 2
         cols.push(pal_tone(matugen_json, "tertiary", "60", "#978bc1")); // 3
@@ -249,7 +255,7 @@ fn build_16_from_matugen(matugen_json: &Value, mode: &str, scheme: &str, source_
         cols.push(pal_tone(matugen_json, "secondary", "40", "#575a7d")); // 5
         cols.push(pal_tone(matugen_json, "tertiary", "40", "#64598c")); // 6
         cols.push(pal_tone(matugen_json, "neutral_variant", "80", "#c3c6d3")); // 7
-        cols.push(pal_tone(matugen_json, "neutral", "20", "#303034")); // 8
+        cols.push(pal_tone(matugen_json, "neutral", "25", "#3b3a3f")); // 8
         cols.push(pal_tone(matugen_json, "primary", "80", "#adc6ff")); // 9
         cols.push(pal_tone(matugen_json, "secondary", "80", "#c1c4eb")); // 10
         cols.push(pal_tone(matugen_json, "tertiary", "80", "#ccbff7")); // 11
@@ -377,13 +383,113 @@ fn normalize_scheme(raw: &str) -> String {
     format!("scheme-{}", s)
 }
 
+fn detect_image_ext(path: &Path) -> Option<&'static str> {
+    if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+        let lower = ext.to_lowercase();
+        if matches!(lower.as_str(), "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp") {
+            return None; // Already has a recognized extension
+        }
+    }
+    let mut f = fs::File::open(path).ok()?;
+    let mut buf = [0u8; 16];
+    let n = f.read(&mut buf).ok()?;
+    if n >= 8 && &buf[0..8] == b"\x89PNG\r\n\x1a\n" {
+        return Some("png");
+    }
+    if n >= 3 && &buf[0..3] == b"\xff\xd8\xff" {
+        return Some("jpg");
+    }
+    if n >= 12 && &buf[0..4] == b"RIFF" && &buf[8..12] == b"WEBP" {
+        return Some("webp");
+    }
+    if n >= 6 && (&buf[0..6] == b"GIF87a" || &buf[0..6] == b"GIF89a") {
+        return Some("gif");
+    }
+    if n >= 2 && &buf[0..2] == b"BM" {
+        return Some("bmp");
+    }
+    None
+}
+
+fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex_str) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(val) = u8::from_str_radix(hex_str, 16) {
+                    out.push(val);
+                    i += 3;
+                    continue;
+                }
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+fn run_media_accent(target: &str) {
+    let json_val = if target.starts_with("http://") || target.starts_with("https://") {
+        run_matugen_dry(&["web-image", target], "dark", "scheme-smart")
+    } else {
+        let raw_path = target.strip_prefix("file://").unwrap_or(target);
+        let decoded = percent_decode(raw_path);
+        let path = PathBuf::from(&decoded);
+        let mut temp_link: Option<PathBuf> = None;
+        let query_path = if let Some(ext) = detect_image_ext(&path) {
+            let abs = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+            let link = env::temp_dir().join(format!("qs_art_probe_{}.{}", std::process::id(), ext));
+            let _ = fs::remove_file(&link);
+            if std::os::unix::fs::symlink(&abs, &link).is_ok() {
+                temp_link = Some(link.clone());
+                link.to_string_lossy().to_string()
+            } else {
+                decoded
+            }
+        } else {
+            decoded
+        };
+        let res = run_matugen_dry(&["image", &query_path], "dark", "scheme-smart");
+        if let Some(link) = temp_link {
+            let _ = fs::remove_file(link);
+        }
+        res
+    };
+
+    let Ok(data) = json_val else {
+        std::process::exit(1);
+    };
+
+    let prim = color_val(&data, "primary", "dark", "#ffffff");
+    let sec = color_val(&data, "secondary", "dark", "#c6c6c6");
+    let chosen = if is_achromatic(&prim) && is_achromatic(&sec) {
+        if prim.is_empty() { "#e3e3e3".to_string() } else { prim }
+    } else {
+        pal_tone(&data, "primary", "70", &prim)
+    };
+
+    let out = serde_json::json!({ "accent": chosen });
+    println!("{}", out);
+}
+
 pub fn run_theme(args: &[String]) {
     if args.is_empty() {
-        eprintln!("Uso: qs-helper theme <image|color|json> <valor> [--mode dark|light] [--scheme <scheme>] [--config <path>] [--out-dir <dir>] [--no-render]");
+        eprintln!("Uso: qs-helper theme <image|color|json|media-accent> <valor> [--mode dark|light] [--scheme <scheme>] [--config <path>] [--out-dir <dir>] [--no-render]");
         std::process::exit(1);
     }
 
     let action = args[0].as_str();
+    if action == "media-accent" {
+        if args.len() < 2 || args[1].trim().is_empty() {
+            eprintln!("Error: falta ruta o URL para media-accent");
+            std::process::exit(1);
+        }
+        run_media_accent(&args[1]);
+        return;
+    }
     let mut target = String::new();
     let mut mode = "dark".to_string();
     let mut scheme = "scheme-smart".to_string();
@@ -800,6 +906,7 @@ mod tests {
             "palettes": {
                 "neutral": {
                     "5": { "color": "#101010" },
+                    "15": { "color": "#242424" },
                     "25": { "color": "#3a3a3a" },
                     "35": { "color": "#545454" },
                     "40": { "color": "#5e5e5e" },
@@ -812,7 +919,7 @@ mod tests {
             }
         });
         let wal = build_16_from_matugen(&sample, "dark", "scheme-smart", "/tmp/gray.png");
-        assert_eq!(wal.colors.get("color0").unwrap(), "#0a0a0a");
+        assert_eq!(wal.colors.get("color0").unwrap(), "#242424");
         assert!(is_achromatic(wal.colors.get("color1").unwrap()));
         assert!(is_achromatic(wal.colors.get("color9").unwrap()));
     }
