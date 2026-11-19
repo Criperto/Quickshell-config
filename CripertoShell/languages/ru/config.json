@@ -959,7 +959,19 @@
         "new_preset_placeholder": "Имя нового пресета...",
         "save": "Сохранить",
         "delete": "Удалить",
-        "alpha": "Непрозрачность (Альфа)"
+        "alpha": "Непрозрачность (Альфа)",
+        "matugen_scheme": "Режим цветовой схемы (Matugen)",
+        "matugen_scheme_comment": "Выберите, как Matugen генерирует палитру из обоев.",
+        "scheme_smart": "Умный (Авто)",
+        "scheme_tonal_spot": "Обычный (Tonal Spot)",
+        "scheme_vibrant": "Яркий (Vibrant)",
+        "scheme_expressive": "Выразительный (Expressive)",
+        "scheme_content": "Контентный (Content)",
+        "scheme_fidelity": "Точный (Fidelity)",
+        "scheme_fruit_salad": "Фруктовый (Fruit Salad)",
+        "scheme_rainbow": "Радуга (Rainbow)",
+        "scheme_neutral": "Нейтральный (Neutral)",
+        "scheme_monochrome": "Монохром (Monochrome)"
     },
     "hyprland": {
         "title": "Hyprland",

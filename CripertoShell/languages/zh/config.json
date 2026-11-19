@@ -959,7 +959,19 @@
         "new_preset_placeholder": "新预设名称...",
         "save": "保存",
         "delete": "删除",
-        "alpha": "不透明度 (Alpha)"
+        "alpha": "不透明度 (Alpha)",
+        "matugen_scheme": "配色方案模式 (Matugen)",
+        "matugen_scheme_comment": "选择 Matugen 如何从壁纸生成配色方案。",
+        "scheme_smart": "智能 (自动)",
+        "scheme_tonal_spot": "标准 (Tonal Spot)",
+        "scheme_vibrant": "鲜艳 (Vibrant)",
+        "scheme_expressive": "表现 (Expressive)",
+        "scheme_content": "内容 (Content)",
+        "scheme_fidelity": "保真 (Fidelity)",
+        "scheme_fruit_salad": "水果沙拉 (Fruit Salad)",
+        "scheme_rainbow": "彩虹 (Rainbow)",
+        "scheme_neutral": "中性 (Neutral)",
+        "scheme_monochrome": "单色 (Monochrome)"
     },
     "hyprland": {
         "title": "Hyprland",

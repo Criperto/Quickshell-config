@@ -959,7 +959,19 @@
         "new_preset_placeholder": "New preset name...",
         "save": "Save",
         "delete": "Delete",
-        "alpha": "Opacity (Alpha)"
+        "alpha": "Opacity (Alpha)",
+        "matugen_scheme": "Color Scheme Mode (Matugen)",
+        "matugen_scheme_comment": "Choose how Matugen generates the color palette from your wallpaper.",
+        "scheme_smart": "Smart (Auto)",
+        "scheme_tonal_spot": "Normal (Tonal Spot)",
+        "scheme_vibrant": "Vibrant",
+        "scheme_expressive": "Expressive",
+        "scheme_content": "Content",
+        "scheme_fidelity": "Fidelity",
+        "scheme_fruit_salad": "Fruit Salad",
+        "scheme_rainbow": "Rainbow",
+        "scheme_neutral": "Neutral",
+        "scheme_monochrome": "Monochrome"
     },
     "hyprland": {
         "title": "Hyprland",

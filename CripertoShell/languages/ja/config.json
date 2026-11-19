@@ -959,7 +959,19 @@
         "new_preset_placeholder": "新しいプリセット名...",
         "save": "保存",
         "delete": "削除",
-        "alpha": "不透明度 (Alpha)"
+        "alpha": "不透明度 (Alpha)",
+        "matugen_scheme": "カラースキームモード (Matugen)",
+        "matugen_scheme_comment": "壁紙からMatugenがパレットを生成する方法を選択します。",
+        "scheme_smart": "スマート (自動)",
+        "scheme_tonal_spot": "標準 (Tonal Spot)",
+        "scheme_vibrant": "ビビッド (Vibrant)",
+        "scheme_expressive": "エクスプレッシブ (Expressive)",
+        "scheme_content": "コンテンツ (Content)",
+        "scheme_fidelity": "忠実 (Fidelity)",
+        "scheme_fruit_salad": "フルーツサラダ (Fruit Salad)",
+        "scheme_rainbow": "レインボー (Rainbow)",
+        "scheme_neutral": "ニュートラル (Neutral)",
+        "scheme_monochrome": "モノクローム (Monochrome)"
     },
     "hyprland": {
         "title": "Hyprland",

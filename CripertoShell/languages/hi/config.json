@@ -959,7 +959,19 @@
         "new_preset_placeholder": "नए प्रीसेट का नाम…",
         "save": "सहेजें",
         "delete": "हटाएँ",
-        "alpha": "अपारदर्शिता (Alpha)"
+        "alpha": "अपारदर्शिता (Alpha)",
+        "matugen_scheme": "रंग योजना मोड (Matugen)",
+        "matugen_scheme_comment": "चुनें कि Matugen वॉलपेपर से रंग पैलेट कैसे बनाए।",
+        "scheme_smart": "स्मार्ट (ऑटो)",
+        "scheme_tonal_spot": "सामान्य (Tonal Spot)",
+        "scheme_vibrant": "जीवंत (Vibrant)",
+        "scheme_expressive": "अभिव्यक्तिपूर्ण (Expressive)",
+        "scheme_content": "सामग्री (Content)",
+        "scheme_fidelity": "निष्ठापूर्ण (Fidelity)",
+        "scheme_fruit_salad": "फ्रूट सलाद (Fruit Salad)",
+        "scheme_rainbow": "इंद्रधनुष (Rainbow)",
+        "scheme_neutral": "तटस्थ (Neutral)",
+        "scheme_monochrome": "मोनोक्रोम (Monochrome)"
     },
     "hyprland": {
         "title": "Hyprland",
