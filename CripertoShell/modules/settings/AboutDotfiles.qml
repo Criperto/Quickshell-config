@@ -24,16 +24,7 @@ Item {
     readonly property string discussionsUrl: "{DISCUSSIONS_URL}"
     readonly property string donateUrl: "{DONATE_URL}"
 
-    readonly property color baseBtnColor: Theme.color1
-    readonly property real _h: baseBtnColor.hsvHue >= 0 ? baseBtnColor.hsvHue : 0
-    readonly property real _s: baseBtnColor.hsvSaturation
-    readonly property real _v: baseBtnColor.hsvValue
-    readonly property color readableBtnColor: Qt.hsva(
-        _h,
-        _s > 0.08 ? Math.max(0.25, _s * 0.72) : _s,
-        Math.min(1.0, Math.max(0.84, _v + 0.25)),
-        1.0
-    )
+    readonly property color baseBtnColor: "#FF5912"
 
     readonly property var actionButtons: [
         { icon: "folder.svg", label: I18n.t("config.about.dotfiles_docs", "Documentación"),        url: root.docsUrl },
@@ -131,7 +122,7 @@ Item {
                 logoSource: Theme.iconsPath + "CripertoShell.svg"
                 bannerImageSource: Theme.iconsPath + "CripertoShellBanner.svg"
                 fallbackIcon: "rocket-launch.svg"
-                fallbackColor: Theme.color1
+                fallbackColor: root.baseBtnColor
                 logoClickable: true
                 onLogoClicked: (mouse) => {
                     if (mouse.button === Qt.LeftButton) {
@@ -179,7 +170,7 @@ Item {
                         label: modelData.label
                         url: modelData.url
                         baseColor: root.baseBtnColor
-                        foregroundColor: root.readableBtnColor
+                        foregroundColor: root.baseBtnColor
                     }
                 }
             }

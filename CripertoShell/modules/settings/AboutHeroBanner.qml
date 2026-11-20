@@ -422,11 +422,18 @@ Item {
             clip: true
             layer.enabled: true
 
+            Rectangle {
+                anchors.fill: parent
+                visible: root.bannerImageSource !== ""
+                color: root.fallbackColor
+            }
+
             Item {
                 anchors.centerIn: parent
                 width: Math.max(200, urlContainer.textW * 1.6 + 80)
                 height: Math.max(80, urlContainer.height * 2 + 80)
                 rotation: -32
+                visible: root.bannerImageSource === ""
 
                 Rectangle {
                     id: urlCarouselStrip
@@ -444,7 +451,7 @@ Item {
                         to: 0
                         duration: 6500
                         loops: Animation.Infinite
-                        running: root.visible && urlContainer.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        running: root.visible && urlContainer.visible && root.bannerImageSource === "" && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         paused: running && root._resizing
                     }
 
