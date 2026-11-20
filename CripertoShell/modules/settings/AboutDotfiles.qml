@@ -128,7 +128,7 @@ Item {
                 Layout.fillWidth: true
                 title: root.name
                 url: root.homeUrl
-                logoSource: "" // TODO: agregar config/assets/dotfiles-logo.svg
+                logoSource: Theme.iconsPath + "CripertoShell.svg"
                 fallbackIcon: "rocket-launch.svg"
                 fallbackColor: Theme.color1
                 logoClickable: true
