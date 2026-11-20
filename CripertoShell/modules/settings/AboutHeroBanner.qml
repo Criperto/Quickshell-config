@@ -18,6 +18,7 @@ Item {
     property string title: ""
     property string url: ""
     property string logoSource: ""
+    property string bannerImageSource: ""
     property string fallbackIcon: "lightbulb.svg"
     property var bannerColors: []
     property bool useLogoFallback: false
@@ -154,7 +155,7 @@ Item {
             readonly property real period: tileW * cosA
             readonly property real diagH: banner.height + tileW * 1.4
 
-            visible: !root.useLogoFallback
+            visible: root.bannerImageSource === "" && !root.useLogoFallback
             width: tileW * 2
             height: banner.height
             x: -tileW
@@ -166,7 +167,7 @@ Item {
                 to: 0
                 duration: 10000
                 loops: Animation.Infinite
-                running: root.visible && !root.useLogoFallback && banner.width > 0 && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                running: root.visible && root.bannerImageSource === "" && !root.useLogoFallback && banner.width > 0 && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 paused: running && root._resizing
             }
 
@@ -202,10 +203,22 @@ Item {
             }
         }
 
+        // Imagen SVG/PNG estática de banner personalizada (ej. CripertoShellBanner.svg en Dotfiles)
+        Image {
+            anchors.fill: parent
+            visible: root.bannerImageSource !== ""
+            source: root.bannerImageSource
+            fillMode: Image.PreserveAspectCrop
+            sourceSize: Qt.size(1280, 720)
+            asynchronous: true
+            smooth: true
+            mipmap: true
+        }
+
         // Modo 3 (Fallback): Logo propio ampliado y muy desenfocado atrás
         Item {
             anchors.fill: parent
-            visible: root.useLogoFallback
+            visible: root.bannerImageSource === "" && root.useLogoFallback
 
             Image {
                 anchors.centerIn: parent

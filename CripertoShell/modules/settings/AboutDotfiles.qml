@@ -129,6 +129,7 @@ Item {
                 title: root.name
                 url: root.homeUrl
                 logoSource: Theme.iconsPath + "CripertoShell.svg"
+                bannerImageSource: Theme.iconsPath + "CripertoShellBanner.svg"
                 fallbackIcon: "rocket-launch.svg"
                 fallbackColor: Theme.color1
                 logoClickable: true
