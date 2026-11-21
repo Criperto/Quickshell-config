@@ -84,12 +84,6 @@ Item {
     readonly property var micList:  Pipewire.nodes.values.filter(
         n => n.properties && n.properties["media.class"] === "Audio/Source")
 
-    // ── Nivel capture ALSA (0.0–1.0) ────────────────────────────────────────
-    property real amixerCapture: 0.0
-
-    // Bloque MPRIS removido — la lógica de reproductor vive ahora en
-    // MultimediaMenu.qml (submenu propio dedicado a música).
-
     // ── Mantener vivos los nodos PipeWire ────────────────────────────────────
     PwObjectTracker {
         objects: Pipewire.nodes.values
@@ -131,7 +125,6 @@ Item {
                     appNode.audio.volume = AudioConfig.clampVolume(appNode.audio.volume + delta * step, audioMenu.maxAppBoost)
             }
         }
-        // keyIndex === 7 (seek multimedia) — DESACTIVADO, pendiente submenu propio
     }
 
     // ── Helpers de navegación ────────────────────────────────────────────────
@@ -150,14 +143,6 @@ Item {
         return 5
     }
 
-    // onHasPlayerChanged — DESACTIVADO (pendiente submenu propio)
-    // onHasPlayerChanged: {
-    //     if (!hasPlayer && keyIndex >= 7 && keyIndex <= 10) {
-    //         keyIndex     = 0
-    //         sliderActive = false
-    //     }
-    // }
-
     // Si desaparecen apps mientras keyIndex === 6, reclampar o volver a mic mute.
     Connections {
         target: appLinkTracker
@@ -172,38 +157,6 @@ Item {
                 }
             }
         }
-    }
-
-    // ── Procesos: amixer ─────────────────────────────────────────────────────
-    Process {
-        id: amixerGetProc
-        command: ["bash", "-c",
-            "amixer get Capture 2>/dev/null | grep -o '[0-9]*%' | head -1 | tr -d '%'"]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                var v = parseInt(line.trim())
-                if (!isNaN(v)) audioMenu.amixerCapture = v / 100.0
-            }
-        }
-        Component.onDestruction: running = false
-    }
-
-    Process {
-        id: amixerSetProc
-        command: ["bash", "-c",
-            "amixer set Capture " + Math.round(audioMenu.amixerCapture * 100) + "% cap 2>/dev/null"]
-        running: false
-        onRunningChanged: if (!running) amixerGetProc.running = true
-        Component.onDestruction: running = false
-    }
-
-    // Debounce: evita llamar amixer en cada frame del drag
-    Timer {
-        id: amixerDebounce
-        interval: 150
-        repeat:   false
-        onTriggered: if (!amixerSetProc.running) amixerSetProc.running = true
     }
 
     // ── Teclado ──────────────────────────────────────────────────────────────
@@ -1200,115 +1153,6 @@ Item {
 
             Item { width: parent.width; height: 16 }
 
-            // // Separador ALSA
-            // Rectangle {
-            //     width:  parent.width - 32
-            //     height: 1
-            //     anchors.horizontalCenter: parent.horizontalCenter
-            //     color: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.08)
-            // }
-
-            // Item { width: parent.width; height: 14 }
-
-            // // Label ALSA capture
-            // Item {
-            //     width:  parent.width
-            //     height: 22
-            //     Text {
-            //         anchors {
-            //             left:           parent.left
-            //             verticalCenter: parent.verticalCenter
-            //             leftMargin:     20
-            //         }
-            //         text:               "CAPTURE ALSA"
-            //         color:              Theme.muted
-            //         font.family:        Theme.fontFamily
-            //         font.pointSize:     8
-            //         font.weight:        Font.Medium
-            //         font.letterSpacing: 1.4
-            //     }
-            // }
-
-            // // Slider amixer capture
-            // Item {
-            //     id: amixerVolumeRow
-            //     width:  parent.width - 24
-            //     height: 44
-            //     anchors.horizontalCenter: parent.horizontalCenter
-            //     readonly property bool kbFocused:
-            //         audioMenu.inputFocused && audioMenu.keyIndex === 6
-            //     RowLayout {
-            //         anchors.fill: parent
-            //         spacing: 8
-            //         Text {
-            //             text:           Math.round(audioMenu.amixerCapture * 100) + "%"
-            //             color:          Theme.foreground
-            //             opacity:        0.55
-            //             font.family:    Theme.fontFamily
-            //             font.pointSize: 10
-            //             Layout.preferredWidth: 36
-            //         }
-            //         Item {
-            //             id: amixerSliderTrack
-            //             Layout.fillWidth:  true
-            //             height:            20
-            //             Layout.alignment:  Qt.AlignVCenter
-            //             Rectangle {
-            //                 width: parent.width; height: 6
-            //                 anchors.verticalCenter: parent.verticalCenter
-            //                 radius: 3
-            //                 color: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.12)
-            //             }
-            //             Rectangle {
-            //                 width: Math.max(6, audioMenu.amixerCapture * amixerSliderTrack.width)
-            //                 height: 6
-            //                 anchors.verticalCenter: parent.verticalCenter
-            //                 radius: 3
-            //                 color: Theme.accent
-            //             }
-            //             Rectangle {
-            //                 id: amixerThumb
-            //                 width: 6; height: 20; radius: 3
-            //                 anchors.verticalCenter: parent.verticalCenter
-            //                 x: audioMenu.amixerCapture * amixerSliderTrack.width - 3
-            //                 color: amixerVolumeRow.kbFocused
-            //                     ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
-            //                     : Theme.foreground
-            //                 scale: amixerDrag.active ? 1.25 : 1
-            //                 DragHandler {
-            //                     id: amixerDrag
-            //                     target: null
-            //                     xAxis.enabled: true; yAxis.enabled: false
-            //                     onCentroidChanged: {
-            //                         if (active) {
-            //                             var tx = centroid.position.x + amixerThumb.x
-            //                             audioMenu.amixerCapture =
-            //                                 Math.max(0, Math.min(1.0, tx / amixerSliderTrack.width))
-            //                         }
-            //                     }
-            //                     onActiveChanged: {
-            //                         if (!active) amixerDebounce.restart()
-            //                     }
-            //                 }
-            //                 MouseArea {
-            //                     anchors.fill: parent
-            //                     acceptedButtons: Qt.NoButton
-            //                     cursorShape: Qt.SizeHorCursor
-            //                 }
-            //             }
-            //             MouseArea {
-            //                 anchors.fill: parent
-            //                 onClicked: (mouse) => {
-            //                     audioMenu.keyIndex = 6
-            //                     audioMenu.amixerCapture = mouse.x / amixerSliderTrack.width
-            //                     amixerDebounce.restart()
-            //                 }
-            //             }
-            //         }
-            //         Item { width: 32; height: 32 }
-            //     }
-            // }
-
             // ── Separador Apps (solo visible si hay apps reproduciendo) ──────
             Rectangle {
                 width:   parent.width - 32
@@ -1584,11 +1428,5 @@ Item {
             font.family:    Theme.fontFamily
             font.pointSize: 9
         }
-    }
-
-    Component.onDestruction: {
-        amixerDebounce.stop()
-        if (amixerGetProc.running) amixerGetProc.running = false
-        if (amixerSetProc.running) amixerSetProc.running = false
     }
 }

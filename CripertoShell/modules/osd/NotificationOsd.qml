@@ -676,7 +676,7 @@ Scope {
                                         NumberAnimation { target: defaultFlash; property: "opacity"; to: 0.35; duration: 60 }
                                         NumberAnimation { target: defaultFlash; property: "opacity"; to: 0; duration: 200 }
                                     }
-                                    Text { id: defaultLabel; anchors.centerIn: parent; text: "Abrir"; color: Theme.accent; font { family: Theme.fontFamily; pixelSize: 12; bold: true } }
+                                    Text { id: defaultLabel; anchors.centerIn: parent; text: I18n.t("common.actions.open", "Abrir"); color: Theme.accent; font { family: Theme.fontFamily; pixelSize: 12; bold: true } }
                                     HoverHandler { id: defaultHov }
                                     MouseArea {
                                         id: defaultMa

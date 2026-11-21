@@ -188,11 +188,13 @@ Item {
             Item {
                 id: iconGridView
                 anchors.fill: parent
-                x: root.currentApp === null ? 0 : -35
+                property real slideX: root.currentApp === null ? 0 : -35
                 opacity: root.currentApp === null ? 1 : 0
                 visible: opacity > 0
 
-                Behavior on x {
+                transform: Translate { x: iconGridView.slideX }
+
+                Behavior on slideX {
                     enabled: Theme.animationsEnabled
                     NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
                 }
@@ -286,11 +288,13 @@ Item {
             ScrollView {
                 id: menuScrollView
                 anchors.fill: parent
-                x: root.currentApp !== null ? 0 : 35
+                property real slideX: root.currentApp !== null ? 0 : 35
                 opacity: root.currentApp !== null ? 1 : 0
                 visible: opacity > 0
 
-                Behavior on x {
+                transform: Translate { x: menuScrollView.slideX }
+
+                Behavior on slideX {
                     enabled: Theme.animationsEnabled
                     NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
                 }

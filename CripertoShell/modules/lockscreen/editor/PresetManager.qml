@@ -128,20 +128,7 @@ Item {
             LockEnv.scanForMediaProgress(obj.objects)
         }
         if (obj.objects && Array.isArray(obj.objects) && obj.objects.length > 0) {
-            var sanitized = sanitizeObjects(obj.objects)
-            if (es.objects && es.objects.length === sanitized.length) {
-                var identical = true
-                for (var si = 0; si < sanitized.length; si++) {
-                    if (!es.objects[si] || es.objects[si].id !== sanitized[si].id) {
-                        identical = false
-                        break
-                    }
-                }
-                if (identical && es.objects.length > 0) {
-                    return
-                }
-            }
-            es.objects = sanitized
+            es.objects = sanitizeObjects(obj.objects)
         } else {
             var single = es.createObjectByType("clock", "clock_1", "Reloj Principal", 1)
             var fields = ["posX_ratio","posY_ratio","baseWidth","baseHeight","scaleX","scaleY",

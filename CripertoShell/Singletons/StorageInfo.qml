@@ -277,7 +277,6 @@ Singleton {
     readonly property string _xdgFilePath:
         (Quickshell.env("HOME") || "") + "/.config/user-dirs.dirs"
 
-    property var _xdgDefaults: ({})
     property var _xdgParsed: ({})
 
     FileView {
@@ -793,7 +792,7 @@ Singleton {
         if (dfProc.running)          dfProc.running          = false
         if (lsblkProc.running)       lsblkProc.running       = false
         if (removableProc.running)   removableProc.running   = false
-        if (udisksMountProc.running) udisksMountProc.running = false
-        if (udisksEjectProc.running) udisksEjectProc.running = false
+        if (xdgUpdateProc.running)   xdgUpdateProc.running   = false
+        if (ejectProc.running)       ejectProc.running       = false
     }
 }

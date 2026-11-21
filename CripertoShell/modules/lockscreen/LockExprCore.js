@@ -807,6 +807,14 @@ function evaluate(ast, ctx) {
             if (ast.op === "+") return +inner;
             return inner;
         case "binary":
+            if (ast.op === "&&") {
+                var lv = evaluate(ast.left, resolvedCtx);
+                return lv ? Boolean(evaluate(ast.right, resolvedCtx)) : false;
+            }
+            if (ast.op === "||") {
+                var lv2 = evaluate(ast.left, resolvedCtx);
+                return lv2 ? true : Boolean(evaluate(ast.right, resolvedCtx));
+            }
             var l = evaluate(ast.left, resolvedCtx);
             var r = evaluate(ast.right, resolvedCtx);
             switch (ast.op) {
@@ -821,8 +829,6 @@ function evaluate(ast, ctx) {
                 case "<=": return l <= r;
                 case ">": return l > r;
                 case ">=": return l >= r;
-                case "&&": return Boolean(l && r);
-                case "||": return Boolean(l || r);
                 default: return 0;
             }
         case "ternary":
@@ -883,9 +889,6 @@ function evalCad(str, currentVal, from, to) {
     }
     if (s.startsWith("-")) {
         var n = parseFloat(s.substring(1));
-        if (from !== undefined && from >= 0) {
-            return isNaN(n) ? currentVal : (currentVal - n);
-        }
         return isNaN(n) ? currentVal : (currentVal - n);
     }
 

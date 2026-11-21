@@ -453,25 +453,6 @@ Item {
                 font.weight:    Font.DemiBold
                 bottomPadding:  4
             }
-            // no descomentar
-            // Row {
-            //     spacing: 6
-            //     bottomPadding: 4
-
-            //     Rectangle {
-            //         width: 8; height: 8; radius: 4
-            //         color: Theme.color2
-            //         anchors.verticalCenter: parent.verticalCenter
-            //     }
-
-            //     Text {
-            //         anchors.verticalCenter: parent.verticalCenter
-            //         text:           "En vivo"
-            //         color:          Theme.muted
-            //         font.family:    Theme.fontFamily
-            //         font.pointSize: 10
-            //     }
-            // }
         }
 
         StatCard {

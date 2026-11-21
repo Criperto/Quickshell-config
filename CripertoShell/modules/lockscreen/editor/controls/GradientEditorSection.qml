@@ -49,7 +49,7 @@ ColumnLayout {
         if (!root.stateRef) return
         var clean = LockGradientUtils.clone(
             nextGrad,
-            root.targetProperty === "strokeGradient" ? "accent" : "accent",
+            "accent",
             root.targetProperty === "strokeGradient" ? "text" : "color4"
         )
         root.stateRef.activeGradientTarget = root.targetName

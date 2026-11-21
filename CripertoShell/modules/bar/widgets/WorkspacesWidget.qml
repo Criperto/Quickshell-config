@@ -55,26 +55,6 @@ Item {
         ? (BarStyleConfig.barPosition === "bottom" ? (mainBarRef.barCurveR / 2) : -(mainBarRef.barCurveR / 2))
         : 0
 
-    // ── Fondo de la zona de Workspaces ─────────────────────────────────────
-    Item {
-        anchors.centerIn: workspacesRoot
-        width: workspacesRoot.width + 10
-        height: BarStyleConfig.barHeight
-        clip: true
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.topMargin:    BarStyleConfig.barPosition === "bottom" ? 0 : -(BarStyleConfig.barHeight / 2)
-            anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.barHeight / 2) : 0
-            radius: BarStyleConfig.barHeight / 2
-            color: mainBarRef.transparentBgColor
-            Behavior on color {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                ColorAnimation { duration: 200; easing.type: Easing.InOutQuad }
-            }
-        }
-    }
-
     Item {
         id: workspacesRoot
         anchors.centerIn: parent

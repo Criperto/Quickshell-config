@@ -77,7 +77,6 @@ WallpaperSelector 1.0 modules/background/WallpaperSelector.qml
 WallpaperCard    1.0 modules/background/WallpaperCard.qml
 AppLauncher      1.0 modules/launcher/AppLauncher.qml
 Dock             1.0 modules/launcher/Dock.qml
-DockItemMenu     1.0 modules/launcher/DockItemMenu.qml
 DockItemPreview  1.0 modules/launcher/DockItemPreview.qml
 MenuMarqueeText  1.0 modules/launcher/MenuMarqueeText.qml
 PolkitDialog     1.0 modules/polkit/PolkitDialog.qml
@@ -86,11 +85,7 @@ SudoAskDialog    1.0 modules/polkit/SudoAskDialog.qml
 MediaPlayer        1.0 modules/bar/MediaPlayer.qml
 
 # OSD + indicadores de estado
-VolumeOsd        1.0 modules/osd/VolumeOsd.qml
-BrightnessOsd    1.0 modules/osd/BrightnessOsd.qml
 NotificationOsd  1.0 modules/osd/NotificationOsd.qml
-KbLayout         1.0 modules/osd/KbLayout.qml
-CapsLock         1.0 modules/osd/CapsLock.qml
 UnifiedOsd       1.0 modules/osd/UnifiedOsd.qml
 
 # Servicios + widgets reutilizables

@@ -1501,13 +1501,6 @@ Singleton {
     }
 
     Process {
-        id: dpmsProc
-
-        command: ["/bin/sh", "-c", "true"]
-        running: false
-    }
-
-    Process {
         id: reloadProc
 
         command: ["/bin/sh", "-c", "hyprctl reload"]

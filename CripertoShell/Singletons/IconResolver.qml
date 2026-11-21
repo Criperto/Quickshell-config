@@ -196,7 +196,6 @@ echo hicolor
             // El sync cache está en ~/.cache/qs-icon-theme.txt.
             if (root._lastWatchedBase !== "qs-icon-theme.txt") {
                 var syncCache = (Quickshell.env("HOME") ?? "") + "/.cache/qs-icon-theme.txt"
-                try { Qt.resolvedUrl("file://" + syncCache) } catch(e) {}
                 // Borrar via un Process ephemeral para no bloquear el UI thread
                 rmSyncCacheProc.command = ["/bin/rm", "-f", syncCache]
                 rmSyncCacheProc.running = false

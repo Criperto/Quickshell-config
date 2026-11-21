@@ -281,7 +281,7 @@ Item {
     }
 
     // ─── WEATHER ────────────────────────────────────────────────────────────────
-    readonly property var currentTemperature: (typeof WeatherService !== "undefined" && WeatherService.currentTemperature !== undefined) ? WeatherService.currentTemperature : null
+    readonly property var currentTemperature: (typeof WeatherService !== "undefined" && WeatherService.currentTemp !== undefined) ? WeatherService.currentTemp : null
     readonly property string weatherIcon: (typeof WeatherService !== "undefined" && WeatherService.weatherIcon) ? WeatherService.weatherIcon : ""
 
     // ─── CONFIG ─────────────────────────────────────────────────────────────────

@@ -687,11 +687,6 @@ WidgetWrapper {
         return ColorUtils.resolveColorWithAlpha(effectiveData.shadowColorChoice ?? "black", a)
     }
 
-    readonly property bool objBlurEnabled: effectiveData ? (effectiveData.blurEnabled ?? false) : false
-    readonly property real objBlurAmount: effectiveData ? (effectiveData.blurAmount ?? 0.85) : 0.85
-    readonly property real objBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
-    readonly property real objGlassTintOpacity: effectiveData ? (effectiveData.glassTintOpacity ?? 0.35) : 0.35
-
     visible: {
         var baseVis = clockData ? (clockData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
         if (!baseVis) return false

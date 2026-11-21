@@ -88,7 +88,7 @@ Scope {
     // ── Timer principal (solo corre cuando hay Wi-Fi disponible y conectado para actualizar señal) ──
     Timer {
         interval:         30000
-        running:          WifiState.wifiAvailable && WifiState.wifiEnabled && WifiState.isConnected && Theme.animationsEnabled
+        running:          WifiState.wifiAvailable && WifiState.wifiEnabled && WifiState.isConnected
         repeat:           true
         onTriggered: {
             if (!pollProc.running && !ethProc.running)

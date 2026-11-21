@@ -60,7 +60,7 @@ Singleton {
     ]
 
     // ── Properties tunables (consumers bindean acá) ─────────────────────
-    property int maxVisible:      5
+    property int maxVisible:      10
     property int listWidth:       450
     property int pillSpacing:     4
     property int minPillWidth:    220

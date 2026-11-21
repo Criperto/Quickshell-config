@@ -1321,8 +1321,5 @@ Item {
         if (btListProc.running)   btListProc.running   = false
         if (tdpReadProc.running)  tdpReadProc.running  = false
         if (tdpWriteProc.running) tdpWriteProc.running = false
-        if (govCheckProc.running) govCheckProc.running = false
-        if (eppCheckProc.running) eppCheckProc.running = false
-        if (gpuCheckProc.running) gpuCheckProc.running = false
     }
 }

@@ -1134,7 +1134,7 @@ Item {
                 source: {
                     if (!secArtboard.visible) return ""
                     var sName = secArtboard.modelData ? secArtboard.modelData.name : ""
-                    var p = root.getSyncWallpaperPath(sName)
+                    var p = (context && typeof context.getWallpaperPath === "function") ? (context.getWallpaperPath(sName) || "") : ""
                     if (!p || p === "") p = (sName && typeof WallpaperConfig !== "undefined") ? (WallpaperConfig.getWallpaperForMonitor(sName) || "") : ""
                     if (!p || p === "") p = root.monitorWallpaperPath
                     return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
