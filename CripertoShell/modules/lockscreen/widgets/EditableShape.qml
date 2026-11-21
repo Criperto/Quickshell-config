@@ -20,13 +20,13 @@ WidgetWrapper {
     }
     readonly property bool isMaskTransparentFill: root.isMask && root.hasMaskTargets
 
-    // ── MPRIS & Reproductor Multimedia ──
+    // MPRIS & Reproductor Multimedia
     property var playerOverride: undefined
     readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
     readonly property bool hasPlayer: Boolean(player)
     readonly property bool hideWhenNoMedia: effectiveData ? (effectiveData.hideWhenNoMedia ?? false) : false
 
-    // ── Propiedades de Forma ──
+    // Propiedades de Forma
     readonly property string shapeType: effectiveData ? (effectiveData.shapeType ?? "rectangle") : "rectangle"
     readonly property bool isCircle: shapeType === "circle"
     LockPropertyDriver {
@@ -171,7 +171,7 @@ WidgetWrapper {
     baseContentWidth: effectiveData ? (effectiveData.baseWidth ?? 240) : 240
     baseContentHeight: effectiveData ? (effectiveData.baseHeight ?? 160) : 160
 
-    // ── Dimensiones y Transformación ──
+    // Dimensiones y Transformación
     readonly property real baseW: driverWidth.value
     readonly property real baseH: driverHeight.value
     readonly property real effScaleX: Math.max(0.01, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
@@ -187,7 +187,7 @@ WidgetWrapper {
     objectDisplayName: (root.shapeData && root.shapeData.name) ? root.shapeData.name : "Forma"
 
 
-    // ── Colores de Relleno y Trazado ──
+    // Colores de Relleno y Trazado
     LockPropertyDriver {
         id: driverFillAlpha
         propName: "fillAlpha"
@@ -266,7 +266,7 @@ WidgetWrapper {
     readonly property bool hasStrokeGradient: Boolean(!root.isMask && root.objStrokeEnabled && root.effectiveStrokeGradient && root.effectiveStrokeGradient.enabled)
     readonly property var effectiveGlassTintGradient: (root.objLiquidGlassEnabled && root.effectiveFillGradient && root.effectiveFillGradient.enabled) ? root.effectiveFillGradient : null
 
-    // ── Sombra Proyectada ──
+    // Sombra Proyectada
     readonly property bool objShadowEnabled: (!root.isMask) && (effectiveData ? (effectiveData.shadowEnabled ?? false) : false)
 
     readonly property real baseShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
@@ -317,7 +317,7 @@ WidgetWrapper {
         return ColorUtils.resolveColorWithAlpha(effectiveData.shadowColorChoice ?? "black", a)
     }
 
-    // ── Frosted Glass ──
+    // Frosted Glass
     readonly property bool objBlurEnabled: (!root.isMask) && (effectiveData ? (effectiveData.blurEnabled ?? false) : false)
 
     readonly property real baseBlurAmount: effectiveData ? (effectiveData.blurAmount ?? 0.85) : 0.85
@@ -362,9 +362,7 @@ WidgetWrapper {
         return gto > 1.0 ? Math.max(0.0, Math.min(1.0, gto / 100.0)) : Math.max(0.0, Math.min(1.0, gto))
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1. CAPA DE SOMBRA EXTERIOR
-    // ─────────────────────────────────────────────────────────────────────────
+    // 1. capa de sombra exterior
     Item {
         anchors.fill: parent
         visible: !root.isMask && root.objShadowEnabled && (root.isEditMode || root.objOpacity > 0.001)
@@ -518,9 +516,7 @@ WidgetWrapper {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 1.5. CAPA DE DESENFOQUE FROSTED GLASS (Carga Diferida GPU)
-    // ─────────────────────────────────────────────────────────────────────────
     Loader {
         id: frostedGlassLoader
         anchors.fill: parent
@@ -694,9 +690,7 @@ WidgetWrapper {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 1.6. CAPA DE VIDRIO LÍQUIDO (Liquid Glass Shader)
-    // ─────────────────────────────────────────────────────────────────────────
     Loader {
         id: liquidGlassLoader
         anchors.fill: parent
@@ -751,9 +745,7 @@ WidgetWrapper {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. FORMA GEOMÉTRICA PRINCIPAL
-    // ─────────────────────────────────────────────────────────────────────────
+    // 2. forma geométrica principal
     Item {
         anchors.fill: parent
         opacity: root.objOpacity
@@ -778,7 +770,7 @@ WidgetWrapper {
                 focalDistance: root.objPerspDist
             }
 
-            // ── A. RECTÁNGULO CON RADIO UNIFICADO O POR ESQUINA ──
+            // A. rectángulo con radio unificado o por esquina
             Item {
                 id: rectGroup
                 anchors.fill: parent
@@ -890,7 +882,7 @@ WidgetWrapper {
                 }
             }
 
-            // ── B. CÍRCULO / ELIPSE / ARCO VECTORIAL ──
+            // B. círculo / elipse / arco vectorial
             Item {
                 id: circleGroup
                 anchors.fill: parent
@@ -943,7 +935,7 @@ WidgetWrapper {
                 }
             }
 
-            // ── C. POLÍGONO / TRIÁNGULO VECTORIAL ──
+            // C. polígono / triángulo vectorial
             Item {
                 id: triGroup
                 anchors.fill: parent
@@ -996,7 +988,7 @@ WidgetWrapper {
                 }
             }
 
-            // ── D. ESTRELLA VECTORIAL ──
+            // D. estrella vectorial
             Item {
                 id: starGroup
                 anchors.fill: parent

@@ -1,12 +1,4 @@
-// WeatherManager.qml — Vista de configuración del módulo "Clima" para ConfigApp.
-//
-// Diseño 100% consistente con SchemaForm y los módulos oficiales de ConfigApp:
-//   • Título y subtítulo con dimensiones y tipografías idénticas a SchemaForm/DateTimeManager.
-//   • Separadores de sección (FormHeader) idénticos a SchemaForm.
-//   • Switches líquidos y elásticos sin texto interior (FormBoolRow).
-//   • Selectores de opciones segmentados a ancho completo con SpringAnimation (FormEnumField).
-//   • Campo de texto de búsqueda según la Regla 9 de .instrucciones.md (cursor acentuado, selección con acento, menú contextual ContextMenu, botón limpiar ✕ y placeholder).
-//   • Tarjeta Hero de previsualización en vivo.
+// Vista de configuración del módulo Clima para ConfigApp.
 
 import "."
 import CripertoShell 1.0
@@ -21,7 +13,7 @@ import Quickshell.Widgets
 Item {
     id: root
 
-    // ── Componentes de UI Extraídos Directamente de SchemaForm ────────────────
+    // Componentes de UI Extraídos Directamente de SchemaForm
 
     // 1. Separador de Sección (idéntico a headerField en SchemaForm)
     component FormHeader: ColumnLayout {
@@ -111,6 +103,7 @@ Item {
                     : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
 
                 Behavior on color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     ColorAnimation { duration: 220 }
                 }
 
@@ -124,6 +117,7 @@ Item {
                     x: bf.checked ? parent.width - width - 4 : 4
 
                     Behavior on x {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation {
                             duration: 250
                             easing.type: Easing.OutBack
@@ -131,6 +125,7 @@ Item {
                     }
 
                     Behavior on width {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation {
                             duration: 150
                             easing.type: Easing.OutCubic
@@ -266,6 +261,7 @@ Item {
                                 family: Theme.fontFamily
                             }
                             Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 ColorAnimation { duration: 120 }
                             }
                         }
@@ -293,7 +289,7 @@ Item {
         }
     }
 
-    // ── Estado Local para Búsqueda ───────────────────────────────────────────
+    // Estado Local para Búsqueda
     property var searchResults: []
     property bool isSearching: false
 
@@ -310,7 +306,7 @@ Item {
         });
     }
 
-    // ── Contenido Principal Scrollable ───────────────────────────────────────
+    // Contenido Principal Scrollable
     Flickable {
         id: scroll
         anchors.fill: parent
@@ -325,7 +321,7 @@ Item {
             width: scroll.width - 20 - vbar.reservedSpace
             spacing: 14
 
-            // ── TÍTULO Y SUBTÍTULO (Copiado exacto de SchemaForm / DateTimeManager) ──
+            // TÍTULO Y SUBTÍTULO (Copiado exacto de SchemaForm / DateTimeManager)
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -354,7 +350,7 @@ Item {
                 }
             }
 
-            // ── HERO CARD: Previsualización en Vivo del Clima ────────────────
+            // HERO CARD: Previsualización en Vivo del Clima
             Rectangle {
                 Layout.fillWidth: true
                 height: 110
@@ -439,7 +435,7 @@ Item {
                 }
             }
 
-            // ── 1. SECCIÓN: UBICACIÓN ────────────────────────────────────────
+            // 1. sección: ubicación
             FormHeader { title: I18n.t("config.weather.header_location", "Ubicación") }
 
             // Fila: Ubicación Automática por IP
@@ -500,6 +496,7 @@ Item {
                         border.width: 1
 
                         Behavior on border.color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             ColorAnimation { duration: 150 }
                         }
 
@@ -569,7 +566,7 @@ Item {
                                 onTriggered: root.doSearch(citySearchInput.text)
                             }
 
-                            // Botón borrar (✕) idéntico a SchemaForm
+                            // Botón borrar () idéntico a SchemaForm
                             Rectangle {
                                 visible: citySearchInput.text !== ""
                                 width: 18
@@ -599,6 +596,7 @@ Item {
                                 }
 
                                 Behavior on color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 100 }
                                 }
                             }
@@ -701,7 +699,7 @@ Item {
                 }
             }
 
-            // ── 2. SECCIÓN: UNIDADES DE MEDIDA ───────────────────────────────
+            // 2. sección: unidades de medida
             FormHeader { title: I18n.t("config.weather.header_units", "Unidades de Medida") }
 
             // Unidad de Temperatura
@@ -724,7 +722,7 @@ Item {
                 onSelected: val => WeatherConfig.windUnit = val
             }
 
-            // ── 3. SECCIÓN: FRECUENCIA ───────────────────────────────────────
+            // 3. sección: frecuencia
             FormHeader { title: I18n.t("config.weather.header_behavior", "Frecuencia") }
 
             FormEnumField {
@@ -736,7 +734,7 @@ Item {
                 onSelected: val => WeatherConfig.refreshInterval = val
             }
 
-            // ── 4. SECCIÓN: INTEGRACIÓN EN EL SISTEMA ────────────────────────
+            // 4. sección: integración en el sistema
             FormHeader { title: I18n.t("config.weather.header_display", "Integración en el Sistema") }
 
             FormBoolRow {

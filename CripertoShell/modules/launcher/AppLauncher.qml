@@ -1,18 +1,16 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// AppLauncher.qml  ─── Lanzador de aplicaciones (componente embebido)
-// REFACTOR:
+// AppLauncher.qml ─── Lanzador de aplicaciones (componente embebido)
+// Refactor:
 //   Antes: ShellRoot independiente, lanzado con `qs -p`. Cada apertura iniciaba
 //   un proceso qs nuevo + cargaba caché → ~300-500ms de delay.
 //   Ahora: Scope embebido en shell.qml. Caché y procesos auxiliares se cargan
 //   1× al arranque del shell. Apertura es instantánea (toggle de visible).
-//   Trigger: qs ipc call panel launcher  (definido en shell.qml)
-// CONTROLES:
-//   Escribir          Buscar apps
-//   ↑ / ↓  o  Scroll  Navegar resultados
-//   Enter / send      Lanzar app seleccionada
-//   Clic en ítem      Lanzar esa app
-//   Escape / clic fuera  Cerrar (oculta, no destruye)
-// ─────────────────────────────────────────────────────────────────────────────
+// Trigger: qs ipc call panel launcher (definido en shell.qml)
+// Controles:
+// Escribir Buscar apps
+// ↑ / ↓ o Scroll Navegar resultados
+// Enter / send Lanzar app seleccionada
+// Clic en ítem Lanzar esa app
+// Escape / clic fuera Cerrar (oculta, no destruye)
 
 import CripertoShell 1.0
 import QtQuick
@@ -28,7 +26,7 @@ import Quickshell.Hyprland
 Scope {
     id: root
 
-    // ── Soporte Multi-Monitor Dinámico ────────────────────────────────────────
+    // Soporte Multi-Monitor Dinámico
     property ShellScreen targetScreen: null
     property ShellScreen pendingTargetScreen: null
     property real monitorOpacity: 1.0
@@ -735,7 +733,7 @@ Scope {
         show(text);
     }
 
-    // ── Calculadora: reconstruir filteredApps = baseFiltered + [calcItem?] + [bangItem?] ────
+    // Calculadora: reconstruir filteredApps = baseFiltered + [calcItem?] + [bangItem?]
     function rebuildFiltered() {
         var res = baseFiltered.slice();
         if (AppService.enable_calculator && calcResult !== "")
@@ -767,7 +765,7 @@ Scope {
         filteredAppsChanged();
     }
 
-    // ── Filtrar apps ──────────────────────────────────────────────────────────
+    // Filtrar apps
     function filterApps(query) {
         calcResult = "";
         calcDebounce.stop();
@@ -784,7 +782,7 @@ Scope {
             return;
         }
 
-        // ── Detectar bang mode ─────────────────────────────────────────────
+        // Detectar bang mode
         if (AppService.enable_bangs && query.startsWith("!")) {
             var bm = AppService.matchBang(query)
             if (bm !== null) {
@@ -907,8 +905,8 @@ Scope {
             return;
         }
         if (app.isCalc) {
-            wlCopyProc.valueToCopy = app.calcValue;
-            wlCopyProc.running = true;
+            Quickshell.execDetached(["wl-copy", app.calcValue]);
+            root.hide();
             return ;
         }
         AppService.launch(app);
@@ -950,21 +948,7 @@ Scope {
 
     }
 
-    Process {
-        id: wlCopyProc
-
-        property string valueToCopy: ""
-
-        command: ["wl-copy", valueToCopy]
-        running: false
-        onRunningChanged: {
-            if (!running && valueToCopy !== "")
-                root.hide();
-
-        }
-    }
-
-    // ── Lockfile Processes ────────────────────────────────────────────────────
+    // Lockfile Processes
     Process {
         id: lockCheck
 
@@ -988,7 +972,7 @@ Scope {
         onExited: (code, status) => { if (root.active) root.hide() }
     }
 
-    // ── Procesos Clipboard ────────────────────────────────────────────────────
+    // Procesos Clipboard
     Process {
         id: clipListProc
         command: ["cliphist", "list"]
@@ -1072,7 +1056,7 @@ Scope {
     }
 
 
-    // ── Ventana ───────────────────────────────────────────────────────────────
+    // Ventana
     PanelWindow {
         id: win
 
@@ -1106,7 +1090,7 @@ Scope {
             right: true
         }
 
-        // ── Fondo: clic fuera de la píldora cierra el launcher ────────────────
+        // Fondo: clic fuera de la píldora cierra el launcher
         MouseArea {
             anchors.fill: parent
             onClicked: {
@@ -1118,7 +1102,7 @@ Scope {
             }
         }
 
-        // ── Píldora centrada ─────────────────────────────────────────────────
+        // Píldora centrada
         Item {
             id: pill
 
@@ -1188,7 +1172,7 @@ Scope {
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
                 border.width: 1
 
-                // ── Barra de búsqueda ──────────────────────────────────────
+                // Barra de búsqueda
                 Item {
                     id: searchRow
 
@@ -1434,7 +1418,7 @@ Scope {
 
                 }
 
-                // ── Barra de categorías de emojis ──────────────────────────────
+                // Barra de categorías de emojis
                 Item {
                     id: emojiCategoryBar
                     visible: emojiMode
@@ -1828,7 +1812,7 @@ Scope {
                                 resultsList._rapidScrolling = false
                             }
 
-                            if (resultsList.count <= 0) return
+                            if (resultsList.count <= 0) { wheel.accepted = false; return }
 
                             if (wheel.angleDelta.y !== 0) {
                                 const rowH = clipMode ? clipRowH : card.itemH
@@ -1953,9 +1937,17 @@ Scope {
                                             } else {
                                                 selectedActionIndex = selectedActionIndex <= 0 ? actCount : selectedActionIndex - 1
                                             }
+                                        } else {
+                                            wheel.accepted = false
                                         }
+                                    } else {
+                                        wheel.accepted = false
                                     }
+                                } else {
+                                    wheel.accepted = false
                                 }
+                            } else {
+                                wheel.accepted = false
                             }
                         }
                         onClicked: (mouse) => { return mouse.accepted = false }
@@ -2159,7 +2151,7 @@ Scope {
 
                             }
 
-                            // ── Ícono de Emoji ──────────────────────────────────────────────────
+                            // Ícono de Emoji
                             Item {
                                 visible: modelData.isEmoji === true
                                 width: 28
@@ -2173,7 +2165,7 @@ Scope {
                                 }
                             }
 
-                            // ── Ícono de Bang (favicon cacheado) ─────────────────────────────────
+                            // Ícono de Bang (favicon cacheado)
                             ClippingRectangle {
                                 id: bangIcoItem
                                 visible: (modelData.isBang || false) && !modelData.isEmoji
@@ -2517,7 +2509,7 @@ Scope {
 
         }
 
-        // ── Preview de imagen (solo modo clipboard) ────────────────────────────────
+        // Preview de imagen (solo modo clipboard)
         Rectangle {
             id: previewPopup
             readonly property int   prevW: _clipConf.previewWidth
@@ -2617,7 +2609,6 @@ Scope {
 
     Component.onDestruction: {
         if (qalcProc.running)        qalcProc.running        = false
-        if (wlCopyProc.running)      wlCopyProc.running      = false
         if (lockCheck.running)       lockCheck.running       = false
         if (lockWatcher.running)     lockWatcher.running     = false
         if (clipListProc.running)    clipListProc.running    = false

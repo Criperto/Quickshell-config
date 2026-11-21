@@ -14,26 +14,26 @@ Singleton {
     // "volume" | "brightness" | "capslock" | "kblayout" | "bluetooth" | ""
     property string active: ""
 
-    // ── Estado de Volumen ───────────────────────────────────────────────────
+    // Estado de Volumen
     property real volume: 0.0
     property bool muted: false
     property real __lastVolume: -1
     property bool __lastMuted: false
 
-    // ── Estado de Brillo ────────────────────────────────────────────────────
+    // Estado de Brillo
     property bool hasPhysicalBacklight: false
     property real brightness: hasPhysicalBacklight ? 0.5 : (DisplaysState.sunsetGamma / 100)
     property real maxBrightness: 255
 
-    // ── Estado de CapsLock ──────────────────────────────────────────────────
+    // Estado de CapsLock
     property bool capsOn: false
     property bool capsInitialized: false
 
-    // ── Estado de Keyboard Layout ───────────────────────────────────────────
+    // Estado de Keyboard Layout
     property string currentLayout: ""
     property bool layoutInitialized: false
 
-    // ── Estado de Bluetooth ─────────────────────────────────────────────────
+    // Estado de Bluetooth
     readonly property BluetoothAdapter btAdapter: Bluetooth.defaultAdapter
     property string btDeviceName: ""
     property string btDeviceIcon: Theme.iconsPath + "bluetooth.svg"
@@ -52,7 +52,7 @@ Singleton {
         show("bluetooth")
     }
 
-    // ── Detección de visibilidad de la barra (OSD Nuevo vs Viejo) ──────────
+    // Detección de visibilidad de la barra (OSD Nuevo vs Viejo)
     readonly property bool isBarVisibleOnFocusedScreen: {
         var scrs = Quickshell.screens
         if (!scrs || scrs.length === 0) return true
@@ -75,7 +75,7 @@ Singleton {
         return (vis !== undefined) ? Boolean(vis) : (typeof BarStyleConfig !== "undefined" ? !BarStyleConfig.autoHide : true)
     }
 
-    // ── Timer de ocultación ────────────────────────────────────────────────
+    // Timer de ocultación
     Timer {
         id: hideTimer
         interval: AudioConfig.osdDuration
@@ -102,7 +102,7 @@ Singleton {
         hideTimer.restart()
     }
 
-    // ── Helpers de iconos y traducción ─────────────────────────────────────
+    // Helpers de iconos y traducción
     function volumeIconSource() {
         if (root.muted || root.volume <= 0.0) return Theme.iconsPath + "audio-volume-muted.svg"
         if (root.volume <= 0.33)              return Theme.iconsPath + "audio-volume-low.svg"
@@ -135,7 +135,7 @@ Singleton {
         return k ? I18n.t(k, raw) : raw
     }
 
-    // ── Pipewire Audio Sink Tracker ──────────────────────────────────────────
+    // Pipewire Audio Sink Tracker
     PwObjectTracker {
         objects: [ Pipewire.defaultAudioSink ]
     }
@@ -193,7 +193,7 @@ Singleton {
         }
     }
 
-    // ── Brightness Sysfs & Gamma Tracker ─────────────────────────────────────
+    // Brightness Sysfs & Gamma Tracker
     Process {
         id: brightnessPathFinder
         command: ["sh", "-c", "ls /sys/class/backlight/*/brightness 2>/dev/null | head -1"]
@@ -254,7 +254,7 @@ Singleton {
         }
     }
 
-    // ── CapsLock Sysfs Polling ───────────────────────────────────────────────
+    // CapsLock Sysfs Polling
     Process {
         id: capsWatcher
         command: ["bash", "-c",
@@ -296,7 +296,7 @@ Singleton {
         }
     }
 
-    // ── Keyboard Layout Tracker ───────────────────────────────────────────────
+    // Keyboard Layout Tracker
     Process {
         id: initLayout
         command: ["sh", "-c", "hyprctl devices -j | jq -r '(.keyboards[] | select(.main == true) | .active_keymap) // (.keyboards[0] | .active_keymap)'"]
@@ -324,7 +324,7 @@ Singleton {
         }
     }
 
-    // ── Monitor Reactivo de Dispositivos Bluetooth ──────────────────────────
+    // Monitor Reactivo de Dispositivos Bluetooth
     Timer {
         id: btStartupTimer
         interval: 350

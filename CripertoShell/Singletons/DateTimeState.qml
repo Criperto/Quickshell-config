@@ -12,7 +12,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // ── Estado expuesto ─────────────────────────────────────────────────
+    // Estado expuesto
     property bool ntpEnabled: true
     property bool ntpSynchronized: false
     property string timezone: ""
@@ -52,7 +52,7 @@ Singleton {
         return regionLabels[k] || k
     }
 
-    // ── Poll de estado ──────────────────────────────────────────────────
+    // Poll de estado
     Process {
         id: showProc
         command: ["timedatectl", "show"]
@@ -91,7 +91,7 @@ Singleton {
         onTriggered: root.refreshNow()
     }
 
-    // ── Listado de zonas ────────────────────────────────────────────────
+    // Listado de zonas
     Process {
         id: listProc
         running: root.isNeeded
@@ -120,7 +120,7 @@ Singleton {
         }
     }
 
-    // ── Coordenadas (zone.tab) ──────────────────────────────────────────
+    // Coordenadas (zone.tab)
     function _parseISO6709(s) {
         // Formato: ±DDMM±DDDMM o ±DDMMSS±DDDMMSS
         var m = s.match(/^([+-])(\d{2})(\d{2})(\d{2})?([+-])(\d{3})(\d{2})(\d{2})?$/)
@@ -160,7 +160,7 @@ Singleton {
         }
     }
 
-    // ── Acciones (sudo -A) ──────────────────────────────────────────────
+    // Acciones (sudo -A)
     property string _queueNtp: ""           // "true", "false", or "" → skip
     property string _queueTz:  ""
     property string _queueDateTime: ""
@@ -236,4 +236,11 @@ Singleton {
     }
 
     Component.onCompleted: refreshNow()
+
+    Component.onDestruction: {
+        if (showProc.running)    showProc.running    = false
+        if (listProc.running)    listProc.running    = false
+        if (zoneTabProc.running) zoneTabProc.running = false
+        if (applyProc.running)   applyProc.running   = false
+    }
 }

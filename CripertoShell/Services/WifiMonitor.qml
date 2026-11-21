@@ -78,14 +78,14 @@ Scope {
         }
     }
 
-    // ── Reactivo desde Quickshell.Networking ────────────────────────────────
+    // Reactivo desde Quickshell.Networking
     // wifiEnabled: toggle directo sin nmcli
     // hasInternet: conectividad vía DBus
     // Usamos string literal para evitar errores de tipo en las versiones de QML
     Binding { target: WifiState; property: "wifiEnabled"; value: Networking.wifiEnabled }
     Binding { target: WifiState; property: "hasInternet"; value: Networking.connectivity === NetworkConnectivity.Full }
 
-    // ── Timer principal (solo corre cuando hay Wi-Fi disponible y conectado para actualizar señal) ──
+    // Timer principal (solo corre cuando hay Wi-Fi disponible y conectado para actualizar señal)
     Timer {
         interval:         30000
         running:          WifiState.wifiAvailable && WifiState.wifiEnabled && WifiState.isConnected

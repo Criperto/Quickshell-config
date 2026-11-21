@@ -52,7 +52,7 @@ Scope {
 		}
 	}
 
-	// ── Llamada por LockSurface al terminar su animación de salida ──
+	// Llamada por LockSurface al terminar su animación de salida
 	function completeUnlock() {
 		if (_completedUnlock) return
 		_completedUnlock = true

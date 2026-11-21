@@ -1,6 +1,5 @@
 pragma Singleton
-// ─────────────────────────────────────────────────────────────────────────────
-// NotificationStore.qml  —  Estado persistente de notificaciones
+// NotificationStore.qml — Estado persistente de notificaciones
 //
 // Singleton compartido entre NotificationOsd y NotificationPopup.
 // Responsabilidades:
@@ -14,18 +13,18 @@ pragma Singleton
 //   • Control externo de DND vía archivo ${HOME}/.local/state/quickshell-dnd (inotifywait)
 //
 // Ciclo de vida de un objeto D-Bus Notification en el store:
-//   addToStore()  → tracked=true ya en NotificationOsd
+// addToStore() → tracked=true ya en NotificationOsd
 //   Vive aquí hasta que:
-//     a) dismissNotif()    → usuario descarta desde el popup → notif.dismiss()
-//     b) invokeAction()    → usuario activa una acción → acts[i].invoke()
-//     c) clearAll()        → usuario limpia todo → notif.dismiss() en todas
-//     d) onClosed externo  → la app cierra su propia notif → _removeInternal()
+// a) dismissNotif() → usuario descarta desde el popup → notif.dismiss()
+// b) invokeAction() → usuario activa una acción → acts[i].invoke()
+// c) clearAll() → usuario limpia todo → notif.dismiss() en todas
+// d) onClosed externo → la app cierra su propia notif → _removeInternal()
 //
-// CONTROL EXTERNO DE DND:
+// Control externo de dnd:
 //   Escribir cualquiera de estos valores en ${HOME}/.local/state/quickshell-dnd:
-//     echo on     > ${HOME}/.local/state/quickshell-dnd   → activar DND
-//     echo off    > ${HOME}/.local/state/quickshell-dnd   → desactivar DND
-//     echo toggle > ${HOME}/.local/state/quickshell-dnd   → alternar DND
+// echo on > ${HOME}/.local/state/quickshell-dnd → activar DND
+// echo off > ${HOME}/.local/state/quickshell-dnd → desactivar DND
+// echo toggle > ${HOME}/.local/state/quickshell-dnd → alternar DND
 //
 //   El archivo es creado automáticamente al arrancar si no existe.
 //   Un proceso inotifywait lo observa en tiempo real; cada vez que se escribe
@@ -33,7 +32,6 @@ pragma Singleton
 //
 //   Ejemplo de keybind en Hyprland:
 //     bind = $mod, F10, exec, echo toggle > ${HOME}/.local/state/quickshell-dnd
-// ─────────────────────────────────────────────────────────────────────────────
 import CripertoShell 1.0
 import QtQuick
 import Quickshell
@@ -44,11 +42,11 @@ import Quickshell.Services.Notifications
 Singleton {
     id: root
 
-    // ── Do Not Disturb ────────────────────────────────────────────────────────
+    // Do Not Disturb
     // Cuando es true el OSD no muestra pills; las notifs se guardan igual aquí.
     property bool doNotDisturb: false
 
-    // ── Lista persistente ─────────────────────────────────────────────────────
+    // Lista persistente
     // Campos de cada entrada:
     //   notifId, appName, appIcon, summary, bodyRaw, bodyPlain,
     //   urgency, imgSrc, progressValue, defaultIdentifier,
@@ -56,13 +54,12 @@ Singleton {
     readonly property alias model: storedModel
     ListModel { id: storedModel }
 
-    // ── Modelo de pills (OSD) ─────────────────────────────────────────────────
+    // Modelo de pills (OSD)
     // El OSD solo lo lee; el Store decide cuándo aparece y desaparece cada pill.
     ListModel { id: _osdModel }
     readonly property alias osdModel: _osdModel
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // PERSISTENCIA DE TIMESTAMPS
+    // Persistencia de timestamps
     //
     // NotificationServer { keepOnReload: true } preserva las notifs C++ vivas
     // entre reloads del config. Pero el ListModel y los timestamps viven en
@@ -73,7 +70,6 @@ Singleton {
     // reutilizamos el timestamp original en lugar de generar uno nuevo, y
     // marcamos la entrada como "replay" para que NotificationOsd no la
     // muestre de nuevo en el toast.
-    // ─────────────────────────────────────────────────────────────────────────
     property var _persistedTs: ({})        // { String(nid) → { ts: "hh:mm", unread: bool } }
     on_PersistedTsChanged: recalculateUnreadCount()
     property var _persistedDismissed: []   // [ int ]
@@ -192,7 +188,7 @@ Singleton {
         return root._persistedDismissed.indexOf(nid) !== -1
     }
 
-    // ── Badge de no leídas ────────────────────────────────────────────────────
+    // Badge de no leídas
     property int unreadCount: 0
     function markAllRead() {
         var keys = Object.keys(root._persistedTs)
@@ -219,7 +215,7 @@ Singleton {
         unreadCount = count
     }
 
-    // ── Objetos D-Bus vivos ───────────────────────────────────────────────────
+    // Objetos D-Bus vivos
     // Mantener la referencia aquí (no en el OSD) permite invocar acciones
     // desde el popup aunque el OSD ya haya expirado.
     property var liveObjects: ({})   // nid (int) → Notification C++ object
@@ -247,22 +243,19 @@ Singleton {
         }
     }
 
-    // ── Señales ───────────────────────────────────────────────────────────────
+    // Señales
     // Emitida por removeFromOsd() para que el OSD limpie su estado visual
     // (expandedId, draggingNid) cuando el Store quita una pill.
     signal osdItemRemoved(int nid)
 
-    // ─────────────────────────────────────────────────────────────────────────
     // PROP INTERNA: snapshot de model.count al activar DND
     //
     // Cuando doNotDisturb pasa a true, se guarda aquí la cantidad de notifs
     // existentes en ese momento. Al desactivar DND, la diferencia entre
     // storedModel.count y este valor es exactamente cuántas llegaron durante
     // el silencio, y se usa para construir el mensaje del notify-send.
-    // ─────────────────────────────────────────────────────────────────────────
     property int _dndBaseCount: 0
 
-    // ─────────────────────────────────────────────────────────────────────────
     // HANDLER: reaccionar a cambios en doNotDisturb
     //
     //   DND false→true:
@@ -272,7 +265,6 @@ Singleton {
     //     Calcular cuántas notifs llegaron = storedModel.count − _dndBaseCount.
     //     Si hay alguna, armar el mensaje y disparar dndNotifyProcess.
     //     Resetear _dndBaseCount = 0 para el próximo ciclo.
-    // ─────────────────────────────────────────────────────────────────────────
     onDoNotDisturbChanged: {
         dndWriteProcess.command = [
             "sh", "-c",
@@ -310,7 +302,6 @@ Singleton {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // PROCESO: notify-send al desactivar DND
     //
     // El array `command` se inyecta dinámicamente en onDoNotDisturbChanged
@@ -319,13 +310,11 @@ Singleton {
     //
     // Nota: la notif que esto genera llega al store con DND ya desactivado,
     // y _dndBaseCount ya reseteado a 0, por lo que no produce ningún loop.
-    // ─────────────────────────────────────────────────────────────────────────
     Process {
         id: dndNotifyProcess
         onExited: running = false   // Limpiar para reutilización
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // PROCESO: watcher de ${HOME}/.local/state/quickshell-dnd para control externo de DND
     //
     // Por qué inotifywait y no FileView:
@@ -345,7 +334,6 @@ Singleton {
     // El proceso vive toda la sesión (running: true). Si muere (ej: inotifywait
     // no instalado), dndWatcherRestartTimer lo reinicia tras 5 segundos para
     // no generar un loop de CPU.
-    // ─────────────────────────────────────────────────────────────────────────
     property int _watcherFailures: 0
 
     Timer {
@@ -420,7 +408,6 @@ Singleton {
         onExited: running = false
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // addToStore — añadir notificación al store persistente
     //
     // Llamado desde NotificationOsd.onNotification, ANTES de decidir si mostrar
@@ -428,7 +415,6 @@ Singleton {
     //
     // notif: objeto Notification D-Bus (ya con tracked=true)
     // data : { appIcon, imgSrc, progressValue, buttons, defaultIdentifier, bodyPlain }
-    // ─────────────────────────────────────────────────────────────────────────
     // Retorna "replay" si la notif venía de keepOnReload (no mostrar OSD),
     // "new" si es legítimamente nueva, "update" si es replace-id sobre una existente.
     function addToStore(notif, data) {
@@ -565,10 +551,8 @@ Singleton {
         onTriggered: root.cleanupOrphanedNotifications()
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // _removeInternal — limpiar mapas y modelo SIN llamar D-Bus
     // emitSig=true → llama removeFromOsd() y emite osdItemRemoved
-    // ─────────────────────────────────────────────────────────────────────────
     function _removeInternal(nid, emitSig) {
         // Destruir listener de onClosed — emite solo si había entrada
         var conn = liveConns[nid]
@@ -615,7 +599,7 @@ Singleton {
         if (emitSig) { removeFromOsd(nid); osdItemRemoved(nid) }
     }
 
-    // ── Descartar notif desde el popup (acción del usuario) ───────────────────
+    // Descartar notif desde el popup (acción del usuario)
     function dismissNotif(nid) {
         if (nid === undefined || nid === null || nid === -1 || nid === "-1") return
         var targetId = parseInt(nid) || nid
@@ -633,7 +617,7 @@ Singleton {
         removeFromOsd(targetId)
     }
 
-    // ── Descartar grupo de notificaciones en lote ─────────────────────────────
+    // Descartar grupo de notificaciones en lote
     function dismissGroup(nids) {
         if (!nids || !Array.isArray(nids) || nids.length === 0) return
         root.isBatchDismissing = true
@@ -662,7 +646,7 @@ Singleton {
         }
     }
 
-    // ── Limpiar todas las notificaciones ──────────────────────────────────────
+    // Limpiar todas las notificaciones
     function clearAll() {
         // Marcar _dismissing en TODOS los listeners para evitar reentrancia
         // por onClosed síncrono durante dismiss(). No hacemos target=null para
@@ -705,7 +689,7 @@ Singleton {
         unreadCount   = 0
     }
 
-    // ── Invocar una acción (desde el OSD o el popup) ──────────────────────────
+    // Invocar una acción (desde el OSD o el popup)
     // Busca la acción por identifier, la invoca por D-Bus, y limpia el store.
     function invokeAction(nid, identifier) {
         var notif = liveObjects[nid]
@@ -748,7 +732,7 @@ Singleton {
         }
     }
 
-    // ── Componente: listener de cierre D-Bus ──────────────────────────────────
+    // Componente: listener de cierre D-Bus
     // Una instancia por notif activa; se destruye en _removeInternal.
         Component {
             id: closeConnComp
@@ -765,9 +749,7 @@ Singleton {
             }
         }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // HELPERS DE EXTRACCIÓN (consolidados — antes duplicados en OSD/Applet)
-    // ─────────────────────────────────────────────────────────────────────────
     function extractProgress(notif) {
         try {
             var h = notif.hints
@@ -868,9 +850,7 @@ Singleton {
         return AppService.resolveIcon(iconStr)
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // TIMERS DE AUTO-DISMISS DEL OSD
-    // ─────────────────────────────────────────────────────────────────────────
+    // Timers de auto-dismiss del osd
     property var _osdTimers:      ({})   // nid → Timer
     property var _osdUsedDefault: ({})   // nid → bool (usó defaultExpireMs)
 
@@ -904,16 +884,14 @@ Singleton {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // GESTIÓN DEL MODELO OSD
-    // ─────────────────────────────────────────────────────────────────────────
+    // Gestión del modelo osd
 
     // addToOsd: inserta/actualiza una pill en el OSD. Solo se llama si !DND.
     //
     // Orden de inserción depende de la posición del panel:
-    //   barAtBottom=false (default): insert(0)  → nueva pill al TOP   de la lista
+    // barAtBottom=false (default): insert(0) → nueva pill al TOP de la lista
     //                                              la lista crece hacia abajo desde el panel
-    //   barAtBottom=true:            append()   → nueva pill al BOTTOM de la lista
+    // barAtBottom=true: append() → nueva pill al BOTTOM de la lista
     //                                              la lista crece hacia arriba desde el panel
     // Esto garantiza que la pill nueva siempre aparezca adyacente al panel,
     // y que la animación de entrada salga desde detrás del panel en ambos casos.
@@ -942,7 +920,7 @@ Singleton {
         // Notif nueva: expulsar la más vieja si se supera el límite.
         if (_osdModel.count >= NotifOsdConfig.maxVisible) {
             // barAtBottom: la más vieja está en index 0 (top de lista = lejos del panel)
-            // barAtTop:    la más vieja está en el último índice (bottom de lista)
+            // barAtTop: la más vieja está en el último índice (bottom de lista)
             var evictIdx = bottom ? 0 : (_osdModel.count - 1)
             var oldId = _osdModel.get(evictIdx).notifId
             _osdModel.remove(evictIdx, 1)
@@ -988,10 +966,7 @@ Singleton {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // ─────────────────────────────────────────────────────────────────────────
     // AUTO-DND: Detección reactiva en tiempo real vía Hyprland.focusedWorkspace.hasFullscreen
-    // ─────────────────────────────────────────────────────────────────────────
     readonly property bool activeWorkspaceHasFullscreen: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
 
     onActiveWorkspaceHasFullscreenChanged: {
@@ -1011,9 +986,7 @@ Singleton {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // DND POR GRABACIÓN: Ocultar OSD y suprimir toasts mientras se graba pantalla
-    // ─────────────────────────────────────────────────────────────────────────
     readonly property bool isRecordingMuted: NotifOsdConfig.dndWhileRecording && RecordingState.recording
 
     onIsRecordingMutedChanged: {
@@ -1033,7 +1006,6 @@ Singleton {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // TIMER DE POLLING — storedModel (para el Applet)
     //
     // Problema raíz: Quickshell actualiza el objeto C++ Notification en-lugar
@@ -1043,9 +1015,8 @@ Singleton {
     //
     // Solo polea cuando hay al menos una notif con barra de progreso activa
     // (progressValue >= 0). Apps de progreso (descargas, copia, etc.) usan
-    // --replace-id; el resto solo cambia summary/body al insertarse y NO se
+    // replace-id; el resto solo cambia summary/body al insertarse y NO se
     // mutan en lugar después, así que no requieren polling.
-    // ─────────────────────────────────────────────────────────────────────────
     // Actualizado imperativamente en onLiveObjectsChanged para evitar que QML
     // cree una dependencia reactiva sobre notif.hints (propiedad C++ viva que
     // cambia frecuentemente), lo que causaba RangeError: Maximum call stack
@@ -1055,7 +1026,7 @@ Singleton {
     // reactiva sobre Object.keys(liveObjects) — patrón idéntico a _hasProgressNotif.
     property bool _hasLiveNotifs: false
 
-    // ── Caches de índice nid→posición para el pollingTimer ──────────────────
+    // Caches de índice nid→posición para el pollingTimer
     // Evitan la búsqueda lineal O(L×(S+O)) cada 100 ms: en estado estable cada
     // nid se resuelve en O(1) vía cache; si el índice cacheado apunta a una
     // entrada cuyo notifId ya no coincide (tras un remove que desplazó), cae
@@ -1074,7 +1045,6 @@ Singleton {
         _hasProgressNotif = hasProgress
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // TIMER DE POLLING UNIFICADO — storedModel + _osdModel
     //
     // Actualiza ambos modelos cuando hay objetos C++ vivos que cambian en-lugar
@@ -1083,7 +1053,6 @@ Singleton {
     // Condición de activación:
     //   • Hay al menos una notif con barra de progreso (para storedModel), O
     //   • Hay objetos vivos Y pills visibles en el OSD (para _osdModel)
-    // ─────────────────────────────────────────────────────────────────────────
     Timer {
         id: pollingTimer
         interval: 100     // 10 fps — suficiente para una barra de progreso
@@ -1098,7 +1067,7 @@ Singleton {
                 if (!notif) continue
                 var nidKey = keys[k]
 
-                // ── storedModel (con cache de índice) ─────────────────────
+                // storedModel (con cache de índice)
                 var sIdx = root._storeIdxCache[nidKey]
                 if (sIdx === undefined || sIdx >= storedModel.count || storedModel.get(sIdx).notifId !== nid) {
                     sIdx = -1
@@ -1115,7 +1084,7 @@ Singleton {
                     storedModel.setProperty(sIdx, "progressValue", root.extractProgress(notif))
                 }
 
-                // ── _osdModel (con cache de índice) ───────────────────────
+                // _osdModel (con cache de índice)
                 var oIdx = root._osdIdxCache[nidKey]
                 if (oIdx === undefined || oIdx >= _osdModel.count || _osdModel.get(oIdx).notifId !== nid) {
                     oIdx = -1
@@ -1135,13 +1104,11 @@ Singleton {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // INGESTA DE NOTIFICACIONES D-BUS
+    // Ingesta de notificaciones d-bus
     //
     // Buffer de arranque: NotificationServer.keepOnReload re-entrega las notifs
     // vivas antes de que el JSON de timestamps haya cargado del disco. Sin buffer,
     // todas pasarían como "new" y se re-mostrarían en el OSD con timestamp actual.
-    // ─────────────────────────────────────────────────────────────────────────
     property var _pendingNotifs: []
 
     function _processNotif(notif) {
@@ -1187,7 +1154,7 @@ Singleton {
         for (var i = 0; i < arr.length; i++) _processNotif(arr[i])
     }
 
-    // ── Receptor D-Bus ────────────────────────────────────────────────────────
+    // Receptor D-Bus
     // NOTA: NotificationServer requiere Scope o subclase. Singleton extiende
     // Scope en Quickshell, por lo que debería funcionar. Si no, usar plan B:
     // mantener el bloque en NotificationOsd y llamar _processNotif() desde allí.
@@ -1209,7 +1176,7 @@ Singleton {
         }
     }
 
-    // ── Limpieza al destruir el singleton (evita orfanatos en soft-reload) ──
+    // Limpieza al destruir el singleton (evita orfanatos en soft-reload)
     Component.onDestruction: {
         if (dndFileWatcher.running)         dndFileWatcher.running         = false
         if (pidCheckProc.running)           pidCheckProc.running           = false

@@ -5,7 +5,7 @@ import QtQuick
 import Quickshell.Io
 
 Singleton {
-    // ── Home del usuario actual (sin slash final) ─────────────────────────────
+    // Home del usuario actual (sin slash final)
     readonly property string homeDir: Quickshell.env("HOME")
 
     FileView {
@@ -33,10 +33,10 @@ Singleton {
         }
     }
 
-    // ── Ruta de íconos (punto único de cambio) ────────────────────────────────
+    // Ruta de íconos (punto único de cambio)
     readonly property string iconsPath: "file://" + homeDir + "/.config/quickshell/CripertoShell/icons/"
 
-    // ── Colores especiales ────────────────────────────────────────────────────
+    // Colores especiales
     readonly property var _special: (pywal && pywal.special) ? pywal.special : null
     readonly property var _colors:  (pywal && pywal.colors)  ? pywal.colors  : null
 
@@ -44,7 +44,7 @@ Singleton {
     property color foreground: (_special && _special.foreground) ? _special.foreground : "#ffffff"
     property color cursor:     (_special && _special.cursor)     ? _special.cursor     : "#ffffff"
 
-    // ── Paleta completa de 16 colores ─────────────────────────────────────────
+    // Paleta completa de 16 colores
     property color color0:  (_colors && _colors.color0)  ? _colors.color0  : "#000000"
     property color color1:  (_colors && _colors.color1)  ? _colors.color1  : "#ff0000"
     property color color2:  (_colors && _colors.color2)  ? _colors.color2  : "#00ff00"
@@ -65,7 +65,7 @@ Singleton {
     // Detecta si el tema cargado es oscuro o claro
     readonly property bool isDark: relLuminance(background) < 0.5
 
-    // ── Aliases semánticos ────────────────────────────────────────────────────
+    // Aliases semánticos
     // Usá estos en los componentes en vez de color1/color2/etc. directamente.
     // Si el esquema pywal cambia, solo ajustás acá.
     readonly property color accent:  color1   // color destacado / acento principal
@@ -77,7 +77,7 @@ Singleton {
     readonly property color text:    color15  // texto principal
     readonly property color surface: color0   // fondo de tarjetas / paneles
 
-    // ── Tipografía ────────────────────────────────────────────────────────────
+    // Tipografía
     // Cambiá acá para migrar fuentes globalmente (ej. de "Google Sans" a "Google Sans").
     readonly property string fontFamily:          FontConfig.fontFamily
     readonly property string fontFamilyDisplay:   FontConfig.fontFamilyDisplay
@@ -97,12 +97,12 @@ Singleton {
     readonly property real fontSizeHeader:        Math.round(18 * fontSizeScale)
     readonly property real fontSizeDisplay:       Math.round(22 * fontSizeScale)
 
-    // ── Ajustes Generales de Interfaz (GeneralConfig & HyprlandConfig) ─────────
+    // Ajustes Generales de Interfaz (GeneralConfig & HyprlandConfig)
     readonly property bool animationsEnabled:   HyprlandConfig.animationsEnabled && !GamemodeService.gamemodeActive
     readonly property real panelOpacity:        GeneralConfig.panelOpacity / 100.0
     readonly property bool hideScrollbars:      GeneralConfig.hideScrollbars
 
-    // ── Detección de Pantalla Táctil (0 forks via /proc/bus/input/devices) ───
+    // Detección de Pantalla Táctil (0 forks via /proc/bus/input/devices)
     FileView {
         id: inputDevicesFile
         path: "/proc/bus/input/devices"
@@ -126,7 +126,7 @@ Singleton {
         return false
     }
 
-    // ── Helper functions for adaptive text color (WCAG Luminance) ─────────────
+    // Helper functions for adaptive text color (WCAG Luminance)
     // Converts sRGB component (0..1) to linear space.
     function _toLinear(c) {
         return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
@@ -184,7 +184,7 @@ Singleton {
         return Qt.hsva(h, Math.min(1.0, base.hsvSaturation), v, a)
     }
 
-    // ── Helper para íconos de dispositivos Bluetooth según Class of Device (CoD) / Icon / Nombre ──────
+    // Helper para íconos de dispositivos Bluetooth según Class of Device (CoD) / Icon / Nombre
     function getBtDeviceIcon(device) {
         if (!device) return iconsPath + "bluetooth.svg"
 

@@ -26,7 +26,7 @@ import Quickshell.Widgets
 Item {
     id: root
 
-    // ── Servicios y Singletons ────────────────────────────────────────────────
+    // Servicios y Singletons
     readonly property var modes: CpuPowerService.modes
     readonly property string currentGovernor: CpuPowerService.currentGovernor
     function modeForKey(k) { return CpuPowerService.modeForKey(k) }
@@ -48,7 +48,7 @@ Item {
         CpuPowerService.refresh()
     }
 
-    // ── Componentes de Formulario Reutilizables (Estándar Config App) ─────────
+    // Componentes de Formulario Reutilizables (Estándar Config App)
 
     // 1. Etiqueta de Sección con separador sutil
     component SectionLabel: ColumnLayout {
@@ -451,7 +451,7 @@ Item {
         }
     }
 
-    // ── Helpers de texto de batería ───────────────────────────────────────────
+    // Helpers de texto de batería
     function stateLabel() {
         var s = BatteryState.state
         if (s === 1) {
@@ -474,7 +474,7 @@ Item {
         return m + " min"
     }
 
-    // ── UI Principal ──────────────────────────────────────────────────────────
+    // UI Principal
     Flickable {
         anchors.fill: parent
         contentHeight: mainCol.implicitHeight + 36
@@ -488,7 +488,7 @@ Item {
             width: parent.width - 20 - vbar.reservedSpace
             spacing: 10
 
-            // ── Título ────────────────────────────────────────────────────────
+            // Título
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -507,7 +507,7 @@ Item {
                 }
             }
 
-            // ── SECCIÓN 1: PERFILES DE ENERGÍA Y RENDIMIENTO ──────────────────
+            // Sección 1: perfiles de energía y rendimiento
             SectionLabel {
                 label: I18n.t("config.energy.power_mode")
             }
@@ -556,7 +556,7 @@ Item {
                 onValChanged: newVal => EnergyConfig.lowBatteryProfileThreshold = newVal
             }
 
-            // ── SECCIÓN 2: INACTIVIDAD Y AHORRO DE PANTALLA ────────────────────
+            // Sección 2: inactividad y ahorro de pantalla
             SectionLabel {
                 label: I18n.t("config.energy.screen_and_idle")
             }
@@ -687,7 +687,7 @@ Item {
                 onValChanged: newVal => EnergyConfig.setSleepTimeout(newVal)
             }
 
-            // ── SECCIÓN 2: INHIBIDORES Y MODO CAFEÍNA ─────────────────────────
+            // Sección 2: inhibidores y modo cafeína
             SectionLabel {
                 label: I18n.t("config.energy.inhibitors_header")
             }
@@ -746,7 +746,7 @@ Item {
                 }
             }
 
-            // ── SECCIÓN 4: BATERÍA, SALUD Y ALERTAS (Sólo Laptops) ─────────────
+            // SECCIÓN 4: BATERÍA, SALUD Y ALERTAS (Sólo Laptops)
             SectionLabel {
                 visible: BatteryState.hasBattery
                 label: I18n.t("config.energy.battery_header")
@@ -895,7 +895,7 @@ Item {
                 onValChanged: newVal => EnergyConfig.chargeLimitValue = newVal
             }
 
-            // ── SECCIÓN 5: HISTORIAL DE BATERÍA (Sólo Laptops) ────────────────
+            // SECCIÓN 5: HISTORIAL DE BATERÍA (Sólo Laptops)
             SectionLabel {
                 visible: BatteryState.hasBattery
                 label: I18n.t("config.energy.battery_history") + " · " + I18n.t("config.energy.current_session")

@@ -14,9 +14,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 12
 
-    // ─────────────────────────────────────────────────────────────────────────
     // ESCANEO DINÁMICO DE ESTADOS LOCALES (LockStateStore)
-    // ─────────────────────────────────────────────────────────────────────────
     readonly property var localStatesList: {
         var _tick = LockStateStore.values
         var list = []
@@ -123,9 +121,7 @@ ColumnLayout {
         return list
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // ESCANEO Y LISTA DE VARIABLES DEL SISTEMA (LockEnv)
-    // ─────────────────────────────────────────────────────────────────────────
     function isVarUsedInPreset(varName) {
         if (!root.stateRef || !root.stateRef.objects) return false
         var isMediaVar = ["hasMedia", "hasCover", "isPlaying", "mediaProgress", "mediaPosition", "mediaLength", "canNext", "canPrev", "isShuffle", "isLoop"].indexOf(varName) !== -1
@@ -263,9 +259,7 @@ ColumnLayout {
         }
     ]
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1. BANNER DE MODO PREVIEW INTERACTIVO [F8]
-    // ─────────────────────────────────────────────────────────────────────────
+    // 1. banner de modo preview interactivo [f8]
     SectionDivider { label: "Modo de Prueba" }
 
     Rectangle {
@@ -333,9 +327,7 @@ ColumnLayout {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 2. ESTADOS LOCALES (LockStateStore)
-    // ─────────────────────────────────────────────────────────────────────────
     SectionDivider { label: "Estados Locales (LockStateStore)" }
 
     Text {
@@ -508,9 +500,7 @@ ColumnLayout {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 3. VARIABLES DEL SISTEMA (LockEnv & Simulación)
-    // ─────────────────────────────────────────────────────────────────────────
     SectionDivider { label: "Variables de Sistema (LockEnv)" }
 
     Repeater {
@@ -687,9 +677,7 @@ ColumnLayout {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 4. BOTÓN GLOBAL: RESTABLECER TODAS LAS SIMULACIONES
-    // ─────────────────────────────────────────────────────────────────────────
+    // 4. botón global: restablecer todas las simulaciones
     Rectangle {
         Layout.fillWidth: true
         height: 32

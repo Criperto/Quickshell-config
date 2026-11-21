@@ -11,36 +11,36 @@ import CripertoShell 1.0
 Item {
     id: audioMenu
 
-    // ── Metadata para auto-descubrimiento ────────────────────────────────────
+    // Metadata para auto-descubrimiento
     readonly property string menuIcon:  "audio-volume-high"
     readonly property string menuLabel: "audio"
 
-    // ── Foco teclado (el padre lo sobreescribe vía Qt.binding) ───────────────
+    // Foco teclado (el padre lo sobreescribe vía Qt.binding)
     property bool inputFocused: true
 
-    // ── Índice de navegación ─────────────────────────────────────────────────
-    // 0  = selector de sink
-    // 1  = slider volumen sink (PipeWire)
-    // 2  = mute sink
-    // 3  = selector de mic
-    // 4  = slider volumen mic  (PipeWire)
-    // 5  = mute mic
-    // 6  = sliders de apps  (appKeyIdx indica cuál app está enfocada)
-    // 7  = slider progreso multimedia  (DESACTIVADO — pendiente submenu propio)
-    // 8  = botón anterior              (DESACTIVADO — pendiente submenu propio)
-    // 9  = botón play/pause            (DESACTIVADO — pendiente submenu propio)
-    // 10 = botón siguiente             (DESACTIVADO — pendiente submenu propio)
+    // Índice de navegación
+    // 0 = selector de sink
+    // 1 = slider volumen sink (PipeWire)
+    // 2 = mute sink
+    // 3 = selector de mic
+    // 4 = slider volumen mic (PipeWire)
+    // 5 = mute mic
+    // 6 = sliders de apps (appKeyIdx indica cuál app está enfocada)
+    // 7 = slider progreso multimedia (DESACTIVADO — pendiente submenu propio)
+    // 8 = botón anterior (DESACTIVADO — pendiente submenu propio)
+    // 9 = botón play/pause (DESACTIVADO — pendiente submenu propio)
+    // 10 = botón siguiente (DESACTIVADO — pendiente submenu propio)
     property int  keyIndex:     0
     property int  appKeyIdx:    0    // índice del app enfocada cuando keyIndex === 6
     property bool sliderActive: false   // true → ←/→ mueven el slider enfocado
 
-    // ── Dropdowns de dispositivos ────────────────────────────────────────────
+    // Dropdowns de dispositivos
     property bool sinkMenuOpen:   false
     property int  sinkMenuCursor: 0
     property bool micMenuOpen:    false
     property int  micMenuCursor:  0
 
-    // ── Config desde audio.conf (proceso separado — sin acceso al singleton) ─
+    // Config leída desde audio.conf (proceso separado de game_overlay)
     property real scrollStep:           5
     property real maxAppBoost:          1.0
     property bool showAppSliders:       true
@@ -78,31 +78,31 @@ Item {
         onFileChanged: { reload(); parseConf() }
     }
 
-    // ── Listas de dispositivos (reactivas a cambios en el grafo PipeWire) ────
+    // Listas de dispositivos (reactivas a cambios en el grafo PipeWire)
     readonly property var sinkList: Pipewire.nodes.values.filter(
         n => n.properties && n.properties["media.class"] === "Audio/Sink")
     readonly property var micList:  Pipewire.nodes.values.filter(
         n => n.properties && n.properties["media.class"] === "Audio/Source")
 
-    // ── Mantener vivos los nodos PipeWire ────────────────────────────────────
+    // Mantener vivos los nodos PipeWire
     PwObjectTracker {
         objects: Pipewire.nodes.values
     }
 
-    // ── Tracker de apps conectadas al sink por defecto ───────────────────────
+    // Tracker de apps conectadas al sink por defecto
     PwNodeLinkTracker {
         id: appLinkTracker
         node: Pipewire.defaultAudioSink
     }
 
-    // ── Helper: label legible para un nodo ───────────────────────────────────
+    // Helper: label legible para un nodo
     function nodeLabel(node) {
         if (!node) return "—"
         var d = node.description
         return (d && d !== "") ? d : node.name
     }
 
-    // ── Mover un slider con teclado (±5 %) ───────────────────────────────────
+    // Mover un slider con teclado (±5 %)
     function stepSlider(delta) {
         var step = audioMenu.scrollStep / 100
         if (keyIndex === 1) {
@@ -127,7 +127,7 @@ Item {
         }
     }
 
-    // ── Helpers de navegación ────────────────────────────────────────────────
+    // Helpers de navegación
     function nextIdx(k) {
         var appCount = appLinkTracker.linkGroups.length
         // index 5 (mic mute) → 6 si hay apps, si no vuelve a sink
@@ -159,10 +159,10 @@ Item {
         }
     }
 
-    // ── Teclado ──────────────────────────────────────────────────────────────
+    // Teclado
     Keys.onPressed: event => {
 
-        // ── Modo dropdown de sinks ───────────────────────────────────────────
+        // Modo dropdown de sinks
         if (audioMenu.sinkMenuOpen) {
             var sn = audioMenu.sinkList.length
             if (event.key === Qt.Key_Down) {
@@ -192,7 +192,7 @@ Item {
             return
         }
 
-        // ── Modo dropdown de mics ────────────────────────────────────────────
+        // Modo dropdown de mics
         if (audioMenu.micMenuOpen) {
             var mn = audioMenu.micList.length
             if (event.key === Qt.Key_Down) {
@@ -221,7 +221,7 @@ Item {
             return
         }
 
-        // ── Modo slider activo: ←/→ ajustan el nivel ─────────────────────────
+        // Modo slider activo: ←/→ ajustan el nivel
         if (audioMenu.sliderActive) {
             if (event.key === Qt.Key_Left) {
                 audioMenu.stepSlider(-1)
@@ -244,7 +244,7 @@ Item {
             return
         }
 
-        // ── Navegación normal ────────────────────────────────────────────────
+        // Navegación normal
         if (event.key === Qt.Key_Down) {
             if (audioMenu.keyIndex === 6) {
                 // Dentro de la sección apps: avanzar app o volver a sink
@@ -330,7 +330,7 @@ Item {
         // Escape: NO se acepta → el padre cierra el overlay
     }
 
-    // ── UI ───────────────────────────────────────────────────────────────────
+    // UI
     Flickable {
         id: flick
         anchors {
@@ -347,7 +347,7 @@ Item {
             width:   flick.width
             spacing: 0
 
-            // ─── Título del panel ────────────────────────────────────────────
+            // Título del panel
             Text {
                 width:          parent.width - 40
                 x:              20
@@ -377,7 +377,7 @@ Item {
              * Item  { height: audioMenu.hasPlayer ? 14 : 0; visible: audioMenu.hasPlayer }
              ═══════════════════════════════════════════════════════════════════ */
 
-            // ═══════════════════ ALTAVOCES ═══════════════════════════════════
+            // Altavoces
 
             // Label de sección
             Item {
@@ -778,7 +778,7 @@ Item {
 
             Item { width: parent.width; height: 20 }
 
-            // ═══════════════════ MICRÓFONO ════════════════════════════════════
+            // Micrófono
 
             // Label de sección
             Item {
@@ -1153,7 +1153,7 @@ Item {
 
             Item { width: parent.width; height: 16 }
 
-            // ── Separador Apps (solo visible si hay apps reproduciendo) ──────
+            // Separador Apps (solo visible si hay apps reproduciendo)
             Rectangle {
                 width:   parent.width - 32
                 height:  1
@@ -1211,7 +1211,7 @@ Item {
 
                     PwObjectTracker { objects: [ appNode ] }
 
-                    // ── Label con nombre de la app ───────────────────────────
+                    // Label con nombre de la app
                     Item {
                         id: appNameRow
                         width:  parent.width
@@ -1244,7 +1244,7 @@ Item {
                         }
                     }
 
-                    // ── Slider de volumen (idéntico a sinkVolumeRow/micVolumeRow) ─
+                    // Slider de volumen (idéntico a sinkVolumeRow/micVolumeRow)
                     Item {
                         id: appVolumeRow
                         width:  parent.width - 24
@@ -1404,7 +1404,7 @@ Item {
         }
     }
 
-    // ── Hint: ↵ para modo slider (solo cuando hay un slider enfocado y quieto) ─
+    // Hint: ↵ para modo slider (solo cuando hay un slider enfocado y quieto)
     Rectangle {
         id: sliderHint
         visible: audioMenu.inputFocused

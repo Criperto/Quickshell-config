@@ -1,12 +1,10 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // EditableWeatherIcon.qml — Elemento Visual de Icono Meteorológico en Lockscreen.
 //
 // Muestra el icono de la condición meteorológica actual (Open-Meteo).
 // Sigue la configuración de weather.conf (WeatherConfig.useColoredIcons):
-//   - Modo Color: Renderiza los SVGs ilustrados a color sin alterar su paleta.
-//   - Modo Monocromático: Permite colorización personalizada vía MultiEffect y Theme/Pywal.
+// Modo Color: Renderiza los SVGs ilustrados a color sin alterar su paleta.
+// Modo Monocromático: Permite colorización personalizada vía MultiEffect y Theme/Pywal.
 // Elemento puramente visual derivado de WidgetWrapper, sin interactividad táctil/ratón.
-// ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import QtQuick.Effects
 import CripertoShell 1.0
@@ -48,7 +46,7 @@ WidgetWrapper {
 
     readonly property real effectiveOpacity: root.objOpacity
 
-    // ── Sombras ──
+    // Sombras
     readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
     readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
     readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
@@ -62,7 +60,7 @@ WidgetWrapper {
 
     readonly property bool hasPerspective: Math.abs(objPerspX) > 0.01 || Math.abs(objPerspY) > 0.01
 
-    // ── Visual Container ──
+    // Visual Container
     Item {
         id: visualContainer
         x: Math.round(root.objPosX - root.contentWidth / 2)

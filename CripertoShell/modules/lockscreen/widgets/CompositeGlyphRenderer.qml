@@ -1,11 +1,9 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // CompositeGlyphRenderer — Renderizador recursivo para subgrupos compuestos
 // actuando como glifos únicos dentro del campo de contraseña.
 //
 // Calcula la caja delimitadora total (bounding box) de todos los hijos (incluyendo
 // rotaciones individuales) y los escala uniformemente en el slot del glifo,
 // preservando sus posiciones relativas (groupOffsetX, groupOffsetY).
-// ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import ".."
 
@@ -82,7 +80,7 @@ Item {
         glyphHeight / Math.max(1, boundsHeight)
     )
 
-    // ── Desplazamiento fino de Centrado en el Glifo para grupos compuestos ──
+    // Desplazamiento fino de Centrado en el Glifo para grupos compuestos
     readonly property real rawOffsetY: groupData ? (groupData.glyphOffsetY ?? 0.0) : 0.0
     readonly property real rawOffsetX: groupData ? (groupData.glyphOffsetX ?? 0.0) : 0.0
     readonly property real effOffsetY: Number((rawOffsetY * (glyphHeight / 16.0)).toFixed(2))

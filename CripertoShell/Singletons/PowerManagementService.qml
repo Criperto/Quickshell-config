@@ -14,7 +14,7 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Estado interno de seguimiento ─────────────────────────────────────────
+    // Estado interno de seguimiento
     property bool _dimmed: false
     property bool _dpmsOff: false
     property bool _lowBatteryDimmed: false
@@ -22,7 +22,7 @@ Singleton {
     property bool _criticalNotified: false
     property bool hasChargeLimitSupport: false
 
-    // ── Inhibidores de Inactividad ────────────────────────────────────────────
+    // Inhibidores de Inactividad
     // 1. Detección reactiva de Pantalla Completa en cualquier monitor
     readonly property bool hasFullscreen: {
         if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) return true;
@@ -53,7 +53,7 @@ Singleton {
         return false;
     }
 
-    // ── Temporizador de Modo Cafeína ──────────────────────────────────────────
+    // Temporizador de Modo Cafeína
     Timer {
         id: caffeineExpiryTimer
         interval: Math.max(1, EnergyConfig.caffeineTimer) * 60 * 1000
@@ -64,7 +64,7 @@ Singleton {
         }
     }
 
-    // ── Monitores de Inactividad (ext-idle-notify-v1) ──────────────────────────
+    // Monitores de Inactividad (ext-idle-notify-v1)
 
     // 1. Bloqueo de sesión
     IdleMonitor {
@@ -118,7 +118,7 @@ Singleton {
         }
     }
 
-    // ── Disparadores y Acciones Seguras ───────────────────────────────────────
+    // Disparadores y Acciones Seguras
 
     function triggerLock() {
         Quickshell.execDetached(["loginctl", "lock-session"]);
@@ -160,7 +160,7 @@ Singleton {
         }
     }
 
-    // ── Gestión Reactiva de Batería y Fuente AC ───────────────────────────────
+    // Gestión Reactiva de Batería y Fuente AC
     Connections {
         target: BatteryState
         function onStateChanged() {
@@ -256,7 +256,7 @@ Singleton {
         }
     }
 
-    // ── Soporte de Umbral de Carga en Sysfs (Laptops) ──────────────────────────
+    // Soporte de Umbral de Carga en Sysfs (Laptops)
     Process {
         id: checkChargeLimitProc
         command: ["sh", "-c", "test -f /sys/class/power_supply/BAT*/charge_control_end_threshold"]
@@ -282,5 +282,9 @@ Singleton {
     Component.onCompleted: {
         checkChargeLimitProc.running = true;
         root._evaluateBatteryPolicy();
+    }
+
+    Component.onDestruction: {
+        if (checkChargeLimitProc.running) checkChargeLimitProc.running = false;
     }
 }

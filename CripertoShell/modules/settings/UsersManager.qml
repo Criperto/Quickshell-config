@@ -1,11 +1,4 @@
-// UsersManager.qml — vista del módulo Usuarios para la Config App.
-// Fase 1B: UI visual completa. Toda la lógica de sudo/Process la maneja el
-// singleton UsersState (placeholders en esta fase).
-// Secciones:
-//   1. Header (título + subtítulo)
-//   2. ListPanel (izquierda): botón "Añadir nuevo usuario" + ListView de users
-//   3. EditPanel (derecha): avatar grande + form (gecos, username, tipo,
-//      contraseña) + footer botones (Eliminar / Cancelar / Aplicar | Crear)
+// Vista del módulo Usuarios para la Config App.
 
 import "."
 
@@ -21,7 +14,7 @@ import CripertoShell 1.0
 Item {
     id: root
 
-    // ── Estado local del form (resetea en _resetLocals) ──────────────────
+    // Estado local del form (resetea en _resetLocals)
     property string _localGecos: ""
     property string _localUsername: ""
     property bool _localIsAdmin: false
@@ -34,10 +27,10 @@ Item {
         var re = new RegExp(root._usernameRegex);
         return re.test(root._localUsername);
     }
-    // ── Root mode: locked-by-default, solo expone el cambio de contraseña ──
+    // Root mode: locked-by-default, solo expone el cambio de contraseña
     readonly property bool _isRoot: !UsersState.createMode && UsersState.selectedUsername === "root"
     readonly property bool _rootLocked: _isRoot && !UsersState.rootUnlocked
-    // ── Dirty tracking ───────────────────────────────────────────────────
+    // Dirty tracking
     readonly property bool dirty: {
         if (UsersState.createMode)
             return false;
@@ -66,7 +59,7 @@ Item {
     readonly property bool _passwordsMatch: root._localPassword === root._localPasswordConfirm
     readonly property bool _passwordsFilled: root._localPassword.length > 0 && root._localPasswordConfirm.length > 0
 
-    // ── Reset cuando cambia selección o modo ─────────────────────────────
+    // Reset cuando cambia selección o modo
     function _resetLocals() {
         if (UsersState.createMode) {
             root._localGecos = "";
@@ -87,7 +80,7 @@ Item {
         root._showPassword = UsersState.createMode || root._isRoot;
     }
 
-    // ── Aplicar cambios en modo edición ──────────────────────────────────
+    // Aplicar cambios en modo edición
     function _applyChanges() {
         var su = UsersState.selectedUser;
         if (!su)
@@ -157,15 +150,13 @@ Item {
         target: UsersState
     }
 
-    // ──────────────────────────────────────────────────────────────────────
     // UI
-    // ──────────────────────────────────────────────────────────────────────
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 0
         spacing: 12
 
-        // ── Header ───────────────────────────────────────────────────────
+        // Header
         ColumnLayout {
             Layout.fillWidth: true
             Layout.topMargin: 2
@@ -188,20 +179,20 @@ Item {
 
         }
 
-        // ── Separador bajo el header ───────────────────────────────────────
+        // Separador bajo el header
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 1
             color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
         }
 
-        // ── Body: ListPanel + EditPanel ─────────────────────────────────
+        // Body: ListPanel + EditPanel
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 12
 
-            // ── ListPanel (suelto) ───────────────────────────────────────
+            // ListPanel (suelto)
             Item {
                 id: listPanel
 
@@ -436,7 +427,7 @@ Item {
                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
             }
 
-            // ── EditPanel (suelto) ───────────────────────────────────────
+            // EditPanel (suelto)
             Item {
                 id: editPanel
 
@@ -577,7 +568,7 @@ Item {
                     spacing: 14
                     visible: editPanel.hasContent && !root._rootLocked && root._createdSuccessUsername === ""
 
-                    // ── Header con avatar grande y nombre ────────────────
+                    // Header con avatar grande y nombre
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
@@ -725,7 +716,7 @@ Item {
 
                     }
 
-                    // ── Field: Nombre (gecos) ────────────────────────────
+                    // Field: Nombre (gecos)
                     ColumnLayout {
                         visible: !root._isRoot
                         Layout.fillWidth: true
@@ -787,7 +778,7 @@ Item {
 
                     }
 
-                    // ── Field: Nombre de usuario (login) ─────────────────
+                    // Field: Nombre de usuario (login)
                     ColumnLayout {
                         visible: !root._isRoot
                         Layout.fillWidth: true
@@ -861,7 +852,7 @@ Item {
 
                     }
 
-                    // ── Field: Tipo de usuario (dropdown) ────────────────
+                    // Field: Tipo de usuario (dropdown)
                     RowLayout {
                         visible: !root._isRoot
                         Layout.fillWidth: true
@@ -1095,7 +1086,7 @@ Item {
                         wrapMode: Text.WordWrap
                     }
 
-                    // ── Bloque contraseña ────────────────────────────────
+                    // Bloque contraseña
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 8
@@ -1326,7 +1317,7 @@ Item {
                         Layout.fillHeight: true
                     }
 
-                    // ── Footer botones ───────────────────────────────────
+                    // Footer botones
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.topMargin: 12

@@ -4,19 +4,12 @@ import Quickshell.Io
 import CripertoShell 1.0
 import ".."
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PresetManager — Gestión de Presets JSON + config/lockscreen.conf
-//
-// Separado de EditorState para reducir su tamaño. Requiere inyección
-// de la referencia al EditorState padre via la propiedad `editorState`.
-// ─────────────────────────────────────────────────────────────────────────────
+// Gestión de presets JSON y config/lockscreen.conf. Requiere `editorState`.
 Item {
     id: root
 
-    // ── Referencia al EditorState padre (inyectada por el instanciador) ───────
     property var editorState: null
 
-    // ── Alias de conveniencia ─────────────────────────────────────────────────
     readonly property string shellRoot: (editorState ? editorState._configDir : (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell"
     readonly property string configDir: (editorState ? editorState._configDir : (Quickshell.env("HOME") + "/.config")) + "/cripertoshell"
     readonly property string presetsDir: editorState ? editorState.presetsDir : ""
@@ -26,7 +19,7 @@ Item {
     readonly property var builtinNames: ["default", "default_liquidglass"]
     readonly property var reservedNames: ["default", "default_liquidglass", "active"]
 
-    // ── Listar Presets disponibles (solo usuario; defaults internos ocultos) ─
+    // Listar Presets disponibles (solo usuario; defaults internos ocultos)
     Process {
         id: listPresetsProc
         property var tempPresets: []
@@ -69,7 +62,7 @@ Item {
         listPresetsProc.running = true
     }
 
-    // ── Serializar estado a JSON ──────────────────────────────────────────────
+    // Serializar estado a JSON
     function serializeState(presetName) {
         if (!root.editorState) return {}
         var es = root.editorState
@@ -118,7 +111,7 @@ Item {
         return out
     }
 
-    // ── Aplicar objeto JSON al EditorState ────────────────────────────────────
+    // Aplicar objeto JSON al EditorState
     function applyJsonObject(obj) {
         if (!obj || !root.editorState) return
         var es = root.editorState
@@ -169,7 +162,7 @@ Item {
         return c.filter(function(p, i) { return p !== "" && (i === 0 || p !== c[i - 1]) })
     }
 
-    // ── Cargar Preset desde archivo JSON con FileView (local o fallback) ──────
+    // Cargar Preset desde archivo JSON con FileView (local o fallback)
     function _handlePresetLoadFailure() {
         root._loadIdx++
         if (root._loadIdx < root._loadCandidates.length) {
@@ -230,7 +223,7 @@ Item {
         }
     }
 
-    // ── Aplicar preset como activo en config/lockscreen.conf ─────────────────
+    // Aplicar preset como activo en config/lockscreen.conf
     Process {
         id: applyPresetProc
         property string presetToApply: ""
@@ -262,7 +255,7 @@ Item {
         feedbackTimer.restart()
     }
 
-    // ── Guardar cambios en el preset actual ───────────────────────────────────
+    // Guardar cambios en el preset actual
     property string _pendingSavePresetName: ""
 
     FileView {
@@ -314,7 +307,7 @@ Item {
             return
         }
 
-        // ── Validación de Elementos Duplicados ──
+        // Validación de Elementos Duplicados
         if (es.hasDuplicateObjects) {
             var errors = es.duplicateValidationErrors || []
             var desc = errors.length > 0 ? errors.join(", ") : "elementos repetidos"
@@ -330,7 +323,7 @@ Item {
         presetWriter.setText(jsonStr)
     }
 
-    // ── Crear nuevo preset usando el preset actual en pantalla (o default.json) de base ──
+    // Crear nuevo preset usando el preset actual en pantalla (o default.json) de base
     Process {
         id: createPresetProc
         property string newPresetName: ""
@@ -380,7 +373,7 @@ Item {
         createPresetProc.running = true
     }
 
-    // ── Eliminar preset personalizado ─────────────────────────────────────────
+    // Eliminar preset personalizado
     Process {
         id: deletePresetProc
         property string targetFile: ""
@@ -410,10 +403,17 @@ Item {
         }
     }
 
-    // ── Timer de feedback visual ──────────────────────────────────────────────
     Timer {
         id: feedbackTimer
         interval: 2200
         onTriggered: { if (root.editorState) root.editorState.saveFeedback = false }
+    }
+
+    Component.onDestruction: {
+        if (listPresetsProc.running)  listPresetsProc.running  = false
+        if (applyPresetProc.running)  applyPresetProc.running  = false
+        if (savePostProc.running)     savePostProc.running     = false
+        if (createPresetProc.running) createPresetProc.running = false
+        if (deletePresetProc.running) deletePresetProc.running = false
     }
 }

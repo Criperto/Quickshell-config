@@ -1,15 +1,13 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// PrivacyState.qml  —  Singleton de estado de privacidad (REACTIVO Y ANTI-FLICKER)
+// PrivacyState.qml — Singleton de estado de privacidad (REACTIVO Y ANTI-FLICKER)
 //
 // Arquitectura de eventos en tiempo real con histéresis anti-parpadeo:
-//   • Cámara:     inotifywait sobre /dev/ + query de app real + histéresis (400ms)
+// • Cámara: inotifywait sobre /dev/ + query de app real + histéresis (400ms)
 //   • Mic + Cast: pactl subscribe + pw-dump seguro + histéresis (400ms) en removal
-//   • SSH:        gdbus monitor sobre login1 + loginctl seguro + histéresis
-//   • Auditoría:  Seguimiento de sesiones y registro persistente en ~/.local/state
+// • SSH: gdbus monitor sobre login1 + loginctl seguro + histéresis
+// • Auditoría: Seguimiento de sesiones y registro persistente en ~/.local/state
 //
 // Procesos de suscripción bloquean en llamadas del kernel — CPU 0% en reposo.
 // Queries se ejecutan de forma segura sin abortar procesos en vuelo.
-// ─────────────────────────────────────────────────────────────────────────────
 
 pragma Singleton
 import QtQuick
@@ -19,7 +17,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // ── Listas con detalle (consumidas por PrivacyApplet) ────────────────────
+    // Listas con detalle (consumidas por PrivacyApplet)
     readonly property alias cameraApps:  cameraAppsModel
     readonly property alias micApps:     micAppsModel
     readonly property alias sshSessions: sshSessionsModel
@@ -30,7 +28,7 @@ Singleton {
     ListModel { id: sshSessionsModel }
     ListModel { id: castAppsModel }
 
-    // ── Flags derivados (consumidos por MainPanel y PrivacyDotWindow) ────────
+    // Flags derivados (consumidos por MainPanel y PrivacyDotWindow)
     readonly property bool cameraActive:   cameraAppsModel.count > 0
     readonly property bool micActive:      micAppsModel.count > 0
     readonly property bool sshActive:      sshSessionsModel.count > 0
@@ -45,7 +43,7 @@ Singleton {
     // Señal compartida del sistema (login1 PrepareForSleep) para evitar duplicar gdbus monitor
     signal prepareForSleep(bool sleeping)
 
-    // ── Historial / Auditoría de sesiones activas ────────────────────────────
+    // Historial / Auditoría de sesiones activas
     property var _activeSessions: ({})
 
     function _trackSessionStart(deviceType, appName) {
@@ -81,7 +79,7 @@ Singleton {
         }
     }
 
-    // ── Grace Period / Histéresis Anti-Flicker (400ms) ────────────────────────
+    // Grace Period / Histéresis Anti-Flicker (400ms)
     // Evita que reconexiones transitorias de nodos V4L2 / PipeWire (<400ms)
     // causen parpadeos de 1 cuadro o microsegundos en la píldora.
     property var _pendingCamRemovals:   ({})
@@ -158,7 +156,7 @@ Singleton {
         if (!hasPending) hysteresisTimer.stop()
     }
 
-    // ── Helpers para actualizar modelos con histéresis ───────────────────────
+    // Helpers para actualizar modelos con histéresis
     function _syncModelWithHysteresis(model, newBuf, key, pendingMap, deviceType) {
         var now = Date.now()
 
@@ -203,7 +201,7 @@ Singleton {
         }
     }
 
-    // ── Debounce + trigger seguro para Cámara ────────────────────────────────
+    // Debounce + trigger seguro para Cámara
     property bool _camDirty: false
 
     Timer {
@@ -225,7 +223,7 @@ Singleton {
         camDebounceTimer.restart()
     }
 
-    // ── Debounce + trigger seguro para pw-dump ───────────────────────────────
+    // Debounce + trigger seguro para pw-dump
     property bool _pwDirty: false
     property bool _pwInitialized: false
 
@@ -248,7 +246,7 @@ Singleton {
         pwDebounceTimer.restart()
     }
 
-    // ── Debounce + trigger seguro para SSH ───────────────────────────────────
+    // Debounce + trigger seguro para SSH
     property bool _sshDirty: false
 
     Timer {
@@ -270,9 +268,7 @@ Singleton {
         sshDebounceTimer.restart()
     }
 
-    // =========================================================================
     // 1. CAMARA — inotifywait reactivo sobre /dev/ + query de app real
-    // =========================================================================
     Process {
         id: camEventProc
         command: ["sh", "-c",
@@ -316,9 +312,7 @@ Singleton {
         }
     }
 
-    // =========================================================================
     // 2. MICROFONO + CAST — pactl subscribe + pw-dump con debounce
-    // =========================================================================
     Process {
         id: pwSubscribeProc
         command: ["sh", "-c", "LC_ALL=C exec pactl subscribe 2>/dev/null"]
@@ -393,9 +387,7 @@ Singleton {
         }
     }
 
-    // =========================================================================
     // 3. SSH — gdbus monitor sobre login1 + loginctl con debounce
-    // =========================================================================
     Process {
         id: sshSubscribeProc
         command: ["sh", "-c",
@@ -446,9 +438,7 @@ Singleton {
         }
     }
 
-    // =========================================================================
-    // 4. INICIALIZACION Y LIMPIEZA DE PROCESOS
-    // =========================================================================
+    // 4. inicializacion y limpieza de procesos
     Component.onCompleted: {
         camQueryProc.running = true
         pwQueryProc.running = true

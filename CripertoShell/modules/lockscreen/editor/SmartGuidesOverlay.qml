@@ -17,9 +17,7 @@ Item {
     readonly property real zoomLevel: (root.stateRef && root.stateRef.canvasZoom > 0.001) ? root.stateRef.canvasZoom : 1.0
     readonly property real guideScale: Math.max(0.15, Math.min(1.25, 1.0 / zoomLevel))
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1. LÍNEAS GUÍA MAGNÉTICAS INTELIGENTES (SMART GUIDES ESTILO FIGMA)
-    // ─────────────────────────────────────────────────────────────────────────
+    // 1. líneas guía magnéticas inteligentes (smart guides estilo figma)
     Repeater {
         model: (root.stateRef && root.stateRef.activeSmartGuides) ? root.stateRef.activeSmartGuides : []
 
@@ -82,9 +80,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. MEDICIÓN DE DISTANCIA CON TECLA ALT (ALT + HOVER MEASURE)
-    // ─────────────────────────────────────────────────────────────────────────
+    // 2. medición de distancia con tecla alt (alt + hover measure)
     Item {
         id: altMeasureContainer
         anchors.fill: parent
@@ -149,9 +145,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3. SPACING LABELS (DISTANCIAS ENTRE ELEMENTOS DURANTE DRAG)
-    // ─────────────────────────────────────────────────────────────────────────
+    // 3. spacing labels (distancias entre elementos durante drag)
     Repeater {
         model: (root.stateRef && root.stateRef.dragSpacingInfo) ? root.stateRef.dragSpacingInfo : []
 

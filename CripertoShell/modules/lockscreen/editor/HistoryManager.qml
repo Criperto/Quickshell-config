@@ -55,7 +55,7 @@ Item {
         resetHistory()
     }
 
-    // ── Transacciones Continuas (Arrastres Gizmo, Sliders, etc.) ──────────────
+    // Transacciones Continuas (Arrastres Gizmo, Sliders, etc.)
     function beginTransaction(actionName) {
         if (isRestoring || !stateRef) return
         if (debounceTimer.running) debounceTimer.stop()
@@ -109,7 +109,7 @@ Item {
         }
     }
 
-    // ── Acciones Discretas (Crear, Eliminar, Agrupar, Reordenar, etc.) ─────────
+    // Acciones Discretas (Crear, Eliminar, Agrupar, Reordenar, etc.)
     function commitAction(actionName) {
         if (isRestoring || !stateRef) return
         if (debounceTimer.running) debounceTimer.stop()
@@ -137,7 +137,7 @@ Item {
         }
     }
 
-    // ── Cambios Continuos de Propiedades en Inspector (Debounced) ─────────────
+    // Cambios Continuos de Propiedades en Inspector (Debounced)
     function pushSnapshotDebounced(actionName) {
         if (isRestoring || !stateRef) return
         if (activeTransaction) return
@@ -160,7 +160,7 @@ Item {
         }
     }
 
-    // ── Deshacer / Rehacer ───────────────────────────────────────────────────
+    // Deshacer / Rehacer
     function undo() {
         if (!canUndo || !stateRef || isRestoring) return
         if (debounceTimer.running) debounceTimer.stop()

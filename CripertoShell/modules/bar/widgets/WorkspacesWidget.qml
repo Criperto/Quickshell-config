@@ -111,7 +111,7 @@ Item {
             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
         }
 
-        // ── Animación Original de Workspaces (Elastic Stretch con animIndex) ──
+        // Animación Original de Workspaces (Elastic Stretch con animIndex)
         readonly property int activeWsId: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1
         readonly property int activeIndex: {
             var actId = activeWsId
@@ -150,7 +150,7 @@ Item {
             return HyprlandEvents.getOccupiedWorkspacesMap()
         }
 
-        // ── Pista Contenedora Central ────────────────────────────────────────
+        // Pista Contenedora Central
         Item {
             id: trackContainer
             anchors.centerIn: parent
@@ -175,7 +175,7 @@ Item {
                 visible: opacity > 0.001
             }
 
-            // ── CAPA 1: Fondos de los Workspaces (Se fusionan al entrar en Slider OSD) ──
+            // CAPA 1: Fondos de los Workspaces (Se fusionan al entrar en Slider OSD)
             Repeater {
                 model: workspacesRoot.wsList
                 Rectangle {
@@ -213,7 +213,7 @@ Item {
                 }
             }
 
-            // ── CAPA 2: Píldora Activa (Dos animaciones separadas y tiempo real) ──
+            // CAPA 2: Píldora Activa (Dos animaciones separadas y tiempo real)
             Rectangle {
                 id: activePill
                 y: 0
@@ -239,7 +239,7 @@ Item {
                 }
             }
 
-            // ── CAPA 4: Números de los Workspaces ─────────────────────────────
+            // CAPA 4: Números de los Workspaces
             Repeater {
                 model: workspacesRoot.wsList
                 Text {
@@ -273,13 +273,13 @@ Item {
                 }
             }
 
-            // ── CAPA 5: Text OSD (Sin fondo extra, icono sin recuadro) ────────
+            // CAPA 5: Text OSD (Sin fondo extra, icono sin recuadro)
             Item {
                 anchors.fill: parent
                 visible: isTextOsd
                 z: 5
 
-                // A. KEYBOARD LAYOUT
+                // A. keyboard layout
                 RowLayout {
                     anchors.centerIn: parent
                     spacing: 8
@@ -386,7 +386,7 @@ Item {
                 }
             }
 
-            // ── Hitbox del Mouse para interactuar con el Slider (Click + Drag + Scroll) ──
+            // Hitbox del Mouse para interactuar con el Slider (Click + Drag + Scroll)
             MouseArea {
                 anchors.fill: parent
                 anchors.topMargin: -Math.max(0, Math.round((BarStyleConfig.barHeight - workspacesRoot.pillH) / 2))
@@ -423,12 +423,16 @@ Item {
                     }
                 }
                 onWheel: wheel => {
+                    if (wheel.angleDelta.y === 0) { wheel.accepted = false; return }
                     if (osdType === "volume") {
                         var step = AudioConfig.scrollStep / 100.0;
                         var sink = Pipewire.defaultAudioSink;
                         if (sink && sink.audio) {
                             var delta = (wheel.angleDelta.y > 0) ? step : -step;
                             sink.audio.volume = AudioConfig.clampVolume(sink.audio.volume + delta);
+                        } else {
+                            wheel.accepted = false;
+                            return;
                         }
                     } else if (osdType === "brightness") {
                         var curB = OsdManager.brightness;
@@ -441,13 +445,16 @@ Item {
                             DisplaysState.updateGammaLive(Math.round(nextB * 100));
                             DisplaysState.persistGamma(Math.round(nextB * 100));
                         }
+                    } else {
+                        wheel.accepted = false;
+                        return;
                     }
                     OsdManager.show(osdType);
                 }
             }
         }
 
-        // ── Icono Izquierdo de Slider OSD ────────────────────────────────────
+        // Icono Izquierdo de Slider OSD
         Item {
             id: leftOsdIconArea
             anchors.right: trackContainer.left
@@ -475,7 +482,7 @@ Item {
             }
         }
 
-        // ── Texto de Porcentaje Derecho de Slider OSD ────────────────────────
+        // Texto de Porcentaje Derecho de Slider OSD
         Item {
             id: rightOsdPercentArea
             anchors.left: trackContainer.right
@@ -500,7 +507,7 @@ Item {
             }
         }
 
-        // ── Click medio sobre la zona de pills → toggle Overview ─────────────
+        // Click medio sobre la zona de pills → toggle Overview
         MouseArea {
             id: pillsMiddleClickArea
             anchors.fill: parent

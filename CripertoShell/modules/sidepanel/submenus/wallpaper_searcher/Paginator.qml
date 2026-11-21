@@ -1,9 +1,9 @@
-// Paginator.qml — Controles de página (◀ Página N ▶) con físicas interactivas premium.
+// Paginator.qml — Controles de página (◀ Página N ) con físicas interactivas premium.
 //
 // Rediseñado con:
 //   • Botones de página y de envío con Spring Physics (escala reactiva con Easing.OutBack).
 //   • Bordes reactivos e inputs suavizados.
-//   • Unificación de radios y colores con la estética de kitchen-sink-v2.qml.
+// Paginador reutilizable para vistas de búsqueda.
 
 import CripertoShell 1.0
 import QtQuick
@@ -82,7 +82,7 @@ RowLayout {
         onClicked: BooruService.makeRequest(BooruService.currentTags, BooruService.currentPage - 1)
     }
 
-    // ── Texto / Input ─────────────────────────────────────────────────────────
+    // Texto / Input
     Item {
         Layout.preferredWidth: Math.max(96, contentRow.implicitWidth)
         Layout.preferredHeight: 32

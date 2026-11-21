@@ -34,9 +34,7 @@ Item {
     readonly property real wallpaperW: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
     readonly property real wallpaperH: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 1. EFECTO macOS FROSTED GLASS (Recortado estrictamente a bordes redondeados)
-    // ─────────────────────────────────────────────────────────────────────────
     Item {
         id: hintMask
         anchors.fill: parent
@@ -87,9 +85,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 2. TARJETA TRANSLÚCIDA CON SOMBRA (Idéntico a LayersPanel y InspectorPanel)
-    // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: hintCard
         anchors.fill: parent
@@ -118,7 +114,7 @@ Item {
             anchors.centerIn: parent
             spacing: 3
 
-            // ── FILA 1: Modos, Paneles y Herramientas ──
+            // FILA 1: Modos, Paneles y Herramientas
             Row {
                 id: row1
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -308,7 +304,7 @@ Item {
                             visible: Math.abs((root.stateRef.canvasZoom || 1.0) - 1.0) > 0.01 || root.stateRef.canvasPanX !== 0 || root.stateRef.canvasPanY !== 0
                         }
 
-                        // Botón Reset / Fit [⛶]
+                        // Botón Reset / Fit
                         Rectangle {
                             width: Math.round(root.hintFontSize * 1.5)
                             height: Math.round(root.hintFontSize * 1.5)
@@ -401,7 +397,7 @@ Item {
                 }
             }
 
-            // ── FILA 2: Acciones, Atajos de Edición y Salida ──
+            // FILA 2: Acciones, Atajos de Edición y Salida
             Row {
                 id: row2
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -498,9 +494,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3. POPUP SELECTOR DE PRESETS DE ZOOM
-    // ─────────────────────────────────────────────────────────────────────────
+    // 3. popup selector de presets de zoom
     Item {
         id: zoomPresetsPopup
         visible: false

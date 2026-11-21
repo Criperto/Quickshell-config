@@ -22,7 +22,7 @@ Item {
     // 0 = fecha y hora, 1 = zona horaria
     property int activeTab: 0
 
-    // ── Estado pending (espejo editable de DateTimeState) ───────────────
+    // Estado pending (espejo editable de DateTimeState)
     property bool pendingNtp: DateTimeState.ntpEnabled
     property var  pendingMoment: new Date()
     property string pendingTz: DateTimeState.timezone
@@ -129,22 +129,20 @@ Item {
     }
 
     Timer {
-        interval: 1000; running: true; repeat: true
+        interval: 1000; running: root.visible && ConfigAppState.visible; repeat: true
         onTriggered: {
             root.systemNow = new Date()
             if (root.pendingNtp) root.pendingMoment = root.systemNow
         }
     }
 
-    // ───────────────────────────────────────────────────────────────────
     // Layout principal
-    // ───────────────────────────────────────────────────────────────────
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 0
         spacing: 10
 
-        // ── Título ────────────────────────────────────────────────────
+        // Título
         ColumnLayout {
             Layout.fillWidth: true
             Layout.topMargin: 2
@@ -165,7 +163,7 @@ Item {
             }
         }
 
-        // ── Tabs ──────────────────────────────────────────────────────
+        // Tabs
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -192,19 +190,17 @@ Item {
             color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
         }
 
-        // ── Body switcher ─────────────────────────────────────────────
+        // Body switcher
         StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             currentIndex: root.activeTab
 
-            // ═══════════════════════════════════════════════════════
             // Tab 0 — Fecha y hora
-            // ═══════════════════════════════════════════════════════
             RowLayout {
                 spacing: 20
 
-                // ── Calendario (suelto) ───────────────────────────
+                // Calendario (suelto)
                 ColumnLayout {
                     Layout.preferredWidth: 340
                     Layout.fillHeight: true
@@ -492,7 +488,7 @@ Item {
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                 }
 
-                // ── Reloj (suelto) ────────────────────────────────
+                // Reloj (suelto)
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -647,13 +643,11 @@ Item {
                 }
             }
 
-            // ═══════════════════════════════════════════════════════
             // Tab 1 — Zona horaria
-            // ═══════════════════════════════════════════════════════
             ColumnLayout {
                 spacing: 12
 
-                // ── Mapa ──────────────────────────────────────────
+                // Mapa
                 Rectangle {
                     id: mapBox
                     Layout.fillWidth: true
@@ -739,7 +733,7 @@ Item {
                         }
                     }
 
-                    // ── Canvas de polígonos de zonas horarias ─────────────
+                    // Canvas de polígonos de zonas horarias
                     Canvas {
                         id: tzCanvas
                         anchors.fill: parent
@@ -983,7 +977,7 @@ Item {
                     }
                 }
 
-                // ── Selectores ────────────────────────────────────
+                // Selectores
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 12
@@ -1045,7 +1039,7 @@ Item {
             }
         }
 
-        // ── Footer ────────────────────────────────────────────────────
+        // Footer
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: 4
@@ -1134,9 +1128,7 @@ Item {
         }
     }
 
-    // ───────────────────────────────────────────────────────────────────
     // Componentes auxiliares
-    // ───────────────────────────────────────────────────────────────────
     component TabPill: Rectangle {
         id: tab
         property string label: ""

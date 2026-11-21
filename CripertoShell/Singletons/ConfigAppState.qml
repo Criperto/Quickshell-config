@@ -97,7 +97,7 @@ Singleton {
         _hsFile.setText(JSON.stringify({ ssid: root.hotspotEditSsid, pass: valToSave }))
     }
 
-    // ── Historial de los últimos 8 módulos abiertos (MRU) ───────────────────
+    // Historial de los últimos 8 módulos abiertos (MRU)
     readonly property var defaultModuleIds: ["audio", "wifi", "bluetooth", "displays", "theme", "wallpaper", "shortcuts", "thispc"]
     property var recentModuleIds: ["audio", "wifi", "bluetooth", "displays", "theme", "wallpaper", "shortcuts", "thispc"]
     property bool _recentReady: false

@@ -14,14 +14,14 @@ pragma Singleton
 
 Singleton {
     // emitido tras refresh()
-    // ── Parsers ──────────────────────────────────────────────────────────
-    // ── Aplicar en vivo (hyprctl keyword monitor) ───────────────────────
-    // ── Persistencia (escribir Lua) ──────────────────────────────────────
-    // ── Setters por índice (la vista los usa para actualizar el modelo) ─
+    // Parsers
+    // Aplicar en vivo (hyprctl keyword monitor)
+    // Persistencia (escribir Lua)
+    // Setters por índice (la vista los usa para actualizar el modelo)
 
     id: root
 
-    // ── Auto-Refresh Reactivo ante Hotplug / Unplug de Monitores ────────────
+    // Auto-Refresh Reactivo ante Hotplug / Unplug de Monitores
     Timer {
         id: autoRefreshDebounce
         interval: 300
@@ -43,14 +43,14 @@ Singleton {
         }
     }
 
-    // ── Paths ────────────────────────────────────────────────────────────
+    // Paths
     readonly property string hyprDir: Quickshell.env("HOME") + "/.config/hypr"
     readonly property string monitorsLuaPath: hyprDir + "/monitors.lua"
     readonly property string workspacesLuaPath: hyprDir + "/workspaces.lua"
     property bool monitorsLuaExists: true
     property bool workspacesLuaExists: true
     readonly property bool luaFilesMissing: !monitorsLuaExists || !workspacesLuaExists
-    // ── Modelo ───────────────────────────────────────────────────────────
+    // Modelo
     // Cada entry: { name, description, make, model, serial,
     //               width, height, refresh, x, y, scale, transform,
     //               vrr, dpms, mirror, bitdepth, focused, disabled,
@@ -114,11 +114,11 @@ Singleton {
         "flipped-180": 6,
         "flipped-270": 7
     })
-    // ── Workspaces (1..10) ───────────────────────────────────────────────
+    // Workspaces (1..10)
     // Cada entry: { id: 1..10, monitor: "HDMI-A-1", isDefault: true|false }
     property var workspaceRules: []
 
-    // ── Refresh ──────────────────────────────────────────────────────────
+    // Refresh
     signal monitorsLoaded()
 
     function refresh() {
@@ -593,7 +593,7 @@ Singleton {
         var filterTemp = 3500;
         var nightGamma = 80;
         if (text) {
-            // ── Leer metadatos guardados como comentarios especiales ──────
+            // Leer metadatos guardados como comentarios especiales
             // Formato: # qs-hours: HH:MM HH:MM
             var hoursCommentMatch = text.match(/# qs-hours:\s*(\d+):(\d+)\s+(\d+):(\d+)/);
             if (hoursCommentMatch) {
@@ -909,25 +909,57 @@ Singleton {
         sunsetCmdProc.running = true;
     }
 
-    // Asegura que hyprsunset esté corriendo SIN matarlo si ya está vivo.
-    // Usar para cambios de temperatura/gamma donde solo necesitamos IPC.
+    property var _pendingSunsetArgs: []
+
+    Process {
+        id: sunsetPgProc
+        command: ["pgrep", "-x", "hyprsunset"]
+        running: false
+        onExited: (code, status) => {
+            if (code === 0) {
+                if (root._pendingSunsetArgs.length > 0)
+                    Quickshell.execDetached(["hyprctl", "hyprsunset"].concat(root._pendingSunsetArgs))
+            } else {
+                Quickshell.execDetached(["hyprsunset"])
+                sunsetStartTimer.restart()
+            }
+        }
+    }
+
+    Timer {
+        id: sunsetStartTimer
+        interval: 120
+        repeat: false
+        onTriggered: {
+            if (root._pendingSunsetArgs.length > 0)
+                Quickshell.execDetached(["hyprctl", "hyprsunset"].concat(root._pendingSunsetArgs))
+        }
+    }
+
+    function _runSunsetArgs(args, startupDelayMs) {
+        root._pendingSunsetArgs = args;
+        sunsetStartTimer.interval = startupDelayMs || 120;
+        if (sunsetStartTimer.running) {
+            sunsetStartTimer.restart();
+            return;
+        }
+        sunsetPgProc.running = false;
+        sunsetPgProc.running = true;
+    }
+
+    // Asegura que hyprsunset esté corriendo sin matarlo si ya está vivo.
     function _ensureSunsetRunning(thenCmd) {
-        // Arranca hyprsunset si no está corriendo, luego ejecuta thenCmd via IPC.
         var need = root.sunsetEnabled
             || root.sunsetGamma !== 100
             || root.sunsetTemp !== 6600
             || root.sunsetFilterTemp !== 6600;
-        var cmd;
         if (need) {
-            // pgrep: si NO está corriendo, arrancarlo y esperar un poco
-            cmd = "pgrep -x hyprsunset >/dev/null && " + thenCmd
-                + " || (hyprsunset >/dev/null 2>&1 & sleep 0.4 && " + thenCmd + ")";
+            var parts = thenCmd.replace(/^hyprctl\s+hyprsunset\s+/, "").trim().split(/\s+/);
+            _runSunsetArgs(parts, 400);
         } else {
-            // No se necesita filtro: matar si está corriendo
-            cmd = "pkill -x hyprsunset || true";
+            sunsetStartTimer.stop();
+            Quickshell.execDetached(["pkill", "-x", "hyprsunset"]);
         }
-        sunsetCmdProc.command = ["/bin/sh", "-c", cmd];
-        sunsetCmdProc.running = true;
     }
 
     function applyAll() {
@@ -1174,9 +1206,7 @@ Singleton {
     function updateGammaLive(value) {
         value = Math.max(20, Math.min(100, Math.round(value)));
         root.sunsetGamma = value;
-        var cmd = "pgrep -x hyprsunset >/dev/null || (hyprsunset >/dev/null 2>&1 &) && sleep 0.05 && hyprctl hyprsunset gamma " + value;
-        sunsetCmdProc.command = ["/bin/sh", "-c", cmd];
-        sunsetCmdProc.running = true;
+        _runSunsetArgs(["gamma", String(value)], 80);
     }
 
     function persistGamma(value) {
@@ -1200,13 +1230,10 @@ Singleton {
     function updateTempLive(value) {
         value = Math.max(1000, Math.min(10000, Math.round(value / 100) * 100));
         root.sunsetTemp = value;
-        // Si el filtro está off, esta es la temp que hyprsunset muestra
         if (!root.sunsetEnabled || root.sunsetScheduled)
             root._sunsetDisplayTemp = value;
-        var subcmd = value !== 6600 ? "temperature " + value : "identity";
-        var cmd = "pgrep -x hyprsunset >/dev/null || (hyprsunset >/dev/null 2>&1 &) && sleep 0.05 && hyprctl hyprsunset " + subcmd;
-        sunsetCmdProc.command = ["/bin/sh", "-c", cmd];
-        sunsetCmdProc.running = true;
+        var args = value !== 6600 ? ["temperature", String(value)] : ["identity"];
+        _runSunsetArgs(args, 80);
     }
 
     function persistTemp(value) {
@@ -1242,10 +1269,8 @@ Singleton {
         else
             isNight = (currentMin >= startMin && currentMin < endMin);
         if (isNight) {
-            var subcmd = value !== 6600 ? "temperature " + value : "identity";
-            var cmd = "pgrep -x hyprsunset >/dev/null || (hyprsunset >/dev/null 2>&1 &) && sleep 0.05 && hyprctl hyprsunset " + subcmd;
-            sunsetCmdProc.command = ["/bin/sh", "-c", cmd];
-            sunsetCmdProc.running = true;
+            var args = value !== 6600 ? ["temperature", String(value)] : ["identity"];
+            _runSunsetArgs(args, 80);
         }
     }
 
@@ -1260,7 +1285,7 @@ Singleton {
             reloadSunset();
     }
 
-    // ── Filtro de luz azul (modo siempre activo) ─────────────────────────
+    // Filtro de luz azul (modo siempre activo)
     function updateFilterTempLive(value) {
         value = Math.max(1000, Math.min(root.sunsetTemp, Math.round(value / 100) * 100));
         root.sunsetFilterTemp = value;
@@ -1514,7 +1539,7 @@ Singleton {
         running: false
     }
 
-    // ── Transición suave del filtro de luz azul ────────────────────────
+    // Transición suave del filtro de luz azul
     // Proceso dedicado para los pasos de interpolación (separado de sunsetCmdProc)
     Process {
         id: sunsetTransitionProc
@@ -1642,6 +1667,19 @@ Singleton {
         path: root.sunsetConfPath
         preload: true
         printErrors: false
+    }
+
+    Component.onDestruction: {
+        if (listProc.running)             listProc.running             = false;
+        if (mirrorReadProc.running)       mirrorReadProc.running       = false;
+        if (wsReadProc.running)           wsReadProc.running           = false;
+        if (sunsetReadProc.running)       sunsetReadProc.running       = false;
+        if (applyKeywordProc.running)     applyKeywordProc.running     = false;
+        if (reloadProc.running)           reloadProc.running           = false;
+        if (sunsetCmdProc.running)        sunsetCmdProc.running        = false;
+        if (sunsetTransitionProc.running) sunsetTransitionProc.running = false;
+        if (checkLuaProc.running)         checkLuaProc.running         = false;
+        if (sunsetPgProc.running)         sunsetPgProc.running         = false;
     }
 
 }

@@ -2,16 +2,11 @@
 # i18n.sh — Helper de internacionalización para scripts de shell de Hyprland.
 #
 # Uso:
-#   source ~/.config/quickshell/scripts/i18n.sh
+#   source CripertoShell/scripts/i18n.sh
 #   qs_t "applets.screenshot.saved_title"
 #
-# Lógica:
-#   1. Lee el idioma activo desde ~/.config/quickshell/config/i18n.conf
-#   2. Busca la clave en languages/<lang>/<archivo>.json con jq
-#   3. Fallback a languages/en/<archivo>.json si no existe o está vacía
-#   4. Fallback final: devuelve la key cruda
-#
-# Dependencias: jq
+# Lee el idioma activo desde ~/.config/cripertoshell/i18n.conf, busca en
+# languages/<lang>/<archivo>.json con jq (fallback a en y luego key cruda).
 
 QS_LANG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/CripertoShell/languages"
 QS_I18N_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/i18n.conf"

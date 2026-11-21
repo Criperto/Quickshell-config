@@ -1,5 +1,4 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// RecordingState.qml  —  Singleton de estado de grabación de pantalla
+// RecordingState.qml — Singleton de estado de grabación de pantalla
 //
 // Centraliza vigilancia reactiva (inotifywait sobre el directorio) de
 // rec-{status,pid} para que MainPanel, RecordingApplet y RecordingMenu
@@ -7,7 +6,6 @@
 //
 // Vigila el DIRECTORIO (no los inodos) para sobrevivir a rm/recreate.
 // Provee start/stop/togglePause para disparar el script de grabación.
-// ─────────────────────────────────────────────────────────────────────────────
 
 pragma Singleton
 import QtQuick
@@ -17,13 +15,13 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Rutas ─────────────────────────────────────────────────────────────────
+    // Rutas
     readonly property string homeDir:    Quickshell.env("HOME")
     readonly property string scriptPath: homeDir + "/.config/hypr/scripts/record-screen.sh"
     readonly property string statusFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm") + "/rec-status"
     readonly property string pidFile:    (Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm") + "/rec-pid"
 
-    // ── Estado ────────────────────────────────────────────────────────────────
+    // Estado
     property bool recording:      false
     property bool paused:         false
     property int  startTimestamp: 0
@@ -62,7 +60,7 @@ Singleton {
         return pad(m) + ":" + pad(s)
     }
 
-    // ── API pública ───────────────────────────────────────────────────────────
+    // API pública
     function start(opts) {
         if (startProc.running || outputDir.length === 0) return
         var hq  = opts && opts.highQuality !== undefined ? opts.highQuality : RecordingConfig.highQuality
@@ -95,7 +93,7 @@ Singleton {
         ])
     }
 
-    // ── Resolver carpeta destino ──────────────────────────────────────────────
+    // Resolver carpeta destino
     Process {
         id: resolveDirProc
         command: [
@@ -133,7 +131,7 @@ Singleton {
         }
     }
 
-    // ── Detectar codecs de video soportados (wf-recorder + gpu-screen-recorder) ──
+    // Detectar codecs de video soportados (wf-recorder + gpu-screen-recorder)
     // Los resultados se cachean en ~/.cache/quickshell/codecs_cache.txt para evitar
     // ejecutar 8+ pruebas pesadas de ffmpeg en cada arranque y reload.
     Process {
@@ -195,7 +193,7 @@ Singleton {
         }
     }
 
-    // ── Detectar si gpu-screen-recorder está instalado ────────────────────
+    // Detectar si gpu-screen-recorder está instalado
     Process {
         id: detectGsrProc
         command: ["which", "gpu-screen-recorder"]
@@ -205,7 +203,7 @@ Singleton {
         }
     }
 
-    // ── Detectar si wf-recorder está instalado ────────────────────────────
+    // Detectar si wf-recorder está instalado
     Process {
         id: detectWfProc
         command: ["which", "wf-recorder"]
@@ -215,7 +213,7 @@ Singleton {
         }
     }
 
-    // ── Detectar FPS del monitor enfocado (Reactivo y Nativo - Cero Subprocesos) ──
+    // Detectar FPS del monitor enfocado (Reactivo y Nativo - Cero Subprocesos)
     readonly property int monitorFps: {
         var displays = DisplaysState.monitors || [];
         for (var i = 0; i < displays.length; i++) {
@@ -227,7 +225,7 @@ Singleton {
         return 60;
     }
 
-    // ── Vigilancia reactiva con inotifywait (sin polling) ────────────────────
+    // Vigilancia reactiva con inotifywait (sin polling)
     // Se vigila el DIRECTORIO (no los inodos) para detectar create/delete/move
     // cuando el script borra o recrea rec-pid/rec-status entre grabaciones.
     Process {
@@ -247,7 +245,7 @@ Singleton {
         }
     }
 
-    // ── Parseador de estado (triggered por inotifywait o arranque) ───────────
+    // Parseador de estado (triggered por inotifywait o arranque)
     Process {
         id: statusReadProc
         command: [
@@ -303,7 +301,7 @@ Singleton {
     // Carga inicial (por si hay una grabación activa al arrancar el shell)
     Component.onCompleted: statusReadProc.running = true
 
-    // ── Limpieza al destruir el singleton (evita orfanatos en soft-reload) ──
+    // Limpieza al destruir el singleton (evita orfanatos en soft-reload)
     // Quickshell no mata los Process{running:true} al recargar el singleton,
     // solo reemplaza la instancia. Detenemos explicitamente los watchers
     // persistentes para que no queden colgados como hijos del PID padre.
@@ -325,7 +323,7 @@ Singleton {
         onTriggered: root.elapsed = root.computeElapsed()
     }
 
-    // ── Procesos de control ───────────────────────────────────────────────────
+    // Procesos de control
     Process {
         id: startProc
         running: false

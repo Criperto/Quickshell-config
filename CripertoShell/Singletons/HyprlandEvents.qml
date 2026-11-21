@@ -1,5 +1,4 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// HyprlandEvents.qml  —  Distribuidor reactivo de eventos del socket2 de Hyprland
+// HyprlandEvents.qml — Distribuidor reactivo de eventos del socket2 de Hyprland
 //                        y helpers compartidos de monitores y workspaces.
 //
 // Reemplaza a los `socat -U UNIX-CONNECT socket2.sock` manuales que vivían en
@@ -9,20 +8,19 @@
 // hijos vivos ni sockets abiertos.
 //
 // Eventos distribuidos:
-//   • fullscreenChanged()        — cualquier evento "fullscreen>>"
-//   • workspaceChanged()         — "workspace>>" o "workspacev2>>"
-//   • focusedMonChanged()        — "focusedmon>>"
-//   • monitorChanged()           — "monitor>>" (add/remove/change)
-//   • windowChanged()            — "activewindow>>", "openwindow>>", "closewindow>>", etc.
+// • fullscreenChanged() — cualquier evento "fullscreen>>"
+// • workspaceChanged() — "workspace>>" o "workspacev2>>"
+// • focusedMonChanged() — "focusedmon>>"
+// • monitorChanged() — "monitor>>" (add/remove/change)
+// • windowChanged() — "activewindow>>", "openwindow>>", "closewindow>>", etc.
 //   • activelayout(keyboard, layout) — "activelayout>>kb,layout"
 //
 // Helpers compartidos:
-//   • getMonitor(screenOrName)           — Resuelve el HyprlandMonitor a partir de ShellScreen o string
-//   • getActiveWorkspaceId(screen, fb)   — Obtiene el ID del workspace activo en ese monitor
-//   • getTotalWorkspaces(minCount)       — Cantidad máxima de workspaces detectada (piso minCount)
-//   • getOccupiedWorkspacesMap()         — Mapa { [id]: true } de workspaces con ventanas
-//   • getWorkspaceFraction(screen, min)  — Fracción normalizada [-0.5, 0.5] para parallax
-// ─────────────────────────────────────────────────────────────────────────────
+// • getMonitor(screenOrName) — Resuelve el HyprlandMonitor a partir de ShellScreen o string
+// • getActiveWorkspaceId(screen, fb) — Obtiene el ID del workspace activo en ese monitor
+// • getTotalWorkspaces(minCount) — Cantidad máxima de workspaces detectada (piso minCount)
+// • getOccupiedWorkspacesMap() — Mapa { [id]: true } de workspaces con ventanas
+// • getWorkspaceFraction(screen, min) — Fracción normalizada [-0.5, 0.5] para parallax
 
 pragma Singleton
 import QtQuick
@@ -33,7 +31,7 @@ import Quickshell.Hyprland
 Singleton {
     id: root
 
-    // ── Signals reemitidas (tipadas por categoría) ──────────────────────────
+    // Signals reemitidas (tipadas por categoría)
     signal fullscreenChanged()
     signal workspaceChanged()
     signal focusedMonChanged()
@@ -43,12 +41,12 @@ Singleton {
     signal windowOpened(string address, string workspace, string windowClass, string title)
     signal activelayout(string keyboard, string layout)
 
-    // ── Contadores reactivos para bindings de QML ───────────────────────────
+    // Contadores reactivos para bindings de QML
     property int monitorsVersion: 0
     property int workspacesVersion: 0
     property string activeWindowAddress: ""
 
-    // ── Persistencia ultra-rápida de estado en tmpfs (0ms startup sync) ─────
+    // Persistencia ultra-rápida de estado en tmpfs (0ms startup sync)
     readonly property string _cachePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs-hyprland-workspaces.json"
     property var _cachedState: null
     readonly property bool hasCachedState: _cachedState !== null
@@ -120,7 +118,7 @@ Singleton {
         }
     }
 
-    // ── Helpers unificados de Monitores y Workspaces ─────────────────────────
+    // Helpers unificados de Monitores y Workspaces
 
     // Resuelve el objeto HyprlandMonitor a partir de un ShellScreen o string con su nombre
     function getMonitor(screenOrName) {
@@ -218,8 +216,8 @@ Singleton {
         return f - 0.5
     }
 
-    // ── Receptor único del socket2 (API nativa de Quickshell.Hyprland) ──────
-    // event.name  → nombre del evento sin ">>" (ej: "fullscreen", "activelayout")
+    // Receptor único del socket2 (API nativa de Quickshell.Hyprland)
+    // event.name → nombre del evento sin ">>" (ej: "fullscreen", "activelayout")
     // event.data → payload tras ">>" (ej: "kb,Spanish", "2,1")
     Connections {
         target: Hyprland

@@ -7,22 +7,22 @@ import CripertoShell 1.0
 Item {
     id: impl
 
-    // ── Propiedades de control del Singleton principal ──────────────────
+    // Propiedades de control del Singleton principal
     readonly property bool enabled: LyricsService.enabled && !GamemodeService.gamemodeActive
     readonly property string cachePath: LyricsService.cachePath
 
-    // ── Estado público (expuesto al wrapper LyricsService.qml) ─────────
+    // Estado público (expuesto al wrapper LyricsService.qml)
     // Estado: disabled | idle | loading | ok | notfound
     property string state: "idle"
     property var    lines: []       // [{ t: seconds, text: string }, ...]
     property string currentTitle:   ""
     property string currentArtist:  ""
 
-    // ── Player observado (delega en MediaPrefs) ──────────────────────────
+    // Player observado (delega en MediaPrefs)
     readonly property MprisPlayer player: MediaPrefs.pick(Mpris.players.values)
     readonly property bool hasCover: player !== null && (player.trackArtUrl || "") !== ""
 
-    // ── Privado ──────────────────────────────────────────────────────────
+    // Privado
     property bool   _cacheReady: false
     property var    _cache:      ({})
     property string _currentKey: ""
@@ -31,7 +31,7 @@ Item {
     property var    _pendingFetch: null
     property string _pendingCacheJson: ""
 
-    // ── _sync(): decide si buscar letras ─────────────────────────────────
+    // _sync(): decide si buscar letras
     function _sync() {
         if (!impl.enabled) {
             retryTimer.stop()
@@ -67,7 +67,7 @@ Item {
         impl._load(artist, title, album, length)
     }
 
-    // ── Helpers de letras y títulos ──────────────────────────────────────
+    // Helpers de letras y títulos
     function _key(artist, title) {
         return (artist + "|" + title).toLowerCase()
     }
@@ -134,7 +134,7 @@ Item {
         impl._fetchStep(key, 0, artist, title, album, length, clean)
     }
 
-    // ── Cascada de resolución multietapa (Waterfall Resolver) ─────────────
+    // Cascada de resolución multietapa (Waterfall Resolver)
     function _fetchStep(key, step, artist, title, album, length, cleanTitle) {
         if (key !== impl._currentKey) return
 
@@ -284,7 +284,7 @@ Item {
         return out
     }
 
-    // ── Triggers ─────────────────────────────────────────────────────────
+    // Triggers
     onEnabledChanged: impl._sync()
     onPlayerChanged:  impl._sync()
     onHasCoverChanged: impl._sync()

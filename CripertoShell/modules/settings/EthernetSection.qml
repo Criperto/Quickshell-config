@@ -404,7 +404,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 8
 
-    // ── Fila principal Ethernet (estado + IP/DNS + switch conectar/desconectar) ──
+    // Fila principal Ethernet (estado + IP/DNS + switch conectar/desconectar)
     RowLayout {
         Layout.fillWidth: true
         spacing: 10
@@ -488,7 +488,7 @@ ColumnLayout {
         }
     }
 
-    // ── Detalles técnicos L2/L3 (visibles cuando hay datos o interfaz detectada) ──
+    // Detalles técnicos L2/L3 (visibles cuando hay datos o interfaz detectada)
     ColumnLayout {
         visible: ethRoot.ethAvailable && (ethRoot.ethConnected || ethRoot.macAddress !== "")
         Layout.fillWidth: true
@@ -550,7 +550,7 @@ ColumnLayout {
         }
     }
 
-    // ── Perfiles cableados guardados (802-3-ethernet) ─────────────────────────
+    // Perfiles cableados guardados (802-3-ethernet)
     ColumnLayout {
         visible: ethRoot.ethAvailable || ethRoot.wiredModel.count > 0
         Layout.fillWidth: true

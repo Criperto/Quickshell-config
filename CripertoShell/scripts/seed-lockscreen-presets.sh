@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# ─────────────────────────────────────────────────────────────────────────────
 # seed-lockscreen-presets.sh
 # Si no existen presets de usuario en CripertoShell/presets/lockscreens/,
 # duplica modules/lockscreen/presets/default.json con el nombre localizado
 # en minúsculas/guion bajo según el idioma activo (i18n.conf o $LANG),
 # crea el symlink active.json y actualiza activePreset en lockscreen.conf.
-# ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"

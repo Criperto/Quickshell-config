@@ -1,6 +1,6 @@
 // WeatherService.qml — Singleton de backend meteorológico para Quickshell.
 //
-// CARACTERÍSTICAS:
+// Características:
 //   • Consulta reactiva de Open-Meteo API (sin API Key, libre y preciso).
 //   • Detección automática de ubicación por IP mediante ip-api.com.
 //   • Búsqueda de ciudades mediante Geocoding API de Open-Meteo.
@@ -17,11 +17,11 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Control de servicio y dependencias ───────────────────────────────────
+    // Control de servicio y dependencias
     readonly property bool enabled: WeatherConfig.enabled && !GamemodeService.gamemodeActive
     readonly property string cachePath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/quickshell/weather.json"
 
-    // ── Estado público reactivo ──────────────────────────────────────────────
+    // Estado público reactivo
     property bool   isLoading: false
     property string statusMsg: "Listo"
     property string lastUpdated: "--:--"
@@ -52,7 +52,7 @@ Singleton {
     property var    hourlyForecast: [] // [{ time: "15:00", temp: 22, code: 0, isDay: true, icon: "sunny.svg", pop: 0 }, ...]
     property var    dailyForecast: []  // [{ day: "Hoy", min: 15, max: 25, code: 0, icon: "sunny.svg", desc: "Despejado", pop: 0 }, ...]
 
-    // ── Mapeo WMO -> Icono SVG y Descripción Localizada ──────────────────────
+    // Mapeo WMO -> Icono SVG y Descripción Localizada
     function mapWmo(code, isDaytime) {
         var icon = isDaytime ? "sunny.svg" : "nightlight.svg";
         var desc = isDaytime ? I18n.t("weather.conditions.clear_day", "Cielo despejado") : I18n.t("weather.conditions.clear_night", "Noche despejada");
@@ -140,7 +140,7 @@ Singleton {
         return { icon: icon, desc: desc };
     }
 
-    // ── Lectura y Escritura de Caché en Disco ────────────────────────────────
+    // Lectura y Escritura de Caché en Disco
     FileView {
         id: cacheReader
         path: root.cachePath
@@ -182,7 +182,7 @@ Singleton {
         }
     }
 
-    // ── Temporizador Periódico ───────────────────────────────────────────────
+    // Temporizador Periódico
     Timer {
         id: refreshTimer
         interval: Math.max(10, WeatherConfig.refreshInterval) * 60 * 1000
@@ -191,7 +191,7 @@ Singleton {
         onTriggered: root.refresh()
     }
 
-    // ── Conexiones reactivas a WeatherConfig ──────────────────────────────────
+    // Conexiones reactivas a WeatherConfig
     Connections {
         target: WeatherConfig
         function onAutoLocationChanged() {
@@ -204,7 +204,7 @@ Singleton {
         function onWindUnitChanged() { root.refresh(); }
     }
 
-    // ── Consulta Pública Principal (refresh) ──────────────────────────────────
+    // Consulta Pública Principal (refresh)
     function refresh() {
         if (!root.enabled) return;
 
@@ -216,7 +216,7 @@ Singleton {
         root._fetchWeather(WeatherConfig.latitude, WeatherConfig.longitude);
     }
 
-    // ── Geolocalización Automática por IP ────────────────────────────────────
+    // Geolocalización Automática por IP
     function detectLocation(callback) {
         root.isLoading = true;
         root.statusMsg = I18n.t("weather.status.detecting_ip", "Detectando ubicación por IP...");
@@ -252,7 +252,7 @@ Singleton {
         xhr.send();
     }
 
-    // ── Búsqueda de Ciudades con Open-Meteo Geocoding ─────────────────────────
+    // Búsqueda de Ciudades con Open-Meteo Geocoding
     function searchCity(query, callback) {
         if (!query || query.trim().length < 2) {
             if (typeof callback === "function") callback([]);
@@ -281,7 +281,7 @@ Singleton {
         xhr.send();
     }
 
-    // ── Establecer Ciudad Manualmente ────────────────────────────────────────
+    // Establecer Ciudad Manualmente
     function setCity(name, country, lat, lon) {
         WeatherConfig.autoLocation = false;
         WeatherConfig.cityName = name;
@@ -295,7 +295,7 @@ Singleton {
         root._fetchWeather(lat, lon);
     }
 
-    // ── Consulta Privada a Open-Meteo ────────────────────────────────────────
+    // Consulta Privada a Open-Meteo
     function _fetchWeather(lat, lon) {
         root.isLoading = true;
         root.statusMsg = I18n.t("weather.status.fetching", "Actualizando pronóstico...");
@@ -337,7 +337,7 @@ Singleton {
         xhr.send();
     }
 
-    // ── Aplicación de Datos Parseados ────────────────────────────────────────
+    // Aplicación de Datos Parseados
     function _applyParsedData(json, isFromCache) {
         if (!json || !json.current) return;
 

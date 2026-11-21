@@ -23,7 +23,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 14
 
-        // ── BOTÓN WIFI ─────────────────────────────────────────
+        // Botón wifi
         Rectangle {
             id: wifiBtn
             Layout.fillWidth: true
@@ -117,7 +117,7 @@ ColumnLayout {
             }
         }
 
-        // ── BOTÓN BLUETOOTH ─────────────────────────────────────
+        // Botón bluetooth
         Rectangle {
             id: btBtn
             Layout.fillWidth: true
@@ -204,12 +204,12 @@ ColumnLayout {
         }
     }
 
-    // ── FILA LUZ NOCTURNA Y GRABACIÓN ─────────────────────────
+    // Fila luz nocturna y grabación
     RowLayout {
         Layout.fillWidth: true
         spacing: 14
 
-        // ── BOTÓN LUZ NOCTURNA ──────────────────────────────────
+        // Botón luz nocturna
         Rectangle {
             id: nightlightButton
             Layout.fillWidth: true
@@ -282,7 +282,7 @@ ColumnLayout {
             }
         }
 
-        // ── BOTÓN GRABACIÓN ─────────────────────────────────────
+        // Botón grabación
         Rectangle {
             id: recBtn
             Layout.fillWidth: true
@@ -377,7 +377,7 @@ ColumnLayout {
         }
     }
 
-    // ── FILA DE VOLUMEN CON SLIDER Y CHEVRON ───────────────────
+    // Fila de volumen con slider y chevron
     Rectangle {
         Layout.fillWidth: true
         height: 52
@@ -412,7 +412,7 @@ ColumnLayout {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (panelRoot.sink?.audio) {
+                        if (panelRoot.sink && panelRoot.sink.audio) {
                             panelRoot.sink.audio.muted = !panelRoot.sink.audio.muted
                         }
                     }
@@ -475,7 +475,7 @@ ColumnLayout {
                             }
                         }
                         onCentroidChanged: {
-                            if (active && panelRoot.sink?.audio) {
+                            if (active && panelRoot.sink && panelRoot.sink.audio) {
                                 var localX = volSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x;
                                 var rawVol = localX / volSliderTrack.width;
                                 var steppedVol = AudioConfig.clampVolume(rawVol);
@@ -502,7 +502,7 @@ ColumnLayout {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: (mouse) => {
-                        if (panelRoot.sink?.audio) {
+                        if (panelRoot.sink && panelRoot.sink.audio) {
                             var steppedVol = AudioConfig.clampVolume(mouse.x / volSliderTrack.width);
                             if (AudioConfig.unmuteOnVolumeChange && steppedVol > 0 && panelRoot.sink.audio.muted)
                                 panelRoot.sink.audio.muted = false;

@@ -11,7 +11,7 @@ Scope {
     property bool isWarmingUp: false
     property string targetScreenName: ""
 
-    // ── Resolución de pantalla prioritaria (Fullscreen > Focused > Screen0) ───
+    // Resolución de pantalla prioritaria (Fullscreen > Focused > Screen0)
     function resolveTargetScreenName(): string {
         var scrs = Quickshell.screens;
         if (!scrs || scrs.length === 0) return "";
@@ -57,7 +57,7 @@ Scope {
         return (scrs && scrs.length > 0 && scrs[0] && scrs[0].name) ? scrs[0].name : "";
     }
 
-    // ── Persistencia reactiva del último submenú en RAM (tmpfs) ─────────────
+    // Persistencia reactiva del último submenú en RAM (tmpfs)
     readonly property string lastMenuCachePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs-gameoverlay-lastmenu.txt"
     property string lastMenuName: ""
 
@@ -102,7 +102,7 @@ Scope {
         }
     }
 
-    // ── Control de ciclo de vida, warmup y apertura ─────────────────────────
+    // Control de ciclo de vida, warmup y apertura
     property bool keepActive: false
     property bool preloadActive: false
 
@@ -191,7 +191,7 @@ Scope {
         function hide()   { root.requestClose(); }
     }
 
-    // ── Lectura reactiva de side.conf ─────────────────────────────────────
+    // Lectura reactiva de side.conf
     // watchChanges detecta escrituras del overlay vía inotify → side/savedOrder
     // se actualizan en vivo, reposicionando el panel sin reload.
     FileView {

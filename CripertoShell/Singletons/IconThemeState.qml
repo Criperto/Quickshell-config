@@ -1,12 +1,6 @@
 // IconThemeState.qml — estado + acciones del módulo "Iconos" de la Config App.
-//
-// Responsabilidades:
-//   • Escanear directorios de iconos clasificando en APP y CURSOR.
-//   • Leer estado actual del sistema (gsettings + env.lua).
-//   • Resolver paths de iconos de apps (cadena Inherits + fallback base-tema).
-//   • Extraer previews de cursores X11 a /tmp via Python stdlib.
-//   • Disparar scripts de aplicación (GTK+qt+gsettings, env.lua+hyprctl).
-//   • Persistir última selección en config/icontheme.conf.
+// Escanea temas APP/CURSOR, lee gsettings/env.lua, resuelve iconos/cursores
+// (via qs-helper) y persiste la selección en config/icontheme.conf.
 
 pragma Singleton
 import QtQuick
@@ -16,7 +10,7 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Schema persistencia ─────────────────────────────────────────────
+    // Schema persistencia
     readonly property var schema: [
         { header: I18n.t("config.icontheme.header_icons"),
           key: "appTheme", type: "string", default: "",
@@ -95,7 +89,6 @@ Singleton {
         }
     }
 
-    // ── Escaneo de temas en disco (bajo demanda) ─────────────────────────
     Process {
         id: scanProc
         running: false
@@ -107,7 +100,7 @@ Singleton {
             "    name=$(basename \"$T\"); " +
             "    if [ -d \"$T/cursors\" ]; then echo \"CURSOR $name\"; fi; " +
             "    if [ -f \"$T/index.theme\" ] && " +
-            "       find \"$T\" -maxdepth 3 -type d -name apps -print -quit 2>/dev/null | grep -q .; then " +
+            "       [ -n \"$(find \"$T\" -maxdepth 3 -type d -name apps -print -quit 2>/dev/null)\" ]; then " +
             "      echo \"APP $name\"; " +
             "    fi; " +
             "  done; " +
@@ -142,7 +135,7 @@ Singleton {
 
     function rescan() { scanProc.running = false; scanProc.running = true }
 
-    // ── Lectura del estado actual del sistema ────────────────────────────
+    // Lectura del estado actual del sistema
     Process {
         id: readIconProc
         running: false
@@ -191,7 +184,7 @@ Singleton {
         }
     }
 
-    // ── Resolución de iconos de apps (via resolve-icons.sh) ─────────────
+    // Resolución de iconos de apps (via resolve-icons.sh)
     function loadPreviewFor(themeName) {
         if (!themeName) return
         if (themeName === _previewedAppTheme && Object.keys(resolvedIcons).length > 0) return
@@ -222,7 +215,7 @@ Singleton {
         }
     }
 
-    // ── Extracción de previews de cursores (via Python) ──────────────────
+    // Extracción de previews de cursores via qs-helper
     function loadCursorPreviewFor(themeName) {
         if (!themeName) return
         if (themeName === _previewedCursorTheme && Object.keys(resolvedCursors).length > 0) return
@@ -253,7 +246,7 @@ Singleton {
         }
     }
 
-    // ── Aplicar tema / cursor ───────────────────────────────────────────
+    // Aplicar tema / cursor
     function applyApp(themeName) {
         if (!themeName) return
         busyApplying = true
@@ -286,5 +279,14 @@ Singleton {
         id: applyCursorProc
         stdout: StdioCollector { onStreamFinished: {} }
         onRunningChanged: if (!running) { root.busyApplying = false }
+    }
+
+    Component.onDestruction: {
+        if (scanProc.running)          scanProc.running          = false
+        if (readIconProc.running)      readIconProc.running      = false
+        if (resolveProc.running)       resolveProc.running       = false
+        if (cursorResolveProc.running) cursorResolveProc.running = false
+        if (applyIconProc.running)     applyIconProc.running     = false
+        if (applyCursorProc.running)   applyCursorProc.running   = false
     }
 }

@@ -105,13 +105,13 @@ Item {
         function onSystemMonospaceFontSizeChanged() { pendingSystemMonoSize = FontConfig.systemMonospaceFontSize }
     }
 
-    // ── Layout principal ──────────────────────────────────────────────────
+    // Layout principal
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 4
         spacing: 10
 
-        // ── Título y descripción ──────────────────────────────────────────
+        // Título y descripción
         ColumnLayout {
             Layout.fillWidth: true
             Layout.topMargin: 2
@@ -730,7 +730,7 @@ Item {
             }
         }
 
-        // ── Botonera inferior ───────────────────────────────────────────────
+        // Botonera inferior
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: 4
@@ -804,7 +804,7 @@ Item {
         }
     }
 
-    // ── Componentes auxiliares ──────────────────────────────────────────
+    // Componentes auxiliares
     component TabPill: Rectangle {
         id: tab
         property string label: ""

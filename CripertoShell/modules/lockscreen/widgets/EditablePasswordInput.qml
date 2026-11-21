@@ -1,10 +1,8 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // EditablePasswordInput — Campo de entrada visual de contraseña para el Lockscreen.
 //
 // Muestra placeholder localizado cuando está vacío y glifos animados (círculos o
 // formas vectoriales personalizadas) al escribir la contraseña con soporte para
 // auto-scroll horizontal al desbordar el tamaño del widget.
-// ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -40,7 +38,7 @@ WidgetWrapper {
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
 
-    // ── Estado de Contraseña y Reactividad ──
+    // Estado de Contraseña y Reactividad
     readonly property string passwordText: root.context ? root.context.currentText : ""
     readonly property bool placeholderVisible: passwordText.length === 0
     readonly property int dotsCount: passwordText.length
@@ -104,7 +102,7 @@ WidgetWrapper {
 
     readonly property alias dotsRowRef: dotsRow
 
-    // ── Propiedades Tipográficas ──
+    // Propiedades Tipográficas
     readonly property string fontFamily: {
         if (!effectiveData) return Theme.fontFamily
         if (effectiveData.useSystemFont && effectiveData.customFontFamily && effectiveData.customFontFamily !== "") {
@@ -175,7 +173,7 @@ WidgetWrapper {
 
     readonly property real effectiveOpacity: root.objOpacity
 
-    // ── Sombras ──
+    // Sombras
     readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
     readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
     readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
@@ -187,7 +185,7 @@ WidgetWrapper {
     }
     readonly property real objShadowAlpha: effectiveData ? (effectiveData.customShadowAlpha ?? 0.85) : 0.85
 
-    // ── Contenedor Principal con Transformaciones ──
+    // Contenedor Principal con Transformaciones
     Item {
         id: visualContainer
         x: Math.round(root.objPosX - root.contentWidth / 2)
@@ -275,13 +273,13 @@ WidgetWrapper {
             }
         }
 
-        // ── Contenedor con Recorte (Clip a las dimensiones del gizmo) ──
+        // Contenedor con Recorte (Clip a las dimensiones del gizmo)
         Item {
             id: contentClipItem
             anchors.fill: parent
             clip: true
 
-            // ── 1. PLACEHOLDER CUANDO ESTÁ VACÍO ──
+            // 1. placeholder cuando está vacío
             Text {
                 id: placeholderText
                 anchors.fill: parent
@@ -317,9 +315,9 @@ WidgetWrapper {
                 elide: Text.ElideRight
             }
 
-            // ── Pool de Arquetipos de Glifos (Offscreen) ──
+            // Pool de Arquetipos de Glifos (Offscreen)
             // Renderiza exactamente UNA instancia por figura o subgrupo del grupo de contraseña.
-            // ── PUNTOS ANIMADOS AL ESCRIBIR LA CONTRASEÑA ──
+            // Puntos animados al escribir la contraseña
             Item {
                 id: dotsContainer
                 anchors.fill: parent
@@ -445,7 +443,7 @@ WidgetWrapper {
             }
         }
 
-        // ── Indicador visual de modo prueba activo en el editor ──
+        // Indicador visual de modo prueba activo en el editor
         Rectangle {
             anchors.fill: parent
             radius: 8
@@ -461,7 +459,7 @@ WidgetWrapper {
             }
         }
 
-        // ── Interacción en Lockscreen Normal y Test de Modo Editor ──
+        // Interacción en Lockscreen Normal y Test de Modo Editor
         MouseArea {
             anchors.fill: parent
             enabled: !root.isEditMode || (root.stateRef && root.stateRef.selectedObjectId === (root.objectData ? root.objectData.id : ""))

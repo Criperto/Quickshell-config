@@ -7,7 +7,7 @@
  */
 
 var registry = {
-    // ── Funciones de Flujo / Condicionales ──
+    // Funciones de Flujo / Condicionales
     "when": {
         kind: "flow",
         minArgs: 2,
@@ -32,7 +32,7 @@ var registry = {
         }
     },
 
-    // ── Matemáticas Puras ──
+    // Matemáticas Puras
     "clamp": {
         kind: "math",
         minArgs: 3,
@@ -136,7 +136,7 @@ var registry = {
         }
     },
 
-    // ── Funciones Matemáticas Nuevas (Fase 4 & 5) ──
+    // Funciones Matemáticas Nuevas (Fase 4 & 5)
     "floor": {
         kind: "math",
         minArgs: 1,
@@ -277,7 +277,7 @@ var registry = {
         }
     },
 
-    // ── Funciones Dinámicas / Cinemáticas / Interactivas (gestionadas por drivers) ──
+    // Funciones Dinámicas / Cinemáticas / Interactivas (gestionadas por drivers)
     "once": { kind: "intro", minArgs: 2, maxArgs: 5 },
     "intro": { kind: "intro", minArgs: 2, maxArgs: 5 },
     "hover": { kind: "interactive", minArgs: 1, maxArgs: 4 },

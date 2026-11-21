@@ -75,13 +75,13 @@ Item {
         _initSelectionForTab()
     }
 
-    // ── Layout ─────────────────────────────────────────────────────────
+    // Layout
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 4
         spacing: 10
 
-        // ── Título ────────────────────────────────────────────────────
+        // Título
         ColumnLayout {
             Layout.fillWidth: true
             Layout.topMargin: 2
@@ -132,7 +132,7 @@ Item {
             Layout.fillHeight: true
             spacing: 12
 
-            // ── Lista de temas (suelto) ─────────────────────────────────
+            // Lista de temas (suelto)
             Item {
                 Layout.preferredWidth: 260
                 Layout.fillHeight: true
@@ -231,7 +231,7 @@ Item {
                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
             }
 
-            // ── Preview (suelto) ───────────────────────────────────────
+            // Preview (suelto)
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -350,7 +350,7 @@ Item {
             color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
         }
 
-        // ── Control de tamaño (solo cursor, suelto) ──────────────────────
+        // Control de tamaño (solo cursor, suelto)
         RowLayout {
             visible: root.activeTab === 1
             Layout.fillWidth: true
@@ -424,7 +424,7 @@ Item {
             }
         }
 
-        // ── Footer ──────────────────────────────────────────────────────
+        // Footer
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: 4
@@ -501,7 +501,7 @@ Item {
         }
     }
 
-    // ── Componentes auxiliares ──────────────────────────────────────────
+    // Componentes auxiliares
     component TabPill: Rectangle {
         id: tab
         property string label: ""

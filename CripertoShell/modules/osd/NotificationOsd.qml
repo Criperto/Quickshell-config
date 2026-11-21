@@ -1,26 +1,24 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// NotificationOsd.qml  —  OSD transitorio de notificaciones D-Bus (máx 5 pills)
+// NotificationOsd.qml — OSD transitorio de notificaciones D-Bus (máx 5 pills)
 //
 // Requiere en hyprland.conf:
-//   layerrule = blur,       notif_osd
+// layerrule = blur, notif_osd
 //   layerrule = ignorezero, notif_osd
 //
 // Ciclo de vida de una notif en el OSD (post-migración):
-//   1. D-Bus recibe notif  → NotificationStore._processNotif() → addToStore() + addToOsd()
-//   2. Timer expira        → NotificationStore.removeFromOsd()   [solo OSD; D-Bus vivo en store]
-//   3. Botón X del OSD     → NotificationStore.removeFromOsd()   [ídem]
-//   4. Botón de acción     → NotificationStore.invokeAction() [dismissea D-Bus + quita OSD]
-//   5. D-Bus cierra notif  → NotificationStore._removeInternal() → removeFromOsd() → osdItemRemoved
+// 1. D-Bus recibe notif → NotificationStore._processNotif() → addToStore() + addToOsd()
+// 2. Timer expira → NotificationStore.removeFromOsd() [solo OSD; D-Bus vivo en store]
+// 3. Botón X del OSD → NotificationStore.removeFromOsd() [ídem]
+// 4. Botón de acción → NotificationStore.invokeAction() [dismissea D-Bus + quita OSD]
+// 5. D-Bus cierra notif → NotificationStore._removeInternal() → removeFromOsd() → osdItemRemoved
 //
 // La diferencia clave: removeFromOsd() NUNCA llama notif.dismiss(). El dismiss
 // solo ocurre desde NotificationStore, lo que permite invocar acciones desde el
 // popup aunque el OSD ya expiró.
 //
 // Freeze (expandido):
-//   Al expandir   → NotificationStore.freezeOsdTimer(curr)         — pausa el countdown
-//   Al colapsar   → NotificationStore.unfreezeOsdTimer(prev, 3000) — reanuda con 3 s extra
+// Al expandir → NotificationStore.freezeOsdTimer(curr) — pausa el countdown
+// Al colapsar → NotificationStore.unfreezeOsdTimer(prev, 3000) — reanuda con 3 s extra
 //   Notifs con acciones nunca tienen timer
-// ─────────────────────────────────────────────────────────────────────────────
 import CripertoShell 1.0
 import QtQuick
 import QtQuick.Layouts
@@ -33,7 +31,7 @@ import Quickshell.Widgets
 Scope {
     id: root
 
-    // ── Soporte Multi-Monitor Dinámico ────────────────────────────────────────
+    // Soporte Multi-Monitor Dinámico
     function resolveFocusedScreen(): ShellScreen {
         var scrs = Quickshell.screens;
         if (!scrs || scrs.length === 0) return null;
@@ -47,7 +45,7 @@ Scope {
 
     readonly property ShellScreen currentFocusedScreen: resolveFocusedScreen()
 
-    // ── Estado del OSD ────────────────────────────────────────────────────────
+    // Estado del OSD
     property int expandedId:  -1    // ID de la notif expandida, -1 si ninguna
     property int _prevExp:    -1    // ID previo, para el freeze/unfreeze
 
@@ -62,7 +60,7 @@ Scope {
         return -1
     }
 
-    // ── Freeze/unfreeze timer al expandir/colapsar ────────────────────────────
+    // Freeze/unfreeze timer al expandir/colapsar
     onExpandedIdChanged: {
         var prev = _prevExp
         var curr = expandedId
@@ -91,7 +89,7 @@ Scope {
         _prevExp = curr
     }
 
-    // ── Sincronizar estado visual con el Store ────────────────────────────────
+    // Sincronizar estado visual con el Store
     // Cuando el Store quita una pill (timer, dismiss externo, invokeAction),
     // el OSD limpia su propio estado visual.
     Connections {
@@ -105,9 +103,7 @@ Scope {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // INSTANCIAS POR PANTALLA (Multi-Monitor)
-    // ─────────────────────────────────────────────────────────────────────────
     Variants {
         model: Quickshell.screens
 
@@ -128,10 +124,8 @@ Scope {
                 return foc ? (foc.name === screenScope.modelData.name) : true;
             }
 
-            // ─────────────────────────────────────────────────────────────────
             // VENTANA 1 — Backdrop de dismiss
             // Clic fuera de la pill expandida la colapsa
-            // ─────────────────────────────────────────────────────────────────
             LazyLoader {
                 active: root.expandedId !== -1 && screenScope.isTargetScreen
 
@@ -153,9 +147,7 @@ Scope {
                 }
             }
 
-            // ─────────────────────────────────────────────────────────────────
             // VENTANA 2 — Pills (notificaciones visibles en el OSD)
-            // ─────────────────────────────────────────────────────────────────
             property bool _osdLinger: false
             Timer {
                 id: osdLingerTimer
@@ -216,7 +208,7 @@ Scope {
     enabled: Theme.animationsEnabled
      NumberAnimation { property: "y"; duration: 150; easing.type: Easing.OutCubic } }
 
-                // ── Delegate: una píldora por notificación ────────────────────
+                // Delegate: una píldora por notificación
                 delegate: Item {
                     id: del
 
@@ -245,7 +237,7 @@ Scope {
                     property real   collapseFactor:    1.0   // 1=normal, 0=colapsado (al remover)
                     // Offset Y de entrada: sale detrás del panel (arriba o abajo según config).
                     // barAtBottom=false → las pills crecen hacia abajo, el panel está arriba → entran desde arriba (-40)
-                    // barAtBottom=true  → las pills crecen hacia arriba, el panel está abajo → entran desde abajo (+40)
+                    // barAtBottom=true → las pills crecen hacia arriba, el panel está abajo → entran desde abajo (+40)
                     property real   entryOffsetY:      BarStyleConfig.barAtBottom ? 40 : -40
                     // Offset Y de salida: la pill se desliza hacia el panel al desaparecer.
                     property real   exitOffsetY:       0
@@ -254,7 +246,7 @@ Scope {
                     width:   pillList.width
                     height:  pill.height * collapseFactor
 
-                    // ── Animación de entrada por delegate ─────────────────────
+                    // Animación de entrada por delegate
                     // Slide vertical desde el panel hacia afuera + fade-in.
                     // La dirección del slide se invierte según barAtBottom.
                     Component.onCompleted: addAnim.start()
@@ -268,7 +260,7 @@ Scope {
                         }
                     }
 
-                    // ── Animación de salida por delegate ─────────────────────
+                    // Animación de salida por delegate
                     // Fade + colapso de altura + slide hacia el panel (dirección invertida si barAtBottom).
                     ListView.delayRemove: removeAnim.running
                     ListView.onRemove: removeAnim.start()
@@ -291,7 +283,7 @@ Scope {
                         font: Qt.font({ "pixelSize": 13 })
                     }
 
-                    // ── Píldora (contenedor principal) ────────────────────────
+                    // Píldora (contenedor principal)
                     Rectangle {
                         id: pill
 
@@ -431,7 +423,7 @@ Scope {
                             anchors.fill: parent
                             opacity: Math.max(0, 1 - (Math.abs(pill.dragX) / pill.baseWidth))
 
-                            // ── Vista colapsada ───────────────────────────────────
+                            // Vista colapsada
                             RowLayout {
                                 id: collapsedRow
                                 height: 32; y: 0; spacing: 7
@@ -502,7 +494,7 @@ Scope {
                             }
                         }
 
-                        // ── Vista expandida ───────────────────────────────────
+                        // Vista expandida
                         Column {
                             id: expandedContent
                             spacing: 8
@@ -540,6 +532,9 @@ Scope {
                                         radius: 6;  color: "transparent"
                                         Image {
                                             anchors.fill: parent
+                                            sourceSize: Qt.size(24, 24)
+                                            asynchronous: true
+                                            cache: false
                                             source: {
                                                 if (del.imgSrc !== "") return del.imgSrc
                                                 if (!del.appIcon || del.appIcon === "") return ""

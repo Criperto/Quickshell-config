@@ -1,4 +1,3 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // PolkitDialog.qml — Agente de autenticación Polkit nativo
 // Embebido en el shell principal (siempre registrado como agente).
 // Se muestra cuando una aplicación solicita autenticación privilegiada.
@@ -8,7 +7,6 @@
 // Chevron del selector: basado en MainPanel.qml (rotación animada).
 // Ventana: patrón mixer/bluetooth/emoji (Overlay, Exclusive, card centrada)
 //   pero sin cierre al clickear fuera (seguridad).
-// ─────────────────────────────────────────────────────────────────────────────
 
 import QtQuick
 import QtQuick.Effects
@@ -25,11 +23,11 @@ import CripertoShell 1.0
 Item {
     id: polkitRoot
 
-    // ── Estado visual ─────────────────────────────────────────────────────────
+    // Estado visual
     property bool identityMenuOpen: false
     property bool showFailureText: false
 
-    // ── Agente Polkit nativo de Quickshell ────────────────────────────────────
+    // Agente Polkit nativo de Quickshell
     PolkitAgent {
         // path por defecto: /org/quickshell/Polkit
 
@@ -103,10 +101,8 @@ Item {
         onTriggered: polkitWin.visible = false
     }
 
-    // ── Ventana ───────────────────────────────────────────────────────────────
     PanelWindow {
-        // ❌ NO hay MouseArea de cierre en el fondo (es seguridad)
-        // ❌ NO hay Shortcut Escape que cierre
+        // Sin cierre por clic en fondo ni Escape por seguridad de autenticación.
 
         id: polkitWin
 
@@ -133,7 +129,7 @@ Item {
             z: -1
         }
 
-        // ── Card centrada ─────────────────────────────────────────────────────
+        // Card centrada
         Item {
             id: polkitCard
 
@@ -181,12 +177,13 @@ Item {
                     color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
                     opacity: globalMouseTracker.containsMouse ? 1 : 0
                     Behavior on opacity {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 300 }
                     }
-                    layer.enabled: polkitWin.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: polkitWin.visible && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     layer.effect: MultiEffect {
-                        blurEnabled: true
+                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                        blurMax: HyprlandConfig.quickshellBlurMax
                         blur: 0.9
                     }
                 }
@@ -245,7 +242,7 @@ Item {
 
             }
 
-            // ── Contenido ─────────────────────────────────────────────────────
+            // Contenido
             ColumnLayout {
                 id: contentCol
 
@@ -258,7 +255,7 @@ Item {
                     margins: 16
                 }
 
-                // ── Encabezado: ícono + título + selector de identidad ─────────
+                // Encabezado: ícono + título + selector de identidad
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
@@ -294,7 +291,7 @@ Item {
 
                     }
 
-                    // ── Selector de identidad (chevron animado) ───────────────
+                    // Selector de identidad (chevron animado)
                     // Solo visible si hay más de 1 identidad
                     Rectangle {
                         visible: polkitAgent.flow !== null && polkitAgent.flow.identities.length > 1
@@ -393,7 +390,7 @@ Item {
 
                 }
 
-                // ── Animaciones del chevron (patrón MainPanel) ─────────────────
+                // Animaciones del chevron (patrón MainPanel)
                 // Separadas para que no se pierda la rotación en cambios rápidos
                 NumberAnimation {
                     id: chevronOpenAnim
@@ -434,7 +431,7 @@ Item {
                     target: polkitRoot
                 }
 
-                // ── Dropdown de identidades (animado) ─────────────────────────
+                // Dropdown de identidades (animado)
                 Item {
                     id: identityListContainer
 
@@ -560,7 +557,7 @@ Item {
 
                 }
 
-                // ── Mensaje del flow ──────────────────────────────────────────
+                // Mensaje del flow
                 Text {
                     text: polkitAgent.flow ? polkitAgent.flow.message : ""
                     color: Theme.text
@@ -577,7 +574,7 @@ Item {
 
                 }
 
-                // ── Mensaje de error suplementario ────────────────────────────
+                // Mensaje de error suplementario
                 Text {
                     // rojo para errores
 
@@ -596,7 +593,7 @@ Item {
 
                 }
 
-                // ── Campo de contraseña (estilo LockSurface) ──────────────────
+                // Campo de contraseña (estilo LockSurface)
                 Rectangle {
                     id: passwordPill
 
@@ -675,18 +672,11 @@ Item {
                             pixelSize: 14
                         }
 
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 3
-                                radius: 1.5
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                            }
-
-                        }
+                        cursorDelegate: CustomTextCursor {}
 
                     }
 
-                    // ── Puntos animados (estilo LockSurface) ──────────────────
+                    // Puntos animados (estilo LockSurface)
                     Row {
                         anchors.left: parent.left
                         anchors.leftMargin: 16
@@ -749,7 +739,7 @@ Item {
 
                 }
 
-                // ── Botones: Cancelar + Aceptar (Kitchen Sink V2 Spring Style) ─
+                // Botones: Cancelar + Aceptar (Kitchen Sink V2 Spring Style)
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
@@ -809,7 +799,7 @@ Item {
                         }
                     }
 
-                    // Aceptar (Primary Spring Button con Flash - kitchen-sink-v2)
+                    // Aceptar (Primary Spring Button con Flash
                     Rectangle {
                         id: btnAccept
                         Layout.fillWidth: true

@@ -107,7 +107,7 @@ Item {
                 }
             }
 
-            // ── Nodo Origen: Máscara ──
+            // Nodo Origen: Máscara
             Item {
                 x: Math.round(connDelegate.mX - width / 2)
                 y: Math.round(connDelegate.mY - height / 2)
@@ -144,7 +144,7 @@ Item {
                 }
             }
 
-            // ── Nodo Destino: Objetivo ──
+            // Nodo Destino: Objetivo
             Item {
                 x: Math.round(connDelegate.tX - width / 2)
                 y: Math.round(connDelegate.tY - height / 2)
@@ -181,7 +181,7 @@ Item {
                 }
             }
 
-            // ── Badge Central en Punto Medio ──
+            // Badge Central en Punto Medio
             Rectangle {
                 x: Math.round(connDelegate.midX - width / 2)
                 y: Math.round(connDelegate.midY - height / 2)

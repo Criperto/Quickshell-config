@@ -269,7 +269,7 @@ ColumnLayout {
         }
     }
 
-    // ── Aviso Informativo para Máscara de Fondo ──
+    // Aviso Informativo para Máscara de Fondo
     Rectangle {
         Layout.fillWidth: true
         visible: root.isWallpaperMask
@@ -310,7 +310,7 @@ ColumnLayout {
         }
     }
 
-    // ── Controles de Transformación Manual (ocultos si es wallpaper_mask) ──
+    // Controles de Transformación Manual (ocultos si es wallpaper_mask)
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 12
@@ -715,7 +715,7 @@ ColumnLayout {
     }
     }
 
-    // ── Alineación en Campo de Contraseña (visible si pertenece a Formas de Contraseña) ──
+    // Alineación en Campo de Contraseña (visible si pertenece a Formas de Contraseña)
     PasswordGlyphAlignmentSection {
         stateRef: root.stateRef
         visible: root.stateRef && root.stateRef.isSelectedInPasswordGroup

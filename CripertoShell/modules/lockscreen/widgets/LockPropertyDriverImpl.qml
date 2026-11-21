@@ -35,9 +35,7 @@ Item {
         return null
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Parsing Reactivo & Compilación Memoizada de Expresiones
-    // ─────────────────────────────────────────────────────────────────────────
     readonly property var rawTokens: (expression && expression.trim() !== "") ? LockExpressionEngine.splitChained(expression) : []
     readonly property bool hasTokens: rawTokens.length > 0
 
@@ -308,9 +306,7 @@ Item {
     }
     readonly property real interactiveAnimatedVal: (driver.hasHoverToken || driver.hasPressToken) ? interactiveAnimValue.value : driver.interactiveTarget
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Tokens Condicionales, Interactivos y Generativos
-    // ─────────────────────────────────────────────────────────────────────────
 
     // Token Condicional Dinámico: when(cond, valTrue, valFalse, [duration], [easing]) / if(...)
     readonly property bool hasWhenToken: compiled !== null && compiled.whenToken !== null
@@ -524,9 +520,7 @@ Item {
         return hasMathFuncToken ? LockExpressionEngine.evalNode(expression, driver) : baseValue
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Tokens Cinemáticos y Sensores de Hardware
-    // ─────────────────────────────────────────────────────────────────────────
 
     // Spin
     readonly property bool hasSpinToken: compiled !== null && compiled.spin !== null
@@ -650,9 +644,7 @@ Item {
         return (h + m / 60.0 + s / 3600.0) * 15.0
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Resolución Final de Valor (Composición Dual: Estado + Cinemática)
-    // ─────────────────────────────────────────────────────────────────────────
     readonly property real calculatedValue: {
         if (!compiled || compiled.tokens.length === 0) return baseValue
         if (hasFollowToken) return followAnimatedVal

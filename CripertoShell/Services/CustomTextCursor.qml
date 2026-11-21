@@ -5,7 +5,7 @@ import CripertoShell 1.0
 Rectangle {
     id: root
 
-    // ── Propiedades personalizables de estilo ────────────────────────────────
+    // Propiedades personalizables de estilo
     property real cursorWidth: 2.5
     property real cursorRadius: cursorWidth / 2
     property color baseColor: Theme.accent
@@ -15,7 +15,7 @@ Rectangle {
     property color selectionColor: Qt.hsva(baseColor.hsvHue, baseColor.hsvSaturation, baseColor.hsvValue, selectionAlpha)
     property color selectedTextColor: Theme.text
 
-    // ── Doble cursor en selección y gotas táctiles estilo Android ────────────
+    // Doble cursor en selección y gotas táctiles estilo Android
     property bool dualSelectionCursor: true
     property bool _liveTouchDetected: false
     property bool touchHandlesEnabled: Theme.hasTouchscreen || _liveTouchDetected
@@ -24,13 +24,13 @@ Rectangle {
     property real extraMargin: 38
     property real extraBottom: 48
 
-    // ── Propiedades de selección coordinada multi-línea / multi-bloque ────────
+    // Propiedades de selección coordinada multi-línea / multi-bloque
     property bool multiSelectionMode: false
     property bool showStartBoundary: true
     property bool showEndBoundary: true
     property var externalHandleDragCallback: null
 
-    // ── Indicador de teclas muertas (Dead Keys en español: ' ` ^ ¨ ~) ──────────
+    // Indicador de teclas muertas (Dead Keys en español: ' ` ^ ¨ ~)
     property bool deadKeyIndicatorEnabled: true
     property color deadKeyColor: Theme.color2
     property bool isComposingDeadKey: false
@@ -192,6 +192,7 @@ Rectangle {
     transform: Translate {
         x: (root.actingAsCursor && root.deadKeyIndicatorEnabled && root.isComposingDeadKey && !root.hasSelection) ? root.deadKeySlotWidth : 0
         Behavior on x {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
         }
     }
@@ -225,6 +226,7 @@ Rectangle {
             transform: Translate {
                 x: (!root.actingAsCursor && root.deadKeyIndicatorEnabled && root.isComposingDeadKey && !root.hasSelection) ? root.deadKeySlotWidth : 0
                 Behavior on x {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
                 }
             }
@@ -269,6 +271,7 @@ Rectangle {
 
         opacity: (root.deadKeyIndicatorEnabled && root.isComposingDeadKey) ? 1.0 : 0.0
         Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 90 }
         }
     }
@@ -296,6 +299,7 @@ Rectangle {
 
         opacity: (root.deadKeyIndicatorEnabled && root.isComposingDeadKey) ? 1.0 : 0.0
         Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 90 }
         }
     }

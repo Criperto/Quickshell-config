@@ -25,7 +25,7 @@ Item {
         onActivated: root.close()
     }
 
-    // ── 1. Fondo Oscuro (Scrim) con Cierre al Clic ──
+    // 1. Fondo Oscuro (Scrim) con Cierre al Clic
     Rectangle {
         id: scrim
         anchors.fill: parent
@@ -44,7 +44,7 @@ Item {
         }
     }
 
-    // ── 2. Ventana Modal de Previsualización ──
+    // 2. Ventana Modal de Previsualización
     Rectangle {
         id: modalBox
         anchors.centerIn: parent
@@ -77,7 +77,7 @@ Item {
             anchors.fill: parent
             spacing: 0
 
-            // ── Barra Superior / Encabezado ──
+            // Barra Superior / Encabezado
             Rectangle {
                 Layout.fillWidth: true
                 height: 48
@@ -198,7 +198,7 @@ Item {
                 }
             }
 
-            // ── Área de Visualización Central de la Imagen ──
+            // Área de Visualización Central de la Imagen
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -250,7 +250,7 @@ Item {
                 }
             }
 
-            // ── Barra Inferior / Pie de Página ──
+            // Barra Inferior / Pie de Página
             Rectangle {
                 Layout.fillWidth: true
                 height: 32

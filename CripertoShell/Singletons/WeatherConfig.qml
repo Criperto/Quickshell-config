@@ -12,7 +12,7 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Schema declarativo (para ConfigBinder, ConfigIO y SchemaForm) ──────────
+    // Schema declarativo (para ConfigBinder, ConfigIO y SchemaForm)
     readonly property var schema: [
         { header: I18n.t("config.weather.header_general", "General"),
           key: "enabled", type: "bool", default: true,
@@ -72,7 +72,7 @@ Singleton {
           comment: I18n.t("config.weather.weather_alerts_comment", "Muestra alertas OSD ante tormentas o temperaturas extremas") }
     ]
 
-    // ── Properties reactivas tunables ─────────────────────────────────────────
+    // Properties reactivas tunables
     property bool   enabled: true
     property bool   autoLocation: true
     property string cityName: "Buenos Aires"

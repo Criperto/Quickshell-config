@@ -26,7 +26,7 @@ WidgetWrapper {
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
 
-    // ── Estado MPRIS (Mock en EditMode si no hay reproductor activo) ──
+    // Estado MPRIS (Mock en EditMode si no hay reproductor activo)
     property var player: LockEnv.player
     readonly property bool hasPlayer: Boolean(player)
     readonly property bool isPlaying: hasPlayer ? (player.playbackState === MprisPlaybackState.Playing) : false
@@ -61,7 +61,7 @@ WidgetWrapper {
     readonly property bool hasStrokeGradient: Boolean(effectiveData && effectiveData.strokeEnabled && root.effectiveStrokeGradient && root.effectiveStrokeGradient.enabled)
     readonly property var effectiveGlassTintGradient: (root.objLiquidGlassEnabled && root.effectiveFillGradient && root.effectiveFillGradient.enabled) ? root.effectiveFillGradient : null
 
-    // ── Tarjeta Visual Multimedia ──
+    // Tarjeta Visual Multimedia
     Item {
         x: (root.isPositionAnimating || root.isSizeAnimating) ? (root.objPosX - root.contentWidth / 2) : Math.round(root.objPosX - root.contentWidth / 2)
         y: (root.isPositionAnimating || root.isSizeAnimating) ? (root.objPosY - root.contentHeight / 2) : Math.round(root.objPosY - root.contentHeight / 2)
@@ -150,7 +150,7 @@ WidgetWrapper {
                     Layout.fillHeight: true
                     spacing: Math.round(12 * root.effScaleX)
 
-                    // ── Carátula del Álbum ──
+                    // Carátula del Álbum
                     Rectangle {
                         Layout.preferredWidth: Math.round(68 * root.effScaleY)
                         Layout.preferredHeight: Math.round(68 * root.effScaleY)
@@ -162,6 +162,9 @@ WidgetWrapper {
                         Image {
                             anchors.fill: parent
                             source: root.coverUrl !== "" ? root.coverUrl : ""
+                            sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
+                            asynchronous: true
+                            cache: false
                             fillMode: Image.PreserveAspectCrop
                             visible: root.coverUrl !== ""
                         }
@@ -178,7 +181,7 @@ WidgetWrapper {
                         }
                     }
 
-                    // ── Metadatos del Tema ──
+                    // Metadatos del Tema
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
@@ -209,7 +212,7 @@ WidgetWrapper {
                         }
                     }
 
-                    // ── Controles de Reproducción ──
+                    // Controles de Reproducción
                     RowLayout {
                         Layout.alignment: Qt.AlignVCenter
                         spacing: Math.round(6 * root.effScaleX)
@@ -290,7 +293,7 @@ WidgetWrapper {
                     }
                 }
 
-                // ── Barra de Progreso ──
+                // Barra de Progreso
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.max(3, Math.round(4 * root.effScaleY))

@@ -108,7 +108,7 @@ ColumnLayout {
         Layout.fillWidth: true
     }
 
-    // ── Tarjetas de Selección de Modo (Normal vs Límite Configurable) ──
+    // Tarjetas de Selección de Modo (Normal vs Límite Configurable)
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 5
@@ -251,7 +251,7 @@ ColumnLayout {
         }
     }
 
-    // ── Deslizador de Umbral Porcentual ──
+    // Deslizador de Umbral Porcentual
     KitchenSinkSlider {
         visible: root.curMode === "limit_50"
         label: I18n.t("lockscreen.editor.depth_cutout.threshold_label") || "Umbral de Oclusión Máxima"
@@ -267,7 +267,7 @@ ColumnLayout {
         }
     }
 
-    // ── Indicador de Oclusión en Vivo ──
+    // Indicador de Oclusión en Vivo
     Rectangle {
         Layout.fillWidth: true
         height: 28

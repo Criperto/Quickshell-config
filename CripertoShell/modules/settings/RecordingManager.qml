@@ -41,7 +41,7 @@ Item {
         return list;
     }
 
-    // ── Local Components ──────────────────────────────────────────────────
+    // Local Components
     component SectionLabel: ColumnLayout {
         id: secLbl
         Layout.fillWidth: true
@@ -308,8 +308,7 @@ Item {
                                 ? Theme.accent
                                 : Theme.muted
                             font { pixelSize: 11; bold: segmentBtn.selected; family: Theme.fontFamily }
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            onTextChanged: segmentTextClip.offset = 0
+                            Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 120 } }                            onTextChanged: segmentTextClip.offset = 0
                         }
 
                         Text {
@@ -371,8 +370,7 @@ Item {
                 : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
             border.width: 1
-            Behavior on color { ColorAnimation { duration: 100 } }
-
+            Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 100 } }
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 12; anchors.rightMargin: 12
@@ -388,8 +386,7 @@ Item {
                     sourceSize: Qt.size(14, 14)
                     source: Theme.iconsPath + "chevron-down.svg"
                     rotation: ds.menuOpen ? 180 : 0
-                    Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
-                    layer.enabled: true
+                    Behavior on rotation { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }                    layer.enabled: true
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
                 }
             }
@@ -407,8 +404,7 @@ Item {
             Layout.fillWidth: true
             clip: true
             Layout.preferredHeight: ds.menuOpen ? Math.min(180, dropInner.implicitHeight) : 0
-            Behavior on Layout.preferredHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            radius: 8
+            Behavior on Layout.preferredHeight { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }            radius: 8
             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
             border.width: ds.menuOpen ? 1 : 0
@@ -449,9 +445,11 @@ Item {
                             border.width: 1
 
                             Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 ColorAnimation { duration: 80 }
                             }
                             Behavior on border.color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 ColorAnimation { duration: 80 }
                             }
                         }
@@ -512,9 +510,11 @@ Item {
                                 border.width: 1
 
                                 Behavior on color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 80 }
                                 }
                                 Behavior on border.color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 80 }
                                 }
                             }
@@ -630,8 +630,7 @@ Item {
                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
-                Behavior on border.color { ColorAnimation { duration: 150 } }
-
+                Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 150 } }
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 10
@@ -878,8 +877,7 @@ Item {
                 x: track.frac * track.width - width/2
                 color: sl.active ? Theme.color2 : Theme.muted
                 scale: kDrag.active ? 1.3 : (hKnob.hovered ? 1.15 : 1.0)
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
-
+                Behavior on scale { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
                 HoverHandler { id: hKnob }
                 DragHandler {
                     id: kDrag
@@ -928,7 +926,7 @@ Item {
         }
     }
 
-    // ── Main UI Layout ────────────────────────────────────────────────────
+    // Main UI Layout
     Flickable {
         anchors.fill: parent
         contentHeight: mainCol.implicitHeight + 24
@@ -943,7 +941,7 @@ Item {
             width: parent.width - 20 - vbar.reservedSpace
             spacing: 14
 
-            // ── Header ────────────────────────────────────────────────────
+            // Header
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -962,7 +960,7 @@ Item {
                 }
             }
 
-            // ── GENERAL PREFERENCES SECTION ───────────────────────────────
+            // General preferences section
             SectionLabel { label: I18n.t("config.schema.header_general", "General") }
 
             FormRow {
@@ -1110,7 +1108,7 @@ Item {
                 }
             }
 
-            // ── CODECS SECTION ────────────────────────────────────────────
+            // Codecs section
             SectionLabel { label: I18n.t("config.recording.codecs_section") }
 
             ColumnLayout {
@@ -1302,7 +1300,7 @@ Item {
                 onValChanged: val => RecordingConfig.videoBitrateHd = val
             }
 
-            // ── FPS SECTION ───────────────────────────────────────────────
+            // Fps section
             SectionLabel { label: I18n.t("config.recording.fps_section") }
 
             FormRow {
@@ -1324,7 +1322,7 @@ Item {
                 onValChanged: val => RecordingConfig.fpsValue = val
             }
 
-            // ── AUDIO DEVICES SECTION ─────────────────────────────────────
+            // Audio devices section
             SectionLabel { label: I18n.t("config.recording.audio_devices_section") }
 
             DeviceSelector {
@@ -1343,7 +1341,7 @@ Item {
                 onSelected: val => RecordingConfig.audioSource = val
             }
 
-            // ── Footer: Restaurar defaults ──────────────────────────────
+            // Footer: Restaurar defaults
             Item { Layout.fillWidth: true; height: 16 }
 
             RowLayout {
@@ -1364,9 +1362,7 @@ Item {
                           : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.08)
 
                     scale: restoreMA.pressed ? 0.94 : 1.0
-                    Behavior on color { ColorAnimation { duration: 80 } }
-                    Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
-
+                    Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 80 } }                    Behavior on scale { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
                     HoverHandler { id: restoreHov }
 
                     Text {

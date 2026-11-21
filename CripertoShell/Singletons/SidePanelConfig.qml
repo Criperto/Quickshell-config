@@ -187,7 +187,7 @@ Singleton {
         }
     }
 
-    // ── Señales y Métodos de Control Unidireccional ──────────────────────────
+    // Señales y Métodos de Control Unidireccional
     signal requestOpenWithSubmenu(string name, string param)
     signal requestToggle()
 

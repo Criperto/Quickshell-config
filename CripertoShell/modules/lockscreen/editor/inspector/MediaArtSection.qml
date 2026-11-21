@@ -11,7 +11,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 10
 
-    // ── 1. Comportamiento de Portada ─────────────────────────
+    // 1. Comportamiento de Portada
     SectionDivider { label: "Comportamiento de Portada" }
 
     SquishySwitch {
@@ -50,7 +50,7 @@ ColumnLayout {
         Layout.fillWidth: true
     }
 
-    // ── 2. Radio de Esquinas ──────────────────────────────────
+    // 2. Radio de Esquinas
     SectionDivider { label: "Radio de Esquinas" }
 
     ColumnLayout {
@@ -115,7 +115,7 @@ ColumnLayout {
         }
     }
 
-    // ── 3. Color de Respaldo (Sin Portada) ───────────────────
+    // 3. Color de Respaldo (Sin Portada)
     SectionDivider { label: "Color de Respaldo (Sin Portada)" }
 
     GradientEditorSection {
@@ -208,7 +208,7 @@ ColumnLayout {
         }
     }
 
-    // ── 4. Borde y Contorno ──────────────────────────────────
+    // 4. Borde y Contorno
     SectionDivider { label: "Borde y Contorno" }
 
     SquishySwitch {

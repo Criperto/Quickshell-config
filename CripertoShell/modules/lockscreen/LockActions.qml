@@ -126,7 +126,7 @@ Item {
         }
     }
 
-    // ── GESTIÓN DE TIMERS DELAY ───────────────────────────────────────────────
+    // Gestión de timers delay
     function _createTimer(key) {
         var timerObj = Qt.createQmlObject('
             import QtQuick
@@ -180,7 +180,7 @@ Item {
         }
     }
 
-    // ── ACCIONES DE REPRODUCTOR MULTIMEDIA ─────────────────────────────────────
+    // Acciones de reproductor multimedia
     function runMediaAction(act) {
         var p = LockEnv.activePlayer
         if (!p) return
@@ -213,7 +213,7 @@ Item {
         }
     }
 
-    // ── ACCIÓN FIRE A OTRO ELEMENTO (POR ALIAS) ───────────────────────────────
+    // Acción fire a otro elemento (por alias)
     function fireAction(targetAlias, targetEvent, ctx) {
         var currentDepth = (ctx && ctx.depth !== undefined) ? ctx.depth : 0
         if (currentDepth >= 8) {
@@ -249,7 +249,7 @@ Item {
         run(targetObj.actions[targetEvent], nextCtx)
     }
 
-    // ── EJECUCIÓN PRINCIPAL DE ACCIONES ───────────────────────────────────────
+    // Ejecución principal de acciones
     function run(actionString, ctx) {
         if (!actionString || typeof actionString !== "string") return
         var trimmed = actionString.trim()
@@ -346,5 +346,16 @@ Item {
                 break
             }
         }
+    }
+
+    Component.onDestruction: {
+        for (var k in _delayTimers) {
+            var t = _delayTimers[k]
+            if (t) {
+                t.stop()
+                t.destroy()
+            }
+        }
+        _delayTimers = ({})
     }
 }

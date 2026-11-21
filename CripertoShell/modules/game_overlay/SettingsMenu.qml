@@ -12,7 +12,7 @@ Item {
     readonly property string menuIcon:  "settings"
     readonly property string menuLabel: I18n.t("gameoverlay.settings.menu_label", "Configuración")
 
-    // ── Estado (bindings reactivos + backend) ────
+    // Estado (bindings reactivos + backend)
     property bool wifiEnabled:        Networking.wifiEnabled
     property bool btEnabled:          BluetoothState.enabled || (Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false)
     property bool blueLightEnabled:   false
@@ -25,18 +25,17 @@ Item {
     // Temperatura del filtro leída del .conf
     property int _sunsetFilterTemp: 3500
 
-    // Rutas de archivos de hyprland (el overlay corre como proceso separado,
-    // no tiene acceso a HyprlandConfig singleton del shell principal)
+    // Rutas de hyprsunset (el overlay corre en proceso separado)
     readonly property string _hyprDir:    (Quickshell.env("HOME") || "") + "/.config/hypr"
     readonly property string _sunsetConf: _hyprDir + "/hyprsunset.conf"
 
-    // ── Foco teclado ────
+    // Foco teclado
     property int  keyIndex:     0
     property bool inputFocused: true
 
     readonly property int toggleCount: 5
 
-    // ── Colores del tema ────
+    // Colores del tema
     readonly property color rowBg:          "transparent"
     readonly property color rowBgHover:     Qt.rgba(Theme.color0.r, Theme.color0.g, Theme.color0.b, 0.30)
     readonly property color rowBgFocus:     Qt.rgba(Theme.color0.r, Theme.color0.g, Theme.color0.b, 0.50)
@@ -47,9 +46,9 @@ Item {
     readonly property color iconOn:         Qt.rgba(Theme.color1.r, Theme.color1.g, Theme.color1.b, 1.0)
     readonly property color iconOff:        Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.55)
 
-    // ── Backend: Filtro de luz azul (hyprsunset) ──────────────────────────
+    // Backend: Filtro de luz azul (hyprsunset)
     // Lee el hyprsunset.conf generado por DisplaysState para sincronizar el estado.
-    // Perfil con temperature = N → filtro ON.  identity = true → filtro OFF.
+    // Perfil con temperature = N → filtro ON. identity = true → filtro OFF.
     FileView {
         id: sunsetConfFile
         path: settingsMenu._sunsetConf
@@ -78,19 +77,29 @@ Item {
 
     // Toggle via hyprctl hyprsunset IPC (sin matar/reiniciar el proceso)
     Process {
-        id: sunsetToggleProc
+        id: sunsetCheckProc
         running: false
-        property bool targetOn: false
-        command: targetOn
-            ? ["bash", "-c",
-               "pgrep -x hyprsunset >/dev/null || (hyprsunset >/dev/null 2>&1 &); " +
-               "sleep 0.05; hyprctl hyprsunset temperature " + settingsMenu._sunsetFilterTemp]
-            : ["bash", "-c", "hyprctl hyprsunset identity"]
+        command: ["pgrep", "-x", "hyprsunset"]
+        onExited: (code, status) => {
+            if (code === 0) {
+                Quickshell.execDetached(["hyprctl", "hyprsunset", "temperature", String(settingsMenu._sunsetFilterTemp)])
+            } else {
+                Quickshell.execDetached(["hyprsunset"])
+                sunsetApplyTimer.restart()
+            }
+        }
+    }
+
+    Timer {
+        id: sunsetApplyTimer
+        interval: 80
+        repeat: false
+        onTriggered: Quickshell.execDetached(["hyprctl", "hyprsunset", "temperature", String(settingsMenu._sunsetFilterTemp)])
     }
 
 
 
-    // ── Navegación por teclado ────
+    // Navegación por teclado
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Down) {
             keyIndex = (keyIndex + 1) % toggleCount
@@ -116,8 +125,13 @@ Item {
     function _toggleBlueLight() {
         var newVal = !settingsMenu.blueLightEnabled
         settingsMenu.blueLightEnabled = newVal
-        sunsetToggleProc.targetOn = newVal
-        sunsetToggleProc.running  = true
+        if (newVal) {
+            sunsetCheckProc.running = false
+            sunsetCheckProc.running = true
+        } else {
+            sunsetApplyTimer.stop()
+            Quickshell.execDetached(["hyprctl", "hyprsunset", "identity"])
+        }
     }
 
     // Escribe side.conf con el nuevo lado.
@@ -152,7 +166,7 @@ Item {
         settingsMenu.overlayCloseRequested()
     }
 
-    // ── Componente reutilizable: fila de toggle ────
+    // Componente reutilizable: fila de toggle
     component SettingsRow: Rectangle {
         id: rowRoot
 
@@ -183,7 +197,7 @@ Item {
             enabled: Theme.animationsEnabled
              ColorAnimation { duration: 160 } }
 
-        // ── Ícono ──
+        // Ícono
         Item {
             id: iconSlot
             width: 20; height: 20
@@ -207,7 +221,7 @@ Item {
             }
         }
 
-        // ── Label ──
+        // Label
         Text {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: iconSlot.right; anchors.leftMargin: 11
@@ -223,7 +237,7 @@ Item {
                  ColorAnimation { duration: 200 } }
         }
 
-        // ── Toggle switch ──
+        // Toggle switch
         Item {
             id: toggleSlot
             width: 40; height: 20
@@ -249,7 +263,7 @@ Item {
             }
         }
 
-        // ── Hover / click ──
+        // Hover / click
         MouseArea {
             id: hoverArea
             anchors.fill: parent
@@ -260,7 +274,7 @@ Item {
         }
     }
 
-    // ── UI ────
+    // UI
     Column {
         anchors {
             top: parent.top; left: parent.left; right: parent.right
@@ -290,7 +304,7 @@ Item {
 
         Item { width: parent.width; height: 18 }
 
-        // ── WiFi ────
+        // WiFi
         SettingsRow {
             rowIndex:   0
             isOn:       settingsMenu.wifiEnabled
@@ -301,7 +315,7 @@ Item {
 
         Item { width: parent.width; height: 9 }
 
-        // ── Bluetooth ────
+        // Bluetooth
         SettingsRow {
             rowIndex:   1
             isOn:       settingsMenu.btEnabled
@@ -316,7 +330,7 @@ Item {
 
         Item { width: parent.width; height: 9 }
 
-        // ── Blue light filter ────
+        // Blue light filter
         SettingsRow {
             rowIndex:   2
             isOn:       settingsMenu.blueLightEnabled
@@ -327,7 +341,7 @@ Item {
 
         Item { width: parent.width; height: 9 }
 
-        // ── Side position ────
+        // Side position
         SettingsRow {
             rowIndex:   3
             isOn:       settingsMenu.overlaySide === "right"
@@ -340,7 +354,7 @@ Item {
 
         Item { width: parent.width; height: 9 }
 
-        // ── Gamemode ────
+        // Gamemode
         SettingsRow {
             rowIndex:   4
             isOn:       GamemodeService.gamemodeActive
@@ -350,5 +364,10 @@ Item {
             enabled:    !GamemodeService.isLocked
             onToggled:  GamemodeService.setGamemodeManual(Theme.animationsEnabled)
         }
+    }
+
+    Component.onDestruction: {
+        if (sunsetCheckProc.running) sunsetCheckProc.running = false
+        if (writeSideProc.running)   writeSideProc.running   = false
     }
 }

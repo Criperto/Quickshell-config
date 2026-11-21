@@ -41,9 +41,7 @@ Item {
 
     visible: root.stateRef ? (root.stateRef.panelVisible && root.stateRef.hudVisible) : false
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // COMPONENTES DE DISEÑO BASADOS EN CONFIGAPP & KITCHEN-SINK-V2
-    // ─────────────────────────────────────────────────────────────────────────
+    // Componentes de diseño del inspector
 
 
 
@@ -53,9 +51,7 @@ Item {
     readonly property real wallpaperH: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
     readonly property bool isSelectedWallpaperMask: !!(root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "wallpaper_mask")
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. CONTENEDOR PRINCIPAL DEL PANEL INSPECTOR
-    // ─────────────────────────────────────────────────────────────────────────
+    // 2. contenedor principal del panel inspector
     Rectangle {
         id: panelCard
         anchors.fill: parent
@@ -80,7 +76,7 @@ Item {
             anchors.margins: 10
             spacing: 8
 
-            // ── Header del Inspector ─────────────────────────────────────────
+            // Header del Inspector
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
@@ -195,7 +191,7 @@ Item {
                 }
             }
 
-            // ── Barra Rápida de Herramientas (Deshacer, Rehacer y Alineación) ───
+            // Barra Rápida de Herramientas (Deshacer, Rehacer y Alineación)
             Rectangle {
                 id: quickActionToolbar
                 Layout.fillWidth: true
@@ -389,7 +385,7 @@ Item {
                 }
             }
 
-            // ── Tabs Segmentados Estilo ConfigApp.qml (con Cápsula Fluida) ─────
+            // Tabs Segmentados Estilo ConfigApp.qml (con Cápsula Fluida)
             Rectangle {
                 id: tabNavContainer
                 Layout.fillWidth: true
@@ -541,7 +537,7 @@ Item {
                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
             }
 
-            // ── Contenido de las Pestañas (Flickable) ─────────────────────────
+            // Contenido de las Pestañas (Flickable)
             Flickable {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -614,9 +610,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // TOOLTIP FLOTANTE GLOBAL (Fuera de los layouts para evitar recortes)
-    // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: globalInspectorTooltip
         visible: root.activeTooltipVisible && root.activeTooltipText !== ""

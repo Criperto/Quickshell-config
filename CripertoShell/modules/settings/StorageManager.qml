@@ -4,9 +4,9 @@
 // particiones montadas de cada disco físico en una sola barra.
 //
 // Layout barra-centrado (siguiendo indicaciones del usuario):
-//   [%  /mountpoint]                  [usado / total]
+// [% /mountpoint] [usado / total]
 //   [============== barra degradada ================]
-//   MODELO · SATA · SSD/HDD  (subtítulo muteado)
+// MODELO · SATA · SSD/HDD (subtítulo muteado)
 
 import "."
 
@@ -91,7 +91,7 @@ Item {
             width: scroll.width - 20 - vbar.reservedSpace
             spacing: 0
 
-            // ── Header: título + subtitle + botón refresh ────────────────
+            // Header: título + subtitle + botón refresh
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -163,13 +163,13 @@ Item {
                 }
             }
 
-            // ── SectionDivider "DISCO PRINCIPAL" ──────────────────────────
+            // SectionDivider "DISCO PRINCIPAL"
             SectionDivider {
                 label: I18n.t("config.storage.main_disk")
                 visible: StorageInfo.rootDisk !== null
             }
 
-            // ── Loading state ────────────────────────────────────────────
+            // Loading state
             Text {
                 visible: StorageInfo.rootDisk === null
                 text: I18n.t("config.storage.gathering")
@@ -179,7 +179,7 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
             }
 
-            // ── Disco principal ──────────────────────────────────────────
+            // Disco principal
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.bottomMargin: 20
@@ -289,13 +289,13 @@ Item {
                 }
             }
 
-            // ── SectionDivider "DISCOS SECUNDARIOS" ──────────────────────
+            // SectionDivider "DISCOS SECUNDARIOS"
             SectionDivider {
                 label: I18n.t("config.storage.secondary_disks")
                 visible: StorageInfo.secondaryDisks.length > 0
             }
 
-            // ── Empty state ──────────────────────────────────────────────
+            // Empty state
             Text {
                 visible: StorageInfo.rootDisk !== null
                     && StorageInfo.secondaryDisks.length === 0
@@ -307,7 +307,7 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
             }
 
-            // ── Repeater: discos secundarios ─────────────────────────────
+            // Repeater: discos secundarios
             Repeater {
                 model: StorageInfo.secondaryDisks
                 delegate: ColumnLayout {
@@ -415,7 +415,7 @@ Item {
                 }
             }
 
-            // ── SectionDivider "DISCOS EXTRAÍBLES" ───────────────────────
+            // SectionDivider "DISCOS EXTRAÍBLES"
             SectionDivider {
                 // Visible solo cuando tenemos datos Y hay discos para mostrar.
                 // Mientras carga (loading) o cuando está vacío sin haber
@@ -425,7 +425,7 @@ Item {
                     && StorageInfo.removableDisks.length > 0
             }
 
-            // ── Loading state (spinner + texto) ────────────────────────────
+            // Loading state (spinner + texto)
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 12
@@ -465,7 +465,7 @@ Item {
                 }
             }
 
-            // ── Empty state (post-load) ───────────────────────────────────
+            // Empty state (post-load)
             Text {
                 visible: !StorageInfo._removableLoading
                     && StorageInfo.removableDisks.length === 0
@@ -478,7 +478,7 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
             }
 
-            // ── Repeater: discos extraíbles ──────────────────────────────
+            // Repeater: discos extraíbles
             Repeater {
                 model: StorageInfo.removableDisks
                 delegate: ColumnLayout {
@@ -640,12 +640,12 @@ Item {
                 }
             }
 
-            // ── SectionDivider "CARPETAS POR DEFECTO" ────────────────────
+            // SectionDivider "CARPETAS POR DEFECTO"
             SectionDivider {
                 label: I18n.t("config.storage.default_folders")
             }
 
-            // ── Fila expandible (header) ─────────────────────────────────
+            // Fila expandible (header)
             Rectangle {
                 id: xdgHeader
                 Layout.fillWidth: true
@@ -712,7 +712,7 @@ Item {
                 }
             }
 
-            // ── Submenú expandible (height animada) ────────────────────
+            // Submenú expandible (height animada)
             Item {
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
@@ -1005,7 +1005,7 @@ Item {
                 }
             }
 
-            // ── Process portal-filepicker ────────────────────────────────
+            // Process portal-filepicker
             Process {
                 id: xdgPicker
                 property string currentKey: ""

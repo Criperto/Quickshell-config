@@ -8,7 +8,7 @@ SIZE="${2:?size required}"
 MONO_FAMILY="${3:?monospace family required}"
 MONO_SIZE="${4:?monospace size required}"
 
-# ── GTK 3 ───────────────────────────────────────────────────────────────
+# GTK 3
 mkdir -p ~/.config/gtk-3.0
 F=~/.config/gtk-3.0/settings.ini
 [ -f "$F" ] || printf '[Settings]\n' > "$F"
@@ -22,7 +22,7 @@ else
     fi
 fi
 
-# ── GTK 4 ───────────────────────────────────────────────────────────────
+# GTK 4
 mkdir -p ~/.config/gtk-4.0
 F=~/.config/gtk-4.0/settings.ini
 [ -f "$F" ] || printf '[Settings]\n' > "$F"
@@ -36,7 +36,7 @@ else
     fi
 fi
 
-# ── GTK 2 ───────────────────────────────────────────────────────────────
+# GTK 2
 F=~/.gtkrc-2.0
 [ -f "$F" ] || : > "$F"
 if grep -q '^gtk-font-name' "$F"; then
@@ -45,7 +45,7 @@ else
     printf 'gtk-font-name="%s %s"\n' "$FAMILY" "$SIZE" >> "$F"
 fi
 
-# ── qt5ct ───────────────────────────────────────────────────────────────
+# qt5ct
 mkdir -p ~/.config/qt5ct
 F=~/.config/qt5ct/qt5ct.conf
 [ -f "$F" ] || printf '[Appearance]\n' > "$F"
@@ -68,7 +68,7 @@ else
     sed -i "/^\[Fonts\]/a fixed=\"$MONO_FAMILY,$MONO_SIZE,-1,5,50,0,0,0,0,0,Regular\"" "$F"
 fi
 
-# ── qt6ct ───────────────────────────────────────────────────────────────
+# qt6ct
 mkdir -p ~/.config/qt6ct
 F=~/.config/qt6ct/qt6ct.conf
 [ -f "$F" ] || printf '[Appearance]\n' > "$F"
@@ -91,12 +91,12 @@ else
     sed -i "/^\[Fonts\]/a fixed=\"$MONO_FAMILY,$MONO_SIZE,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,Regular,0,0\"" "$F"
 fi
 
-# ── GSettings ───────────────────────────────────────────────────────────
+# GSettings
 gsettings set org.gnome.desktop.interface font-name "$FAMILY $SIZE" 2>/dev/null || true
 gsettings set org.gnome.desktop.interface document-font-name "$FAMILY $SIZE" 2>/dev/null || true
 gsettings set org.gnome.desktop.interface monospace-font-name "$MONO_FAMILY $MONO_SIZE" 2>/dev/null || true
 
-# ── Kitty Terminal ──────────────────────────────────────────────────────
+# Kitty Terminal
 KITTY_CONF=~/.config/kitty/kitty.conf
 if [ -f "$KITTY_CONF" ]; then
     # Actualizar font_family

@@ -1,4 +1,3 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // BooruService.qml — Singleton para consultar yande.re y konachan.
 //
 // Responsabilidades:
@@ -9,7 +8,6 @@
 //   • Lanzar descargas detached con notificación.
 //
 // Patrón de Process+SplitParser tomado de Singletons/RecordingState.qml.
-// ─────────────────────────────────────────────────────────────────────────────
 
 pragma Singleton
 import QtQuick
@@ -20,7 +18,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // ── Configuración de proveedores ──────────────────────────────────────────
+    // Configuración de proveedores
     readonly property var providers: ({
         "yande.re": {
             label: "yande.re",
@@ -61,7 +59,7 @@ Singleton {
 
     readonly property var providerKeys: ["yande.re", "konachan", "safebooru", "danbooru", "wallhaven.cc"]
 
-    // ── Estado público ────────────────────────────────────────────────────────
+    // Estado público
     property string currentProvider: "yande.re"
     property bool   allowNsfw:       false
     property string currentTags:     ""
@@ -72,16 +70,16 @@ Singleton {
     property string errorMessage:    ""
     property bool   lastPageWasEmpty: false  // hint para deshabilitar "next"
 
-    // ── Autocompletado ────────────────────────────────────────────────────────
+    // Autocompletado
     property var    tagSuggestions: []
     property string _tagPrefix:     ""
 
-    // ── Rutas de descarga ─────────────────────────────────────────────────────
+    // Rutas de descarga
     property string picturesDir: ""
     readonly property string sfwPath:  resolveConfiguredPath(WallpaperSearcherConfig.sfwDir, "/Wallpapers/SFW")
     readonly property string nsfwPath: resolveConfiguredPath(WallpaperSearcherConfig.nsfwDir, "/Wallpapers/NSFW")
 
-    // ── Caché de previsualizaciones en memoria / runtime (tmpfs) ───────────────
+    // Caché de previsualizaciones en memoria / runtime (tmpfs)
     readonly property string cacheDir: {
         const runtime = Quickshell.env("XDG_RUNTIME_DIR")
         if (runtime && runtime.length > 0) return runtime + "/quickshell/wallpaper_searcher"
@@ -136,7 +134,7 @@ Singleton {
         cachePruneProc.running = true
     }
 
-    // ── Persistencia simple del toggle NSFW ───────────────────────────────────
+    // Persistencia simple del toggle NSFW
     readonly property string statePath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/wallpaper_searcher_state.json"
     property bool stateLoaded: false
     property string _pendingProvider: ""
@@ -252,7 +250,7 @@ Singleton {
     onAllowNsfwChanged:       if (stateLoaded) _persistState()
     onCurrentProviderChanged: if (stateLoaded) _persistState()
 
-    // ── Construcción de URLs ──────────────────────────────────────────────────
+    // Construcción de URLs
     function _postsUrl(tagsStr, page) {
         const p = providers[currentProvider]
         const type = p.type || "moebooru"
@@ -305,7 +303,7 @@ Singleton {
         return providers[currentProvider].postPage + postId
     }
 
-    // ── Fetch principal de posts ──────────────────────────────────────────────
+    // Fetch principal de posts
     function makeRequest(tagsStr, page) {
         _initialFetched = true
         currentTags = tagsStr
@@ -432,7 +430,7 @@ Singleton {
         }
     }
 
-    // ── Autocompletado de tags (con debounce 210 ms) ──────────────────────────
+    // Autocompletado de tags (con debounce 210 ms)
     Timer {
         id: tagDebounce
         interval: 210
@@ -474,7 +472,7 @@ Singleton {
         }
     }
 
-    // ── Resolver xdg-user-dir PICTURES ────────────────────────────────────────
+    // Resolver xdg-user-dir PICTURES
     Process {
         id: resolveDir
         command: ["bash", "-c",
@@ -490,7 +488,7 @@ Singleton {
         }
     }
 
-    // ── Descarga ──────────────────────────────────────────────────────────────
+    // Descarga
     function downloadImage(post) {
         if (!post || !post.file_url || picturesDir === "") return
         const baseDir = post.is_nsfw ? nsfwPath : sfwPath
@@ -510,7 +508,7 @@ Singleton {
         }
     }
 
-    // ── Procesos para descargar y aplicar Wallpaper con progreso ──────────────
+    // Procesos para descargar y aplicar Wallpaper con progreso
     Process {
         id: notifInitProc
         property string notifId: ""
@@ -660,7 +658,7 @@ Singleton {
         notifInitProc.running = true
     }
 
-    // ── Lanzar primera carga al iniciar ───────────────────────────────────────
+    // Lanzar primera carga al iniciar
     // Se realiza a través de stateFile (onLoaded/onLoadFailed) para garantizar que se respeten los valores persistidos.
 
     function resolveConfiguredPath(path, fallbackSubdir) {

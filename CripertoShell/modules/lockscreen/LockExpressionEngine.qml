@@ -10,9 +10,7 @@ import "LockFunctions.js" as LockFunctions
 Item {
     id: engine
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 0. ESTADO MULTIMEDIA Y SISTEMA PARA EXPRESIONES CONDICIONALES
-    // ─────────────────────────────────────────────────────────────────────────
+    // 0. estado multimedia y sistema para expresiones condicionales
 
     readonly property var activePlayer: LockEnv.activePlayer
     readonly property bool isAudioPlaying: LockEnv.isAudioPlaying
@@ -81,9 +79,7 @@ Item {
         target: LockEnv
         function onSimOverridesChanged() { engine.contextRevision++ }
     }
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1. RESOLUCIÓN DE IDENTIDAD DE SISTEMA ($USER, $HOST)
-    // ─────────────────────────────────────────────────────────────────────────
+    // 1. resolución de identidad de sistema ($user, $host)
 
     property string fileHostname: ""
 
@@ -121,9 +117,7 @@ Item {
         return "localhost"
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. PARSER Y CLASIFICACIÓN DE EXPRESIONES (COMPUESTAS & SIMPLES)
-    // ─────────────────────────────────────────────────────────────────────────
+    // 2. parser y clasificación de expresiones (compuestas & simples)
 
     property var _splitCache: new Map()
     readonly property int _maxCacheSize: 2000
@@ -345,9 +339,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 2b. MOTOR DE EVALUACIÓN CONDICIONAL Y OPERACIONES COMPUESTAS (ANIDABLES)
-    // ─────────────────────────────────────────────────────────────────────────
 
     function clamp(val, minVal, maxVal) {
         return Math.max(minVal, Math.min(maxVal, val))
@@ -405,9 +397,7 @@ Item {
         return undefined
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 2c. METADATOS DE PROPIEDADES (PropertyMeta - B5)
-    // ─────────────────────────────────────────────────────────────────────────
 
     readonly property var propertyMeta: ({
         "rotation": "angle",
@@ -635,9 +625,7 @@ Item {
         return resolveEasing(str, propName).type
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3. OBTENCIÓN DE VALOR ESCALAR POR DEFECTO / REPOSO
-    // ─────────────────────────────────────────────────────────────────────────
+    // 3. obtención de valor escalar por defecto / reposo
 
     function getDefaultFallback(exprStr, currentVal) {
         if (!exprStr || typeof exprStr !== "string") return currentVal
@@ -740,9 +728,7 @@ Item {
         return currentVal
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 4. INTERPOLACIÓN DE MACROS DE TEXTO ($USER, $HOST, $BATTERY, etc.)
-    // ─────────────────────────────────────────────────────────────────────────
 
     function interpolateMacros(str) {
         if (!str || typeof str !== "string") return ""
@@ -789,9 +775,7 @@ Item {
         return out
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 5. MOTOR DE COMANDOS DE TERMINAL ASÍNCRONO EN TEXTOS ({cmd})
-    // ─────────────────────────────────────────────────────────────────────────
 
     property int activeSurfaces: 0
     readonly property bool active: activeSurfaces > 0
@@ -970,6 +954,10 @@ Item {
             Qt.callLater(function() { engine.requestCommand(c) })
             return "[cargando...]"
         })
+    }
+
+    Component.onDestruction: {
+        if (cmdRunner.running) cmdRunner.running = false
     }
 }
 

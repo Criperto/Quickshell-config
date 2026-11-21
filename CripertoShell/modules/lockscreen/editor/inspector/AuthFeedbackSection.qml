@@ -13,7 +13,7 @@ ColumnLayout {
 
     SectionDivider { label: I18n.t("lockscreen.editor.auth_feedback.title", "Mensaje de Autenticación") }
 
-    // ── 1. Selector de Previsualización en Canvas ────────────────────────────
+    // 1. Selector de Previsualización en Canvas
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -138,7 +138,7 @@ ColumnLayout {
         }
     }
 
-    // ── 2. Switch Animación Shake ────────────────────────────────────────────
+    // 2. Switch Animación Shake
     SquishySwitch {
         label: I18n.t("lockscreen.editor.auth_feedback.shake_switch", "Animación de sacudida al fallar")
         checked: root.stateRef ? root.stateRef.authShakeOnFail : true
@@ -147,7 +147,7 @@ ColumnLayout {
         }
     }
 
-    // ── 3. Color Contraseña Incorrecta ───────────────────────────────────────
+    // 3. Color Contraseña Incorrecta
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -206,7 +206,7 @@ ColumnLayout {
         }
     }
 
-    // ── 4. Color Bloq Mayús ──────────────────────────────────────────────────
+    // 4. Color Bloq Mayús
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -265,7 +265,7 @@ ColumnLayout {
         }
     }
 
-    // ── 4b. Color Acción Requerida ───────────────────────────────────────────
+    // 4b. Color Acción Requerida
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -324,7 +324,7 @@ ColumnLayout {
         }
     }
 
-    // ── 5. Textos Personalizados (Opcional) ───────────────────────────────────
+    // 5. Textos Personalizados (Opcional)
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6

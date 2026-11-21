@@ -27,7 +27,7 @@ Item {
     property real baseHeight: 0
     readonly property real cropSize: 260
 
-    // ── Helpers ──────────────────────────────────────────────────────────
+    // Helpers
 
     function cancel() {
         root.open = false
@@ -128,7 +128,7 @@ Item {
         return "'" + String(s).replace(/'/g, "'\\''") + "'"
     }
 
-    // ── Conexiones ───────────────────────────────────────────────────────
+    // Conexiones
 
     Connections {
         target: UsersState
@@ -168,7 +168,7 @@ Item {
         }
     }
 
-    // ── Dimmer + bloqueo de clicks ──────────────────────────────────────
+    // Dimmer + bloqueo de clicks
     Rectangle {
         anchors.fill: parent
         visible: root.open
@@ -180,7 +180,7 @@ Item {
         }
     }
 
-    // ── Modal ───────────────────────────────────────────────────────────
+    // Modal
     Rectangle {
         id: modal
         visible: root.open
@@ -210,7 +210,7 @@ Item {
                 font.family: Theme.fontFamilyDisplay
             }
 
-            // ── Área de preview ─────────────────────────────────────────
+            // Área de preview
             // Círculo FIJO en el centro. La imagen se mueve/zoomea debajo.
             Rectangle {
                 id: previewRect
@@ -224,7 +224,7 @@ Item {
                 readonly property real cx: (width  - root.cropSize) / 2
                 readonly property real cy: (height - root.cropSize) / 2
 
-                // ── Imagen movible/zoomeable ────────────────────────────
+                // Imagen movible/zoomeable
                 // fillMode: Image.Stretch → la imagen llena el item (width/height)
                 Image {
                     id: srcImage
@@ -249,7 +249,7 @@ Item {
                     }
                 }
 
-                // ── Sombras alrededor del círculo ───────────────────────
+                // Sombras alrededor del círculo
                 // (declaradas antes del panArea para que queden DEBAJO en z-order)
                 Rectangle {  // top
                     x: 0; y: 0
@@ -276,7 +276,7 @@ Item {
                     color: "#90000000"
                 }
 
-                // ── Círculo de recorte (doble anillo: siempre visible) ──
+                // Círculo de recorte (doble anillo: siempre visible)
                 // Anillo exterior oscuro → contrasta con fondos claros
                 Rectangle {
                     x: previewRect.cx - 2
@@ -303,7 +303,7 @@ Item {
                     visible: srcImage.status === Image.Ready
                 }
 
-                // ── MouseArea de pan + zoom ─────────────────────────────
+                // MouseArea de pan + zoom
                 // Declarado AL FINAL para estar encima de todo en z-order
                 // y recibir los eventos de mouse correctamente.
                 MouseArea {
@@ -364,7 +364,7 @@ Item {
 
             Item { Layout.fillHeight: true }
 
-            // ── Footer ──────────────────────────────────────────────────
+            // Footer
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 8
@@ -388,7 +388,7 @@ Item {
                     border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                           Theme.text.hsvValue, 0.25)
                     border.width: 1
-                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 100 } }
 
                     HoverHandler { id: cancelHov }
 
@@ -425,7 +425,7 @@ Item {
                                       Theme.accent.hsvValue, 0.42)
                             : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation,
                                       Theme.accent.hsvValue, 0.28)
-                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 100 } }
 
                     HoverHandler { id: applyHov }
 
@@ -449,5 +449,9 @@ Item {
                 }
             }
         }
+    }
+
+    Component.onDestruction: {
+        if (cropProc.running) cropProc.running = false
     }
 }

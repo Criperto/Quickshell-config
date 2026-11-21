@@ -1,10 +1,8 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // EditableMediaArt.qml — Portada / Carátula de Álbum MPRIS para el Lockscreen.
 //
 // Muestra la imagen de portada activa de MPRIS con soporte para esquinas redondeadas,
 // bordes, sombras, desenfoque y perspectiva 3D. Si no hay portada activa, muestra un
 // placeholder personalizable o se auto-oculta según la opción hideWhenNoCover.
-// ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -167,7 +165,7 @@ WidgetWrapper {
         return ColorUtils.resolveColorWithAlpha(effectiveData.shadowColorChoice ?? "black", a)
     }
 
-    // ── Contenedor Visual Principal ──
+    // Contenedor Visual Principal
     Item {
         id: visualContainer
         x: root.isAnyTransformAnimating ? (root.objPosX - root.contentWidth / 2) : Math.round(root.objPosX - root.contentWidth / 2)
@@ -221,10 +219,11 @@ WidgetWrapper {
                 anchors.fill: parent
                 visible: root.hasCover
                 source: root.coverUrl
+                sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
                 asynchronous: true
-                cache: true
+                cache: false
             }
 
             // 2. Placeholder cuando no hay carátula disponible

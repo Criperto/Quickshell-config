@@ -46,7 +46,7 @@ WidgetWrapper {
 
     readonly property var effectiveData: (root.isSelected && root.stateRef) ? root.stateRef : (clockData ? clockData : null)
 
-    // ── MPRIS & Reproductor Multimedia ──
+    // MPRIS & Reproductor Multimedia
     property var playerOverride: undefined
     readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
     readonly property bool hasPlayer: Boolean(player)
@@ -77,7 +77,7 @@ WidgetWrapper {
     readonly property var currentDate: TimeProvider.currentDate
 
 
-    // ── Formateador de Fecha Localizada (Reutiliza languages/<lang>/common.json) ──
+    // Formateador de Fecha Localizada (Reutiliza languages/<lang>/common.json)
     function getLocalizedDateString(d, formatIdx) {
         var _lang = I18n.currentLanguage
         var dateObj = d || root.currentDate
@@ -117,7 +117,7 @@ WidgetWrapper {
         }
     }
 
-    // ── Texto / Contenido a Renderizar según Tipo de Objeto ──
+    // Texto / Contenido a Renderizar según Tipo de Objeto
     readonly property string objType: root.clockData ? (root.clockData.type ?? "clock") : (effectiveData ? (effectiveData.type ?? effectiveData.objectType ?? "clock") : "clock")
 
     readonly property string displayString: {
@@ -248,7 +248,7 @@ WidgetWrapper {
     readonly property real effBaseFontSize: root.exprFontSize !== "" ? driverFontSize.value : root.baseRawFontSize
     readonly property real renderedFontSize: Math.max(8, root.isSizeAnimating ? (effBaseFontSize * effScaleY * effectiveMonitorScale) : Math.round(effBaseFontSize * effScaleY * effectiveMonitorScale))
 
-    // ── Dimensiones del Contenido (Base Desacoplada & Renderizada) ──
+    // Dimensiones del Contenido (Base Desacoplada & Renderizada)
     readonly property real unscaledContentW: {
         if (root.getExpr("width") !== "" || root.getExpr("baseWidth") !== "") return driverWidth.value
         return isViewportConstrainedText
@@ -278,7 +278,7 @@ WidgetWrapper {
     objectDisplayName: (root.clockData && root.clockData.name) ? root.clockData.name : (root.clockData ? (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : (root.clockData.type === "weather_temp" ? "Temperatura" : (root.clockData.type === "auth_feedback" ? "Mensaje de Autenticación" : (root.clockData.type === "media_title" ? "Título de Canción" : (root.clockData.type === "media_artist" ? "Artista" : (root.clockData.type === "media_position" ? "Tiempo Actual" : (root.clockData.type === "media_duration" ? "Duración" : "Reloj")))))))) : "Reloj")
 
 
-    // ── Marquee para Título, Artista y Fecha cuando el texto desborda el viewport ──
+    // Marquee para Título, Artista y Fecha cuando el texto desborda el viewport
     readonly property bool trackTextOverflows: isViewportConstrainedText && (timeText.implicitWidth > (root.contentW - 4))
     readonly property real marqueeGap: 36
     readonly property real marqueeStride: timeText.implicitWidth + marqueeGap
@@ -321,7 +321,7 @@ WidgetWrapper {
     }
 
 
-    // ── Tipografía y Estilo ──
+    // Tipografía y Estilo
     readonly property string objFontFamily: {
         if (!effectiveData) return Theme.fontFamily
         if (effectiveData.useSystemFont && effectiveData.customFontFamily && effectiveData.customFontFamily !== "") {
@@ -373,7 +373,7 @@ WidgetWrapper {
         return Text.AlignHCenter
     }
 
-    // ── Colores ──
+    // Colores
     readonly property color baseTextColor: {
         if (root.isAuthFeedback) {
             if (root.isEditMode) {
@@ -426,7 +426,7 @@ WidgetWrapper {
     readonly property bool hasStrokeGradient: Boolean(root.objStrokeEnabled && root.effectiveStrokeGradient && root.effectiveStrokeGradient.enabled)
     readonly property var effectiveGlassTintGradient: (root.objLiquidGlassEnabled && root.effectiveFillGradient && root.effectiveFillGradient.enabled) ? root.effectiveFillGradient : null
 
-    // ── Máscara y Oclusión Individual por Carácter (Smart Depth Cutout) ──
+    // Máscara y Oclusión Individual por Carácter (Smart Depth Cutout)
     property string activeWallpaperMaskPath: ""
     property string depthCutoutMode: "normal"
     property real depthCutoutThreshold: 0.5
@@ -695,9 +695,7 @@ WidgetWrapper {
         return root.conditionVisible
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 1. CAPA DE SOMBRA EXTERIOR PROYECTADA (Vectorial Nítida con misma distorsión)
-    // ─────────────────────────────────────────────────────────────────────────
     Item {
         id: shadowContainer
         anchors.fill: parent
@@ -797,9 +795,7 @@ WidgetWrapper {
         }
 }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 2. EFECTO macOS FROSTED GLASS (Carga Diferida GPU)
-    // ─────────────────────────────────────────────────────────────────────────
     Loader {
         id: frostedGlassLoader
         anchors.fill: parent
@@ -943,9 +939,7 @@ WidgetWrapper {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 2.5. EFECTO LIQUID GLASS (Carga Diferida GPU)
-    // ─────────────────────────────────────────────────────────────────────────
     Loader {
         id: liquidGlassLoader
         anchors.fill: parent
@@ -1079,9 +1073,7 @@ WidgetWrapper {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 3. TEXTO SUPERIOR (Tinte de Color + Trazado / Borde Vectorial)
-    // ─────────────────────────────────────────────────────────────────────────
     Item {
         anchors.fill: parent
         opacity: root.objOpacity

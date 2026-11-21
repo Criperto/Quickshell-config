@@ -96,7 +96,7 @@ Item {
             rightMargin: 14
         }
 
-        // ── ENCABEZADO ─────────────────────────────────────────────────────────
+        // Encabezado
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
@@ -168,7 +168,7 @@ Item {
             }
         }
 
-        // ── LÍNEA DIVISORIA ────────────────────────────────────────────────────
+        // Línea divisoria
         Rectangle {
             Layout.fillWidth: true
             height: 1
@@ -176,7 +176,7 @@ Item {
             opacity: 0.15
         }
 
-        // ── CONTENEDOR DE VISTAS CON DESPLAZAMIENTO LATERAL (SLIDE) ─────────────
+        // Contenedor de vistas con desplazamiento lateral (slide)
         Item {
             id: contentContainer
             Layout.fillWidth: true
@@ -184,7 +184,7 @@ Item {
             implicitHeight: root.currentApp !== null ? 320 : 146
             clip: true
 
-            // ── VISTA 1: CUADRÍCULA DE ÍCONOS (IZQ A DER, ARRIBA A ABAJO) ───────
+            // Vista 1: cuadrícula de íconos (izq a der, arriba a abajo)
             Item {
                 id: iconGridView
                 anchors.fill: parent
@@ -284,7 +284,7 @@ Item {
                 }
             }
 
-            // ── VISTA 2: LISTA DE MENÚ CON TRANSICIÓN HORIZONTAL ──────────────
+            // Vista 2: lista de menú con transición horizontal
             ScrollView {
                 id: menuScrollView
                 anchors.fill: parent

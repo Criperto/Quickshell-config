@@ -13,7 +13,7 @@ ShellRoot {
     id: root
     settings.watchFiles: false
 
-    // ── Single-instance lock (toggle) ────
+    // Single-instance lock (toggle)
     // Si el lock existe y el PID está vivo → mata esa instancia y sale (toggle-off).
     // Si no existe (o el PID está muerto) → escribe el nuestro y seguimos.
     // Al salir (Qt.quit / SIGTERM) borramos el lock.
@@ -62,7 +62,7 @@ ShellRoot {
         ]
     }
 
-    // ── Migración one-time: side.txt → side.conf ────────────────────────
+    // Migración one-time: side.txt → side.conf
     // Si existe el archivo viejo, lo migramos al nuevo formato y lo borramos.
     Process {
         id: migrateProc
@@ -81,7 +81,7 @@ ShellRoot {
         ]
     }
 
-    // ── Lectura reactiva de side.conf ─────────────────────────────────────
+    // Lectura reactiva de side.conf
     // FileView con watchChanges detecta modificaciones vía inotify.
     // Los datos se parsean en propiedades intermedias para crear bindings reales.
     FileView {
@@ -123,7 +123,7 @@ ShellRoot {
         root.savedOrder = result.order
     }
 
-    // ── Resolución de pantalla prioritaria (Fullscreen > Focused > Screen0) ───
+    // Resolución de pantalla prioritaria (Fullscreen > Focused > Screen0)
     function resolveTargetScreenName(): string {
         var scrs = Quickshell.screens;
         if (!scrs || scrs.length === 0) return "";
@@ -171,7 +171,7 @@ ShellRoot {
 
     readonly property string targetScreenName: resolveTargetScreenName()
 
-    // ── Persistencia reactiva del último submenú en RAM (tmpfs) ─────────────
+    // Persistencia reactiva del último submenú en RAM (tmpfs)
     readonly property string lastMenuCachePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs-gameoverlay-lastmenu.txt"
     property string lastMenuName: ""
 

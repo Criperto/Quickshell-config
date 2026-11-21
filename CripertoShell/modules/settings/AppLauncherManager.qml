@@ -16,7 +16,7 @@ import CripertoShell 1.0
 Item {
     id: root
 
-    // ── Estado Modal de Edición de Bangs ─────────────────────────────────────────
+    // Estado Modal de Edición de Bangs
     property bool   bangEditMode:   false
     property int    bangEditIndex:  -1      // -1 = nuevo, >= 0 = editar
     property string bangEditName:   ""
@@ -39,7 +39,7 @@ Item {
     }
     readonly property bool _bangCanSave: _bangPrefixValid && _bangUrlValid && _bangNameValid && _bangNoDuplicate
 
-    // ── Componentes de Formulario Reutilizables (Estilo SchemaForm) ────────────────
+    // Componentes de Formulario Reutilizables (Estilo SchemaForm)
     component FormSwitch: Rectangle {
         id: sw
         property bool checked: false
@@ -100,9 +100,11 @@ Item {
                     x: sw.checked ? parent.width - width - 4 : 4
 
                     Behavior on x {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 250; easing.type: Easing.OutBack }
                     }
                     Behavior on width {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
                 }
@@ -115,6 +117,7 @@ Item {
                 }
 
                 Behavior on color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     ColorAnimation { duration: 220 }
                 }
             }
@@ -238,6 +241,7 @@ Item {
                 }
 
                 Behavior on scale {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 120; easing.type: Easing.OutBack }
                 }
             }
@@ -421,6 +425,7 @@ Item {
                                     family: Theme.fontFamily
                                 }
                                 Behavior on color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 120 }
                                 }
                             }
@@ -446,7 +451,7 @@ Item {
         }
     }
 
-    // ── Estructura de la Vista de Configuración ──────────────────────────────────────────
+    // Estructura de la Vista de Configuración
 
     Flickable {
         anchors.fill: parent
@@ -461,7 +466,7 @@ Item {
             width: parent.width - 20 - vbar.reservedSpace
             spacing: 14
 
-            // ── Título del Módulo ───────────────────────────────────────────
+            // Título del Módulo
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -488,7 +493,7 @@ Item {
                 }
             }
 
-            // ── Búsqueda ────────────────────────────────────────────────────
+            // Búsqueda
             FormHeader {
                 title: I18n.t("config.applauncher.header_search")
             }
@@ -521,7 +526,7 @@ Item {
                 onToggled: AppService.enable_calculator = !AppService.enable_calculator
             }
 
-            // ── Portapapeles ────────────────────────────────────────────────
+            // Portapapeles
             FormHeader {
                 title: I18n.t("config.applauncher.header_clipboard")
             }
@@ -565,7 +570,7 @@ Item {
                 onToggled: AppService.show_shortcut_hint = !AppService.show_shortcut_hint
             }
 
-            // ── Apariencia ────────────────────────────────────────────────────────────
+            // Apariencia
             FormHeader {
                 title: I18n.t("config.applauncher.header_appearance")
             }
@@ -629,7 +634,7 @@ Item {
                 onToggled: AppService.show_highlight_indicator = !AppService.show_highlight_indicator
             }
 
-            // ── Bangs: Búsquedas Rápidas ───────────────────────────────────────────
+            // Bangs: Búsquedas Rápidas
             FormHeader {
                 title: I18n.t("config.applauncher.header_bangs")
             }
@@ -787,8 +792,7 @@ Item {
                             RowLayout {
                                 spacing: 6
                                 opacity: bangCardHov.hovered ? 1.0 : 0.45
-                                Behavior on opacity { NumberAnimation { duration: 150 } }
-
+                                Behavior on opacity { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 150 } }
                                 // Botón editar
                                 SettingsActionButton {
                                     id: editBangBtn
@@ -850,7 +854,7 @@ Item {
                 }
             }
 
-            // ── Footer: Restaurar defaults ──────────────────────────────────
+            // Footer: Restaurar defaults
             Item {
                 Layout.fillWidth: true
                 height: 8
@@ -896,7 +900,7 @@ Item {
         }
     }
 
-    // ── MODAL: Crear / Editar Bang ────────────────────────────────────────────────
+    // MODAL: Crear / Editar Bang
     Rectangle {
         id: bangEditOverlay
         anchors.fill: parent
@@ -919,7 +923,7 @@ Item {
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
             border.width: 1
 
-            layer.enabled: true
+            layer.enabled: bangEditOverlay.visible && !GamemodeService.gamemodeActive
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: "#E0000000"

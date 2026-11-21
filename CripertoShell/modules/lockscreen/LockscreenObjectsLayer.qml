@@ -145,9 +145,7 @@ Item {
 
     opacity: (layerRoot.isEditMode || layerRoot.elementsReady) ? 1.0 : 0.0
 
-    // ─────────────────────────────────────────────────────────────────────────
     // GESTIÓN DE TAP FUERA (onTapOutside - T3.4)
-    // ─────────────────────────────────────────────────────────────────────────
     function dispatchTapOutside(gx, gy) {
         if (layerRoot.isEditMode) return
         var count = objectsRepeater.count
@@ -463,9 +461,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // COMPONENTE STENCIL DE MÁSCARAS
-    // ─────────────────────────────────────────────────────────────────────────
+    // Componente stencil de máscaras
     Component {
         id: maskStencilComp
 
@@ -827,9 +823,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // REPEATER DE ELEMENTOS
-    // ─────────────────────────────────────────────────────────────────────────
+    // Repeater de elementos
     Repeater {
         id: objectsRepeater
         model: (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
@@ -1613,10 +1607,8 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // REPEATER DE CARACTERES SOBRE EL LÍMITE (SMART DEPTH POR CARÁCTER)
+    // Repeater de caracteres sobre el límite (smart depth por carácter)
     // Solo se activa cuando un reloj/texto tiene algunos caracteres sobre el umbral y otros debajo.
-    // ─────────────────────────────────────────────────────────────────────────
     Component {
         id: frontCharClockComp
         EditableClock {

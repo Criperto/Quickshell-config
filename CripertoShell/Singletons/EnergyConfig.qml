@@ -71,7 +71,7 @@ Singleton {
     property bool chargeLimitEnabled: false
     property int chargeLimitValue: 80
 
-    // ── Funciones de validación y encadenamiento seguro de tiempos ─────────────
+    // Funciones de validación y encadenamiento seguro de tiempos
     // Regla estricta: Dimming < DPMS < Suspend (o Dimming < Suspend si directSuspend)
     function setDimTimeout(val) {
         var v = Math.max(0, val);

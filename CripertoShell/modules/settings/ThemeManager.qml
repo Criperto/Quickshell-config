@@ -180,7 +180,7 @@ Item {
             width: parent.width - 20 - vbar.reservedSpace
             spacing: 14
 
-            // ── Header ────────────────────────────────────────────────────
+            // Header
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -258,7 +258,7 @@ Item {
 
             }
 
-            // ── MAIN PALETTE SETTINGS ──────────────────────────────────────
+            // Main palette settings
             SectionLabel {
                 label: I18n.t("config.theme.header_palette")
             }
@@ -285,7 +285,7 @@ Item {
 
             }
 
-            // ── SELECCIÓN DE PANTALLA FUENTE DE COLOR ─────────────────────
+            // Selección de pantalla fuente de color
             ColumnLayout {
                 visible: ThemeConfig.useWallpaperColor
                 Layout.fillWidth: true
@@ -454,7 +454,7 @@ Item {
                 }
             }
 
-            // ── ESQUEMA DE COLORES MATUGEN (basado en comboboxField de SchemaForm.qml) ──
+            // ESQUEMA DE COLORES MATUGEN (basado en comboboxField de SchemaForm.qml)
             ColumnLayout {
                 id: schemeCombo
 
@@ -697,7 +697,7 @@ Item {
                 }
             }
 
-            // ── PREDEFINED THEMES ───────────────────────────────────────────
+            // Predefined themes
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -834,7 +834,7 @@ Item {
 
             }
 
-            // ── ADVANCED SECTION (Dropdown Collapsible) ─────────────────────
+            // ADVANCED SECTION (Dropdown Collapsible)
             Item {
                 Layout.fillWidth: true
                 height: 8
@@ -1875,5 +1875,10 @@ Item {
 
     ContextMenu {
         id: sharedContextMenu
+    }
+
+    Component.onDestruction: {
+        if (listPresetsProc.running)  listPresetsProc.running  = false;
+        if (deletePresetProc.running) deletePresetProc.running = false;
     }
 }

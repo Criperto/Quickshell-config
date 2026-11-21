@@ -8,11 +8,11 @@ Item {
     id: recordMenu
     signal overlayCloseRequested()
 
-    // ── Metadata ────
+    // Metadata
     readonly property string menuIcon:  "screen-record"
     readonly property string menuLabel: I18n.t("gameoverlay.recording.menu_label", "Grabación")
 
-    // ── Rutas ────
+    // Rutas
     readonly property string homeDir:    Theme.homeDir
     readonly property string scriptPath: homeDir + "/.config/hypr/scripts/record-screen.sh"
     property string          outputDir:  RecordingState.outputDir
@@ -21,7 +21,7 @@ Item {
     readonly property string statusFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm") + "/rec-status"
     readonly property string pidFile:    (Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm") + "/rec-pid"
 
-    // ── Estado ────
+    // Estado
     readonly property bool recording:      RecordingState.recording
     readonly property bool paused:         RecordingState.paused
     readonly property int  startTimestamp: RecordingState.startTimestamp
@@ -31,7 +31,7 @@ Item {
     property var  videoModel:     []
     property int  _refreshGen:    0
 
-    // ── Toggles de flags ────
+    // Toggles de flags
     property bool noAudio:     RecordingState.recording ? RecordingState.noAudio     : RecordingConfig.noAudio
     property bool useMic:      RecordingState.recording ? RecordingState.useMic      : RecordingConfig.useMic
     property bool highQuality: RecordingState.recording ? RecordingState.highQuality : RecordingConfig.highQuality
@@ -42,7 +42,7 @@ Item {
         }
     }
 
-    // ── Foco teclado: 0 grabar, 1 -high, 2 -na, 3 -mic, 4 folder, 5..N videos ────
+    // Foco teclado: 0 grabar, 1 -high, 2 -na, 3 -mic, 4 folder, 5..N videos
     property int keyIndex: 0
     property bool inputFocused: true
 
@@ -142,13 +142,12 @@ Item {
             } else if (keyIndex === 3) {
                 if (!recordMenu.recording) RecordingConfig.useMic = !RecordingConfig.useMic
             } else if (keyIndex === 4) {
-                openFolderProc.running = true
+                Quickshell.execDetached(["xdg-open", recordMenu.outputDir])
                 recordMenu.overlayCloseRequested()
             } else {
                 var vi = keyIndex - 5
                 if (vi < recordMenu.videoModel.length) {
-                    openVideoProc.videoPath = recordMenu.outputDir + "/" + recordMenu.videoModel[vi].name
-                    openVideoProc.running   = true
+                    Quickshell.execDetached(["xdg-open", recordMenu.outputDir + "/" + recordMenu.videoModel[vi].name])
                     recordMenu.overlayCloseRequested()
                 }
             }
@@ -192,47 +191,7 @@ Item {
         }
     }
 
-    // ── Iniciar grabación ────
-    // El script ahora maneja status/pid files por sí mismo.
-    // Los procesos de inicio, detención y pausa se delegan al singleton RecordingState.
-
-    // ── Abrir video ────
-    Process {
-        id: openVideoProc
-        property string videoPath: ""
-        command: [
-            "bash", "-c",
-            "setsid xdg-open \"$1\" >/dev/null 2>&1 & " +
-            "sleep 0.15; " +
-            "LOCK=\"${XDG_RUNTIME_DIR:-/dev/shm}/qs-gameoverlay.lock\"; " +
-            "pid=$(cat \"$LOCK\" 2>/dev/null); " +
-            "[ -n \"$pid\" ] && kill -TERM \"$pid\" 2>/dev/null; " +
-            "rm -f \"$LOCK\"",
-            "bash", videoPath
-        ]
-        running: false
-    }
-
-    // ── Abrir carpeta en explorador de archivos ────
-    Process {
-        id: openFolderProc
-        command: [
-            "bash", "-c",
-            "setsid xdg-open \"$1\" >/dev/null 2>&1 & " +
-            "sleep 0.15; " +
-            "LOCK=\"${XDG_RUNTIME_DIR:-/dev/shm}/qs-gameoverlay.lock\"; " +
-            "pid=$(cat \"$LOCK\" 2>/dev/null); " +
-            "[ -n \"$pid\" ] && kill -TERM \"$pid\" 2>/dev/null; " +
-            "rm -f \"$LOCK\"",
-            "bash", recordMenu.outputDir
-        ]
-        running: false
-    }
-
-    // ── Detectar grabación en curso al abrir ────
-    // La detección de grabación al abrir se realiza mediante el estado global de RecordingState.
-
-    // ── Listar videos ────
+    // Listar videos
     Process {
         id: listProc
         command: [
@@ -271,7 +230,7 @@ Item {
         refreshVideos()
     }
 
-    // ── Helpers ────
+    // Helpers
     function fmtSize(bytes) {
         if (bytes < 1048576)    return Math.round(bytes / 1024) + " KB"
         if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + " MB"
@@ -290,9 +249,7 @@ Item {
                "  " + pad(d.getHours()) + ":" + pad(d.getMinutes())
     }
 
-    // ────
     // UI
-    // ────
 
     Column {
         id: ctrlSection
@@ -380,7 +337,7 @@ Item {
             }
         }
 
-        // ── Fila: botón grabar/detener + botón pausa/reanudar ────
+        // Fila: botón grabar/detener + botón pausa/reanudar
         Row {
             width:   parent.width
             height:  62
@@ -487,7 +444,7 @@ Item {
                 }
             }
 
-            // ── Botón pausa / reanudar (solo visible durante recording) ────
+            // Botón pausa / reanudar (solo visible durante recording)
             Rectangle {
                 id: pauseBtn
                 visible: recordMenu.recording
@@ -539,7 +496,7 @@ Item {
             }
         }
 
-        // ── Fila de toggles: -high, -na, -mic ────
+        // Fila de toggles: -high, -na, -mic
         Item { width: parent.width; height: 8 }
 
         Row {
@@ -552,7 +509,7 @@ Item {
             property color inactiveBorder: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
             property real  btnWidth:       (width - spacing * 2) / 3
 
-            // ── Botón -high ────
+            // Botón -high
             Rectangle {
                 id: highBtn
                 width:  parent.btnWidth
@@ -597,7 +554,7 @@ Item {
                 }
             }
 
-            // ── Botón -na ────
+            // Botón -na
             Rectangle {
                 id: naBtn
                 width:  parent.btnWidth
@@ -642,7 +599,7 @@ Item {
                 }
             }
 
-            // ── Botón -mic ────
+            // Botón -mic
             Rectangle {
                 id: micBtn
                 width:  parent.btnWidth
@@ -711,7 +668,7 @@ Item {
             font.weight:    Font.DemiBold
         }
 
-        // ── Botón abrir carpeta en explorador de archivos ────
+        // Botón abrir carpeta en explorador de archivos
         Rectangle {
             id: openFolderBtn
             anchors.right: parent.right
@@ -761,7 +718,7 @@ Item {
                 cursorShape:  Qt.PointingHandCursor
                 onEntered:    recordMenu.keyIndex = 4
                 onClicked: {
-                    openFolderProc.running = true
+                    Quickshell.execDetached(["xdg-open", recordMenu.outputDir])
                     recordMenu.overlayCloseRequested()
                 }
             }
@@ -813,8 +770,8 @@ Item {
             border.color: _kbSelected ? Theme.accent : "transparent"
             border.width: 1.5
             Behavior on color {
-                enabled: Theme.animationsEnabled
-                 ColorAnimation { duration: 120 } }
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                ColorAnimation { duration: 120 } }
 
             Row {
                 anchors {
@@ -889,11 +846,14 @@ Item {
                 cursorShape:  Qt.PointingHandCursor
                 onEntered:    recordMenu.keyIndex = index + 5
                 onClicked: {
-                    openVideoProc.videoPath = recordMenu.outputDir + "/" + modelData.name
-                    openVideoProc.running   = true
+                    Quickshell.execDetached(["xdg-open", recordMenu.outputDir + "/" + modelData.name])
                     recordMenu.overlayCloseRequested()
                 }
             }
         }
+    }
+
+    Component.onDestruction: {
+        if (listProc.running) listProc.running = false
     }
 }

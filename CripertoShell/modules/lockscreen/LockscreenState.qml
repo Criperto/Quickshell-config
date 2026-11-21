@@ -3,18 +3,15 @@ import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
 
-// ─────────────────────────────────────────────────────────────────────────────
 // LockscreenState.qml — Estado Ultraligero para Modo Normal / Bloqueo Real
-// ─────────────────────────────────────────────────────────────────────────────
 // Carga sincrónica en 0ms del preset activo sin importar módulos pesados de edición,
 // gizmos, paneles, ni gestores de historial. Provee compatibilidad de interfaz 1:1
 // con EditorState para LockSurface.qml y sus widgets hijos.
-// ─────────────────────────────────────────────────────────────────────────────
 
 Item {
     id: root
 
-    // ── Referencia de pantalla y contenedor ─────────────────────────────────
+    // Referencia de pantalla y contenedor
     property var activeScreen: null
     property string activeScreenName: activeScreen ? (activeScreen.name ?? "") : ""
     property real screenWidth: activeScreen ? activeScreen.width : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].width : 1920)
@@ -26,7 +23,7 @@ Item {
         }
     }
 
-    // ── Propiedades de Selección y Filtros Multi-Pantalla ───────────────────
+    // Propiedades de Selección y Filtros Multi-Pantalla
     property string targetScreen: "all"
     property string focusMode: "always"
     property bool responsiveScale: true
@@ -35,7 +32,7 @@ Item {
     property var clipboardObjects: []
     signal requestEditorFocus()
 
-    // ── Presets y Configuración ─────────────────────────────────────────────
+    // Presets y Configuración
     readonly property string _configDir: {
         var xdg = Quickshell.env("XDG_CONFIG_HOME")
         if (xdg && xdg.trim() !== "") return xdg.trim()
@@ -50,13 +47,13 @@ Item {
     property var availablePresets: []
     property string activePresetName: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset) ? LockscreenConfig.activePreset : "default"
 
-    // ── Objetos y Capas ─────────────────────────────────────────────────────
+    // Objetos y Capas
     property var objects: []
     property string selectedObjectId: ""
     property var selectedObjectIds: []
     readonly property var selectedObject: getObjectById(selectedObjectId)
 
-    // ── Propiedades de Selección y Compatibilidad 1:1 con EditorState ────────
+    // Propiedades de Selección y Compatibilidad 1:1 con EditorState
     visible: true
     property real posX: 0.0
     property real posY: 0.0
@@ -138,7 +135,7 @@ Item {
     property int fadeOutMs: 150
     property int fadeDelayMs: 0
 
-    // ── Modificadores de Teclado e Interacción ──────────────────────────────
+    // Modificadores de Teclado e Interacción
     property bool isInteracting: false
     property bool isMoving: false
     property bool isResizing: false
@@ -148,7 +145,7 @@ Item {
     property bool shiftPressed: false
     property bool altPressed: false
 
-    // ── Visibilidad de UI de Edición (Siempre false en modo normal) ────────
+    // Visibilidad de UI de Edición (Siempre false en modo normal)
     property bool hudVisible: false
     property bool hintBarVisible: false
     property bool layersPanelVisible: false
@@ -165,19 +162,19 @@ Item {
     signal objectsCommitted()
     signal historyChanged()
 
-    // ── Zoom y Pan (1:1 en modo normal) ─────────────────────────────────────
+    // Zoom y Pan (1:1 en modo normal)
     property real canvasZoom: 1.0
     property real canvasPanX: 0
     property real canvasPanY: 0
 
-    // ── Recorte en Profundidad (Depth Cutout) ────────────────────────────────
+    // Recorte en Profundidad (Depth Cutout)
     property string depthCutoutMode: "normal"
     property int depthCutoutThreshold: 50
 
-    // ── Wallpaper Activo ────────────────────────────────────────────────────
+    // Wallpaper Activo
     property string activeWallpaperPath: ""
 
-    // ── Stubs de Historial y Notificaciones ─────────────────────────────────
+    // Stubs de Historial y Notificaciones
     readonly property bool canUndo: false
     readonly property bool canRedo: false
     readonly property int undoCount: 0
@@ -201,7 +198,7 @@ Item {
     function notify(message, type) {}
     function saveCurrentPreset(name) {}
 
-    // ── Consultas de Objetos y Máscaras ─────────────────────────────────────
+    // Consultas de Objetos y Máscaras
     readonly property var _objectsByIdMap: {
         var map = {}
         if (!objects) return map
@@ -394,7 +391,7 @@ Item {
 
     readonly property var _emptyArray: []
 
-    // ── Resolución de Formas Personalizadas de Contraseña (Glifos) ───────────
+    // Resolución de Formas Personalizadas de Contraseña (Glifos)
     function resolvePasswordGlyphs(glyphGroupId) {
         if (!glyphGroupId) return _emptyArray
         return _passwordGlyphsMap[glyphGroupId] || _emptyArray
@@ -414,7 +411,7 @@ Item {
         return false
     }
 
-    // ── Stubs de Selección y Transformación ─────────────────────────────────
+    // Stubs de Selección y Transformación
     function selectObject(id, isMulti) {
         selectedObjectId = id || ""
         selectedObjectIds = id ? [id] : []
@@ -446,7 +443,7 @@ Item {
     function openMaskLightbox(url, title) {}
     function closeMaskLightbox() {}
 
-    // ── Carga Reactiva del Preset Activo (FileView) ────────────────────────
+    // Carga Reactiva del Preset Activo (FileView)
     function loadPreset(name) {
         var pName = name || (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset ? LockscreenConfig.activePreset : "default")
         if (!pName || pName === "") pName = "default"

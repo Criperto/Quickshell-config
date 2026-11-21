@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# ─────────────────────────────────────────────────────────────────────────────
 # privacy_camera_query.sh — Consulta reactiva de aplicaciones en cámara
 #
 # Detecta procesos activos sobre /dev/video* (V4L2) y streams de PipeWire.
-# ─────────────────────────────────────────────────────────────────────────────
 
 set -euo pipefail
 

@@ -26,7 +26,7 @@ else
     echo "INFO: $ENVFILE no existe; aplicando cursor_fallback universal XDG/GTK" >&2
 fi
 
-# ── Fallback universal: ~/.icons/default/index.theme ────────────────────────
+# Fallback universal: ~/.icons/default/index.theme
 _set_ini_key() {
     local file="$1" section="$2" key="$3" val="$4"
     mkdir -p "$(dirname "$file")"
@@ -43,13 +43,13 @@ _set_ini_key() {
 _set_ini_key "$HOME/.icons/default/index.theme" "Icon Theme" "Inherits" "$THEME"
 _set_ini_key "$HOME/.icons/default/index.theme" "Icon Theme" "Size" "$SIZE"
 
-# ── GTK 3 y GTK 4 ───────────────────────────────────────────────────────────
+# GTK 3 y GTK 4
 _set_ini_key "$XDG_CFG/gtk-3.0/settings.ini" "Settings" "gtk-cursor-theme-name" "$THEME"
 _set_ini_key "$XDG_CFG/gtk-3.0/settings.ini" "Settings" "gtk-cursor-theme-size" "$SIZE"
 _set_ini_key "$XDG_CFG/gtk-4.0/settings.ini" "Settings" "gtk-cursor-theme-name" "$THEME"
 _set_ini_key "$XDG_CFG/gtk-4.0/settings.ini" "Settings" "gtk-cursor-theme-size" "$SIZE"
 
-# ── GTK 2 ───────────────────────────────────────────────────────────────────
+# GTK 2
 GTK2_RC="$HOME/.gtkrc-2.0"
 [ -f "$GTK2_RC" ] || : > "$GTK2_RC"
 if grep -q '^gtk-cursor-theme-name' "$GTK2_RC"; then
@@ -63,13 +63,13 @@ else
     printf 'gtk-cursor-theme-size=%s\n' "$SIZE" >> "$GTK2_RC"
 fi
 
-# ── GSettings (GTK + apps XDG) ──────────────────────────────────────────────
+# GSettings (GTK + apps XDG)
 if command -v gsettings >/dev/null 2>&1; then
     gsettings set org.gnome.desktop.interface cursor-theme "$THEME" 2>/dev/null || true
     gsettings set org.gnome.desktop.interface cursor-size  "$SIZE"  2>/dev/null || true
 fi
 
-# ── Sesión Hyprland viva (si está corriendo) ────────────────────────────────
+# Sesión Hyprland viva (si está corriendo)
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
     hyprctl setcursor "$THEME" "$SIZE" 2>/dev/null || true
     [ "$HAS_ENV_LUA" -eq 1 ] && hyprctl reload 2>/dev/null || true

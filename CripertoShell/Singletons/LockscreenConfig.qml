@@ -91,7 +91,7 @@ Singleton {
         configName: "lockscreen"
     }
 
-    // ── Gestión y Descubrimiento de Presets ────────────────────────────────────
+    // Gestión y Descubrimiento de Presets
     readonly property string shellRoot: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell"
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell"
     readonly property string presetsDir: shellRoot + "/presets/lockscreens"

@@ -7,7 +7,7 @@ import ".."
 Item {
     id: root
 
-    // ── Referencia de pantalla y contenedor ─────────────────────────────────
+    // Referencia de pantalla y contenedor
     property var activeScreen: null
     property string activeScreenName: activeScreen ? (activeScreen.name ?? "") : ""
     property real screenWidth: activeScreen ? activeScreen.width : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].width : 1920)
@@ -38,7 +38,7 @@ Item {
         }
     }
 
-    // ── Propiedades de Selección y Filtros Multi-Pantalla ───────────────────
+    // Propiedades de Selección y Filtros Multi-Pantalla
     property string targetScreen: "all"
     property string focusMode: "always"
     property bool responsiveScale: true
@@ -58,7 +58,7 @@ Item {
     signal requestEditorFocus()
     signal requestRenameObject(string objId)
 
-    // ── Rutas del Sistema de Presets ─────────────────────────────────────────
+    // Rutas del Sistema de Presets
     readonly property string _configDir: {
         var xdg = Quickshell.env("XDG_CONFIG_HOME")
         if (xdg && xdg.trim() !== "") return xdg.trim()
@@ -94,7 +94,7 @@ Item {
         }
     }
 
-    // ── Sistema de Historial (Undo / Redo) ──────────────────────────────────
+    // Sistema de Historial (Undo / Redo)
     HistoryManager {
         id: historyManager
         stateRef: root
@@ -166,9 +166,7 @@ Item {
         }
     }
 
-    // ═════════════════════════════════════════════════════════════════════════
-    // SISTEMA DE OBJETOS Y CAPAS EXTENSIBLE (CLASES / TIPOS DE WIDGETS)
-    // ═════════════════════════════════════════════════════════════════════════
+    // Sistema de objetos y capas extensible (clases / tipos de widgets)
     property var objects: []
     onObjectsChanged: {
         LockAnimSlots.scanPreset(root.objects)
@@ -177,7 +175,7 @@ Item {
     property string selectedObjectId: ""
     property var selectedObjectIds: []
 
-    // ── Context Menu State ──
+    // Context Menu State
     property bool contextMenuVisible: false
     property real contextMenuX: 0
     property real contextMenuY: 0
@@ -194,7 +192,7 @@ Item {
         contextMenuVisible = false
     }
 
-    // ── Mask Lightbox State ──
+    // Mask Lightbox State
     property bool maskLightboxVisible: false
     property string maskLightboxUrl: ""
     property string maskLightboxTitle: ""
@@ -3330,7 +3328,7 @@ Item {
     property real activeContentWidth: 320
     property real activeContentHeight: 130
 
-    // ── Propiedades Reactivas del Objeto Activo ─────────────────────────────
+    // Propiedades Reactivas del Objeto Activo
     property bool isSyncing: false
 
     property real posX_ratio: 0.5
@@ -3407,7 +3405,7 @@ Item {
     property int dateFormat: 0
     property string customContent: "Quickshell Lockscreen"
 
-    // ── Propiedades de Formas Geométricas ──
+    // Propiedades de Formas Geométricas
     property string shapeType: "rectangle"
     property real radiusUniform: 16.0
     property bool radiusIndependent: false
@@ -3427,7 +3425,7 @@ Item {
     property real glyphOffsetY: 0.0
     property real glyphOffsetX: 0.0
 
-    // ── Propiedades de Parallax y Grupos/Máscaras ──
+    // Propiedades de Parallax y Grupos/Máscaras
     property bool parallaxFollow: false
     property real parallaxFactor: 1.0
     property bool isMaskGroup: false
@@ -3556,14 +3554,14 @@ Item {
     property real liquidLightAngle: 315.0
     property real liquidTintAmount: 0.12
 
-    // ── Propiedades de Formas de Contraseña ──
+    // Propiedades de Formas de Contraseña
     property bool useCustomShapes: false
     property string glyphGroupId: ""
     property string glyphDistribution: "cycle"
     property real glyphSize: 14
     property real glyphSpacing: 10
 
-    // ── Propiedades de Feedback de Autenticación ──
+    // Propiedades de Feedback de Autenticación
     property color authWrongPasswordColor: Theme.danger ?? "#ff5555"
     property color authCapsLockColor: Theme.warning ?? "#f5a97f"
     property color authActionRequiredColor: Theme.warning ?? "#fab387"
@@ -4075,7 +4073,7 @@ Item {
             obj.actionRequiredText = authActionRequiredText
         }
 
-        // ── Multi-select batch property propagation ──────────────────────────
+        // Multi-select batch property propagation
         if (selectedObjectIds && selectedObjectIds.length > 1) {
             var batchProps = [
                 "uniformScale", "scaleX", "scaleY", "rotation",
@@ -4412,7 +4410,7 @@ Item {
     onGradientChanged: syncToSelectedObject()
     onStrokeGradientChanged: syncToSelectedObject()
 
-    // ── Resolucción de Familias y Colores Semánticos ─────────────────────────
+    // Resolucción de Familias y Colores Semánticos
     readonly property string resolvedFontFamily: {
         if (useSystemFont && customFontFamily !== "") {
             return customFontFamily
@@ -4470,7 +4468,7 @@ Item {
         customShadowHex = ColorUtils.hsvToHex(customShadowHue, customShadowSat, customShadowVal)
     }
 
-    // ── Configuración de Guías de Cámara y Snapping ──────────────────────────
+    // Configuración de Guías de Cámara y Snapping
     property bool showThirds: LockscreenConfig.showThirds
     property bool showCenter: LockscreenConfig.showCenter
     property bool showSafeZone: LockscreenConfig.showSafeZone
@@ -4613,7 +4611,7 @@ Item {
         altMeasureInfo = null
     }
 
-    // ── Estado de la Interfaz del Editor (HUD) ──────────────────────────────
+    // Estado de la Interfaz del Editor (HUD)
     property bool hudVisible: true
     property bool hintBarVisible: true
     property bool passwordTestingActive: false
@@ -4633,7 +4631,7 @@ Item {
     property bool ctrlPressed: false
     property bool spacePressed: false
 
-    // ── Zoom y Pan del Canvas ───────────────────────────────────────────────
+    // Zoom y Pan del Canvas
     property real canvasZoom: 1.0
     property real canvasPanX: 0.0
     property real canvasPanY: 0.0
@@ -4699,7 +4697,7 @@ Item {
         if (typeof dy === "number" && !isNaN(dy)) canvasPanY = Number((canvasPanY + dy).toFixed(1))
     }
 
-    // ── Feedback y Notificaciones ────────────────────────────────────────────
+    // Feedback y Notificaciones
     property bool saveFeedback: false
     property string saveMsg: "¡Preset guardado!"
     Timer {
@@ -4708,15 +4706,13 @@ Item {
         onTriggered: root.saveFeedback = false
     }
 
-    // ═════════════════════════════════════════════════════════════════════════
     // GESTIÓN DE PRESETS — delegado a PresetManager
-    // ═════════════════════════════════════════════════════════════════════════
     PresetManager {
         id: presetManager
         editorState: root
     }
 
-    // ── Thin wrappers (mantiene API pública hacia InspectorPanel) ─────────────
+    // Thin wrappers (mantiene API pública hacia InspectorPanel)
     function refreshPresetsList()              { presetManager.refreshPresetsList() }
     function serializeState(n)                 { return presetManager.serializeState(n) }
     function applyJsonObject(obj)              { presetManager.applyJsonObject(obj) }
@@ -4725,7 +4721,7 @@ Item {
     function saveCurrentPreset(name)           { presetManager.saveCurrentPreset(name) }
     function createNewPresetFromDefault(name)  { presetManager.createNewPresetFromDefault(name) }
     function deletePreset(name)                { presetManager.deletePreset(name) }
-    // ── Alineaciones Rápidas ─────────────────────────────────────────────────
+    // Alineaciones Rápidas
     function _alignVisualHelper(targetCenterX, targetCenterY) {
         var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
         var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
@@ -5030,7 +5026,7 @@ Item {
         commitAction("Desplazar Objetos")
     }
 
-    // ── Manipulación de Pantallas y Foco ───────────────────────────────────────
+    // Manipulación de Pantallas y Foco
     function setObjectTargetScreen(id, tScreen) {
         for (var i = 0; i < objects.length; i++) {
             if (objects[i].id === id) {
@@ -5111,7 +5107,7 @@ Item {
         commitAction("Duplicar a Pantalla")
     }
 
-    // ── Carga Inicial al Completar el Componente ──
+    // Carga Inicial al Completar el Componente
     Component.onCompleted: {
         if (root.initialPresetOverride !== "") {
             if (!root.objects || root.objects.length === 0) {

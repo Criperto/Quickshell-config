@@ -17,9 +17,7 @@ import Quickshell.Wayland
 import CripertoShell 1.0
 
 Item {
-    // ════════════════════════════════════════════════════════════════════
     // Componentes por tipo
-    // ════════════════════════════════════════════════════════════════════
 
     id: root
 
@@ -76,7 +74,7 @@ Item {
             width: scroll.width - 20 - vbar.reservedSpace
             spacing: 14
 
-            // ── Título del módulo ────────────────────────────────────────
+            // Título del módulo
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -109,7 +107,7 @@ Item {
 
             }
 
-            // ── Campos generados ────────────────────────────────────────
+            // Campos generados
             Repeater {
                 model: root.schema
 
@@ -255,7 +253,7 @@ Item {
 
             }
 
-            // ── Footer: Restaurar defaults ──────────────────────────────
+            // Footer: Restaurar defaults
             Item {
                 Layout.fillWidth: true
                 height: 8
@@ -294,7 +292,7 @@ Item {
 
     }
 
-    // ── FILE/DIRECTORY SELECTOR: Campo selector de archivos y carpetas ──
+    // FILE/DIRECTORY SELECTOR: Campo selector de archivos y carpetas
     Component {
         id: fileField
 
@@ -333,7 +331,7 @@ Item {
 
     }
 
-    // ── COLOR: campo de disparo de selector de color ────────────────────
+    // COLOR: campo de disparo de selector de color
     Component {
         id: colorPickerField
 
@@ -452,7 +450,7 @@ Item {
 
     }
 
-    // ── BOOL: row con label + switch a la derecha ──────────────────────
+    // BOOL: row con label + switch a la derecha
     Component {
         id: boolField
 
@@ -530,7 +528,7 @@ Item {
 
                 }
 
-                // Switch líquido y elástico (kitchen-sink V2 style)
+                // Switch líquido y elástico
                 Rectangle {
                     id: swRect
 
@@ -552,6 +550,7 @@ Item {
 
                         // Movimiento elástico y squash
                         Behavior on x {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation {
                                 duration: 250
                                 easing.type: Easing.OutBack
@@ -560,6 +559,7 @@ Item {
                         }
 
                         Behavior on width {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation {
                                 duration: 150
                                 easing.type: Easing.OutCubic
@@ -582,6 +582,7 @@ Item {
                     }
 
                     Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation {
                             duration: 220
                         }
@@ -596,7 +597,7 @@ Item {
 
     }
 
-    // ── HEADER: separador visual con título de sección ─────────────────
+    // HEADER: separador visual con título de sección
     Component {
         id: headerField
 
@@ -643,7 +644,7 @@ Item {
 
     }
 
-    // ── SUBHEADER: separador secundario visual para sub-grupos dinámicos ──
+    // SUBHEADER: separador secundario visual para sub-grupos dinámicos
     Component {
         id: subheaderField
 
@@ -695,7 +696,7 @@ Item {
 
     }
 
-    // ─ INT/REAL: label + valor + slider ────────────────────────────────
+    // INT/REAL: label + valor + slider
     Component {
         id: numField
 
@@ -847,6 +848,7 @@ Item {
                     }
 
                     Behavior on scale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation {
                             duration: 120
                             easing.type: Easing.OutBack
@@ -892,7 +894,7 @@ Item {
 
     }
 
-    // ── INT/REAL con widget:"spinbox": spinbox numérico con botones e incremento rápido ──
+    // INT/REAL con widget:"spinbox": spinbox numérico con botones e incremento rápido
     Component {
         id: numSpinBoxField
 
@@ -1071,6 +1073,7 @@ Item {
                     }
 
                     Behavior on border.color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation {
                             duration: 150
                         }
@@ -1183,7 +1186,7 @@ Item {
 
     }
 
-    // ── ENUM: label arriba, fila de pills clicables ────────────────────
+    // ENUM: label arriba, fila de pills clicables
     Component {
         id: enumField
 
@@ -1372,6 +1375,7 @@ Item {
                                     }
 
                                     Behavior on color {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                         ColorAnimation {
                                             duration: 120
                                         }
@@ -1445,7 +1449,7 @@ Item {
 
     }
 
-    // ── COMBOBOX: menú desplegable para enums grandes ──────────────────
+    // COMBOBOX: menú desplegable para enums grandes
     Component {
         id: comboboxField
 
@@ -1532,6 +1536,7 @@ Item {
                         layer.enabled: true
 
                         Behavior on rotation {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation {
                                 duration: 150
                                 easing.type: Easing.InOutQuad
@@ -1559,6 +1564,7 @@ Item {
                 }
 
                 Behavior on color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     ColorAnimation {
                         duration: 100
                     }
@@ -1614,6 +1620,7 @@ Item {
                                     }
 
                                     Behavior on color {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                         ColorAnimation {
                                             duration: 80
                                         }
@@ -1621,6 +1628,7 @@ Item {
                                     }
 
                                     Behavior on border.color {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                         ColorAnimation {
                                             duration: 80
                                         }
@@ -1683,6 +1691,7 @@ Item {
                 }
 
                 Behavior on Layout.preferredHeight {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation {
                         duration: 180
                         easing.type: Easing.OutCubic
@@ -1710,7 +1719,7 @@ Item {
 
     }
 
-    // ── STRING: label + input ───────────────────────────────────────────
+    // STRING: label + input
     Component {
         id: stringField
 
@@ -1821,7 +1830,7 @@ Item {
 
                     }
 
-                    // Botón borrar (✕)
+                    // Botón borrar ()
                     Rectangle {
                         visible: input.text !== ""
                         width: 18
@@ -1853,6 +1862,7 @@ Item {
                         }
 
                         Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             ColorAnimation {
                                 duration: 100
                             }
@@ -1864,6 +1874,7 @@ Item {
                 }
 
                 Behavior on border.color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     ColorAnimation {
                         duration: 150
                     }
@@ -1890,7 +1901,7 @@ Item {
 
     }
 
-    // ── LIST: constructor visual interactivo de elementos ──────────────────
+    // LIST: constructor visual interactivo de elementos
     Component {
         id: listField
 
@@ -2007,6 +2018,7 @@ Item {
                     }
 
                     Behavior on border.color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation {
                             duration: 120
                         }
@@ -2050,6 +2062,7 @@ Item {
                     }
 
                     Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation {
                             duration: 100
                         }
@@ -2057,6 +2070,7 @@ Item {
                     }
 
                     Behavior on border.color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation {
                             duration: 100
                         }
@@ -2222,6 +2236,7 @@ Item {
                             }
 
                             Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 ColorAnimation {
                                     duration: 100
                                 }
@@ -2229,6 +2244,7 @@ Item {
                             }
 
                             Behavior on border.color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 ColorAnimation {
                                     duration: 100
                                 }
@@ -2260,7 +2276,7 @@ Item {
                             }
 
                             Behavior on y {
-                                enabled: lf.draggingIndex !== -1 && index !== lf.draggingIndex
+                                enabled: lf.draggingIndex !== -1 && index !== lf.draggingIndex && Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                                 NumberAnimation {
                                     duration: 150
@@ -2296,7 +2312,7 @@ Item {
 
     }
 
-    // ── Fallback ────────────────────────────────────────────────────────
+    // Fallback
     Component {
         id: unknownField
 
@@ -2316,7 +2332,7 @@ Item {
 
     }
 
-    // ── Selector de Color Reutilizable (Popup Global) ────────────────────
+    // Selector de Color Reutilizable (Popup Global)
     ColorPickerModal {
         id: colorPickerPopup
 
@@ -2344,7 +2360,7 @@ Item {
         }
     }
 
-    // ── RANGE: double slider ────────────────────────────────────────────
+    // RANGE: double slider
     Component {
         id: rangeField
 
@@ -2511,6 +2527,7 @@ Item {
                     }
 
                     Behavior on scale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation {
                             duration: 120
                             easing.type: Easing.OutBack
@@ -2585,6 +2602,7 @@ Item {
                     }
 
                     Behavior on scale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation {
                             duration: 120
                             easing.type: Easing.OutBack
@@ -2614,7 +2632,7 @@ Item {
 
     }
 
-    // ── PASSWORD: secure input with toggle and keyring option ───────────
+    // PASSWORD: secure input with toggle and keyring option
     Component {
         id: passwordField
 
@@ -2734,6 +2752,7 @@ Item {
                         }
 
                         Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             ColorAnimation {
                                 duration: 100
                             }
@@ -2745,6 +2764,7 @@ Item {
                 }
 
                 Behavior on border.color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     ColorAnimation {
                         duration: 150
                     }

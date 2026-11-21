@@ -74,7 +74,7 @@ Item {
             id: cardHov
         }
 
-        // ── Thumbnail Superior ──────────────────────────────────────────────
+        // Thumbnail Superior
         ClippingRectangle {
             id: thumbClip
             anchors {
@@ -260,7 +260,7 @@ Item {
             }
         }
 
-        // ── Chin Inferior Extendido con SpringAnimation ─────────────────────
+        // Chin Inferior Extendido con SpringAnimation
         Item {
             id: chinItem
             anchors {
@@ -305,7 +305,7 @@ Item {
                     NumberAnimation on rotation {
                         from: 0; to: 360; duration: 900
                         loops: Animation.Infinite
-                        running: cardRoot.isApplying
+                        running: cardRoot.isApplying && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         easing.type: Easing.Linear
                     }
                 }

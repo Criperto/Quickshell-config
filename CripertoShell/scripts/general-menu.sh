@@ -14,7 +14,7 @@ QS_LAUNCHER="$(dirname "$SCRIPT_DIR")/modules/launcher/custom-launcher.qml"
 SCRIPT="$SCRIPT_DIR/general-menu.sh"
 FLATPAK_CACHE="/tmp/qs-flatpak-index.tsv"
 
-# ── Logging ──────────────────────────────────────────────────────────────────
+# Logging
 # Activo solo cuando stderr es una terminal (lanzado desde consola).
 LOG_ACTIVE=0
 [ -t 2 ] && LOG_ACTIVE=1
@@ -56,15 +56,11 @@ _log_timer_end() {
     _log TIMING "$label → ${elapsed_ms}ms"
 }
 
-# ── Funciones de Utilidad ───────────────────────────────────────────────────
+# Funciones de Utilidad
 
 refresh_or_run() {
     if qs ipc -p "$QS_LAUNCHER" show &>/dev/null; then
-        JSON_DATA=$(python3 -B -c '
-import json, os
-custom_env = {k: v for k, v in os.environ.items() if k.startswith("CUSTOM_")}
-print(json.dumps(custom_env))
-')
+        JSON_DATA=$(jq -nc 'env | with_entries(select(.key | startswith("CUSTOM_")))')
         _log_timer_start
         qs ipc -p "$QS_LAUNCHER" call custom-launcher refresh "$JSON_DATA"
         _log_timer_end "IPC refresh"
@@ -74,7 +70,7 @@ print(json.dumps(custom_env))
     exec qs -p "$QS_LAUNCHER"
 }
 
-# ── Menú Principal ─────────────────────────────────────────────────────────
+# Menú Principal
 
 show_main() {
     export CUSTOM_ICON="settings.svg"
@@ -148,7 +144,7 @@ exec_main() {
     esac
 }
 
-# ── Submenú: Paquetes ───────────────────────────────────────────────────────
+# Submenú: Paquetes
 
 show_packages() {
     export CUSTOM_ICON="download.svg"
@@ -190,7 +186,7 @@ exec_packages() {
     esac
 }
 
-# ── Submenú: Acciones del Gestor de Paquetes ───────────────────────────────
+# Submenú: Acciones del Gestor de Paquetes
 
 show_pm_actions() {
     local pm="$1"
@@ -259,7 +255,7 @@ exec_pm_actions() {
     esac
 }
 
-# ── Submenú: Búsqueda de Paquetes (Instalación) ─────────────────────────────
+# Submenú: Búsqueda de Paquetes (Instalación)
 
 # Construye (o refresca) el índice local de flatpak en background.
 # El archivo TSV tiene columnas: application\tname\tversion
@@ -393,7 +389,7 @@ exec_install() {
     esac
 }
 
-# ── Submenú: Selección de Paquetes (Eliminación) ─────────────────────────────
+# Submenú: Selección de Paquetes (Eliminación)
 
 show_remove_list() {
     local pm="$1"
@@ -544,7 +540,7 @@ exec_remove() {
     esac
 }
 
-# ── Submenú: Notificaciones ──────────────────────────────────────────────────
+# Submenú: Notificaciones
 
 show_notifications() {
     export CUSTOM_ICON="notifications.svg"
@@ -615,7 +611,7 @@ exec_notifications() {
     esac
 }
 
-# ── Submenú: Modos de energía ─────────────────────────────────────────────────
+# Submenú: Modos de energía
 
 show_energy() {
     export CUSTOM_ICON="bolt.svg"
@@ -698,7 +694,7 @@ exec_energy() {
     esac
 }
 
-# ── Submenú: Configuración ────────────────────────────────────────────────────
+# Submenú: Configuración
 
 show_config() {
     export CUSTOM_ICON="settings.svg"
@@ -820,7 +816,7 @@ exec_config_hyprland() {
     esac
 }
 
-# ── Submenú: Control de Quickshell ──────────────────────────────────────────
+# Submenú: Control de Quickshell
 
 show_qs_control() {
     export CUSTOM_ICON="refresh.svg"
@@ -863,7 +859,7 @@ exec_qs_control() {
     esac
 }
 
-# ── Router de comandos ─────────────────────────────────────────────────────
+# Router de comandos
 
 ACTION="${1:-show_main}"
 shift 2>/dev/null || true

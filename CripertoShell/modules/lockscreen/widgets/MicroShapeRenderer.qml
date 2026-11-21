@@ -1,4 +1,3 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // MicroShapeRenderer — Renderizador vectorial de alta fidelidad geométrica para
 // glifos en el campo de contraseña con soporte para máscaras de recorte y cutout.
 //
@@ -9,7 +8,6 @@
 // 4. Renderizado vectorial directo por GPU (Shape.CurveRenderer) con antialiasing nítido.
 // 5. Aplicar desplazamientos finos de alineación vertical y horizontal (glyphOffsetY/X).
 // 6. Aplicar máscaras de recorte (clipping) o vaciado (cutout) mediante MultiEffect GPU.
-// ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Effects
@@ -321,7 +319,7 @@ Item {
     readonly property real effRadiusBottomRight: Math.max(0.0, exprRadiusBottomRight !== "" ? driverRadiusBottomRight.value : baseRadiusBottomRight)
     readonly property real effRadiusBottomLeft: Math.max(0.0, exprRadiusBottomLeft !== "" ? driverRadiusBottomLeft.value : baseRadiusBottomLeft)
 
-    // ── Dimensiones Base Reales del Objeto (con escalas individuales aplicadas) ──
+    // Dimensiones Base Reales del Objeto (con escalas individuales aplicadas)
     readonly property real sScaleX: isShapeSelected ? stateRef.scaleX : (shapeData ? (shapeData.scaleX || 1.0) : 1.0)
     readonly property real sScaleY: isShapeSelected ? stateRef.scaleY : (shapeData ? (shapeData.scaleY || 1.0) : 1.0)
     readonly property real sBaseW: isShapeSelected ? stateRef.baseWidth : (shapeData ? (shapeData.baseWidth || 32) : 32)
@@ -330,7 +328,7 @@ Item {
     readonly property real baseW: Math.max(1.0, sBaseW * sScaleX * effUniformScale)
     readonly property real baseH: Math.max(1.0, sBaseH * sScaleY * effUniformScale)
 
-    // ── Bounding Box considerando la rotación para que encaje 1:1 en glyphWidth x glyphHeight ──
+    // Bounding Box considerando la rotación para que encaje 1:1 en glyphWidth x glyphHeight
     // Cuando hay animación/expresión en la rotación (como spin), fijar el bounding box al diámetro
     // circunscrito Math.hypot para evitar que la forma 'pulse' o fluctúe de escala al girar 360°.
     readonly property bool isRotationDynamic: exprRotation !== ""
@@ -354,7 +352,7 @@ Item {
     // Grosor de trazo escalado proporcionalmente
     readonly property real scaledStrokeWidth: strokeEnabled ? Math.max(0.8, origStrokeWidth * fitScale) : 0
 
-    // ── Desplazamiento fino de Centrado en el Glifo (escalado a altura/ancho de glifo) ──
+    // Desplazamiento fino de Centrado en el Glifo (escalado a altura/ancho de glifo)
     readonly property string exprGlyphOffsetY: root.getExpr("glyphOffsetY")
     readonly property string exprGlyphOffsetX: root.getExpr("glyphOffsetX")
     readonly property real baseOffsetY: isShapeSelected ? stateRef.glyphOffsetY : (shapeData ? (shapeData.glyphOffsetY ?? 0.0) : 0.0)
@@ -379,7 +377,7 @@ Item {
     readonly property real effOffsetY: Number((rawOffsetY * (glyphHeight / 16.0)).toFixed(2))
     readonly property real effOffsetX: Number((rawOffsetX * (glyphWidth / 16.0)).toFixed(2))
 
-    // ── Resolución de Máscaras Activas para este Glifo ──
+    // Resolución de Máscaras Activas para este Glifo
     readonly property var activeMasks: {
         if (!stateRef || !stateRef.objects || !shapeData) return []
         var objs = stateRef.objects
@@ -452,7 +450,7 @@ Item {
         }
     }
 
-    // ── Componente Stencil de Máscaras Micro ──
+    // Componente Stencil de Máscaras Micro
     Component {
         id: microMaskStencilDelegate
         Item {
@@ -637,7 +635,7 @@ Item {
         }
     }
 
-    // ── Contenedor Stencil para las máscaras ──
+    // Contenedor Stencil para las máscaras
     Item {
         id: microStencilContainer
         anchors.fill: parent
@@ -659,7 +657,7 @@ Item {
         }
     }
 
-    // ── Envoltorio de la Forma con LockAlphaMaskEffect cuando hay máscara activa ──
+    // Envoltorio de la Forma con LockAlphaMaskEffect cuando hay máscara activa
     Item {
         id: microShapeWrapper
         anchors.fill: parent
@@ -667,7 +665,7 @@ Item {
         layer.smooth: true
         layer.effect: root.isMaskActive ? microMaskEffectComp : null
 
-        // ── Contenedor de Forma Centrado y Rotado ──
+        // Contenedor de Forma Centrado y Rotado
         Item {
             id: shapeContainer
             width: Math.round(root.renderW)

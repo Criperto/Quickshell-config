@@ -1,7 +1,6 @@
 pragma Singleton
 import QtQuick
 
-// ─────────────────────────────────────────────────────────────────────────────
 // ShapeGeometryUtils — Singleton para generación matemática de formas vectoriales (Figma Style)
 //
 // Proporciona cálculo analítico de vértices y generación de paths SVG (PathSvg)
@@ -9,11 +8,10 @@ import QtQuick
 // 1. Polígonos regulares de N lados (Mínimo 3) con esquinas redondeadas (G1 Bézier cuadrático).
 // 2. Arcos circulares, donas y sectores de tarta (Ratio, Start, Sweep).
 // 3. Estrellas de N puntas con ratio interior/exterior y curvatura de vértices.
-// ─────────────────────────────────────────────────────────────────────────────
 QtObject {
     id: utils
 
-    // ── 1. POLÍGONO REGULAR (N Lados con Radio de Esquinas) ─────────────────
+    // 1. POLÍGONO REGULAR (N Lados con Radio de Esquinas)
     // w, h: dimensiones del contenedor
     // sides: cantidad de lados (mínimo 3)
     // cornerRadius: radio de curvatura en px
@@ -82,7 +80,7 @@ QtObject {
         return pathStr
     }
 
-    // ── 2. ESTRELLA (N Puntas, Ratio Interior/Exterior y Curvatura) ─────────
+    // 2. ESTRELLA (N Puntas, Ratio Interior/Exterior y Curvatura)
     // w, h: dimensiones del contenedor
     // points: cantidad de puntas (mínimo 3)
     // ratio: proporción del radio interior respecto al exterior (0.05 a 0.95)
@@ -157,7 +155,7 @@ QtObject {
         return pathStr
     }
 
-    // ── 3. CÍRCULO / ARCO / DONA (Figma Style) ──────────────────────────────
+    // 3. CÍRCULO / ARCO / DONA (Figma Style)
     // startDeg: ángulo inicial en grados (0° = 12:00 en convención Figma)
     // sweepDeg: ángulo de barrido en grados (0° a 360°)
     // ratio: radio interior (0.0 = tarta/sólido, >0.0 = anillo/dona)

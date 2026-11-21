@@ -89,7 +89,7 @@ Singleton {
     property bool showWorkspaceLabelsOnSuper: false
     property bool superPressed: false
 
-    // ── Registro de visibilidad real de la barra por monitor (para OSDs) ────
+    // Registro de visibilidad real de la barra por monitor (para OSDs)
     property var barVisibleByScreen: ({})
 
     function setScreenBarVisibility(screenName, visible) {
@@ -107,7 +107,7 @@ Singleton {
         onTriggered: root.superPressed = false
     }
 
-    // ── Detección de Super vía archivo en tmpfs (cero subprocesos) ────────
+    // Detección de Super vía archivo en tmpfs (cero subprocesos)
     // Hyprland escribe 1/0 a $XDG_RUNTIME_DIR/qs_super_state con echo (builtin, ~1ms).
     // FileView lo detecta via inotify — sin fork+exec de qs (~44ms).
     // Elimina la tormenta de procesos al spamear WIN.

@@ -121,7 +121,7 @@ Item {
         root.aliasEditing = false;
     }
 
-    // ── Acciones nativas ─────────────────────────────────────────────────────
+    // Acciones nativas
     function togglePairable() {
         if (root.adapter)
             root.adapter.pairable = !root.adapter.pairable;
@@ -175,7 +175,7 @@ Item {
         scanStopTimer.start();
     }
 
-    // ── Monitor de conexiones nativas ────────────────────────────────────────
+    // Monitor de conexiones nativas
     function _resetConnectingState() {
         root.isConnecting = false;
         root.connectTarget = "";
@@ -197,7 +197,7 @@ Item {
         onTriggered: root.statusMsg = ""
     }
 
-    // ── Agent de pairing (CONSERVADO — no disponible en API nativa v0.2.1) ────
+    // Agent de pairing (CONSERVADO — no disponible en API nativa v0.2.1)
     Process {
         id: agentProc
 
@@ -219,7 +219,7 @@ Item {
 
     }
 
-    // ── Alias del adaptador (CONSERVADO — read-only en API nativa v0.2.1) ────
+    // Alias del adaptador (CONSERVADO — read-only en API nativa v0.2.1)
     Process {
         id: setAliasProc
 
@@ -227,7 +227,7 @@ Item {
         running: false
     }
 
-    // ── Escaneo nativo ───────────────────────────────────────────────────────
+    // Escaneo nativo
     Timer {
         id: scanStopTimer
 
@@ -280,7 +280,7 @@ Item {
 
     }
 
-    // ── UI Layout ─────────────────────────────────────────────────────────────
+    // UI Layout
     Flickable {
         anchors.fill: parent
         contentHeight: mainCol.implicitHeight
@@ -297,7 +297,7 @@ Item {
             width: parent.width - 20 - vbar.reservedSpace
             spacing: 12
 
-            // ── Header ────────────────────────────────────────────────────────
+            // Header
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -371,7 +371,7 @@ Item {
 
             }
 
-            // ── Sección 1: Estado de Bluetooth (Suelto) ──────────────────────
+            // Sección 1: Estado de Bluetooth (Suelto)
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 6
@@ -455,9 +455,7 @@ Item {
 
             Separator { visible: root.btAvailable && root.btPowered }
 
-            // ══════════════════════════════════════════════════════════════════
-            // SECCIÓN 2: CONFIGURACIÓN DEL ADAPTADOR (SUELTO)
-            // ══════════════════════════════════════════════════════════════════
+            // Sección 2: configuración del adaptador (suelto)
             ColumnLayout {
                 visible: root.btAvailable && root.btPowered
                 Layout.fillWidth: true
@@ -556,6 +554,7 @@ Item {
                             }
 
                             Behavior on border.color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 ColorAnimation { duration: 120 }
                             }
                         }
@@ -595,9 +594,7 @@ Item {
 
             Separator { visible: root.btAvailable && root.btPowered }
 
-            // ══════════════════════════════════════════════════════════════════
-            // SECCIÓN 3: DISPOSITIVOS GUARDADOS (SUELTO)
-            // ══════════════════════════════════════════════════════════════════
+            // Sección 3: dispositivos guardados (suelto)
             ColumnLayout {
                 visible: root.btPowered && root.btAvailable
                 Layout.fillWidth: true
@@ -803,9 +800,7 @@ Item {
 
             Separator { visible: root.btAvailable && root.btPowered }
 
-            // ══════════════════════════════════════════════════════════════════
-            // SECCIÓN 4: DISPOSITIVOS CERCANOS (SUELTO)
-            // ══════════════════════════════════════════════════════════════════
+            // Sección 4: dispositivos cercanos (suelto)
             ColumnLayout {
                 visible: root.btPowered && root.btAvailable
                 Layout.fillWidth: true
@@ -1014,7 +1009,7 @@ Item {
 
     }
 
-    // ── Modal de emparejamiento entrante ──────────────────────────────────────
+    // Modal de emparejamiento entrante
     Rectangle {
         anchors.fill: parent
         visible: root.pendingKind !== ""
@@ -1198,6 +1193,7 @@ Item {
                 }
 
                 Behavior on border.color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     ColorAnimation {
                         duration: 120
                     }
@@ -1242,7 +1238,7 @@ Item {
 
     }
 
-    // ── Local Components ──────────────────────────────────────────────────
+    // Local Components
 
     component Separator: Rectangle {
         Layout.fillWidth: true
@@ -1346,5 +1342,10 @@ Item {
 
     ContextMenu {
         id: sharedContextMenu
+    }
+
+    Component.onDestruction: {
+        if (agentProc.running)    agentProc.running    = false;
+        if (setAliasProc.running) setAliasProc.running = false;
     }
 }

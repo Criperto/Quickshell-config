@@ -47,7 +47,7 @@ WidgetWrapper {
 
     readonly property real effectiveOpacity: root.objOpacity
 
-    // ── Sombras ──
+    // Sombras
     readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
     readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
     readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
@@ -59,7 +59,7 @@ WidgetWrapper {
     }
     readonly property real objShadowAlpha: effectiveData ? (effectiveData.customShadowAlpha ?? 0.85) : 0.85
 
-    // ── Visual Container ──
+    // Visual Container
     Item {
         id: visualContainer
         x: Math.round(root.objPosX - root.contentWidth / 2)
@@ -89,7 +89,7 @@ WidgetWrapper {
             shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
         }
 
-        // ── Icono SVG con Súper-Resolución y Mipmapping ──
+        // Icono SVG con Súper-Resolución y Mipmapping
         // Para evitar pixelación al reducir tamaño o aplicar zoom en el editor:
         // Renderizamos el SVG en un buffer vectorial de alta resolución (256x256 base)
         // con mipmapping activado, y lo escalamos suavemente al tamaño del botón.

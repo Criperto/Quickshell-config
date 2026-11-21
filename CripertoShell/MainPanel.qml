@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// MainPanel.qml  —  Barra de estado superior
-// ─────────────────────────────────────────────────────────────────────────────
+// Barra de estado superior
 
 import Quickshell
 import Quickshell.Io
@@ -70,12 +68,12 @@ Scope {
 
 
 
-    // ── Overlap detection (mismo patrón que el Dock) ──────────────────────
+    // Overlap detection (mismo patrón que el Dock)
     // Cuando autoHide=true, la barra se muestra si no hay ventanas que
     // solapen su área (igual que el dock). Se oculta solo cuando alguna
     // ventana tileada existe o una flotante intersecta la franja de la barra.
 
-    // ── Overlap Controller Modular ───────────────────────────────────────
+    // Overlap Controller Modular
     BarOverlapController {
         id: overlapController
         screen: screenScope.modelData
@@ -141,7 +139,7 @@ Scope {
         }
     }
 
-    // ── Ventana Modular del Punto de Privacidad ───────────────────────────
+    // Ventana Modular del Punto de Privacidad
     property bool _privacyActive: PrivacyState.iconCount > 0
 
     Timer {
@@ -435,9 +433,7 @@ PanelWindow {
         return Theme.iconsPath + "audio-volume-high.svg"
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // REPRODUCTOR DE MEDIOS — referencia al player activo
-    // ─────────────────────────────────────────────────────────────────────────
     Item {
         id: mediaRef
         visible: false
@@ -450,7 +446,7 @@ PanelWindow {
     // (Auto-DND movido a NotificationStore — singleton, corre una sola vez)
     // (Extracción de color de portada movida a MediaColors — singleton vía matugen --dry-run)
 
-    // ── CONTENEDOR DE RENDERIZADO VISUAL CON TRANSFORM GPU ──────────────────
+    // Contenedor de renderizado visual con transform gpu
     // Permite que la capa Wayland tenga margins = 0 fijos y exclusiveZone asignado de golpe,
     // mientras el render visual se desliza libremente en la GPU sin relayouts de Wayland.
     Item {
@@ -481,7 +477,7 @@ PanelWindow {
             }
         }
 
-    // ── FONDO CURVO (solo en modo bar-curved) ────────────────────────────
+    // FONDO CURVO (solo en modo bar-curved)
     // Canvas pinta la barra principal + dos pies de cuarto de círculo en
     // las esquinas inferiores, creando el efecto de curvas internas.
     Canvas {
@@ -562,7 +558,7 @@ PanelWindow {
         }
     }
 
-    // ── FONDO FLOTANTE (solo en modo floating) ────────────────────────────
+    // FONDO FLOTANTE (solo en modo floating)
     Rectangle {
         id: floatingBgRect
         visible: BarStyleConfig.barStyle === "floating"
@@ -593,7 +589,7 @@ PanelWindow {
         anchors.leftMargin:           mainBar.barSideMargin
         spacing:                      3
 
-        // BOTON DE WLOGOUT
+        // Boton de wlogout
         Rectangle {
             id: wlogoutBtn
             width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
@@ -623,7 +619,7 @@ PanelWindow {
             }
         }
 
-        // ── PÍLDORA REPRODUCTORA MODULAR ──────────────────────────────────────
+        // Píldora reproductora modular
         MediaWidget {
             screenScopeData: screenScope.modelData
             mediaRef: mediaRef
@@ -643,10 +639,9 @@ PanelWindow {
 
 
 
-        // ── PÍLDORA DE GRABACIÓN ──────────────────────────────────────────────
+        // Píldora de grabación
         // Solo visible mientras el script de grabación corre.
         // Fondo rojo, texto oscuro, punto parpadeante + tiempo (m:s o h:m:s).
-        // ─────────────────────────────────────────────────────────────────────
         ClippingRectangle {
             id:                     recordingPill
             anchors.verticalCenter: parent.verticalCenter
@@ -735,7 +730,7 @@ PanelWindow {
                  NumberAnimation { duration: 180; easing.type: Easing.InOutQuad } }
         }
 
-        // ── ÍCONO SYSTEM TRAY (flecha abajo) ──────────────────────────────────
+        // ÍCONO SYSTEM TRAY (flecha abajo)
         Rectangle {
             id:     trayBtn
             width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
@@ -808,7 +803,7 @@ PanelWindow {
             }
         }
 
-        // ── CLUSTER DE ESTADO UNIFICADO (Notificaciones, Volumen, Bluetooth, Red) ──
+        // CLUSTER DE ESTADO UNIFICADO (Notificaciones, Volumen, Bluetooth, Red)
         Item {
             id: statusCluster
             height: BarStyleConfig.barHeight
@@ -820,7 +815,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
 
-                // ── ÍCONO NOTIFICACIONES ──────────────────────────────────────────────
+                // Ícono notificaciones
                 Rectangle {
                     id:     notifBtn
                     width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
@@ -874,7 +869,7 @@ PanelWindow {
                     }
                 }
 
-                // ── ÍCONO VOLUMEN ─────────────────────────────────────────────────────
+                // Ícono volumen
                 Rectangle {
                     id: volumeBtn
                     width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
@@ -902,15 +897,17 @@ PanelWindow {
                         propagateComposedEvents: true
                         onWheel: (wheel) => {
                             var sink = Pipewire.defaultAudioSink
-                            if (sink && sink.audio) {
+                            if (sink && sink.audio && wheel.angleDelta.y !== 0) {
                                 var delta = wheel.angleDelta.y / 120
                                 sink.audio.volume = AudioConfig.clampVolume(sink.audio.volume + delta * 0.01)
+                            } else {
+                                wheel.accepted = false
                             }
                         }
                     }
                 }
 
-                // ── ÍCONO BLUETOOTH ───────────────────────────────────────────────────
+                // Ícono bluetooth
                 Rectangle {
                     id: bluetoothBtn
                     visible: mainBar._btAvailable
@@ -934,7 +931,7 @@ PanelWindow {
                     }
                 }
 
-                // ── ÍCONO DE RED ──────────────────────────────────────────────────────
+                // Ícono de red
                 Rectangle {
                     id: networkBtn
                     visible: WifiState.wifiAvailable || WifiState.ethernetConnected
@@ -967,7 +964,7 @@ PanelWindow {
             }
         }
 
-        // ── BATERÍA ───────────────────────────────────────────────────────────
+        // Batería
         ClippingRectangle {
             id: batteryBtn
             visible:                BatteryState.hasBattery
@@ -1004,7 +1001,7 @@ PanelWindow {
             // Número centrado — contraste por píxel
             // Dos copias idénticas del texto, cada una recortada a su zona:
             //   · izquierda (sobre el relleno) → color que contraste con fillColor
-            //   · derecha   (sobre el vacío)   → color que contraste con bgColor
+            // · derecha (sobre el vacío) → color que contraste con bgColor
             // Así cada carácter (o mitad de carácter) tiene el color correcto
             // sin importar dónde cae la frontera del relleno.
             Item {
@@ -1078,14 +1075,14 @@ PanelWindow {
             }
         }
 
-        // ── RELOJ MODULAR ─────────────────────────────────────────────────────
+        // Reloj modular
         ClockWidget {
             modelData: modelData
         }
 
 
 
-        // ── PÍLDORA DE PRIVACIDAD ─────────────────────────────────────────────
+        // Píldora de privacidad
         Item {
             visible: PrivacyState.iconCount > 0 || width > 0
             width: PrivacyState.iconCount > 0 ? 7 : 0
@@ -1097,7 +1094,7 @@ PanelWindow {
             }
         }
 
-        // ── ClippingRectangle: clip correcto con radius ───────────────────────
+        // ClippingRectangle: clip correcto con radius
         ClippingRectangle {
             id:                     privacyPill
             visible:                PrivacyState.iconCount > 0 || width > 0
@@ -1132,7 +1129,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 spacing:          5
 
-                // ── Ícono cámara ──────────────────────────────────────────────
+                // Ícono cámara
                 Image {
                     visible:    PrivacyState.cameraActive
                     width:      privacyPill.iconSize
@@ -1146,7 +1143,7 @@ PanelWindow {
                     }
                 }
 
-                // ── Ícono micrófono ───────────────────────────────────────────
+                // Ícono micrófono
                 Image {
                     visible:    PrivacyState.micActive
                     width:      13
@@ -1160,7 +1157,7 @@ PanelWindow {
                     }
                 }
 
-                // ── Ícono cast (pantalla compartida) ──────────────────────────
+                // Ícono cast (pantalla compartida)
                 Image {
                     visible:    PrivacyState.castActive
                     width:      13
@@ -1174,7 +1171,7 @@ PanelWindow {
                     }
                 }
 
-                // ── Ícono SSH (terminal) ──────────────────────────────────────
+                // Ícono SSH (terminal)
                 Image {
                     visible:    PrivacyState.sshActive
                     width:      13
@@ -1199,19 +1196,16 @@ PanelWindow {
         }
     }
 
-    // ── ESTADO DE GRABACIÓN ──────────────────────────────────────────────────
+    // Estado de grabación
     // Movido al singleton RecordingState (consume desde RecordingApplet también).
-    // ─────────────────────────────────────────────────────────────────────────
 
-    // ── LÓGICA DE PRIVACIDAD ─────────────────────────────────────────────────
+    // Lógica de privacidad
     // Movida al singleton PrivacyState (consumido por PrivacyApplet también).
-    // ─────────────────────────────────────────────────────────────────────────
 
-    // ── ESTADO DE BATERÍA ────────────────────────────────────────────────────
+    // Estado de batería
     // Movido al singleton BatteryState (consume desde múltiples applets).
-    // ─────────────────────────────────────────────────────────────────────────
 
-    // ── WORKSPACES MODULAR ───────────────────────────────────────────────────
+    // Workspaces modular
     WorkspacesWidget {
         screenScopeData: screenScope.modelData
         mainBarRef: mainBar

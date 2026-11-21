@@ -84,7 +84,7 @@ Item {
             width: scroll.width - 20 - vbar.reservedSpace
             spacing: 14
 
-            // ── Header ───────────────────────────────────────────────────
+            // Header
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -126,7 +126,7 @@ Item {
                 fallbackColor: Theme.accent
             }
 
-            // ── Sección Inferior: Botones (Izq) + Tarjeta Sistema (Der) ──
+            // Sección Inferior: Botones (Izq) + Tarjeta Sistema (Der)
             GridLayout {
                 id: lowerGrid
 

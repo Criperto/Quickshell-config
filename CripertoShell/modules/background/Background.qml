@@ -1,7 +1,4 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// Background.qml  —  Capa de wallpaper del shell con parallax, zoom hotplug
-//                    y selector interactivo integrado.
-// ─────────────────────────────────────────────────────────────────────────────
+// Capa de wallpaper del shell con parallax, zoom hotplug y selector interactivo.
 
 import Quickshell
 import Quickshell.Widgets
@@ -19,7 +16,7 @@ Scope {
     readonly property real zoomOutScale: 0.85
     signal pulseRequested()
 
-    // ── IPC: Control y testing de Wallpaper y Selector ─────────────────────
+    // IPC: Control y testing de Wallpaper y Selector
     IpcHandler {
         id: wallpaperIpc
         target: "wallpaper"
@@ -86,7 +83,7 @@ Scope {
         function status(): string { return wallpaperIpc.status() }
     }
 
-    // ── LazyLoader del Selector Flotante (descarga completa de memoria al cerrar) ──
+    // LazyLoader del Selector Flotante (descarga completa de memoria al cerrar)
     LazyLoader {
         id: selectorLoader
         active: WallpaperConfig.selectorLoaded
@@ -129,13 +126,13 @@ Scope {
 
             property real animParallaxProgress: isParallaxActive ? 1.0 : 0.0
             Behavior on animParallaxProgress {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
             }
 
             property real animWorkspaceFrac: workspaceFrac
             Behavior on animWorkspaceFrac {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
             }
 
@@ -183,10 +180,7 @@ Scope {
                 if (!p && sName !== "") {
                     p = WallpaperConfig.getWallpaperForMonitor(sName) || ""
                     if (p !== "" && _monitorCachePath !== _cachePath) {
-                        syncCacheProc.targetFile = _monitorCachePath
-                        syncCacheProc.targetContent = p
-                        syncCacheProc.running = false
-                        syncCacheProc.running = true
+                        Quickshell.execDetached(["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s\\n' \"$2\" > \"$1\"", "sh", _monitorCachePath, p])
                     }
                 }
                 if (!p && (_isPrimary || _monitorCachePath === _cachePath)) {
@@ -216,14 +210,6 @@ Scope {
                     monitorCacheFile.reload()
                     bgScope._checkPathUpdate()
                 }
-            }
-
-            Process {
-                id: syncCacheProc
-                command: ["python3", "-B", "-c", "import sys; open(sys.argv[1], 'w').write(sys.argv[2] + '\\n')", targetFile, targetContent]
-                property string targetFile: ""
-                property string targetContent: ""
-                running: false
             }
 
             property int _wsEventTrigger: 0
@@ -380,7 +366,7 @@ Scope {
                 }
             }
 
-            // ── 3D Tilt Hover Effect para la preview original (estilo Spotify) ──
+            // 3D Tilt Hover Effect para la preview original (estilo Spotify)
             readonly property bool tiltActive: isOriginalAspectActive && isSelectorFocusedScreen && WallpaperConfig.previewTiltActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
             readonly property real maxTiltAngle: 12.0
             property real tiltAngleX: tiltActive ? (-WallpaperConfig.previewTiltY * maxTiltAngle) : 0.0
@@ -673,7 +659,7 @@ Scope {
                 }
             }
 
-            // ── Component: WallpaperImage ──────────────────────────────────────────
+            // Component: WallpaperImage
             component WallpaperImage: Image {
                 id: img
                 property real workspaceFrac: 0
@@ -746,7 +732,7 @@ Scope {
                 y: targetY
             }
 
-            // ── Panel: capa WlrLayer.Bottom ────────────────────────────────────────
+            // Panel: capa WlrLayer.Bottom
             PanelWindow {
                 id: bgWindow
                 screen: bgScope.modelData
@@ -758,7 +744,7 @@ Scope {
                 visible: true
                 anchors { top: true; bottom: true; left: true; right: true }
 
-                // ── CAPA 0: Fondo Duplicado con Blur Ambiental Bokeh ───────────────
+                // CAPA 0: Fondo Duplicado con Blur Ambiental Bokeh
                 Item {
                     id: ambientBlurLayer
                     anchors.fill: parent
@@ -794,12 +780,12 @@ Scope {
                             sourceSize: Qt.size(Math.max(1, parent.width), Math.max(1, parent.height))
                             visible: status === Image.Ready
 
-                            layer.enabled: (ambientBlurLayer.opacity > 0.01) && !GamemodeService.gamemodeActive
+                            layer.enabled: (ambientBlurLayer.opacity > 0.01) && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                             layer.smooth: true
                             layer.effect: MultiEffect {
-                                blurEnabled: !GamemodeService.gamemodeActive
+                                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                                 blur: 1.0
-                                blurMax: 54
+                                blurMax: HyprlandConfig.quickshellBlurMax
                             }
                         }
                     }
@@ -810,7 +796,7 @@ Scope {
                     }
                 }
 
-                // ── CAPA 1: Contenedor 3D Interactivo y Lienzo Frontal ─────────
+                // CAPA 1: Contenedor 3D Interactivo y Lienzo Frontal
                 Item {
                     id: preview3dContainer
                     x: bgScope.clipperX
@@ -866,7 +852,7 @@ Scope {
                         }
                     }
 
-                    // ── OLD WALLPAPER LAYER ────────────────────────────────────────
+                    // Old wallpaper layer
                     Item {
                         id: oldWrapper
                         anchors.fill: parent
@@ -902,7 +888,7 @@ Scope {
                         }
                     }
 
-                    // ── NEW WALLPAPER LAYER ────────────────────────────────────────
+                    // New wallpaper layer
                     Item {
                         id: newWrapper
                         width: bgScope._sw
@@ -939,7 +925,7 @@ Scope {
                             color: "transparent"
                             clip: WallpaperConfig.transitionType !== "grow"
 
-                            layer.enabled: (WallpaperConfig.transitionType === "grow") && (bgScope._progress < 1.0) && !WallpaperConfig.applyingFromSelector
+                            layer.enabled: (WallpaperConfig.transitionType === "grow") && (bgScope._progress < 1.0) && !WallpaperConfig.applyingFromSelector && !GamemodeService.gamemodeActive
                             layer.effect: MultiEffect {
                                 maskEnabled: true
                                 maskSource: newContainerMask
@@ -1051,7 +1037,7 @@ Scope {
                         }
                     }
 
-                    // ── PREVIEW EN VIVO EXCLUSIVA DEL MONITOR ENFOCADO ─────────────
+                    // Preview en vivo exclusiva del monitor enfocado
                     Item {
                         id: livePreviewLayer
                         anchors.fill: parent

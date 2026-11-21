@@ -17,7 +17,7 @@ import CripertoShell 1.0
 Item {
     id: root
 
-    // ── Estado conexión (lift de WifiApplet) ──────────────────────────────────
+    // Estado conexión (lift de WifiApplet)
     property bool connecting: false
     property bool verifying: false
     property string connectTarget: ""
@@ -56,9 +56,7 @@ Item {
     property string activeWifiUuid: ""
     property string activeWifiDevice: ""
 
-    // ──────────────────────────────────────────────────────────────────────────
-    // FUNCIONES DE CONTROL
-    // ──────────────────────────────────────────────────────────────────────────
+    // Funciones de control
 
     function showStatus(msg, ok) {
         if (ok) {
@@ -125,7 +123,7 @@ Item {
         if (root.p2pScanning || root.hotspotIface === "") return;
         root.p2pScanning = true;
         p2pScanProc.environment = { "WIFACE": String(root.hotspotIface) };
-        p2pScanProc.command = ["/bin/sh", "-c", 'wpa_cli -i "$WIFACE" p2p_find 15 2>&1 >/dev/null; sleep 1'];
+        p2pScanProc.command = ["/bin/sh", "-c", 'wpa_cli -i "$WIFACE" p2p_find 15 2>&1 >/dev/null'];
         p2pPeersProc.environment = { "WIFACE": String(root.hotspotIface) };
         p2pPeersProc.command = ["/bin/sh", "-c", 'wpa_cli -i "$WIFACE" p2p_peers 2>/dev/null'];
         p2pScanProc.running = true;
@@ -271,9 +269,7 @@ Item {
         p2pPeersProc.running = false;
     }
 
-    // ──────────────────────────────────────────────────────────────────────────
-    // MODELOS Y PROCESOS DE DATOS
-    // ──────────────────────────────────────────────────────────────────────────
+    // Modelos y procesos de datos
 
     ListModel { id: wifiModel }
     ListModel { id: savedModel }
@@ -588,8 +584,8 @@ Item {
         }
     }
 
-    // ── QR code para red activa ──────────────────────────────────────────────
-    // ── Hotspot ──────────────────────────────────────────────────────────────
+    // QR code para red activa
+    // Hotspot
     Process {
         id: hotspotStatusProc
         property string buf: ""
@@ -640,18 +636,31 @@ Item {
         }
     }
 
-    // ── WiFi Direct probe ────────────────────────────────────────────────────
+    // WiFi Direct probe
     Process {
         id: p2pProbeProc
-        property string out: ""
-        command: ["/bin/sh", "-c", "iw list 2>/dev/null | grep -qE 'P2P-client|P2P-GO' && echo YES || echo NO"]
+        property string out: "NO"
+        command: ["iw", "list"]
         running: false
         onRunningChanged: {
-            if (running) out = "";
+            if (running) out = "NO";
             else root.p2pSupported = (out === "YES");
         }
         stdout: SplitParser {
-            onRead: (line) => { p2pProbeProc.out = line.trim(); }
+            onRead: (line) => {
+                if (line.indexOf("P2P-client") !== -1 || line.indexOf("P2P-GO") !== -1)
+                    p2pProbeProc.out = "YES";
+            }
+        }
+    }
+
+    Timer {
+        id: p2pPeersDelayTimer
+        interval: 1000
+        repeat: false
+        onTriggered: {
+            root.p2pScanning = false;
+            p2pPeersProc.running = true;
         }
     }
 
@@ -660,9 +669,12 @@ Item {
         command: ["/bin/sh", "-c", "echo"]
         running: false
         onExited: (code, status) => {
-            root.p2pScanning = false;
-            if (code === 0) p2pPeersProc.running = true;
-            else root.showStatus(I18n.t("config.wifi.p2p_error", "WiFi Direct: falló el escaneo (requiere permisos)."), false);
+            if (code === 0) {
+                p2pPeersDelayTimer.restart();
+            } else {
+                root.p2pScanning = false;
+                root.showStatus(I18n.t("config.wifi.p2p_error", "WiFi Direct: falló el escaneo (requiere permisos)."), false);
+            }
         }
     }
 
@@ -708,9 +720,7 @@ Item {
         function onEthernetConnectionChanged() { profileRefreshTimer.restart(); }
     }
 
-    // ──────────────────────────────────────────────────────────────────────────
-    // INTERFAZ GRÁFICA (ELEMENTOS SUELTOS: SIN TARJETAS/CUADRADOS DE FONDO)
-    // ──────────────────────────────────────────────────────────────────────────
+    // Interfaz gráfica (elementos sueltos: sin tarjetas/cuadrados de fondo)
 
     readonly property bool _anyModalShowing: qrModal.isShowing || ipDnsModal.isShowing
     property real _bgBlurAmount: _anyModalShowing ? 1.0 : 0.0
@@ -741,7 +751,7 @@ Item {
             width: parent.width - 20 - vbar.reservedSpace
             spacing: 10
 
-            // ── Encabezado Principal ───────────────────────────────────────
+            // Encabezado Principal
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -771,7 +781,7 @@ Item {
                 }
             }
 
-            // ── Notificación de Estado / Conexión (Toast inline) ───────────
+            // Notificación de Estado / Conexión (Toast inline)
             Rectangle {
                 visible: root.connectSuccess !== "" || root.connectError !== ""
                 Layout.fillWidth: true
@@ -817,9 +827,7 @@ Item {
                 }
             }
 
-            // ══════════════════════════════════════════════════════════════════
-            // SECCIÓN 1: RED WIFI ACTIVA / SWITCH WIFI MAESTRO (SUELTO)
-            // ══════════════════════════════════════════════════════════════════
+            // Sección 1: red wifi activa / switch wifi maestro (suelto)
 
             RowLayout {
                 visible: root.wifiAvailable
@@ -952,9 +960,7 @@ Item {
             // Separador horizontal
             NetworkSeparator { visible: root.wifiAvailable && root.wifiEnabled }
 
-            // ══════════════════════════════════════════════════════════════════
-            // SECCIÓN 2: REDES DISPONIBLES (SUELTO)
-            // ══════════════════════════════════════════════════════════════════
+            // Sección 2: redes disponibles (suelto)
             ColumnLayout {
                 visible: root.wifiAvailable && root.wifiEnabled
                 Layout.fillWidth: true
@@ -1296,9 +1302,7 @@ Item {
             // Separador horizontal
             NetworkSeparator { visible: root.wifiAvailable && savedModel.count > 0 }
 
-            // ══════════════════════════════════════════════════════════════════
-            // SECCIÓN 3: REDES GUARDADAS (SUELTO)
-            // ══════════════════════════════════════════════════════════════════
+            // Sección 3: redes guardadas (suelto)
             ColumnLayout {
                 visible: root.wifiAvailable && savedModel.count > 0
                 Layout.fillWidth: true
@@ -1410,9 +1414,7 @@ Item {
                 }
             }
 
-            // ══════════════════════════════════════════════════════════════════
-            // SECCIÓN ETHERNET (SIEMPRE VISIBLE SI HAY NIC O PERFILES CABLEADOS)
-            // ══════════════════════════════════════════════════════════════════
+            // Sección ethernet (siempre visible si hay nic o perfiles cableados)
             NetworkSeparator {
                 visible: root.wifiAvailable && (WifiState.ethernetAvailable || wiredProfilesModel.count > 0)
             }
@@ -1429,9 +1431,7 @@ Item {
                 onRefreshRequested: profileRefreshTimer.restart()
             }
 
-            // ══════════════════════════════════════════════════════════════════
-            // SECCIÓN VPN (WIREGUARD / OPENVPN — AUTO-OCULTA SI NO HAY PERFILES)
-            // ══════════════════════════════════════════════════════════════════
+            // Sección vpn (wireguard / openvpn — auto-oculta si no hay perfiles)
             NetworkSeparator {
                 visible: vpnProfilesModel.count > 0
             }
@@ -1463,9 +1463,7 @@ Item {
             // Separador horizontal
             NetworkSeparator { visible: root.wifiAvailable && root.hotspotIface !== "" }
 
-            // ══════════════════════════════════════════════════════════════════
-            // SECCIÓN 4: ZONA WIFI (HOTSPOT) & P2P (SUELTO)
-            // ══════════════════════════════════════════════════════════════════
+            // Sección 4: zona wifi (hotspot) & p2p (suelto)
             ColumnLayout {
                 visible: root.wifiAvailable && root.hotspotIface !== ""
                 Layout.fillWidth: true
@@ -1840,18 +1838,14 @@ Item {
         }
     }
 
-    // ──────────────────────────────────────────────────────────────────────────
-    // MODAL QR OVERLAY
-    // ──────────────────────────────────────────────────────────────────────────
+    // Modal qr overlay
     QrShareModal {
         id: qrModal
         contextMenu: sharedContextMenu
         onStatusMessage: (msg, ok) => root.showStatus(msg, ok)
     }
 
-    // ──────────────────────────────────────────────────────────────────────────
-    // MODAL IP / DNS OVERLAY (ETHERNET Y WIFI)
-    // ──────────────────────────────────────────────────────────────────────────
+    // Modal ip / dns overlay (ethernet y wifi)
     IpDnsModal {
         id: ipDnsModal
         contextMenu: sharedContextMenu

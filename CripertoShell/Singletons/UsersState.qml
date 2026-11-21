@@ -15,7 +15,7 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Estado expuesto ─────────────────────────────────────────────────
+    // Estado expuesto
     property var users: []                 // [{ username, uid, gecos, home, shell, isAdmin, isSystem, avatarPath }, ...]
     property string selectedUsername: ""
     property bool createMode: false
@@ -45,7 +45,7 @@ Singleton {
         if (selectedUsername !== "root") rootUnlocked = false
     }
 
-    // ── Derivadas ───────────────────────────────────────────────────────
+    // Derivadas
     readonly property var selectedUser: {
         if (!selectedUsername) return null
         for (var i = 0; i < users.length; i++) {
@@ -65,7 +65,7 @@ Singleton {
     readonly property bool isLastAdmin:
         !!(selectedUser && selectedUser.isAdmin && adminCount === 1)
 
-    // ── Refresh (lectura paralela getent passwd + grupo wheel) ──────────
+    // Refresh (lectura paralela getent passwd + grupo wheel)
     property string _passwdBuf: ""
     property string _wheelBuf: ""
     property bool _passwdDone: false
@@ -168,7 +168,7 @@ Singleton {
         }
     }
 
-    // ── Helpers de quoting / askpass ────────────────────────────────────
+    // Helpers de quoting / askpass
     function _askpass() {
         return (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/modules/polkit/asksudo"
     }
@@ -183,7 +183,7 @@ Singleton {
         return "'" + String(s).replace(/'/g, "'\\''") + "'"
     }
 
-    // ── Cola de operaciones (serializa sudo -A) ─────────────────────────
+    // Cola de operaciones (serializa sudo -A)
     property var _opQueue: []
     property bool _opRunning: false
 
@@ -207,7 +207,7 @@ Singleton {
         fn()
     }
 
-    // ── setGecos ────────────────────────────────────────────────────────
+    // setGecos
     Process {
         id: setGecosProc
         command: []
@@ -232,7 +232,7 @@ Singleton {
         })
     }
 
-    // ── setAdmin (agregar / quitar de wheel) ────────────────────────────
+    // setAdmin (agregar / quitar de wheel)
     Process {
         id: setAdminAddProc
         command: []
@@ -273,7 +273,7 @@ Singleton {
         })
     }
 
-    // ── changePassword (chpasswd leyendo de stdin) ──────────────────────
+    // changePassword (chpasswd leyendo de stdin)
     //
     // chpasswd lee líneas "user:password\n" de stdin hasta EOF. Para
     // cerrar el pipe usamos `stdinEnabled = false` (la API de
@@ -320,7 +320,7 @@ Singleton {
         })
     }
 
-    // ── deleteUser ──────────────────────────────────────────────────────
+    // deleteUser
     Process {
         id: userdelProc
         command: []
@@ -346,7 +346,7 @@ Singleton {
         })
     }
 
-    // ── createUser (useradd + chpasswd encadenados via cola) ────────────
+    // createUser (useradd + chpasswd encadenados via cola)
     Process {
         id: useraddProc
         command: []
@@ -367,7 +367,7 @@ Singleton {
         root.lastError = ""
         root._creatingUsername = ""
         root._completedCreatedUsername = ""
-        // ── Validaciones en QML antes de invocar shell ──────────────────
+        // Validaciones en QML antes de invocar shell
         var uname = String(username)
         if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(uname)) {
             root.lastError = "Invalid username"
@@ -387,7 +387,7 @@ Singleton {
 
         root._creatingUsername = uname
 
-        // ── Op 1: useradd ───────────────────────────────────────────────
+        // Op 1: useradd
         var safeUser  = _shSingleQuote(uname)
         var safeGecos = _shSingleQuote(gecos)
         var askpass   = _shSingleQuote(_askpass())
@@ -401,19 +401,14 @@ Singleton {
             useraddProc.running = true
         })
 
-        // ── Op 2: setear password ───────────────────────────────────────
+        // Op 2: setear password
         // changePassword hace su propio _enqueue → queda encolado DESPUÉS
         // de useradd. Si useradd falla, su onExited vacía _opQueue antes
         // de _drainQueue() y este enqueue queda descartado.
         changePassword(uname, password)
     }
 
-    // ── Fase 4A: file picker vía xdg-desktop-portal ────────────────────
-    //
-    // El script `portal-filepicker.sh` invoca DBus, espera la Response del
-    // portal y devuelve por stdout el path absoluto (o vacío si se canceló).
-    // Acá lo lanzamos en un Process y al terminar seteamos
-    // `pickedAvatarPath`, que la UI observa para abrir el cropper.
+    // File picker via qs-helper file-picker (xdg-desktop-portal)
     Process {
         id: pickerProc
         command: []
@@ -451,7 +446,7 @@ Singleton {
         pickerProc.running = true
     }
 
-    // ── Fase 4A: setAvatar (install a AccountsService + ~/.face) ───────
+    // Fase 4A: setAvatar (install a AccountsService + ~/.face)
     //
     // 3 acciones en una sola invocación sudo -A:
     //   1) install -m 0644 <src> /var/lib/AccountsService/icons/<user>
@@ -497,7 +492,7 @@ Singleton {
         })
     }
 
-    // ── unlockRoot: verifica que el usuario actual pueda escalar (sudo -A true) ──
+    // unlockRoot: verifica que el usuario actual pueda escalar (sudo -A true)
     Process {
         id: unlockRootProc
         command: []

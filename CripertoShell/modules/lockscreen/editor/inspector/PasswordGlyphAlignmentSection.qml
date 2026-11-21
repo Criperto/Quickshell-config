@@ -1,7 +1,5 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // PasswordGlyphAlignmentSection — Panel de inspector para ajuste fino de
 // alineación y centrado de glifos en el campo de contraseña.
-// ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import QtQuick.Layouts
 import CripertoShell 1.0
@@ -30,7 +28,7 @@ ColumnLayout {
         Layout.fillWidth: true
     }
 
-    // ── Slider Centrado Vertical (Offset Y) ──
+    // Slider Centrado Vertical (Offset Y)
     KitchenSinkSlider {
         label: "Centrado Vertical (Offset Y)"
         propertyKey: "glyphOffsetY"
@@ -48,7 +46,7 @@ ColumnLayout {
         }
     }
 
-    // ── Slider Centrado Horizontal (Offset X) ──
+    // Slider Centrado Horizontal (Offset X)
     KitchenSinkSlider {
         label: "Centrado Horizontal (Offset X)"
         propertyKey: "glyphOffsetX"
@@ -66,7 +64,7 @@ ColumnLayout {
         }
     }
 
-    // ── Acciones Rápidas / Presets de Alineación ──
+    // Acciones Rápidas / Presets de Alineación
     RowLayout {
         Layout.fillWidth: true
         spacing: 8

@@ -15,7 +15,7 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Schema declarativo ───────────────────────────────────────────────
+    // Schema declarativo
     readonly property var schema: [
         { key: "maxVisible",      type: "int", min: 1,   max: 20,    default: 10,
           label: I18n.t("config.notifosd.max_visible"),
@@ -59,7 +59,7 @@ Singleton {
           comment: I18n.t("config.notifosd.monitor_mode_comment") },
     ]
 
-    // ── Properties tunables (consumers bindean acá) ─────────────────────
+    // Properties tunables (consumers bindean acá)
     property int maxVisible:      10
     property int listWidth:       450
     property int pillSpacing:     4
