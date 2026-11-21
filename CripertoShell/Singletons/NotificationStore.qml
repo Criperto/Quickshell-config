@@ -232,6 +232,8 @@ Singleton {
     // Emitida por removeFromOsd() para que el OSD limpie su estado visual
     // (expandedId, draggingNid) cuando el Store quita una pill.
     signal osdItemRemoved(int nid)
+    // Emitida al actualizar una notif existente en-lugar (progreso, body, summary, etc.)
+    signal notifUpdated(int nid)
 
     // PROP INTERNA: snapshot de model.count al activar DND
     //
@@ -438,6 +440,7 @@ Singleton {
                 liveObjects[nid] = notif; liveObjectsChanged()
                 var conn = notifConnComp.createObject(root, { "targetNotif": notif, "nid": nid })
                 liveConns[nid] = conn; liveConnsChanged()
+                notifUpdated(nid)
                 return "update"
             }
         }
@@ -1084,6 +1087,10 @@ Singleton {
         return idx
     }
 
+    function findStoredIndex(nid) {
+        return _findModelIndex(storedModel, _storeIdxCache, nid)
+    }
+
     function _markNotifDirty(nid, timeoutChanged) {
         if (nid === undefined || nid === null || nid < 0) return
         var k = String(nid)
@@ -1092,7 +1099,9 @@ Singleton {
             "nid": nid,
             "timeoutChanged": (existing ? existing.timeoutChanged : false) || !!timeoutChanged
         }
-        _updateFlushTimer.restart()
+        if (!_updateFlushTimer.running) {
+            _updateFlushTimer.start()
+        }
     }
 
     Timer {
@@ -1179,6 +1188,7 @@ Singleton {
             storedModel.setProperty(sIdx, "appIcon",           appIcon)
             storedModel.setProperty(sIdx, "defaultIdentifier", adData.defaultIdentifier || "")
             storedModel.setProperty(sIdx, "actionButtons",     actionsJson)
+            notifUpdated(nid)
         }
 
         var oIdx = _findModelIndex(_osdModel, _osdIdxCache, nid)

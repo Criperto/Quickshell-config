@@ -22,6 +22,7 @@ ColumnLayout {
 
     property var _indexCache: ({})
     property string activeExpandedGroupKey: ""
+    property bool _dirtyWhileHidden: false
 
     ListModel { id: groupedNotifModel }
     readonly property alias groupedNotifModel: groupedNotifModel
@@ -46,15 +47,60 @@ ColumnLayout {
         NotifCluster.syncGroupedModel(groupedNotifModel, result.entries)
     }
 
+    function applyInPlaceNotifUpdate(nid) {
+        var sIdx = NotificationStore.findStoredIndex(nid)
+        if (sIdx < 0) return
+
+        var gIdx = _indexCache[nid]
+        if (gIdx === undefined || gIdx < 0 || gIdx >= groupedNotifModel.count) {
+            gIdx = -1
+            for (var i = 0; i < groupedNotifModel.count; i++) {
+                if (groupedNotifModel.get(i).latestNotifId === nid) {
+                    gIdx = i
+                    break
+                }
+            }
+        }
+        if (gIdx < 0) {
+            if (!syncDebounceTimer.running) syncDebounceTimer.start()
+            return
+        }
+
+        var gItem = groupedNotifModel.get(gIdx)
+        var sItem = NotificationStore.model.get(sIdx)
+        var gHasProg = (gItem.progressValue !== undefined && gItem.progressValue >= 0)
+        var sHasProg = (sItem.progressValue !== undefined && sItem.progressValue >= 0)
+
+        if (gItem.count === 1 && gItem.latestNotifId === nid && gHasProg === sHasProg) {
+            var fields = ["summary", "bodyRaw", "bodyPlain", "progressValue", "imgSrc", "appIcon", "urgency", "defaultIdentifier", "actionButtons"]
+            for (var f = 0; f < fields.length; f++) {
+                var key = fields[f]
+                if (gItem[key] !== sItem[key]) {
+                    groupedNotifModel.setProperty(gIdx, key, sItem[key])
+                }
+            }
+            return
+        }
+
+        if (!syncDebounceTimer.running) syncDebounceTimer.start()
+    }
+
+    onVisibleChanged: {
+        if (visible && _dirtyWhileHidden) {
+            _dirtyWhileHidden = false
+            rebuildGroupedModel()
+        }
+    }
+
     Connections {
         target: NotificationStore.model
         function onCountChanged() {
             if (NotificationStore.isBatchDismissing) return
+            if (!notifSection.visible) {
+                notifSection._dirtyWhileHidden = true
+                return
+            }
             notifSection.rebuildGroupedModel()
-        }
-        function onDataChanged() {
-            if (NotificationStore.isBatchDismissing) return
-            syncDebounceTimer.restart()
         }
     }
 
@@ -62,19 +108,34 @@ ColumnLayout {
         target: NotificationStore
         function onIsBatchDismissingChanged() {
             if (!NotificationStore.isBatchDismissing) {
+                if (!notifSection.visible) {
+                    notifSection._dirtyWhileHidden = true
+                    return
+                }
                 notifSection.rebuildGroupedModel()
             }
         }
-        function onLiveObjectsChanged() {
-            syncDebounceTimer.restart()
+        function onNotifUpdated(nid) {
+            if (NotificationStore.isBatchDismissing) return
+            if (!notifSection.visible) {
+                notifSection._dirtyWhileHidden = true
+                return
+            }
+            notifSection.applyInPlaceNotifUpdate(nid)
         }
     }
 
     Timer {
         id: syncDebounceTimer
-        interval: 80
+        interval: 50
         repeat: false
-        onTriggered: notifSection.rebuildGroupedModel()
+        onTriggered: {
+            if (!notifSection.visible) {
+                notifSection._dirtyWhileHidden = true
+                return
+            }
+            notifSection.rebuildGroupedModel()
+        }
     }
 
     Component.onCompleted: notifSection.rebuildGroupedModel()
