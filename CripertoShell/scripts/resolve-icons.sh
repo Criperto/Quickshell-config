@@ -2,7 +2,7 @@
 # resolve-icons.sh THEME NAME1 NAME2 ...
 # Busca iconos de apps con cadena de herencia (Inherits=) + fallback a
 # tema-base (strip último -sufijo) + hicolor.
-# Salida: name|/path/absoluto  (o name| si no se encontró)
+# Salida: name|/path/absoluto (o name| si no se encontró)
 set -eu
 
 THEME="${1:?theme required}"; shift

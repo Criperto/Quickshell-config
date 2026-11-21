@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# ─────────────────────────────────────────────────────────────────────────────
 # privacy_audit_logger.sh — Registrador atómico de auditoría de privacidad
 #
 # Registra sesiones de uso de apps en un archivo de texto con retención
 # máxima de 3 días y separadores de bloque por fecha.
-# ─────────────────────────────────────────────────────────────────────────────
 
 set -euo pipefail
 

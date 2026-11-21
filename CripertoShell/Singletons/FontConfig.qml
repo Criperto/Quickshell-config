@@ -109,4 +109,8 @@ Singleton {
         }
         onRunningChanged: if (!running) { root.busyApplying = false }
     }
+
+    Component.onDestruction: {
+        if (applyProcess.running) applyProcess.running = false
+    }
 }

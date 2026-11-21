@@ -11,7 +11,7 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Schema declarativo ───────────────────────────────────────────────
+    // Schema declarativo
     readonly property var schema: [
         { header: I18n.t("config.audio.header_behavior"),
           key: "scrollStep", type: "int", min: 1, max: 20, default: 5,
@@ -39,7 +39,7 @@ Singleton {
           comment: I18n.t("config.audio.osd_duration_comment") },
     ]
 
-    // ── Properties tunables ──────────────────────────────────────────────
+    // Properties tunables
     property int    scrollStep:           5
     property real   maxAppBoost:          1.0
     property bool   unmuteOnVolumeChange: true

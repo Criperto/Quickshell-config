@@ -10,10 +10,8 @@ Item {
 
     readonly property var monitor: HyprlandEvents.getMonitor(screen)
 
-    // Trigger reactivo: fuerza re-evaluación de activeWsId cuando cambia el
-    // workspace activo del monitor. Sin esto, getActiveWorkspaceId() (función
-    // imperativa) no se re-invoca si los toplevels no cambian.
-    readonly property int _wsTrigger: monitor?.activeWorkspace?.id ?? -1
+    // Reactive trigger: force activeWsId re-evaluation on workspace change
+    readonly property int _wsTrigger: (monitor && monitor.activeWorkspace && monitor.activeWorkspace.id !== undefined) ? monitor.activeWorkspace.id : -1
 
     readonly property int activeWsId: {
         var _t = _wsTrigger
@@ -21,11 +19,11 @@ Item {
     }
 
     readonly property rect barRect: {
-        var monX = monitor?.x ?? 0
-        var monY = monitor?.y ?? 0
+        var monX = (monitor && monitor.x !== undefined) ? monitor.x : 0
+        var monY = (monitor && monitor.y !== undefined) ? monitor.y : 0
         var barH = BarStyleConfig.barHeight
-        var sW = screen?.width ?? 1920
-        var sH = screen?.height ?? 1080
+        var sW = (screen && screen.width !== undefined) ? screen.width : 1920
+        var sH = (screen && screen.height !== undefined) ? screen.height : 1080
         if (BarStyleConfig.barPosition === "bottom")
             return Qt.rect(monX, monY + sH - barH, sW, barH)
         return Qt.rect(monX, monY, sW, barH)
@@ -35,7 +33,6 @@ Item {
     readonly property bool hasFullscreenWindow: (monitor && monitor.activeWorkspace && monitor.activeWorkspace.hasFullscreen) ? true : false
     property bool anyOverlap: false
 
-    // ── Timers ──────────────────────────────────────────────────────────
     Timer {
         id: updateTimer
         interval: 35
@@ -43,7 +40,6 @@ Item {
         onTriggered: controller.recalculate()
     }
 
-    // ── Conexiones reactivas ────────────────────────────────────────────
     Connections {
         target: Hyprland.toplevels
         function onValuesChanged() { updateTimer.restart() }
@@ -56,21 +52,22 @@ Item {
     function recalculate() {
         var activeWs = activeWsId
         var out = []
-        var tls = Hyprland.toplevels?.values ?? []
+        var tls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
         var overlap = false
 
-        var monX = monitor?.x ?? 0
-        var monY = monitor?.y ?? 0
+        var monX = (monitor && monitor.x !== undefined) ? monitor.x : 0
+        var monY = (monitor && monitor.y !== undefined) ? monitor.y : 0
         var barH = BarStyleConfig.barHeight
-        var sW = screen?.width ?? 1920
-        var sH = screen?.height ?? 1080
+        var sW = (screen && screen.width !== undefined) ? screen.width : 1920
+        var sH = (screen && screen.height !== undefined) ? screen.height : 1080
         var bRect = (BarStyleConfig.barPosition === "bottom")
             ? Qt.rect(monX, monY + sH - barH, sW, barH)
             : Qt.rect(monX, monY, sW, barH)
 
         for (var i = 0; i < tls.length; i++) {
             var t = tls[i]
-            if ((t.workspace?.id ?? -2) === activeWs) {
+            var wsId = (t.workspace && t.workspace.id !== undefined) ? t.workspace.id : -2
+            if (wsId === activeWs) {
                 out.push(t)
                 var c = t.lastIpcObject
                 if (c) {
@@ -91,7 +88,6 @@ Item {
 
         currentWsToplevels = out
         anyOverlap = overlap
-        // No tocamos hasFullscreenWindow aquí — es gestionado por queryFullscreen()
     }
 
     Component.onCompleted: {

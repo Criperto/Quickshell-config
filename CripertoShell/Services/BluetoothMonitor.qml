@@ -50,7 +50,7 @@ Scope {
         }
     }
 
-    // ── Proceso de Consulta de Estado ─────────────────────────────────────────
+    // Proceso de Consulta de Estado
     Process {
         id: queryProc
         command: [monitor.qsHelperBin, "bluetooth", "--status"]
@@ -73,7 +73,7 @@ Scope {
         }
     }
 
-    // ── Proceso de Acciones (power, connect, disconnect) ──────────────────────
+    // Proceso de Acciones (power, connect, disconnect)
     Process {
         id: actionProc
         property var pendingArgs: []
@@ -108,7 +108,7 @@ Scope {
         actionProc.running = true
     }
 
-    // ── Monitor udev de hardware Bluetooth (hotplug USB/HCI en tiempo real) ──
+    // Monitor udev de hardware Bluetooth (hotplug USB/HCI en tiempo real)
     Process {
         id: udevBtMonitor
         command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--subsystem-match=bluetooth"]
@@ -124,7 +124,7 @@ Scope {
         }
     }
 
-    // ── Monitor de Suspensión / Despertar vía PrivacyState (reutiliza login1 monitor) ─
+    // Monitor de Suspensión / Despertar vía PrivacyState (reutiliza login1 monitor)
     Connections {
         target: PrivacyState
         function onPrepareForSleep(sleeping) {
@@ -134,7 +134,7 @@ Scope {
         }
     }
 
-    // ── Conexión con señales de intención de BluetoothState ───────────────────
+    // Conexión con señales de intención de BluetoothState
     Connections {
         target: BluetoothState
 
@@ -162,7 +162,7 @@ Scope {
         }
     }
 
-    // ── Sincronización reactiva con Quickshell.Bluetooth nativo ───────────────
+    // Sincronización reactiva con Quickshell.Bluetooth nativo
     Connections {
         target: Bluetooth
 
@@ -180,7 +180,7 @@ Scope {
         }
     }
 
-    // ── Polling defensivo cada 30s mientras esté encendido ────────────────────
+    // Polling defensivo cada 30s mientras esté encendido
     Timer {
         interval: 30000
         running: BluetoothState.enabled

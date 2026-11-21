@@ -27,7 +27,7 @@ Item {
         }
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
+    // Helpers
     function _getDomain(url) {
         if (!url) return ""
         const m = url.match(/^https?:\/\/(?:www\.)?([^\/?#]+)/i)
@@ -66,7 +66,7 @@ Item {
         NumberAnimation { duration: 250; easing.type: Easing.OutBack }
     }
 
-    // ── Caching y descarga local de previsualizaciones ─────────────────────────
+    // Caching y descarga local de previsualizaciones
     property string imageSource: ""
 
     readonly property string cachedPreviewPath: {
@@ -115,7 +115,7 @@ Item {
         }
     }
 
-    // ── Componente reutilizable: botón con backdrop blur + tooltip ────────────
+    // Componente reutilizable: botón con backdrop blur + tooltip
     component FrostedAction: Item {
         id: fb
         property string tooltip: ""
@@ -213,7 +213,7 @@ Item {
         }
     }
 
-    // ── Card visual ───────────────────────────────────────────────────────────
+    // Card visual
     ClippingRectangle {
         id: cardClip
         anchors.fill: parent
@@ -327,7 +327,7 @@ Item {
             }
         }
 
-        // ── Overlay con acciones ──────────────────────────────────────────────
+        // Overlay con acciones
         Item {
             id: overlay
             anchors.fill: parent
@@ -385,7 +385,7 @@ Item {
         HoverHandler { id: hoverArea }
     }
 
-    // ── Tooltip a nivel de tarjeta (fuera de cardClip para evitar clipping) ────
+    // Tooltip a nivel de tarjeta (fuera de cardClip para evitar clipping)
     Item {
         id: cardTooltip
         z: 9999

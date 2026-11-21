@@ -258,17 +258,9 @@ Singleton {
         watchChanges: false
     }
 
-    // Process to ensure custom presets directory exists
-    Process {
-        id: mkdirProcess
-        command: ["mkdir", "-p", (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/presets/theme"]
-        running: false
-    }
-
     function saveCustomPreset(presetName) {
-        mkdirProcess.running = false;
-        mkdirProcess.running = true;
         var dir = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/presets/theme";
+        Quickshell.execDetached(["mkdir", "-p", dir]);
         var jsonPath = dir + "/" + presetName + ".json";
         var obj = {
             "checksum": "user-custom-preset",
@@ -537,6 +529,13 @@ Singleton {
     }
 
     Component.onCompleted: {
-        mkdirProcess.running = true;
+        var dir = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/presets/theme";
+        Quickshell.execDetached(["mkdir", "-p", dir]);
+    }
+
+    Component.onDestruction: {
+        if (wallpaperProcess.running) wallpaperProcess.running = false;
+        if (matugenProcess.running) matugenProcess.running = false;
+        if (postrunProcess.running) postrunProcess.running = false;
     }
 }

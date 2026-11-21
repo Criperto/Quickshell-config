@@ -451,7 +451,7 @@ Item {
     readonly property var effectiveScreen: root.screen || (context ? context.activeScreen : null) || (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
     readonly property string screenName: targetScreenName !== "" ? targetScreenName : (effectiveScreen ? (effectiveScreen.name || "") : "")
 
-    // ── Resolucción Reactiva del Wallpaper ──────────────────────────────────
+    // Resolucción Reactiva del Wallpaper
     readonly property string monitorCachePath: (screenName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + screenName) : cachePath
     readonly property string monitorMaskCachePath: (screenName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + screenName) : (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask")
     readonly property string cachePath: Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
@@ -548,7 +548,7 @@ Item {
         }
     }
 
-    // ── Parallax y Dinámica de Workspaces (Idéntico al original) ─────────────
+    // Parallax y Dinámica de Workspaces (Idéntico al original)
     property int _wsEventTrigger: 0
 
     Connections {
@@ -695,7 +695,7 @@ Item {
         return false
     }
 
-    // ── Pre-carga y Sincronización de Máscaras de Fondo (Depth Cutout) ────────
+    // Pre-carga y Sincronización de Máscaras de Fondo (Depth Cutout)
     readonly property var _activeWpMaskObj: {
         if (root.isWallpaperBlurred) return null
         if (!root.editorState || !root.editorState.objects) return null
@@ -883,10 +883,10 @@ Item {
         }
 
         onWheel: wheel => {
-            if (!root.isEditMode || !editorState) return
+            if (!root.isEditMode || !editorState) { wheel.accepted = false; return }
             var deltaY = wheel.angleDelta ? wheel.angleDelta.y : 0
             var deltaX = wheel.angleDelta ? wheel.angleDelta.x : 0
-            if (deltaY === 0 && deltaX === 0) return
+            if (deltaY === 0 && deltaX === 0) { wheel.accepted = false; return }
 
             var isCtrl = !!(wheel.modifiers & Qt.ControlModifier) || !!(editorState && editorState.ctrlPressed)
             if (isCtrl) {
@@ -982,9 +982,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CONTENEDOR DEL LIENZO (ZOOM Y PAN DEL EDITOR)
-    // ─────────────────────────────────────────────────────────────────────────
+    // Contenedor del lienzo (zoom y pan del editor)
     Item {
         id: canvasZoomContainer
         width: root.sWidth
@@ -995,9 +993,7 @@ Item {
         x: (root.isEditMode && editorState) ? editorState.canvasPanX : 0
         y: (root.isEditMode && editorState) ? editorState.canvasPanY : 0
 
-        // ─────────────────────────────────────────────────────────────────────────
-        // CAPA 0: FONDO DE PANTALLA CON PARALLAX Y ESCALADO ORIGINAL (RECORTADO AL ESPACIO DE PANTALLA)
-        // ─────────────────────────────────────────────────────────────────────────
+        // Capa 0: fondo de pantalla con parallax y escalado original (recortado al espacio de pantalla)
         Item {
             id: wallpaperClipContainer
             width: root.sWidth
@@ -1108,9 +1104,7 @@ Item {
             }
         }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // FONDOS DE OTRAS PANTALLAS EN VISTA MUNDIAL (WORLD VIEWPORT)
-    // ─────────────────────────────────────────────────────────────────────────
+    // Fondos de otras pantallas en vista mundial (world viewport)
     Repeater {
         id: secondaryScreensRepeater
         model: (root.isEditMode && Quickshell.screens && Quickshell.screens.length > 1)
@@ -1181,9 +1175,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CAPAS DE ELEMENTOS (MULTI-OBJETOS DINÁMICOS - CAPA Z: 1)
-    // ─────────────────────────────────────────────────────────────────────────
+    // Capas de elementos (multi-objetos dinámicos - capa z: 1)
     LockscreenObjectsLayer {
         id: objectsLayer
         anchors.fill: parent
@@ -1214,9 +1206,7 @@ Item {
     }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // SUITE DEL EDITOR VISUAL (SUPERIOR Z: 1000 - SIEMPRE POR ENCIMA DE OBJETOS)
-    // ─────────────────────────────────────────────────────────────────────────
+    // Suite del editor visual (superior z: 1000 - siempre por encima de objetos)
     Loader {
         id: editorLoader
         anchors.fill: parent
@@ -1333,11 +1323,11 @@ Item {
         target: null
         acceptedModifiers: Qt.KeyboardModifierMask
         onWheel: event => {
-            if (!editorState) return
+            if (!editorState) { event.accepted = false; return }
 
             var deltaY = event.angleDelta ? event.angleDelta.y : 0
             var deltaX = event.angleDelta ? event.angleDelta.x : 0
-            if (deltaY === 0 && deltaX === 0) return
+            if (deltaY === 0 && deltaX === 0) { event.accepted = false; return }
 
             var isCtrl = !!(event.modifiers & Qt.ControlModifier) || !!(editorState && editorState.ctrlPressed)
             if (isCtrl) {
@@ -1381,9 +1371,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CAPTURA DE TECLADO / CONTRASEÑA
-    // ─────────────────────────────────────────────────────────────────────────
+    // Captura de teclado / contraseña
     TextInput {
         id: hiddenPasswordInput
         visible: !root.isEditMode || (editorState && editorState.passwordTestingActive)
@@ -1492,9 +1480,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // TRANSICIÓN DE SALIDA AL DESBLOQUEAR (Fade-out nativo sin capturas grim)
-    // ─────────────────────────────────────────────────────────────────────────
     Connections {
         target: root.context
         function onUnlockReady() {
@@ -1506,9 +1492,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // FEEDBACK VISUAL DE INTENTO DE DESBLOQUEO (FALLBACK SOLO SI NO HAY WIDGET PROPIO)
-    // ─────────────────────────────────────────────────────────────────────────
+    // Feedback visual de intento de desbloqueo (fallback solo si no hay widget propio)
     Item {
         anchors.fill: parent
         visible: !root.isEditMode && !root.hasPasswordInputWidget

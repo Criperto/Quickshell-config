@@ -50,7 +50,7 @@ if [[ -z "$QS_HELPER" || ! -x "$QS_HELPER" ]]; then
     exit 1
 fi
 
-# ── Cancelar ejecuciones previas de wallpaper.sh y rembg_runner.py ───────────
+# Cancelar ejecuciones previas de wallpaper.sh y rembg_runner.py
 USER_TAG="${USER:-$(id -un 2>/dev/null || echo user)}"
 if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "${XDG_RUNTIME_DIR:-}" ]]; then
     PID_FILE="$XDG_RUNTIME_DIR/qs_wallpaper.pid"
@@ -92,7 +92,7 @@ if [[ -z "$TARGET_MON" && "$TARGET_ALL" -eq 0 ]] && command -v hyprctl >/dev/nul
     fi
 fi
 
-# ── Progreso ────────────────────────────────────────────────────────────────
+# Progreso
 C_RST=$'\033[0m'
 C_DIM=$'\033[2m'
 C_BLU=$'\033[1;34m'
@@ -112,7 +112,7 @@ done_msg() {
     printf "${C_GRN}[100%%]${C_RST} %s\n" "$*"
 }
 
-# ── Setup ───────────────────────────────────────────────────────────────────
+# Setup
 step 5 "Validando entrada"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/qs-wallpaper"
 mkdir -p "$CACHE_DIR/thumbs"
@@ -122,7 +122,7 @@ step 10 "Detectando tipo MIME"
 MIME=$(file --mime-type -b "$1")
 info "mime: $MIME"
 
-# ── Frame extraction ────────────────────────────────────────────────────────
+# Frame extraction
 if [[ "$MIME" == "image/gif" ]]; then
     step 20 "Extrayendo frame de GIF"
     ffmpeg -y -i "$1" -vframes 1 "$WAL_FRAME_TMP" -loglevel quiet
@@ -131,7 +131,7 @@ else
     WAL_SRC="$1"
 fi
 
-# ── Check Theme Config ──────────────────────────────────────────────────────
+# Check Theme Config
 USE_WALLPAPER_COLOR="true"
 THEME_SRC="primary"
 THEME_LIGHT="false"
@@ -194,7 +194,7 @@ if [ "${FORCE_WALLPAPER_COLOR:-}" != "true" ] && [ -n "$TARGET_MON" ]; then
     fi
 fi
 
-# ── Matugen palette + templates ─────────────────────────────────────────────
+# Matugen palette + templates
 PALETTE_UPDATED=0
 if [ "$USE_WALLPAPER_COLOR" = "true" ] && [ "$SHOULD_GENERATE_PALETTE" = "1" ]; then
     step 45 "Generando paleta con matugen (mode=$MODE, scheme=$SCHEME)"
@@ -209,7 +209,7 @@ else
 fi
 
 if [[ "$THEME_ONLY" -eq 0 ]]; then
-    # ── Persist state ───────────────────────────────────────────────────────
+    # Persist state
     step 55 "Guardando estado en cache"
     ABS_WALL_PATH=$(realpath "$1" 2>/dev/null || echo "$1")
 
@@ -243,7 +243,7 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         fi
     fi
 
-    # ── Generar y asociar máscara de recorte de fondo por monitor ───────────
+    # Generar y asociar máscara de recorte de fondo por monitor
     step 60 "Generando / verificando máscara de recorte de profundidad (rembg)"
     REMBG_SCRIPT="$SCRIPT_DIR/rembg/rembg_runner.py"
     ABS_MASK_PATH=""
@@ -345,7 +345,7 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         fi
     fi
 
-    # ── Update wallpaper.conf recents y monitor config (Rust nativo) ────────
+    # Update wallpaper.conf recents y monitor config (Rust nativo)
     step 65 "Actualizando recientes y configuración en wallpaper.conf"
     WALL_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/wallpaper.conf"
     if [[ -f "$WALL_CONF" ]]; then
@@ -363,7 +363,7 @@ else
     info "Modo theme-only activo: omitiendo persistencia de wallpaper"
 fi
 
-# ── Recarga en vivo de Kitty y scripts Postrun ──────────────────────────────
+# Recarga en vivo de Kitty y scripts Postrun
 if [[ "$PALETTE_UPDATED" -eq 1 ]]; then
     pkill -x -USR1 -u "${USER:-$(id -un)}" kitty 2>/dev/null || true
 fi

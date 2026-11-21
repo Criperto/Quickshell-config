@@ -58,10 +58,10 @@ Singleton {
         if (candidatePool.length === 1) return candidatePool[0]
 
         // 2. Dentro del grupo con el mismo estado de reproducción, rankear por riqueza y capacidades:
-        //    - shuffleSupported / loopSupported (indica app de música dedicada: Spotify, Clementine, etc.)
-        //    - trackArtUrl no vacío (tiene carátula)
-        //    - trackArtist no vacío
-        //    - canControl / canPlay
+        // shuffleSupported / loopSupported (indica app de música dedicada: Spotify, Clementine, etc.)
+        // trackArtUrl no vacío (tiene carátula)
+        // trackArtist no vacío
+        // canControl / canPlay
         var best = candidatePool[0]
         var bestScore = -1
 

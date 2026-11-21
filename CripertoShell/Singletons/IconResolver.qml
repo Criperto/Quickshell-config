@@ -47,7 +47,7 @@ Singleton {
             ready = false
             forceRefresh = true // Forzar escaneo real del disco en inicio/reload
         }
-        // --cache-path siempre: el script escribe el caché después de
+        // cache-path siempre: el script escribe el caché después de
         // re-escanear. --no-cache cuando se instaló/desinstaló una app
         // (señal de DesktopEntries) o cuando se llamó explícitamente.
         // Cambio de tema no necesita --no-cache: el caché lleva el
@@ -80,10 +80,10 @@ Singleton {
     }
 
     // Detecta el tema de iconos activo. Prioridad:
-    //   0. QS_ICON_THEME       → override manual explícito
-    //   1. qs-icon-theme.txt   → caché del sync GTK↔Qt (si ya corrió)
-    //   2. qt6ct/qt5ct/kde     → según indique $QT_QPA_PLATFORMTHEME
-    //   3. qt6ct/qt5ct/kde     → probados igual aunque la env var no
+    // 0. QS_ICON_THEME → override manual explícito
+    // 1. qs-icon-theme.txt → caché del sync GTK↔Qt (si ya corrió)
+    // 2. qt6ct/qt5ct/kde → según indique $QT_QPA_PLATFORMTHEME
+    // 3. qt6ct/qt5ct/kde → probados igual aunque la env var no
     //                            haya llegado al proceso del shell
     //   4. GTK (gsettings / gtk-3.0 settings.ini) → sólo si no hay
     //                            ninguna integración Qt configurada
@@ -100,14 +100,8 @@ Singleton {
 
 ini_val() {
     # $1=archivo $2=seccion(sin corchetes) $3=clave
-    # Usamos grep en vez de awk para evitar regex chars que QML
-    # interpreta como escapes (\\d, \\xNN) en el template literal.
-    # Estrategia: encontrar la seccion, tomar la primera clave dentro.
     [ -f "$1" ] || return 1
-    grep -A 9999 "^\\[$2\\]" "$1" 2>/dev/null \
-        | grep "^$3=" \
-        | head -1 \
-        | cut -d= -f2-
+    awk -v sec="[$2]" -v key="$3" 'BEGIN{FS="="} $0==sec{in_s=1;next} /^\\[/{in_s=0} in_s && $1==key{print substr($0, length(key)+2); exit}' "$1"
 }
 
 if [ -n "$QS_ICON_THEME" ]; then
@@ -158,7 +152,7 @@ echo hicolor
         }
     }
 
-    // ── Watcher de archivos de config de tema ─────────────────────────────────
+    // Watcher de archivos de config de tema
     // Detecta cambios en qt6ct.conf, qt5ct.conf, kdeglobals,
     // gtk-3.0/settings.ini y ~/.cache/qs-icon-theme.txt (este último es
     // el que escribe el Config App al aplicar un tema via UI).
@@ -196,21 +190,13 @@ echo hicolor
             // El sync cache está en ~/.cache/qs-icon-theme.txt.
             if (root._lastWatchedBase !== "qs-icon-theme.txt") {
                 var syncCache = (Quickshell.env("HOME") ?? "") + "/.cache/qs-icon-theme.txt"
-                // Borrar via un Process ephemeral para no bloquear el UI thread
-                rmSyncCacheProc.command = ["/bin/rm", "-f", syncCache]
-                rmSyncCacheProc.running = false
-                rmSyncCacheProc.running = true
+                Quickshell.execDetached(["/bin/rm", "-f", syncCache])
             }
             // Re-detectar el theme. El onStreamFinished de themeDetectProc
             // ya se encarga de comparar y re-escanear si cambió.
             themeDetectProc.running = false
             themeDetectProc.running = true
         }
-    }
-    Process {
-        id: rmSyncCacheProc
-        command: ["/bin/rm", "-f", "/dev/null"]
-        running: false
     }
     // Archivos que nos interesan. El watcher emite líneas tipo
     // "DIR CREATE|CLOSE_WRITE|MOVED_TO filename" — matcheamos basename.
@@ -296,7 +282,6 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
         if (themeConfigWatcher.running) themeConfigWatcher.running = false
         if (findIconsProc.running)      findIconsProc.running      = false
         if (themeDetectProc.running)    themeDetectProc.running    = false
-        if (rmSyncCacheProc.running)    rmSyncCacheProc.running    = false
     }
 
     Connections {

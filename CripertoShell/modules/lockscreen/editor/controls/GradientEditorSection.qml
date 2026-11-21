@@ -97,7 +97,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 8
 
-    // ── Selector Sólido vs Degradado ─────────────────────────────────────────
+    // Selector Sólido vs Degradado
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -143,7 +143,7 @@ ColumnLayout {
         }
     }
 
-    // ── Contenido Completo del Editor de Degradados ──────────────────────────
+    // Contenido Completo del Editor de Degradados
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
@@ -365,7 +365,7 @@ ColumnLayout {
             }
         }
 
-        // ── Barra Interactiva de Stops (estilo Figma con damero de transparencia) ──
+        // Barra Interactiva de Stops (estilo Figma con damero de transparencia)
         Item {
             id: stopBarWrapper
             Layout.fillWidth: true

@@ -162,7 +162,7 @@ ColumnLayout {
         }
     }
 
-    // ── 1. Estado de Inferencia y Previsualización de la Máscara ──
+    // 1. Estado de Inferencia y Previsualización de la Máscara
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: cardLayout.implicitHeight + 20
@@ -369,9 +369,11 @@ ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 4
                     source: root.maskPath !== "" ? ("file://" + root.maskPath) : ""
+                    sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
                     fillMode: Image.PreserveAspectFit
                     smooth: true
                     asynchronous: true
+                    cache: false
                 }
 
                 // Overlay de hover
@@ -379,6 +381,7 @@ ColumnLayout {
                     anchors.fill: parent
                     color: Qt.rgba(0, 0, 0, monThumbMa.containsMouse ? 0.35 : 0.0)
                     Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 150 }
                     }
                 }
@@ -433,7 +436,7 @@ ColumnLayout {
         }
     }
 
-    // ── 2. Selector de Modelo de IA (Modelos de Alta Calidad) ──
+    // 2. Selector de Modelo de IA (Modelos de Alta Calidad)
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -534,7 +537,7 @@ ColumnLayout {
         }
     }
 
-    // ── 3. Ajuste de Borde (Tolerancia de Recorte / Choke) ──
+    // 3. Ajuste de Borde (Tolerancia de Recorte / Choke)
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -628,7 +631,7 @@ ColumnLayout {
         }
     }
 
-    // ── 3b. Expansión y Difuminado Gradual (Feather estilo iPhone) ──
+    // 3b. Expansión y Difuminado Gradual (Feather estilo iPhone)
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 4
@@ -655,7 +658,7 @@ ColumnLayout {
         }
     }
 
-    // ── 4. Invertir Máscara (Sujeto vs Fondo) ──
+    // 4. Invertir Máscara (Sujeto vs Fondo)
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 4
@@ -681,7 +684,7 @@ ColumnLayout {
         }
     }
 
-    // ── 5. Elementos a Recortar (Reutiliza MaskingSection) ──
+    // 5. Elementos a Recortar (Reutiliza MaskingSection)
     MaskingSection {
         stateRef: root.stateRef
     }

@@ -1,7 +1,7 @@
 // DistroInfo.qml — parsea /etc/os-release para la vista "Acerca de → Distribución".
 //
 // Campos relevantes: PRETTY_NAME, NAME, ID, ID_LIKE, VERSION, VERSION_ID,
-// BUILD_ID, ANSI_COLOR, HOME_URL, DOCUMENTATION_URL, SUPPORT_URL,
+// Build_id, ansi_color, home_url, documentation_url, support_url,
 // BUG_REPORT_URL, PRIVACY_POLICY_URL, LOGO. Botones con URL vacía se ocultan.
 
 pragma Singleton

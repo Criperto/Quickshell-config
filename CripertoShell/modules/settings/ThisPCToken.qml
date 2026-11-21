@@ -51,14 +51,14 @@ Item {
     property var contextMenu: null
     signal togglePin()
 
-    // ── Estado de física y lanzamiento interactivo ──────────────────────────
+    // Estado de física y lanzamiento interactivo
     property real vx: 0
     property real vy: 0
     property real vRot: 0
     property bool isPhysicsMoving: false
     signal requestPhysics()
 
-    // ── Estado de resortera y súper-rebote ──────────────────────────────────
+    // Estado de resortera y súper-rebote
     property int  slingshotBounces: 0
     property real slingshotPullDist: 0
     property real slingshotPullX: 0
@@ -103,7 +103,7 @@ Item {
     width: tokenSize
     height: tokenSize
 
-    // ── Función de Confinamiento y Colisión con Hitbox de la Laptop ─────────
+    // Función de Confinamiento y Colisión con Hitbox de la Laptop
     function clampPosition(px, py) {
         // 1. Clamping vertical dentro del trapecio de la mesa
         if (deskTopY && deskBotY && deskBotY > deskTopY) {
@@ -196,7 +196,7 @@ Item {
        : (isHovered ? 3000
        : (10 + Math.round(root.y)))))
 
-    // ── Lanzamiento Físico Procedural ───────────────────────────────────────
+    // Lanzamiento Físico Procedural
     function launch(startX, startY, initVx, initVy, initVRot) {
         root.x = startX
         root.y = startY
@@ -233,7 +233,7 @@ Item {
         }
     }
 
-    // ── Sombra de contacto elíptica en la mesa ──────────────────────────────
+    // Sombra de contacto elíptica en la mesa
     // Ancla visualmente el ícono a la madera/superficie de la mesa
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -243,9 +243,10 @@ Item {
         height: Math.max(5, Math.round(parent.height * 0.16))
         radius: height / 2
         color: Qt.rgba(0, 0, 0, (root.isDragging || root.isRotating) ? 0.20 : 0.42)
-        layer.enabled: true
+        layer.enabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
-            blurEnabled: true
+            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+            blurMax: HyprlandConfig.quickshellBlurMax
             blur: 0.65
         }
         scale: (root.isDragging || root.isRotating) ? 0.75 : 1.0
@@ -255,7 +256,7 @@ Item {
         }
     }
 
-    // ── Contenedor del Ícono SVG con Perspectiva 2.5D Calibrada ──────────────
+    // Contenedor del Ícono SVG con Perspectiva 2.5D Calibrada
     Item {
         id: iconHolder
         anchors.fill: parent
@@ -323,7 +324,7 @@ Item {
         }
     }
 
-    // ── Área interactiva: Clic Izquierdo (Mover/Pin) y Clic Derecho (Rotar) ─
+    // Área interactiva: Clic Izquierdo (Mover/Pin) y Clic Derecho (Rotar)
     MouseArea {
         id: dragArea
         anchors.fill: parent
@@ -434,7 +435,7 @@ Item {
                 root.isRotating = false
             } else if (mouse.button === Qt.LeftButton) {
                 if (root.slingshotPullDist > 14) {
-                    // ── Disparo de Resortera (Slingshot) ────────────────────
+                    // Disparo de Resortera (Slingshot)
                     var pullD = root.slingshotPullDist
                     var pX = root.slingshotPullX
                     var pY = root.slingshotPullY
@@ -457,7 +458,7 @@ Item {
                     root.slingshotPullY = 0
                     root.requestPhysics()
                 } else {
-                    // ── Soltado / Tiro Inercial Normal ───────────────────────
+                    // Soltado / Tiro Inercial Normal
                     root.isEnteringDesk = false
                     root.slingshotPullDist = 0
                     root.slingshotPullX = 0
@@ -505,7 +506,7 @@ Item {
         }
     }
 
-    // ── Banda Elástica Visual de la Resortera ───────────────────────────────
+    // Banda Elástica Visual de la Resortera
     Item {
         id: slingshotBandVisual
         visible: root.isSlingshotActive
@@ -545,7 +546,7 @@ Item {
         }
     }
 
-    // ── Tooltip Flotante de Especificaciones ────────────────────────────────
+    // Tooltip Flotante de Especificaciones
     // Presentación vertical nítida (billboard), con clamp horizontal y auto-flip vertical
     Item {
         id: tooltipContainer
@@ -660,7 +661,7 @@ Item {
                 : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
             border.width: root.pinned ? 1.5 : 1
 
-            layer.enabled: true
+            layer.enabled: tooltipContainer.visible && !GamemodeService.gamemodeActive
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: Qt.rgba(0, 0, 0, 0.5)

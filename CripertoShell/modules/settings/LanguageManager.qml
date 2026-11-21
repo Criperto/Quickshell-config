@@ -23,7 +23,7 @@ Item {
     width: parent ? parent.width : 0
     height: parent ? parent.height : 0
 
-    // ── Estado ──────────────────────────────────────────────────────────
+    // Estado
     property string pendingLanguage: I18n.currentLanguage
     property string activeSystemLocale: ""
     property string pendingSystemLocale: ""
@@ -205,7 +205,7 @@ Item {
         }
     }
 
-    // ── Backend / Procesos ──────────────────────────────────────────────
+    // Backend / Procesos
     ListModel {
         id: systemLocalesModel
     }
@@ -449,7 +449,7 @@ Item {
         }
     }
 
-    // ── Layout Visual ──────────────────────────────────────────────────
+    // Layout Visual
     Flickable {
         id: scroll
         anchors.fill: parent
@@ -487,7 +487,7 @@ Item {
 
             Separator {}
 
-            // ── SECCIÓN 1: Idioma de la interfaz (Quickshell) ─────────────────
+            // SECCIÓN 1: Idioma de la interfaz (Quickshell)
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -630,9 +630,11 @@ Item {
                                                  border.width: 1
 
                                                  Behavior on color {
+                                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                      ColorAnimation { duration: 80 }
                                                  }
                                                  Behavior on border.color {
+                                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                      ColorAnimation { duration: 80 }
                                                  }
                                              }
@@ -675,7 +677,7 @@ Item {
 
             Separator {}
 
-            // ── SECCIÓN 2: Idioma del sistema (OS) ───────────────────────────
+            // SECCIÓN 2: Idioma del sistema (OS)
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -888,9 +890,11 @@ Item {
                                                  border.width: 1
 
                                                  Behavior on color {
+                                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                      ColorAnimation { duration: 80 }
                                                  }
                                                  Behavior on border.color {
+                                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                      ColorAnimation { duration: 80 }
                                                  }
                                              }
@@ -933,7 +937,7 @@ Item {
 
             Separator {}
 
-            // ── SECCIÓN 3: Distribución del teclado (Hyprland) ───────────────
+            // SECCIÓN 3: Distribución del teclado (Hyprland)
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -1415,9 +1419,11 @@ Item {
                                                 border.width: 1
 
                                                 Behavior on color {
+                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                     ColorAnimation { duration: 80 }
                                                 }
                                                 Behavior on border.color {
+                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                     ColorAnimation { duration: 80 }
                                                 }
                                             }
@@ -1615,9 +1621,11 @@ Item {
                                             border.width: 1
 
                                             Behavior on color {
+                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                 ColorAnimation { duration: 80 }
                                             }
                                             Behavior on border.color {
+                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                 ColorAnimation { duration: 80 }
                                             }
                                         }
@@ -1682,9 +1690,11 @@ Item {
                                                 border.width: 1
 
                                                 Behavior on color {
+                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                     ColorAnimation { duration: 80 }
                                                 }
                                                 Behavior on border.color {
+                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                     ColorAnimation { duration: 80 }
                                                 }
                                             }
@@ -1727,7 +1737,7 @@ Item {
 
             Separator {}
 
-        // ── Footer / Status / Acciones ─────────────────────────────────────
+        // Footer / Status / Acciones
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 6
@@ -1908,9 +1918,11 @@ Item {
                             border.width: 1
 
                             Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 ColorAnimation { duration: 80 }
                             }
                             Behavior on border.color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 ColorAnimation { duration: 80 }
                             }
                         }

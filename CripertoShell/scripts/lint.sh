@@ -1,30 +1,28 @@
 #!/usr/bin/env bash
-# scripts/lint.sh — Script de calidad, linting y formateo para Quickshell QML
+# scripts/lint.sh — Static analysis and optional formatting for CripertoShell QML
 set -eo pipefail
 
 SHELL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$SHELL_DIR"
 
-echo "🔍 Ejecutando comprobación de sintaxis y calidad con qmllint..."
+mapfile -t QML_FILES < <(find . -name '*.qml' -not -path './tools/*' | sort)
 
-# Ejecutar qmllint si está disponible en el sistema
 if command -v qmllint >/dev/null 2>&1; then
-    qmllint shell.qml MainPanel.qml Theme.qml \
-        modules/bar/BarOverlapController.qml \
-        modules/bar/PrivacyDotWindow.qml \
-        modules/bar/widgets/*.qml || true
-    echo "✓ qmllint finalizado."
+    echo "Running qmllint on ${#QML_FILES[@]} QML files..."
+    qmllint "${QML_FILES[@]}"
+    echo "qmllint passed."
 else
-    echo "⚠️ qmllint no encontrado en PATH (omitiendo static analysis Qt)."
+    echo "qmllint not found in PATH." >&2
+    exit 1
 fi
 
-# Formatear si se solicita con --format
-if [[ "$1" == "--format" ]]; then
+if [[ "${1:-}" == "--format" ]]; then
     if command -v qmlformat >/dev/null 2>&1; then
-        echo "🎨 Formateando archivos QML con qmlformat..."
-        qmlformat -i shell.qml MainPanel.qml Theme.qml modules/bar/*.qml modules/bar/widgets/*.qml
-        echo "✓ Formateo completado."
+        echo "Formatting QML files with qmlformat..."
+        qmlformat -i "${QML_FILES[@]}"
+        echo "Formatting complete."
     else
-        echo "⚠️ qmlformat no encontrado en PATH."
+        echo "qmlformat not found in PATH." >&2
+        exit 1
     fi
 fi

@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // BluetoothSubmenu.qml — Vista detallada del menú Bluetooth (SidePanel)
-// ─────────────────────────────────────────────────────────────────────────────
 
 import QtQuick
 import QtQuick.Controls
@@ -51,7 +49,7 @@ Item {
         anchors.fill: parent
         spacing: 12
 
-        // ── ENCABEZADO: [chevron-left.svg] [Ícono + Título] [Switch Toggle] ──
+        // ENCABEZADO: [chevron-left.svg] [Ícono + Título] [Switch Toggle]
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -147,7 +145,7 @@ Item {
             }
         }
 
-        // ── CONTENIDO PRINCIPAL: LISTA DE DISPOSITIVOS BT ────────────────────
+        // Contenido principal: lista de dispositivos bt
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -395,7 +393,7 @@ Item {
             }
         }
 
-        // ── BOTÓN INFERIOR: [Gestionar Bluetooth] ────────────────────────────
+        // BOTÓN INFERIOR: [Gestionar Bluetooth]
         Rectangle {
             id: gestionBtn
             Layout.fillWidth: true

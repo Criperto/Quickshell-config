@@ -179,7 +179,7 @@ C4=$(sed -n '5p' ~/.cache/wal/colors 2>/dev/null || echo "#61afef")   # color4 a
 C7=$(sed -n '8p' ~/.cache/wal/colors 2>/dev/null || echo "#abb2bf")   # color7 foreground
 C8=$(sed -n '9p' ~/.cache/wal/colors 2>/dev/null || echo "#282c34")   # color8 bg alt
 
-# ── GTK3 (directo en CripertoGTK para que gsettings pueda recargar en vivo) ──
+# GTK3 (directo en CripertoGTK para que gsettings pueda recargar en vivo)
 sed \
     -e "s/#313744/$C0/g" \
     -e "s/#404859/$C0/g" \
@@ -1383,7 +1383,7 @@ if [ -d "$THEME_DIR/gtk-3.0" ]; then
     cp -f "$OUT_GTK3" "$THEME_DIR/gtk-3.0/gtk.css"
 fi
 
-# ── GTK4 ───────────────────────────────────────────────────────────────────
+# GTK4
 sed \
     -e 's|\.\./\.\./\.\./\.\./\.\./\.cache|../../.cache|g' \
     -e "s/#313744/$C0/g" \
@@ -2357,7 +2357,7 @@ if [ -d "$THEME_DIR/gtk-4.0" ]; then
     cp -f "$THEME_DIR/gtk-4.0/gtk-dark.css" "$THEME_DIR/gtk-4.0/gtk.css"
 fi
 
-# ── Hot-reload de tema para aplicaciones GTK3 ─────────────────────────────
+# Hot-reload de tema para aplicaciones GTK3
 if [ "${HOT_RELOAD:-1}" = "1" ]; then
     TARGET_GTK_THEME="CripertoGTK"
 

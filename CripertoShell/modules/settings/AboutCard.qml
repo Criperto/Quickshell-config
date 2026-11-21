@@ -50,7 +50,7 @@ Rectangle {
             margins: 14
         }
 
-        // ── Header: logo + nombre + URL ──────────────────────────────────
+        // Header: logo + nombre + URL
         RowLayout {
             Layout.fillWidth: true
             spacing: 14
@@ -60,7 +60,7 @@ Rectangle {
                 id: logoContainer
 
                 readonly property bool hasLogo: logo.status === Image.Ready
-                // ── 3D Tilt Hover Effect ─────────────────────────────────────
+                // 3D Tilt Hover Effect
                 readonly property bool tiltEnabled: Theme.animationsEnabled
                 readonly property real maxAngle: 28
                 // Normalized mouse coordinates relative to the 96x96 icon center
@@ -277,7 +277,7 @@ Rectangle {
 
         }
 
-        // ── Fila de botones de acción ───────────────────────────────────
+        // Fila de botones de acción
         Flow {
             Layout.fillWidth: true
             Layout.topMargin: 4

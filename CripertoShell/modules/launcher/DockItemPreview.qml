@@ -1,15 +1,13 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // DockItemPreview.qml — Popup unificado del Dock (Vistas previas y Menú contextual).
 //
 // Soporta 2 modos compartiendo exactamente el mismo PanelWindow y tarjeta de fondo:
 //   1. mode == "preview": Vistas previas de ventanas en vivo (hover).
-//   2. mode == "menu":    Menú contextual de la app (clic derecho).
+// 2. mode == "menu": Menú contextual de la app (clic derecho).
 //
 // Al pasar de vista previa a menú contextual sobre el mismo icono o entre iconos,
 // el fondo de la tarjeta NO se cierra: se expande/contrae y deforma continuamente
 // mediante SpringAnimation adaptativa, mientras el contenido realiza un cross-fade
 // suave de opacidad.
-// ─────────────────────────────────────────────────────────────────────────────
 
 import CripertoShell 1.0
 import QtQuick
@@ -55,13 +53,13 @@ Scope {
     // Duración fija de transición de contenido (fade-out + fade-in).
     readonly property int _transitionDuration: 25
 
-    // ── Parámetros de física de SpringAnimation ─────────────────────────
+    // Parámetros de física de SpringAnimation
     readonly property real _previewSpringK: {
         var d = Math.max(30, DockConfig.animSlideResizeDuration)
         return Math.max(3.5, Math.min(6.5, 4.5 * (180 / d)))
     }
 
-    // ── Reactividad ante cambios de ventanas en Hyprland ─────────────────
+    // Reactividad ante cambios de ventanas en Hyprland
     // Solo escuchamos eventos mientras el popup está activo para evitar
     // evaluaciones en segundo plano cuando el dock está en reposo.
     property var windows: []
@@ -236,7 +234,7 @@ Scope {
             Qt.callLater(close)
     }
 
-    // ── Datos para modo menú contextual ─────────────────────────────────
+    // Datos para modo menú contextual
     readonly property var actions: currentItem && currentItem.app
         ? AppService.getActions(currentItem.app.id) : []
 
@@ -275,13 +273,6 @@ Scope {
         && currentItem.toplevels !== undefined
         && currentItem.toplevels.length > 0
 
-    // Process para matar todos los PIDs del item
-    Process {
-        id: forceKillProc
-        running: false
-    }
-
-    // ── Timers de control ───────────────────────────────────────────────
     Timer {
         id: safetyTimer
         interval: 300
@@ -406,7 +397,7 @@ Scope {
         root._revealPreview()
     }
 
-    // ── Funciones de Apertura / Cierre ──────────────────────────────────
+    // Funciones de Apertura / Cierre
     function openFor(item, screen, ax, ay, dpos, offset) {
         // NUNCA sobreescribir el menú contextual con una vista previa
         if (isMenuMode) return
@@ -624,7 +615,7 @@ Scope {
         WlrLayershell.margins.left:   root.dockPos === "left"   ? root._effectiveBaseOffset : 0
         WlrLayershell.margins.right:  root.dockPos === "right"  ? root._effectiveBaseOffset : 0
 
-        // ── Tarjeta Popup (Fondo y contenedor físico único) ─────────────────
+        // Tarjeta Popup (Fondo y contenedor físico único)
         Item {
             id: previewRow
             z: 1
@@ -774,7 +765,7 @@ Scope {
                 }
             }
 
-            // ── Animación de expansión/colapso desde la base del icono (cuadrado rojo) ──
+            // Animación de expansión/colapso desde la base del icono
             readonly property real _anchorRelX: {
                 if (root.dockPos === "left") return 0
                 if (root.dockPos === "right") return width
@@ -843,7 +834,7 @@ Scope {
                 border.width: 1
             }
 
-            // ── Vistas previas (modo Preview) ───────────────────────────────
+            // Vistas previas (modo Preview)
             Flickable {
                 id: tilesFlickable
                 anchors.fill: parent
@@ -898,11 +889,13 @@ Scope {
                     onWheel: (event) => {
                         if (previewRow.isHorizontal) {
                             var delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
+                            if (delta === 0) { event.accepted = false; return }
                             var targetX = tilesFlickable.contentX - delta * 0.8
                             var maxX = Math.max(0, tilesFlickable.contentWidth - tilesFlickable.width)
                             tilesFlickable.contentX = Math.max(0, Math.min(maxX, targetX))
                         } else {
                             var deltaY = event.angleDelta.y
+                            if (deltaY === 0) { event.accepted = false; return }
                             var targetY = tilesFlickable.contentY - deltaY * 0.8
                             var maxY = Math.max(0, tilesFlickable.contentHeight - tilesFlickable.height)
                             tilesFlickable.contentY = Math.max(0, Math.min(maxY, targetY))
@@ -1155,7 +1148,7 @@ Scope {
                     }
                 }
 
-                // ── Desktop actions ──────────────────────────────────────
+                // Desktop actions
                 Repeater {
                     model: root.actions
                     delegate: Rectangle {
@@ -1190,7 +1183,7 @@ Scope {
                     }
                 }
 
-                // ── Separador ────────────────────────────────────────────
+                // Separador
                 Item {
                     visible: root.actions.length > 0
                     Layout.fillWidth: true
@@ -1203,7 +1196,7 @@ Scope {
                     }
                 }
 
-                // ── Fijar / Desfijar ─────────────────────────────────────
+                // Fijar / Desfijar
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
@@ -1235,7 +1228,7 @@ Scope {
                     }
                 }
 
-                // ── Forzar cierre ────────────────────────────────────────
+                // Forzar cierre
                 Rectangle {
                     visible: root.showForceClose
                     Layout.fillWidth: true
@@ -1278,18 +1271,16 @@ Scope {
                                 return 'select(.address == "' + a + '" or .address == "' + a.substring(2) + '")'
                             }).join(" // ")
 
-                            forceKillProc.command = [
+                            Quickshell.execDetached([
                                 "sh", "-c",
                                 "hyprctl clients -j | jq -r '[.[] | " + jqFilter + " | .pid] | unique | .[]' | xargs -r kill -9"
-                            ]
-                            forceKillProc.running = false
-                            forceKillProc.running = true
+                            ])
                             root.close()
                         }
                     }
                 }
 
-                // ── Separador 2 ──────────────────────────────────────────
+                // Separador 2
                 Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 12
@@ -1301,7 +1292,7 @@ Scope {
                     }
                 }
 
-                // ── Ventanas abiertas (solo si hay más de 1) ─────────────
+                // Ventanas abiertas (solo si hay más de 1)
                 Repeater {
                     model: root.showWindows ? root.windowTitles.length : 0
                     delegate: Rectangle {
@@ -1346,7 +1337,7 @@ Scope {
                     }
                 }
 
-                // ── Separador ventanas ────────────────────────────────────
+                // Separador ventanas
                 Item {
                     visible: root.showWindows
                     Layout.fillWidth: true
@@ -1359,7 +1350,7 @@ Scope {
                     }
                 }
 
-                // ── Ejecutar Nueva Instancia ──────────────────────────────
+                // Ejecutar Nueva Instancia
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32

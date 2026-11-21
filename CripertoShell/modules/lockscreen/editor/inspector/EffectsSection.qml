@@ -13,7 +13,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 12
 
-    // ── Parallax del Fondo ─────────────────────────────
+    // Parallax del Fondo
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -81,7 +81,7 @@ ColumnLayout {
         }
     }
 
-    // ── Desenfoque ────────────────────────────────────
+    // Desenfoque
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
@@ -127,7 +127,7 @@ ColumnLayout {
         }
     }
 
-    // ── Liquid Glass ──────────────────────────────────
+    // Liquid Glass
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
@@ -273,7 +273,7 @@ ColumnLayout {
         }
     }
 
-    // ── Sombra Proyectada ──────────────────────────────
+    // Sombra Proyectada
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 8

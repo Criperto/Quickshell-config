@@ -2,9 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
-// ─────────────────────────────────────────────────────────────────────────────
 // RecordingSubmenu.qml — Submenú detallado de Grabación para SidePanel
-// ─────────────────────────────────────────────────────────────────────────────
 import CripertoShell 1.0
 
 Item {
@@ -34,7 +32,7 @@ Item {
             rightMargin: 14
         }
 
-        // ── ENCABEZADO ─────────────────────────────────────────────────────────
+        // Encabezado
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -150,7 +148,7 @@ Item {
 
         }
 
-        // ── FILA 1: BOTÓN INICIAR/DETENER + PAUSA ─────────────────────────────
+        // Fila 1: botón iniciar/detener + pausa
         RowLayout {
             Layout.fillWidth: true
             height: 46
@@ -266,7 +264,7 @@ Item {
 
         }
 
-        // ── FILA 2: TOGGLES HIGH QUALITY / NO AUDIO / MIC ─────────────────────
+        // Fila 2: toggles high quality / no audio / mic
         RowLayout {
             Layout.fillWidth: true
             height: 42

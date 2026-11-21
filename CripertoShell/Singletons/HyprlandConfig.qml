@@ -17,9 +17,9 @@ Singleton {
 
     readonly property string homeDir: Quickshell.env("HOME") ?? ""
 
-    // ── Schema declarativo para SchemaForm ───────────────────────────────
+    // Schema declarativo para SchemaForm
     readonly property var schema: [
-        // ── 1. General y Bordes ──
+        // 1. General y Bordes
         { header: I18n.t("config.hyprland.header_general", "General y Bordes"),
           key: "borderSize", type: "int", min: 0, max: 20, default: 0,
           label: I18n.t("config.hyprland.border_size"),
@@ -51,7 +51,7 @@ Singleton {
           label: I18n.t("config.hyprland.no_focus_fallback", "Sin foco de reserva al cerrar ventana"),
           comment: I18n.t("config.hyprland.no_focus_fallback_comment", "No mover el foco a otra ventana si la ventana activa se cierra") },
 
-        // ── 2. Magnetismo (Snap) ──
+        // 2. Magnetismo (Snap)
         { header: I18n.t("config.hyprland.header_snap", "Snap Magnético"),
           key: "snapEnabled", type: "bool", default: false,
           label: I18n.t("config.hyprland.snap_enabled"),
@@ -73,7 +73,7 @@ Singleton {
           label: I18n.t("config.hyprland.snap_respect_gaps"),
           comment: I18n.t("config.hyprland.snap_respect_gaps_comment") },
 
-        // ── 3. Decoración y Opacidad ──
+        // 3. Decoración y Opacidad
         { header: I18n.t("config.hyprland.header_decoration", "Decoración y Opacidad"),
           key: "rounding", type: "int", min: 0, max: 30, default: 20,
           label: I18n.t("config.hyprland.rounding"),
@@ -113,7 +113,7 @@ Singleton {
           label: I18n.t("config.hyprland.screen_shader", "Shader global de pantalla"),
           comment: I18n.t("config.hyprland.screen_shader_comment", "Archivo GLSL de post-procesado para la pantalla completa") },
 
-        // ── 4. Sombras ──
+        // 4. Sombras
         { header: I18n.t("config.hyprland.header_shadows", "Sombras"),
           key: "shadowEnabled", type: "bool", default: true,
           label: I18n.t("config.hyprland.shadow_enabled"),
@@ -139,7 +139,7 @@ Singleton {
           label: I18n.t("config.hyprland.shadow_color", "Color de sombra"),
           comment: I18n.t("config.hyprland.shadow_color_comment", "Color y transparencia RGBA aplicados a la sombra de ventanas") },
 
-        // ── 5. Desenfoque (Blur y Variantes 0.57) ──
+        // 5. Desenfoque (Blur y Variantes 0.57)
         { header: I18n.t("config.hyprland.header_blur", "Desenfoque (Blur)"),
           key: "blurEnabled", type: "bool", default: true,
           label: I18n.t("config.hyprland.blur_enabled"),
@@ -372,7 +372,7 @@ Singleton {
           label: I18n.t("config.hyprland.input_methods_ignorealpha"),
           comment: I18n.t("config.hyprland.input_methods_ignorealpha_comment") },
 
-        // ── 6. Efectos de Ventana (0.57) ──
+        // 6. Efectos de Ventana (0.57)
         { header: I18n.t("config.hyprland.header_effects", "Efectos de Ventana (0.57)"),
           key: "wobbleEnabled", type: "bool", default: false,
           label: I18n.t("config.hyprland.wobble_enabled", "Ventanas gelatinosas (Wobble)"),
@@ -430,7 +430,7 @@ Singleton {
           label: I18n.t("config.hyprland.motion_blur_samples", "Muestras de desenfoque"),
           comment: I18n.t("config.hyprland.motion_blur_samples_comment", "Cantidad de pasos de integración temporal (más muestras = mayor suavidad y mayor uso de GPU)") },
 
-        // ── 7. Animaciones ──
+        // 7. Animaciones
         { header: I18n.t("config.hyprland.header_animations", "Animaciones"),
           key: "animationsEnabled", type: "bool", default: true,
           label: I18n.t("config.hyprland.animations_enabled"),
@@ -440,7 +440,7 @@ Singleton {
           label: I18n.t("config.hyprland.animations_workspace_wraparound", "Animación circular de workspaces"),
           comment: I18n.t("config.hyprland.animations_workspace_wraparound_comment", "Anima la transición circular envolvente al pasar del último workspace al primero") },
 
-        // ── 8. Layouts de Mosaico ──
+        // 8. Layouts de Mosaico
         { header: I18n.t("config.hyprland.header_layout", "Layouts de Mosaico"),
           key: "layout", type: "enum", default: "dwindle",
           values: ["dwindle", "master", "scrolling", "monocle"],
@@ -533,7 +533,7 @@ Singleton {
           label: I18n.t("config.hyprland.scrolling_wrap_focus", "Navegación envolvente en extremos"),
           comment: I18n.t("config.hyprland.scrolling_wrap_focus_comment", "Volver al primer elemento al avanzar más allá del último") },
 
-        // ── 9. Teclado y Ratón ──
+        // 9. Teclado y Ratón
         { header: I18n.t("config.hyprland.header_input", "Teclado y Ratón"),
           key: "kbLayout", type: "string", default: "us,es",
           label: I18n.t("config.hyprland.kb_layout"),
@@ -584,7 +584,7 @@ Singleton {
           label: I18n.t("config.hyprland.special_fallthrough", "Paso de entrada en workspace especial"),
           comment: I18n.t("config.hyprland.special_fallthrough_comment", "Permite que eventos de clic sobre el fondo especial lleguen al workspace inferior") },
 
-        // ── 10. Touchpad, Tablet y Táctil ──
+        // 10. Touchpad, Tablet y Táctil
         { header: I18n.t("config.hyprland.header_touchpad", "Touchpad, Tablet y Táctil"),
           key: "naturalScroll", type: "bool", default: false,
           label: I18n.t("config.hyprland.natural_scroll"),
@@ -628,7 +628,7 @@ Singleton {
           label: I18n.t("config.hyprland.touchdevice_enabled", "Habilitar pantallas táctiles (0.57)"),
           comment: I18n.t("config.hyprland.touchdevice_enabled_comment", "Soporte táctil directo para monitores touch y convertibles 2 en 1") },
 
-        // ── 11. Gestos ──
+        // 11. Gestos
         { header: I18n.t("config.hyprland.header_gestures", "Gestos"),
           key: "workspaceSwipe", type: "bool", default: true,
           label: I18n.t("config.hyprland.workspace_swipe"),
@@ -666,7 +666,7 @@ Singleton {
           label: I18n.t("config.hyprland.workspace_swipe_use_r"),
           comment: I18n.t("config.hyprland.workspace_swipe_use_r_comment") },
 
-        // ── 12. Cursor y Zoom ──
+        // 12. Cursor y Zoom
         { header: I18n.t("config.hyprland.header_cursor", "Cursor y Zoom"),
           key: "cursorEnableHyprcursor", type: "bool", default: true,
           label: I18n.t("config.hyprland.cursor_enable_hyprcursor", "Habilitar Hyprcursor"),
@@ -726,7 +726,7 @@ Singleton {
           label: I18n.t("config.hyprland.cursor_zoom_rigid", "Zoom rígido sin amortiguación"),
           comment: I18n.t("config.hyprland.cursor_zoom_rigid_comment", "Desactiva la interpolación suave de cámara durante el aumento") },
 
-        // ── 13. Capas (Layer-Shell 0.57) ──
+        // 13. Capas (Layer-Shell 0.57)
         { header: I18n.t("config.hyprland.header_layers", "Capas (Layer-Shell 0.57)"),
           key: "layersHogKeyboardFocus", type: "bool", default: true,
           label: I18n.t("config.hyprland.layers_hog_keyboard_focus", "Capas capturan foco exclusivo de teclado"),
@@ -735,7 +735,7 @@ Singleton {
           label: I18n.t("config.hyprland.allow_new_top_layers_over_fullscreen", "Permitir popups sobre juegos/fullscreen"),
           comment: I18n.t("config.hyprland.allow_new_top_layers_over_fullscreen_comment", "Muestra notificaciones, OSDs y launchers por encima de ventanas fullscreen") },
 
-        // ── 14. Renderizado, XWayland y Sistema ──
+        // 14. Renderizado, XWayland y Sistema
         { header: I18n.t("config.hyprland.header_render", "Renderizado, GPU y Sistema"),
           key: "renderUseFp16", type: "enum", widget: "segmented", default: 2,
           values: [0, 1, 2],
@@ -866,7 +866,7 @@ Singleton {
           comment: I18n.t("config.hyprland.task_manager_comment") }
     ]
 
-    // ── Propiedades reactivas: General y Bordes ──
+    // Propiedades reactivas: General y Bordes
     property int borderSize: 0
     property int gapsIn: 3
     property int gapsOut: 10
@@ -877,14 +877,14 @@ Singleton {
     property bool allowTearing: true
     property bool noFocusFallback: false
 
-    // ── Propiedades reactivas: Snap ──
+    // Propiedades reactivas: Snap
     property bool snapEnabled: false
     property int snapWindowGap: 10
     property int snapMonitorGap: 10
     property bool snapBorderOverlap: false
     property bool snapRespectGaps: false
 
-    // ── Propiedades reactivas: Decoración y Opacidad ──
+    // Propiedades reactivas: Decoración y Opacidad
     property int rounding: 20
     property real roundingPower: 2.0
     property real activeOpacity: 1.0
@@ -898,7 +898,7 @@ Singleton {
     property bool borderPartOfWindow: true
     property string screenShader: ""
 
-    // ── Propiedades reactivas: Sombras ──
+    // Propiedades reactivas: Sombras
     property bool shadowEnabled: true
     property int shadowRange: 4
     property int shadowRenderPower: 3
@@ -906,7 +906,7 @@ Singleton {
     property bool shadowSharp: false
     property string shadowColor: "#ee1a1a1a"
 
-    // ── Propiedades reactivas: Desenfoque (Blur y Variantes) ──
+    // Propiedades reactivas: Desenfoque (Blur y Variantes)
     property bool blurEnabled: true
     property real quickshellBlurMax: 48.0
     property string blurVariant: "kawase"
@@ -988,7 +988,7 @@ Singleton {
     property real blurFluidJarTurbulence: 1.2
     property real blurFluidJarDistortion: 8.0
 
-    // ── Propiedades reactivas: Efectos de Ventana 0.57 ──
+    // Propiedades reactivas: Efectos de Ventana 0.57
     property bool wobbleEnabled: false
     property int wobbleMesh: 12
     property int wobbleStiffness: 200
@@ -1005,11 +1005,11 @@ Singleton {
     property bool motionBlurEnabled: false
     property int motionBlurSamples: 7
 
-    // ── Propiedades reactivas: Animaciones ──
+    // Propiedades reactivas: Animaciones
     property bool animationsEnabled: true
     property bool animationsWorkspaceWraparound: false
 
-    // ── Propiedades reactivas: Layouts ──
+    // Propiedades reactivas: Layouts
     property string layout: "dwindle"
     property bool preserveSplit: true
     property bool smartSplit: false
@@ -1031,7 +1031,7 @@ Singleton {
     property bool scrollingFollowFocus: true
     property bool scrollingWrapFocus: true
 
-    // ── Propiedades reactivas: Teclado y Ratón ──
+    // Propiedades reactivas: Teclado y Ratón
     property string kbLayout: "us,es"
     property string kbOptions: "grp:win_space_toggle"
     property int repeatRate: 25
@@ -1049,7 +1049,7 @@ Singleton {
     property int focusOnClose: 0
     property bool specialFallthrough: false
 
-    // ── Propiedades reactivas: Touchpad, Tablet y Táctil ──
+    // Propiedades reactivas: Touchpad, Tablet y Táctil
     property bool naturalScroll: false
     property bool tapToClick: true
     property bool disableWhileTyping: true
@@ -1065,7 +1065,7 @@ Singleton {
     property bool tabletLeftHanded: false
     property bool touchdeviceEnabled: true
 
-    // ── Propiedades reactivas: Gestos ──
+    // Propiedades reactivas: Gestos
     property bool workspaceSwipe: true
     property int workspaceSwipeDistance: 300
     property bool workspaceSwipeInvert: true
@@ -1076,7 +1076,7 @@ Singleton {
     property bool workspaceSwipeDirectionLock: true
     property bool workspaceSwipeUseR: false
 
-    // ── Propiedades reactivas: Cursor y Zoom ──
+    // Propiedades reactivas: Cursor y Zoom
     property bool cursorEnableHyprcursor: true
     property bool cursorSyncGsettingsTheme: true
     property int cursorNoHardwareCursors: 1
@@ -1093,11 +1093,11 @@ Singleton {
     property real cursorZoomFactor: 1.0
     property bool cursorZoomRigid: false
 
-    // ── Propiedades reactivas: Capas 0.57 ──
+    // Propiedades reactivas: Capas 0.57
     property bool layersHogKeyboardFocus: true
     property bool allowNewTopLayersOverFullscreen: true
 
-    // ── Propiedades reactivas: Renderizado y Sistema ──
+    // Propiedades reactivas: Renderizado y Sistema
     property int renderUseFp16: 2
     property bool renderUseShaderBlurBlend: false
     property int renderDirectScanout: 0
@@ -1143,17 +1143,17 @@ Singleton {
     property string tools: "sone"
     property string taskManager: "kitty --title btm btm"
 
-    // ── Estado interno de carga ──
+    // Estado interno de carga
     property bool _loading: false
 
-    // ── Helper de asignación defensiva para evitar bucles de binding ──
+    // Helper de asignación defensiva para evitar bucles de binding
     function _assignIfChanged(propName, newVal) {
         if (root[propName] !== newVal) {
             root[propName] = newVal;
         }
     }
 
-    // ── Conversión de Colores Hyprland ↔ Qt ──
+    // Conversión de Colores Hyprland ↔ Qt
     function _hyprColorToQtHex(raw, def) {
         if (!raw) return def || "#ffffffff";
         var s = String(raw).trim();
@@ -1188,7 +1188,7 @@ Singleton {
         return "rgba(" + clean + ")";
     }
 
-    // ── Motor Lua Balanceado (Conteo de llaves, soporte de comentarios y strings) ──
+    // Motor Lua Balanceado (Conteo de llaves, soporte de comentarios y strings)
     function _stripLuaComment(line) {
         var inStr = false;
         var quoteChar = "";
@@ -1435,7 +1435,7 @@ Singleton {
         return src;
     }
 
-    // ── Vistas de Archivo de Configuración ──
+    // Vistas de Archivo de Configuración
     FileView {
         id: themeFile
         path: root.homeDir + "/.config/hypr/theme.lua"
@@ -1519,7 +1519,7 @@ Singleton {
         onFileChanged: reload()
     }
 
-    // ── Parseadores de Archivos Lua ──────────────────────────────────────────
+    // Parseadores de Archivos Lua
     function parseTheme(content) {
         if (!content) return
 
@@ -1841,7 +1841,7 @@ Singleton {
         }
     }
 
-    // ── Timers de Debounce para Escritura ──
+    // Timers de Debounce para Escritura
     property Timer writeThemeTimer: Timer {
         interval: 180
         repeat: false
@@ -1893,7 +1893,7 @@ Singleton {
         }
     }
 
-    // ── Métodos de Escritura ──
+    // Métodos de Escritura
     function writeTheme() {
         if (root._loading) return
         writeThemeTimer.restart()
@@ -2242,7 +2242,7 @@ Singleton {
         triggerReload()
     }
 
-    // ── Señales reactivas: General & Decoración ──
+    // Señales reactivas: General & Decoración
     onBorderSizeChanged: writeTheme()
     onGapsInChanged: writeTheme()
     onGapsOutChanged: writeTheme()
@@ -2495,7 +2495,7 @@ Singleton {
         writeTheme()
     }
 
-    // ── Debounce de recarga de Hyprland ──────────────────────────────────
+    // Debounce de recarga de Hyprland
     property Timer reloadTimer: Timer {
         interval: 350
         repeat: false

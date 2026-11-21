@@ -64,7 +64,7 @@ PanelWindow {
         }
     }
 
-    // ── Reordenamiento de íconos ────
+    // Reordenamiento de íconos
     property string sideFilePath: ""   // pasado desde shell.qml
     property var    savedOrder:   []   // nombres de archivo en orden guardado
     property bool   reorderMode:  false
@@ -109,8 +109,8 @@ PanelWindow {
         return null
     }
 
-    // ── Descubrimiento dinámico de menús ────
-    // Cada .qml con  menuIcon / menuLabel  al nivel raíz es detectado automáticamente.
+    // Descubrimiento dinámico de menús
+    // Cada .qml con menuIcon / menuLabel al nivel raíz es detectado automáticamente.
     property var menuItems: []
 
     readonly property string scanScript: Qt.resolvedUrl("scan_menus.sh").toString().replace("file://", "")
@@ -166,39 +166,30 @@ PanelWindow {
         }
     }
 
-    // ── Título de la ventana activa (hyprctl) ────
+    // Título de la ventana activa (reactivo via Hyprland.activeToplevel)
     property string windowTitle: ""
-    property string _hyprBuf: ""
 
-    Process {
-        id: hyprctlProc
-        command: ["hyprctl", "activewindow", "-j"]
-        running: w.isTargetScreen
-        stdout: SplitParser {
-            onRead: (line) => { w._hyprBuf += line + "\n" }
-        }
-        onExited: (exitCode, exitStatus) => {
-            try {
-                var obj = JSON.parse(w._hyprBuf.trim())
-                if (obj && obj.initialTitle) w.windowTitle = obj.initialTitle
-            } catch(e) {}
+    function _syncActiveWindowTitle() {
+        var tl = Hyprland.activeToplevel
+        if (tl) {
+            var initTitle = (tl.lastIpcObject && tl.lastIpcObject.initialTitle) ? tl.lastIpcObject.initialTitle : ""
+            var t = initTitle || tl.title || ""
+            if (t !== "") w.windowTitle = t
         }
     }
 
-    // Re-fetch título si el overlay se vuelve a mostrar en mismo proceso.
-    // Con WlrKeyboardFocus.Exclusive el usuario no puede cambiar de ventana
-    // mientras el overlay esté abierto, así que un disparo al abrir basta.
+    Component.onCompleted: _syncActiveWindowTitle()
+
     onVisibleChanged: {
         if (visible && w.isTargetScreen) {
-            w._hyprBuf = ""
-            if (!hyprctlProc.running) hyprctlProc.running = true
+            _syncActiveWindowTitle()
             if (w.activeMenu < 0 && w.initialMenuName !== "") {
                 w.applyInitialMenu()
             }
         }
     }
 
-    // ── Dimensiones del layout ────
+    // Dimensiones del layout
     readonly property int sidebarW:    68
     readonly property int menuPanelW:  300
     readonly property int iconSize:    24
@@ -212,7 +203,7 @@ PanelWindow {
     color: "transparent"
     anchors { top: true; left: true; bottom: true; right: true }
 
-    // ── Foco y teclado ────
+    // Foco y teclado
     contentItem {
         focus: true
 
@@ -339,7 +330,7 @@ PanelWindow {
         }
     }
 
-    // ── Fondo semitransparente (clic fuera cierra / retrocede) ────
+    // Fondo semitransparente (clic fuera cierra / retrocede)
     Rectangle {
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, 0.65)
@@ -359,12 +350,12 @@ PanelWindow {
         }
     }
 
-    // ── UI: solo en pantalla seleccionada ────
+    // UI: solo en pantalla seleccionada
     Item {
         visible: w.isTargetScreen
         anchors.fill: parent
 
-        // ── Reloj y Fecha (pegado al lado opuesto al sidebar, arriba) ────
+        // Reloj y Fecha (pegado al lado opuesto al sidebar, arriba)
         Item {
             id: clockBox
             anchors.top: parent.top
@@ -373,25 +364,13 @@ PanelWindow {
             width: Math.max(clockText.implicitWidth, dateText.implicitWidth)
             height: clockText.implicitHeight + dateText.implicitHeight - 12
 
-            property string timeStr: "--:--"
-            property var dateObj: new Date()
-
-            function updateTime() {
-                var d = new Date()
-                clockBox.dateObj = d
-                function pad(n) { return (n < 10 ? "0" : "") + n }
-                clockBox.timeStr = pad(d.getHours()) + ":" + pad(d.getMinutes())
+            SystemClock {
+                id: overlayClock
+                precision: SystemClock.Minutes
             }
 
-            Component.onCompleted: updateTime()
-
-            Timer {
-                interval: 1000
-                repeat: true
-                running: w.visible && w.isTargetScreen
-                triggeredOnStart: true
-                onTriggered: clockBox.updateTime()
-            }
+            readonly property var dateObj: overlayClock.date
+            readonly property string timeStr: Qt.formatTime(overlayClock.date, "hh:mm")
 
             Text {
                 id: clockText
@@ -433,7 +412,7 @@ PanelWindow {
             }
         }
 
-        // ── Título de la ventana activa (abajo, mismo lado que el reloj, marquee) ────
+        // Título de la ventana activa (abajo, mismo lado que el reloj, marquee)
         Item {
             id: windowTitleClip
             anchors.bottom: parent.bottom
@@ -482,7 +461,7 @@ PanelWindow {
             }
         }
 
-        // ── Sidebar (barra de íconos) ────
+        // Sidebar (barra de íconos)
         Rectangle {
             id: sidebar
             anchors.top: parent.top
@@ -679,7 +658,7 @@ PanelWindow {
             }
         }
 
-        // ── Panel de menú (slide desde el sidebar) ────
+        // Panel de menú (slide desde el sidebar)
         // Item exterior con clip para que el slide no se "derrame" sobre el overlay
         Item {
             anchors.top: parent.top
@@ -771,5 +750,10 @@ PanelWindow {
 
             }
         }
+    }
+
+    Component.onDestruction: {
+        if (saveProc.running) saveProc.running = false
+        if (scanProc.running) scanProc.running = false
     }
 }

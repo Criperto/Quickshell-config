@@ -77,12 +77,12 @@ PanelWindow {
         opacity: privacyDotWindow.closing ? 0.0 : 1.0
         scale:   privacyDotWindow.closing ? 0.0 : 1.0
 
-        Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-        Behavior on scale   { NumberAnimation { duration: 300; easing.type: Easing.InBack } }
-        Behavior on width  { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
-        Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
-        Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
-        Behavior on color  { ColorAnimation  { duration: 200 } }
+        Behavior on opacity { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
+        Behavior on scale   { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 300; easing.type: Easing.InBack } }
+        Behavior on width  { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+        Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+        Behavior on radius { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+        Behavior on color  { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation  { duration: 200 } }
 
         Row {
             id: iconRow
@@ -92,8 +92,8 @@ PanelWindow {
             opacity: privacyDotWindow.isExpanded ? 1.0 : 0.0
             scale:   privacyDotWindow.isExpanded ? 1.0 : 0.4
 
-            Behavior on opacity { NumberAnimation { duration: 150 } }
-            Behavior on scale   { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+            Behavior on opacity { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 150 } }
+            Behavior on scale   { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
 
             Image {
                 visible:    PrivacyState.cameraActive

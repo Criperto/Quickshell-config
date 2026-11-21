@@ -1,15 +1,4 @@
-// DisplaysManager.qml — vista de gestión de pantallas para la Config App.
-// Replica funcionalidad de nwg-piotr/nwg-displays adaptada a la UI de
-// Quickshell y al formato Lua de Hyprland 0.55 (require("monitors")).
-// Secciones:
-//   1. Header + botón recargar
-//   2. Mini-canvas drag-drop con rectángulos de monitores a escala
-//   3. Lista de monitores (selecciona el activo)
-//   4. Form del monitor seleccionado (modo, escala, posición, transform,
-//      mirror, VRR, 10-bit, DPMS, habilitado)
-//   5. Workspaces (asignación workspace → monitor) — colapsable
-//   6. Footer: Aplicar (live via hyprctl) + Guardar (escribe .lua)
-//   7. Modal de confirmación 15s con revert (overlay)
+// Gestión de pantallas, workspaces, gamma e hyprsunset para la Config App.
 
 import "."
 
@@ -27,7 +16,7 @@ import CripertoShell 1.0
 Item {
     id: root
 
-    // ── Estado UI ────────────────────────────────────────────────────────
+    // Estado UI
     property string selectedName: ""
     property real canvasViewScale: 0.085
     property real panOffsetX: 0
@@ -54,7 +43,7 @@ Item {
     // Guías magnéticas de alineación activas
     property var activeGuides: []
 
-    // ── Helpers de modelo ────────────────────────────────────────────────
+    // Helpers de modelo
     function _findSelected() {
         for (var i = 0; i < DisplaysState.monitors.length; i++) {
             if (DisplaysState.monitors[i].name === root.selectedName) {
@@ -269,7 +258,7 @@ Item {
         };
     }
 
-    // ── Aplicar / Guardar / Revertir ────────────────────────────────────
+    // Aplicar / Guardar / Revertir
     function applyLive() {
         _backupMonitorsLua = DisplaysState.readMonitorsLua();
         _backupWorkspacesLua = DisplaysState.readWorkspacesLua();
@@ -345,9 +334,7 @@ Item {
         }
     }
 
-    // ──────────────────────────────────────────────────────────────────────
     // UI
-    // ──────────────────────────────────────────────────────────────────────
     Item {
         id: displaysContentContainer
 
@@ -382,7 +369,7 @@ Item {
             width: parent.width - 20 - vbar.reservedSpace
             spacing: 8
 
-            // ── Header ────────────────────────────────────────────────────
+            // Header
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -406,7 +393,7 @@ Item {
 
             }
 
-            // ── Mini-canvas ───────────────────────────────────────────────
+            // Mini-canvas
             RowLayout {
                 Layout.fillWidth: true
                 SectionLabel {
@@ -415,7 +402,7 @@ Item {
                 }
             }
 
-            // ── Toolbar de Alineación Rápida (Figma Style) ─────────────────
+            // Toolbar de Alineación Rápida (Figma Style)
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -481,7 +468,7 @@ Item {
                 }
             }
 
-            // ── Contenedor Canvas 2D ──────────────────────────────────────
+            // Contenedor Canvas 2D
             Rectangle {
                 id: canvasFieldContainer
                 Layout.fillWidth: true
@@ -492,7 +479,7 @@ Item {
                 border.width: 1
                 clip: true
 
-                // ── Fondo Grilla Cartesiana 2D ─────────────────────────────
+                // Fondo Grilla Cartesiana 2D
                 Canvas {
                     id: gridCanvas
                     anchors.fill: parent
@@ -557,7 +544,7 @@ Item {
                     }
                 }
 
-                // ── Marcador de Origen Cartesiano (0,0) ────────────────────
+                // Marcador de Origen Cartesiano (0,0)
                 Item {
                     id: originMarker
                     x: root.panOffsetX
@@ -594,7 +581,7 @@ Item {
                     }
                 }
 
-                // ── Indicadores en los Extremos de los Ejes Cartesianos ────────
+                // Indicadores en los Extremos de los Ejes Cartesianos
                 // Extremo Izquierdo Eje Horizontal (-X)
                 Rectangle {
                     visible: root.panOffsetY >= 0 && root.panOffsetY <= parent.height
@@ -687,7 +674,7 @@ Item {
                     }
                 }
 
-                // ── Panning MouseArea (Middle Click / Wheel / Drag) ────────
+                // Panning MouseArea (Middle Click / Wheel / Drag)
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.MiddleButton | Qt.LeftButton
@@ -725,7 +712,7 @@ Item {
                     }
                 }
 
-                // ── Capa de Guías Magnéticas Activas ───────────────────────
+                // Capa de Guías Magnéticas Activas
                 Repeater {
                     model: root.activeGuides
 
@@ -742,7 +729,7 @@ Item {
                     }
                 }
 
-                // ── Capa de Monitores ──────────────────────────────────────
+                // Capa de Monitores
                 Item {
                     id: canvasField
                     anchors.fill: parent
@@ -777,7 +764,7 @@ Item {
                             border.width: isSelected ? 2 : 1
                             z: isSelected ? 10 : 2
 
-                            // ── Indicador de Anclaje de Coordenadas (Esquina Superior Izquierda) ──
+                            // Indicador de Anclaje de Coordenadas (Esquina Superior Izquierda)
                             Item {
                                 id: cornerAnchor
                                 x: 0
@@ -928,7 +915,7 @@ Item {
                 }
             }
 
-            // ── Controles de Zoom ──────────────────────────────────────────
+            // Controles de Zoom
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -1023,7 +1010,7 @@ Item {
                 }
             }
 
-            // ── Lista de monitores ───────────────────────────────────────
+            // Lista de monitores
             SectionLabel {
                 label: I18n.t("config.displays.monitors", "MONITORES")
             }
@@ -1125,7 +1112,7 @@ Item {
 
             }
 
-            // ── Form del monitor seleccionado ────────────────────────────
+            // Form del monitor seleccionado
             SectionLabel {
                 label: root._findSelected() ? (I18n.t("config.displays.settings", "AJUSTES") + " — " + root._findSelected().name) : I18n.t("config.displays.settings", "AJUSTES")
             }
@@ -1136,7 +1123,7 @@ Item {
                 sourceComponent: monitorForm
             }
 
-            // ── Gamma ───────────────────────────────────────────────────
+            // Gamma
             SectionLabel {
                 label: I18n.t("config.displays.gamma_section", "Brillo de Pantalla (Gamma)")
             }
@@ -1409,7 +1396,7 @@ Item {
 
             }
 
-            // ── Hyprsunset ───────────────────────────────────────────────
+            // Hyprsunset
             SectionLabel {
                 label: I18n.t("config.displays.blue_light", "Filtro de Luz Azul (Hyprsunset)")
             }
@@ -2045,7 +2032,7 @@ Item {
 
                 }
 
-                // ── Slider de temperatura del filtro azul (modo Siempre Activo) ──
+                // Slider de temperatura del filtro azul (modo Siempre Activo)
                 // Visible solo cuando: filtro habilitado Y modo no-scheduled
                 // Rango: 1000 K → sunsetTemp (calibración de arriba, tonos fríos excluidos)
                 ColumnLayout {
@@ -2198,7 +2185,7 @@ Item {
 
             }
 
-            // ── Workspaces ───────────────────────────────────────────────
+            // Workspaces
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 6
@@ -2929,7 +2916,7 @@ Item {
 
     }
 
-        // ── Pie de página fijo sin sub-fondo (estilo Fecha y Hora) ──────────────
+        // Pie de página fijo sin sub-fondo (estilo Fecha y Hora)
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: 4
@@ -2965,7 +2952,7 @@ Item {
 
     } // Item displaysContentContainer
 
-    // ── Overlay de regeneración cuando faltan monitors.lua / workspaces.lua ──
+    // Overlay de regeneración cuando faltan monitors.lua / workspaces.lua
     Item {
         id: missingLuaOverlay
 
@@ -3014,7 +3001,7 @@ Item {
 
             spacing: 8
 
-            // ── Habilitado ────────────────────────────────────────────
+            // Habilitado
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
@@ -3076,7 +3063,7 @@ Item {
 
             }
 
-            // ── Identificar por descripción (EDID) ────────────────────
+            // Identificar por descripción (EDID)
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
@@ -3146,7 +3133,7 @@ Item {
                 }
             }
 
-            // ── Modo (resolución@refresh) — estilo combobox SchemaForm ─────
+            // Modo (resolución@refresh) — estilo combobox SchemaForm
             ColumnLayout {
                 id: modeSec
 
@@ -3299,6 +3286,7 @@ Item {
                                         }
 
                                         Behavior on color {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                             ColorAnimation {
                                                 duration: 80
                                             }
@@ -3306,6 +3294,7 @@ Item {
                                         }
 
                                         Behavior on border.color {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                             ColorAnimation {
                                                 duration: 80
                                             }
@@ -3379,7 +3368,7 @@ Item {
 
             }
 
-            // ── Escala ─────────────────────────────────────────────────
+            // Escala
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 6
@@ -3406,7 +3395,7 @@ Item {
 
                 }
 
-                // Slider estilo kitchen-sink
+                // Slider estilo
                 Item {
                     id: scaleTrack
 
@@ -3502,7 +3491,7 @@ Item {
 
             }
 
-            // ── Posición ───────────────────────────────────────────────
+            // Posición
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
@@ -3639,7 +3628,7 @@ Item {
 
             }
 
-            // ── Transform ──────────────────────────────────────────────
+            // Transform
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 4
@@ -3849,7 +3838,7 @@ Item {
 
             }
 
-            // ── Mirror ─────────────────────────────────────────────────
+            // Mirror
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 4
@@ -3989,7 +3978,7 @@ Item {
 
             }
 
-            // ── Frecuencia Variable (VRR) ──────────────────────────────
+            // Frecuencia Variable (VRR)
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 4
@@ -4141,7 +4130,7 @@ Item {
                 }
             }
 
-            // ── Profundidad de Color y DPMS ────────────────────────────
+            // Profundidad de Color y DPMS
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 16
@@ -4309,7 +4298,7 @@ Item {
                 }
             }
 
-            // ── Gestión de Color y HDR (Expander) ──────────────────────
+            // Gestión de Color y HDR (Expander)
             ColumnLayout {
                 id: hdrExpanderSec
 
@@ -4718,9 +4707,7 @@ Item {
 
     }
 
-    // ──────────────────────────────────────────────────────────────────────
     // Confirm Dialog — Capa Wayland Overlay Independiente (SudoAskDialog style)
-    // ──────────────────────────────────────────────────────────────────────
     PanelWindow {
         id: confirmOverlayWindow
 
@@ -4773,7 +4760,7 @@ Item {
                 anchors.fill: parent
                 radius: 16
                 color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), GamemodeService.gamemodeActive ? 1.0 : 0.90)
-                layer.enabled: true
+                layer.enabled: !GamemodeService.gamemodeActive
 
                 layer.effect: MultiEffect {
                     shadowEnabled: true
@@ -4783,7 +4770,6 @@ Item {
                     shadowHorizontalOffset: 0
                 }
 
-                // Rastreador de Mouse para el brillo de fondo dinámico (Mouse Tracker Glow)
                 MouseArea {
                     id: globalMouseTracker
                     anchors.fill: parent
@@ -4792,7 +4778,6 @@ Item {
                     acceptedButtons: Qt.NoButton
                 }
 
-                // Círculo de glow suave que sigue al cursor
                 Rectangle {
                     z: -1
                     width: 320; height: 320; radius: 160
@@ -4801,12 +4786,13 @@ Item {
                     color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
                     opacity: globalMouseTracker.containsMouse ? 1 : 0
                     Behavior on opacity {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 300 }
                     }
-                    layer.enabled: true
+                    layer.enabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     layer.effect: MultiEffect {
-                        blurEnabled: true
+                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                        blurMax: HyprlandConfig.quickshellBlurMax
                         blur: 0.9
                     }
                 }

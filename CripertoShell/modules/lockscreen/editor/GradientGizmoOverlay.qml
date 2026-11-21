@@ -46,7 +46,7 @@ Item {
     onHeightChanged: guideCanvas.requestPaint()
     onVisibleChanged: if (visible) guideCanvas.requestPaint()
 
-    // ── Canvas con Líneas Guía, Elipse Radial, Anillo Angular o Rombo Diamante ──
+    // Canvas con Líneas Guía, Elipse Radial, Anillo Angular o Rombo Diamante
     Canvas {
         id: guideCanvas
         anchors.fill: parent
@@ -131,7 +131,7 @@ Item {
         }
     }
 
-    // ── Stops Intermedios Arrastrables sobre el Eje P0 -> P1 ──────────────────
+    // Stops Intermedios Arrastrables sobre el Eje P0 -> P1
     Repeater {
         model: root.grad.stops
 
@@ -246,7 +246,7 @@ Item {
         }
     }
 
-    // ── Handle P0 (Origen / Stop 0) ──────────────────────────────────────────
+    // Handle P0 (Origen / Stop 0)
     Item {
         id: handleP0
         x: root.p0px
@@ -342,7 +342,7 @@ Item {
         }
     }
 
-    // ── Handle P1 (Extremo Primario / Radio / Dirección) ─────────────────────
+    // Handle P1 (Extremo Primario / Radio / Dirección)
     Item {
         id: handleP1
         x: root.p1px
@@ -456,7 +456,7 @@ Item {
         }
     }
 
-    // ── Handle P2 (Eje Secundario de Aspecto / Ancho en Radial, Angular, Diamante) ──
+    // Handle P2 (Eje Secundario de Aspecto / Ancho en Radial, Angular, Diamante)
     Item {
         id: handleP2
         visible: root.visible && root.showP2

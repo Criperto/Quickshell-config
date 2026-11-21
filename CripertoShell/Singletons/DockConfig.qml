@@ -289,7 +289,7 @@ Singleton {
             root.borderColorMode = "ambient"
     }
 
-    // ── Helpers para pinned apps y capacidad mínima (piso 20 px) ───────────
+    // Helpers para pinned apps y capacidad mínima (piso 20 px)
     readonly property int minIconSizeFloor: 20
     readonly property int reservedUnpinnedSlots: 4
 
@@ -390,7 +390,7 @@ Singleton {
         pinnedApps = arr
     }
 
-    // ── Reactividad: si bar cambia y colisiona, expulsar a opuesta ──────
+    // Reactividad: si bar cambia y colisiona, expulsar a opuesta
     Connections {
         target: BarStyleConfig
         function onBarPositionChanged() {

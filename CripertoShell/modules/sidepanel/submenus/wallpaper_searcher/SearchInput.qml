@@ -33,7 +33,7 @@ Item {
         return (s + " " + repl + " ").replace(/^\s+/, "")
     }
 
-    // ── Caja del input ────────────────────────────────────────────────────────
+    // Caja del input
     Rectangle {
         id: box
         anchors.fill: parent
@@ -209,7 +209,7 @@ Item {
         }
     }
 
-    // ── Sugerencias (popover con Sombra Flotante) ─────────────────────────────
+    // Sugerencias (popover con Sombra Flotante)
     Rectangle {
         id: suggBox
         z: 1000

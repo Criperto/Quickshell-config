@@ -9,19 +9,19 @@ import CripertoShell 1.0
 Item {
     id: multimediaMenu
 
-    // ── Metadata para auto-descubrimiento ────────────────────────────────────
+    // Metadata para auto-descubrimiento
     readonly property string menuIcon:  "music-note"
     readonly property string menuLabel: "Multimedia"
 
-    // ── Foco teclado (el padre lo sobreescribe vía Qt.binding) ───────────────
+    // Foco teclado (el padre lo sobreescribe vía Qt.binding)
     property bool inputFocused: true
 
-    // ── Índice de navegación ─────────────────────────────────────────────────
+    // Índice de navegación
     // 0 = slider de progreso
     // 1 = botón anterior
     // 2 = botón play/pause
     // 3 = botón siguiente
-    // 4 = shuffle   5 = repeat
+    // 4 = shuffle 5 = repeat
     // 6 = resincronizar scroll de letras
     property int  keyIndex:     0
     property bool sliderActive: false
@@ -32,7 +32,7 @@ Item {
         }
     }
 
-    // ── SELECCIÓN DE REPRODUCTOR ─────────────────────────────────────────────
+    // Selección de reproductor
     property MprisPlayer mediaPlayer: MediaPrefs.pick(Mpris.players.values)
 
     property bool hasPlayer: mediaPlayer !== null
@@ -67,7 +67,7 @@ Item {
         }
     }
 
-    // ── Snapshot global de posición ───────────────────────────────────────────
+    // Snapshot global de posición
     property real _gPosSnapshot:  0
     property real _gTimeSnapshot: 0
     property real _gBlockUntil:   0
@@ -86,7 +86,7 @@ Item {
         return -1
     }
 
-    // ── Connections del player ────────────────────────────────────────────────
+    // Connections del player
     Connections {
         id:      globalPlayerConn
         target:  multimediaMenu.mediaPlayer
@@ -130,7 +130,7 @@ Item {
         }
     }
 
-    // ── Tomar snapshot de posición ────────────────────────────────────────────
+    // Tomar snapshot de posición
     // Relee siempre la posición actual del player. Quickshell extrapola position
     // en vivo (last-known + elapsed), así que mediaPlayer.position es fresco.
     function takeSnapshot() {
@@ -141,7 +141,7 @@ Item {
         _gTimeSnapshot = Date.now() / 1000.0
     }
 
-    // ── Calcular posición/progreso interpolados ───────────────────────────────
+    // Calcular posición/progreso interpolados
     function tick() {
         if (!hasPlayer || !mediaPlayer.lengthSupported || mediaPlayer.length <= 0) {
             livePosition = 0; liveProgress = 0; return
@@ -157,7 +157,7 @@ Item {
         liveProgress = pos / mediaPlayer.length
     }
 
-    // ── Timer: actualiza posición cada 500 ms ─────────────────────────────────
+    // Timer: actualiza posición cada 500 ms
     // Mientras el menú esté visible, resincronizar snapshot cada segundo para
     // evitar drift acumulado y reflejar cambios externos (seek por Media keys,
     // cambios de playback no reportados por el bus, etc.).
@@ -236,7 +236,7 @@ Item {
     // Extractor de color movido a GameOverlay.qml (mediaColorSource) — el Canvas
     // no puede pintar si vive dentro de un Loader con visible:false precargado.
 
-    // ── Shuffle / Loop ────────────────────────────────────────────────────────
+    // Shuffle / Loop
     // Proceso reutilizable para bypass DBus cuando Quickshell no reconoce
     // shuffleSupported/loopSupported (ej. Tidal): gdbus Set directo.
     Process {
@@ -296,7 +296,7 @@ Item {
         }
     }
 
-    // ── Mover slider de progreso con teclado (±5%) ───────────────────────────
+    // Mover slider de progreso con teclado (±5%)
     function stepSlider(delta) {
         if (keyIndex === 0
             && multimediaMenu.hasPlayer
@@ -311,7 +311,7 @@ Item {
         }
     }
 
-    // ── Teclado ──────────────────────────────────────────────────────────────
+    // Teclado
     Keys.onPressed: event => {
 
         if (multimediaMenu.sliderActive) {
@@ -338,7 +338,7 @@ Item {
         if (event.key === Qt.Key_Down) {
             // Saltos diagonales entre filas:
             //   [prev=1] [play=2] [next=3]
-            //      [shuffle=4]  [repeat=5]
+            // [shuffle=4] [repeat=5]
             if      (multimediaMenu.keyIndex === 1) multimediaMenu.keyIndex = 4  // prev   → shuffle
             else if (multimediaMenu.keyIndex === 2) multimediaMenu.keyIndex = 4  // play   → shuffle
             else if (multimediaMenu.keyIndex === 3) multimediaMenu.keyIndex = 5  // next   → repeat
@@ -416,7 +416,7 @@ Item {
         // Escape: NO se acepta → el padre cierra el overlay
     }
 
-    // ── UI ───────────────────────────────────────────────────────────────────
+    // UI
     // Cabecera fija (no scrollea): título + tarjeta + filas de botones + header letras
     Column {
         id: topFixed
@@ -428,7 +428,7 @@ Item {
         }
         spacing: 0
 
-            // ─── Título del panel ────────────────────────────────────────────
+            // Título del panel
             Text {
                 width:          parent.width - 40
                 x:              20
@@ -440,7 +440,7 @@ Item {
                 bottomPadding:  12
             }
 
-            // ═══════════════════ SIN REPRODUCTOR ═════════════════════════════
+            // Sin reproductor
             Item {
                 width:   parent.width
                 height:  multimediaMenu.hasPlayer ? 0 : noPlayerLabel.implicitHeight + 24
@@ -460,7 +460,7 @@ Item {
                 }
             }
 
-            // ═══════════════════ REPRODUCTOR MULTIMEDIA ══════════════════════
+            // Reproductor multimedia
             Item {
                 id: mediaCardWrap
                 width:   parent.width
@@ -476,7 +476,7 @@ Item {
                     width:   parent.width
                     spacing: 10
 
-                    // ── Tarjeta con info y slider ────────────────────────────
+                    // Tarjeta con info y slider
                     ClippingRectangle {
                         id: mediaCard
                         width:  parent.width - 24
@@ -750,7 +750,7 @@ Item {
                         }
                     }
 
-                    // ── Fila de 3 botones: [prev] [play/pause] [next] ─────────
+                    // Fila de 3 botones: [prev] [play/pause] [next]
                     Row {
                         id: mpButtonsRow
                         width:   parent.width - 24
@@ -765,7 +765,7 @@ Item {
                             enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 300 } }
 
-                        // ── Anterior ─────────────────────────────────────────
+                        // Anterior
                         Rectangle {
                             id: mpPrevBtn
                             width:  (parent.width - parent.spacing * 2) / 3
@@ -822,7 +822,7 @@ Item {
                             }
                         }
 
-                        // ── Play / Pause ─────────────────────────────────────
+                        // Play / Pause
                         Rectangle {
                             id: mpPlayPauseBtn
                             width:  (parent.width - parent.spacing * 2) / 3
@@ -881,7 +881,7 @@ Item {
                             }
                         }
 
-                        // ── Siguiente ────────────────────────────────────────
+                        // Siguiente
                         Rectangle {
                             id: mpNextBtn
                             width:  (parent.width - parent.spacing * 2) / 3
@@ -939,7 +939,7 @@ Item {
                         }
                     }
 
-                    // ── Fila shuffle + repeat ─────────────────────────────────
+                    // Fila shuffle + repeat
                     Row {
                         id: mpSecondaryRow
                         width:   parent.width - 24
@@ -955,7 +955,7 @@ Item {
                             enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 300 } }
 
-                        // ── Shuffle ───────────────────────────────────────────
+                        // Shuffle
                         Rectangle {
                             id: shuffleBtn
                             width:  (parent.width - parent.spacing) / 2
@@ -1019,7 +1019,7 @@ Item {
                             }
                         }
 
-                        // ── Repeat ────────────────────────────────────────────
+                        // Repeat
                         Rectangle {
                             id: repeatBtn
                             width:  (parent.width - parent.spacing) / 2
@@ -1094,7 +1094,7 @@ Item {
                 }
             }
 
-        // ── Header letras (último hijo del topFixed, scrollea con NADA) ──
+        // Header letras (último hijo del topFixed, scrollea con NADA)
         Item {
             width:   parent.width - 24
             anchors.horizontalCenter: parent.horizontalCenter
@@ -1124,7 +1124,7 @@ Item {
         }
     }
 
-    // ── Letras (único elemento scrolleable) ──────────────────────────────────
+    // Letras (único elemento scrolleable)
     Flickable {
         id: lyricsFlick
         anchors {
@@ -1242,7 +1242,7 @@ Item {
         }
     }
 
-    // ── Auto-scroll del Flickable de letras con física de resorte ─────────────
+    // Auto-scroll del Flickable de letras con física de resorte
     SpringAnimation {
         id: lyricsScrollAnim
         target: lyricsFlick
@@ -1281,7 +1281,7 @@ Item {
         }
     }
 
-    // ── Botón de resincronización de scroll ──────────────────────────────────
+    // Botón de resincronización de scroll
     Rectangle {
         id: syncScrollBtn
         width: 42
@@ -1357,7 +1357,7 @@ Item {
         }
     }
 
-    // ── Hint: ↵ para modo slider (solo cuando slider de progreso está enfocado) ─
+    // Hint: ↵ para modo slider (solo cuando slider de progreso está enfocado)
     Rectangle {
         id: sliderHint
         visible: multimediaMenu.inputFocused

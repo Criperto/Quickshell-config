@@ -1,5 +1,5 @@
 // SpecCard.qml — card reusable para mostrar specs en pares label/value.
-// Usado por AboutThisPC. Estética: Nested Card L1 de kitchen-sink.
+// Tarjeta de especificaciones usada por AboutThisPC.
 
 import "."
 

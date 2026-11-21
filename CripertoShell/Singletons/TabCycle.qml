@@ -16,7 +16,7 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Estado runtime ───────────────────────────────────────────────────
+    // Estado runtime
     property bool active: false
     property string address: ""
     property var list: []
@@ -34,7 +34,7 @@ Singleton {
         if (watchedToplevelAddr !== "" && watchedToplevelAddr !== root.address) root._reset()
     }
 
-    // ── Ordenamiento ─────────────────────────────────────────────────────
+    // Ordenamiento
     function buildList() {
         var arr = []
         var clients = OverviewState.clientsByAddr || {}
@@ -200,4 +200,8 @@ Singleton {
     }
 
     Component.onCompleted: clientsRefresh.running = true
+
+    Component.onDestruction: {
+        if (clientsRefresh.running) clientsRefresh.running = false
+    }
 }

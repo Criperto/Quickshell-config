@@ -40,7 +40,7 @@ ShellRoot {
             "  WIN=$(hyprctl clients -j 2>/dev/null | jq -r --arg P \"$PID\" " +
             "    '.[] | select(.pid == ($P|tonumber)) | \"\\(.address) \\(.workspace.id)\"' | head -1); " +
             "  if [ -z \"$WIN\" ]; then " +
-            "    kill -TERM \"$PID\" 2>/dev/null; sleep 0.1; " +
+            "    kill -TERM \"$PID\" 2>/dev/null; " +
             "    echo \"$PPID\" > \"$L\"; echo new; " +
             "  else " +
             "    WA=$(echo \"$WIN\" | awk '{print $1}'); " +
@@ -80,6 +80,9 @@ ShellRoot {
     }
 
     Component.onDestruction: {
+        if (lockCheck.running) lockCheck.running = false
+        if (lockRemove.running) lockRemove.running = false
+        if (parserProcess.running) parserProcess.running = false
         Quickshell.execDetached(["rm", "-f", lockFile])
     }
 
@@ -92,7 +95,7 @@ ShellRoot {
         property int tries: 0
         onTriggered: {
             tries++
-            var tl = (Hyprland.toplevels?.values ?? []).find(t => t.title === shellRoot.winTitle)
+            var tl = ((Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []).find(t => t.title === shellRoot.winTitle)
             if (tl) {
                 var addr = "address:" + tl.address
                 
@@ -445,7 +448,7 @@ ShellRoot {
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                 border.width: 1
 
-                layer.enabled: true
+                layer.enabled: !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {
                     shadowEnabled: true
                     shadowColor: "#E0000000"
@@ -453,7 +456,6 @@ ShellRoot {
                     shadowVerticalOffset: 16
                 }
 
-                // Círculo de glow interactivo (Mouse Tracker Glow)
                 MouseArea {
                     id: mouseTracker
                     anchors.fill: parent
@@ -469,23 +471,26 @@ ShellRoot {
                     y: mouseTracker.mouseY - 190
                     color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
                     opacity: mouseTracker.containsMouse ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 250 } }
-                    layer.enabled: Theme.animationsEnabled
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 250 }
+                    }
+                    layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     layer.effect: MultiEffect {
-                        blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
+                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                         blurMax: HyprlandConfig.quickshellBlurMax
                         blur: 0.85
                     }
                 }
             }
 
-            // CONTENIDO PRINCIPAL
+            // Contenido principal
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 24
                 spacing: 16
 
-                // ── Cabecera y Buscador ───────────────────────────────────
+                // Cabecera y Buscador
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 16
@@ -532,7 +537,7 @@ ShellRoot {
                             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                         border.width: 1.5
 
-                        Behavior on border.color { ColorAnimation { duration: 150 } }
+                        Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 150 } }
 
                         RowLayout {
                             anchors.fill: parent
@@ -603,7 +608,7 @@ ShellRoot {
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                 }
 
-                // ── VISTA HORIZONTAL DE CATEGORÍAS (KANBAN STYLE) ─────────
+                // Vista horizontal de categorías (kanban style)
                 ListView {
                     id: categoriesListView
                     Layout.fillWidth: true
@@ -625,7 +630,7 @@ ShellRoot {
         }
     }
 
-    // ── DELEGADOS DE LA LISTA ───────────────────────────────────────────────
+    // Delegados de la lista
 
     // 1. Delegado para cada columna/tarjeta de categoría
     Component {
@@ -703,7 +708,7 @@ ShellRoot {
                 : "transparent"
             border.width: 1
 
-            Behavior on color { ColorAnimation { duration: 100 } }
+            Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 100 } }
 
             HoverHandler {
                 id: hoverHandler

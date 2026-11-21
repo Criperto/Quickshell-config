@@ -10,7 +10,7 @@ import QtQuick.Shapes
 Item {
     id: root
 
-    // ── API ──────────────────────────────────────────────────────────────────
+    // API
     property color color:        "white"
     property bool  playing:      false   // anima onda solo cuando true
     property bool  dragging:     false   // congela onda mientras scrubeás
@@ -22,7 +22,7 @@ Item {
 
     implicitHeight: 14
 
-    // ── Estado interno ───────────────────────────────────────────────────────
+    // Estado interno
     property real phase: 0
     property real amplitude: (playing && !dragging) ? amplitudeMax : 0
     Behavior on amplitude {
@@ -41,7 +41,7 @@ Item {
         }
     }
 
-    // ── Polyline samples ─────────────────────────────────────────────────────
+    // Polyline samples
     function buildPoints() {
         var pts = []
         var w = width

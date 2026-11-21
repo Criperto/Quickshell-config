@@ -1,12 +1,12 @@
 // WallpaperConfig.qml — Configuración persistente del wallpaper y parallax.
-//   • enableParallax:  activa/desactiva el efecto de desplazamiento
-//   • zoomPercent:     multiplicador de zoom adicional sobre el ajuste mínimo
-//   • direction:       eje del desplazamiento entre workspaces
-//   • autoVertical:    detecta imagen vertical y usa el eje Y automáticamente
+// • enableParallax: activa/desactiva el efecto de desplazamiento
+// • zoomPercent: multiplicador de zoom adicional sobre el ajuste mínimo
+// • direction: eje del desplazamiento entre workspaces
+// • autoVertical: detecta imagen vertical y usa el eje Y automáticamente
 //   • reverseDirection: invierte el sentido del desplazamiento (WS 1↔N)
-//   • wallpaperDir:    ruta por defecto del selector
-//   • sortOrder:       criterio de orden del listado
-//   • recents:         últimos N wallpapers aplicados (migrado de sort-pref.txt)
+// • wallpaperDir: ruta por defecto del selector
+// • sortOrder: criterio de orden del listado
+// • recents: últimos N wallpapers aplicados (migrado de sort-pref.txt)
 // Patrón idéntico a DockConfig.qml: schema declarativo + .conf + FileView.
 
 pragma Singleton
@@ -142,7 +142,7 @@ Singleton {
     property int transitionFps: 0
     property var recents: []
 
-    // ── Runtime State para el Selector Dinámico e Integrado ─────────────────
+    // Runtime State para el Selector Dinámico e Integrado
     property bool selectorActive: false
     property bool selectorExiting: false
     property bool selectorLoaded: false
@@ -156,7 +156,7 @@ Singleton {
     property int recentCount: 0
     property int globalIndex: 0
 
-    // ── 3D Tilt State para el modo Preview ──────────────────────────────────
+    // 3D Tilt State para el modo Preview
     property rect activePreviewRect: Qt.rect(0, 0, 0, 0)
     property real previewTiltX: 0.0
     property real previewTiltY: 0.0
@@ -182,7 +182,7 @@ Singleton {
         }
     }
 
-    // ── Helper: Cálculo dinámico de workspace vacío no asignado por monitor ──
+    // Helper: Cálculo dinámico de workspace vacío no asignado por monitor
     function getEmptyWorkspaceForMonitor(monName, monIndex) {
         var occupied = (typeof HyprlandEvents !== "undefined" && HyprlandEvents.getOccupiedWorkspacesMap) ? (HyprlandEvents.getOccupiedWorkspacesMap() || {}) : {};
         var assigned = (typeof OverviewState !== "undefined" && OverviewState.workspaceMonitors) ? OverviewState.workspaceMonitors : {};
@@ -210,13 +210,13 @@ Singleton {
         return candidate;
     }
 
-    // ── Helper: Ejecución atómica de comandos Hyprland Lua ──────────────────
+    // Helper: Ejecución atómica de comandos Hyprland Lua
     function execHyprlandLua(luaCode) {
         if (!luaCode || luaCode.trim() === "") return;
         Quickshell.execDetached(["hyprctl", "eval", luaCode]);
     }
 
-    // ── Apertura y Cierre del Selector ──────────────────────────────────────
+    // Apertura y Cierre del Selector
     function openSelector() {
         if (root.selectorActive) return;
 
@@ -335,7 +335,7 @@ Singleton {
         }
     }
 
-    // ── Navegación en el Carrusel ───────────────────────────────────────────
+    // Navegación en el Carrusel
     Timer {
         id: previewDebounceTimer
         interval: 35
@@ -408,7 +408,7 @@ Singleton {
         }
     }
 
-    // ── Actualización de Recientes con Límite de 15 ─────────────────────────
+    // Actualización de Recientes con Límite de 15
     function addToRecents(path) {
         if (!path || path.trim() === "") return;
         var updated = [path];
@@ -421,7 +421,7 @@ Singleton {
         root.recents = updated;
     }
 
-    // ── Escaneo y Filtrado de Wallpapers ────────────────────────────────────
+    // Escaneo y Filtrado de Wallpapers
     function scanSelectorItems() {
         var dirs = root.resolvePaths(root.wallpaperDir);
         if (!dirs || dirs.length === 0) {
@@ -637,18 +637,15 @@ Singleton {
 
     Process {
         id: readMonitorCachesProc
-        command: ["python3", "-B", "-c", "import os, glob, json\n" +
-            "cache_dir = os.path.expanduser('~/.cache/qs-wallpaper')\n" +
-            "res = {}\n" +
-            "for f in glob.glob(cache_dir + '/current_*'):\n" +
-            "    b = os.path.basename(f)\n" +
-            "    if not b.startswith('current_mask') and b.startswith('current_') and 'alpha' not in b and 'lock' not in b:\n" +
-            "        m = b[8:]\n" +
-            "        try:\n" +
-            "            p = open(f).read().strip()\n" +
-            "            if p: res[m] = p\n" +
-            "        except Exception: pass\n" +
-            "print(json.dumps(res))\n"]
+        command: ["/bin/sh", "-c",
+            "cd \"${XDG_CACHE_HOME:-$HOME/.cache}/qs-wallpaper\" 2>/dev/null || { echo '{}'; exit 0; }; " +
+            "for f in current_*; do " +
+            "  [ -f \"$f\" ] || continue; " +
+            "  case \"$f\" in current_mask*|*alpha*|*lock*) continue;; esac; " +
+            "  m=\"${f#current_}\"; " +
+            "  p=$(tr -d '\\r' < \"$f\" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr -d '\\n'); " +
+            "  [ -n \"$p\" ] && printf '%s\\t%s\\n' \"$m\" \"$p\"; " +
+            "done | jq -Rsc 'split(\"\\n\") | map(select(length>0) | split(\"\\t\")) | map({key: .[0], value: .[1]}) | from_entries'"]
         running: false
         stdout: SplitParser {
             onRead: line => {
@@ -670,7 +667,7 @@ Singleton {
         root.refreshMonitorWallpapers();
     }
 
-    // ── XDG User Dirs Parser & Path Resolver ──────────────────────────────
+    // XDG User Dirs Parser & Path Resolver
     FileView {
         id: xdgDirsFile
         path: (Quickshell.env("HOME") || "") + "/.config/user-dirs.dirs"
@@ -736,7 +733,7 @@ Singleton {
 
     readonly property string resolvedWallpaperDir: resolvePaths(wallpaperDir).join(" : ")
 
-    // ── Configuraciones por monitor ───────────────────────────────────────
+    // Configuraciones por monitor
     property var monitorWallpapers: ({})
     property var monitorMasks: ({})
     property var monitorParallax: ({})
@@ -855,16 +852,14 @@ Singleton {
         id: saveMonitorKeyProc
         property string keyToSave: ""
         property string valToSave: ""
-        command: ["python3", "-B", "-c", "import os, sys, re\n" +
-            "cfg_dir = os.environ.get('XDG_CONFIG_HOME', os.path.expanduser('~/.config'))\n" +
-            "conf = os.path.join(cfg_dir, 'cripertoshell', 'wallpaper.conf')\n" +
-            "if len(sys.argv) >= 3 and os.path.exists(conf):\n" +
-            "    k = sys.argv[1]\n    v = sys.argv[2]\n" +
-            "    with open(conf, 'r', encoding='utf-8') as f: content = f.read()\n" +
-            "    pat = rf'^{re.escape(k)}\\s*=.*$'\n" +
-            "    if re.search(pat, content, re.M): content = re.sub(pat, f'{k} = {v}', content, flags=re.M)\n" +
-            "    else: content = content.rstrip() + f'\\n{k} = {v}\\n'\n" +
-            "    with open(conf, 'w', encoding='utf-8') as f: f.write(content)", keyToSave, valToSave]
+        command: ["/bin/sh", "-c",
+            "conf=\"${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/wallpaper.conf\"; " +
+            "[ -f \"$conf\" ] && [ -n \"$1\" ] || exit 0; " +
+            "tmp=\"${conf}.tmp.$$\"; " +
+            "awk -v k=\"$1\" -v v=\"$2\" '" +
+            "{ eq = index($0, \"=\"); if (eq > 0) { lhs = substr($0, 1, eq - 1); sub(/^[ \\t]+|[ \\t]+$/, \"\", lhs); if (lhs == k && !done) { print k \" = \" v; done = 1; next } } print } " +
+            "END { if (!done) print k \" = \" v }' \"$conf\" > \"$tmp\" && mv -f \"$tmp\" \"$conf\"",
+            "sh", keyToSave, valToSave]
         running: false
     }
 
@@ -891,10 +886,7 @@ Singleton {
 
 
 
-    // ── Sync animation style de Hyprland ───────────────────────────────────
-    // Cuando cambia effectiveAxis o reverseDirection, se edita theme.lua
-    // (hl.animation workspaces style) y se dispara hyprctl reload.
-    // Debounce 400ms para coalescer cambios rápidos (scroll de wallpapers).
+    // Sync animation style de Hyprland en user_settings.lua con debounce para coalescer scroll rápido
     Timer {
         id: styleDebounce
 
@@ -906,20 +898,16 @@ Singleton {
                 return ;
 
             root._lastAppliedStyle = s;
-            themeStyleProc.command = ["python3", "-B", "-c",
-                "import os, re, subprocess, sys\n" +
-                "s = sys.argv[1]\n" +
-                "subprocess.run(['hyprctl', 'eval', f'hl.animation({{ leaf = \"workspaces\", enabled = true, speed = 7, bezier = \"menu_decel\", style = \"{s}\" }})'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n" +
-                "p = os.path.expanduser('~/.config/hypr/user_settings.lua')\n" +
-                "if os.path.exists(p):\n" +
-                "    line = f'hl.animation({{ leaf = \"workspaces\", enabled = true, speed = 7, bezier = \"menu_decel\", style = \"{s}\" }})\\n'\n" +
-                "    content = open(p, 'r', encoding='utf-8').read()\n" +
-                "    if 'leaf = \"workspaces\"' in content:\n" +
-                "        content = re.sub(r'hl\\.animation\\(\\{\\s*leaf\\s*=\\s*\"workspaces\"[^\\n]+\\n', line, content)\n" +
-                "    else:\n" +
-                "        content = content.rstrip() + '\\n\\n' + line\n" +
-                "    with open(p, 'w', encoding='utf-8') as f: f.write(content)\n",
-                s
+            themeStyleProc.command = ["/bin/sh", "-c",
+                "s=\"$1\"; " +
+                "hyprctl eval \"hl.animation({ leaf = \\\"workspaces\\\", enabled = true, speed = 7, bezier = \\\"menu_decel\\\", style = \\\"$s\\\" })\" >/dev/null 2>&1 || true; " +
+                "p=\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/user_settings.lua\"; " +
+                "if [ -f \"$p\" ]; then " +
+                "  line=\"hl.animation({ leaf = \\\"workspaces\\\", enabled = true, speed = 7, bezier = \\\"menu_decel\\\", style = \\\"$s\\\" })\"; " +
+                "  tmp=\"${p}.tmp.$$\"; " +
+                "  awk -v nl=\"$line\" '/hl\\.animation\\(\\{[ \\t]*leaf[ \\t]*=[ \\t]*\"workspaces\"/ && !done { print nl; done = 1; next } { print } END { if (!done) { print \"\"; print nl } }' \"$p\" > \"$tmp\" && mv -f \"$tmp\" \"$p\"; " +
+                "fi",
+                "sh", s
             ];
             themeStyleProc.running = true;
         }
@@ -949,6 +937,15 @@ Singleton {
             }
         }
 
+    }
+
+    Component.onDestruction: {
+        if (validateRecentsProc.running) validateRecentsProc.running = false;
+        if (findProc.running) findProc.running = false;
+        if (applyWallpaperProc.running) applyWallpaperProc.running = false;
+        if (readMonitorCachesProc.running) readMonitorCachesProc.running = false;
+        if (saveMonitorKeyProc.running) saveMonitorKeyProc.running = false;
+        if (themeStyleProc.running) themeStyleProc.running = false;
     }
 
 }

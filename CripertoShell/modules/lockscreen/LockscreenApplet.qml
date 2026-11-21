@@ -5,13 +5,10 @@ import Quickshell.Wayland
 import CripertoShell 1.0
 import "."
 
-// ─────────────────────────────────────────────────────────────────────────────
 // LockscreenApplet.qml — Lockscreen residente embebido en CripertoShell
-// ─────────────────────────────────────────────────────────────────────────────
 // Mantiene compilados los componentes y parseado el preset activo en RAM
 // para bloquear la sesión en pocos milisegundos vía IPC (`lockscreen lock`),
 // instanciando LockSurface únicamente mientras la sesión está bloqueada.
-// ─────────────────────────────────────────────────────────────────────────────
 
 Scope {
     id: root

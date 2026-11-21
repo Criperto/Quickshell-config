@@ -11,7 +11,7 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Schema declarativo ───────────────────────────────────────────────
+    // Schema declarativo
     readonly property var schema: [
         { header: I18n.t("config.general.header_appearance"),
           key: "panelOpacity", type: "int", min: 10, max: 100, default: 80,
@@ -58,7 +58,7 @@ Singleton {
           comment: I18n.t("config.general.screenshot_dir_comment") },
     ]
 
-    // ── Properties tunables ──────────────────────────────────────────────
+    // Properties tunables
     property int panelOpacity: 80
     property int osdOpacity: 75
     property int osdRadius: -1
@@ -88,7 +88,7 @@ Singleton {
         return Math.max(0, osdEdgeGap)
     }
 
-    // ── Sincronización bidireccional con side.conf del Game Overlay ───────
+    // Sincronización bidireccional con side.conf del Game Overlay
     readonly property string sideConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/modules/game_overlay/side.conf"
     property bool _syncingSideConf: false
 
@@ -147,7 +147,7 @@ Singleton {
         }
     }
 
-    // ── Sincronización de Opacidad en Temas Externos (GTK y Qt) ───────────
+    // Sincronización de Opacidad en Temas Externos (GTK y Qt)
     readonly property string applyWindowOpacityScript: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/theme/apply-window-opacity.sh"
 
     Timer {
@@ -187,4 +187,9 @@ Singleton {
     }
 
     ConfigBinder { target: root; configName: "general" }
+
+    Component.onDestruction: {
+        if (writeSideConfProc.running) writeSideConfProc.running = false
+        if (opacitySyncProc.running)   opacitySyncProc.running   = false
+    }
 }

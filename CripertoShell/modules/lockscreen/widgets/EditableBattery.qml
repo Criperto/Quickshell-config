@@ -21,7 +21,7 @@ WidgetWrapper {
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
 
-    // ── Datos de Batería (Simulación en EditMode si el host no posee batería) ──
+    // Datos de Batería (Simulación en EditMode si el host no posee batería)
     readonly property bool hasRealBattery: BatteryState.hasBattery
     readonly property real batteryPct: hasRealBattery ? BatteryState.percentage : (root.isEditMode ? 85.0 : 100.0)
     readonly property int batteryState: hasRealBattery ? BatteryState.state : (root.isEditMode ? 1 : 4) // 1=charging
@@ -58,7 +58,7 @@ WidgetWrapper {
     readonly property bool hasStrokeGradient: Boolean(effectiveData && effectiveData.strokeEnabled && root.effectiveStrokeGradient && root.effectiveStrokeGradient.enabled)
     readonly property var effectiveGlassTintGradient: (root.objLiquidGlassEnabled && root.effectiveFillGradient && root.effectiveFillGradient.enabled) ? root.effectiveFillGradient : null
 
-    // ── Tarjeta Visual de Batería ──
+    // Tarjeta Visual de Batería
     Item {
         x: Math.round(root.objPosX - root.contentWidth / 2)
         y: Math.round(root.objPosY - root.contentHeight / 2)
@@ -142,7 +142,7 @@ WidgetWrapper {
                 anchors.rightMargin: Math.round(14 * root.effScaleX)
                 spacing: Math.round(10 * root.effScaleX)
 
-                // ── Ícono de Píldora de Batería ──
+                // Ícono de Píldora de Batería
                 Item {
                     Layout.preferredWidth: Math.round(36 * root.effScaleX)
                     Layout.preferredHeight: Math.round(20 * root.effScaleY)
@@ -185,7 +185,7 @@ WidgetWrapper {
                     }
                 }
 
-                // ── Texto Porcentual y Estado ──
+                // Texto Porcentual y Estado
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignVCenter

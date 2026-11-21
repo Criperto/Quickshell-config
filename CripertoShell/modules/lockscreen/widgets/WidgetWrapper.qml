@@ -73,11 +73,11 @@ Item {
 
     readonly property bool isParentGroupSelected: wrapper.stateRef && effectiveData && wrapper.stateRef.selectedObjectId === effectiveData.groupId
 
-    // ── Bloqueo de Posición (heredado del grupo si aplica) ──
+    // Bloqueo de Posición (heredado del grupo si aplica)
     readonly property bool isParentGroupLocked: isParentGroupSelected ? (wrapper.stateRef.locked ?? false) : (parentGroup ? (parentGroup.locked ?? false) : false)
     readonly property bool isEffectivelyLocked: (effectiveData ? (effectiveData.locked ?? false) : false) || isParentGroupLocked
 
-    // ── Escalado Responsivo (heredado del grupo si aplica) ──
+    // Escalado Responsivo (heredado del grupo si aplica)
     readonly property bool responsiveScale: {
         if (isParentGroupSelected) return wrapper.stateRef.responsiveScale ?? false
         if (parentGroup) return parentGroup.responsiveScale ?? false
@@ -85,7 +85,7 @@ Item {
     }
     readonly property real effectiveMonitorScale: responsiveScale ? wrapper.monitorScaleFactor : 1.0
 
-    // ── Parallax & Zoom radial alrededor del centro (heredado del grupo si aplica) ──
+    // Parallax & Zoom radial alrededor del centro (heredado del grupo si aplica)
     readonly property bool isParentGroupParallax: isParentGroupSelected ? (wrapper.stateRef.parallaxFollow ?? false) : (parentGroup ? (parentGroup.parallaxFollow ?? false) : false)
     readonly property real parentGroupParallaxFactor: isParentGroupSelected ? (wrapper.stateRef.parallaxFactor ?? 1.0) : (parentGroup ? (parentGroup.parallaxFactor ?? 1.0) : 1.0)
     readonly property bool parallaxFollow: isParentGroupParallax || (effectiveData ? (effectiveData.parallaxFollow ?? false) : false)
@@ -175,7 +175,7 @@ Item {
         NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
-    // ── Expresiones Dinámicas (LockExpressionEngine) ──
+    // Expresiones Dinámicas (LockExpressionEngine)
     readonly property var objExpressions: effectiveData ? (effectiveData.expressions || null) : null
     function getExpr(key) {
         return LockExprAccess.getExpr(key, wrapper.effectiveData || wrapper.objectData, wrapper.stateRef, wrapper.isSelected)
@@ -395,7 +395,7 @@ Item {
         isPressed: wrapper.isWidgetPressed
     }
 
-    // ── Desenfoque (Frosted Glass) ──
+    // Desenfoque (Frosted Glass)
     readonly property bool objBlurEnabled: (!effectiveData ? false : (effectiveData.blurEnabled ?? false)) && !objLiquidGlassEnabled
     readonly property real baseBlurAmount: effectiveData ? (effectiveData.blurAmount ?? 0.85) : 0.85
     readonly property real baseBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
@@ -441,7 +441,7 @@ Item {
     readonly property real objBlurMax: Math.max(1.0, driverBlurMax.value)
     readonly property real objGlassTintOpacity: Math.max(0.0, Math.min(1.0, driverGlassTintOpacity.value))
 
-    // ── Vidrio Líquido (Liquid Glass) ──
+    // Vidrio Líquido (Liquid Glass)
     readonly property bool objLiquidGlassEnabled: effectiveData ? (effectiveData.liquidGlassEnabled ?? false) : false
     readonly property real baseLiquidBezel: effectiveData ? (effectiveData.liquidBezel ?? 18.0) : 18.0
     readonly property real baseLiquidThickness: effectiveData ? (effectiveData.liquidThickness ?? 24.0) : 24.0
@@ -598,7 +598,7 @@ Item {
     readonly property real objPerspY: driverPerspY.value
     readonly property real objPerspDist: Math.max(10.0, driverPerspDist.value)
 
-    // ── MPRIS & Reproductor Multimedia de Contexto ──
+    // MPRIS & Reproductor Multimedia de Contexto
     property var playerOverride: undefined
     readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
     readonly property bool hasPlayer: Boolean(player)
@@ -606,7 +606,7 @@ Item {
     readonly property bool hasMedia: hasPlayer && Boolean(player.trackTitle)
     readonly property bool hasCover: hasPlayer && Boolean(player.trackArtUrl)
 
-    // ── Condición de Visibilidad Universal con Transición Suave de 150ms ──
+    // Condición de Visibilidad Universal con Transición Suave de 150ms
     readonly property string visibleCondition: {
         if (wrapper.isSelected && wrapper.stateRef && wrapper.stateRef.visibleCondition !== undefined && wrapper.stateRef.visibleCondition !== "") {
             return wrapper.stateRef.visibleCondition
@@ -743,7 +743,7 @@ Item {
         return wrapper[pName] ?? 0
     }
 
-    // ── HITBOX & ACCIONES (Fase 3) ─────────────────────────────────────────────
+    // HITBOX & ACCIONES (Fase 3)
     readonly property var hitboxData: (effectiveData && effectiveData.hitbox && typeof effectiveData.hitbox === "object" && Object.keys(effectiveData.hitbox).length > 0) ? effectiveData.hitbox : null
     readonly property var actionsData: effectiveData ? effectiveData.actions : null
     readonly property bool hasActions: {

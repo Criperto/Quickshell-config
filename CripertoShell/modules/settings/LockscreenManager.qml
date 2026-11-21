@@ -22,7 +22,7 @@ Item {
         LockscreenConfig.refreshPresets()
     }
 
-    // ── Invocaciones de Procesos Desacoplados ──────────────────────────────────
+    // Invocaciones de Procesos Desacoplados
     function openEditor() {
         var qmlImport = (Quickshell.env("HOME") || "") + "/.config/quickshell:" + (Quickshell.env("HOME") || "") + "/.config"
         Quickshell.execDetached(["env", "-u", "QS_CONFIG_NAME", "QS_LOCK_EDIT=1", "QML_IMPORT_PATH=" + qmlImport, "qs", "-p", Quickshell.shellDir.toString().replace("file://", "") + "/modules/lockscreen/shell.qml"])
@@ -37,7 +37,7 @@ Item {
         Quickshell.execDetached(["loginctl", "lock-session"])
     }
 
-    // ── Componentes Reutilizables de Interfaz ──────────────────────────────────
+    // Componentes Reutilizables de Interfaz
 
     // 1. Botón Estilizado Rectangular (Estilo base unificado)
     component StyledButton: SettingsActionButton {
@@ -316,7 +316,7 @@ Item {
         }
     }
 
-    // ── Layout Principal ──────────────────────────────────────────────────────
+    // Layout Principal
     Flickable {
         id: scroll
         anchors.fill: parent
@@ -538,7 +538,7 @@ Item {
                             anchors.rightMargin: 14
                             spacing: 12
 
-                            // ── GRUPO IZQUIERDO: Ícono + Nombre + Flags (Anclados a la izquierda) ──
+                            // GRUPO IZQUIERDO: Ícono + Nombre + Flags (Anclados a la izquierda)
                             RowLayout {
                                 Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
                                 spacing: 10
@@ -601,12 +601,12 @@ Item {
                                 }
                             }
 
-                            // ── ESPACIADOR EXPANSIVO CENTRAL ──
+                            // Espaciador expansivo central
                             Item {
                                 Layout.fillWidth: true
                             }
 
-                            // ── GRUPO DERECHO: Botones (Anclados a la derecha) ──
+                            // GRUPO DERECHO: Botones (Anclados a la derecha)
                             RowLayout {
                                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                                 spacing: 8

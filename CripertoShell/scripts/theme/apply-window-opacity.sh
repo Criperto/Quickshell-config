@@ -24,7 +24,7 @@ fi
 if [[ "$OPACITY" -gt 100 ]]; then OPACITY=100; fi
 if [[ "$OPACITY" -lt 10 ]]; then OPACITY=10; fi
 
-# ── 2. Actualizar Kvantum (Qt) ──────────────────────────────────────────────
+# 2. Actualizar Kvantum (Qt)
 # En Kvantum, la opacidad se maneja con 'reduce_window_opacity' (0 = 100% opaco, 90 = máx transparencia)
 REDUCE_WIN=$(( 100 - OPACITY ))
 if [[ "$REDUCE_WIN" -gt 90 ]]; then REDUCE_WIN=90; fi
@@ -119,14 +119,14 @@ if command -v kvantummanager >/dev/null 2>&1; then
     kvantummanager --set pywal >/dev/null 2>&1 || true
 fi
 
-# ── 3. Actualizar GTK (CripertoGTK - GTK3 y GTK4) ──────────────────────────
+# 3. Actualizar GTK (CripertoGTK - GTK3 y GTK4)
 GTK_PYWAL_SCRIPT="$SCRIPT_DIR/gtk/gtk-pywal.sh"
 if [[ -f "$GTK_PYWAL_SCRIPT" && -x "$GTK_PYWAL_SCRIPT" ]]; then
     # Pasar el porcentaje y activar hot-reload de estilos GTK
     "$GTK_PYWAL_SCRIPT" "$OPACITY" 1
 fi
 
-# ── 4. Actualizar Kitty Terminal ───────────────────────────────────────────
+# 4. Actualizar Kitty Terminal
 KITTY_CONF="$HOME/.config/kitty/kitty.conf"
 KITTY_OPACITY=$(awk -v op="$OPACITY" 'BEGIN { printf "%.2f", op / 100 }')
 if [[ -f "$KITTY_CONF" ]]; then

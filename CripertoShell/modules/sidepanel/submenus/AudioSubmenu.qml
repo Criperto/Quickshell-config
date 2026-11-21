@@ -16,7 +16,7 @@ Item {
     readonly property color contentMutedColor: Qt.rgba(contentTextColor.r, contentTextColor.g, contentTextColor.b, 0.72)
     readonly property color accentReadableColor: Theme.readableOn(Theme.accent, activeVolColor, 4.0)
 
-    // ── Mantener nodos PipeWire vivos ──────────────────────────────────────
+    // Mantener nodos PipeWire vivos
     PwObjectTracker { objects: [ Pipewire.defaultAudioSink, Pipewire.defaultAudioSource ] }
     PwObjectTracker { objects: Pipewire.nodes.values }
 
@@ -34,7 +34,7 @@ Item {
     property bool sinkMenuOpen: false
     property var activeSinkItemRef: null
 
-    // ── Función de resolución inteligente de íconos de salida ─────────────
+    // Función de resolución inteligente de íconos de salida
     function getSinkIcon(node) {
         if (!node) return Theme.iconsPath + "speaker.svg"
         var props = node.properties || {}
@@ -61,9 +61,7 @@ Item {
         return (d && d !== "") ? d : node.name
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // COMPONENTE DE MEZCLA DE AUDIO POR APLICACIÓN (MixerEntry embebido)
-    // ─────────────────────────────────────────────────────────────────────────
     component AudioMixerEntry: Item {
         id: mixerRoot
         required property PwNode node
@@ -190,7 +188,7 @@ Item {
 
                         WheelHandler {
                             onWheel: event => {
-                                if (!mixerRoot.node?.audio) return
+                                if (!mixerRoot.node || !mixerRoot.node.audio) { event.accepted = false; return }
                                 var delta = event.angleDelta.y > 0 ? 1 : -1
                                 var newVol = AudioConfig.clampVolume(mixerRoot.node.audio.volume + delta * AudioConfig.scrollStep / 100, AudioConfig.maxAppBoost)
                                 if (AudioConfig.unmuteOnVolumeChange && delta > 0 && mixerRoot.node.audio.muted)
@@ -228,7 +226,7 @@ Item {
                             visible: mixerRoot.node.audio && !mixerRoot.node.audio.muted && peakMonitor.peak > 0.001
 
                             Behavior on width {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
                             }
                         }
@@ -247,7 +245,7 @@ Item {
                                 target: null
                                 xAxis.enabled: true; yAxis.enabled: false
                                 onActiveChanged: {
-                                    if (active && mixerRoot.node?.audio) {
+                                    if (active && mixerRoot.node && mixerRoot.node.audio) {
                                         sliderTrack.dragVol = AudioConfig.clampVolume(mixerRoot.node.audio.volume, AudioConfig.maxAppBoost)
                                     }
                                 }
@@ -276,7 +274,7 @@ Item {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (mouse) => {
-                                if (!mixerRoot.node?.audio) return
+                                if (!mixerRoot.node || !mixerRoot.node.audio) return
                                 var rawVol = (mouse.x / sliderTrack.width) * AudioConfig.maxAppBoost
                                 var newVol = AudioConfig.clampVolume(rawVol, AudioConfig.maxAppBoost)
                                 if (AudioConfig.unmuteOnVolumeChange && newVol > mixerRoot.node.audio.volume && mixerRoot.node.audio.muted)
@@ -327,7 +325,7 @@ Item {
         anchors.fill: parent
         spacing: 12
 
-        // ── ENCABEZADO: [chevron-left.svg] [Ícono + Título] ────────────────
+        // ENCABEZADO: [chevron-left.svg] [Ícono + Título]
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -379,7 +377,7 @@ Item {
             }
         }
 
-        // ── SELECTOR DE SALIDA DE AUDIO UNIFICADO (Card Expandible) ──────────────
+        // SELECTOR DE SALIDA DE AUDIO UNIFICADO (Card Expandible)
         Rectangle {
             id: sinkSelectorCard
             Layout.fillWidth: true
@@ -647,7 +645,7 @@ Item {
             enabled: root.visible
         }
 
-        // ── CONTROL MÁSTER DE VOLUMEN (Basado en VolumeApplet.qml) ────────
+        // CONTROL MÁSTER DE VOLUMEN (Basado en VolumeApplet.qml)
         Rectangle {
             Layout.fillWidth: true
             height: 48
@@ -660,7 +658,7 @@ Item {
                 spacing: 10
 
                 Text {
-                    text: Math.round(((Pipewire.defaultAudioSink?.audio?.volume) || 0) * 100) + "%"
+                    text: Math.round(((Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio ? Pipewire.defaultAudioSink.audio.volume : 0) || 0) * 100) + "%"
                     color: root.contentTextColor
                     font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                     Layout.preferredWidth: 40
@@ -673,12 +671,12 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
 
                     property real dragVol: 0.0
-                    readonly property real vol: masterDrag.active ? dragVol : (Pipewire.defaultAudioSink?.audio?.volume || 0)
+                    readonly property real vol: masterDrag.active ? dragVol : (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio ? Pipewire.defaultAudioSink.audio.volume || 0 : 0)
 
                     WheelHandler {
                         onWheel: event => {
                             var sink = Pipewire.defaultAudioSink
-                            if (!sink?.audio) return
+                            if (!sink || !sink.audio) { event.accepted = false; return }
                             var delta = event.angleDelta.y > 0 ? 1 : -1
                             var newVol = AudioConfig.clampVolume(sink.audio.volume + delta * AudioConfig.scrollStep / 100)
                             if (AudioConfig.unmuteOnVolumeChange && newVol > 0 && sink.audio.muted)
@@ -699,11 +697,11 @@ Item {
                         x: 0
                         width: Math.max(height, masterSliderTrack.vol * masterSliderTrack.width)
                         height: 6; radius: 3
-                        color: (Pipewire.defaultAudioSink?.audio?.muted)
+                        color: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted)
                             ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
                             : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                         Behavior on color {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             ColorAnimation { duration: 150 }
                         }
                     }
@@ -716,10 +714,10 @@ Item {
                         }
                         height: 6; anchors.verticalCenter: parent.verticalCenter; radius: 3
                         color: Theme.accent
-                        visible: Boolean(Pipewire.defaultAudioSink?.audio && !Pipewire.defaultAudioSink.audio.muted && masterPeakMonitor.peak > 0.001)
+                        visible: Boolean(Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && !Pipewire.defaultAudioSink.audio.muted && masterPeakMonitor.peak > 0.001)
 
                         Behavior on width {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
                         }
                     }
@@ -733,7 +731,7 @@ Item {
                         color: Theme.color2
                         scale: masterDrag.active ? 1.25 : 1
                         Behavior on scale {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 100 }
                         }
 
@@ -742,12 +740,12 @@ Item {
                             target: null
                             xAxis.enabled: true; yAxis.enabled: false
                             onActiveChanged: {
-                                if (active && Pipewire.defaultAudioSink?.audio) {
+                                if (active && Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) {
                                     masterSliderTrack.dragVol = AudioConfig.clampVolume(Pipewire.defaultAudioSink.audio.volume)
                                 }
                             }
                             onCentroidChanged: {
-                                if (active && Pipewire.defaultAudioSink?.audio) {
+                                if (active && Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) {
                                     var localX = masterSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
                                     var rawVol = localX / masterSliderTrack.width
                                     var steppedVol = AudioConfig.clampVolume(rawVol)
@@ -773,7 +771,7 @@ Item {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: (mouse) => {
-                            if (Pipewire.defaultAudioSink?.audio) {
+                            if (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) {
                                 var newVol = AudioConfig.clampVolume(mouse.x / masterSliderTrack.width)
                                 if (AudioConfig.unmuteOnVolumeChange && newVol > 0 && Pipewire.defaultAudioSink.audio.muted)
                                     Pipewire.defaultAudioSink.audio.muted = false
@@ -787,24 +785,24 @@ Item {
                 Rectangle {
                     width: 30; height: 30; radius: 7
                     clip: true
-                    color: (Pipewire.defaultAudioSink?.audio?.muted)
+                    color: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted)
                         ? Theme.accent
                         : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
 
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 150 }
                     }
 
                     Image {
                         anchors.centerIn: parent
                         width: 15; height: 15
-                        source: Theme.iconsPath + (Pipewire.defaultAudioSink?.audio?.muted ? "audio-volume-muted.svg" : "audio-volume-high.svg")
+                        source: Theme.iconsPath + ((Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted) ? "audio-volume-muted.svg" : "audio-volume-high.svg")
                         sourceSize: Qt.size(15, 15)
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: (Pipewire.defaultAudioSink?.audio?.muted) ? Theme.textOn(Theme.accent) : root.accentReadableColor
+                            colorizationColor: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted) ? Theme.textOn(Theme.accent) : root.accentReadableColor
                         }
                     }
 
@@ -812,7 +810,7 @@ Item {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (Pipewire.defaultAudioSink?.audio) {
+                            if (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) {
                                 Pipewire.defaultAudioSink.audio.muted = !Pipewire.defaultAudioSink.audio.muted
                             }
                         }
@@ -821,7 +819,7 @@ Item {
             }
         }
 
-        // ── LISTA DE MEZCLAS POR APLICACIÓN (appLinkTracker.linkGroups) ───────
+        // LISTA DE MEZCLAS POR APLICACIÓN (appLinkTracker.linkGroups)
         Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -846,7 +844,7 @@ Item {
             }
         }
 
-        // ── BOTÓN INFERIOR: [Gestionar volumen] ─────────────────────────────
+        // BOTÓN INFERIOR: [Gestionar volumen]
         Rectangle {
             id: gestionBtn
             Layout.fillWidth: true

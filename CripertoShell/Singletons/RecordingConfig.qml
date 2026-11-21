@@ -12,7 +12,7 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Schema declarativo ───────────────────────────────────────────────
+    // Schema declarativo
     readonly property var schema: [
         { key: "highQuality", type: "bool", default: false,
           label: I18n.t("config.recording.high_quality"),
@@ -67,7 +67,7 @@ Singleton {
           comment: I18n.t("config.recording.audio_source_comment") }
     ]
 
-    // ── Properties tunables ──────────────────────────────────────────────
+    // Properties tunables
     property bool highQuality: false
     property bool noAudio:     false
     property bool useMic:      false

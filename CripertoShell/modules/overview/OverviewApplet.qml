@@ -116,7 +116,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
-            // ── Click-out catcher (cierra al click fuera del stage) ────
+            // Click-out catcher (cierra al click fuera del stage)
             MouseArea {
                 anchors.fill: parent
                 propagateComposedEvents: true
@@ -129,7 +129,7 @@ Scope {
                 }
             }
 
-            // ── Stage compacto anclado arriba ──────────────────────────
+            // Stage compacto anclado arriba
             // Estilo end-4: franja superior con search + grid, no fullscreen.
             Item {
                 id: stage

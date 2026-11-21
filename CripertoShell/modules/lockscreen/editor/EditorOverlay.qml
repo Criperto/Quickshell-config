@@ -72,7 +72,7 @@ Item {
 
     property alias marquee: marqueeSel
 
-    // ── Lienzo con Zoom y Pan (Transformación en sintonía con objectsLayer) ──
+    // Lienzo con Zoom y Pan (Transformación en sintonía con objectsLayer)
     Item {
         id: canvasZoomItem
         width: root.screenWidth
@@ -82,7 +82,7 @@ Item {
         x: root.stateRef ? root.stateRef.canvasPanX : 0
         y: root.stateRef ? root.stateRef.canvasPanY : 0
 
-        // -1. Marco y Etiqueta del Artboard / Mesa de Trabajo (Figma style)
+        // 1. Marco y Etiqueta del Artboard / Mesa de Trabajo (Figma style)
         Rectangle {
             id: artboardBorder
             anchors.fill: parent
@@ -121,7 +121,7 @@ Item {
             }
         }
 
-        // -1.1 Marcos de Otras Pantallas en Vista Mundial (World Viewport Figma-Style)
+        // 1.1 Marcos de Otras Pantallas en Vista Mundial (World Viewport Figma-Style)
         Repeater {
             model: (Quickshell.screens && Quickshell.screens.length > 1)
                    ? Quickshell.screens

@@ -29,7 +29,7 @@ Item {
     // los procesos de HardwareInfo solo corren al abrir esta sección).
     Component.onCompleted: HardwareInfo.load()
 
-    // ── Loader de Vistas (Desk 2.5D vs Clásica) ─────────────────────────────
+    // Loader de Vistas (Desk 2.5D vs Clásica)
     // Carga perezosa (Lazy): evita instanciar la compleja mesa interactiva
     // (ThisPCDesk) y la lista de tarjetas Flickable en simultáneo.
     Loader {
@@ -38,7 +38,7 @@ Item {
         sourceComponent: GeneralConfig.effectiveClassicThisPc ? classicViewComp : deskViewComp
     }
 
-    // ── Componente: Vista de Mesa Interactiva 2.5D (por defecto) ────────────
+    // Componente: Vista de Mesa Interactiva 2.5D (por defecto)
     Component {
         id: deskViewComp
         ThisPCDesk {
@@ -46,7 +46,7 @@ Item {
         }
     }
 
-    // ── Componente: Vista Clásica Suelta (con switch en General o Gamemode) ─
+    // Componente: Vista Clásica Suelta (con switch en General o Gamemode)
     Component {
         id: classicViewComp
         Flickable {
@@ -63,7 +63,7 @@ Item {
             width: scroll.width - 20 - vbar.reservedSpace
             spacing: 14
 
-            // ── Header ──────────────────────────────────────────────────
+            // Header
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -81,7 +81,7 @@ Item {
                 }
             }
 
-            // ── Placa madre ─────────────────────────────────────────────
+            // Placa madre
             SpecCard {
                 title: I18n.t("config.about.motherboard", "Placa madre")
                 icon:  "thispc/motherboard.svg"
@@ -96,7 +96,7 @@ Item {
                 ]
             }
 
-            // ── CPU ─────────────────────────────────────────────────────
+            // CPU
             SpecCard {
                 title: I18n.t("config.about.processor", "Procesador")
                 icon:  "thispc/cpu.svg"
@@ -111,7 +111,7 @@ Item {
                 ]
             }
 
-            // ── GPU ─────────────────────────────────────────────────────
+            // GPU
             SpecCard {
                 title: I18n.t("config.about.graphics", "Gráfica") + (HardwareInfo.gpus.length > 1 ? "s" : "")
                 icon:  "thispc/gpu.svg"
@@ -131,7 +131,7 @@ Item {
                 }
             }
 
-            // ── Pantallas ───────────────────────────────────────────────
+            // Pantallas
             SpecCard {
                 title: {
                     var count = (DisplaysState.monitors && DisplaysState.monitors.length > 0)
@@ -177,7 +177,7 @@ Item {
                 }
             }
 
-            // ── RAM ─────────────────────────────────────────────────────
+            // RAM
             SpecCard {
                 title: I18n.t("config.about.ram", "Memoria RAM")
                 icon:  "thispc/ram.svg"
@@ -205,7 +205,7 @@ Item {
                 }
             }
 
-            // ── Almacenamiento ─────────────────────────────────────────
+            // Almacenamiento
             SpecCard {
                 title: I18n.t("config.about.storage", "Almacenamiento")
                 icon:  HardwareInfo.disks.some(d => d.transport === "nvme") ? "thispc/nvme.svg" : (HardwareInfo.disks.some(d => d.isSSD) ? "thispc/ssd.svg" : "thispc/hdd.svg")
@@ -225,7 +225,7 @@ Item {
                 }
             }
 
-            // ── Batería ─────────────────────────────────────────────────
+            // Batería
             SpecCard {
                 visible: BatteryState.hasBattery
                 title: I18n.t("config.about.battery", "Batería")

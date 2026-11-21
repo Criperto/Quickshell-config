@@ -78,11 +78,7 @@ esac"
 
 # Si ya hay un launcher de quickshell activo, actualizamos su contenido por IPC
 if qs ipc -p "$QS_LAUNCHER" show &>/dev/null; then
-    JSON_DATA=$(python3 -B -c '
-import json, os
-custom_env = {k: v for k, v in os.environ.items() if k.startswith("CUSTOM_")}
-print(json.dumps(custom_env))
-')
+    JSON_DATA=$(jq -nc 'env | with_entries(select(.key | startswith("CUSTOM_")))')
     qs ipc -p "$QS_LAUNCHER" call custom-launcher refresh "$JSON_DATA"
     exit 0
 fi

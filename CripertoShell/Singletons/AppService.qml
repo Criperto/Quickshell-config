@@ -87,7 +87,7 @@ done
     property string lastUpdateReason: "init"
     property var updatedAppIds: ({})
 
-    // ── Apps en proceso de lanzamiento (launching / macOS bounce) ─────────
+    // Apps en proceso de lanzamiento (launching / macOS bounce)
     property var _launchingApps: ({})
     property int _launchVersion: 0
 
@@ -364,7 +364,7 @@ done
         { name: "TikTok", prefix: "!tt", url: "https://www.tiktok.com/search?q={query}", icon: "" }
     ])
 
-    // ── Bangs: lista reactiva parseada desde bangsJson ─────────────────────────
+    // Bangs: lista reactiva parseada desde bangsJson
     property var bangsList: []
 
     // Directorio de caché de iconos de bangs
@@ -421,13 +421,13 @@ done
         var item = _bangIconQueue.shift()
         bangIconFetchProc.targetPath = item.path
         bangIconFetchProc.domain = item.domain
-        // Construir el comando con los valores actuales
-        var cacheDir = root._bangsCacheDir
-        var script = "import os,urllib.request; " +
-            "os.makedirs('" + cacheDir + "', exist_ok=True); " +
-            "p='" + item.path + "'; " +
-            "(not os.path.exists(p)) and urllib.request.urlretrieve('https://www.google.com/s2/favicons?domain=" + item.domain + "&sz=64', p)"
-        bangIconFetchProc.command = ["python3", "-B", "-c", script]
+        bangIconFetchProc.command = [
+            "sh", "-c",
+            "[ -e \"$1\" ] || curl -fsSL --create-dirs -o \"$1\" \"$2\"",
+            "sh",
+            item.path,
+            "https://www.google.com/s2/favicons?domain=" + item.domain + "&sz=64"
+        ]
         bangIconFetchProc.running = false
         bangIconFetchProc.running = true
     }
@@ -444,8 +444,7 @@ done
         }
     }
 
-    // Descarga el favicon usando Python/urllib y lo guarda en caché
-    // El comando se construye en _processNextBangIcon() para evitar bindings estáticos
+    // Construido en _processNextBangIcon() para evitar bindings estáticos
     Process {
         id: bangIconFetchProc
         property string targetPath: ""
@@ -460,7 +459,7 @@ done
         }
     }
 
-    // ── CRUD de Bangs ──────────────────────────────────────────────────────────
+    // CRUD de Bangs
     function addBang(name, prefix, url) {
         var list = bangsList.slice()
         list.push({ name: name, prefix: prefix, url: url, icon: "" })
@@ -881,7 +880,7 @@ done
     function _getVirtualDesktopEntries() {
         var vEntries = []
 
-        // ── ConfigApp Virtual Desktop Entry ──
+        // ConfigApp Virtual Desktop Entry
         var configName = I18n.t("config.schema.title", "Configuración")
         var configGeneric = I18n.t("config.schema.subtitle", "Ajustes del sistema")
         var configComment = "Configuración y ajustes del sistema de Quickshell"
@@ -924,7 +923,7 @@ done
             aliases: ["qs-config.desktop", "quickshell-config", "qs-config"]
         })
 
-        // ── Wallpaper Searcher Virtual Desktop Entry ──
+        // Wallpaper Searcher Virtual Desktop Entry
         var wsName = I18n.t("wallpaper_searcher.header.title", "Buscador de Wallpapers")
         var wsGeneric = I18n.t("wallpaper_searcher.header.subtitle", "Explorador interactivo de wallpapers y arte")
         var wsComment = I18n.t("wallpaper_searcher.comment", "Buscador y explorador interactivo de wallpapers online (Booru / Wallhaven)")
@@ -967,7 +966,7 @@ done
             aliases: ["qs-wallpaper-searcher.desktop", "quickshell-wallpaper-searcher", "qs-wallpaper-searcher", "wallpaper-searcher"]
         })
 
-        // ── Wallpaper Selector Virtual Desktop Entry ("Cambiar wallpaper") ──
+        // Wallpaper Selector Virtual Desktop Entry ("Cambiar wallpaper")
         var wselName = I18n.t("wallpaper.selector_title", "Cambiar wallpaper")
         var wselGeneric = I18n.t("wallpaper.selector_subtitle", "Seleccionar fondo de pantalla")
         var wselComment = I18n.t("wallpaper.selector_comment", "Selector interactivo de fondo de pantalla")
@@ -1011,7 +1010,7 @@ done
             aliases: ["qs-wallpaper-selector.desktop", "quickshell-wallpaper-selector", "qs-wallpaper-selector", "wallpaper-selector", "cambiar-wallpaper"]
         })
 
-        // ── Shortcuts Viewer Virtual Desktop Entry ("Atajos del sistema") ──
+        // Shortcuts Viewer Virtual Desktop Entry ("Atajos del sistema")
         var home = Quickshell.env("HOME") || ""
         var shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")
         var qmlImport = home + "/.config/quickshell:" + home + "/.config"
@@ -1253,7 +1252,7 @@ done
     }
     function addBoth(s) { add(s); add((s || "").replace(/_/g, "-")) }
 
-    // ── PRIORIDAD 0: Mapeo explícito de Steam Apps ──
+    // PRIORIDAD 0: Mapeo explícito de Steam Apps
     // "steam_app_4162040" / "steam-app-4162040" → "steam_icon_4162040"
     var steamMatch = lower.match(/^steam[-_]app[-_](\d+)$/i)
     if (steamMatch) {
@@ -1263,7 +1262,7 @@ done
         return out
     }
 
-    // ── PRIORIDAD 1: Nombre base limpio (sin versiones, sin sufijos) ──
+    // PRIORIDAD 1: Nombre base limpio (sin versiones, sin sufijos)
     // "Minecraft* 26.1.2" → "minecraft"
     // "discord-canary-0.1.2" → "discord-canary" → "discord"
     var baseName = lower
@@ -1277,7 +1276,7 @@ done
         addBoth(baseName)
     }
 
-    // ── PRIORIDAD 2: Primer segmento alfabético ──
+    // PRIORIDAD 2: Primer segmento alfabético
     // "steam-12345" → "steam"
     // "app.zen_browser.zen" → "app"
     var segments = lower.replace(/\*/g, "").split(/[-_.\s]+/)
@@ -1288,21 +1287,21 @@ done
         }
     }
 
-    // ── PRIORIDAD 3: Nombre original (si es válido) ──
+    // PRIORIDAD 3: Nombre original (si es válido)
     addBoth(lower)
     // Case original también: el FS es case-sensitive y algunas claves
     // del índice están en lowercase tras stripping. Cubre nombres como
     // "org.gnome.Nautilus" → el FS tiene exactamente ese case.
     if (name !== lower) addBoth(name)
 
-    // ── PRIORIDAD 4: Variantes con espacios convertidos ──
+    // PRIORIDAD 4: Variantes con espacios convertidos
     if (/\s/.test(lower)) {
         var noSp = lower.replace(/\*/g, "").replace(/\s+/g, "-")
         addBoth(noSp)
         addBoth(lower.replace(/\*/g, "").replace(/\s+/g, "_"))
     }
 
-    // ── PRIORIDAD 5: Segmentos RDNS (último segmento primero) ──
+    // PRIORIDAD 5: Segmentos RDNS (último segmento primero)
     var sanitized = lower.replace(/\*/g, "").split(/\s+/)[0]
     var parts = sanitized.split(".")
     if (parts.length > 1) {
@@ -1318,7 +1317,7 @@ done
         if (!root._rdnsSkip[first]) addBoth(first)
     }
 
-    // ── PRIORIDAD 6: Solo letras (fallback extremo) ──
+    // PRIORIDAD 6: Solo letras (fallback extremo)
     var lettersOnly = sanitized.replace(/[^a-z]/gi, "")
     if (lettersOnly && lettersOnly.length >= 3 && !seen[lettersOnly]) {
         addBoth(lettersOnly)

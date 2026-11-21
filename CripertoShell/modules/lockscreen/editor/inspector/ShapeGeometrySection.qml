@@ -42,12 +42,12 @@ ColumnLayout {
         }
     }
 
-    // ── Máscara de Profundidad (Depth Cutout) ────
+    // Máscara de Profundidad (Depth Cutout)
     MaskingSection {
         stateRef: root.stateRef
     }
 
-    // ── Color de Relleno ─────────────────────────
+    // Color de Relleno
     SectionDivider {
         label: root.stateRef.isMask ? "Opacidad / Degradado de Máscara" : "Color de Relleno"
     }
@@ -303,7 +303,7 @@ ColumnLayout {
         }
     }
 
-    // ── Opciones de Círculo / Arco (Figma Style) ──
+    // Opciones de Círculo / Arco (Figma Style)
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -339,7 +339,7 @@ ColumnLayout {
         }
     }
 
-    // ── Opciones de Polígono / Triángulo ──
+    // Opciones de Polígono / Triángulo
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -366,7 +366,7 @@ ColumnLayout {
         }
     }
 
-    // ── Opciones de Estrella ──
+    // Opciones de Estrella
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -402,7 +402,7 @@ ColumnLayout {
         }
     }
 
-    // ── Borde y Contorno de Forma ────────────────
+    // Borde y Contorno de Forma
     SectionDivider {
         label: "Borde y Contorno"
         visible: !root.stateRef.isMask
@@ -540,7 +540,7 @@ ColumnLayout {
         }
     }
 
-    // ── Alineación en Campo de Contraseña (Glifo) ──
+    // Alineación en Campo de Contraseña (Glifo)
     PasswordGlyphAlignmentSection {
         stateRef: root.stateRef
         visible: !root.stateRef.isMask

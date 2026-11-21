@@ -13,11 +13,11 @@ Item {
         statsProc.running = true
     }
 
-    // ── Metadata ────
+    // Metadata
     readonly property string menuIcon:  "chart-line"
     readonly property string menuLabel: I18n.t("gameoverlay.stats.menu_label", "Estadísticas")
 
-    // ── Estado actual ────
+    // Estado actual
     property real cpuPct:      0
     property real gpuPct:      0
     property real ramPct:      0
@@ -46,7 +46,7 @@ Item {
     property real netPct:     0
     property real netMaxMbps: 1.0   // auto-escala al pico de descarga
 
-    // ── Historial de valores (últimos N, 0..100) ────
+    // Historial de valores (últimos N, 0..100)
     readonly property int historySize: 60
     property var cpuHistory:      []
     property var gpuHistory:      []
@@ -55,7 +55,7 @@ Item {
     property var diskSwapHistory: []
     property var netHistory:      []
 
-    // ── Foco teclado (el padre lo bindea; no consumimos nada) ────
+    // Foco teclado (el padre lo bindea; no consumimos nada)
     property bool inputFocused: true
     property int  keyIndex:     0
 
@@ -123,9 +123,9 @@ Item {
         }
     }
 
-    // ── Script base: $1 = intervalo en segundos ────
+    // Script base: $1 = intervalo en segundos
     readonly property var statsCommand: ["bash", "-c", `
-        CONF_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/gpu_type.conf"
+        CONF_FILE="\${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/gpu_type.conf"
         if [ ! -f "$CONF_FILE" ]; then
             if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi >/dev/null 2>&1; then
                 echo "nvidia" > "$CONF_FILE"
@@ -264,7 +264,7 @@ Item {
         done
     `, "--"]
 
-    // ── Proceso único: corre de fondo continuamente con intervalo dinámico ────
+    // Proceso único: corre de fondo continuamente con intervalo dinámico
     Process {
         id: statsProc
         running: statsMenu.visible && (statsMenu.Window.window ? statsMenu.Window.window.visible : false)
@@ -279,7 +279,7 @@ Item {
         if (statsProc.running) statsProc.running = false
     }
 
-    // ── Helper para formatear "used / total" ────
+    // Helper para formatear "used / total"
     function fmtMem(usedMB, totalMB) {
         if (totalMB <= 0) return ""
         if (totalMB >= 1024)
@@ -287,7 +287,7 @@ Item {
         return usedMB.toFixed(0) + " / " + totalMB.toFixed(0) + " MB"
     }
 
-    // ── Componente reutilizable: tarjeta de stat con sparkline ────
+    // Componente reutilizable: tarjeta de stat con sparkline
     component StatCard: Item {
         id: card
         property string statName:    ""
@@ -426,7 +426,7 @@ Item {
         }
     }
 
-    // ── UI ────
+    // UI
     Column {
         id: content
         anchors {

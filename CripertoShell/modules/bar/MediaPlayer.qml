@@ -80,7 +80,7 @@ PanelWindow {
         }
     }
 
-    // ── LÓGICA DE MEDIOS ──────────────────────────────────────────────────────
+    // Lógica de medios
     property real mprisChipW: 26
     property var _mprisOverrides: ({})
 
@@ -226,7 +226,7 @@ PanelWindow {
         }
     }
 
-    // ── MOUSE AREA DISMISS POR CLICK OUTSIDE ───────────────────────────────────
+    // Mouse area dismiss por click outside
     MouseArea {
         anchors.fill: parent
         z: 0
@@ -238,7 +238,7 @@ PanelWindow {
         }
     }
 
-    // ── PROXY HITBOX DE PÍLDORA EN LA BARRA ────────────────────────────────────
+    // Proxy hitbox de píldora en la barra
     // Permite spam-clicking / jitterclicking inmediato mientras el overlay está activo
     Item {
         id: pillHitboxProxy
@@ -259,7 +259,7 @@ PanelWindow {
         }
     }
 
-    // ── CONTENEDOR FONDO MORFABLE ─────────────────────────────────────────────
+    // Contenedor fondo morfable
     ClippingRectangle {
         id: morphBg
         z: 1
@@ -383,7 +383,7 @@ PanelWindow {
             }
         }
 
-        // ── TEXTO DE PÍLDORA (visible cuando está contraído) ──────────────────
+        // TEXTO DE PÍLDORA (visible cuando está contraído)
         // Replica el texto de MediaWidget para continuidad visual durante el morph.
         Item {
             id: pillTextOverlay
@@ -419,7 +419,7 @@ PanelWindow {
             }
         }
 
-        // ── CONTENIDO COMPLETO DEL REPRODUCTOR ────────────────────────────────
+        // Contenido completo del reproductor
         Item {
             id: mediaCardContent
             width:  360
@@ -513,7 +513,7 @@ PanelWindow {
                         }
                     }
 
-                    // PLAY / PAUSE
+                    // Play / pause
                     ClippingRectangle {
                         id: playPauseBtn
                         width: 38; height: 38
@@ -567,7 +567,7 @@ PanelWindow {
                     }
                 }
 
-                // ARTISTA
+                // Artista
                 Text {
                     Layout.fillWidth: true
                     Layout.topMargin: -6
@@ -580,12 +580,12 @@ PanelWindow {
 
                 Item { Layout.fillHeight: true }
 
-                // BARRA + BOTONES
+                // Barra + botones
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
 
-                    // ANTERIOR
+                    // Anterior
                     Item {
                         width: 28; height: 28
                         Layout.alignment: Qt.AlignVCenter
@@ -614,7 +614,7 @@ PanelWindow {
                         }
                     }
 
-                    // BARRA DE PROGRESO
+                    // Barra de progreso
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
@@ -835,7 +835,7 @@ PanelWindow {
                         }
                     }
 
-                    // SIGUIENTE
+                    // Siguiente
                     Item {
                         width: 28; height: 28
                         Layout.alignment: Qt.AlignVCenter
@@ -864,7 +864,7 @@ PanelWindow {
                         }
                     }
 
-                    // SHUFFLE
+                    // Shuffle
                     Item {
                         id: shuffleBtn
                         width: 24; height: 28
@@ -905,7 +905,7 @@ PanelWindow {
                         }
                     }
 
-                    // REPEAT
+                    // Repeat
                     Item {
                         id: repeatBtn
                         width: 24; height: 28
@@ -962,7 +962,7 @@ PanelWindow {
         }
     }
 
-    // ── CHIP OVERLAY (DESPLEGABLE SELECTOR DE REPRODUCTOR) ────────────────────
+    // Chip overlay (desplegable selector de reproductor)
     Item {
         id: chipOverlay
         z: 10

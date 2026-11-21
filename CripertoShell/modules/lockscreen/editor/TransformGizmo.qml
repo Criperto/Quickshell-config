@@ -444,9 +444,7 @@ Item {
         focalDistance: root.gizmoPerspDist
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // UTILIDAD: Calcular bounds de un objeto
-    // ─────────────────────────────────────────────────────────────────────────
     function _getObjectBounds(obj, sW, sH) {
         var ancX = (obj.posX_ratio ?? 0.5) * sW
         var ancY = (obj.posY_ratio ?? 0.5) * sH
@@ -478,9 +476,7 @@ Item {
         return { cx: cx, cy: cy, w: w, h: h, left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // LÓGICA DE SNAPPING MAGNÉTICO (v2 — Proximity-Weighted Candidates)
-    // ─────────────────────────────────────────────────────────────────────────
     function checkSnapping(rawX, rawY, w, h) {
         var sW = w || root.screenWidth
         var sH = h || root.screenHeight
@@ -502,7 +498,7 @@ Item {
         var yCandidates = []
         var diagMax = Math.sqrt(sW * sW + sH * sH) * 0.4
 
-        // ── 1. Canvas Guides (Centro, Tercios) ──────────────────────────────
+        // 1. Canvas Guides (Centro, Tercios)
         var cX = sW / 2.0, cY = sH / 2.0
         var dCx = Math.abs(rawX - cX)
         if (dCx <= thresh)
@@ -526,7 +522,7 @@ Item {
         if (dTy2 <= thresh)
             yCandidates.push({ snapPos: tY2, delta: dTy2, distance: 0, guide: { type: "h", pos: tY2, min: 0, max: sW }, isCanvas: true, canvasId: "thirdBottom" })
 
-        // ── 2. Smart Guides contra otros objetos (proximity-weighted) ────────
+        // 2. Smart Guides contra otros objetos (proximity-weighted)
         if (stateRef.objects && stateRef.selectedObjectId) {
             var myW = root.curW
             var myH = root.curH
@@ -613,7 +609,7 @@ Item {
                 }
             }
 
-            // ── 3. Equal Spacing Detection ──────────────────────────────────
+            // 3. Equal Spacing Detection
             // Find neighbors in the same horizontal/vertical lane and check for even distribution
             var horizNeighbors = []
             var vertNeighbors = []
@@ -667,7 +663,7 @@ Item {
             }
         }
 
-        // ── 4. Select BEST candidate per axis (proximity-weighted) ──────────
+        // 4. Select BEST candidate per axis (proximity-weighted)
         function scoreCand(c) {
             var penalty = (c.distance > diagMax && !c.isCanvas && !c.isParent) ? (c.distance - diagMax) * 0.05 : 0
             return c.delta + penalty
@@ -709,15 +705,13 @@ Item {
 
         stateRef.activeSmartGuides = guides
 
-        // ── 5. Compute drag spacing labels ──────────────────────────────────
+        // 5. Compute drag spacing labels
         computeDragSpacing(finalX, finalY, root.curW, root.curH, selIds || [stateRef.selectedObjectId], sW, sH)
 
         return { x: finalX, y: finalY }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // SPACING LABELS: Calcular distancias a vecinos durante drag
-    // ─────────────────────────────────────────────────────────────────────────
     function computeDragSpacing(cx, cy, myW, myH, selIds, sW, sH) {
         if (!stateRef.objects || !stateRef.snapEnabled) {
             stateRef.dragSpacingInfo = []
@@ -787,9 +781,7 @@ Item {
         stateRef.dragSpacingInfo = []
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // BORDE / CAJA DEL GIZMO
-    // ─────────────────────────────────────────────────────────────────────────
+    // Borde / caja del gizmo
     Rectangle {
         anchors.fill: parent
         color: "transparent"
@@ -848,9 +840,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 1. CUERPO DE ARRASTRE CENTRAL (Move Position)
-    // ─────────────────────────────────────────────────────────────────────────
     MouseArea {
         id: dragBody
         anchors.fill: parent
@@ -1114,9 +1104,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. TIRADORES LATERALES (ESTIRAMIENTO / DEFORMACIÓN INDEPENDIENTE)
-    // ─────────────────────────────────────────────────────────────────────────
+    // 2. tiradores laterales (estiramiento / deformación independiente)
 
     function restoreEdgeCenterPosition(origRatioX, origRatioY, origGOffX, origGOffY) {
         if (root.isGroupChild && root.parentGroup) {
@@ -1356,9 +1344,7 @@ Item {
     EdgeHandle { id: rightEdgeHandle; edge: "right" }
 
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3. TIRADORES DE ESQUINA (REDIMENSIONADO / ESCALA FIGMA CON / SIN SHIFT)
-    // ─────────────────────────────────────────────────────────────────────────
+    // 3. tiradores de esquina (redimensionado / escala figma con / sin shift)
     component CornerHandle: Rectangle {
         id: handle
         width: 12
@@ -1510,9 +1496,7 @@ Item {
     // Bottom-Left
     CornerHandle { id: blCornerHandle; x: -6; y: parent.height - 6; cornerIdx: 3 }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3.B. TIRADORES INTERACTIVOS DE PARÁMETROS GEOMÉTRICOS (ESTILO FIGMA)
-    // ─────────────────────────────────────────────────────────────────────────
+    // 3.b. tiradores interactivos de parámetros geométricos (estilo figma)
     readonly property bool isCircleShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && (root.stateRef.shapeType === "circle" || root.stateRef.selectedObject.shapeType === "circle")
     readonly property bool isPolygonShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && (root.stateRef.shapeType === "triangle" || root.stateRef.shapeType === "polygon" || root.stateRef.selectedObject.shapeType === "triangle" || root.stateRef.selectedObject.shapeType === "polygon")
     readonly property bool isStarShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && (root.stateRef.shapeType === "star" || root.stateRef.selectedObject.shapeType === "star")
@@ -1525,7 +1509,7 @@ Item {
 
     readonly property real radiusHandleInset: Math.max(12 * root.gizmoScale, Math.min(32 * root.gizmoScale, Math.min(parent.width, parent.height) * 0.14))
 
-    // ── RECTÁNGULO: Tiradores de Radio de Esquina ──
+    // RECTÁNGULO: Tiradores de Radio de Esquina
     component RadiusHandle: Rectangle {
         id: rHandle
         property string corner: "tl" // "tl", "tr", "br", "bl"
@@ -1612,7 +1596,7 @@ Item {
     RadiusHandle { x: parent.width - root.radiusHandleInset - 4; y: parent.height - root.radiusHandleInset - 4; corner: "br" }
     RadiusHandle { x: root.radiusHandleInset - 4; y: parent.height - root.radiusHandleInset - 4; corner: "bl" }
 
-    // ── CÍRCULO: Tirador de Barrido / Apertura de Arco (Sweep) ──
+    // CÍRCULO: Tirador de Barrido / Apertura de Arco (Sweep)
     Rectangle {
         id: circleSweepHandle
         visible: root.isCircleShape
@@ -1681,7 +1665,7 @@ Item {
         }
     }
 
-    // ── CÍRCULO: Tirador de Ángulo Inicial (Start) ──
+    // CÍRCULO: Tirador de Ángulo Inicial (Start)
     Rectangle {
         id: circleStartHandle
         visible: root.isCircleShape && ((root.stateRef.circleSweep ?? 360.0) < 359.5 || (root.stateRef.circleRatio ?? 0.0) > 0.01)
@@ -1743,7 +1727,7 @@ Item {
         }
     }
 
-    // ── CÍRCULO: Tirador de Radio Interior / Agujero de Dona (Ratio) ──
+    // CÍRCULO: Tirador de Radio Interior / Agujero de Dona (Ratio)
     Rectangle {
         id: circleRatioHandle
         visible: root.isCircleShape
@@ -1812,7 +1796,7 @@ Item {
         }
     }
 
-    // ── POLÍGONO: Tirador de Radio de Esquinas ──
+    // POLÍGONO: Tirador de Radio de Esquinas
     Rectangle {
         id: polyRadiusHandle
         visible: root.isPolygonShape
@@ -1875,7 +1859,7 @@ Item {
         }
     }
 
-    // ── POLÍGONO: Tirador de Cantidad de Lados (Sides / Count) ──
+    // POLÍGONO: Tirador de Cantidad de Lados (Sides / Count)
     Rectangle {
         id: polySidesHandle
         visible: root.isPolygonShape
@@ -1935,7 +1919,7 @@ Item {
         }
     }
 
-    // ── ESTRELLA: Tirador de Proporción Interior (Ratio) ──
+    // ESTRELLA: Tirador de Proporción Interior (Ratio)
     Rectangle {
         id: starRatioHandle
         visible: root.isStarShape
@@ -1999,7 +1983,7 @@ Item {
         }
     }
 
-    // ── ESTRELLA: Tirador de Radio de Curvatura de Puntas ──
+    // ESTRELLA: Tirador de Radio de Curvatura de Puntas
     Rectangle {
         id: starRadiusHandle
         visible: root.isStarShape
@@ -2062,7 +2046,7 @@ Item {
         }
     }
 
-    // ── ESTRELLA: Tirador de Cantidad de Puntas (Points / Count) ──
+    // ESTRELLA: Tirador de Cantidad de Puntas (Points / Count)
     Rectangle {
         id: starPointsHandle
         visible: root.isStarShape
@@ -2122,9 +2106,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 4. MANGO DE ROTACIÓN ("LOLLIPOP HANDLE")
-    // ─────────────────────────────────────────────────────────────────────────
+    // 4. mango de rotación ("lollipop handle")
     Item {
         id: rotAssembly
         x: Math.round(parent.width / 2)
@@ -2219,9 +2201,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 4.5. TIRADOR DE PIVOTE INTERACTIVO (Punto de Anclaje con Snapping)
-    // ─────────────────────────────────────────────────────────────────────────
     Item {
         id: pivotHandleAssembly
         visible: !root.hasMultiSelection && root.stateRef && root.stateRef.selectedObjectId && !root.isGroupSelected
@@ -2337,9 +2317,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 4.6. OVERLAY INTERACTIVO DE DEGRADADO ESTILO FIGMA (P0, P1, P2 y Stops)
-    // ─────────────────────────────────────────────────────────────────────────
     GradientGizmoOverlay {
         id: gradientGizmoOverlay
         anchors.fill: parent
@@ -2347,9 +2325,7 @@ Item {
         gizmoScale: root.gizmoScale
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 5. TOOLTIP / HUD FLOTANTE DE INFORMACIÓN EN VIVO
-    // ─────────────────────────────────────────────────────────────────────────
+    // 5. tooltip / hud flotante de información en vivo
     Item {
         id: hudAssembly
         visible: root.stateRef && root.stateRef.isInteracting

@@ -2,12 +2,10 @@ pragma Singleton
 import QtQuick
 import CripertoShell 1.0
 
-// ─────────────────────────────────────────────────────────────────────────────
 // ColorUtils — Singleton de resolución de colores semánticos Pywal/Theme
 // Centraliza la lógica de conversión: colorKey (string) → color QML.
 // Elimina la duplicación entre EditorState.resolvedTextColor y
 // EditableShape.objFillColor.
-// ─────────────────────────────────────────────────────────────────────────────
 QtObject {
 
     /**

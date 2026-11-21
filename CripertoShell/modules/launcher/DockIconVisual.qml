@@ -60,7 +60,6 @@ Item {
         loops: Animation.Infinite
         running: root.shouldBounce
 
-        // 1. Anticipación: micro-compresión elástica antes del despegue (45ms)
         ParallelAnimation {
             NumberAnimation {
                 target: root
@@ -80,7 +79,6 @@ Item {
             }
         }
 
-        // 2. Despegue explosivo y vuelo al ápice (160ms): aceleración balística con estiramiento elástico
         ParallelAnimation {
             NumberAnimation {
                 target: root
@@ -108,7 +106,6 @@ Item {
             }
         }
 
-        // 3. Caída libre acelerada por gravedad (150ms): gana velocidad hacia el suelo
         ParallelAnimation {
             NumberAnimation {
                 target: root
@@ -134,7 +131,6 @@ Item {
             }
         }
 
-        // 4. Impacto elástico en el dock: compresión de rebote (40ms)
         ParallelAnimation {
             NumberAnimation {
                 target: root
@@ -154,7 +150,6 @@ Item {
             }
         }
 
-        // 5. Rebote elástico secundario (75ms): micro-hop con energía cinética residual
         ParallelAnimation {
             NumberAnimation {
                 target: root
@@ -182,7 +177,6 @@ Item {
             }
         }
 
-        // 6. Aterrizaje del rebote secundario (75ms)
         ParallelAnimation {
             NumberAnimation {
                 target: root
@@ -208,7 +202,6 @@ Item {
             }
         }
 
-        // 7. Pausa rítmica entre saltos (85ms): latido característico de macOS
         PauseAnimation {
             duration: 85
         }
@@ -226,40 +219,34 @@ Item {
         loops: 1
         running: false
 
-        // 1. Anticipación: micro-compresión elástica antes del despegue (45ms)
         ParallelAnimation {
             NumberAnimation { target: root; property: "_squashY"; from: 1.0; to: 0.92; duration: 45; easing.type: Easing.OutQuad }
             NumberAnimation { target: root; property: "_squashX"; from: 1.0; to: 1.06; duration: 45; easing.type: Easing.OutQuad }
         }
 
-        // 2. Despegue explosivo y vuelo al ápice (160ms)
         ParallelAnimation {
             NumberAnimation { target: root; property: "_bouncePos"; from: 0; to: root._maxBounceHop; duration: 160; easing.type: Easing.OutQuad }
             NumberAnimation { target: root; property: "_squashY"; from: 0.92; to: 1.08; duration: 110; easing.type: Easing.OutQuad }
             NumberAnimation { target: root; property: "_squashX"; from: 1.06; to: 0.94; duration: 110; easing.type: Easing.OutQuad }
         }
 
-        // 3. Caída libre acelerada por gravedad (150ms)
         ParallelAnimation {
             NumberAnimation { target: root; property: "_bouncePos"; from: root._maxBounceHop; to: 0; duration: 150; easing.type: Easing.InQuad }
             NumberAnimation { target: root; property: "_squashY"; to: 1.0; duration: 110; easing.type: Easing.InQuad }
             NumberAnimation { target: root; property: "_squashX"; to: 1.0; duration: 110; easing.type: Easing.InQuad }
         }
 
-        // 4. Impacto elástico en el dock: compresión de rebote (40ms)
         ParallelAnimation {
             NumberAnimation { target: root; property: "_squashY"; from: 1.0; to: 0.88; duration: 40; easing.type: Easing.OutQuad }
             NumberAnimation { target: root; property: "_squashX"; from: 1.0; to: 1.10; duration: 40; easing.type: Easing.OutQuad }
         }
 
-        // 5. Rebote elástico secundario (75ms)
         ParallelAnimation {
             NumberAnimation { target: root; property: "_bouncePos"; from: 0; to: Math.round(root._maxBounceHop * 0.30); duration: 75; easing.type: Easing.OutQuad }
             NumberAnimation { target: root; property: "_squashY"; from: 0.88; to: 1.03; duration: 75; easing.type: Easing.OutQuad }
             NumberAnimation { target: root; property: "_squashX"; from: 1.10; to: 0.98; duration: 75; easing.type: Easing.OutQuad }
         }
 
-        // 6. Aterrizaje del rebote secundario (75ms)
         ParallelAnimation {
             NumberAnimation { target: root; property: "_bouncePos"; from: Math.round(root._maxBounceHop * 0.30); to: 0; duration: 75; easing.type: Easing.InQuad }
             NumberAnimation { target: root; property: "_squashY"; to: 1.0; duration: 75; easing.type: Easing.OutCubic }
@@ -349,19 +336,15 @@ Item {
                     var cleanId = rawId.replace(/^__cls:/, "")
 
                     var candidates = []
-                    // 1. Probar icono explícito de la aplicación si existe
                     if (appObj && appObj.icon) {
                         candidates = AppService.iconCandidates(appObj.icon)
                     }
-                    // 2. Probar por ID limpio (appId o windowClass)
                     if (candidates.length === 0 && cleanId) {
                         candidates = AppService.iconCandidates(cleanId)
                     }
-                    // 3. Probar rawId si es distinto
                     if (candidates.length === 0 && rawId && rawId !== cleanId) {
                         candidates = AppService.iconCandidates(rawId)
                     }
-                    // 4. Fallback de clase o ventana
                     if (candidates.length === 0 && root.fallbackIcon) {
                         candidates = AppService.iconCandidates(root.fallbackIcon)
                     }
@@ -476,7 +459,7 @@ Item {
         }
     }
 
-    // ── Indicadores de instancias de ventana ──────────────────────────────
+    // Indicadores de instancias de ventana
     Row {
         visible: root.showIndicators && DockConfig.indicators !== "none" && root.isHorizontal && root.hasInstance
         opacity: root.closeOpacity

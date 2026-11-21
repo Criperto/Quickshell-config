@@ -10,7 +10,7 @@ import Quickshell.Io
 pragma Singleton
 
 QtObject {
-    // ── Keyring (secret-tool) ─────────────────────────────────────────────
+    // Keyring (secret-tool)
     property bool secretToolAvailable: false
     // Cola de operaciones pendientes de keyring
     property var _keyringStoreQueue: []
@@ -32,7 +32,7 @@ QtObject {
 
     }
 
-    // ── Proceso para guardar en keyring ──
+    // Proceso para guardar en keyring
     property Process _keyringStoreProc
 
     _keyringStoreProc: Process {
@@ -56,7 +56,7 @@ QtObject {
         }
     }
 
-    // ── Proceso para leer del keyring ──
+    // Proceso para leer del keyring
     property Process _keyringLookupProc
 
     _keyringLookupProc: Process {
@@ -84,7 +84,7 @@ QtObject {
 
     }
 
-    // ── Proceso para borrar del keyring ──
+    // Proceso para borrar del keyring
     property Process _keyringClearProc
 
     _keyringClearProc: Process {
@@ -497,7 +497,7 @@ QtObject {
         return isNaN(min) || isNaN(max) ? def : [min, max];
     }
 
-    // ── Parseo ───────────────────────────────────────────────────────────
+    // Parseo
     // Devuelve { key: "value" } ignorando líneas vacías y comentarios (#).
     function parseIni(src) {
         var lines = (src || "").split("\n");
@@ -519,7 +519,7 @@ QtObject {
         return cfg;
     }
 
-    // ── Conversores tolerantes (devuelven def si la conversión falla) ──
+    // Conversores tolerantes (devuelven def si la conversión falla)
     function toInt(v, def) {
         var n = parseInt(v, 10);
         return isNaN(n) ? def : n;
@@ -612,7 +612,7 @@ QtObject {
         }
     }
 
-    // ── Serialización ────────────────────────────────────────────────────
+    // Serialización
     // Formatea un valor según su tipo para escribirlo al .conf.
     function formatValue(entry, value) {
         if (value === undefined || value === null)
@@ -689,6 +689,13 @@ QtObject {
             delete s._moduleId;
         }
         return out.join("\n");
+    }
+
+    Component.onDestruction: {
+        if (_secretToolCheck.running) _secretToolCheck.running = false;
+        if (_keyringStoreProc.running) _keyringStoreProc.running = false;
+        if (_keyringLookupProc.running) _keyringLookupProc.running = false;
+        if (_keyringClearProc.running) _keyringClearProc.running = false;
     }
 
 }

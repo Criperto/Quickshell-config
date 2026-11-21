@@ -1,23 +1,4 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// Dock.qml  ─── Dock estilo macOS embebido en el shell
-//
-// Patrón: Variants por pantalla. Cada Scope mantiene su estado de hover/items
-// y abre un PanelWindow anclado al borde activo (effectivePosition).
-//
-// Modelo unificado dockItems:
-//   • pinnedItems: DockConfig.pinnedApps → AppService.appById(id)
-//   • runningItems: toplevels del workspace activo del monitor, agrupados por
-//     class → app vía AppService.appByWindowClass()
-//   • merge dedupe por appId
-//
-// Auto-hide inteligente: visible si workspace vacío o todas las ventanas
-// flotantes no overlapan el rect del dock. Sino, solo al hover del borde.
-//
-// ARREGLOS 2026:
-//   • Escritura segura de JSON sin inyección shell (temp file + atomic move)
-//   • Parsing robusto de hyprctl cursorpos (locale-aware)
-//   • Settling timer dinámico (espera _clientsMapLoaded)
-// ─────────────────────────────────────────────────────────────────────────────
+// Dock estilo macOS por pantalla (Variants). Combina pinnedItems + runningItems.
 
 import CripertoShell 1.0
 import QtQuick
@@ -33,7 +14,7 @@ import Quickshell.Widgets
 Scope {
     id: root
 
-    // ── Mapa address→client desde hyprctl clients -j ──────────────────────
+    // Mapa address→client desde hyprctl clients -j
     // lastIpcObject?.class no es confiable en Quickshell 0.3.0: puede estar
     // vacío si refreshToplevels() no fue llamado. Mantenemos nuestro propio
     // mapa y lo actualizamos cada vez que cambia el conteo de toplevels.
@@ -153,7 +134,7 @@ Scope {
         }
     }
 
-    // ── Persistencia de pinnedApps entre reloads ──────────────────────────
+    // Persistencia de pinnedApps entre reloads
     // DockConfig.pinnedApps se respalda en ~/.local/share/quickshell/dock_pinned.json
     // (además de los defaults/config en dock.conf).
     // _pinnedLoaded evita que la escritura corra antes de que la lectura
@@ -182,7 +163,7 @@ Scope {
         }
     }
 
-    // ── Readiness global para inicialización limpia ───────────────────────
+    // Readiness global para inicialización limpia
     // Evita renderizar estados intermedios, iconos fallback o duplicados
     // durante los primeros milisegundos del boot de Quickshell.
     property bool _readyForced: false
@@ -275,13 +256,13 @@ Scope {
                 hoverOffset: screenScope._previewHoverOffset
             }
 
-            // ── Workspace activo de este monitor ──────────────────────────
+            // Workspace activo de este monitor
             readonly property var _monitor: HyprlandEvents.getMonitor(modelData)
             readonly property int _activeWsId: HyprlandEvents.getActiveWorkspaceId(modelData, -1)
 
-            // ── Toplevels filtrados según DockConfig.scope ────────────────
+            // Toplevels filtrados según DockConfig.scope
             //  current_workspace: solo del workspace activo del monitor.
-            //  all_workspaces:    de todos los workspaces del monitor (usa
+            // all_workspaces: de todos los workspaces del monitor (usa
             //                     workspace.monitor.name; si no hay info,
             //                     incluye todos como fallback single-monitor).
             readonly property var _wsToplevels: {
@@ -316,16 +297,16 @@ Scope {
                 return out
             }
 
-            // ── Position efectiva (bar prioridad ya resuelta en DockConfig) ─
+            // Position efectiva (bar prioridad ya resuelta en DockConfig)
             readonly property string effectivePosition: DockConfig.position
             readonly property bool isHorizontal: effectivePosition === "bottom" || effectivePosition === "top"
 
-            // ── Duraciones de animación (desde config) ─
+            // Duraciones de animación (desde config)
             readonly property int _animSpawnCloseDuration: DockConfig.animSpawnCloseDuration
             readonly property int _animSlideResizeDuration: DockConfig.animSlideResizeDuration
             readonly property int _animDragHoverDuration: DockConfig.animDragHoverDuration
 
-            // ── Parámetros de física derivados analíticamente de la configuración ─
+            // Parámetros de física derivados analíticamente de la configuración
             // omega = 5.0 / T_seconds => k = mass * (omega^2) con mass = 0.05
             // Garantiza que la transición se complete en los milisegundos exactos configurados.
             readonly property real _dragSpringK: {
@@ -517,7 +498,7 @@ Scope {
             // Flag para evitar doble purge cuando ambas animaciones (X e Y) terminan.
             property var _purgeGuard: ({})
 
-            // ── Drag-reorder de pinned ────────────────────────────────────
+            // Drag-reorder de pinned
             // Click y arrastre o press-and-hold sobre un icono pinned activa modo reorden.
             // Source/target son índices dentro de dockItems (= visibleItems
             // mientras no haya cambios). El target se clampea a [_pinnedIndexStart, _pinnedIndexEnd].
@@ -579,9 +560,9 @@ Scope {
                     onStreamFinished: {
                         var txt = text.trim()
                         // Regex liberal: acepta x,y donde x e y pueden ser:
-                        // - Números negativos o positivos
-                        // - Float o integer
-                        // - Formato con . o sin decimales
+                        // Números negativos o positivos
+                        // Float o integer
+                        // Formato con . o sin decimales
                         // Acepta también espacios alrededor de la coma
                         var match = txt.match(/^(-?\d+(?:[.,]\d+)?)\s*[xX,]?\s*(-?\d+(?:[.,]\d+)?)$/)
                         if (match) {
@@ -645,7 +626,7 @@ Scope {
                 }
             }
 
-            // ── Modelo de items (pinned + separator + running) ─────────────
+            // Modelo de items (pinned + separator + running)
             readonly property var dockItems: {
                 if (!root._isReady) return []
 
@@ -856,7 +837,7 @@ Scope {
 
 
 
-            // ── Presupuesto de pantalla y auto-escalado proporcional (macOS floor 20px) ─
+            // Presupuesto de pantalla y auto-escalado proporcional (macOS floor 20px)
             // Incluye _closingItems para que el tamaño no cambie hasta que el ghost termine.
             // Excluye el separador del conteo — su espacio se maneja aparte via _showSep.
             readonly property int _runningCount: {
@@ -973,7 +954,7 @@ Scope {
             readonly property int _effectiveIconSpacing: _fitMetrics.iconSpacing
             readonly property bool _isOverflowingFloor: _fitMetrics.overflows
 
-            // ── Dimensiones efectivas del dock (overlap check + render) ───
+            // Dimensiones efectivas del dock (overlap check + render)
             readonly property int _pad: Math.max(4, Math.round(_effectiveIconSpacing * 0.5))
             readonly property int _itemH: _effectiveIconSize + 8
             readonly property int _sepSize: Math.max(2, Math.round(_effectiveIconSpacing * 0.5))
@@ -983,7 +964,7 @@ Scope {
                 ? _maxAvailLen
                 : Math.min(_contentLen, _maxAvailLen)
 
-            // ── Scroll fallback cuando aún al piso de 20px hay overflow ─────
+            // Scroll fallback cuando aún al piso de 20px hay overflow
             readonly property int _overflowExcess: Math.max(0, _contentLen - _maxAvailLen)
             property real _rawScrollOffset: 0
             readonly property real _scrollOffset: _isOverflowingFloor
@@ -1002,7 +983,7 @@ Scope {
                 }
             }
 
-            // ── Magnificación macOS (efecto onda parabólica) ──────────────
+            // Magnificación macOS (efecto onda parabólica)
             property real _mouseCoordFromCenter: 0
             property bool _isHoveringDock: false
             property int pressedIndex: -1
@@ -1118,7 +1099,7 @@ Scope {
                 return { scales: scales, centers: centers, totalExpansion: appliedTotalExp, w0: w0 }
             }
 
-            // ── Longitud animada con timing diferenciado por dirección ──────
+            // Longitud animada con timing diferenciado por dirección
             // Grow (apertura): _animLen sube de inmediato → el fondo se expande
             //   antes de que el icono empiece a aparecer (50ms después, via _spawnDelayTimer).
             // Shrink (cierre): _animLen baja 50ms DESPUÉS de que el ghost termina de animar
@@ -1195,7 +1176,7 @@ Scope {
                 return Qt.rect(0,0,0,0)
             }
 
-            // ── Proximidad de ventanas flotantes y rebote de luz ambiental (macOS) ──
+            // Proximidad de ventanas flotantes y rebote de luz ambiental (macOS)
             readonly property real _windowProximityRaw: {
                 if (!DockConfig.borderEnabled || DockConfig.borderColorMode === "custom") return 0.0
                 // Cortocircuito: costo cero si el dock está oculto por auto-hide
@@ -1312,7 +1293,7 @@ Scope {
                 return screenScope._dockBorderColor
             }
 
-            // ── Auto-hide inteligente ────────────────────────────────────
+            // Auto-hide inteligente
             property bool _hovered: false
             // Hide condicional al workspace ACTIVO solamente, usando datos
             // frescos de root._clientsMap (lastIpcObject es unreliable).
@@ -1361,7 +1342,7 @@ Scope {
                 }
             }
 
-            // ── Slide & Visibility ───────────────────────────────────────────
+            // Slide & Visibility
             readonly property bool _shouldShow: root._isReady && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting && (!DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active)
 
             Connections {
@@ -1486,7 +1467,7 @@ Scope {
                 }
             }
 
-            // ── Dual Loaders para Transición Limpia de Posición ─────────────
+            // Dual Loaders para Transición Limpia de Posición
             property bool _hadPositionChange: false
             property bool _aActive: true
             property bool _bActive: false
@@ -1518,7 +1499,7 @@ Scope {
                 }
             }
 
-            // ── Componente Reutilizable de Superficie de Dock ─────────────
+            // Componente Reutilizable de Superficie de Dock
             Component {
                 id: dockSurfaceComponent
 
@@ -1588,7 +1569,7 @@ Scope {
                         }
                     }
 
-                    // ── Edge sensor invisible ──────────────────────────────────────
+                    // Edge sensor invisible
                     PanelWindow {
                         id: edgeSensor
                         screen: screenScope.modelData
@@ -1646,7 +1627,7 @@ Scope {
                         }
                     }
 
-                    // ── Dock principal ────────────────────────────────────────────
+                    // Dock principal
                     PanelWindow {
                         id: dockWin
                         screen: screenScope.modelData
@@ -1687,7 +1668,7 @@ Scope {
                             screenScope.isDockHovered = false
                         }
 
-                        // ── Contenedor interactivo unificado ──
+                        // Contenedor interactivo unificado
                         Item {
                             id: dockHitArea
                             anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
@@ -1794,7 +1775,7 @@ Scope {
                                 }
                             }
 
-                            // ─ Fondo visual de la barra (tarjeta translúcida con blur) ───
+                            // Fondo visual de la barra (tarjeta translúcida con blur)
                             Rectangle {
                                 id: card
                                 radius: DockConfig.radius
@@ -1867,7 +1848,7 @@ Scope {
                                     }
                                 }
 
-                                // ── Bisel interno de refracción óptica (Liquid Glass) ────
+                                // Bisel interno de refracción óptica (Liquid Glass)
                                 Shape {
                                     id: innerGlassBevel
                                     anchors.fill: parent
@@ -1911,7 +1892,7 @@ Scope {
                                     }
                                 }
 
-                                // ── Destello especular cenital (macOS Specular Rim) ──────
+                                // Destello especular cenital (macOS Specular Rim)
                                 Rectangle {
                                     id: specularHighlightLine
                                     visible: DockConfig.borderEnabled
@@ -1951,7 +1932,7 @@ Scope {
                                 }
                             }
 
-                            // ── Layout dinámico para los slots de los iconos ───
+                            // Layout dinámico para los slots de los iconos
                             Item {
                                 id: itemsArea
                                 width:  card.width
@@ -2004,7 +1985,7 @@ Scope {
                                             property real _closeScale: (modelData.closing || modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
                                             property real _closeOpacity: (modelData.closing || modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
 
-                                            // ── Separator size animado ──────────────
+                                            // Separator size animado
                                             readonly property int _sepFullW: surfaceRoot.isHorizontal ? screenScope._sepSize : (screenScope._effectiveIconSize + 8)
                                             readonly property int _sepFullH: surfaceRoot.isHorizontal ? (screenScope._effectiveIconSize + 8) : screenScope._sepSize
                                             property real _sepAnimW: isSeparator ? (screenScope._showSep ? _sepFullW : 0) : (screenScope._effectiveIconSize + 8)
@@ -2429,7 +2410,7 @@ Scope {
                         }
                     }
 
-                    // ── Capa Wayland de Render Independiente (qs-dock-icons) ───────────
+                    // Capa Wayland de Render Independiente (qs-dock-icons)
                     PanelWindow {
                         id: dockIconsWin
                         screen: screenScope.modelData
@@ -2698,6 +2679,10 @@ Scope {
 
             Loader { id: dockLoaderA; active: screenScope._aActive; sourceComponent: dockSurfaceComponent }
             Loader { id: dockLoaderB; active: screenScope._bActive; sourceComponent: dockSurfaceComponent }
+
+            Component.onDestruction: {
+                if (cursorPosProc.running) cursorPosProc.running = false
+            }
         }
     }
 

@@ -54,7 +54,7 @@ Item {
         }
     }
 
-    // ── Drag & Drop de Capas ─────────────────────────────────────────────────
+    // Drag & Drop de Capas
     property bool isDraggingLayer: false
     property string draggedLayerId: ""
     property string draggedLayerName: ""
@@ -479,9 +479,7 @@ Item {
         return treeList
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. CONTENEDOR PRINCIPAL DEL PANEL DE CAPAS
-    // ─────────────────────────────────────────────────────────────────────────
+    // 2. contenedor principal del panel de capas
     Rectangle {
         id: panelCard
         anchors.fill: parent
@@ -506,7 +504,7 @@ Item {
             anchors.margins: 10
             spacing: 8
 
-            // ── Header del Panel ─────────────────────────────────────────────
+            // Header del Panel
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
@@ -606,7 +604,7 @@ Item {
                 }
             }
 
-            // ── Filtro de Pantalla para Capas ──
+            // Filtro de Pantalla para Capas
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 5
@@ -729,7 +727,7 @@ Item {
                 }
             }
 
-            // ── Menú Desplegable: Galería de Objetos (Grid 2x4 con Previews) ──
+            // Menú Desplegable: Galería de Objetos (Grid 2x4 con Previews)
             Rectangle {
                 visible: root.addMenuOpen
                 Layout.fillWidth: true
@@ -1223,7 +1221,7 @@ Item {
                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
             }
 
-            // ── Lista de Capas (Orden descendente de zIndex) ─────────────────
+            // Lista de Capas (Orden descendente de zIndex)
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -1393,7 +1391,7 @@ Item {
                                     anchors.fill: parent
                                     spacing: 0
 
-                                    // ── CONECTOR DE ÁRBOL VISUAL MULTINIVEL ──────────
+                                    // Conector de árbol visual multinivel
                                     Row {
                                         visible: treeIndent > 0
                                         Layout.preferredWidth: treeIndent * 20
@@ -1455,7 +1453,7 @@ Item {
                                         }
                                     }
 
-                                    // ── TARJETA DEL OBJETO ───────────────────────────
+                                    // Tarjeta del objeto
                                     Rectangle {
                                         id: cardRect
                                         Layout.fillWidth: true
@@ -1552,7 +1550,7 @@ Item {
                                             }
                                         }
 
-                                        // ── INDICADORES DE DROP INTENT ───────────
+                                        // Indicadores de drop intent
                                         // 1. Inserción superior (Reorder Before)
                                         Rectangle {
                                             visible: root.isDraggingLayer && (root.dropTargetId === itemObj.id) && (root.dropIntent === "before")
@@ -1666,8 +1664,10 @@ Item {
                                                     anchors.centerIn: parent
                                                     width: 10; height: 10
                                                     source: Theme.iconsPath + "chevron-down.svg"
+                                                    sourceSize: Qt.size(10, 10)
                                                     rotation: isCollapsed ? -90 : 0
                                                     Behavior on rotation {
+                                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                         NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
                                                     }
                                                     layer.enabled: true
@@ -1903,9 +1903,7 @@ Item {
     }
 }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // ZONA DE EXTRACCIÓN (Soltar para desvincular de Grupo o Máscara)
-    // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: extractDropZone
         visible: root.isDraggingLayer && root.dropIntent === "extract"
@@ -1943,9 +1941,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // FANTASMA FLOTANTE DE ARRASTRE (Drag Ghost)
-    // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: dragGhostItem
         visible: root.isDraggingLayer
@@ -2013,9 +2009,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // TOOLTIP FLOTANTE GLOBAL (Fuera del Flickable para evitar recortes)
-    // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: globalLayerTooltip
         visible: root.activeTooltipVisible && root.activeTooltipText !== "" && root.openGroupMenuId === "" && root.openMaskMenuId === "" && !root.addMenuOpen

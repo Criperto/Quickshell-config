@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// shell.qml  —  Raíz del shell de Quickshell
-// ─────────────────────────────────────────────────────────────────────────────
+// shell.qml — Raíz del shell de Quickshell
 //import "./keyboard_layout"
 
 import CripertoShell 1.0
@@ -25,7 +23,7 @@ ShellRoot {
     // El reload ahora se realiza exclusivamente vía IPC (qs-reload o qs ipc call shell reload)
     settings.watchFiles: false
 
-    // ── Tracking de applets ya abiertos (carga diferida con _openedOnce) ────
+    // Tracking de applets ya abiertos (carga diferida con _openedOnce)
     // Los applets poco usados (Calendar/Privacy/Recording/Bluetooth) se
     // instancian en un Loader que se activa la primera vez que se abren y
     // permanece activo tras cerrarse (cacheado en RAM para segunda apertura
@@ -88,14 +86,7 @@ ShellRoot {
         blockedReloadNotifyProc.running = false;
     }
 
-    // ── Auto-reload watch para subcarpetas internas ──────────────────────
-    // Quickshell auto-watch solo el shell.qml directo. FileView+watchChanges
-    // pierde cambios cuando el editor hace atomic save (write-temp + rename).
-    // Solución robusta: inotifywait recursivo + touch shell.qml.
-    // (necesita render context — un hijo directo de ShellRoot no pinta Canvas).
-
-    // ── IPC: reload manual sin tocar archivos ──────────────────────────
-    // Uso: qs-reload  |  qs-reload --hard
+    // Reload manual via IPC: qs-reload | qs-reload --hard
     IpcHandler {
         function reload(): string {
             if (lockscreenApplet.isLocked) {
@@ -251,7 +242,7 @@ ShellRoot {
         target: "shell"
     }
 
-    // ── IPC: simular click en cada ícono del MainPanel ─────────────────
+    // IPC: simular click en cada ícono del MainPanel
     // Uso: qs ipc call panel <funcion>
     //   volume | bluetooth | wifi | tray | notifications | battery
     //   calendar | privacy | mediaplayer | recording | wlogout
@@ -340,7 +331,7 @@ ShellRoot {
         target: "panel"
     }
 
-    // ── IPC: abre mixer según preferencia ─────────────────────────────────
+    // IPC: abre mixer según preferencia
     // Uso: qs ipc call mixer open
     // La lógica de apertura ConfigApp está en configApp.openMixer()
     IpcHandler {
@@ -375,7 +366,7 @@ ShellRoot {
     // SystemTrayApplet (que referencia SystemTray.items) se carga al arranque y
     // dispara la instanciación del servicio por sí solo.
 
-    // ── Applets ──────────────────────────────────────────────────────────────
+    // Applets
 
     // MediaPlayer — precargado al arranque para expansiones instantáneas desde la barra.
     MediaPlayer {
@@ -391,7 +382,7 @@ ShellRoot {
     GameOverlayApplet {
     }
 
-    // ── OSDs ─────────────────────────────────────────────────────────────────
+    // OSDs
     NotificationOsd {
     }
 

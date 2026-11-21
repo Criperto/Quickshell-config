@@ -1,11 +1,4 @@
-// ConfigApp.qml — Ventana de configuración centralizada.
-//
-// Patrón:
-//   • Scope con IpcHandler (target "configApp": toggle/open/close/select).
-//   • LazyLoader: la FloatingWindow vive solo cuando ConfigAppState.visible.
-//   • Layout: header de usuario arriba del sidebar (260px) + content panel.
-//   • Estética: levantada de Designs/kitchen-sink.qml (Theme pywal, mismo
-//     radius/padding/colores). Sin hardcoding visual nuevo.
+// Ventana de configuración centralizada (IpcHandler "configApp" + LazyLoader).
 
 import "."
 
@@ -22,7 +15,7 @@ import CripertoShell 1.0
 Scope {
     id: root
 
-    // ── Workspace-aware open/toggle ──────────────────────────────────────────
+    // Workspace-aware open/toggle
     // Usa Hyprland.toplevels + Hyprland.dispatch — sin Process, síncrono.
     // mismo ws + toggle → cierra. distinto ws → mueve silenciosamente y enfoca
     // al workspace actual (patrón idéntico a wallpaper_searcher y emoji_picker).
@@ -66,7 +59,7 @@ Scope {
         Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
     }
 
-    // ── IPC: abre mixer (qs ipc call mixer open) ─────────────────────────
+    // IPC: abre mixer (qs ipc call mixer open)
     // El IpcHandler target "mixer" está en shell.qml; delega a openMixer().
     Scope {
         id: mixerIpcScope
@@ -437,7 +430,7 @@ Scope {
                 }
             }
 
-            // ── Contenedor raíz ──────────────────────────────────────────
+            // Contenedor raíz
             Item {
                 id: rootItem
                 anchors.fill: parent
@@ -461,7 +454,7 @@ Scope {
                     }
                 }
 
-                // ── Card background (kitchen-sink L209-222) ──────────────
+                // Card background
                 Rectangle {
                     anchors.fill: parent
                     radius: 0
@@ -469,7 +462,7 @@ Scope {
                                    Math.min(1, Theme.surface.hsvSaturation),
                                    Math.min(1, Theme.surface.hsvValue + 0.06),
                                    GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity)
-                    layer.enabled: true
+                    layer.enabled: !GamemodeService.gamemodeActive
                     layer.effect: MultiEffect {
                         shadowEnabled: true; shadowColor: "#B0000000"
                         shadowBlur: 0.7; shadowVerticalOffset: 10; shadowHorizontalOffset: 0
@@ -503,9 +496,7 @@ Scope {
                             visible: !rootItem.isCompactMode
                         }
 
-                        // ════════════════════════════════════════════════
-                        // CONTENT PANEL
-                        // ════════════════════════════════════════════════
+                        // Content panel
                         Rectangle {
                             id: contentPanel
                             Layout.fillWidth: true
@@ -516,7 +507,7 @@ Scope {
                             border.width: 0
                             clip: true
 
-                            // ── Propiedades de Transición y Resaltado ──────
+                            // Propiedades de Transición y Resaltado
                             property var activeHighlights: []
 
                             ListModel {
@@ -594,7 +585,7 @@ Scope {
                                 }
                             }
 
-                            // ── Funciones de Resaltado y Desplazamiento ───
+                            // Funciones de Resaltado y Desplazamiento
                             function clearHighlights() {
                                 for (var i = 0; i < activeHighlights.length; i++) {
                                     if (activeHighlights[i]) {
@@ -682,7 +673,7 @@ Scope {
                                 }
                             }
 
-                            // ── Mapeo de módulo → Component ──────────────────
+                            // Mapeo de módulo → Component
                             function getModuleComponent(viewName) {
                                 if (viewName === "WallpaperManager") return wallpaperMgrComp;
                                 if (viewName === "ThemeManager")     return themeMgrComp;
@@ -708,13 +699,13 @@ Scope {
                                 return formComp;
                             }
 
-                            // ── Inicialización en Carga ───────────────────
+                            // Inicialización en Carga
                             Component.onCompleted: {
                                 contentPanel._syncFlatModulesModel()
                                 root._rebuildFilterCache()
                             }
 
-                            // ── Scroll animator mantenido para autoScrollTo ──
+                            // Scroll animator mantenido para autoScrollTo
                             NumberAnimation {
                                 id: scrollAnimator
                                 property: "contentY"
@@ -722,7 +713,7 @@ Scope {
                                 easing.type: Easing.OutCubic
                             }
 
-                            // ── Barra Superior en Modo Compacto ──────────────
+                            // Barra Superior en Modo Compacto
                             RowLayout {
                                 id: compactHeaderBar
                                 z: 20
@@ -772,9 +763,11 @@ Scope {
                                     }
 
                                     Behavior on color {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                         ColorAnimation { duration: 120 }
                                     }
                                     Behavior on border.color {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                         ColorAnimation { duration: 120 }
                                     }
                                 }
@@ -813,7 +806,7 @@ Scope {
                                 }
                             }
 
-                            // ── Pool de módulos (preload progresivo) ─────────
+                            // Pool de módulos (preload progresivo)
                             Item {
                                 id: wrapper
                                 anchors.fill: parent
@@ -880,9 +873,7 @@ Scope {
                         }
                     }
 
-                    // ════════════════════════════════════════════════
                     // SIDEBAR BLUR (Backdrop blur en modo compacto)
-                    // ════════════════════════════════════════════════
                     ClippingRectangle {
                         id: sidebarBlurBackdrop
                         z: rootItem.isCompactMode ? 29 : 0
@@ -923,9 +914,7 @@ Scope {
                         }
                     }
 
-                    // ════════════════════════════════════════════════
                     // SIDEBAR CONTAINER (260px) - Drawer en compacto, fijado en escritorio
-                    // ════════════════════════════════════════════════
                     Rectangle {
                         id: sidebarContainer
                         z: rootItem.isCompactMode ? 30 : 1
@@ -956,6 +945,7 @@ Scope {
                         }
 
                         Behavior on x {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             SpringAnimation {
                                 spring: 12.0
                                 damping: 0.65
@@ -963,9 +953,7 @@ Scope {
                                 epsilon: 1.5
                             }
                         }
-                        Behavior on color { ColorAnimation { duration: 180 } }
-                        Behavior on border.color { ColorAnimation { duration: 180 } }
-
+                        Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 180 } }                        Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 180 } }
                         layer.enabled: rootItem.isCompactMode && rootItem.compactSidebarOpen
                         layer.effect: MultiEffect {
                             shadowEnabled: true
@@ -987,7 +975,7 @@ Scope {
                             anchors.margins: 10
                             spacing: 8
 
-                            // ── Header usuario ───────────────────────
+                            // Header usuario
                             RowLayout {
                                 Layout.fillWidth: true
                                 Layout.topMargin: 2
@@ -1035,7 +1023,7 @@ Scope {
                                 }
                             }
 
-                            // ── 2. BARRA DE BÚSQUEDA PERMANENTE ──────────────────────
+                            // 2. barra de búsqueda permanente
                             Rectangle {
                                 id: searchBarContainer
                                 Layout.fillWidth: true
@@ -1049,8 +1037,7 @@ Scope {
                                 border.color: searchInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                                 border.width: 1
 
-                                Behavior on border.color { ColorAnimation { duration: 150 } }
-
+                                Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 150 } }
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.leftMargin: 10
@@ -1098,7 +1085,7 @@ Scope {
                                         }
                                     }
 
-                                    // Botón borrar (✕)
+                                    // Botón borrar ()
                                     Rectangle {
                                         visible: searchInput.text !== ""
                                         width: 18; height: 18; radius: 9
@@ -1119,18 +1106,17 @@ Scope {
                                                 searchInput.forceActiveFocus()
                                             }
                                         }
-                                        Behavior on color { ColorAnimation { duration: 100 } }
-                                    }
+                                        Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 100 } }                                    }
                                 }
                             }
 
-                            // ── 3. SEPARADOR VISUAL ──────────────────────────────────
+                            // 3. separador visual
                             Rectangle {
                                 Layout.fillWidth: true; height: 1
                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                             }
 
-                            // ── 4. LISTA DE CATEGORÍAS Y MÓDULOS ────────────────────
+                            // 4. lista de categorías y módulos
                             Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
@@ -1333,7 +1319,7 @@ Scope {
                     }
                 }
 
-                                // ── Componentes para el Loader ────────────────────────────
+                                // Componentes para el Loader
                 Component {
                     id: formComp
                     SchemaForm {

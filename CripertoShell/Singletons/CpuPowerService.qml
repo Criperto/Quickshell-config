@@ -101,7 +101,7 @@ Singleton {
 
     property var _detectedProfiles: []
 
-    // ── Leer perfil actual (vía powerprofilesctl get — sin sudo) ─────────────
+    // Leer perfil actual (vía powerprofilesctl get — sin sudo)
     Process {
         id: getProfileProc
         command: ["powerprofilesctl", "get"]
@@ -114,7 +114,7 @@ Singleton {
         }
     }
 
-    // ── Listar perfiles disponibles en el sistema ────────────────────────────
+    // Listar perfiles disponibles en el sistema
     Process {
         id: listProfilesProc
         command: ["powerprofilesctl", "list"]
@@ -141,7 +141,7 @@ Singleton {
         }
     }
 
-    // ── Aplicar perfil (vía powerprofilesctl set — Polkit nativo, sin sudo) ──
+    // Aplicar perfil (vía powerprofilesctl set — Polkit nativo, sin sudo)
     Process {
         id: setProfileProc
         property string profileArg: ""

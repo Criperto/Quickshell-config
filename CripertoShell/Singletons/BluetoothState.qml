@@ -5,7 +5,7 @@ import QtQuick
 Singleton {
     id: root
 
-    // ── Estado canónico de Bluetooth (SSOT) ──────────────────────────────────
+    // Estado canónico de Bluetooth (SSOT)
     property bool   available:    false
     property bool   enabled:      false
     property bool   discovering:  false
@@ -20,13 +20,13 @@ Singleton {
     readonly property bool   hasConnectedDevice: (connectedDevices && connectedDevices.length > 0)
     readonly property string firstConnectedDeviceName: (hasConnectedDevice && connectedDevices[0] && connectedDevices[0].name) ? connectedDevices[0].name : ""
 
-    // ── Señales de Intención (Unidirectional Actions) ────────────────────────
+    // Señales de Intención (Unidirectional Actions)
     signal requestPower(bool enable)
     signal requestConnect(string address)
     signal requestDisconnect(string address)
     signal requestResync()
 
-    // ── Métodos de Acción Públicos ───────────────────────────────────────────
+    // Métodos de Acción Públicos
     function togglePower() {
         requestPower(!root.enabled)
     }

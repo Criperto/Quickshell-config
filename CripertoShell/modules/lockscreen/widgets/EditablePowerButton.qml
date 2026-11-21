@@ -76,7 +76,7 @@ WidgetWrapper {
 
     readonly property real effectiveOpacity: root.objOpacity
 
-    // ── Sombras ──
+    // Sombras
     readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
     readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
     readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
@@ -95,7 +95,7 @@ WidgetWrapper {
         }
     }
 
-    // ── Visual Container ──
+    // Visual Container
     Item {
         id: visualContainer
         x: Math.round(root.objPosX - root.contentWidth / 2)
@@ -125,7 +125,7 @@ WidgetWrapper {
             shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
         }
 
-        // ── Icono SVG con Súper-Resolución y Mipmapping ──
+        // Icono SVG con Súper-Resolución y Mipmapping
         Loader {
             anchors.fill: parent
             active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)

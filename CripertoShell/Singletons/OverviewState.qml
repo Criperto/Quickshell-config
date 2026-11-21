@@ -1,8 +1,4 @@
-// OverviewState.qml — singleton del overview de workspaces.
-//
-// Lee ~/.config/quickshell/config/overview.conf vía ConfigIO.parseIni.
-// Schema declarativo abajo es la fuente única de tipos/defaults/comentarios
-// (consumido por ConfigRegistry para la Config App).
+// Singleton del overview de workspaces. Schema declarativo consumido por ConfigRegistry.
 
 pragma Singleton
 import QtQuick
@@ -14,7 +10,6 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Estado runtime ───────────────────────────────────────────────────
     property bool visible: false
     property bool exclusiveFocus: true
     property string searchQuery: ""
@@ -43,7 +38,6 @@ Singleton {
         onTriggered: root.tooltipText = ""
     }
 
-    // ── Schema declarativo (config persistente) ──────────────────────────
     readonly property var schema: [
         { key: "gridCols",     type: "int",  min: 1, max: 10, default: 5,
           label: I18n.t("overview.grid_cols"),
@@ -74,7 +68,6 @@ Singleton {
           label: I18n.t("overview.bg_opacity") },
     ]
 
-    // ── Properties tunables (consumers bindean acá) ──────────────────────
     property int gridCols: 5
     property real blurStrength: 0.45
     property bool dragFollowsWindowByDefault: true
@@ -87,10 +80,7 @@ Singleton {
 
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
 
-    // ── Cache hyprctl (runtime) ──────────────────────────────────────────
     property var clientsByAddr: ({})
-
-    // ── Cache hyprctl workspacerules (lee config Lua/conf via hyprctl) ────
     property var workspaceMonitors: ({})
     property int workspaceCount: 10 // Dinámico desde hyprctl workspacerules
 
@@ -103,8 +93,7 @@ Singleton {
     }
     function toggle() { if (root.visible) close(); else open() }
 
-    // Match tokenizado: AND de tokens (split por whitespace) sobre el haystack.
-    // Tokens en cualquier orden — "fox moz" matchea "Mozilla Firefox".
+    // AND de tokens en cualquier orden ("fox moz" matchea "Mozilla Firefox")
     function matchTokens(haystack, query) {
         var q = (query || "").toLowerCase().trim()
         if (q.length === 0) return true
@@ -116,9 +105,7 @@ Singleton {
         return true
     }
 
-    // ConfigBinder handles config file loading/saving/watching
-
-    // Lee reglas vía hyprctl — agnóstico al formato (lua/conf) de Hyprland.
+    // Agnóstico al formato (lua/conf) de Hyprland
     Process {
         id: wsRulesRefresh
         command: ["hyprctl", "workspacerules", "-j"]
@@ -179,9 +166,9 @@ Singleton {
             }
         }
         if (res.length === 0 && monName) {
-            var hyprMons = Hyprland.monitors?.values ?? []
+            var hyprMons = (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : []
             for (var i = 0; i < hyprMons.length; i++) {
-                if (hyprMons[i].name === monName && hyprMons[i].activeWorkspace?.id) {
+                if (hyprMons[i].name === monName && hyprMons[i].activeWorkspace && hyprMons[i].activeWorkspace.id) {
                     res.push(hyprMons[i].activeWorkspace.id)
                     break
                 }
@@ -190,7 +177,6 @@ Singleton {
         return res.sort(function(a,b){return a-b})
     }
 
-    // ── Refresh hyprctl clients ──────────────────────────────────────────
     Process {
         id: clientsRefresh
         command: ["hyprctl", "clients", "-j"]

@@ -263,6 +263,14 @@ Item {
             }
         }
 
+        for (var oldKey in animSlots.slotsByKey) {
+            if (!foundMap[oldKey]) {
+                var oldSlot = animSlots.slotsByKey[oldKey]
+                if (oldSlot) oldSlot.destroy()
+                delete animSlots.slotsByKey[oldKey]
+            }
+        }
+
         for (var kKey in foundMap) {
             var desc = foundMap[kKey]
             createSlot(desc.key, desc.cond, desc.motion, desc.delayMs, desc.scopeId)

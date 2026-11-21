@@ -52,7 +52,7 @@ Item {
         }
     }
 
-    // ── Detección reactiva de la pantalla donde reside la ventana ────────
+    // Detección reactiva de la pantalla donde reside la ventana
     readonly property var currentScreen: {
         var w = (root.Window && root.Window.window) || (typeof QsWindow !== "undefined" ? QsWindow.window : null)
         if (w && w.screen) return w.screen
@@ -85,7 +85,7 @@ Item {
         return ""
     }
 
-    // ── Relación de aspecto real del monitor actual ───────────────────────
+    // Relación de aspecto real del monitor actual
     readonly property real monitorAspect: {
         if (currentScreen && currentScreen.width > 0 && currentScreen.height > 0)
             return Math.max(1.2, Math.min(2.5, currentScreen.width / currentScreen.height))
@@ -195,7 +195,7 @@ Item {
         { u: 0.74, v: 0.82, rot:  14 }  // Esquina frontal der
     ]
 
-    // ── Hitbox del Chasis / Teclado de la Estación ───────────────────────────
+    // Hitbox del Chasis / Teclado de la Estación
     readonly property bool hasStationObstacle: true
     readonly property real obstacleTopY: stationContainer.y + (root.isLaptop ? (stationContainer.screenH - 1) : (stationContainer.height - 12))
     readonly property real obstacleBotY: stationContainer.y + stationContainer.height + 6
@@ -221,7 +221,7 @@ Item {
         return cx + (w / 2)
     }
 
-    // ── Propiedades reactivas de batería (aisladas para evitar re-evaluar deviceList) ──
+    // Propiedades reactivas de batería (aisladas para evitar re-evaluar deviceList)
     readonly property string liveBatterySubtitle: {
         var st = BatteryState.state === 1 ? I18n.t("config.about.charging", "Cargando")
                : BatteryState.state === 4 ? I18n.t("config.about.full", "Cargada")
@@ -244,7 +244,7 @@ Item {
         ]
     }
 
-    // ── Construcción Dinámica de Componentes ─────────────────────────────
+    // Construcción Dinámica de Componentes
     property var deviceList: {
         var list = []
 
@@ -382,7 +382,7 @@ Item {
         return list
     }
 
-    // ── Estado de animación de la mesa ──────────────────────────────────
+    // Estado de animación de la mesa
     property bool tokensReady: false
     property real deskScale: 0.85
     property real deskOpacity: 0.0
@@ -423,7 +423,7 @@ Item {
         }
     }
 
-    // ── Motor de Física 2D Centralizado de Tokens ─────────────────────────
+    // Motor de Física 2D Centralizado de Tokens
     function startPhysics() {
         if (!physicsLoop.running) {
             physicsLoop.running = true
@@ -793,7 +793,7 @@ Item {
         }
     }
 
-    // ── Detección y Seguimiento Inercial de Ventana Hyprland ─────────────
+    // Detección y Seguimiento Inercial de Ventana Hyprland
     property bool windowShakeEnabled: true
     property real lastWinX: NaN
     property real lastWinY: NaN
@@ -1015,7 +1015,7 @@ Item {
         winTrackerProc.running = false
     }
 
-    // ── Layout Principal ────────────────────────────────────────────────
+    // Layout Principal
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 10
@@ -1039,7 +1039,7 @@ Item {
             }
         }
 
-        // ── Contenedor de la Mesa 2.5D ──────────────────────────────────
+        // Contenedor de la Mesa 2.5D
         Item {
             id: deskContainer
             Layout.fillWidth: true
@@ -1079,14 +1079,15 @@ Item {
                 height: 12
                 radius: 6
                 color: Qt.rgba(0, 0, 0, 0.45)
-                layer.enabled: true
+                layer.enabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {
-                    blurEnabled: true
+                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                    blurMax: HyprlandConfig.quickshellBlurMax
                     blur: 0.8
                 }
             }
 
-            // ── Superficie y Bordes 3D de la Mesa ───────────────────────
+            // Superficie y Bordes 3D de la Mesa
             Shape {
                 anchors.fill: parent
                 layer.enabled: true
@@ -1132,7 +1133,7 @@ Item {
                 }
             }
 
-            // ── Estación al Fondo: Monitor o Laptop 2.5D ─────────────────
+            // Estación al Fondo: Monitor o Laptop 2.5D
             Item {
                 id: stationContainer
                 readonly property real screenH: Math.round(Math.min(84, Math.max(44, deskContainer.height * 0.185)))
@@ -1145,7 +1146,7 @@ Item {
 
                 readonly property bool stationPinned: root.activePinnedId === "station"
 
-                // ── Variante A: Monitor de Escritorio ────────────────────
+                // Variante A: Monitor de Escritorio
                 Item {
                     id: desktopMonitorView
                     visible: !root.isLaptop
@@ -1160,9 +1161,10 @@ Item {
                         height: Math.round(Math.max(5, stationContainer.screenH * 0.08))
                         radius: height / 2
                         color: Qt.rgba(0, 0, 0, 0.45)
-                        layer.enabled: true
+                        layer.enabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                         layer.effect: MultiEffect {
-                            blurEnabled: true
+                            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                            blurMax: HyprlandConfig.quickshellBlurMax
                             blur: 0.65
                         }
                     }
@@ -1243,7 +1245,7 @@ Item {
                     }
                 }
 
-                // ── Variante B: Laptop 2.5D ──────────────────────────────
+                // Variante B: Laptop 2.5D
                 Item {
                     id: laptopView
                     visible: root.isLaptop
@@ -1324,9 +1326,10 @@ Item {
                         height: Math.round(Math.max(6, stationContainer.screenH * 0.12))
                         radius: height / 2
                         color: Qt.rgba(0, 0, 0, 0.45)
-                        layer.enabled: true
+                        layer.enabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                         layer.effect: MultiEffect {
-                            blurEnabled: true
+                            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                            blurMax: HyprlandConfig.quickshellBlurMax
                             blur: 0.65
                         }
                     }
@@ -1500,7 +1503,7 @@ Item {
                         border.color: stationContainer.stationPinned ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
                         border.width: stationContainer.stationPinned ? 1.5 : 1
 
-                        layer.enabled: true
+                        layer.enabled: visible && !GamemodeService.gamemodeActive
                         layer.effect: MultiEffect {
                             shadowEnabled: true
                             shadowColor: Qt.rgba(0, 0, 0, 0.5)
@@ -1549,7 +1552,7 @@ Item {
                 }
             }
 
-            // ── Tokens de Hardware sobre la mesa (Íconos SVG puros) ─────
+            // Tokens de Hardware sobre la mesa (Íconos SVG puros)
             Repeater {
                 id: tokensRepeater
                 model: root.deviceList

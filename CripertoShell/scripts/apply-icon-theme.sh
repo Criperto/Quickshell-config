@@ -4,7 +4,7 @@
 set -eu
 THEME="${1:?theme required}"
 
-# ── GTK 3 ───────────────────────────────────────────────────────────────
+# GTK 3
 mkdir -p ~/.config/gtk-3.0
 F=~/.config/gtk-3.0/settings.ini
 [ -f "$F" ] || printf '[Settings]\n' > "$F"
@@ -18,7 +18,7 @@ else
     fi
 fi
 
-# ── GTK 4 ───────────────────────────────────────────────────────────────
+# GTK 4
 mkdir -p ~/.config/gtk-4.0
 F=~/.config/gtk-4.0/settings.ini
 [ -f "$F" ] || printf '[Settings]\n' > "$F"
@@ -32,7 +32,7 @@ else
     fi
 fi
 
-# ── GTK 2 ───────────────────────────────────────────────────────────────
+# GTK 2
 F=~/.gtkrc-2.0
 [ -f "$F" ] || : > "$F"
 if grep -q '^gtk-icon-theme-name' "$F"; then
@@ -41,7 +41,7 @@ else
     printf 'gtk-icon-theme-name="%s"\n' "$THEME" >> "$F"
 fi
 
-# ── qt6ct ───────────────────────────────────────────────────────────────
+# qt6ct
 mkdir -p ~/.config/qt6ct
 F=~/.config/qt6ct/qt6ct.conf
 if [ -f "$F" ] && grep -q '^icon_theme=' "$F"; then
@@ -54,7 +54,7 @@ else
     printf '[Appearance]\nicon_theme=%s\n' "$THEME" > "$F"
 fi
 
-# ── qt5ct ───────────────────────────────────────────────────────────────
+# qt5ct
 mkdir -p ~/.config/qt5ct
 F=~/.config/qt5ct/qt5ct.conf
 if [ -f "$F" ] && grep -q '^icon_theme=' "$F"; then
@@ -67,10 +67,10 @@ else
     printf '[Appearance]\nicon_theme=%s\n' "$THEME" > "$F"
 fi
 
-# ── GSettings (GTK apps + apps que respetan XDG) ───────────────────────
+# GSettings (GTK apps + apps que respetan XDG)
 gsettings set org.gnome.desktop.interface icon-theme "$THEME" 2>/dev/null || true
 
-# ── Cache que usa IconResolver del shell ───────────────────────────────
+# Cache que usa IconResolver del shell
 printf '%s\n' "$THEME" > ~/.cache/qs-icon-theme.txt
 
 echo "OK: tema de iconos aplicado → $THEME"

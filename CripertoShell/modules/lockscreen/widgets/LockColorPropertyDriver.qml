@@ -18,9 +18,7 @@ Item {
     readonly property string tgKey: "__tg|" + (objId || "anon") + "|" + propName
     readonly property string cyKey: "__cy|" + (objId || "anon") + "|" + propName
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Parsing Reactivo & Compilación Memoizada de Expresiones de Color
-    // ─────────────────────────────────────────────────────────────────────────
     readonly property var rawTokens: (expression && expression.trim() !== "") ? LockExpressionEngine.splitChained(expression) : []
     readonly property bool hasTokens: rawTokens.length > 0
 
@@ -86,9 +84,7 @@ Item {
         return (typeof val === "number" && isFinite(val)) ? val : fallback
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Token de Transición Única / Intro (Once)
-    // ─────────────────────────────────────────────────────────────────────────
     readonly property bool hasOnceToken: compiled !== null && compiled.once !== null
     property color onceFromColor: hasOnceToken && compiled.once.args.length > 0 ? ColorUtils.parseAnyColor(compiled.once.args[0]) : baseColor
     property color onceToColor: hasOnceToken && compiled.once.args.length > 1 ? ColorUtils.parseAnyColor(compiled.once.args[1]) : baseColor
@@ -126,9 +122,7 @@ Item {
     Component.onCompleted: replayOnce()
     onExpressionChanged: replayOnce()
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Tokens Interactivos: Hover y Press
-    // ─────────────────────────────────────────────────────────────────────────
     readonly property bool hasHoverToken: compiled !== null && compiled.hover !== null
     property color hoverNormalColor: hasHoverToken && compiled.hover.args.length > 0 ? ColorUtils.parseAnyColor(compiled.hover.args[0]) : (hasOnceToken ? onceToColor : baseColor)
     property color hoverTargetColor: hasHoverToken && compiled.hover.args.length > 1 ? ColorUtils.parseAnyColor(compiled.hover.args[1]) : LockEnv.accent
@@ -174,9 +168,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Tokens Condicionales e Interactivos de Color
-    // ─────────────────────────────────────────────────────────────────────────
 
     // Token Condicional Dinámico: when(cond, colA, colB, [duration], [easing]) / if(...)
     readonly property bool hasWhenToken: compiled !== null && compiled.whenToken !== null
@@ -267,9 +259,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Pulse (Ping-Pong entre dos colores)
-    // ─────────────────────────────────────────────────────────────────────────
     readonly property bool hasPulseToken: compiled !== null && compiled.pulse !== null
     property color pulseColorA: hasPulseToken && compiled.pulse.args.length > 0 ? ColorUtils.parseAnyColor(compiled.pulse.args[0]) : baseColor
     property color pulseColorB: hasPulseToken && compiled.pulse.args.length > 1 ? ColorUtils.parseAnyColor(compiled.pulse.args[1]) : LockEnv.accent
@@ -287,9 +277,7 @@ Item {
     }
     readonly property color pulseColorVal: hasPulseToken ? ColorUtils.interpolateColor(pulseColorA, pulseColorB, pulseProgress) : pulseColorA
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Sensores de Hardware y Sistema: Batería y Reproductor
-    // ─────────────────────────────────────────────────────────────────────────
     readonly property bool hasBatteryToken: compiled !== null && compiled.battery !== null
     property color batteryColorEmpty: hasBatteryToken && compiled.battery.args.length > 0 ? ColorUtils.parseAnyColor(compiled.battery.args[0]) : "#ff2222"
     property color batteryColorFull: hasBatteryToken && compiled.battery.args.length > 1 ? ColorUtils.parseAnyColor(compiled.battery.args[1]) : "#22ff44"
@@ -313,9 +301,7 @@ Item {
     readonly property real mixFactor: hasMixToken && compiled.mix.args.length > 2 ? num(compiled.mix.args[2], 0.0) : 0.0
     readonly property color mixColorVal: hasMixToken ? ColorUtils.interpolateColor(mixColorA, mixColorB, mixFactor) : baseColor
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Resolución Final de Color
-    // ─────────────────────────────────────────────────────────────────────────
     readonly property color calculatedValue: {
         if (!compiled || compiled.tokens.length === 0) return baseColor
 

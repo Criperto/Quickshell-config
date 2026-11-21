@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // WifiSubmenu.qml — Vista detallada del menú Wi-Fi (desacoplada de SidePanelContent.qml)
-// ─────────────────────────────────────────────────────────────────────────────
 
 import QtQuick
 import QtQuick.Controls
@@ -226,7 +224,7 @@ Item {
         anchors.fill: parent
         spacing: 14
 
-        // ── HEADER VISTA WIFI: [chevron-left.svg] [WI-FI / SSID] [Reload] [Switch Toggle]
+        // HEADER VISTA WIFI: [chevron-left.svg] [WI-FI / SSID] [Reload] [Switch Toggle]
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -376,7 +374,7 @@ Item {
                         to: 360
                         duration: 700
                         loops: Animation.Infinite
-                        running: root.scanning
+                        running: root.scanning && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         onStopped: sidePanelRescanIcon.rotation = 0
                     }
 
@@ -444,7 +442,7 @@ Item {
 
         }
 
-        // ── CONTENIDO PRINCIPAL DE LA LISTA WIFI ─────────────────────────────
+        // Contenido principal de la lista wifi
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -641,7 +639,7 @@ Item {
 
         }
 
-        // ── BOTÓN INFERIOR: [Gestionar WiFi] ─────────────────────────
+        // BOTÓN INFERIOR: [Gestionar WiFi]
         Rectangle {
             id: gestionBtn
 

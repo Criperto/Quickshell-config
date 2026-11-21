@@ -22,7 +22,7 @@ Rectangle {
     border.color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.10)
     border.width: 1
 
-    // ── Workspace-number detection ────────────────────────────────────────
+    // Workspace-number detection
     // Returns the workspace number if `text` is a pure integer within range,
     // or -1 if it is not a workspace-jump candidate.
     function workspaceNumberFor(text) {

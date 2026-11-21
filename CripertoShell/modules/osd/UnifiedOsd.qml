@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -117,14 +116,14 @@ Scope {
                     GeneralConfig.osdOpacity / 100
                 )
 
-                // ── Fade-in / Fade-out del contenedor ───────────────────────
+                // Fade-in / Fade-out del contenedor
                 opacity: OsdManager.active !== "" ? 1.0 : 0.0
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                 }
 
-                // ── Transición suave de ancho entre OSDs ────────────────────
+                // Transición suave de ancho entre OSDs
                 Behavior on width {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
@@ -135,7 +134,7 @@ Scope {
                     width: osdCard.targetContentWidth
                     height: parent.height
 
-                    // ── 1. VOLUMEN ───────────────────────────────────────────
+                    // 1. volumen
                     RowLayout {
                         id: volumeRow
                         anchors.centerIn: parent
@@ -156,12 +155,11 @@ Scope {
                                 anchors.fill: parent
                                 source:       OsdManager.volumeIconSource()
                                 sourceSize:   Qt.size(30, 30)
-                                visible:      false
-                            }
-                            ColorOverlay {
-                                anchors.fill: volumeIcon
-                                source:       volumeIcon
-                                color:        Theme.accent
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Theme.accent
+                                }
                             }
                         }
 
@@ -188,7 +186,7 @@ Scope {
                         }
                     }
 
-                    // ── 2. BRILLO ────────────────────────────────────────────
+                    // 2. brillo
                     RowLayout {
                         id: brightnessRow
                         anchors.centerIn: parent
@@ -209,12 +207,11 @@ Scope {
                                 anchors.fill: parent
                                 source:       OsdManager.brightnessIconSource()
                                 sourceSize:   Qt.size(30, 30)
-                                visible:      false
-                            }
-                            ColorOverlay {
-                                anchors.fill: brightnessIcon
-                                source:       brightnessIcon
-                                color:        Theme.accent
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Theme.accent
+                                }
                             }
                         }
 
@@ -241,7 +238,7 @@ Scope {
                         }
                     }
 
-                    // ── 3. CAPS LOCK ─────────────────────────────────────────
+                    // 3. caps lock
                     RowLayout {
                         id: capsRow
                         anchors.centerIn: parent
@@ -275,7 +272,7 @@ Scope {
                         }
                     }
 
-                    // ── 4. KEYBOARD LAYOUT ───────────────────────────────────
+                    // 4. keyboard layout
                     RowLayout {
                         id: kbRow
                         anchors.centerIn: parent
@@ -309,7 +306,7 @@ Scope {
                         }
                     }
 
-                    // ── 5. BLUETOOTH (Icono CoD + Texto, sin icono derecho) ──
+                    // 5. BLUETOOTH (Icono CoD + Texto, sin icono derecho)
                     RowLayout {
                         id: btRow
                         anchors.centerIn: parent

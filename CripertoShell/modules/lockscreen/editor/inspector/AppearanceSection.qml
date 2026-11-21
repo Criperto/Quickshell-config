@@ -16,7 +16,7 @@ ColumnLayout {
     readonly property bool isWeatherIcon: root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "weather_icon"
     readonly property bool isWeatherColorLocked: isWeatherIcon && WeatherConfig.useColoredIcons
 
-    // ── Aviso de Iconos a Color (weather.conf) ──
+    // Aviso de Iconos a Color (weather.conf)
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: lockCol.implicitHeight + 16
@@ -192,7 +192,7 @@ ColumnLayout {
     }
     }
 
-    // ── Contorno / Borde + Degradado de Borde (Reloj, Texto, Tarjetas) ──
+    // Contorno / Borde + Degradado de Borde (Reloj, Texto, Tarjetas)
     SectionDivider {
         label: "Contorno / Borde"
         visible: root.stateRef && root.stateRef.selectedObject && !WidgetRegistry.isWeatherIcon(root.stateRef.selectedObject.type) && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type) && root.stateRef.selectedObject.type !== "password_submit" && root.stateRef.selectedObject.type !== "password_input"

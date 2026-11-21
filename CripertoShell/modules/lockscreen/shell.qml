@@ -40,7 +40,7 @@ ShellRoot {
 		}
 	}
 
-	// ── ESTADO DEL LOCKSCREEN (SSOT para todas las pantallas) ──
+	// ESTADO DEL LOCKSCREEN (SSOT para todas las pantallas)
 	// En modo normal (bloqueo real): LockscreenState ultraligero cargado en 0ms.
 	// En modo editor (QS_LOCK_EDIT=1): Loader carga EditorState perezosamente.
 	LockscreenState {
@@ -71,7 +71,7 @@ ShellRoot {
 
 	readonly property var sharedEditorState: root.isEdit ? (editorStateLoader.item || null) : normalState
 
-	// ── MODO PRODUCCIÓN: WlSessionLock (Bloqueo real inmediato en Wayland) ──
+	// MODO PRODUCCIÓN: WlSessionLock (Bloqueo real inmediato en Wayland)
 	WlSessionLock {
 		id: lock
 		locked: !root.isTest
@@ -97,7 +97,7 @@ ShellRoot {
 		}
 	}
 
-	// ── MODO TEST / EDITOR: Capa Wayland Layer-Shell Overlay (Una por monitor) ──
+	// MODO TEST / EDITOR: Capa Wayland Layer-Shell Overlay (Una por monitor)
 	// Al usar PanelWindow con WlrLayer.Overlay, Wayland asigna cada superficie
 	// directamente al monitor nativo especificado, cubriendo el 100% de la pantalla
 	// con foco exclusivo y sin requerir reposicionamiento manual de ventanas XDG.

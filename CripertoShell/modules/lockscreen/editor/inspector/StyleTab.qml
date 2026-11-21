@@ -19,7 +19,7 @@ ColumnLayout {
     enabled: !root.isCurrentLocked
     opacity: root.isCurrentLocked ? 0.45 : 1.0
 
-    // ── PANEL EXCLUSIVO PARA GRUPOS ───────────────────────
+    // Panel exclusivo para grupos
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 12
@@ -215,7 +215,7 @@ ColumnLayout {
             }
         }
 
-        // ── Auto-Layout Estilo Figma ──
+        // Auto-Layout Estilo Figma
         SectionDivider { label: "Auto-Layout de Grupo (Figma Flow)" }
 
         ColumnLayout {
@@ -357,50 +357,50 @@ ColumnLayout {
             Layout.fillWidth: true
         }
 
-        // ── Comportamiento de Recorte de Profundidad (si el grupo es objetivo de una máscara de fondo) ──
+        // Comportamiento de Recorte de Profundidad (si el grupo es objetivo de una máscara de fondo)
         DepthCutoutModeSection {
             visible: root.stateRef && root.stateRef.isSelectedObjectWallpaperMaskTarget
             stateRef: root.stateRef
         }
 
-        // ── Alineación de Subgrupo en Campo de Contraseña (Glifo Compuesto) ──
+        // Alineación de Subgrupo en Campo de Contraseña (Glifo Compuesto)
         PasswordGlyphAlignmentSection {
             stateRef: root.stateRef
             visible: root.stateRef && root.stateRef.isSelectedInPasswordGroup
         }
     }
 
-    // ── CONTROLES DE ESTILO (SÓLO PARA ELEMENTOS INDIVIDUALES) ──
+    // Controles de estilo (sólo para elementos individuales)
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 12
         visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "group"
 
-        // ── 0. Formas de Contraseña (para password_input) ─────────
+        // 0. Formas de Contraseña (para password_input)
         PasswordShapesSection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "password_input"
             stateRef: root.stateRef
         }
 
-        // ── 0b. Feedback de Autenticación (para auth_feedback) ────
+        // 0b. Feedback de Autenticación (para auth_feedback)
         AuthFeedbackSection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "auth_feedback"
             stateRef: root.stateRef
         }
 
-        // ── 1. Controles exclusivos de Formas Geométricas ─────────
+        // 1. Controles exclusivos de Formas Geométricas
         ShapeGeometrySection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape"
             stateRef: root.stateRef
         }
 
-        // ── 1b. Controles exclusivos de Portada Multimedia ────────
+        // 1b. Controles exclusivos de Portada Multimedia
         MediaArtSection {
             visible: root.stateRef.selectedObject && WidgetRegistry.isMediaArt(root.stateRef.selectedObject.type)
             stateRef: root.stateRef
         }
 
-        // ── 2. Controles exclusivos de Recorte de Fondo (rembg) ───
+        // 2. Controles exclusivos de Recorte de Fondo (rembg)
         WallpaperMaskSection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "wallpaper_mask"
             stateRef: root.stateRef
@@ -408,19 +408,19 @@ ColumnLayout {
             wallpaperPath: root.wallpaperPath
         }
 
-        // ── 2b. Comportamiento de Recorte de Profundidad (si es objetivo de un wallpaper_mask) ──
+        // 2b. Comportamiento de Recorte de Profundidad (si es objetivo de un wallpaper_mask)
         DepthCutoutModeSection {
             visible: root.stateRef && root.stateRef.isSelectedObjectWallpaperMaskTarget
             stateRef: root.stateRef
         }
 
-        // ── 3. Tipografía y Formato (para texto / reloj / fecha / password_input / auth_feedback / multimedia) ──
+        // 3. Tipografía y Formato (para texto / reloj / fecha / password_input / auth_feedback / multimedia)
         TypographySection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask" && root.stateRef.selectedObject.type !== "password_submit" && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaArt(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isWeatherIcon(root.stateRef.selectedObject.type)
             stateRef: root.stateRef
         }
 
-        // ── 3b. Condición de Visibilidad Universal ──────────────
+        // 3b. Condición de Visibilidad Universal
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -505,44 +505,44 @@ ColumnLayout {
             }
         }
 
-        // ── 4. Color del Elemento (para texto / reloj / fecha / botones) ────
+        // 4. Color del Elemento (para texto / reloj / fecha / botones)
         AppearanceSection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask" && root.stateRef.selectedObject.type !== "auth_feedback" && !WidgetRegistry.isMediaArt(root.stateRef.selectedObject.type)
             stateRef: root.stateRef
         }
 
-        // ── 4b. Interacción del Botón de Envío (exclusivo para password_submit) ──
+        // 4b. Interacción del Botón de Envío (exclusivo para password_submit)
         PasswordSubmitSection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "password_submit"
             stateRef: root.stateRef
         }
 
-        // ── 4c. Configuración e Interacción de Botones de Energía ───────────────
+        // 4c. Configuración e Interacción de Botones de Energía
         PowerButtonSection {
             visible: root.stateRef.selectedObject && WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type)
             stateRef: root.stateRef
         }
 
-        // ── 4d. Configuración e Interacción de Botones Multimedia ─────────────
+        // 4d. Configuración e Interacción de Botones Multimedia
         MediaButtonSection {
             visible: root.stateRef.selectedObject && WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type)
             stateRef: root.stateRef
         }
 
-        // ── 5. Efectos (Parallax, Desenfoque, Liquid Glass y Sombras) ────────
+        // 5. Efectos (Parallax, Desenfoque, Liquid Glass y Sombras)
         EffectsSection {
             visible: root.stateRef.selectedObject !== null && root.stateRef.selectedObject.type !== "wallpaper_mask"
             stateRef: root.stateRef
             isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
         }
 
-        // ── 6. Interacción y Acciones (Hitbox & Actions) ──────────
+        // 6. Interacción y Acciones (Hitbox & Actions)
         InteractionSection {
             visible: root.stateRef.selectedObject !== null && root.stateRef.selectedObject.type !== "wallpaper_mask"
             stateRef: root.stateRef
         }
 
-        // ── 7. Movimiento Cinemático (Motion / Spring) ────────────
+        // 7. Movimiento Cinemático (Motion / Spring)
         MotionSection {
             visible: root.stateRef.selectedObject !== null && root.stateRef.selectedObject.type !== "wallpaper_mask"
             stateRef: root.stateRef

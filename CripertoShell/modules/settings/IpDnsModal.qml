@@ -581,7 +581,7 @@ Item {
                     }
                 }
 
-                // ── SECCIÓN IPv4 ──────────────────────────────────────────────
+                // SECCIÓN IPv4
                 ColumnLayout {
                     visible: !modalRoot.loading
                     Layout.fillWidth: true
@@ -723,7 +723,7 @@ Item {
 
                 NetworkSeparator { visible: !modalRoot.loading }
 
-                // ── SECCIÓN IPv6 ──────────────────────────────────────────────
+                // SECCIÓN IPv6
                 ColumnLayout {
                     visible: !modalRoot.loading
                     Layout.fillWidth: true

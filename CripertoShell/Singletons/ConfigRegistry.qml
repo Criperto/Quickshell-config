@@ -12,11 +12,11 @@ import Quickshell
 pragma Singleton
 
 QtObject {
-    // ── Búsqueda + acceso a properties del singleton ────────────────────
+    // Búsqueda + acceso a properties del singleton
 
     id: root
 
-    // ── Categorías → módulos ─────────────────────────────────────────────
+    // Categorías → módulos
     readonly property var categories: {
         var connectivityModules = [{
             "id": "wifi",

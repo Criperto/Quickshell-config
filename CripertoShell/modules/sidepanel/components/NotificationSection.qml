@@ -563,7 +563,7 @@ ColumnLayout {
         }
     }
 
-    // ── ÁREA DE LISTA DE NOTIFICACIONES ───────────────────────────
+    // Área de lista de notificaciones
     ClippingRectangle {
         id: listArea
         Layout.fillWidth: true
@@ -571,7 +571,7 @@ ColumnLayout {
         radius: 16
         color: "transparent"
 
-        // ESTADO VACÍO O NOTIFICACIONES OCULTAS POR GRABACIÓN
+        // Estado vacío o notificaciones ocultas por grabación
         Column {
             anchors.centerIn: parent
             visible: isRecordingMuted || NotificationStore.model.count === 0
@@ -596,7 +596,7 @@ ColumnLayout {
             }
         }
 
-        // LISTA CON AGRUPACIÓN Y SWIPE TO DISMISS
+        // Lista con agrupación y swipe to dismiss
         ListView {
             id: notifListView
             anchors.fill: parent
@@ -630,7 +630,7 @@ ColumnLayout {
                 NumberAnimation { property: "y"; duration: 250; easing.type: Easing.OutCubic }
             }
 
-            // DELEGATE DE TARJETA CON AGRUPACIÓN Y ARRASTRE
+            // Delegate de tarjeta con agrupación y arrastre
             delegate: Item {
                 id: notifDel
                 transform: Translate { x: baseCenter + dragX + adjX }
@@ -658,7 +658,7 @@ ColumnLayout {
                     SpringAnimation { spring: 7.0; damping: 0.80; mass: 1.0; epsilon: 0.25 }
                 }
 
-                // ── Roles del modelo con nombres protegidos contra shadowing ─
+                // Roles del modelo con nombres protegidos contra shadowing
                 readonly property int    itemId:        (model && model.latestNotifId !== undefined) ? model.latestNotifId : ((model && model.notifId !== undefined) ? model.notifId : -1)
                 readonly property string itemGroupKey:  (model && model.groupKey) ? String(model.groupKey) : ""
                 readonly property int    itemCount:     (model && model.count !== undefined) ? model.count : 1
@@ -733,7 +733,7 @@ ColumnLayout {
 
                 opacity: Math.max(0, 1 - (Math.abs(notifDel.dragX) / (notifDel.width * 0.85)))
 
-                // ── Indicadores visuales de tarjetas apiladas debajo (Deck con Scissor Cutout) ──
+                // Indicadores visuales de tarjetas apiladas debajo (Deck con Scissor Cutout)
                 Item {
                     id: deckArea
                     z: -1
@@ -862,7 +862,7 @@ ColumnLayout {
                     }
                 }
 
-                // ── Tarjeta principal con recorte de bordes (clip: true) ─────
+                // Tarjeta principal con recorte de bordes (clip: true)
                 Rectangle {
                     id: cardRect
                     anchors.top: parent.top
@@ -1035,7 +1035,7 @@ ColumnLayout {
                             }
                     }
 
-                    // ── CONTENEDOR DE CONTENIDO DINÁMICO (Clipped) ───────────
+                    // CONTENEDOR DE CONTENIDO DINÁMICO (Clipped)
                     Item {
                         id: contentArea
                         clip: true
@@ -1047,7 +1047,7 @@ ColumnLayout {
                         }
                         opacity: Math.max(0, 1 - (Math.abs(notifDel.dragX) / (notifDel.width * 0.70)))
 
-                        // ── CONTENIDO COLAPSADO (Notificación líder) ─────────
+                        // CONTENIDO COLAPSADO (Notificación líder)
                         Column {
                             id: collapsedContentCol
                             width: parent.width
@@ -1294,7 +1294,7 @@ ColumnLayout {
                             }
                         }
 
-                        // ── CONTENIDO EXPANDIDO (Sub-tarjetas individuales) ──
+                        // CONTENIDO EXPANDIDO (Sub-tarjetas individuales)
                         Column {
                             id: expandedContentCol
                             visible: notifDel.itemIsGroup

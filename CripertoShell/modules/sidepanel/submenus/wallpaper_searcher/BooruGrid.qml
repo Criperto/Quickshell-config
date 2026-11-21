@@ -1,9 +1,9 @@
 // BooruGrid.qml — Grid responsivo de BooruCards con scroll vertical.
 //
 // Estados especiales:
-//   • loading + posts vacíos  → spinner centrado
+// • loading + posts vacíos → spinner centrado
 //   • posts vacíos sin loading → empty state
-//   • errorMessage no vacío   → banner arriba
+// • errorMessage no vacío → banner arriba
 
 import CripertoShell 1.0
 import QtQuick
@@ -37,7 +37,7 @@ Item {
         }
     }
 
-    // ── Banner de error ───────────────────────────────────────────────────────
+    // Banner de error
     Rectangle {
         id: errBanner
         visible: BooruService.errorMessage !== "" && BooruService.posts.length === 0 && !BooruService.loading
@@ -63,7 +63,7 @@ Item {
         }
     }
 
-    // ── Spinner de carga inicial ──────────────────────────────────────────────
+    // Spinner de carga inicial
     Item {
         id: loadingContainer
         visible: BooruService.loading && BooruService.posts.length === 0
@@ -91,7 +91,7 @@ Item {
         }
     }
 
-    // ── Empty state ───────────────────────────────────────────────────────────
+    // Empty state
     ColumnLayout {
         visible: !BooruService.loading && BooruService.posts.length === 0 && BooruService.errorMessage === ""
         anchors.centerIn: parent
@@ -110,7 +110,7 @@ Item {
         }
     }
 
-    // ── Scroll + Grid ─────────────────────────────────────────────────────────
+    // Scroll + Grid
     Flickable {
         id: flick
         anchors.fill: parent

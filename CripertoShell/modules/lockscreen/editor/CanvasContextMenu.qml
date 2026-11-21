@@ -188,7 +188,7 @@ Item {
                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                 }
 
-        // ── Componente Reutilizable: Ítem de Menú ──
+        // Componente Reutilizable: Ítem de Menú
         component ContextMenuItem: Item {
             id: itemRoot
             property string label: ""
@@ -321,7 +321,7 @@ Item {
             }
         }
 
-        // ── Componente Reutilizable: Separador ──
+        // Componente Reutilizable: Separador
         component MenuSeparator: Rectangle {
             Layout.fillWidth: true
             height: 1
@@ -340,9 +340,7 @@ Item {
             anchors.margins: 6
             spacing: 0
 
-            // ═════════════════════════════════════════════════════════════════
-            // ACCIONES SOBRE ELEMENTO O GRUPO SELECCIONADO
-            // ═════════════════════════════════════════════════════════════════
+            // Acciones sobre elemento o grupo seleccionado
             ContextMenuItem {
                 visible: root.hasTarget
                 label: I18n.t("common.actions.copy", "Copiar")
@@ -515,9 +513,7 @@ Item {
                 }
             }
 
-            // ═════════════════════════════════════════════════════════════════
-            // ACCIONES DE HISTORIAL Y LIENZO GENERAL
-            // ═════════════════════════════════════════════════════════════════
+            // Acciones de historial y lienzo general
             ContextMenuItem {
                 visible: !root.hasTarget
                 label: I18n.t("lockscreen.editor.paste_object", "Pegar objeto")

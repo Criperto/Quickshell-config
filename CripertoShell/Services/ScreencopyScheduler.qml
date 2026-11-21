@@ -1,4 +1,3 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // ScreencopyScheduler.qml — Planificador escalonado a máx. 5 FPS para
 // instancias de ScreencopyView en modo snapshot (live: false).
 //
@@ -9,7 +8,6 @@
 //     repartiendo los ticks sin picos incluso con 10+ ventanas abiertas.
 //   • En grillas densas (5+ vistas elegibles), reserva cada 4.º turno (~5 FPS)
 //     para la vista priorizada (hover/foco) sin dejar de refrescar el resto.
-// ─────────────────────────────────────────────────────────────────────────────
 
 import QtQuick
 

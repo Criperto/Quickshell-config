@@ -37,12 +37,12 @@ Singleton {
         }
     }
 
-    // ── Cache de palabras y sesión ───────────────────────────────────────
+    // Cache de palabras y sesión
     property var _wordCache: ({})
     property var _sessionIgnored: ({})
     property bool _pendingRefresh: false
 
-    // ── Detección de diccionarios instalados ──────────────────────────────
+    // Detección de diccionarios instalados
     Process {
         id: listDictsProc
         command: [root.qsHelperBin, "spell", "list"]
@@ -95,7 +95,7 @@ Singleton {
         }
     }
 
-    // ── Gestión de los workers Hunspell persistentes ──────────────────────
+    // Gestión de los workers Hunspell persistentes
     property var _activeEffectiveLangs: []
     property var _pendingWordQueries: []
 
@@ -282,7 +282,7 @@ Singleton {
         }
     }
 
-    // ── API Pública ──────────────────────────────────────────────────────
+    // API Pública
 
     /**
      * Consulta una sola palabra (devuelve resultado { ok: bool, suggestions: string[] }).

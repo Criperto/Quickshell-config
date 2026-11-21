@@ -5,7 +5,7 @@ import CripertoShell 1.0
 ScrollBar {
     id: root
 
-    // ── Dimensiones y personalización de estilo ──────────────────────────────
+    // Dimensiones y personalización de estilo
     property real thickness: 4
     property real gap: 2
     property real thumbRadius: thickness / 2
@@ -18,7 +18,7 @@ ScrollBar {
     // Soporte opcional para vinculación standalone (ej. sidebars o vistas separadas)
     property Flickable flickable: null
 
-    // ── Estado reactivo y cálculo de espacio reservado ───────────────────────
+    // Estado reactivo y cálculo de espacio reservado
     readonly property bool isNeeded: size > 0 && size < 1.0
     readonly property bool isShowing: !Theme.hideScrollbars && !suppressed && isNeeded && policy !== ScrollBar.AlwaysOff
     readonly property real reservedSpace: isShowing ? (thickness + gap) : 0

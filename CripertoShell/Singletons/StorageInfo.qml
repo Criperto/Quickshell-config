@@ -46,7 +46,7 @@ Singleton {
         }
     }
 
-    // ── Safety timer: fuerza merge si un proceso nunca responde ──────
+    // Safety timer: fuerza merge si un proceso nunca responde
     Timer {
         id: refreshTimeout
         interval: 3000
@@ -76,14 +76,14 @@ Singleton {
         onTriggered: lsblkProc.running = true
     }
 
-    // ── Internos ─────────────────────────────────────────────────────
+    // Internos
 
     property var _disks: []
     property var _usedMap: ({})
     property bool _dfReady: false
     property bool _lsblkReady: false
 
-    // ── Process: df (uso por partición, en bytes) ───────────────────
+    // Process: df (uso por partición, en bytes)
     // Pedimos SOLO source y used para evitar el problema de parseo
     // cuando el mountpoint (columna target) contiene espacios.
     // El mountpoint lo obtenemos desde lsblk (ver lsblkProc abajo).
@@ -142,7 +142,7 @@ Singleton {
         return leaves
     }
 
-    // ── Process: lsblk (árbol de discos y particiones, en bytes) ────
+    // Process: lsblk (árbol de discos y particiones, en bytes)
     Process {
         id: lsblkProc
         running: false
@@ -200,7 +200,7 @@ Singleton {
         }
     }
 
-    // ── Merge: combina df + lsblk ───────────────────────────────────
+    // Merge: combina df + lsblk
     function _merge() {
         if (!root._dfReady || !root._lsblkReady) return
         refreshTimeout.stop()
@@ -261,7 +261,7 @@ Singleton {
         root._refreshing = false
     }
 
-    // ── XDG User Dirs ────────────────────────────────────────────────
+    // XDG User Dirs
     readonly property var _xdgKeys: [
         { key: "DESKTOP",     icon: "monitor.svg",    labelKey: "config.storage.xdg.desktop" },
         { key: "DOCUMENTS",   icon: "docs.svg",        labelKey: "config.storage.xdg.documents" },
@@ -397,7 +397,7 @@ Singleton {
             root.xdgUpdateKey, root.xdgUpdatePath]
     }
 
-    // ── Removable Disks ──────────────────────────────────────────────
+    // Removable Disks
     property var removableDisks: []
     property bool removablePolling: false
     // True desde que el polling arranca hasta el primer parse exitoso.

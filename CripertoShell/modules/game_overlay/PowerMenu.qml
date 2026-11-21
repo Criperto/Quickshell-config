@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Io
 import Quickshell.Widgets
 import CripertoShell 1.0
@@ -8,13 +10,13 @@ import CripertoShell 1.0
 Item {
     id: powerMenu
 
-    // ── Metadata para auto-descubrimiento (no modificar el formato) ───────────
+    // Metadata para auto-descubrimiento (no modificar el formato)
     readonly property string menuIcon:  "battery"
     readonly property string menuLabel: I18n.t("gameoverlay.power.menu_label", "Energía")
 
     readonly property string currentGovernor: CpuPowerService.currentGovernor
 
-    // ── TDP ──────────────────────────────────────────────────────────────────
+    // TDP
     property bool   _hasTdp:         false
     property int    stapmW:          15
     property int    slowW:           20
@@ -45,13 +47,13 @@ Item {
         if (expandedMac === "") disconnectFocused = false
     }
 
-    // ── Navegación por teclado (recibe eventos via Keys.forwardTo del padre) ──
+    // Navegación por teclado (recibe eventos via Keys.forwardTo del padre)
     Keys.onPressed: event => {
         var modesEnd = powerMenu.modes.length
         var tdpEnd   = modesEnd + (powerMenu._hasTdp ? 4 : 0)
         var total    = tdpEnd + powerMenu.btDevices.length
 
-        // ── Modo slider TDP activo: ←→ ajustan, otras teclas salen ──────────
+        // Modo slider TDP activo: ←→ ajustan, otras teclas salen
         if (powerMenu.tdpSliderActive) {
             if (event.key === Qt.Key_Left) {
                 powerMenu.setStapmCustom(Math.max(5, powerMenu.stapmW - 1))
@@ -204,10 +206,25 @@ Item {
     }
 
 
-    // ── Bluetooth: dispositivos conectados con batería ───────────────────────
+    // Bluetooth connected devices with battery (native Quickshell.Bluetooth)
     property string expandedMac: ""
-    property var    btDevices:   []
-    property var    _btBuffer:   []
+    readonly property var btDevices: {
+        var adapter = Bluetooth.defaultAdapter
+        var raw = (adapter && adapter.devices) ? (adapter.devices.values || adapter.devices) : []
+        var devs = []
+        for (var i = 0; i < raw.length; i++) {
+            var d = raw[i]
+            if (d && d.connected && d.batteryAvailable && d.battery > 0) {
+                devs.push({
+                    mac: d.address || "",
+                    battery: Math.round(d.battery * 100),
+                    name: d.name || d.address || "",
+                    device: d
+                })
+            }
+        }
+        return devs
+    }
 
     function deviceIcon(name) {
         var n = name.toLowerCase()
@@ -225,16 +242,20 @@ Item {
     }
 
     function btDisconnect(mac) {
-        // Pasar MAC como positional $1 — sh no re-parsea, evita inyección
-        btDisconnectProc.command = ["/bin/sh", "-c",
-            "bluetoothctl disconnect \"$1\" 2>&1", "_", mac]
-        btDisconnectProc.running = true
+        for (var i = 0; i < btDevices.length; i++) {
+            var entry = btDevices[i]
+            if (entry.mac === mac && entry.device && typeof entry.device.disconnect === "function") {
+                entry.device.disconnect()
+                return
+            }
+        }
+        Quickshell.execDetached(["bluetoothctl", "disconnect", mac])
     }
 
-    // ── TDP helpers ──────────────────────────────────────────────────────────
+    // TDP helpers
     // Calcula valores de un preset según el cap del SoC (maxW).
-    //   eco:   piso 8W o 40% del cap (lo menor); slow=stapm+2, fast=stapm+4
-    //   bal:   60% del cap; slow=stapm*1.33, fast=stapm*1.66 (convención AMD)
+    // eco: piso 8W o 40% del cap (lo menor); slow=stapm+2, fast=stapm+4
+    // bal: 60% del cap; slow=stapm*1.33, fast=stapm*1.66 (convención AMD)
     //   turbo: 100% del cap; chip thermal throttle hace el resto
     function presetFor(key, m) {
         if (key === "eco") {
@@ -281,60 +302,7 @@ Item {
         tdpWriteDebounce.restart()
     }
 
-    Process {
-        id: btListProc
-        command: ["/bin/sh", "-c",
-            "bluetoothctl devices Connected 2>/dev/null | while read _ mac name; do " +
-            "  bat=$(bluetoothctl info \"$mac\" 2>/dev/null | grep -i \'Battery Percentage\' | grep -oP \'(?<=\\()[0-9]+\'); " +
-            "  [ -n \"$bat\" ] && printf \'DEV:%s:%s:%s\\n\' \"$mac\" \"$bat\" \"$name\"; " +
-            "done"
-        ]
-        running: false
-        stdout: SplitParser {
-            onRead: line => {
-                powerMenu._btBuffer.push(line.trim())
-            }
-        }
-        onRunningChanged: {
-            if (running) {
-                powerMenu._btBuffer = []
-            } else {
-                var devs = []
-                for (var i = 0; i < powerMenu._btBuffer.length; i++) {
-                    var l = powerMenu._btBuffer[i]
-                    if (!l.startsWith("DEV:")) continue
-                    var rest  = l.substring(4)        // AA:BB:CC:DD:EE:FF:bat:name
-                    var mac   = rest.substring(0, 17)  // AA:BB:CC:DD:EE:FF
-                    var rest2 = rest.substring(18)     // bat:name
-                    var colon = rest2.indexOf(":")
-                    var bat   = parseInt(rest2.substring(0, colon))
-                    var name  = rest2.substring(colon + 1).trim()
-                    if (!isNaN(bat) && name.length > 0)
-                        devs.push({ mac: mac, battery: bat, name: name })
-                }
-                powerMenu.btDevices = devs
-            }
-        }
-    }
-
-    Process {
-        id: btDisconnectProc
-        command: ["/bin/sh", "-c", "echo"]
-        running: false
-        onRunningChanged: {
-            if (!running) Qt.callLater(() => { btListProc.running = true })
-        }
-    }
-
-    Timer {
-        id: btPollTimer
-        interval: 5000
-        repeat:   true
-        running:  powerMenu.visible && (powerMenu.Window.window ? powerMenu.Window.window.visible : false)
-        onTriggered: { if (!btListProc.running) btListProc.running = true }
-    }
-
-    // ── TDP: leer (sim file con prioridad, fallback ryzenadj) ────────────────
+    // TDP: leer (sim file con prioridad, fallback ryzenadj)
     Process {
         id: tdpReadProc
         running: false
@@ -373,7 +341,7 @@ Item {
         }
     }
 
-    // ── TDP: escribir (sim file o sudo ryzenadj) ─────────────────────────────
+    // TDP: escribir (sim file o sudo ryzenadj)
     Process {
         id: tdpWriteProc
         running: false
@@ -413,7 +381,7 @@ Item {
         }
     }
 
-    // ── UI ────────────────────────────────────────────────────────────────────
+    // UI
     Column {
         anchors {
             top:         parent.top
@@ -425,7 +393,7 @@ Item {
         }
         spacing: 0
 
-        // ── Encabezado de batería (solo si hay batería en el sistema) ────────
+        // Encabezado de batería (solo si hay batería en el sistema)
         Item {
             width:   parent.width
             height:  powerMenu._hasBattery ? batteryCol.implicitHeight : 0
@@ -437,7 +405,7 @@ Item {
                 width:   parent.width
                 spacing: 0
 
-        // ── Porcentaje + píldora de carga ────────────────────────
+        // Porcentaje + píldora de carga
         RowLayout {
             width:   parent.width
             spacing: 0
@@ -502,11 +470,12 @@ Item {
                     anchors.centerIn: parent
                     width:            14
                     height:           14
+                    sourceSize:       Qt.size(14, 14)
                     source:           Theme.iconsPath + "bolt.svg"
                     opacity:          pmPill._isCharging && !pmPill._pmShowHealth ? 1 : 0
                     visible:          opacity > 0
                     Behavior on opacity {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                          NumberAnimation { duration: 300 } }
                     layer.enabled: true
                     layer.effect: MultiEffect {
@@ -566,7 +535,7 @@ Item {
             }
         }
 
-        // ── Texto de estado de batería ───────────────────────
+        // Texto de estado de batería
         Text {
             width: parent.width
             text: {
@@ -731,7 +700,7 @@ Item {
             }
         }
 
-        // ── Sección TDP (visible solo si _hasTdp) ────────────────────────────
+        // Sección TDP (visible solo si _hasTdp)
         Item {
             width:   parent.width
             height:  powerMenu._hasTdp ? tdpCol.implicitHeight : 0
@@ -764,7 +733,7 @@ Item {
                     bottomPadding:  14
                 }
 
-                // ── Fila 3 presets ───────────────────────────────────────────
+                // Fila 3 presets
                 Row {
                     id:      tdpPresetRow
                     width:   parent.width
@@ -879,7 +848,7 @@ Item {
 
                 Item { width: parent.width; height: 14 }
 
-                // ── Slider custom ────────────────────────────────────────────
+                // Slider custom
                 Item {
                     id:      tdpSliderRow
                     width:   parent.width
@@ -983,7 +952,7 @@ Item {
             }
         }
 
-        // ── Separador + sección Bluetooth ──────────────────────────────────
+        // Separador + sección Bluetooth
         Item { width: parent.width; height: 16 }
 
         Rectangle {
@@ -1021,7 +990,7 @@ Item {
                 width:   parent.width
                 spacing: 0
 
-                // ── Fila principal ────────────────────────────────────────
+                // Fila principal
                 Rectangle {
                     id:     btRow
                     width:  parent.width
@@ -1032,7 +1001,7 @@ Item {
                         && powerMenu.keyIndex === powerMenu.btKeyOffset + index
                     property bool expanded:   powerMenu.expandedMac === modelData.mac
 
-                    // ── Animación de flecha (igual que el tray icon) ──────────────────
+                    // Animación de flecha (igual que el tray icon)
                     property real arrowAngle: 0
                     property bool _chevReady: false
                     Component.onCompleted: _chevReady = true
@@ -1197,7 +1166,7 @@ Item {
                     }
                 }
 
-                // ── Panel desplegable: desconectar ────────────────────────
+                // Panel desplegable: desconectar
                 Item {
                     width:  parent.width
                     height: powerMenu.expandedMac === modelData.mac ? 46 : 0
@@ -1288,7 +1257,7 @@ Item {
         Item { width: parent.width; height: 8 }
     }
 
-    // ── Hint slider TDP (mismo patrón que MultimediaMenu) ────────────────────
+    // Hint slider TDP (mismo patrón que MultimediaMenu)
     Rectangle {
         id: tdpSliderHint
         visible: powerMenu.inputFocused
@@ -1316,9 +1285,7 @@ Item {
     }
 
     Component.onDestruction: {
-        btPollTimer.stop()
         tdpPollTimer.stop()
-        if (btListProc.running)   btListProc.running   = false
         if (tdpReadProc.running)  tdpReadProc.running  = false
         if (tdpWriteProc.running) tdpWriteProc.running = false
     }

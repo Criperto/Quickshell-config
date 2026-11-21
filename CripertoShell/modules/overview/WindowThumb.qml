@@ -597,7 +597,7 @@ Item {
         }
     }
 
-    // ── TOOLTIP ──────────────────────────────────────────────────────────────
+    // Tooltip
     readonly property string tooltipContent: {
         var topTtl = (root.toplevel && root.toplevel.title) ? root.toplevel.title : ""
         var vInfo = _virtualDesktopMap[topTtl] || _virtualDesktopMap[root.windowClass]

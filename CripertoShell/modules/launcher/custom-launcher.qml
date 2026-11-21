@@ -1,10 +1,9 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // custom-launcher.qml ─── Lanzador genérico tipo rofi -dmenu para Quickshell
 //
-// REQUISITOS:
-//   - Quickshell con soporte Wayland (wlr-layer-shell)
-//   - Íconos: send.svg en ~/.config/quickshell/icons/
-//   - Theme.qml en el mismo directorio
+// Requisitos:
+// Quickshell con soporte Wayland (wlr-layer-shell)
+// Íconos: send.svg en ~/.config/quickshell/icons/
+// Theme.qml en el mismo directorio
 //
 // USO (ejemplo con cliphist):
 //   CUSTOM_LIST_CMD="cliphist list" \
@@ -14,12 +13,12 @@
 //
 // VARIABLES DE ENTORNO (todas opcionales salvo CUSTOM_LIST_CMD/CUSTOM_EXEC_CMD):
 //
-// ── Básicas ─────────────────────────────────────────────────────────────────
-//   CUSTOM_LIST_CMD         Comando que genera la lista (una línea por ítem)
-//   CUSTOM_EXEC_CMD         Comando que recibe el ítem (stdin en s/i/d, $N en f)
-//   CUSTOM_PLACEHOLDER      Texto del placeholder
-//   CUSTOM_ICON             Nombre del SVG en Theme.iconsPath
-//   CUSTOM_FORMAT           Formato de salida (default: "s"):
+// Básicas
+// CUSTOM_LIST_CMD Comando que genera la lista (una línea por ítem)
+// CUSTOM_EXEC_CMD Comando que recibe el ítem (stdin en s/i/d, $N en f)
+// CUSTOM_PLACEHOLDER Texto del placeholder
+// CUSTOM_ICON Nombre del SVG en Theme.iconsPath
+// CUSTOM_FORMAT Formato de salida (default: "s"):
 //                             s → texto del ítem
 //                             i → índice 0-based
 //                             d → índice 1-based
@@ -27,45 +26,44 @@
 //                             q → como s, comillas dobles escapadas
 //                             e → como s, single-quoted shell-escape
 //
-// ── Fase 1: básicas ─────────────────────────────────────────────────────────
-//   CUSTOM_LINES            Filas visibles antes de scroll (default 8)
-//   CUSTOM_INITIAL_QUERY    Pre-filtro al abrir (rofi -filter)
-//   CUSTOM_PASSWORD         1/true → muestra • en lugar del texto
-//   CUSTOM_MESG             Mensaje secundario debajo del input
-//   CUSTOM_NO_MATCH_EXEC    1/true → Enter sin match envía el texto literal
-//   CUSTOM_DISPLAY_SEP      Separador display|||value (default "|||")
-//   CUSTOM_SEP              Separador entre ítems en LIST_CMD (default "\n",
+// Fase 1: básicas
+// CUSTOM_LINES Filas visibles antes de scroll (default 8)
+// CUSTOM_INITIAL_QUERY Pre-filtro al abrir (rofi -filter)
+// CUSTOM_PASSWORD 1/true → muestra • en lugar del texto
+// CUSTOM_MESG Mensaje secundario debajo del input
+// CUSTOM_NO_MATCH_EXEC 1/true → Enter sin match envía el texto literal
+// CUSTOM_DISPLAY_SEP Separador display|||value (default "|||")
+// CUSTOM_SEP Separador entre ítems en LIST_CMD (default "\n",
 //                            soporta "\0" / "NUL")
-//   CUSTOM_AUTO_SELECT      1/true → ejecutar si queda 1 solo ítem
+// CUSTOM_AUTO_SELECT 1/true → ejecutar si queda 1 solo ítem
 //
-// ── Fase 2: filtrado avanzado ───────────────────────────────────────────────
-//   CUSTOM_DEBOUNCE_MS      Debounce del filtro en ms (default 0)
-//   CUSTOM_EXEC_SEARCH_CMD  Búsqueda dinámica: query como $1, stdout = lista
-//   CUSTOM_TOKENIZE         1/true → dividir query por espacios (AND tokens)
-//   CUSTOM_MATCH            substring (default) | prefix | fuzzy
+// Fase 2: filtrado avanzado
+// CUSTOM_DEBOUNCE_MS Debounce del filtro en ms (default 0)
+// CUSTOM_EXEC_SEARCH_CMD Búsqueda dinámica: query como $1, stdout = lista
+// CUSTOM_TOKENIZE 1/true → dividir query por espacios (AND tokens)
+// CUSTOM_MATCH substring (default) | prefix | fuzzy
 //
-// ── Fase 3: multi-select, keybinds, íconos ──────────────────────────────────
-//   CUSTOM_MULTI_SELECT     1/true → Tab marca, Enter envía todos
-//   CUSTOM_OUTPUT_SEP       Separador en salida multi-select (default "\n")
-//   CUSTOM_KEY_CUSTOM_1..9  Comandos para Ctrl+1..Ctrl+9
-//   CUSTOM_ICONS_IN_ROWS    1/true → línea = icon|||display|||value
-//   CUSTOM_IMAGES_IN_ROWS   1/true → línea = imgPath[|||display[|||value]] (thumbs grandes)
+// Fase 3: multi-select, keybinds, íconos
+// CUSTOM_MULTI_SELECT 1/true → Tab marca, Enter envía todos
+// CUSTOM_OUTPUT_SEP Separador en salida multi-select (default "\n")
+// CUSTOM_KEY_CUSTOM_1..9 Comandos para Ctrl+1..Ctrl+9
+// CUSTOM_ICONS_IN_ROWS 1/true → línea = icon|||display|||value
+// CUSTOM_IMAGES_IN_ROWS 1/true → línea = imgPath[|||display[|||value]] (thumbs grandes)
 //
-// ── Fase 4: cosmética / posición ────────────────────────────────────────────
-//   CUSTOM_WIDTH            Ancho de la píldora en px (default 560)
-//   CUSTOM_ANCHOR           top | center (default) | bottom
-//   CUSTOM_MARGIN_TOP       Margen superior si anchor=top (default 80)
-//   CUSTOM_MARGIN_BOTTOM    Margen inferior si anchor=bottom (default 80)
-//   CUSTOM_MARKUP           1/true → mesg y filas con HTML/RichText
+// Fase 4: cosmética / posición
+// CUSTOM_WIDTH Ancho de la píldora en px (default 560)
+// CUSTOM_ANCHOR top | center (default) | bottom
+// CUSTOM_MARGIN_TOP Margen superior si anchor=top (default 80)
+// CUSTOM_MARGIN_BOTTOM Margen inferior si anchor=bottom (default 80)
+// CUSTOM_MARKUP 1/true → mesg y filas con HTML/RichText
 //
-// CONTROLES:
-//   Escribir              Filtrar / query
-//   ↑ / ↓  o  Scroll      Navegar resultados
-//   Enter / send          Ejecutar
-//   Tab                   Marcar/desmarcar (multi-select)
-//   Ctrl+1..9             Ejecutar keybind alternativo
-//   Escape / clic fuera   Cerrar
-// ─────────────────────────────────────────────────────────────────────────────
+// Controles:
+// Escribir Filtrar / query
+// ↑ / ↓ o Scroll Navegar resultados
+// Enter / send Ejecutar
+// Tab Marcar/desmarcar (multi-select)
+// Ctrl+1..9 Ejecutar keybind alternativo
+// Escape / clic fuera Cerrar
 
 import "."
 import CripertoShell 1.0
@@ -82,7 +80,7 @@ import QtQuick.Effects
 ShellRoot {
     id: root
 
-    // ── Soporte Multi-Monitor Dinámico ────────────────────────────────────────
+    // Soporte Multi-Monitor Dinámico
     property ShellScreen targetScreen: null
     property ShellScreen pendingTargetScreen: null
     property real monitorOpacity: 1.0
@@ -161,12 +159,12 @@ ShellRoot {
         }
     }
 
-    // ── Instancia única ───────────────────────────────────────────────────────
+    // Instancia única
     readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
     readonly property string lockFile:      _xdgDir + "/qs-custom-launcher.lock"
     readonly property string otherLockFile: _xdgDir + "/qs-app-launcher.lock"
 
-    // ── Estado global ─────────────────────────────────────────────────────────
+    // Estado global
     property var    allItems:      []
     property var    filteredItems: []
     property int    selectedIndex: 0
@@ -190,12 +188,12 @@ ShellRoot {
          id: prevAnim; NumberAnimation { duration: 150 } }
     property int    resultsHeight: 0
     property bool   isFadingOut:   false
-    // ── Pop animation state ──────────────────────────────────────────────────
+    // Pop animation state
     property real _popScale:   0.75
     property real _popOpacity: 0.0
     property bool _isClosing:  false
 
-    // ── Cooldown del scrollbar en la animación inicial de apertura/expansión ──
+    // Cooldown del scrollbar en la animación inicial de apertura/expansión
     property bool _scrollbarReady: false
 
     Timer {
@@ -302,7 +300,7 @@ ShellRoot {
         return s === "1" || s === "true" || s === "yes" || s === "on";
     }
 
-    // ── Fase 5: Filtrado de acentos ───────────────────────────────────────────
+    // Fase 5: Filtrado de acentos
     property bool ignoreAccents: {
         var v = Quickshell.env("CUSTOM_IGNORE_ACCENTS");
         if (v === null || v === "") return true; // Activo por defecto
@@ -319,10 +317,8 @@ ShellRoot {
                   .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "");
     }
 
-    // ── Component.onCompleted ────────────────────────────────────────────────
     Component.onCompleted: {
         scrollbarCooldownTimer.start()
-        // Read format
         var rawFormat = (Quickshell.env("CUSTOM_FORMAT") || "s").trim()
         if (rawFormat.charAt(0) === "f") {
             customFormat = "f"
@@ -334,14 +330,12 @@ ShellRoot {
             customFormat = rawFormat
         }
 
-        // Read lines
         var linesEnv = Quickshell.env("CUSTOM_LINES")
         if (linesEnv) {
             var n = parseInt(linesEnv.trim(), 10)
             if (!isNaN(n) && n >= 1) customLines = n
         }
 
-        // Read itemSep
         var sepEnv = Quickshell.env("CUSTOM_SEP")
         if (sepEnv && sepEnv !== "") {
             if (sepEnv === "\\0" || sepEnv.toUpperCase() === "NUL") {
@@ -351,21 +345,18 @@ ShellRoot {
             }
         }
 
-        // Read debounceMs
         var dbEnv = Quickshell.env("CUSTOM_DEBOUNCE_MS")
         if (dbEnv) {
             var n2 = parseInt(dbEnv.trim(), 10)
             if (!isNaN(n2) && n2 >= 0) debounceMs = n2
         }
 
-        // Read matchMode
         var matchEnv = Quickshell.env("CUSTOM_MATCH")
         if (matchEnv) {
             var v = matchEnv.trim().toLowerCase()
             if (v === "substring" || v === "prefix" || v === "fuzzy") matchMode = v
         }
 
-        // Read keyCustom (CUSTOM_KEY_CUSTOM_1..9)
         var keys = {}
         for (var i = 1; i <= 9; i++) {
             var val = Quickshell.env("CUSTOM_KEY_CUSTOM_" + i)
@@ -901,8 +892,8 @@ ShellRoot {
     Process {
         id: ipcForwarder
         command: ["/bin/sh", "-c",
-            "JSON_DATA=\$(python3 -B -c 'import json, os; print(json.dumps({k: v for k, v in os.environ.items() if k.startswith(\"CUSTOM_\")}))'); " +
-            "qs ipc -p \"" + _launcherPath + "\" call custom-launcher refresh \"\$JSON_DATA\""]
+            "JSON_DATA=$(jq -nc 'env | with_entries(select(.key | startswith(\"CUSTOM_\")))'); " +
+            "qs ipc -p \"" + _launcherPath + "\" call custom-launcher refresh \"$JSON_DATA\""]
         running: false
         onExited: (code, status) => { Qt.quit() }
     }
@@ -1580,6 +1571,9 @@ ShellRoot {
                                     anchors.fill: parent
                                     source:       isImage ? "file://" + modelData.imgPath : ""
                                     fillMode:     Image.PreserveAspectCrop
+                                    sourceSize:   Qt.size(240, 112)
+                                    asynchronous: true
+                                    cache:        false
                                 }
                             }
 
@@ -1878,7 +1872,7 @@ ShellRoot {
                                     resultsList._rapidScrolling = false
                                 }
 
-                                if (resultsList.count <= 0) return
+                                if (resultsList.count <= 0) { wheel.accepted = false; return }
 
                                 if (wheel.angleDelta.y !== 0) {
                                     const viewH = resultsList.height
@@ -1924,6 +1918,8 @@ ShellRoot {
                                             selectedIndex = curIdx <= 0 ? resultsList.count - 1 : curIdx - 1
                                         }
                                     }
+                                } else {
+                                    wheel.accepted = false
                                 }
                             }
                             onClicked: mouse => mouse.accepted = false
@@ -1957,8 +1953,8 @@ ShellRoot {
                                             Theme.text.hsvValue, 0.07)
                                   : "transparent"
                             Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 100 } }
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 100 } }
 
                             HoverHandler { id: rowHov }
 
@@ -2013,7 +2009,7 @@ ShellRoot {
                                                 Theme.surface.hsvValue, 0.5)
 
                                 Behavior on width {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     SpringAnimation {
                                         spring: 8.0
                                         damping: 0.88
@@ -2027,9 +2023,11 @@ ShellRoot {
                                     anchors.fill: parent
                                     source:       isImage ? "file://" + modelData.imgPath : ""
                                     fillMode:     Image.PreserveAspectCrop
+                                    sourceSize:   Qt.size(240, 112)
                                     smooth:       true
                                     mipmap:       true
                                     asynchronous: true
+                                    cache:        false
                                     visible:      status === Image.Ready
                                 }
 
@@ -2384,5 +2382,14 @@ ShellRoot {
 
     ContextMenu {
         id: sharedContextMenu
+    }
+
+    Component.onDestruction: {
+        if (listProc.running) listProc.running = false
+        if (searchProc.running) searchProc.running = false
+        if (ipcForwarder.running) ipcForwarder.running = false
+        if (lockRemove.running) lockRemove.running = false
+        if (lockCheck.running) lockCheck.running = false
+        if (lockWatcher.running) lockWatcher.running = false
     }
 }

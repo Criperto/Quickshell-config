@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // SidePanelContent.qml — Contenido principal del nuevo Side Panel
-// ─────────────────────────────────────────────────────────────────────────────
 
 import "."
 import "submenus"
@@ -77,14 +75,12 @@ ClippingRectangle {
     property var  privacyGeom: ({ x: 16, y: 16, width: panelRoot.width - 32, height: 220 })
     property bool morphingPrivacyCardElevated: false
 
-    // ── LUZ NOCTURNA / HYPRSUNSET SYNCHRONIZATION ──────────────────────────
-    property var currentTime: new Date()
-    Timer {
-        interval: 5000
-        running: panelRoot.visible && (panelRoot.Window.window ? panelRoot.Window.window.visible : false)
-        repeat: true
-        onTriggered: panelRoot.currentTime = new Date()
+    // Nightlight / Hyprsunset synchronization
+    SystemClock {
+        id: _nightlightClock
+        precision: SystemClock.Minutes
     }
+    readonly property var currentTime: _nightlightClock.date
 
     readonly property bool nightlightScheduledActive: {
         var startH = DisplaysState.sunsetStartHour
@@ -140,7 +136,7 @@ ClippingRectangle {
     readonly property BluetoothAdapter btAdapter: Bluetooth.defaultAdapter
     readonly property bool btEnabled: BluetoothState.enabled || (btAdapter ? btAdapter.enabled : false)
 
-    // ── FONDO GENERAL DEL PANEL ──────────────────────────────────────────────
+    // Fondo general del panel
     // Utiliza el color y opacidad de los applets definidos en BarStyleConfig
     readonly property bool isLeftPosition: SidePanelConfig.position === "izquierda"
     readonly property bool isFloatingMode: SidePanelConfig.styleMode === "floating" && SidePanelConfig.effectiveMargin > 0
@@ -162,24 +158,13 @@ ClippingRectangle {
     readonly property color activeWifiColor: WifiState.wifiEnabled ? wifiOnColor : wifiOffColor
     property bool morphingCardElevated: false
 
-    Process {
-        id: toggleWifiRadioProc
-        command: ["/bin/sh", "-c", "echo"]
-        running: false
-        Component.onDestruction: running = false
-    }
-
     function toggleWifiRadio() {
         var newState = !WifiState.wifiEnabled
         WifiState.wifiEnabled = newState
-        toggleWifiRadioProc.command = ["/bin/sh", "-c", newState ? "exec nmcli radio wifi on 2>&1" : "exec nmcli radio wifi off 2>&1"]
-        toggleWifiRadioProc.running = false
-        toggleWifiRadioProc.running = true
+        Quickshell.execDetached(["nmcli", "radio", "wifi", newState ? "on" : "off"])
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // DEDUPLICATED MENU FUNCTIONS
-    // ─────────────────────────────────────────────────────────────────────────
+    // Deduplicated menu functions
     
     function updateButtonGeom(button, geomProp) {
         if (panelRoot.activePage !== 0) return;
@@ -465,9 +450,7 @@ ClippingRectangle {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // SEQUENTIAL ANIMATIONS (Kept as-is, just timing and targets)
-    // ─────────────────────────────────────────────────────────────────────────
 
     SequentialAnimation {
         id: openPrivacyMenuAnim
@@ -1142,9 +1125,7 @@ ClippingRectangle {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CAPA PRINCIPAL DE ELEMENTOS
-    // ─────────────────────────────────────────────────────────────────────────
+    // Capa principal de elementos
     Item {
         id: mainContentLayer
         z: 10
@@ -1184,10 +1165,10 @@ ClippingRectangle {
                     }
                 }
 
-                // ── 1. SECCIÓN DE BATERÍA (Condicional y Suelta) ─────────────────
+                // 1. SECCIÓN DE BATERÍA (Condicional y Suelta)
                 BatterySection {}
 
-                // ── 2. SECCIÓN AJUSTES RÁPIDOS ──────────────────────────────────
+                // 2. sección ajustes rápidos
                 QuickSettingsGrid {
                     id: qs
                     panelRoot: hostPanel
@@ -1202,16 +1183,14 @@ ClippingRectangle {
                 implicitHeight: visible ? panelRoot.privacyGeom.height : 0
             }
 
-            // ── 3. SECCIÓN NOTIFICACIONES ─────────────────────────────────────
+            // 3. sección notificaciones
             NotificationSection {
                 panelRoot: hostPanel
             }
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // MORPHING CONTAINERS
-    // ─────────────────────────────────────────────────────────────────────────
+    // Morphing containers
     Rectangle {
         id: morphingWifiCard
         z: panelRoot.morphingCardElevated ? 15 : 5
@@ -1614,9 +1593,7 @@ ClippingRectangle {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CAPA PÁGINA 2: RELOJ Y CALENDARIO
-    // ─────────────────────────────────────────────────────────────────────────
+    // Capa página 2: reloj y calendario
     CalendarPage {
         id: calendarPageLayer
         z: 10
@@ -1632,9 +1609,7 @@ ClippingRectangle {
         Behavior on opacity { enabled: Theme.animationsEnabled; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // SUBMENÚ SECRETO: BUSCADOR DE WALLPAPERS (abierto solo por atajo / IPC)
-    // ─────────────────────────────────────────────────────────────────────────
     Item {
         id: wallpaperSubmenuLayer
         z: 25
@@ -1676,9 +1651,7 @@ ClippingRectangle {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // INDICADOR DE PÁGINAS (PUNTOS ABAJO) & CONTROL SCROLL HORIZONTAL
-    // ─────────────────────────────────────────────────────────────────────────
+    // Indicador de páginas (puntos abajo) & control scroll horizontal
     MouseArea {
         id: pageWheelArea
         anchors.fill: parent

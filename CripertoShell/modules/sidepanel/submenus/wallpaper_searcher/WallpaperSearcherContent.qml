@@ -47,7 +47,7 @@ Item {
         onTapped: if (bottomPillLayout.editing) bottomPillLayout.editing = false
     }
 
-    // ── Capa de contenido (bajo las píldoras flotantes) ──────────────────
+    // Capa de contenido (bajo las píldoras flotantes)
     ClippingRectangle {
         id: underLayer
         anchors.fill: parent

@@ -19,7 +19,7 @@ ColumnLayout {
     property bool editable: true
     property bool isEditing: false
 
-    // ── Expresiones Dinámicas (LockExpressionEngine) ──
+    // Expresiones Dinámicas (LockExpressionEngine)
     property string propertyKey: ""
     property var stateRef: null
     readonly property string currentExpression: (stateRef && propertyKey !== "" && typeof stateRef.getPropertyExpression === "function") ? (stateRef.getPropertyExpression(propertyKey) || "") : ""

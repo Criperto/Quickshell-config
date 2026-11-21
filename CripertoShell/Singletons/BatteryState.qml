@@ -1,22 +1,20 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// BatteryState.qml  —  Singleton de estado de batería
+// BatteryState.qml — Singleton de estado de batería
 //
 // Prioridad de fuente de datos:
-//   1. ~/.config/quickshell/battery_sim.txt   (simulación — prioridad máxima)
+// 1. ~/.config/quickshell/battery_sim.txt (simulación — prioridad máxima)
 //   2. UPower (D-Bus, vía Quickshell.Services.UPower — reactivo, sin polling)
 //   3. /sys/class/power_supply/ (fallback sysfs — polling con Process)
 //   Si ninguna fuente detecta batería, hasBattery = false.
 //
 // Formato de battery_sim.txt:
 //   percentage=75
-//   status=Discharging          (Charging, Discharging, Full, Not charging)
-//   time_to_full=3600           (segundos, opcional)
-//   time_to_empty=7200          (segundos, opcional)
-//   change_rate=15.2            (watts, opcional — positivo cargando, negativo descargando)
-//   health=92                   (porcentaje de salud, opcional)
-//   energy=30.5                 (Wh actuales, opcional)
-//   energy_capacity=55.0        (Wh máximos, opcional)
-// ─────────────────────────────────────────────────────────────────────────────
+// status=Discharging (Charging, Discharging, Full, Not charging)
+// time_to_full=3600 (segundos, opcional)
+// time_to_empty=7200 (segundos, opcional)
+// change_rate=15.2 (watts, opcional — positivo cargando, negativo descargando)
+// health=92 (porcentaje de salud, opcional)
+// energy=30.5 (Wh actuales, opcional)
+// energy_capacity=55.0 (Wh máximos, opcional)
 
 pragma Singleton
 import QtQuick
@@ -29,14 +27,14 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // ── Propiedades públicas (interfaz existente — NO CAMBIA) ─────────────────
+    // Propiedades públicas (interfaz existente — NO CAMBIA)
     property real percentage:       0
     property int  state:            2   // 1 = charging  2 = discharging  4 = full
     property bool hasBattery:       false
     property int  estimatedSeconds: -1
     property bool popupOpen:        false
 
-    // ── Propiedades nuevas (UPower) ──────────────────────────────────────────
+    // Propiedades nuevas (UPower)
     // changeRate: Tasa de cambio de energía en watts.
     //   Positivo = cargando, negativo = descargando.
     //   Ej: -15.2 significa que la laptop consume 15.2W.
@@ -80,7 +78,7 @@ Singleton {
         return root._upDev && root._upDev.ready && root._upDev.isLaptopBattery
     }
 
-    // ── Reset de propiedades (llamado en cada transición de modo) ─────────────
+    // Reset de propiedades (llamado en cada transición de modo)
     function _resetProperties() {
         root.percentage       = 0
         root.state            = 2
@@ -94,7 +92,7 @@ Singleton {
         root.isPresent        = false
     }
 
-    // ── Historial de batería (para EnergyManager) ─────────────────────────────
+    // Historial de batería (para EnergyManager)
     // Se samplea cada 30 min → 96 muestras = 48 horas de historia.
     readonly property int historySize:  96
     property var batteryHistory:        []   // porcentaje 0..100
@@ -129,13 +127,13 @@ Singleton {
         else                 _historyTimer.stop()
     }
 
-    // ── Inicialización ────────────────────────────────────────────────────────
+    // Inicialización
     Component.onCompleted: {
         // Lanzar detección de sim file
         _simCheckProc.running = true
     }
 
-    // ── 1. Detección de sim file ──────────────────────────────────────────────
+    // 1. Detección de sim file
     Process {
         id: _simCheckProc
         command: ["test", "-f", Theme.homeDir + "/.config/quickshell/battery_sim.txt"]
@@ -157,7 +155,7 @@ Singleton {
         }
     }
 
-    // ── Detección dinámica de UPower (si displayDevice se vuelve ready) ───────
+    // Detección dinámica de UPower (si displayDevice se vuelve ready)
     Connections {
         target: root._upDev
         enabled: root._mode === "sysfs"
@@ -170,7 +168,7 @@ Singleton {
         }
     }
 
-    // ── Re-check periódico de sim file (por si lo crean/borran en caliente) ──
+    // Re-check periódico de sim file (por si lo crean/borran en caliente)
     // Solo corre si estamos en modo sim; en desktops sin batería ni sim
     // este timer era un proceso eterno inútil.
     Timer {
@@ -208,9 +206,7 @@ Singleton {
         }
     }
 
-    // =========================================================================
-    // ██  MODO UPOWER — Reactivo vía D-Bus, sin polling
-    // =========================================================================
+    // MODO UPOWER — Reactivo vía D-Bus, sin polling
 
     function _mapUPowerState(s) {
         if (s === UPowerDeviceState.Charging)         return 1
@@ -263,9 +259,7 @@ Singleton {
         function onIsPresentChanged()        { root._syncFromUPower() }
     }
 
-    // =========================================================================
-    // ██  MODO SIM — Lee battery_sim.txt con polling (para testing)
-    // =========================================================================
+    // MODO SIM — Lee battery_sim.txt con polling (para testing)
 
     // Propiedades temporales de sim
     property int  _simTimeToFull:  -1
@@ -346,9 +340,7 @@ Singleton {
         if (root._mode === "sim") _simTimer.restart()
     }
 
-    // =========================================================================
-    // ██  MODO SYSFS (FALLBACK) — Polling con Process, estimador por regresión
-    // =========================================================================
+    // MODO SYSFS (FALLBACK) — Polling con Process, estimador por regresión
 
     property bool _sysfsGotData:  false
     property var  _sysfsSamples:  []
@@ -480,7 +472,9 @@ Singleton {
     }
 
     Component.onDestruction: {
-        if (_simCheckProc.running) _simCheckProc.running = false
-        if (_sysfsProc.running)    _sysfsProc.running    = false
+        if (_simCheckProc.running)   _simCheckProc.running   = false
+        if (_simRecheckProc.running) _simRecheckProc.running = false
+        if (_simProc.running)        _simProc.running        = false
+        if (_sysfsProc.running)      _sysfsProc.running      = false
     }
 }

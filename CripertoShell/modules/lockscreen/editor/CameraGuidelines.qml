@@ -29,9 +29,7 @@ Item {
     readonly property real centerX: w / 2.0
     readonly property real centerY: h / 2.0
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 1. ZONA SEGURA (Safe Area - Margen perimetral del 5%)
-    // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         visible: root.stateRef && root.stateRef.showSafeZone
         x: Math.round(root.w * 0.05)
@@ -44,9 +42,7 @@ Item {
         radius: 8
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 2. REGLA DE TERCIOS (Rule of Thirds — Guías Infinitas de Encuadre)
-    // ─────────────────────────────────────────────────────────────────────────
     // Línea Vertical 1 (33.3%)
     Rectangle {
         visible: root.stateRef && root.stateRef.showThirds
@@ -91,9 +87,7 @@ Item {
         opacity: 0.70
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // 3. RETÍCULA Y MIRILLA CENTRAL (Center Crosshairs — Ejes Infinitos)
-    // ─────────────────────────────────────────────────────────────────────────
     // Eje Central Vertical (50%)
     Rectangle {
         visible: root.stateRef && root.stateRef.showCenter
@@ -136,9 +130,7 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 4. NODOS DE INTERSECCIÓN ÁUREOS / TERCIOS (+)
-    // ─────────────────────────────────────────────────────────────────────────
+    // 4. nodos de intersección áureos / tercios (+)
     Repeater {
         model: root.stateRef.showThirds ? [
             { x: root.thirdX1, y: root.thirdY1 },

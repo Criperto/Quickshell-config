@@ -71,7 +71,7 @@ Singleton {
         try { return JSON.parse(raw) } catch (e) { return ({}) }
     }
 
-    // ── Catálogos agregados (bindings sobre properties → reactivos) ─────
+    // Catálogos agregados (bindings sobre properties → reactivos)
     readonly property var strings: ({
         common:             _aCommon,
         bar:                _aBar,
@@ -149,7 +149,7 @@ Singleton {
         cfgFile.setText("language=" + lang + "\n")
     }
 
-    // ── FileViews ───────────────────────────────────────────────────────
+    // FileViews
 
     FileView {
         id: cfgFile

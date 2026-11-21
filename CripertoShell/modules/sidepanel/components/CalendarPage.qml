@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // CalendarPage.qml — Página de Reloj y Calendario para el SidePanel
-// ─────────────────────────────────────────────────────────────────────────────
 
 import "."
 import QtQuick
@@ -99,26 +97,8 @@ Item {
     }
 
     function copyText(t, summary) {
-        var startCopy = function startCopy() {
-            wlCopyProc.command = ["wl-copy", "--", t];
-            wlCopyProc.running = true;
-        };
-        if (wlCopyProc.running) {
-            wlCopyProc.running = false;
-            Qt.callLater(startCopy);
-        } else {
-            startCopy();
-        }
-        var startNotify = function startNotify() {
-            notifyProc.command = ["notify-send", "-u", "low", "-a", I18n.t("common.system", "Sistema"), summary || I18n.t("common.actions.copied", "Copiado"), t];
-            notifyProc.running = true;
-        };
-        if (notifyProc.running) {
-            notifyProc.running = false;
-            Qt.callLater(startNotify);
-        } else {
-            startNotify();
-        }
+        Quickshell.execDetached(["wl-copy", "--", t]);
+        Quickshell.execDetached(["notify-send", "-u", "low", "-a", I18n.t("common.system", "Sistema"), summary || I18n.t("common.actions.copied", "Copiado"), t]);
     }
 
     Timer {
@@ -157,28 +137,11 @@ Item {
 
     }
 
-    // ── Clipboard + Notify (Copiado al portapapeles) ──────────────────────
-    Process {
-        id: wlCopyProc
-
-        running: false
-        Component.onDestruction: running = false
-        onExited: running = false
-    }
-
-    Process {
-        id: notifyProc
-
-        running: false
-        Component.onDestruction: running = false
-        onExited: running = false
-    }
-
     ColumnLayout {
         anchors.fill: parent
         spacing: 20
 
-        // ── FILA SUPERIOR: RELOJ + CLIMA ACTUAL (ELEMENTOS SUELTOS) ────────
+        // Fila superior: reloj + clima actual (elementos sueltos)
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
@@ -364,7 +327,7 @@ Item {
             }
         }
 
-        // ── SECCIÓN DEL CALENDARIO (SIN FONDO DE TARJETA) ───────────────────
+        // Sección del calendario (sin fondo de tarjeta)
         Item {
             id: calendarCard
 
@@ -478,6 +441,8 @@ Item {
                                 root.goNext();
                             else if (delta < 0)
                                 root.goPrev();
+                            else
+                                wheel.accepted = false;
                         }
                     }
 
@@ -580,7 +545,7 @@ Item {
 
         }
 
-        // ── SECCIÓN INFERIOR: PRONÓSTICO SEMANAL DE 7 DÍAS (ELEMENTOS SUELTOS) ──
+        // Sección inferior: pronóstico semanal de 7 días (elementos sueltos)
         Item {
             id: forecastContainer
             visible: SidePanelConfig.showWeatherForecast && WeatherConfig.enabled

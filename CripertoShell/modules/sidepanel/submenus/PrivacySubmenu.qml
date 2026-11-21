@@ -2,9 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
-// ─────────────────────────────────────────────────────────────────────────────
 // PrivacySubmenu.qml — Submenú detallado de Privacidad para SidePanel
-// ─────────────────────────────────────────────────────────────────────────────
 import CripertoShell 1.0
 
 Item {
@@ -35,7 +33,7 @@ Item {
             rightMargin: 14
         }
 
-        // ── ENCABEZADO ─────────────────────────────────────────────────────────
+        // Encabezado
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -118,7 +116,7 @@ Item {
 
         }
 
-        // ── LÍNEA DIVISORIA ────────────────────────────────────────────────────
+        // Línea divisoria
         Rectangle {
             Layout.fillWidth: true
             height: 1
@@ -126,7 +124,7 @@ Item {
             opacity: 0.25
         }
 
-        // ── SECCIÓN MICRÓFONO ──────────────────────────────────────────────────
+        // Sección micrófono
         ColumnLayout {
             visible: micApps.count > 0
             Layout.fillWidth: true
@@ -198,7 +196,7 @@ Item {
 
         }
 
-        // ── SECCIÓN CÁMARA ─────────────────────────────────────────────────────
+        // Sección cámara
         ColumnLayout {
             visible: cameraApps.count > 0
             Layout.fillWidth: true
@@ -270,7 +268,7 @@ Item {
 
         }
 
-        // ── SECCIÓN PANTALLA COMPARTIDA / CAST ─────────────────────────────────
+        // Sección pantalla compartida / cast
         ColumnLayout {
             visible: castApps.count > 0
             Layout.fillWidth: true
@@ -342,7 +340,7 @@ Item {
 
         }
 
-        // ── SECCIÓN SSH ────────────────────────────────────────────────────────
+        // Sección ssh
         ColumnLayout {
             visible: sshSessions.count > 0
             Layout.fillWidth: true
@@ -414,7 +412,7 @@ Item {
 
         }
 
-        // ── ESTADO NINGUNA ACTIVIDAD ───────────────────────────────────────────
+        // Estado ninguna actividad
         Item {
             visible: cameraApps.count === 0 && micApps.count === 0 && sshSessions.count === 0 && castApps.count === 0
             Layout.fillWidth: true
@@ -441,7 +439,7 @@ Item {
             height: 4
         }
 
-        // ── BOTÓN HISTORIAL DE AUDITORÍA ───────────────────────────────────────
+        // Botón historial de auditoría
         Rectangle {
             Layout.fillWidth: true
             height: 32

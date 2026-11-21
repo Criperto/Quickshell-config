@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# ─────────────────────────────────────────────────────────────────────────────
 # setup_rembg.sh — Gestor automático del entorno virtual para rembg en Quickshell
-# ─────────────────────────────────────────────────────────────────────────────
 set -e
 
 XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"

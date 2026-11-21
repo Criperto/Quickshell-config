@@ -1,6 +1,4 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // WallpaperMaskService.qml — Servicio de inferencia y caché de máscaras de fondo
-// ─────────────────────────────────────────────────────────────────────────────
 pragma Singleton
 
 import QtQuick
@@ -571,11 +569,6 @@ Singleton {
         }
     }
 
-    // Proceso 3: Sincronización en segundo plano de current_mask_<mon> en ~/.cache/qs-wallpaper/
-    Process {
-        id: syncCacheProc
-    }
-
     function _syncMonitorMaskCache(imagePath, maskPath) {
         if (!imagePath || !maskPath) return
         var home = Quickshell.env("HOME")
@@ -592,8 +585,11 @@ Singleton {
                   "if [[ \"$curr\" == \"" + imagePath + "\" ]]; then " +
                   "  echo -n \"" + maskPath + "\" > \"" + home + "/.cache/qs-wallpaper/current_mask\"; " +
                   "fi"
-        syncCacheProc.command = ["bash", "-c", cmd]
-        syncCacheProc.running = false
-        syncCacheProc.running = true
+        Quickshell.execDetached(["bash", "-c", cmd])
+    }
+
+    Component.onDestruction: {
+        if (hashProc.running) hashProc.running = false
+        if (genProc.running)  genProc.running  = false
     }
 }

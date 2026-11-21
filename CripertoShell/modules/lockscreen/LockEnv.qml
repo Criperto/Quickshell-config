@@ -7,10 +7,10 @@ import CripertoShell 1.0
 Item {
     id: env
 
-    // ─── CICLO DE VIDA (modo embebido vs standalone) ─────────────────────────────
+    // CICLO DE VIDA (modo embebido vs standalone)
     property bool lockActive: true
 
-    // ─── SIMULATION OVERRIDES (Lockscreen Editor) ──────────────────────────────
+    // SIMULATION OVERRIDES (Lockscreen Editor)
     property var simOverrides: ({})
 
     function setSimOverride(key, val) {
@@ -40,13 +40,13 @@ Item {
         return (key && simOverrides[key] !== undefined) ? simOverrides[key] : defaultVal
     }
 
-    // ─── THEME & ANIMATIONS (P9 / B6) ───────────────────────────────────────────
+    // Theme & animations (p9 / b6)
     readonly property bool gamemodeActive: (typeof GamemodeService !== "undefined" && !!GamemodeService.gamemodeActive)
     readonly property bool animationsEnabled: (typeof Theme !== "undefined" && Theme.animationsEnabled !== undefined) ? !!Theme.animationsEnabled : true
     readonly property bool animationsAllowed: animationsEnabled && !gamemodeActive
     readonly property color accent: (typeof Theme !== "undefined" && Theme.accent) ? Theme.accent : "#3b82f6"
 
-    // ─── BATTERY ────────────────────────────────────────────────────────────────
+    // Battery
     readonly property bool hasBattery: simOverrides.hasBattery !== undefined ? Boolean(simOverrides.hasBattery) : ((typeof BatteryState !== "undefined" && !!BatteryState.hasBattery))
     readonly property bool isCharging: simOverrides.isCharging !== undefined ? Boolean(simOverrides.isCharging) : ((typeof BatteryState !== "undefined" && !!BatteryState.isCharging))
     readonly property real batteryPercentage: {
@@ -55,7 +55,7 @@ Item {
         return (typeof BatteryState !== "undefined" && BatteryState.hasBattery && BatteryState.percentage !== undefined) ? BatteryState.percentage : 85.0
     }
 
-    // ─── AUDIO ──────────────────────────────────────────────────────────────────
+    // Audio
     readonly property real masterVolume: {
         if (simOverrides.volume !== undefined) return Number(simOverrides.volume)
         if (simOverrides.masterVolume !== undefined) return Number(simOverrides.masterVolume)
@@ -63,11 +63,11 @@ Item {
     }
     readonly property real volume: masterVolume
 
-    // ─── SCREEN (T5.2) ──────────────────────────────────────────────────────────
+    // Screen (t5.2)
     readonly property real screenW: (typeof Quickshell !== "undefined" && Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0].width : 1920
     readonly property real screenH: (typeof Quickshell !== "undefined" && Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0].height : 1080
 
-    // ─── TIME & CLOCK (T5.2) ─────────────────────────────────────────────────────
+    // Time & clock (t5.2)
     readonly property real t: (typeof LockClock !== "undefined") ? LockClock.t : 0.0
     readonly property int hour: {
         if (simOverrides.hour !== undefined) return Math.floor(Number(simOverrides.hour))
@@ -86,7 +86,7 @@ Item {
         return (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate.getMilliseconds() : 0
     }
 
-    // ─── MEDIA PLAYER (MPRIS & MediaPrefs) ──────────────────────────────────────
+    // MEDIA PLAYER (MPRIS & MediaPrefs)
     readonly property var activePlayer: {
         var _ = (typeof Mpris !== "undefined" && Mpris.players) ? Mpris.players.values : null
         if (typeof MediaPrefs !== "undefined" && typeof Mpris !== "undefined" && Mpris.players) {
@@ -185,7 +185,7 @@ Item {
         return 0
     }
 
-    // ─── MEDIA POSITION, LENGTH & PROGRESS (T5.3) ──────────────────────────────
+    // Media position, length & progress (t5.3)
     property bool needsMediaProgress: false
     property int _mediaPollTick: 0
 
@@ -268,7 +268,7 @@ Item {
         return Math.min(1.0, Math.max(0.0, pos / len))
     }
 
-    // ─── OSD / CAPSLOCK / PASSWORD STATE ───────────────────────────────────────
+    // Osd / capslock / password state
     readonly property bool capsLockActive: {
         if (simOverrides.isCapsLock !== undefined) return Boolean(simOverrides.isCapsLock)
         if (simOverrides.capsLockActive !== undefined) return Boolean(simOverrides.capsLockActive)
@@ -280,10 +280,10 @@ Item {
         return false
     }
 
-    // ─── WEATHER ────────────────────────────────────────────────────────────────
+    // Weather
     readonly property var currentTemperature: (typeof WeatherService !== "undefined" && WeatherService.currentTemp !== undefined) ? WeatherService.currentTemp : null
     readonly property string weatherIcon: (typeof WeatherService !== "undefined" && WeatherService.weatherIcon) ? WeatherService.weatherIcon : ""
 
-    // ─── CONFIG ─────────────────────────────────────────────────────────────────
+    // Config
     readonly property bool allowCommands: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.allowCommands !== undefined) ? !!LockscreenConfig.allowCommands : false
 }

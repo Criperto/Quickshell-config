@@ -15,7 +15,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // ── Carga lazy: los 6 procesos de detección solo se disparan cuando el
+    // Carga lazy: los 6 procesos de detección solo se disparan cuando el
     // usuario abre la sección "About This PC" del Config. Evita 6 forks al
     // arranque del shell (cat/lscpu/lspci/awk/dmidecode/lsblk).
     // `load()` es idempotente: solo dispara la primera vez.
@@ -32,7 +32,7 @@ Singleton {
         batProc.running = true
     }
 
-    // ── Motherboard & Firmware ───────────────────────────────────────────
+    // Motherboard & Firmware
     property string moboVendor:  ""
     property string moboName:    ""
     property string moboProduct: ""
@@ -44,13 +44,13 @@ Singleton {
     property string chassisType: ""
     readonly property bool isLaptop: ["8", "9", "10", "11", "14", "31", "32"].indexOf(chassisType) >= 0 || BatteryState.hasBattery
 
-    // ── Battery (specs estáticas) ────────────────────────────────────────
+    // Battery (specs estáticas)
     property string batVendor:   ""
     property string batModel:    ""
     property string batTech:     ""
     property string batCycles:   ""
 
-    // ── CPU ──────────────────────────────────────────────────────────────
+    // CPU
     property string cpuModel:    ""
     property string cpuArch:     ""
     property string cpuVendor:   ""
@@ -60,21 +60,21 @@ Singleton {
     property real   cpuMinMHz:   0
     property int    cpuSockets:  1
 
-    // ── GPU ──────────────────────────────────────────────────────────────
+    // GPU
     // Lista de { vendor, model, slot }
     property var gpus: []
 
-    // ── RAM ──────────────────────────────────────────────────────────────
+    // RAM
     property real ramTotalGB: 0      // GB redondeados
     property real ramTotalKB: 0
     // Detalle DMI (vacío si no hay sudo)
     property var  ramModules: []     // [{ size, speed, type, locator, manufacturer }]
 
-    // ── Storage ──────────────────────────────────────────────────────────
+    // Storage
     // [{ name, size, type, model, transport, rotational, isSSD }]
     property var disks: []
 
-    // ── Loaders ──────────────────────────────────────────────────────────
+    // Loaders
 
     // Mobo & Firmware: DMI virtual filesystem + EFI check + Secure Boot efivar
     Process {
@@ -114,7 +114,6 @@ Singleton {
         command: ["sh", "-c", "LC_ALL=C lscpu -J"]
         stdout: StdioCollector {
             onStreamFinished: {
-                // log de debug de removido (ruido en producción)
                 try {
                     var arr = JSON.parse(text).lscpu || []
                     var get = function(field) {
@@ -145,7 +144,6 @@ Singleton {
         command: ["sh", "-c", "lspci -mm 2>/dev/null | awk -F'\"' 'tolower($2) ~ /vga|3d|display/'"]
         stdout: StdioCollector {
             onStreamFinished: {
-                // log de debug de removido (ruido en producción)
                 var lines = text.split("\n")
                 var out = []
                 for (var i = 0; i < lines.length; i++) {
@@ -167,7 +165,6 @@ Singleton {
         command: ["sh", "-c", "awk '/^MemTotal:/ {print $2}' /proc/meminfo"]
         stdout: StdioCollector {
             onStreamFinished: {
-                // log de debug de removido (ruido en producción)
                 var kb = parseInt(text.trim(), 10) || 0
                 root.ramTotalKB = kb
                 root.ramTotalGB = Math.round((kb / 1024 / 1024) * 10) / 10
@@ -182,7 +179,6 @@ Singleton {
         command: ["sh", "-c", "sudo -n dmidecode -t 17 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
-                // log de debug de removido (ruido en producción)
                 if (text.trim() === "") return
                 // Parser muy simple: split por "Memory Device" y extrae fields.
                 var blocks = text.split(/Memory Device/).slice(1)
@@ -217,7 +213,6 @@ Singleton {
         command: ["sh", "-c", "lsblk -dJ -o NAME,SIZE,TYPE,ROTA,MODEL,TRAN 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
-                // log de debug de removido (ruido en producción)
                 try {
                     var arr = JSON.parse(text).blockdevices || []
                     var out = []
@@ -264,6 +259,16 @@ Singleton {
                 root.batCycles = (parts[3] || "").trim()
             }
         }
+    }
+
+    Component.onDestruction: {
+        if (moboProc.running)       moboProc.running       = false
+        if (cpuProc.running)        cpuProc.running        = false
+        if (gpuProc.running)        gpuProc.running        = false
+        if (ramProc.running)        ramProc.running        = false
+        if (ramModulesProc.running) ramModulesProc.running = false
+        if (disksProc.running)      disksProc.running      = false
+        if (batProc.running)        batProc.running        = false
     }
 
 }

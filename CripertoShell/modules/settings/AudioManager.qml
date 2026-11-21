@@ -15,18 +15,18 @@ import CripertoShell 1.0
 Item {
     id: root
 
-    // ── Mantener nodos PipeWire vivos ─────────────────────────────────────
+    // Mantener nodos PipeWire vivos
     PwObjectTracker {
         objects: Pipewire.nodes.values
     }
 
-    // ── Tracker de apps conectadas al sink por defecto ───────────────────
+    // Tracker de apps conectadas al sink por defecto
     PwNodeLinkTracker {
         id: appLinkTracker
         node: Pipewire.defaultAudioSink
     }
 
-    // ── Perfiles de tarjeta ───────────────────────────────────────────────
+    // Perfiles de tarjeta
     Process {
         id: listCardsProc
         command: ["pactl", "-f", "json", "list", "cards"]
@@ -49,17 +49,17 @@ Item {
         Component.onDestruction: running = false
     }
 
-    // ── Listas de dispositivos ────────────────────────────────────────────
+    // Listas de dispositivos
     readonly property var sinkList: Pipewire.nodes.values.filter(
         n => n.properties && n.properties["media.class"] === "Audio/Sink")
     readonly property var micList: Pipewire.nodes.values.filter(
         n => n.properties && n.properties["media.class"] === "Audio/Source")
 
-    // ── Estado de dropdowns ───────────────────────────────────────────────
+    // Estado de dropdowns
     property bool sinkMenuOpen: false
     property bool micMenuOpen:  false
 
-    // ── Estado perfiles de dispositivo ────────────────────────────────────
+    // Estado perfiles de dispositivo
     property var allCards:      []
     property int openCardIndex: -1
 
@@ -128,7 +128,7 @@ Item {
         } catch(e) { console.log("[AudioManager] cards parse error:", e) }
     }
 
-    // ── Componentes auxiliares inline ─────────────────────────────────────
+    // Componentes auxiliares inline
 
     component SectionLabel: RowLayout {
         property string text: ""
@@ -449,8 +449,7 @@ Item {
                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                 border.width: 1
-                Behavior on color { ColorAnimation { duration: 100 } }
-                HoverHandler { id: psbDecHov }
+                Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 100 } }                HoverHandler { id: psbDecHov }
                 Text {
                     anchors.centerIn: parent
                     text: "−"
@@ -475,8 +474,7 @@ Item {
                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                 border.width: 1
-                Behavior on color { ColorAnimation { duration: 100 } }
-                HoverHandler { id: psbIncHov }
+                Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 100 } }                HoverHandler { id: psbIncHov }
                 Text {
                     anchors.centerIn: parent
                     text: "+"
@@ -614,9 +612,11 @@ Item {
                                 border.width: 1
 
                                 Behavior on color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 80 }
                                 }
                                 Behavior on border.color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 80 }
                                 }
                             }
@@ -791,9 +791,11 @@ Item {
                                 border.width: 1
 
                                 Behavior on color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 80 }
                                 }
                                 Behavior on border.color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 80 }
                                 }
                             }
@@ -839,7 +841,7 @@ Item {
         }
     }
 
-    // ── UI raíz ──────────────────────────────────────────────────────────
+    // UI raíz
     Flickable {
         id: audioFlickable
         anchors.fill: parent
@@ -855,7 +857,7 @@ Item {
             width: parent.width - 20 - vbar.reservedSpace
             spacing: 0
 
-            // ── Título ────────────────────────────────────────────────────
+            // Título
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -873,9 +875,7 @@ Item {
                 }
             }
 
-            // ══════════════════════════════════════════════════════════════
-            // ALTAVOCES
-            // ══════════════════════════════════════════════════════════════
+            // Altavoces
 
             SectionLabel { text: I18n.t("config.audio.speakers", "ALTAVOCES"); icon: "audio-volume-high.svg" }
 
@@ -1026,9 +1026,7 @@ Item {
             Separator {}
             Item { Layout.fillWidth: true; height: 20 }
 
-            // ══════════════════════════════════════════════════════════════
-            // MICRÓFONO
-            // ══════════════════════════════════════════════════════════════
+            // Micrófono
 
             SectionLabel { text: I18n.t("config.audio.microphone", "MICRÓFONO"); icon: "microphone.svg" }
 
@@ -1169,9 +1167,7 @@ Item {
                 }
             }
 
-            // ══════════════════════════════════════════════════════════════
             // APLICACIONES (dinámico, oculto si showAppSliders = false)
-            // ══════════════════════════════════════════════════════════════
 
             Item {
                 Layout.fillWidth: true
@@ -1404,9 +1400,7 @@ Item {
                 }
             }
 
-            // ══════════════════════════════════════════════════════════════
-            // PERFILES DE DISPOSITIVO
-            // ══════════════════════════════════════════════════════════════
+            // Perfiles de dispositivo
 
             Item { Layout.fillWidth: true; height: 20 }
             Separator {}
@@ -1425,9 +1419,7 @@ Item {
                 }
             }
 
-            // ══════════════════════════════════════════════════════════════
-            // PREFERENCIAS
-            // ══════════════════════════════════════════════════════════════
+            // Preferencias
 
             Item { Layout.fillWidth: true; height: 20 }
             Separator {}

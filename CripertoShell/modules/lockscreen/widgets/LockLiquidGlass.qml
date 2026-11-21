@@ -5,7 +5,7 @@ import CripertoShell 1.0
 Item {
     id: root
 
-    // ── API Pública ───────────────────────────────────────────────────────────
+    // API Pública
     property bool active: true
     property real shapeMode: 0.0          // 0 = sdf rectangular analítico, 1 = máscara alpha
     property var maskSource: null         // Item o ShaderEffectSource para shapeMode 1
@@ -40,7 +40,7 @@ Item {
     readonly property bool isGamemodeActive: (typeof GamemodeService !== "undefined" && !!GamemodeService.gamemodeActive) || (typeof LockEnv !== "undefined" && !!LockEnv.gamemodeActive)
     readonly property bool effectiveActive: root.active && !isGamemodeActive
 
-    // ── Fallback de Textura si no se provee sharedSource ───────────────────────
+    // Fallback de Textura si no se provee sharedSource
     ShaderEffectSource {
         id: fallbackWallSource
         visible: false
@@ -56,7 +56,7 @@ Item {
 
     readonly property var effectiveSource: root.sharedSource ? root.sharedSource : fallbackWallSource
 
-    // ── Proxy de Máscara con Mipmap Hardware para Filtrado Trilineal Suave ─────
+    // Proxy de Máscara con Mipmap Hardware para Filtrado Trilineal Suave
     ShaderEffectSource {
         id: maskSourceProxy
         visible: false
@@ -69,7 +69,7 @@ Item {
     // En Qt RHI, binding 2 no debe ser null. Si shapeMode no usa máscara, usamos effectiveSource como fallback seguro.
     readonly property var effectiveMask: (root.shapeMode >= 0.5 && root.shapeMode < 1.5 && root.maskSource) ? maskSourceProxy : root.effectiveSource
 
-    // ── Minitextura 128x128 estática para Tinte con Degradado (carga diferida) ────
+    // Minitextura 128x128 estática para Tinte con Degradado (carga diferida)
     Loader {
         id: tintGradLoader
         active: root.hasTintGradient
@@ -123,7 +123,7 @@ Item {
 
     readonly property var effectiveTintSrc: (root.hasTintGradient && tintSourceProxy.sourceItem) ? tintSourceProxy : root.effectiveSource
 
-    // ── Shader de Vidrio Líquido ──────────────────────────────────────────────
+    // Shader de Vidrio Líquido
     ShaderEffect {
         anchors.fill: parent
         visible: root.effectiveActive

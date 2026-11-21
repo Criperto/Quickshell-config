@@ -1,10 +1,8 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // EditableMediaButton.qml — Botón Modular de Control MPRIS para el Lockscreen.
 //
 // Soporta 5 acciones multimedia: "prev", "play_pause", "next", "shuffle" y "loop".
 // Presenta iconos dinámicos (play/pause, repeat/repeat-one), estado activo resaltado
 // para shuffle/loop, feedback táctil/hover y compatibilidad con transformaciones 3D.
-// ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -96,7 +94,7 @@ WidgetWrapper {
         return baseOp
     }
 
-    // ── Sombras ──
+    // Sombras
     readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
     readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
     readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
@@ -152,7 +150,7 @@ WidgetWrapper {
     onTapped: root.triggerAction()
     onDriverTapRequested: root.triggerAction()
 
-    // ── Visual Container ──
+    // Visual Container
     Item {
         id: visualContainer
         x: root.isAnyTransformAnimating ? (root.objPosX - root.contentWidth / 2) : Math.round(root.objPosX - root.contentWidth / 2)

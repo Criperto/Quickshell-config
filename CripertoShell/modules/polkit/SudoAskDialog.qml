@@ -1,12 +1,10 @@
-// ─────────────────────────────────────────────────────────────────────────────
 // SudoAskDialog.qml — GUI askpass para sudo (variante de PolkitDialog).
 // Embebido en el shell. Se muestra cuando el script `asksudo` invoca IPC.
 // Diferencias vs PolkitDialog:
-//   - No usa Quickshell.Services.Polkit (sudo no expone agente nativo).
-//   - Recibe prompt/usuario/FIFO via IPC; submit escribe password al FIFO.
-//   - Pill de usuario siempre visible (top-right, sin dropdown).
-//   - Sin shake/failure: sudo no reintenta dentro del mismo askpass.
-// ─────────────────────────────────────────────────────────────────────────────
+// No usa Quickshell.Services.Polkit (sudo no expone agente nativo).
+// Recibe prompt/usuario/FIFO via IPC; submit escribe password al FIFO.
+// Pill de usuario siempre visible (top-right, sin dropdown).
+// Sin shake/failure: sudo no reintenta dentro del mismo askpass.
 
 import QtQuick
 import QtQuick.Effects
@@ -24,10 +22,9 @@ Item {
     property string promptText: I18n.t("common.auth.sudo")
     property string fifoPath: ""
 
-    // 📋 Cola de peticiones pendientes (Array JS estándar)
+    // Cola de peticiones pendientes
     property var requestQueue: []
 
-    // 🔄 Función imperativa para procesar la siguiente petición en cola
     function processNextRequest() {
         if (requestQueue.length > 0) {
             var nextReq = requestQueue[0];
@@ -175,12 +172,13 @@ Item {
                     color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
                     opacity: globalMouseTracker.containsMouse ? 1 : 0
                     Behavior on opacity {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 300 }
                     }
-                    layer.enabled: sudoWin.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: sudoWin.visible && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     layer.effect: MultiEffect {
-                        blurEnabled: true
+                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                        blurMax: HyprlandConfig.quickshellBlurMax
                         blur: 0.9
                     }
                 }
@@ -198,7 +196,7 @@ Item {
                     margins: 16
                 }
 
-                // ── Header: ícono + título + pill de usuario ───────────────────
+                // Header: ícono + título + pill de usuario
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
@@ -231,7 +229,7 @@ Item {
                         }
                     }
 
-                    // Pill con nombre de usuario — estilo Bento Badge (kitchen-sink-v2)
+                    // Pill con nombre de usuario
                     Rectangle {
                         visible: sudoRoot.currentUser !== ""
                         Layout.alignment: Qt.AlignVCenter
@@ -259,7 +257,7 @@ Item {
                     }
                 }
 
-                // ── Campo de contraseña (estilo LockSurface) ──────────────────
+                // Campo de contraseña (estilo LockSurface)
                 Rectangle {
                     id: passwordPill
 
@@ -295,13 +293,7 @@ Item {
                         }
                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                         selectedTextColor: Theme.text
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 3
-                                radius: 1.5
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                            }
-                        }
+                        cursorDelegate: CustomTextCursor {}
                         id: passwordInput
 
                         property int prevLength: 0
@@ -372,7 +364,7 @@ Item {
                     }
                 }
 
-                // ── Botones: Cancelar + Aceptar (Kitchen Sink V2 Spring Style) ─
+                // Botones: Cancelar + Aceptar (Kitchen Sink V2 Spring Style)
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
@@ -427,7 +419,7 @@ Item {
                         }
                     }
 
-                    // Aceptar (Primary Spring Button con Flash - kitchen-sink-v2)
+                    // Aceptar (Primary Spring Button con Flash
                     Rectangle {
                         id: btnAccept
                         Layout.fillWidth: true

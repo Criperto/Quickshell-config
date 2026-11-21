@@ -106,7 +106,7 @@ ShellRoot {
                     color: Quickshell.env("SLURP_BG_COLOR") || Theme.surface
                     opacity: 0.0
 
-                    // ⚠️ REGLA DE RENDIMIENTO QML: Animar opacity con NumberAnimation estándar
+                    // Animar opacity con NumberAnimation estándar (nunca Animator en Quickshell)
                     NumberAnimation on opacity {
                         id: fadeInAnim
                         from: 0.0
@@ -137,7 +137,7 @@ ShellRoot {
                     }
                 }
 
-                // ── Recorte de Selección (Cutout) con esquinas redondeadas de 12px ──
+                // Recorte de Selección (Cutout) con esquinas redondeadas de 12px
                 ClippingRectangle {
                     id: selectionCutout
                     x: win.rectX
@@ -203,7 +203,7 @@ ShellRoot {
                     }
                 }
 
-                // ── UI del Rectángulo de Selección (Bordes y Esquinas sin recortar) ──
+                // UI del Rectángulo de Selección (Bordes y Esquinas sin recortar)
                 Item {
                     id: selectionRect
                     x: win.rectX
@@ -291,7 +291,7 @@ ShellRoot {
                             }
                         }
 
-                    // ── Corchetes de Esquina (Clipped Rounded Rectangles para radio de 12 exacto) ──
+                    // Corchetes de Esquina (Clipped Rounded Rectangles para radio de 12 exacto)
 
                     // Top Left
                     Item {
@@ -383,7 +383,7 @@ ShellRoot {
                     }
                 }
 
-                // ── Burbuja de Resolución con Fondo de Theme.color0 ─────────────
+                // Burbuja de Resolución con Fondo de Theme.color0
                 Rectangle {
                     id: resolutionBubble
                     visible: win.drawing
@@ -414,7 +414,7 @@ ShellRoot {
                     y: targetY
 
                     Behavior on y {
-                        enabled: Theme.animationsEnabled && (Math.abs(resolutionBubble.targetY - resolutionBubble.y) > 50)
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (Math.abs(resolutionBubble.targetY - resolutionBubble.y) > 50)
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
 
@@ -429,7 +429,7 @@ ShellRoot {
                     }
                 }
 
-                // ── Lupa (Magnifier) Redondeada sin Bordes usando ClippingRectangle ──
+                // Lupa (Magnifier) Redondeada sin Bordes usando ClippingRectangle
                 ClippingRectangle {
                     id: magnifier
                     width: 120
@@ -453,12 +453,12 @@ ShellRoot {
                     y: targetY
 
                     Behavior on x {
-                        enabled: Theme.animationsEnabled && (Math.abs(magnifier.targetX - magnifier.x) > 50)
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (Math.abs(magnifier.targetX - magnifier.x) > 50)
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
 
                     Behavior on y {
-                        enabled: Theme.animationsEnabled && (Math.abs(magnifier.targetY - magnifier.y) > 50)
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (Math.abs(magnifier.targetY - magnifier.y) > 50)
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
 
@@ -484,5 +484,9 @@ ShellRoot {
                 }
             }
         }
+    }
+
+    Component.onDestruction: {
+        if (activeWinProc.running) activeWinProc.running = false;
     }
 }

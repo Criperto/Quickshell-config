@@ -14,7 +14,7 @@ Item {
     width: parent ? parent.width : 0
     height: parent ? parent.height : 0
 
-    // ── Estado del componente ──────────────────────────────────────────────────
+    // Estado del componente
     property var shortcutsList: []
     property string searchText: ""
     
@@ -119,7 +119,7 @@ Item {
     onEditShortcutInputTextChanged: root.clearAllPhysicalKeys()
     onNewAppShortcutTextChanged: root.clearAllPhysicalKeys()
 
-    // ── Reusable Premium Components ────────────────────────────────────────────
+    // Reusable Premium Components
     
     // Componente reutilizable de Keycap 3D con animación al presionar
     component Keycap: Item {
@@ -277,7 +277,7 @@ Item {
         }
     }
 
-    // ── Procesos para interactuar con qs-helper shortcuts ──────────────────────
+    // Procesos para interactuar con qs-helper shortcuts
     readonly property string qsHelperBin: Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper"
 
     Process {
@@ -346,7 +346,7 @@ Item {
         onExited: (exitCode) => { refreshShortcuts(); }
     }
 
-    // ── Funciones de Control y Parsing ──────────────────────────────────────────
+    // Funciones de Control y Parsing
     function refreshShortcuts() {
         listShortcutsProc.running = false;
         listShortcutsProc.running = true;
@@ -865,7 +865,7 @@ Item {
                                             property real offset: 0
 
                                             SequentialAnimation on offset {
-                                                running: nameClip.overflows
+                                                running: nameClip.overflows && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                 loops: Animation.Infinite
                                                 PauseAnimation { duration: 1200 }
                                                 NumberAnimation {
@@ -907,7 +907,7 @@ Item {
                                             property real offset: 0
 
                                             SequentialAnimation on offset {
-                                                running: subClip.overflows
+                                                running: subClip.overflows && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                 loops: Animation.Infinite
                                                 PauseAnimation { duration: 1200 }
                                                 NumberAnimation {

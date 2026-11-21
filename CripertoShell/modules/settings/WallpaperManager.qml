@@ -19,13 +19,6 @@ Item {
 
     readonly property string wallpaperScript: (Quickshell.shellDir ?? ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/wallpaper.sh"
 
-    // ── Processes and State ──────────────────────────────────────────────
-    Process {
-        id: applyProcess
-        command: [root.wallpaperScript]
-        running: false
-    }
-
     Process {
         id: customImagePickerProc
         command: [
@@ -67,21 +60,19 @@ Item {
 
     function applyRecentWallpaper(path) {
         if (root.selectedMonitorName && root.selectedMonitorName !== "all") {
-            applyProcess.command = [
+            Quickshell.execDetached([
                 root.wallpaperScript,
                 "-m", root.selectedMonitorName,
                 path
-            ]
+            ])
             WallpaperConfig.setMonitorWallpaper(root.selectedMonitorName, path)
         } else {
-            applyProcess.command = [
+            Quickshell.execDetached([
                 root.wallpaperScript,
                 "--all",
                 path
-            ]
+            ])
         }
-        applyProcess.running = false
-        applyProcess.running = true
 
         // Move to the beginning of the list, limit to 15
         var updated = [path]
@@ -93,7 +84,7 @@ Item {
         WallpaperConfig.recents = updated
     }
 
-    // ── Local Components ──────────────────────────────────────────────────
+    // Local Components
     component SectionLabel: ColumnLayout {
         id: secLbl
         Layout.fillWidth: true
@@ -700,7 +691,7 @@ Item {
                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
-                Behavior on border.color { ColorAnimation { duration: 150 } }
+                Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 150 } }
 
                 RowLayout {
                     anchors.fill: parent
@@ -841,7 +832,7 @@ Item {
         }
     }
 
-    // ── Main UI Layout ────────────────────────────────────────────────────
+    // Main UI Layout
     Flickable {
         anchors.fill: parent
         contentHeight: mainCol.implicitHeight + 24
@@ -856,7 +847,7 @@ Item {
             width: parent.width - 20 - vbar.reservedSpace
             spacing: 14
 
-            // ── Header ────────────────────────────────────────────────────
+            // Header
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -875,7 +866,7 @@ Item {
                 }
             }
 
-            // ── RECENT WALLPAPERS SECTION ─────────────────────────────────
+            // Recent wallpapers section
             SectionLabel {
                 label: root.selectedMonitorName === "all"
                     ? I18n.t("config.wallpaper.header_recents", "Recientes")
@@ -921,9 +912,9 @@ Item {
                             border.width: 2
 
                             scale: isCurrent ? 1.05 : cardHov.containsMouse ? 1.02 : 1.0
-                            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
-                            Behavior on color { ColorAnimation { duration: 130 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
+                            Behavior on scale { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+                            Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 130 } }
+                            Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 130 } }
 
                             HoverHandler { id: cardHov }
 
@@ -979,7 +970,7 @@ Item {
                 }
             }
 
-            // ── Elegir cualquier imagen con File Picker ────────────────────
+            // Elegir cualquier imagen con File Picker
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
@@ -1045,7 +1036,7 @@ Item {
                 Item { Layout.fillWidth: true }
             }
 
-            // ── MONITORES SECTION ──────────────────────────────────────────
+            // Monitores section
             SectionLabel { label: I18n.t("config.displays.monitors", "MONITORES") }
 
             ColumnLayout {
@@ -1291,7 +1282,7 @@ Item {
                 }
             }
 
-            // ── PARALLAX SECTION ──────────────────────────────────────────
+            // Parallax section
             SectionLabel {
                 label: root.selectedMonitorName === "all"
                     ? I18n.t("config.wallpaper.header_parallax")
@@ -1393,7 +1384,7 @@ Item {
                 }
             }
 
-            // ── FOLDER AND SORTING SECTION ────────────────────────────────
+            // Folder and sorting section
             SectionLabel { label: I18n.t("config.wallpaper.header_folder") }
 
             PathPickerField {
@@ -1441,7 +1432,7 @@ Item {
                 }
             }
 
-            // ── TRANSITION SECTION ────────────────────────────────────────
+            // Transition section
             SectionLabel { label: I18n.t("config.wallpaper.header_transition", "Efecto de transición") }
 
             ColumnLayout {
@@ -1505,7 +1496,7 @@ Item {
                 onValChanged: newVal => WallpaperConfig.transitionFps = newVal
             }
 
-            // ── Footer: Restore Defaults ─────────────────────────────────
+            // Footer: Restore Defaults
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 20
@@ -1525,11 +1516,11 @@ Item {
                             : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
                     scale: restoreMA.pressed ? 0.94 : 1.0
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
-                         ColorAnimation { duration: 80 } }
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 80 } }
                     Behavior on scale {
-                        enabled: Theme.animationsEnabled
-                         NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
 
                     HoverHandler { id: restoreHov }
 
@@ -1554,5 +1545,9 @@ Item {
 
     ContextMenu {
         id: sharedContextMenu
+    }
+
+    Component.onDestruction: {
+        if (customImagePickerProc.running) customImagePickerProc.running = false
     }
 }

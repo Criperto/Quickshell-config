@@ -1,9 +1,7 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// MediaColors.qml  —  Singleton: color de acento extraído de la portada vía Matugen.
+// MediaColors.qml — Singleton: color de acento extraído de la portada vía Matugen.
 // Ejecuta `qs-helper theme media-accent` (matugen --dry-run, sin escribir en disco)
 // cuando cambia la portada del reproductor MPRIS activo y cachea resultados en RAM.
 // Provee también helpers WCAG para elegir texto negro/blanco sobre el accent.
-// ─────────────────────────────────────────────────────────────────────────────
 pragma Singleton
 import QtQuick
 import Quickshell
