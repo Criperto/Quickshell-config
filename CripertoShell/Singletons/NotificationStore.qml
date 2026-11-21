@@ -222,26 +222,11 @@ Singleton {
     property var liveConns:   ({})   // nid (int) → Connections (listener onClosed)
     property bool isBatchDismissing: false
 
-    // Cache de notificaciones descartadas para evitar flood con replace-id
-    property var _dismissedTracked: ({})
-    property var _dismissedTrackedKeys: []
-
-    function _keepDismissedTracked(nid, notif) {
-        if (_dismissedTracked[nid] !== undefined) return
-        _dismissedTracked[nid] = notif
-        _dismissedTrackedKeys.push(nid)
-
-        if (_dismissedTrackedKeys.length > 50) {
-            var oldNid = _dismissedTrackedKeys.shift()
-            var oldNotif = _dismissedTracked[oldNid]
-            if (oldNotif) {
-                if (oldNotif.tracked) {
-                    try { oldNotif.tracked = false } catch(e) {}
-                }
-                delete _dismissedTracked[oldNid]
-            }
-        }
-    }
+    // Notificaciones de progreso activas ocultadas por el usuario (se difiere notif.dismiss()
+    // para evitar flood de nuevos IDs con --replace-id; se restaura 1 sola vez si hay update).
+    property var _hiddenProgress: ({})  // nid (int) → { notif, hiddenAt }
+    property var _frozenOsdIds:   ({})  // nid (int) → true (pausada por expand/drag en OSD)
+    property var _dirtyNotifs:    ({})  // String(nid) → { nid, timeoutChanged }
 
     // Señales
     // Emitida por removeFromOsd() para que el OSD limpie su estado visual
@@ -421,6 +406,10 @@ Singleton {
         var nid    = notif.id
         var nidKey = String(nid)
 
+        if (_hiddenProgress[nid]) {
+            delete _hiddenProgress[nid]
+        }
+
         // 1. Si está en la lista de descartados, ignorarla y cerrarla D-Bus
         if (isDismissed(nid)) {
             if (notif && notif.tracked) {
@@ -432,20 +421,22 @@ Singleton {
         // Si ya existe en el modelo: actualizar campos en-lugar (replace-id).
         for (var j = 0; j < storedModel.count; j++) {
             if (storedModel.get(j).notifId === nid) {
-                storedModel.setProperty(j, "summary",       notif.summary        || "")
-                storedModel.setProperty(j, "bodyRaw",       notif.body           || "")
-                storedModel.setProperty(j, "bodyPlain",     data.bodyPlain       || "")
-                storedModel.setProperty(j, "progressValue", (data.progressValue !== undefined) ? data.progressValue : -1)
-                storedModel.setProperty(j, "imgSrc",        data.imgSrc          || "")
-                storedModel.setProperty(j, "appIcon",       data.appIcon         || "")
-                storedModel.setProperty(j, "actionButtons", JSON.stringify(data.buttons || []))
+                storedModel.setProperty(j, "summary",           notif.summary                              || "")
+                storedModel.setProperty(j, "bodyRaw",           notif.body                                 || "")
+                storedModel.setProperty(j, "bodyPlain",         data.bodyPlain                             || "")
+                storedModel.setProperty(j, "urgency",           (notif.urgency != null) ? notif.urgency : 1)
+                storedModel.setProperty(j, "progressValue",     (data.progressValue !== undefined) ? data.progressValue : -1)
+                storedModel.setProperty(j, "imgSrc",            data.imgSrc                                || "")
+                storedModel.setProperty(j, "appIcon",           data.appIcon                               || "")
+                storedModel.setProperty(j, "defaultIdentifier", data.defaultIdentifier                     || "")
+                storedModel.setProperty(j, "actionButtons",     JSON.stringify(data.buttons                || []))
 
-                // Actualizar referencia D-Bus y reconectar el listener de cierre
+                // Actualizar referencia D-Bus y reconectar el listener
                 var oldConn = liveConns[nid]
                 if (oldConn) { try { oldConn.destroy() } catch(e) {}; delete liveConns[nid] }
 
                 liveObjects[nid] = notif; liveObjectsChanged()
-                var conn = closeConnComp.createObject(root, { "targetNotif": notif, "nid": nid })
+                var conn = notifConnComp.createObject(root, { "targetNotif": notif, "nid": nid })
                 liveConns[nid] = conn; liveConnsChanged()
                 return "update"
             }
@@ -472,11 +463,11 @@ Singleton {
         }
 
         // Notif nueva (o replay): guardar referencia D-Bus
-        _removeInternal(nid, false)
+        _removeInternal(nid, false, false)
 
         liveObjects[nid] = notif; liveObjectsChanged()
 
-        var conn2 = closeConnComp.createObject(root, { "targetNotif": notif, "nid": nid })
+        var conn2 = notifConnComp.createObject(root, { "targetNotif": notif, "nid": nid })
         liveConns[nid] = conn2; liveConnsChanged()
 
         // transient=true → no persistir en historial (spec §8: "transient" hint).
@@ -497,14 +488,15 @@ Singleton {
                 "actionButtons":     JSON.stringify(data.buttons                || []),
                 "timestamp":         timestamp
             })
+            root._storeIdxCache = ({})
 
             // Limitar tamaño máximo del historial en memoria a 30 notificaciones (Bounded Buffer)
-            while (storedModel.count >= 30) {
+            while (storedModel.count > 30) {
                 var lastIdx = storedModel.count - 1
                 var evictedNid = storedModel.get(lastIdx).notifId
                 storedModel.remove(lastIdx)
                 if (!root._isInOsd(evictedNid)) {
-                    root._removeInternal(evictedNid, false)
+                    root._removeInternal(evictedNid, false, true)
                 }
             }
 
@@ -533,13 +525,35 @@ Singleton {
         return false
     }
 
+    function _isActiveProgressNotif(notif) {
+        if (!notif || !notif.tracked) return false
+        var p = extractProgress(notif)
+        return p >= 0 && p < 100
+    }
+
     function cleanupOrphanedNotifications() {
         var keys = Object.keys(liveObjects)
         for (var i = 0; i < keys.length; i++) {
-            var k = keys[i]
-            var nid = parseInt(k)
+            var nid = parseInt(keys[i])
             if (!_isInStoredModel(nid) && !_isInOsd(nid)) {
-                _removeInternal(nid, false)
+                _removeInternal(nid, false, true)
+            }
+        }
+
+        // Expirar notificaciones de progreso ocultadas sin actualizaciones por > 180s
+        var now = Date.now()
+        var hiddenKeys = Object.keys(_hiddenProgress)
+        for (var h = 0; h < hiddenKeys.length; h++) {
+            var hNid = parseInt(hiddenKeys[h])
+            var entry = _hiddenProgress[hNid]
+            if (!entry || !entry.notif || !entry.notif.tracked || (now - entry.hiddenAt) > 180000) {
+                if (entry && entry.notif && entry.notif.tracked) {
+                    var hConn = liveConns[hNid]
+                    if (hConn) hConn._dismissing = true
+                    try { entry.notif.dismiss() } catch(e) {}
+                }
+                _addDismissed(hNid, true)
+                _removeInternal(hNid, false, false)
             }
         }
     }
@@ -551,10 +565,48 @@ Singleton {
         onTriggered: root.cleanupOrphanedNotifications()
     }
 
+    function _clearPersistedTsEntry(nid, saveTs) {
+        var nidKey = String(nid)
+        if (_persistedTs[nidKey] !== undefined) {
+            delete _persistedTs[nidKey]
+            _persistedTsChanged()
+            if (saveTs) _saveTs()
+        }
+    }
+
+    function _removeStoredEntry(nid) {
+        var nidStr = String(nid)
+        for (var i = 0; i < storedModel.count; i++) {
+            if (String(storedModel.get(i).notifId) === nidStr) {
+                storedModel.remove(i, 1)
+                root._storeIdxCache = ({})
+                break
+            }
+        }
+    }
+
+    function _hideActiveProgress(nid, notifObj, saveTs) {
+        cancelOsdTimer(nid)
+        delete _frozenOsdIds[nid]
+        delete _dirtyNotifs[String(nid)]
+        _hiddenProgress[nid] = { "notif": notifObj, "hiddenAt": Date.now() }
+
+        if (liveObjects[nid] !== undefined) {
+            delete liveObjects[nid]
+            liveObjectsChanged()
+        }
+
+        _clearPersistedTsEntry(nid, saveTs)
+        _removeStoredEntry(nid)
+        _removeFromOsdModelOnly(nid)
+        osdItemRemoved(nid)
+    }
+
     // _removeInternal — limpiar mapas y modelo SIN llamar D-Bus
-    // emitSig=true → llama removeFromOsd() y emite osdItemRemoved
-    function _removeInternal(nid, emitSig) {
-        // Destruir listener de onClosed — emite solo si había entrada
+    // emitSig=true → marca descartada, limpia OSD y emite osdItemRemoved
+    function _removeInternal(nid, emitSig, saveTs) {
+        if (saveTs === undefined) saveTs = true
+
         var conn = liveConns[nid]
         if (conn) {
             try { conn.destroy() } catch(e) {}
@@ -562,59 +614,55 @@ Singleton {
             liveConnsChanged()
         }
 
-        var notif = liveObjects[nid]
-        if (notif) {
-            _keepDismissedTracked(nid, notif)
+        if (liveObjects[nid] !== undefined) {
             delete liveObjects[nid]
             liveObjectsChanged()
         }
 
+        delete _hiddenProgress[nid]
+        delete _dirtyNotifs[String(nid)]
+        delete _frozenOsdIds[nid]
+
         if (emitSig) {
-            _addDismissed(nid, true)
+            _addDismissed(nid, saveTs)
         }
 
-        // Limpiar timestamp persistido
-        var nidKey = String(nid)
-        var changed = false
-        if (_persistedTs[nidKey] !== undefined) {
-            delete _persistedTs[nidKey]
-            changed = true
-        }
-        if (changed) {
-            _persistedTsChanged()
-            _saveTs()
-        }
+        _clearPersistedTsEntry(nid, saveTs)
+        _removeStoredEntry(nid)
 
-        // Quitar del modelo visual
-        for (var i = 0; i < storedModel.count; i++) {
-            if (String(storedModel.get(i).notifId) === String(nid)) {
-                storedModel.remove(i, 1)
-                break
-            }
+        if (emitSig) {
+            _removeFromOsdModelOnly(nid)
+            osdItemRemoved(nid)
         }
-        // Invalidar caches de índice (la remove desplaza índices posteriores)
-        delete root._storeIdxCache[String(nid)]
-        delete root._osdIdxCache[String(nid)]
-
-        if (emitSig) { removeFromOsd(nid); osdItemRemoved(nid) }
     }
 
-    // Descartar notif desde el popup (acción del usuario)
-    function dismissNotif(nid) {
+    function _dismissEntry(nid, saveTs) {
         if (nid === undefined || nid === null || nid === -1 || nid === "-1") return
         var targetId = parseInt(nid) || nid
-        _addDismissed(targetId, true)
+        var notifObj = liveObjects[targetId] || liveObjects[nid]
+
+        if (_isActiveProgressNotif(notifObj)) {
+            _hideActiveProgress(targetId, notifObj, saveTs)
+            return
+        }
+
+        _addDismissed(targetId, saveTs)
 
         var conn = liveConns[targetId] || liveConns[nid]
         if (conn) conn._dismissing = true
 
-        var notifObj = liveObjects[targetId] || liveObjects[nid]
         if (notifObj && notifObj.tracked) {
             try { notifObj.dismiss() } catch(e) {}
         }
 
-        _removeInternal(targetId, true)
-        removeFromOsd(targetId)
+        _removeInternal(targetId, false, saveTs)
+        _removeFromOsdModelOnly(targetId)
+        osdItemRemoved(targetId)
+    }
+
+    // Descartar notif desde el popup (acción del usuario)
+    function dismissNotif(nid) {
+        _dismissEntry(nid, true)
     }
 
     // Descartar grupo de notificaciones en lote
@@ -623,22 +671,7 @@ Singleton {
         root.isBatchDismissing = true
         try {
             for (var i = 0; i < nids.length; i++) {
-                var nid = nids[i]
-                if (nid === undefined || nid === null || nid === -1 || nid === "-1") continue
-                var targetId = parseInt(nid) || nid
-                _addDismissed(targetId, false)
-
-                var conn = liveConns[targetId] || liveConns[nid]
-                if (conn) conn._dismissing = true
-
-                var notifObj = liveObjects[targetId] || liveObjects[nid]
-                if (notifObj && notifObj.tracked) {
-                    try { notifObj.dismiss() } catch(e) {}
-                }
-
-                _removeInternal(targetId, false)
-                removeFromOsd(targetId)
-                osdItemRemoved(targetId)
+                _dismissEntry(nids[i], false)
             }
             root._saveTs()
         } finally {
@@ -648,53 +681,28 @@ Singleton {
 
     // Limpiar todas las notificaciones
     function clearAll() {
-        // Marcar _dismissing en TODOS los listeners para evitar reentrancia
-        // por onClosed síncrono durante dismiss(). No hacemos target=null para
-        // que los objetos C++ sigan vivos hasta que dismiss() termine.
-        for (var k2 in liveConns) {
-            liveConns[k2]._dismissing = true
-        }
-
-        // Snapshot de keys para iteración estable
-        var keys = Object.keys(liveObjects)
-        for (var i = 0; i < keys.length; i++) {
-            var k = keys[i]
-            var nid = parseInt(k)
-            _addDismissed(nid, false)
-            var notifObj = liveObjects[k]
-            if (notifObj && notifObj.tracked) {
-                try { notifObj.dismiss() } catch(e) {}
+        root.isBatchDismissing = true
+        try {
+            var keys = Object.keys(liveObjects)
+            for (var i = 0; i < keys.length; i++) {
+                var nid = parseInt(keys[i])
+                _dismissEntry(nid, false)
             }
+            root._saveTs()
+        } finally {
+            root.isBatchDismissing = false
         }
-
-        // Limpiar listeners después de dismiss
-        for (var k2 in liveConns) {
-            try { liveConns[k2].destroy() } catch(e) {}
-        }
-        liveConns   = {}
-        storedModel.clear()
-        liveObjects   = {}
-
-        for (var dk in _dismissedTracked) {
-            var dn = _dismissedTracked[dk]
-            if (dn && dn.tracked) {
-                try { dn.tracked = false } catch(e) {}
-            }
-        }
-        _dismissedTracked = {}
-        _dismissedTrackedKeys = []
-
-        _persistedTs  = ({})
-        _saveTs()
-        unreadCount   = 0
     }
 
     // Invocar una acción (desde el OSD o el popup)
     // Busca la acción por identifier, la invoca por D-Bus, y limpia el store.
     function invokeAction(nid, identifier) {
         var notif = liveObjects[nid]
-        _addDismissed(nid, false)
-        if (!notif) { _removeInternal(nid, false); return }
+        if (!notif) {
+            _addDismissed(nid, true)
+            _removeInternal(nid, false, true)
+            return
+        }
 
         // Marcar _dismissing ANTES de invoke()/dismiss() para que onClosed
         // no dispare _removeInternal reentrante.
@@ -715,39 +723,43 @@ Singleton {
             }
         } catch(e) { console.warn("NotificationStore.invokeAction:", e) }
 
-        if (notif && notif.tracked) {
-            // resident=true → no cerrar D-Bus (spec §8: notif sobrevive a la acción)
-            // Solo descartamos si no es residente, o si nadie invocó una acción.
-            if (!notif.resident || !invoked) {
+        var keepResident = !!(notif && notif.resident && invoked)
+        if (!keepResident) {
+            _addDismissed(nid, true)
+            if (notif && notif.tracked) {
                 try { notif.dismiss() } catch(e) {}
             }
-        }
-        // Si es residente, quitar solo del OSD pero mantener en el store/liveObjects
-        // para que el usuario pueda seguir interactuando desde el popup.
-        if (notif && notif.resident && invoked) {
-            removeFromOsd(nid)
+            _removeInternal(nid, false, true)
+            _removeFromOsdModelOnly(nid)
+            osdItemRemoved(nid)
         } else {
-            _removeInternal(nid, false)
-            removeFromOsd(nid)
+            if (conn) conn._dismissing = false
+            removeFromOsd(nid, false)
         }
     }
 
-    // Componente: listener de cierre D-Bus
+    // Componente: listener de ciclo de vida y cambios en tiempo real de Notification D-Bus
     // Una instancia por notif activa; se destruye en _removeInternal.
-        Component {
-            id: closeConnComp
-            Connections {
-                property var targetNotif: null
-                property int nid: -1
-                property bool _dismissing: false
+    Component {
+        id: notifConnComp
+        Connections {
+            property var targetNotif: null
+            property int nid: -1
+            property bool _dismissing: false
 
-                function onClosed() {
-                    if (!_dismissing) root._removeInternal(nid, true)
-                }
+            function onClosed()               { if (!_dismissing) root._removeInternal(nid, true, true) }
+            function onSummaryChanged()       { root._markNotifDirty(nid, false) }
+            function onBodyChanged()          { root._markNotifDirty(nid, false) }
+            function onHintsChanged()         { root._markNotifDirty(nid, false) }
+            function onActionsChanged()       { root._markNotifDirty(nid, false) }
+            function onUrgencyChanged()       { root._markNotifDirty(nid, false) }
+            function onImageChanged()         { root._markNotifDirty(nid, false) }
+            function onAppIconChanged()       { root._markNotifDirty(nid, false) }
+            function onExpireTimeoutChanged() { root._markNotifDirty(nid, true) }
 
-                target: targetNotif
-            }
+            target: targetNotif
         }
+    }
 
     // HELPERS DE EXTRACCIÓN (consolidados — antes duplicados en OSD/Applet)
     function extractProgress(notif) {
@@ -870,8 +882,14 @@ Singleton {
     }
 
     // Aliases públicos para el OSD (onExpandedIdChanged, DragHandler)
-    function freezeOsdTimer(nid)       { cancelOsdTimer(nid) }
-    function unfreezeOsdTimer(nid, ms) { scheduleOsdTimer(nid, ms) }
+    function freezeOsdTimer(nid) {
+        _frozenOsdIds[nid] = true
+        cancelOsdTimer(nid)
+    }
+    function unfreezeOsdTimer(nid, ms) {
+        delete _frozenOsdIds[nid]
+        scheduleOsdTimer(nid, ms)
+    }
     function osdTimerUsedDefault(nid)  { return !!_osdUsedDefault[nid] }
 
     Component {
@@ -880,8 +898,24 @@ Singleton {
             property int targetId: -1
             running: true
             repeat:  false
-            onTriggered: { root.removeFromOsd(targetId); destroy() }
+            onTriggered: { root.removeFromOsd(targetId, true); destroy() }
         }
+    }
+
+    function _scheduleOsdTimeoutIfNeeded(notif) {
+        if (!notif) return
+        if (notif.urgency === 2) {
+            cancelOsdTimer(notif.id)
+            return
+        }
+        var ms = notif.expireTimeout
+        if (ms === 0) {
+            cancelOsdTimer(notif.id)
+            return
+        }
+        var usedDef = (ms < 0)
+        if (usedDef) ms = NotifOsdConfig.defaultExpireMs
+        scheduleOsdTimer(notif.id, ms, usedDef)
     }
 
     // Gestión del modelo osd
@@ -897,22 +931,27 @@ Singleton {
     // y que la animación de entrada salga desde detrás del panel en ambos casos.
     function addToOsd(notif, adData) {
         var bottom = BarStyleConfig.barAtBottom
+        var pVal = extractProgress(notif)
+        var imgSrc = extractImage(notif)
+        var appIcon = resolveIcon(notif)
+        var urgency = (notif.urgency != null) ? notif.urgency : 1
+        var bodyPlain = stripHtml(notif.body || "")
+        var actionsJson = JSON.stringify(adData.buttons || [])
+
         // Actualización en-lugar (replace-id): no destruye el delegate.
         for (var i = 0; i < _osdModel.count; i++) {
             if (_osdModel.get(i).notifId === notif.id) {
-                _osdModel.setProperty(i, "summary",       notif.summary        || "")
-                _osdModel.setProperty(i, "bodyRaw",       notif.body           || "")
-                _osdModel.setProperty(i, "bodyPlain",     stripHtml(notif.body || ""))
-                _osdModel.setProperty(i, "progressValue", extractProgress(notif))
-                _osdModel.setProperty(i, "imgSrc",        extractImage(notif))
-                _osdModel.setProperty(i, "appIcon",       resolveIcon(notif))
-                _osdModel.setProperty(i, "actionButtons", JSON.stringify(adData.buttons || []))
-                if (notif.urgency !== 2) {
-                    var ms = notif.expireTimeout
-                    if (ms === 0) return   // never expire
-                    var usedDef = (ms < 0)
-                    if (usedDef) ms = NotifOsdConfig.defaultExpireMs
-                    scheduleOsdTimer(notif.id, ms, usedDef)
+                _osdModel.setProperty(i, "summary",           notif.summary            || "")
+                _osdModel.setProperty(i, "bodyRaw",           notif.body               || "")
+                _osdModel.setProperty(i, "bodyPlain",         bodyPlain)
+                _osdModel.setProperty(i, "urgency",           urgency)
+                _osdModel.setProperty(i, "progressValue",     pVal)
+                _osdModel.setProperty(i, "imgSrc",            imgSrc)
+                _osdModel.setProperty(i, "appIcon",           appIcon)
+                _osdModel.setProperty(i, "defaultIdentifier", adData.defaultIdentifier || "")
+                _osdModel.setProperty(i, "actionButtons",     actionsJson)
+                if (!_frozenOsdIds[notif.id]) {
+                    _scheduleOsdTimeoutIfNeeded(notif)
                 }
                 return
             }
@@ -924,45 +963,66 @@ Singleton {
             var evictIdx = bottom ? 0 : (_osdModel.count - 1)
             var oldId = _osdModel.get(evictIdx).notifId
             _osdModel.remove(evictIdx, 1)
+            root._osdIdxCache = ({})
             cancelOsdTimer(oldId)
+            delete _frozenOsdIds[oldId]
             osdItemRemoved(oldId)
         }
         var entry = {
             "notifId":           notif.id,
             "appName":           notif.appName              || "",
-            "appIcon":           resolveIcon(notif),
+            "appIcon":           appIcon,
             "summary":           notif.summary              || "",
             "bodyRaw":           notif.body                 || "",
-            "bodyPlain":         stripHtml(notif.body       || ""),
-            "urgency":           (notif.urgency != null) ? notif.urgency : 1,
-            "imgSrc":            extractImage(notif),
-            "progressValue":     extractProgress(notif),
+            "bodyPlain":         bodyPlain,
+            "urgency":           urgency,
+            "imgSrc":            imgSrc,
+            "progressValue":     pVal,
             "defaultIdentifier": adData.defaultIdentifier,
-            "actionButtons":     JSON.stringify(adData.buttons)
+            "actionButtons":     actionsJson
         }
         if (bottom) {
             _osdModel.append(entry)   // nueva pill al final → cerca del panel abajo
         } else {
             _osdModel.insert(0, entry) // nueva pill al inicio → cerca del panel arriba
+            root._osdIdxCache = ({})
         }
     }
 
-    // removeFromOsd: quita la pill del OSD SIN llamar D-Bus dismiss.
-    // El objeto D-Bus sigue vivo en el store para acciones desde el popup.
-    function removeFromOsd(nid) {
+    function _removeFromOsdModelOnly(nid) {
         cancelOsdTimer(nid)
+        delete _frozenOsdIds[nid]
         var d = Object.assign({}, _osdUsedDefault);  delete d[nid];  _osdUsedDefault = d
         for (var i = 0; i < _osdModel.count; i++) {
             if (String(_osdModel.get(i).notifId) === String(nid)) {
                 _osdModel.remove(i, 1)
-                osdItemRemoved(nid)
-                break
+                root._osdIdxCache = ({})
+                return true
             }
         }
-        delete root._osdIdxCache[String(nid)]
+        return false
+    }
+
+    // removeFromOsd: quita la pill del OSD SIN llamar D-Bus dismiss salvo si es transient.
+    // El objeto D-Bus sigue vivo en el store para acciones desde el popup.
+    function removeFromOsd(nid, isExpired) {
+        var removed = _removeFromOsdModelOnly(nid)
+        if (removed) osdItemRemoved(nid)
 
         if (!root._isInStoredModel(nid)) {
-            root._removeInternal(nid, false)
+            var notif = liveObjects[nid]
+            if (isExpired) {
+                if (notif && notif.tracked) {
+                    var conn = liveConns[nid]
+                    if (conn) conn._dismissing = true
+                    try { notif.expire() } catch(e) {}
+                }
+                root._removeInternal(nid, false, true)
+            } else if (notif) {
+                root._dismissEntry(nid, true)
+            } else {
+                root._removeInternal(nid, false, true)
+            }
         }
     }
 
@@ -994,7 +1054,7 @@ Singleton {
             // Expulsar pills actualmente visibles en el OSD para que no salgan en la grabación
             while (_osdModel.count > 0) {
                 var nid = _osdModel.get(0).notifId
-                removeFromOsd(nid)
+                removeFromOsd(nid, false)
             }
         }
     }
@@ -1006,101 +1066,160 @@ Singleton {
         }
     }
 
-    // TIMER DE POLLING — storedModel (para el Applet)
-    //
-    // Problema raíz: Quickshell actualiza el objeto C++ Notification en-lugar
-    // cuando llega un --replace-id, sin re-emitir onNotification. El ListModel
-    // conserva el snapshot inicial y los delegates del Applet nunca ven nuevos
-    // valores.
-    //
-    // Solo polea cuando hay al menos una notif con barra de progreso activa
-    // (progressValue >= 0). Apps de progreso (descargas, copia, etc.) usan
-    // replace-id; el resto solo cambia summary/body al insertarse y NO se
-    // mutan en lugar después, así que no requieren polling.
-    // Actualizado imperativamente en onLiveObjectsChanged para evitar que QML
-    // cree una dependencia reactiva sobre notif.hints (propiedad C++ viva que
-    // cambia frecuentemente), lo que causaba RangeError: Maximum call stack
-    // size exceeded en cada actualización de una barra de progreso.
-    property bool _hasProgressNotif: false
-    // Actualizado imperativamente para evitar que el OSD cree una dependencia
-    // reactiva sobre Object.keys(liveObjects) — patrón idéntico a _hasProgressNotif.
-    property bool _hasLiveNotifs: false
-
-    // Caches de índice nid→posición para el pollingTimer
-    // Evitan la búsqueda lineal O(L×(S+O)) cada 100 ms: en estado estable cada
-    // nid se resuelve en O(1) vía cache; si el índice cacheado apunta a una
-    // entrada cuyo notifId ya no coincide (tras un remove que desplazó), cae
-    // a búsqueda lineal para ese tick y re-cachea. Auto-invalidación segura.
+    // Caches de índice nid→posición para actualizaciones O(1)
     property var _storeIdxCache: ({})
     property var _osdIdxCache:   ({})
 
-    onLiveObjectsChanged: {
-        var keys = Object.keys(liveObjects)
-        _hasLiveNotifs = keys.length > 0
-        var hasProgress = false
-        for (var i = 0; i < keys.length; i++) {
-            var n = liveObjects[keys[i]]
-            if (n && extractProgress(n) >= 0) { hasProgress = true; break }
+    function _findModelIndex(listModel, cache, nid) {
+        var nidKey = String(nid)
+        var idx = cache[nidKey]
+        if (idx === undefined || idx >= listModel.count || listModel.get(idx).notifId !== nid) {
+            idx = -1
+            for (var i = 0; i < listModel.count; i++) {
+                if (listModel.get(i).notifId === nid) { idx = i; break }
+            }
+            if (idx >= 0) cache[nidKey] = idx
+            else          delete cache[nidKey]
         }
-        _hasProgressNotif = hasProgress
+        return idx
     }
 
-    // TIMER DE POLLING UNIFICADO — storedModel + _osdModel
-    //
-    // Actualiza ambos modelos cuando hay objetos C++ vivos que cambian en-lugar
-    // vía --replace-id (barras de progreso, body, summary).
-    //
-    // Condición de activación:
-    //   • Hay al menos una notif con barra de progreso (para storedModel), O
-    //   • Hay objetos vivos Y pills visibles en el OSD (para _osdModel)
+    function _markNotifDirty(nid, timeoutChanged) {
+        if (nid === undefined || nid === null || nid < 0) return
+        var k = String(nid)
+        var existing = _dirtyNotifs[k]
+        _dirtyNotifs[k] = {
+            "nid": nid,
+            "timeoutChanged": (existing ? existing.timeoutChanged : false) || !!timeoutChanged
+        }
+        _updateFlushTimer.restart()
+    }
+
     Timer {
-        id: pollingTimer
-        interval: 100     // 10 fps — suficiente para una barra de progreso
-        repeat:   true
-        running:  root._hasProgressNotif || (root._hasLiveNotifs && _osdModel != null && _osdModel.count > 0)
+        id: _updateFlushTimer
+        interval: 16
+        repeat: false
+        onTriggered: root._flushNotifUpdates()
+    }
 
-        onTriggered: {
-            var keys = Object.keys(root.liveObjects)
-            for (var k = 0; k < keys.length; k++) {
-                var nid   = parseInt(keys[k])
-                var notif = root.liveObjects[nid]
-                if (!notif) continue
-                var nidKey = keys[k]
+    function _restoreHiddenProgress(notif) {
+        var nid = notif.id
+        var nidKey = String(nid)
+        var adData = extractActionsData(notif)
+        var bodyPlain = stripHtml(notif.body || "")
+        var pVal = extractProgress(notif)
+        var imgSrc = extractImage(notif)
+        var appIcon = resolveIcon(notif)
+        var urgency = (notif.urgency != null) ? notif.urgency : 1
 
-                // storedModel (con cache de índice)
-                var sIdx = root._storeIdxCache[nidKey]
-                if (sIdx === undefined || sIdx >= storedModel.count || storedModel.get(sIdx).notifId !== nid) {
-                    sIdx = -1
-                    for (var j = 0; j < storedModel.count; j++) {
-                        if (storedModel.get(j).notifId === nid) { sIdx = j; break }
-                    }
-                    if (sIdx >= 0) root._storeIdxCache[nidKey] = sIdx
-                    else           delete root._storeIdxCache[nidKey]
-                }
-                if (sIdx >= 0) {
-                    storedModel.setProperty(sIdx, "summary",       notif.summary || "")
-                    storedModel.setProperty(sIdx, "bodyRaw",       notif.body    || "")
-                    storedModel.setProperty(sIdx, "bodyPlain",     root.stripHtml(notif.body || ""))
-                    storedModel.setProperty(sIdx, "progressValue", root.extractProgress(notif))
-                }
+        if (!!notif.transient && (doNotDisturb || isRecordingMuted)) {
+            _removeInternal(nid, false, false)
+            return
+        }
 
-                // _osdModel (con cache de índice)
-                var oIdx = root._osdIdxCache[nidKey]
-                if (oIdx === undefined || oIdx >= _osdModel.count || _osdModel.get(oIdx).notifId !== nid) {
-                    oIdx = -1
-                    for (var i = 0; i < _osdModel.count; i++) {
-                        if (_osdModel.get(i).notifId === nid) { oIdx = i; break }
-                    }
-                    if (oIdx >= 0) root._osdIdxCache[nidKey] = oIdx
-                    else           delete root._osdIdxCache[nidKey]
-                }
-                if (oIdx >= 0) {
-                    _osdModel.setProperty(oIdx, "summary",       notif.summary || "")
-                    _osdModel.setProperty(oIdx, "bodyRaw",       notif.body    || "")
-                    _osdModel.setProperty(oIdx, "bodyPlain",     root.stripHtml(notif.body || ""))
-                    _osdModel.setProperty(oIdx, "progressValue", root.extractProgress(notif))
+        liveObjects[nid] = notif
+        liveObjectsChanged()
+
+        if (!notif.transient) {
+            var ts = Qt.formatTime(new Date(), "hh:mm")
+            storedModel.insert(0, {
+                "notifId":           nid,
+                "appName":           notif.appName      || "",
+                "appIcon":           appIcon,
+                "summary":           notif.summary      || "",
+                "bodyRaw":           notif.body         || "",
+                "bodyPlain":         bodyPlain,
+                "urgency":           urgency,
+                "imgSrc":            imgSrc,
+                "progressValue":     pVal,
+                "defaultIdentifier": adData.defaultIdentifier || "",
+                "actionButtons":     JSON.stringify(adData.buttons || []),
+                "timestamp":         ts
+            })
+            root._storeIdxCache = ({})
+
+            while (storedModel.count > 30) {
+                var lastIdx = storedModel.count - 1
+                var evictedNid = storedModel.get(lastIdx).notifId
+                storedModel.remove(lastIdx)
+                if (!root._isInOsd(evictedNid)) {
+                    root._removeInternal(evictedNid, false, true)
                 }
             }
+
+            _persistedTs[nidKey] = { "ts": ts, "unread": true }
+            _persistedTsChanged()
+            _saveTs()
+        }
+
+        if (!doNotDisturb && !isRecordingMuted) {
+            addToOsd(notif, adData)
+            _scheduleOsdTimeoutIfNeeded(notif)
+        }
+    }
+
+    function _syncLiveNotifModels(notif, timeoutChanged) {
+        var nid = notif.id
+        var adData = extractActionsData(notif)
+        var bodyPlain = stripHtml(notif.body || "")
+        var pVal = extractProgress(notif)
+        var imgSrc = extractImage(notif)
+        var appIcon = resolveIcon(notif)
+        var urgency = (notif.urgency != null) ? notif.urgency : 1
+        var actionsJson = JSON.stringify(adData.buttons || [])
+
+        var sIdx = _findModelIndex(storedModel, _storeIdxCache, nid)
+        if (sIdx >= 0) {
+            storedModel.setProperty(sIdx, "summary",           notif.summary            || "")
+            storedModel.setProperty(sIdx, "bodyRaw",           notif.body               || "")
+            storedModel.setProperty(sIdx, "bodyPlain",         bodyPlain)
+            storedModel.setProperty(sIdx, "urgency",           urgency)
+            storedModel.setProperty(sIdx, "progressValue",     pVal)
+            storedModel.setProperty(sIdx, "imgSrc",            imgSrc)
+            storedModel.setProperty(sIdx, "appIcon",           appIcon)
+            storedModel.setProperty(sIdx, "defaultIdentifier", adData.defaultIdentifier || "")
+            storedModel.setProperty(sIdx, "actionButtons",     actionsJson)
+        }
+
+        var oIdx = _findModelIndex(_osdModel, _osdIdxCache, nid)
+        if (oIdx >= 0) {
+            _osdModel.setProperty(oIdx, "summary",           notif.summary            || "")
+            _osdModel.setProperty(oIdx, "bodyRaw",           notif.body               || "")
+            _osdModel.setProperty(oIdx, "bodyPlain",         bodyPlain)
+            _osdModel.setProperty(oIdx, "urgency",           urgency)
+            _osdModel.setProperty(oIdx, "progressValue",     pVal)
+            _osdModel.setProperty(oIdx, "imgSrc",            imgSrc)
+            _osdModel.setProperty(oIdx, "appIcon",           appIcon)
+            _osdModel.setProperty(oIdx, "defaultIdentifier", adData.defaultIdentifier || "")
+            _osdModel.setProperty(oIdx, "actionButtons",     actionsJson)
+
+            if (!_frozenOsdIds[nid] && (timeoutChanged || _osdTimers[nid] !== undefined)) {
+                _scheduleOsdTimeoutIfNeeded(notif)
+            }
+        }
+    }
+
+    function _flushNotifUpdates() {
+        var pending = _dirtyNotifs
+        _dirtyNotifs = ({})
+        var keys = Object.keys(pending)
+        for (var i = 0; i < keys.length; i++) {
+            var info = pending[keys[i]]
+            var nid = info.nid
+            var timeoutChanged = info.timeoutChanged
+
+            var hiddenEntry = _hiddenProgress[nid]
+            if (hiddenEntry && hiddenEntry.notif) {
+                var hNotif = hiddenEntry.notif
+                delete _hiddenProgress[nid]
+                if (!hNotif.tracked) continue
+                _restoreHiddenProgress(hNotif)
+                continue
+            }
+
+            var notif = liveObjects[nid]
+            if (!notif) continue
+            _syncLiveNotifModels(notif, timeoutChanged)
         }
     }
 
@@ -1127,23 +1246,13 @@ Singleton {
         if (kind === "replay" || kind === "dismissed") return
         if (doNotDisturb || isRecordingMuted) {
             if (!!notif.transient) {
-                _removeInternal(notif.id, false)
+                _removeInternal(notif.id, false, false)
             }
             return
         }
 
         addToOsd(notif, adData)
-
-        // urgency=2 (Critical) nunca expira — spec §7
-        if (notif.urgency === 2) return
-
-        // expire_timeout=0 → nunca expirar (spec §9.1.2: "If 0, never expire")
-        // expire_timeout=-1 → usar el default del servidor
-        var ms = notif.expireTimeout
-        if (ms === 0) return
-        var usedDef = (ms < 0)
-        if (usedDef) ms = NotifOsdConfig.defaultExpireMs
-        scheduleOsdTimer(notif.id, ms, usedDef)
+        _scheduleOsdTimeoutIfNeeded(notif)
     }
 
     // Flush del buffer cuando los timestamps terminan de cargar
@@ -1159,12 +1268,13 @@ Singleton {
     // Scope en Quickshell, por lo que debería funcionar. Si no, usar plan B:
     // mantener el bloque en NotificationOsd y llamar _processNotif() desde allí.
     NotificationServer {
-        keepOnReload:        true
-        actionsSupported:    true
-        bodySupported:       true
-        bodyMarkupSupported: true
-        bodyImagesSupported: true
-        imageSupported:      true
+        keepOnReload:         true
+        persistenceSupported: true
+        actionsSupported:     true
+        bodySupported:        true
+        bodyMarkupSupported:  true
+        bodyImagesSupported:  true
+        imageSupported:       true
 
         onNotification: function(notif) {
             notif.tracked = true
@@ -1184,6 +1294,6 @@ Singleton {
         if (dndWriteProcess.running)        dndWriteProcess.running        = false
         if (dndNotifyProcess.running)       dndNotifyProcess.running       = false
         if (dndWatcherRestartTimer.running) dndWatcherRestartTimer.stop()
-        if (pollingTimer.running)           pollingTimer.stop()
+        if (_updateFlushTimer.running)      _updateFlushTimer.stop()
     }
 }
