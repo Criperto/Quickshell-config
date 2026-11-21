@@ -345,7 +345,7 @@ Item {
                             Text {
                                 text: I18n.t("config.theme.source_focused", "Monitor enfocado")
                                 color: Theme.text
-                                font { pixelSize: 11; bold: isSelected; family: Theme.fontFamily }
+                                font { pixelSize: 11; bold: focusedCard.isSelected; family: Theme.fontFamily }
                                 horizontalAlignment: Text.AlignHCenter
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
