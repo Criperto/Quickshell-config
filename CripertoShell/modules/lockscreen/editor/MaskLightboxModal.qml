@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import CripertoShell 1.0
 import ".."
+import "controls"
 
 Item {
     id: root
@@ -217,25 +218,14 @@ Item {
                     color: "#f2f2f6"
                 }
 
-                Canvas {
+                CheckerboardCanvas {
                     id: checkerCanvas
                     anchors.fill: parent
                     visible: root.bgMode === "checker"
                     renderTarget: Canvas.FramebufferObject
-
-                    onPaint: {
-                        var ctx = getContext("2d")
-                        var sz = 16
-                        for (var x = 0; x < width; x += sz) {
-                            for (var y = 0; y < height; y += sz) {
-                                ctx.fillStyle = ((Math.floor(x / sz) + Math.floor(y / sz)) % 2 === 0) ? "#1c1c22" : "#282832"
-                                ctx.fillRect(x, y, sz, sz)
-                            }
-                        }
-                    }
-
-                    onWidthChanged: requestPaint()
-                    onHeightChanged: requestPaint()
+                    cellSize: 16
+                    lightColor: "#1c1c22"
+                    darkColor: "#282832"
                 }
 
                 // Imagen de la Máscara Recortada

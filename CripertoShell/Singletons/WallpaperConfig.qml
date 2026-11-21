@@ -667,71 +667,16 @@ Singleton {
         root.refreshMonitorWallpapers();
     }
 
-    // XDG User Dirs Parser & Path Resolver
-    FileView {
-        id: xdgDirsFile
-        path: (Quickshell.env("HOME") || "") + "/.config/user-dirs.dirs"
-        printErrors: false
-    }
-
-    readonly property var xdgDirs: {
-        var dirs = {}
-        var home = Quickshell.env("HOME") || ""
-        if (xdgDirsFile.text() !== "") {
-            var lines = xdgDirsFile.text().split("\n")
-            for (var i = 0; i < lines.length; i++) {
-                var line = lines[i].trim()
-                var match = line.match(/^XDG_([A-Z_]+)_DIR\s*=\s*"([^"]+)"/)
-                if (match) {
-                    var val = match[2].replace("$HOME", home).replace("${HOME}", home)
-                    dirs[match[1]] = val
-                }
-            }
-        }
-        return dirs
-    }
-
+    // Path Resolution (delegated to ConfigIO)
     function resolvePath(path) {
-        if (!path) return ""
-        var p = path.trim()
-        var home = Quickshell.env("HOME") || ""
-
-        if (p === "~") return home
-        if (p.startsWith("~/")) {
-            p = home + p.substring(1)
-        }
-        p = p.replace(/\$HOME/g, home).replace(/\$\{HOME\}/g, home)
-
-        for (var key in xdgDirs) {
-            var val = xdgDirs[key]
-            var regex = new RegExp("\\$XDG_" + key + "_DIR", "g")
-            var regexCurly = new RegExp("\\$\\{XDG_" + key + "_DIR\\}", "g")
-            p = p.replace(regex, val).replace(regexCurly, val)
-        }
-        p = p.replace(/\$([A-Za-z0-9_]+)/g, function(match, name) {
-            var envVal = Quickshell.env(name)
-            return envVal ? envVal : match
-        })
-        if (p.length > 1) {
-            p = p.replace(/\/+$/, "")
-        }
-        return p
+        return ConfigIO.resolvePath(path)
     }
 
     function resolvePaths(rawDirs) {
-        if (!rawDirs) return []
-        var parts = String(rawDirs).split(/[:;]/)
-        var out = []
-        for (var i = 0; i < parts.length; i++) {
-            var resolved = resolvePath(parts[i])
-            if (resolved && resolved.trim() !== "") {
-                out.push(resolved.trim())
-            }
-        }
-        return out
+        return ConfigIO.resolvePaths(rawDirs)
     }
 
-    readonly property string resolvedWallpaperDir: resolvePaths(wallpaperDir).join(" : ")
+    readonly property string resolvedWallpaperDir: ConfigIO.resolvePaths(wallpaperDir).join(" : ")
 
     // Configuraciones por monitor
     property var monitorWallpapers: ({})

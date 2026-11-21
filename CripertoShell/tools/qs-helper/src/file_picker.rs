@@ -214,7 +214,7 @@ pub fn run(args: &[String]) {
                                                 if let Value::Str(s) = v {
                                                     let uri = s.as_str();
                                                     let p = if let Some(rest) = uri.strip_prefix("file://") {
-                                                        urlencoding_decode(rest)
+                                                        crate::utils::percent_decode(rest)
                                                     } else {
                                                         uri.to_string()
                                                     };
@@ -232,24 +232,6 @@ pub fn run(args: &[String]) {
             }
         }
     }
-}
-
-fn urlencoding_decode(s: &str) -> String {
-    let mut bytes = Vec::new();
-    let in_bytes = s.as_bytes();
-    let mut i = 0;
-    while i < in_bytes.len() {
-        if in_bytes[i] == b'%' && i + 2 < in_bytes.len() {
-            if let Ok(b) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                bytes.push(b);
-                i += 3;
-                continue;
-            }
-        }
-        bytes.push(in_bytes[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&bytes).to_string()
 }
 
 #[cfg(test)]

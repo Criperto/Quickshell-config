@@ -2,6 +2,12 @@ use regex::Regex;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::process::Command;
+use std::sync::OnceLock;
+
+fn battery_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"\((\d+)\)").unwrap())
+}
 
 #[derive(Serialize)]
 struct BluetoothDevice {
@@ -107,7 +113,7 @@ fn get_state() -> BluetoothStatus {
         }
     }
 
-    let batt_re = Regex::new(r"\((\d+)\)").unwrap();
+    let batt_re = battery_regex();
     let mut devices = Vec::new();
 
     for (mac, dev_name) in paired_list {

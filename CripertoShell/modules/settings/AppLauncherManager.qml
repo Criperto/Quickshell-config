@@ -39,418 +39,6 @@ Item {
     }
     readonly property bool _bangCanSave: _bangPrefixValid && _bangUrlValid && _bangNameValid && _bangNoDuplicate
 
-    // Componentes de Formulario Reutilizables (Estilo SchemaForm)
-    component FormSwitch: Rectangle {
-        id: sw
-        property bool checked: false
-        property string label: ""
-        property string help: ""
-        signal toggled()
-
-        width: parent ? parent.width : 0
-        implicitHeight: 48
-        radius: 8
-        color: "transparent"
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-        border.width: 1
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
-            spacing: 10
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-
-                Text {
-                    text: sw.label
-                    color: Theme.text
-                    font { pixelSize: 13; family: Theme.fontFamily }
-                }
-
-                Text {
-                    visible: text !== ""
-                    text: sw.help
-                    color: Theme.muted
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                    font { pixelSize: 11; family: Theme.fontFamily }
-                }
-            }
-
-            Rectangle {
-                id: swRect
-                width: 40
-                height: 22
-                radius: 11
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                color: sw.checked
-                    ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.7)
-                    : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
-
-                Rectangle {
-                    id: swThumb
-                    width: swMouse.pressed ? 19 : 14
-                    height: 14
-                    radius: 7
-                    color: Theme.text
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: sw.checked ? parent.width - width - 4 : 4
-
-                    Behavior on x {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 250; easing.type: Easing.OutBack }
-                    }
-                    Behavior on width {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                    }
-                }
-
-                MouseArea {
-                    id: swMouse
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: sw.toggled()
-                }
-
-                Behavior on color {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    ColorAnimation { duration: 220 }
-                }
-            }
-        }
-    }
-
-    component FormSlider: ColumnLayout {
-        id: sl
-        property string label: ""
-        property string help: ""
-        property real value: 0
-        property real minV: 0
-        property real maxV: 100
-        property bool isInt: false
-        property string syncFrom: ""
-        property string suffix: ""
-        signal moved(real v)
-
-        width: parent ? parent.width : implicitWidth
-        spacing: 6
-
-        RowLayout {
-            Layout.fillWidth: true
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-
-                Text {
-                    text: sl.label
-                    color: Theme.text
-                    font { pixelSize: 13; family: Theme.fontFamily }
-                }
-
-                Text {
-                    visible: sl.help !== ""
-                    text: sl.help
-                    color: Theme.muted
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                    font { pixelSize: 11; family: Theme.fontFamily }
-                }
-            }
-
-            Text {
-                text: {
-                    var currentVal = sl.isInt ? Math.round(sl.value) : sl.value
-                    if (currentVal === -1 && sl.syncFrom) {
-                        var sourceName = sl.syncFrom
-                        var resolvedVal = ""
-                        if (sourceName === "MainPanel") {
-                            var mainMargin = BarStyleConfig.barStyle === "floating" ? BarStyleConfig.effectiveFloatingMargin : 0
-                            resolvedVal = mainMargin + " px"
-                        } else if (sourceName === "Hyprland") {
-                            resolvedVal = HyprlandConfig.rounding + " px"
-                        }
-                        return I18n.t("config.schema.syncing_from", "sincronizando valor desde %1").replace("%1", sourceName) + (resolvedVal !== "" ? " (" + resolvedVal + ")" : "")
-                    }
-                    var formatted = sl.isInt ? currentVal.toString() : sl.value.toFixed(2)
-                    return formatted + (sl.suffix || "")
-                }
-                color: Theme.accent
-                font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-            }
-        }
-
-        Item {
-            id: track
-            readonly property real frac: (sl.value - sl.minV) / Math.max(0.0001, (sl.maxV - sl.minV))
-            Layout.fillWidth: true
-            Layout.preferredHeight: 6
-            Layout.topMargin: 4
-            Layout.leftMargin: 3
-            Layout.rightMargin: 3
-
-            Rectangle {
-                anchors.fill: parent
-                radius: 3
-                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
-            }
-
-            Rectangle {
-                width: Math.max(height, track.frac * track.width)
-                height: parent.height
-                radius: 3
-                color: Theme.accent
-            }
-
-            Rectangle {
-                id: knob
-                z: 1
-                width: 8
-                height: 18
-                radius: 4
-                anchors.verticalCenter: parent.verticalCenter
-                x: track.frac * track.width - 4
-                color: Theme.color2
-                scale: kDrag.active ? 1.3 : (hKnob.hovered ? 1.15 : 1)
-
-                HoverHandler { id: hKnob }
-                DragHandler {
-                    id: kDrag
-                    target: null
-                    xAxis.enabled: true
-                    yAxis.enabled: false
-                    onCentroidChanged: {
-                        if (active) {
-                            var nx = Math.max(0, Math.min(track.width, centroid.position.x + knob.x + 4));
-                            var frac = nx / track.width;
-                            var newVal = sl.minV + frac * (sl.maxV - sl.minV);
-                            if (sl.isInt) newVal = Math.round(newVal);
-                            sl.moved(newVal);
-                        }
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.NoButton
-                    cursorShape: Qt.SizeHorCursor
-                }
-
-                Behavior on scale {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 120; easing.type: Easing.OutBack }
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: (mouse) => {
-                    var frac = Math.max(0, Math.min(1, mouse.x / track.width));
-                    var newVal = sl.minV + frac * (sl.maxV - sl.minV);
-                    if (sl.isInt) newVal = Math.round(newVal);
-                    sl.moved(newVal);
-                }
-            }
-        }
-    }
-
-    component FormHeader: ColumnLayout {
-        id: fh
-        property string title: ""
-        width: parent ? parent.width : implicitWidth
-        spacing: 0
-
-        Item {
-            Layout.fillWidth: true
-            height: 8
-        }
-
-        Text {
-            text: fh.title
-            color: Theme.accent
-            font {
-                pixelSize: 11
-                bold: true
-                family: Theme.fontFamily
-                capitalization: Font.AllUppercase
-                letterSpacing: 1.2
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            height: 1
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        }
-
-        Item {
-            Layout.fillWidth: true
-            height: 4
-        }
-    }
-
-    component FormEnum: ColumnLayout {
-        id: fe
-        property string label: ""
-        property string help: ""
-        property var values: []
-        property var labels: []
-        property string value: ""
-        signal selected(string val)
-
-        width: parent ? parent.width : implicitWidth
-        spacing: 6
-
-        Text {
-            text: fe.label
-            color: Theme.text
-            font { pixelSize: 13; family: Theme.fontFamily }
-        }
-
-        Rectangle {
-            id: enumContainer
-            property var segmentRefs: []
-            readonly property int activeIndex: fe.values.indexOf(fe.value)
-            property bool isLoaded: false
-
-            Layout.fillWidth: true
-            implicitHeight: 32
-            radius: 10
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.35)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-            border.width: 1
-            clip: true
-
-            Component.onCompleted: {
-                Qt.callLater(function() {
-                    enumContainer.isLoaded = true;
-                });
-            }
-
-            Rectangle {
-                id: activeIndicator
-                readonly property var activeRef: enumContainer.segmentRefs[enumContainer.activeIndex] ?? null
-                property real idealX: activeRef ? activeRef.x + enumRow.x : 2
-                property real idealWidth: activeRef ? activeRef.width : 0
-                readonly property real leftBound: 2
-                readonly property real rightBound: Math.max(leftBound, parent ? parent.width - 2 : 2)
-                readonly property real visualLeft: Math.max(leftBound, idealX)
-                readonly property real visualRight: Math.min(rightBound, idealX + idealWidth)
-
-                z: 1
-                height: parent.height - 4
-                radius: 8
-                anchors.verticalCenter: parent.verticalCenter
-                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
-                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                border.width: 1
-                x: visualLeft
-                width: Math.max(0, visualRight - visualLeft)
-
-                Behavior on idealX {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && enumContainer.isLoaded
-                    SpringAnimation {
-                        spring: 4.5
-                        damping: 0.35
-                        mass: 0.65
-                        epsilon: 0.25
-                    }
-                }
-                Behavior on idealWidth {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && enumContainer.isLoaded
-                    SpringAnimation {
-                        spring: 4.5
-                        damping: 0.35
-                        mass: 0.65
-                        epsilon: 0.25
-                    }
-                }
-            }
-
-            RowLayout {
-                id: enumRow
-                anchors.fill: parent
-                anchors.margins: 2
-                spacing: 4
-
-                Repeater {
-                    model: fe.values
-
-                    delegate: Rectangle {
-                        id: segmentBtn
-                        required property var modelData
-                        required property int index
-                        readonly property bool isSelected: modelData === fe.value
-
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        color: "transparent"
-                        Component.onCompleted: {
-                            var refs = enumContainer.segmentRefs.slice();
-                            refs[index] = segmentBtn;
-                            enumContainer.segmentRefs = refs;
-                        }
-
-                        Item {
-                            id: segmentTextClip
-                            readonly property bool overflows: segmentLbl.implicitWidth > width
-                            readonly property real gap: 24
-                            readonly property real stride: segmentLbl.implicitWidth + gap
-                            property real offset: 0
-                            height: parent.height
-                            clip: true
-                            anchors {
-                                left: parent.left
-                                right: parent.right
-                                verticalCenter: parent.verticalCenter
-                                leftMargin: 6
-                                rightMargin: 6
-                            }
-
-                            Text {
-                                id: segmentLbl
-                                x: segmentTextClip.overflows ? segmentTextClip.offset : (parent.width - implicitWidth) / 2
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: (index < fe.labels.length) ? fe.labels[index] : modelData
-                                color: segmentBtn.isSelected ? Theme.accent : Theme.muted
-                                onTextChanged: segmentTextClip.offset = 0
-                                font {
-                                    pixelSize: 11
-                                    bold: segmentBtn.isSelected
-                                    family: Theme.fontFamily
-                                }
-                                Behavior on color {
-                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    ColorAnimation { duration: 120 }
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: fe.selected(modelData)
-                        }
-                    }
-                }
-            }
-        }
-
-        Text {
-            visible: text !== ""
-            text: fe.help
-            color: Theme.muted
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            font { pixelSize: 11; family: Theme.fontFamily }
-        }
-    }
-
     // Estructura de la Vista de Configuración
 
     Flickable {
@@ -494,47 +82,59 @@ Item {
             }
 
             // Búsqueda
-            FormHeader {
+            SettingsHeader {
                 title: I18n.t("config.applauncher.header_search")
             }
 
-            FormSwitch {
-                checked: AppService.search_generic_name
-                label: I18n.t("config.applauncher.search_generic")
-                help: I18n.t("config.applauncher.search_generic_comment")
-                onToggled: AppService.search_generic_name = !AppService.search_generic_name
+            SettingsRow {
+                title: I18n.t("config.applauncher.search_generic")
+                comment: I18n.t("config.applauncher.search_generic_comment")
+                SettingsSwitch {
+                    elastic: true
+                    checked: AppService.search_generic_name
+                    onToggled: AppService.search_generic_name = !AppService.search_generic_name
+                }
             }
 
-            FormSwitch {
-                checked: AppService.search_categories
-                label: I18n.t("config.applauncher.search_categories")
-                help: I18n.t("config.applauncher.search_categories_comment")
-                onToggled: AppService.search_categories = !AppService.search_categories
+            SettingsRow {
+                title: I18n.t("config.applauncher.search_categories")
+                comment: I18n.t("config.applauncher.search_categories_comment")
+                SettingsSwitch {
+                    elastic: true
+                    checked: AppService.search_categories
+                    onToggled: AppService.search_categories = !AppService.search_categories
+                }
             }
 
-            FormSwitch {
-                checked: AppService.search_keywords
-                label: I18n.t("config.applauncher.search_keywords")
-                help: I18n.t("config.applauncher.search_keywords_comment")
-                onToggled: AppService.search_keywords = !AppService.search_keywords
+            SettingsRow {
+                title: I18n.t("config.applauncher.search_keywords")
+                comment: I18n.t("config.applauncher.search_keywords_comment")
+                SettingsSwitch {
+                    elastic: true
+                    checked: AppService.search_keywords
+                    onToggled: AppService.search_keywords = !AppService.search_keywords
+                }
             }
 
-            FormSwitch {
-                checked: AppService.enable_calculator
-                label: I18n.t("config.applauncher.enable_calculator")
-                help: I18n.t("config.applauncher.enable_calculator_comment")
-                onToggled: AppService.enable_calculator = !AppService.enable_calculator
+            SettingsRow {
+                title: I18n.t("config.applauncher.enable_calculator")
+                comment: I18n.t("config.applauncher.enable_calculator_comment")
+                SettingsSwitch {
+                    elastic: true
+                    checked: AppService.enable_calculator
+                    onToggled: AppService.enable_calculator = !AppService.enable_calculator
+                }
             }
 
             // Portapapeles
-            FormHeader {
+            SettingsHeader {
                 title: I18n.t("config.applauncher.header_clipboard")
             }
 
-            FormEnum {
-                label: I18n.t("config.applauncher.preview_position")
-                help: I18n.t("config.applauncher.preview_position_comment")
-                value: AppService.preview_position
+            SettingsSegmentedPicker {
+                title: I18n.t("config.applauncher.preview_position")
+                comment: I18n.t("config.applauncher.preview_position_comment")
+                currentValue: AppService.preview_position
                 values: ["right", "left", "top", "bottom"]
                 labels: [
                     I18n.t("config.applauncher.preview_pos_right"),
@@ -545,105 +145,117 @@ Item {
                 onSelected: (val) => { AppService.preview_position = val }
             }
 
-            FormSlider {
-                label: I18n.t("config.applauncher.preview_width")
+            SettingsSlider {
+                title: I18n.t("config.applauncher.preview_width")
                 value: AppService.preview_width
-                minV: 80
-                maxV: 800
+                minVal: 80
+                maxVal: 800
                 isInt: true
                 onMoved: (v) => { AppService.preview_width = v }
             }
 
-            FormSlider {
-                label: I18n.t("config.applauncher.preview_height")
+            SettingsSlider {
+                title: I18n.t("config.applauncher.preview_height")
                 value: AppService.preview_height
-                minV: 60
-                maxV: 600
+                minVal: 60
+                maxVal: 600
                 isInt: true
                 onMoved: (v) => { AppService.preview_height = v }
             }
 
-            FormSwitch {
-                checked: AppService.show_shortcut_hint
-                label: I18n.t("config.applauncher.show_hint")
-                help: I18n.t("config.applauncher.show_hint_comment")
-                onToggled: AppService.show_shortcut_hint = !AppService.show_shortcut_hint
+            SettingsRow {
+                title: I18n.t("config.applauncher.show_hint")
+                comment: I18n.t("config.applauncher.show_hint_comment")
+                SettingsSwitch {
+                    elastic: true
+                    checked: AppService.show_shortcut_hint
+                    onToggled: AppService.show_shortcut_hint = !AppService.show_shortcut_hint
+                }
             }
 
             // Apariencia
-            FormHeader {
+            SettingsHeader {
                 title: I18n.t("config.applauncher.header_appearance")
             }
 
-            FormSlider {
-                label: I18n.t("config.applauncher.bg_opacity")
+            SettingsSlider {
+                title: I18n.t("config.applauncher.bg_opacity")
                 value: AppService.bgOpacity
-                minV: 0.10
-                maxV: 1.0
+                minVal: 0.10
+                maxVal: 1.0
                 isInt: false
                 onMoved: (v) => { AppService.bgOpacity = v }
             }
 
-            FormSlider {
-                label: I18n.t("config.applauncher.compact_radius")
-                help: I18n.t("config.applauncher.compact_radius_comment")
+            SettingsSlider {
+                title: I18n.t("config.applauncher.compact_radius")
+                comment: I18n.t("config.applauncher.compact_radius_comment")
                 value: AppService.compactRadius
-                minV: -1
-                maxV: 36
+                minVal: -1
+                maxVal: 36
                 isInt: true
                 syncFrom: "Hyprland"
                 suffix: " px"
                 onMoved: (v) => { AppService.compactRadius = v }
             }
 
-            FormSlider {
-                label: I18n.t("config.applauncher.expanded_radius")
-                help: I18n.t("config.applauncher.expanded_radius_comment")
+            SettingsSlider {
+                title: I18n.t("config.applauncher.expanded_radius")
+                comment: I18n.t("config.applauncher.expanded_radius_comment")
                 value: AppService.expandedRadius
-                minV: -1
-                maxV: 36
+                minVal: -1
+                maxVal: 36
                 isInt: true
                 syncFrom: "Hyprland"
                 suffix: " px"
                 onMoved: (v) => { AppService.expandedRadius = v }
             }
 
-            FormSlider {
-                label: I18n.t("config.applauncher.highlight_radius")
-                help: I18n.t("config.applauncher.highlight_radius_comment")
+            SettingsSlider {
+                title: I18n.t("config.applauncher.highlight_radius")
+                comment: I18n.t("config.applauncher.highlight_radius_comment")
                 value: AppService.highlightRadius
-                minV: -1
-                maxV: 36
+                minVal: -1
+                maxVal: 36
                 isInt: true
                 syncFrom: "Hyprland"
                 suffix: " px"
                 onMoved: (v) => { AppService.highlightRadius = v }
             }
 
-            FormSwitch {
-                checked: AppService.show_separator
-                label: I18n.t("config.applauncher.show_separator")
-                help: I18n.t("config.applauncher.show_separator_comment")
-                onToggled: AppService.show_separator = !AppService.show_separator
+            SettingsRow {
+                title: I18n.t("config.applauncher.show_separator")
+                comment: I18n.t("config.applauncher.show_separator_comment")
+                SettingsSwitch {
+                    elastic: true
+                    checked: AppService.show_separator
+                    onToggled: AppService.show_separator = !AppService.show_separator
+                }
             }
 
-            FormSwitch {
-                checked: AppService.show_highlight_indicator
-                label: I18n.t("config.applauncher.show_highlight_indicator")
-                help: I18n.t("config.applauncher.show_highlight_indicator_comment")
-                onToggled: AppService.show_highlight_indicator = !AppService.show_highlight_indicator
+            SettingsRow {
+                title: I18n.t("config.applauncher.show_highlight_indicator")
+                comment: I18n.t("config.applauncher.show_highlight_indicator_comment")
+                SettingsSwitch {
+                    elastic: true
+                    checked: AppService.show_highlight_indicator
+                    onToggled: AppService.show_highlight_indicator = !AppService.show_highlight_indicator
+                }
             }
 
             // Bangs: Búsquedas Rápidas
-            FormHeader {
+            SettingsHeader {
                 title: I18n.t("config.applauncher.header_bangs")
             }
 
-            FormSwitch {
-                checked: AppService.enable_bangs
-                label: I18n.t("config.applauncher.enable_bangs")
-                help: I18n.t("config.applauncher.enable_bangs_comment")
-                onToggled: AppService.enable_bangs = !AppService.enable_bangs
+            SettingsRow {
+                title: I18n.t("config.applauncher.enable_bangs")
+                comment: I18n.t("config.applauncher.enable_bangs_comment")
+                SettingsSwitch {
+                    elastic: true
+                    checked: AppService.enable_bangs
+                    onToggled: AppService.enable_bangs = !AppService.enable_bangs
+                }
             }
 
             Text {

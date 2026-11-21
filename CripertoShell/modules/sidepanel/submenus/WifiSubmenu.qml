@@ -225,125 +225,29 @@ Item {
         spacing: 14
 
         // HEADER VISTA WIFI: [chevron-left.svg] [WI-FI / SSID] [Reload] [Switch Toggle]
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-
-            Rectangle {
-                width: 32
-                height: 32
-                radius: 8
-                clip: true
-                color: Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.12)
-
-                Image {
-                    anchors.centerIn: parent
-                    width: 18
-                    height: 18
-                    source: Theme.iconsPath + "chevron-left.svg"
-                    sourceSize: Qt.size(18, 18)
-                    layer.enabled: true
-
-                    layer.effect: MultiEffect {
-                        colorization: 1
-                        colorizationColor: root.contentTextColor
-                    }
-
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (panelRoot) {
-                            panelRoot.closeWifiMenu();
-                        }
-                    }
-                }
-
+        SubmenuHeader {
+            contentColor: root.contentTextColor
+            backRadius: 8
+            backIconSize: 18
+            iconSource: {
+                if (WifiState.ethernetConnected)
+                    return Theme.iconsPath + "ethernet.svg";
+                if (!WifiState.wifiEnabled || !WifiState.isConnected)
+                    return Theme.iconsPath + "wifi-off.svg";
+                if (WifiState.signalLevel === 1)
+                    return Theme.iconsPath + "wifi-1.svg";
+                if (WifiState.signalLevel === 2)
+                    return Theme.iconsPath + "wifi-2.svg";
+                return Theme.iconsPath + "wifi-3.svg";
             }
-
-            Image {
-                width: 20
-                height: 20
-                source: {
-                    if (WifiState.ethernetConnected)
-                        return Theme.iconsPath + "ethernet.svg";
-
-                    if (!WifiState.wifiEnabled || !WifiState.isConnected)
-                        return Theme.iconsPath + "wifi-off.svg";
-
-                    if (WifiState.signalLevel === 1)
-                        return Theme.iconsPath + "wifi-1.svg";
-
-                    if (WifiState.signalLevel === 2)
-                        return Theme.iconsPath + "wifi-2.svg";
-
-                    return Theme.iconsPath + "wifi-3.svg";
-                }
-                sourceSize: Qt.size(20, 20)
-                layer.enabled: true
-
-                layer.effect: MultiEffect {
-                    colorization: 1
-                    colorizationColor: root.contentTextColor
-                }
-
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-                spacing: 1
-
-                Text {
-                    text: "WI-FI"
-                    color: root.contentTextColor
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSizeTitle
-                        bold: true
-                    }
-
-                }
-
-                Text {
-                    id: headerSubLabel
-
-                    readonly property string stateText: {
-                        if (root.scanning)
-                            return I18n.t("applets.wifi.scanning", "Buscando redes…");
-
-                        return "";
-                    }
-
-                    text: stateText
-                    color: Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.78)
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    visible: opacity > 0
-                    opacity: stateText !== "" ? 1 : 0
-
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSizeSmall
-                    }
-
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled
-
-                        NumberAnimation {
-                            duration: 180
-                            easing.type: Easing.OutCubic
-                        }
-
-                    }
-
-                }
-
+            iconSize: 20
+            title: "WI-FI"
+            titlePixelSize: Theme.fontSizeTitle
+            subtitle: root.scanning ? I18n.t("applets.wifi.scanning", "Buscando redes…") : ""
+            subtitleFade: true
+            onBackClicked: {
+                if (panelRoot)
+                    panelRoot.closeWifiMenu();
             }
 
             // Botón Reload / Rescan
@@ -363,7 +267,7 @@ Item {
                     source: Theme.iconsPath + "refresh.svg"
                     sourceSize: Qt.size(14, 14)
                     opacity: (root.scanning || !WifiState.wifiEnabled) ? 0.4 : 0.9
-                    layer.enabled: true
+                    layer.enabled: visible && !GamemodeService.gamemodeActive
 
                     NumberAnimation {
                         id: sidePanelRescanSpin
@@ -400,7 +304,7 @@ Item {
                 }
 
                 Behavior on color {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                     ColorAnimation {
                         duration: 120
@@ -510,59 +414,18 @@ Item {
                                     Layout.alignment: Qt.AlignVCenter
                                     spacing: 1
 
-                                    Item {
-                                        id: ssidClip
-
-                                        readonly property bool overflows: ssidTextA.implicitWidth > ssidClip.width
-                                        readonly property real gap: 36
-                                        readonly property real stride: ssidTextA.implicitWidth + gap
-                                        property real offset: 0
-
+                                    MenuMarqueeText {
                                         Layout.fillWidth: true
-                                        height: ssidTextA.implicitHeight
-                                        clip: true
-
-                                        Text {
-                                            id: ssidTextA
-
-                                            x: ssidClip.overflows ? ssidClip.offset : 0
-                                            text: model.ssid
-                                            color: model.inUse ? root.activeWifiColor : root.contentTextColor
-                                            onTextChanged: ssidClip.offset = 0
-
-                                            font {
-                                                family: Theme.fontFamily
-                                                pixelSize: Theme.fontSizeBody
-                                                bold: model.inUse
-                                            }
-
-                                        }
-
-                                        Text {
-                                            x: ssidClip.overflows ? ssidClip.offset + ssidClip.stride : 0
-                                            visible: ssidClip.overflows
-                                            text: ssidTextA.text
-                                            color: ssidTextA.color
-                                            font: ssidTextA.font
-                                        }
-
-                                        SequentialAnimation on offset {
-                                            running: ssidClip.overflows && Theme.animationsEnabled && root.visible
-                                            loops: Animation.Infinite
-
-                                            PauseAnimation {
-                                                duration: 1500
-                                            }
-
-                                            NumberAnimation {
-                                                from: 0
-                                                to: -ssidClip.stride
-                                                duration: Math.max(2000, ssidClip.stride * 14)
-                                                easing.type: Easing.Linear
-                                            }
-
-                                        }
-
+                                        text: model.ssid
+                                        color: model.inUse ? root.activeWifiColor : root.contentTextColor
+                                        pixelSize: Theme.fontSizeBody
+                                        bold: model.inUse
+                                        gap: 36
+                                        active: root.visible
+                                        pauseDuration: 1500
+                                        msPerPx: 14
+                                        minDuration: 2000
+                                        elideWhenInactive: false
                                     }
 
                                     Text {
@@ -640,71 +503,14 @@ Item {
         }
 
         // BOTÓN INFERIOR: [Gestionar WiFi]
-        Rectangle {
-            id: gestionBtn
-
-            readonly property color btnBaseBg: WifiState.wifiEnabled ? root.contentTextColor : Theme.accent
-            readonly property color btnContentColor: WifiState.wifiEnabled ? root.activeWifiColor : Theme.textOn(Theme.accent)
-
-            Layout.fillWidth: true
-            height: 42
-            radius: 12
-            clip: true
-            color: WifiState.wifiEnabled ? (gestionMa.pressed ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.max(0, btnBaseBg.hsvValue - 0.1), 0.95) : (gestionHov.containsMouse ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.min(1, btnBaseBg.hsvValue + 0.08), 0.9) : btnBaseBg)) : (gestionMa.pressed ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.max(0, btnBaseBg.hsvValue - 0.12), 0.9) : (gestionHov.containsMouse ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.min(1, btnBaseBg.hsvValue + 0.08), 0.95) : btnBaseBg))
-
-            RowLayout {
-                anchors.centerIn: parent
-                spacing: 6
-
-                Image {
-                    width: 14
-                    height: 14
-                    source: Theme.iconsPath + "settings.svg"
-                    sourceSize: Qt.size(14, 14)
-                    layer.enabled: true
-
-                    layer.effect: MultiEffect {
-                        colorization: 1
-                        colorizationColor: gestionBtn.btnContentColor
-                    }
-
-                }
-
-                Text {
-                    text: I18n.t("applets.wifi.manage", "Gestionar WiFi")
-                    color: gestionBtn.btnContentColor
-
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSizeBody
-                        bold: true
-                    }
-
-                }
-
-            }
-
-            HoverHandler {
-                id: gestionHov
-            }
-
-            MouseArea {
-                id: gestionMa
-
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: ConfigAppState.select("wifi")
-            }
-
-            Behavior on color {
-                enabled: Theme.animationsEnabled
-
-                ColorAnimation {
-                    duration: 120
-                }
-
-            }
-
+        SubmenuManageFooter {
+            text: I18n.t("applets.wifi.manage", "Gestionar WiFi")
+            configSection: "wifi"
+            baseColor: WifiState.wifiEnabled ? root.contentTextColor : Theme.accent
+            contentColor: WifiState.wifiEnabled ? root.activeWifiColor : Theme.textOn(Theme.accent)
+            fontPixelSize: Theme.fontSizeBody
+            solidContrastMode: true
+            activeContrast: WifiState.wifiEnabled
         }
 
     }

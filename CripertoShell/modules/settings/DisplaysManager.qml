@@ -396,8 +396,9 @@ Item {
             // Mini-canvas
             RowLayout {
                 Layout.fillWidth: true
-                SectionLabel {
-                    label: I18n.t("config.displays.layout", "DISPOSICIÓN")
+                SettingsHeader {
+                    centered: true; topSpacing: 4; bottomSpacing: 0; lineAlpha: 0.1
+                    title: I18n.t("config.displays.layout", "DISPOSICIÓN")
                     Layout.fillWidth: true
                 }
             }
@@ -1011,8 +1012,9 @@ Item {
             }
 
             // Lista de monitores
-            SectionLabel {
-                label: I18n.t("config.displays.monitors", "MONITORES")
+            SettingsHeader {
+                centered: true; topSpacing: 4; bottomSpacing: 0; lineAlpha: 0.1
+                title: I18n.t("config.displays.monitors", "MONITORES")
             }
 
             ColumnLayout {
@@ -1113,8 +1115,9 @@ Item {
             }
 
             // Form del monitor seleccionado
-            SectionLabel {
-                label: root._findSelected() ? (I18n.t("config.displays.settings", "AJUSTES") + " — " + root._findSelected().name) : I18n.t("config.displays.settings", "AJUSTES")
+            SettingsHeader {
+                centered: true; topSpacing: 4; bottomSpacing: 0; lineAlpha: 0.1
+                title: root._findSelected() ? (I18n.t("config.displays.settings", "AJUSTES") + " — " + root._findSelected().name) : I18n.t("config.displays.settings", "AJUSTES")
             }
 
             Loader {
@@ -1124,8 +1127,9 @@ Item {
             }
 
             // Gamma
-            SectionLabel {
-                label: I18n.t("config.displays.gamma_section", "Brillo de Pantalla (Gamma)")
+            SettingsHeader {
+                centered: true; topSpacing: 4; bottomSpacing: 0; lineAlpha: 0.1
+                title: I18n.t("config.displays.gamma_section", "Brillo de Pantalla (Gamma)")
             }
 
             ColumnLayout {
@@ -1397,8 +1401,9 @@ Item {
             }
 
             // Hyprsunset
-            SectionLabel {
-                label: I18n.t("config.displays.blue_light", "Filtro de Luz Azul (Hyprsunset)")
+            SettingsHeader {
+                centered: true; topSpacing: 4; bottomSpacing: 0; lineAlpha: 0.1
+                title: I18n.t("config.displays.blue_light", "Filtro de Luz Azul (Hyprsunset)")
             }
 
             ColumnLayout {
@@ -4929,39 +4934,6 @@ Item {
         }
     }
 
-    component SectionLabel: RowLayout {
-        id: secLbl
-
-        property string label: ""
-
-        Layout.fillWidth: true
-        Layout.topMargin: 4
-        spacing: 8
-
-        Rectangle {
-            Layout.fillWidth: true
-            height: 1
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-        }
-
-        Text {
-            text: secLbl.label
-            color: Theme.muted
-            font.pixelSize: 9
-            font.bold: true
-            font.family: Theme.fontFamily
-            font.capitalization: Font.AllUppercase
-            font.letterSpacing: 1.5
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            height: 1
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-        }
-
-    }
-
     // TogglePill auxiliar (label + mini-switch).
     component TogglePill: RowLayout {
         id: tp
@@ -4980,51 +4952,12 @@ Item {
             font.family: Theme.fontFamily
         }
 
-        Rectangle {
-            id: tpTrack
-
-            width: 32
-            height: 18
-            radius: 9
-            color: tp.checked ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75) : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-
-            Rectangle {
-                width: 12
-                height: 12
-                radius: 6
-                color: Theme.text
-                anchors.verticalCenter: parent.verticalCenter
-                x: tp.checked ? tpTrack.width - width - 3 : 3
-
-                Behavior on x {
-                    enabled: Theme.animationsEnabled
-
-                    NumberAnimation {
-                        duration: 200
-                        easing.type: Easing.OutCubic
-                    }
-
-                }
-
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: tp.toggled()
-            }
-
-            Behavior on color {
-                enabled: Theme.animationsEnabled
-
-                ColorAnimation {
-                    duration: 200
-                }
-
-            }
-
+        SettingsSwitch {
+            pillWidth: 32
+            pillHeight: 18
+            checked: tp.checked
+            onToggled: tp.toggled()
         }
-
     }
 
     ContextMenu {

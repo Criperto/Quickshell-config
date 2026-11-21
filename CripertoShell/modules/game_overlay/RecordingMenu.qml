@@ -499,150 +499,21 @@ Item {
         // Fila de toggles: -high, -na, -mic
         Item { width: parent.width; height: 8 }
 
-        Row {
-            id:      toggleRow
-            width:   parent.width
-            height:  62
-            spacing: 8
-
-            property color inactiveColor:  Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-            property color inactiveBorder: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-            property real  btnWidth:       (width - spacing * 2) / 3
-
-            // Botón -high
-            Rectangle {
-                id: highBtn
-                width:  parent.btnWidth
-                height: parent.height
-                radius: 12
-                property bool active: recordMenu.highQuality
-                color: active ? Theme.color2 : parent.inactiveColor
-                border.color: (recordMenu.inputFocused && recordMenu.keyIndex === 1)
-                    ? Theme.accent
-                    : (active ? Theme.color2 : parent.inactiveBorder)
-                border.width: (recordMenu.inputFocused && recordMenu.keyIndex === 1) ? 2 : 1.5
-                opacity: recordMenu.recording ? 0.55 : 1.0
-                Behavior on color        {
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 180 } }
-                Behavior on border.color {
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 130 } }
-
-                Image {
-                    id: highIcon
-                    anchors.centerIn: parent
-                    source:     Theme.iconsPath + "high-quality.svg"
-                    sourceSize: Qt.size(24, 24)
-                    smooth:     true
-                    visible:    false
-                }
-                MultiEffect {
-                    source:            highIcon
-                    anchors.fill:      highIcon
-                    colorization:      1.0
-                    colorizationColor: highBtn.active ? Theme.textOn(highBtn.color) : Theme.accent
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape:  Qt.PointingHandCursor
-                    enabled:      !recordMenu.recording
-                    onEntered:    recordMenu.keyIndex = 1
-                    onClicked:    RecordingConfig.highQuality = !RecordingConfig.highQuality
-                }
-            }
-
-            // Botón -na
-            Rectangle {
-                id: naBtn
-                width:  parent.btnWidth
-                height: parent.height
-                radius: 12
-                property bool active: recordMenu.noAudio
-                color: active ? Theme.color2 : parent.inactiveColor
-                border.color: (recordMenu.inputFocused && recordMenu.keyIndex === 2)
-                    ? Theme.accent
-                    : (active ? Theme.color2 : parent.inactiveBorder)
-                border.width: (recordMenu.inputFocused && recordMenu.keyIndex === 2) ? 2 : 1.5
-                opacity: recordMenu.recording ? 0.55 : 1.0
-                Behavior on color        {
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 180 } }
-                Behavior on border.color {
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 130 } }
-
-                Image {
-                    id: naIcon
-                    anchors.centerIn: parent
-                    source:     Theme.iconsPath + "audio-volume-muted.svg"
-                    sourceSize: Qt.size(24, 24)
-                    smooth:     true
-                    visible:    false
-                }
-                MultiEffect {
-                    source:            naIcon
-                    anchors.fill:      naIcon
-                    colorization:      1.0
-                    colorizationColor: naBtn.active ? Theme.textOn(naBtn.color) : Theme.accent
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape:  Qt.PointingHandCursor
-                    enabled:      !recordMenu.recording
-                    onEntered:    recordMenu.keyIndex = 2
-                    onClicked:    RecordingConfig.noAudio = !RecordingConfig.noAudio
-                }
-            }
-
-            // Botón -mic
-            Rectangle {
-                id: micBtn
-                width:  parent.btnWidth
-                height: parent.height
-                radius: 12
-                property bool active: recordMenu.useMic
-                color: active ? Theme.color2 : parent.inactiveColor
-                border.color: (recordMenu.inputFocused && recordMenu.keyIndex === 3)
-                    ? Theme.accent
-                    : (active ? Theme.color2 : parent.inactiveBorder)
-                border.width: (recordMenu.inputFocused && recordMenu.keyIndex === 3) ? 2 : 1.5
-                opacity: recordMenu.recording ? 0.55 : 1.0
-                Behavior on color        {
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 180 } }
-                Behavior on border.color {
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 130 } }
-
-                Image {
-                    id: micIcon
-                    anchors.centerIn: parent
-                    source:     Theme.iconsPath + "microphone.svg"
-                    sourceSize: Qt.size(24, 24)
-                    smooth:     true
-                    visible:    false
-                }
-                MultiEffect {
-                    source:            micIcon
-                    anchors.fill:      micIcon
-                    colorization:      1.0
-                    colorizationColor: micBtn.active ? Theme.textOn(micBtn.color) : Theme.accent
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape:  Qt.PointingHandCursor
-                    enabled:      !recordMenu.recording
-                    onEntered:    recordMenu.keyIndex = 3
-                    onClicked:    RecordingConfig.useMic = !RecordingConfig.useMic
-                }
-            }
+        RecordingToggles {
+            id: toggleRow
+            width: parent.width
+            recording: recordMenu.recording
+            highQuality: recordMenu.highQuality
+            noAudio: recordMenu.noAudio
+            useMic: recordMenu.useMic
+            buttonHeight: 62
+            buttonRadius: 12
+            iconSize: 24
+            disabledOpacity: 0.55
+            overlayStyle: true
+            inputFocused: recordMenu.inputFocused
+            focusedKeyIndex: recordMenu.keyIndex
+            onKeyHovered: keyIdx => recordMenu.keyIndex = keyIdx
         }
     }
 

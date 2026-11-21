@@ -194,7 +194,7 @@ ColumnLayout {
                         }
                     }
 
-                    NetworkSwitch {
+                    SettingsSwitch {
                         Layout.alignment: Qt.AlignVCenter
                         checked: !!model.isActive
                         enabled: !vpnItem.isBusy && !vpnToggleProc.running

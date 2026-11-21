@@ -1,14 +1,13 @@
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::env;
-use std::fs::{self, File};
+use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
-fn get_hypr_dir() -> PathBuf {
-    let home = env::var("HOME").unwrap_or_default();
-    PathBuf::from(format!("{}/.config/hypr", home))
+fn get_hypr_dir() -> Option<PathBuf> {
+    crate::utils::xdg_config_home().map(|c| c.join("hypr"))
 }
 
 fn clean_key_for_std(k: &str) -> String {
@@ -110,7 +109,7 @@ fn extract_keys_from_expr(expr: &str) -> Vec<String> {
         .collect()
 }
 
-fn parse_bind_line(line: &str) -> Option<(String, String)> {
+fn find_bind_comma(line: &str) -> Option<(usize, usize)> {
     let idx = line.find("hl.bind(")?;
     let start = idx + 8;
     let bytes = line.as_bytes();
@@ -119,7 +118,6 @@ fn parse_bind_line(line: &str) -> Option<(String, String)> {
     let mut in_quotes = false;
     let mut quote_char = 0u8;
     let mut escape = false;
-    let mut comma_idx = None;
 
     for i in start..bytes.len() {
         let b = bytes[i];
@@ -149,15 +147,18 @@ fn parse_bind_line(line: &str) -> Option<(String, String)> {
                     break;
                 }
             } else if b == b',' && paren_count == 1 {
-                comma_idx = Some(i);
-                break;
+                return Some((start, i));
             }
         }
     }
+    None
+}
 
-    let c_idx = comma_idx?;
+fn parse_bind_line(line: &str) -> Option<(String, String)> {
+    let (start, c_idx) = find_bind_comma(line)?;
     let key_expr = line[start..c_idx].trim().to_string();
 
+    let bytes = line.as_bytes();
     let mut end_idx = line.len();
     for i in (c_idx + 1..bytes.len()).rev() {
         if bytes[i] == b')' {
@@ -171,58 +172,47 @@ fn parse_bind_line(line: &str) -> Option<(String, String)> {
 }
 
 fn replace_bind_keys(line: &str, new_keys_lua: &str) -> String {
-    let idx = match line.find("hl.bind(") {
-        Some(i) => i,
-        None => return line.to_string(),
-    };
-    let start = idx + 8;
-    let bytes = line.as_bytes();
-
-    let mut paren_count = 1;
-    let mut in_quotes = false;
-    let mut quote_char = 0u8;
-    let mut escape = false;
-    let mut comma_idx = None;
-
-    for i in start..bytes.len() {
-        let b = bytes[i];
-        if escape {
-            escape = false;
-            continue;
-        }
-        if b == b'\\' {
-            escape = true;
-            continue;
-        }
-        if b == b'"' || b == b'\'' {
-            if !in_quotes {
-                in_quotes = true;
-                quote_char = b;
-            } else if b == quote_char {
-                in_quotes = false;
-            }
-            continue;
-        }
-        if !in_quotes {
-            if b == b'(' {
-                paren_count += 1;
-            } else if b == b')' {
-                paren_count -= 1;
-                if paren_count <= 0 {
-                    break;
-                }
-            } else if b == b',' && paren_count == 1 {
-                comma_idx = Some(i);
-                break;
-            }
-        }
-    }
-
-    if let Some(c) = comma_idx {
+    if let Some((start, c)) = find_bind_comma(line) {
         format!("{}{}{}", &line[..start], new_keys_lua, &line[c..])
     } else {
         line.to_string()
     }
+}
+
+fn sys_prog_table_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"local\s+sys_prog\s*=\s*\{([\s\S]*?)\}").unwrap())
+}
+
+fn sys_prog_line_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r#"^\s*(\w+)\s*=\s*(?:"([^"]*)"|'([^']*)'|\[\[([\s\S]*?)\]\])"#).unwrap()
+    })
+}
+
+fn title_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"(?i)^--\s*Title:\s*([\w\.\-]+)").unwrap())
+}
+
+fn name_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r#"(?i)--\s*Name:\s*"([^"]*)"(?:\s*--\s*CustomName:\s*"([^"]*)")?"#).unwrap()
+    })
+}
+
+fn cmd_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r#"hl\.dsp\.exec_cmd\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|\[\[([\s\S]*?)\]\])\s*\)"#).unwrap()
+    })
+}
+
+fn nonword_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"\W+").unwrap())
 }
 
 fn parse_system_programs(filepath: &PathBuf) -> HashMap<String, String> {
@@ -232,13 +222,12 @@ fn parse_system_programs(filepath: &PathBuf) -> HashMap<String, String> {
         Err(_) => return programs,
     };
 
-    let table_re = Regex::new(r"local\s+sys_prog\s*=\s*\{([\s\S]*?)\}").unwrap();
-    let match_table = match table_re.captures(&content) {
+    let match_table = match sys_prog_table_re().captures(&content) {
         Some(c) => c.get(1).unwrap().as_str(),
         None => return programs,
     };
 
-    let line_re = Regex::new(r#"^\s*(\w+)\s*=\s*(?:"([^"]*)"|'([^']*)'|\[\[([\s\S]*?)\]\])"#).unwrap();
+    let line_re = sys_prog_line_re();
     for line in match_table.lines() {
         let line_strip = line.trim().trim_end_matches(',');
         if let Some(caps) = line_re.captures(line_strip) {
@@ -271,18 +260,24 @@ struct ShortcutItem {
     command: String,
 }
 
-fn resolve_user_shortcut_file(shortcut_id: &str) -> PathBuf {
-    let hypr_dir = get_hypr_dir();
+fn resolve_user_shortcut_file(shortcut_id: &str) -> Option<PathBuf> {
+    let hypr_dir = get_hypr_dir()?;
     let local_file = hypr_dir.join("keybinduser.local.lua");
     if local_file.exists() {
         if let Ok(content) = fs::read_to_string(&local_file) {
             let needle = format!("--Name: \"{}\"", shortcut_id);
             if content.contains(&needle) {
-                return local_file;
+                return Some(local_file);
             }
         }
     }
-    hypr_dir.join("keybinduser.lua")
+    Some(hypr_dir.join("keybinduser.lua"))
+}
+
+fn write_lines_atomic(path: &PathBuf, lines: &[&str]) -> bool {
+    let mut out = lines.join("\n");
+    out.push('\n');
+    crate::utils::atomic_write(path, &out).is_ok()
 }
 
 fn norm_keys_sig(keys: &[String]) -> String {
@@ -293,7 +288,10 @@ fn norm_keys_sig(keys: &[String]) -> String {
 }
 
 fn load_all_shortcuts() -> Vec<ShortcutItem> {
-    let hypr_dir = get_hypr_dir();
+    let hypr_dir = match get_hypr_dir() {
+        Some(d) => d,
+        None => return Vec::new(),
+    };
     let sys_file = hypr_dir.join("keybindsys.lua");
     let user_file = hypr_dir.join("keybinduser.lua");
     let local_file = hypr_dir.join("keybinduser.local.lua");
@@ -301,9 +299,9 @@ fn load_all_shortcuts() -> Vec<ShortcutItem> {
     let system_programs = parse_system_programs(&sys_file);
     let mut shortcuts: Vec<ShortcutItem> = Vec::new();
 
-    let title_re = Regex::new(r"(?i)^--\s*Title:\s*([\w\.\-]+)").unwrap();
-    let name_re = Regex::new(r#"(?i)--\s*Name:\s*"([^"]*)"(?:\s*--\s*CustomName:\s*"([^"]*)")?"#).unwrap();
-    let cmd_re = Regex::new(r#"hl\.dsp\.exec_cmd\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|\[\[([\s\S]*?)\]\])\s*\)"#).unwrap();
+    let title_re = title_re();
+    let name_re = name_re();
+    let cmd_re = cmd_re();
 
     let parse_file = |filepath: &PathBuf, is_system: bool| -> Vec<ShortcutItem> {
         let mut parsed = Vec::new();
@@ -441,10 +439,10 @@ fn load_all_shortcuts() -> Vec<ShortcutItem> {
 }
 
 fn update_shortcut(shortcut_id: &str, keys_list: &[String]) -> bool {
-    let user_file = resolve_user_shortcut_file(shortcut_id);
-    if !user_file.exists() {
-        return false;
-    }
+    let user_file = match resolve_user_shortcut_file(shortcut_id) {
+        Some(f) if f.exists() => f,
+        _ => return false,
+    };
 
     let content = match fs::read_to_string(&user_file) {
         Ok(c) => c,
@@ -485,21 +483,17 @@ fn update_shortcut(shortcut_id: &str, keys_list: &[String]) -> bool {
     }
 
     if modified {
-        if let Ok(mut f) = File::create(&user_file) {
-            for l in lines {
-                let _ = writeln!(f, "{}", l);
-            }
-            return true;
-        }
+        let refs: Vec<&str> = lines.iter().map(|s| s.as_str()).collect();
+        return write_lines_atomic(&user_file, &refs);
     }
     false
 }
 
 fn unassign_shortcut(shortcut_id: &str) -> bool {
-    let user_file = resolve_user_shortcut_file(shortcut_id);
-    if !user_file.exists() {
-        return false;
-    }
+    let user_file = match resolve_user_shortcut_file(shortcut_id) {
+        Some(f) if f.exists() => f,
+        _ => return false,
+    };
 
     let content = match fs::read_to_string(&user_file) {
         Ok(c) => c,
@@ -524,44 +518,40 @@ fn unassign_shortcut(shortcut_id: &str) -> bool {
     }
 
     if modified {
-        if let Ok(mut f) = File::create(&user_file) {
-            for l in lines {
-                let _ = writeln!(f, "{}", l);
-            }
-            return true;
-        }
+        let refs: Vec<&str> = lines.iter().map(|s| s.as_str()).collect();
+        return write_lines_atomic(&user_file, &refs);
     }
     false
 }
 
 fn add_custom_app(app_name: &str, cmd_str: &str, keys_list: &[String]) -> serde_json::Value {
-    let re = Regex::new(r"\W+").unwrap();
-    let mut varname = re.replace_all(app_name, "").to_lowercase();
+    let mut varname = nonword_re().replace_all(app_name, "").to_lowercase();
     if varname.is_empty() {
         varname = format!("customapp{}", std::process::id());
     }
 
     let shortcut_id = format!("config.shortcuts.{}", varname);
-    let hypr_dir = get_hypr_dir();
-    let local_file = hypr_dir.join("keybinduser.local.lua");
-    let user_file = if local_file.exists() {
-        local_file
-    } else {
-        hypr_dir.join("keybinduser.lua")
-    };
-
-    if user_file.exists() {
-        let keys_lua = if !keys_list.is_empty() {
-            keys_to_lua_expr(keys_list)
+    if let Some(hypr_dir) = get_hypr_dir() {
+        let local_file = hypr_dir.join("keybinduser.local.lua");
+        let user_file = if local_file.exists() {
+            local_file
         } else {
-            "\"\"".to_string()
+            hypr_dir.join("keybinduser.lua")
         };
-        let comment_prefix = if keys_list.is_empty() { "-- " } else { "" };
-        let cmd_escaped = cmd_str.replace('\\', "\\\\").replace('"', "\\\"");
 
-        if let Ok(mut f) = fs::OpenOptions::new().append(true).open(&user_file) {
-            let _ = writeln!(f, "\n--Name: \"{}\" --CustomName: \"{}\"", shortcut_id, app_name);
-            let _ = writeln!(f, "{}hl.bind({}, hl.dsp.exec_cmd(\"{}\"))", comment_prefix, keys_lua, cmd_escaped);
+        if user_file.exists() {
+            let keys_lua = if !keys_list.is_empty() {
+                keys_to_lua_expr(keys_list)
+            } else {
+                "\"\"".to_string()
+            };
+            let comment_prefix = if keys_list.is_empty() { "-- " } else { "" };
+            let cmd_escaped = cmd_str.replace('\\', "\\\\").replace('"', "\\\"");
+
+            if let Ok(mut f) = fs::OpenOptions::new().append(true).open(&user_file) {
+                let _ = writeln!(f, "\n--Name: \"{}\" --CustomName: \"{}\"", shortcut_id, app_name);
+                let _ = writeln!(f, "{}hl.bind({}, hl.dsp.exec_cmd(\"{}\"))", comment_prefix, keys_lua, cmd_escaped);
+            }
         }
     }
 
@@ -572,10 +562,10 @@ fn add_custom_app(app_name: &str, cmd_str: &str, keys_list: &[String]) -> serde_
 }
 
 fn delete_custom_app(shortcut_id: &str) -> bool {
-    let user_file = resolve_user_shortcut_file(shortcut_id);
-    if !user_file.exists() {
-        return false;
-    }
+    let user_file = match resolve_user_shortcut_file(shortcut_id) {
+        Some(f) if f.exists() => f,
+        _ => return false,
+    };
 
     let content = match fs::read_to_string(&user_file) {
         Ok(c) => c,
@@ -599,21 +589,14 @@ fn delete_custom_app(shortcut_id: &str) -> bool {
         new_lines.push(line);
     }
 
-    if let Ok(mut f) = File::create(&user_file) {
-        for l in new_lines {
-            let _ = writeln!(f, "{}", l);
-        }
-        true
-    } else {
-        false
-    }
+    write_lines_atomic(&user_file, &new_lines)
 }
 
 fn edit_app_shortcut(shortcut_id: &str, new_name: &str, new_cmd: &str, new_keys: &[String]) -> bool {
-    let user_file = resolve_user_shortcut_file(shortcut_id);
-    if !user_file.exists() {
-        return false;
-    }
+    let user_file = match resolve_user_shortcut_file(shortcut_id) {
+        Some(f) if f.exists() => f,
+        _ => return false,
+    };
 
     let content = match fs::read_to_string(&user_file) {
         Ok(c) => c,
@@ -652,14 +635,8 @@ fn edit_app_shortcut(shortcut_id: &str, new_name: &str, new_cmd: &str, new_keys:
     let cmd_escaped = new_cmd.replace('\\', "\\\\").replace('"', "\\\"");
     lines[b_idx] = format!("{}hl.bind({}, hl.dsp.exec_cmd(\"{}\"))", comment_prefix, new_keys_lua, cmd_escaped);
 
-    if let Ok(mut f) = File::create(&user_file) {
-        for l in lines {
-            let _ = writeln!(f, "{}", l);
-        }
-        true
-    } else {
-        false
-    }
+    let refs: Vec<&str> = lines.iter().map(|s| s.as_str()).collect();
+    write_lines_atomic(&user_file, &refs)
 }
 
 pub fn run(args: &[String]) {
@@ -670,9 +647,10 @@ pub fn run(args: &[String]) {
             let list = load_all_shortcuts();
             if let Ok(json_str) = serde_json::to_string_pretty(&list) {
                 let lang = args.get(1).map(|s| s.as_str()).unwrap_or("es_ar");
-                let home = env::var("HOME").unwrap_or_default();
-                let cache_file = format!("{}/.cache/qs_shortcuts_{}.json", home, lang.to_lowercase());
-                let _ = fs::write(cache_file, &json_str);
+                if let Some(cache_dir) = crate::utils::xdg_cache_home() {
+                    let cache_file = cache_dir.join(format!("qs_shortcuts_{}.json", lang.to_lowercase()));
+                    let _ = crate::utils::atomic_write(&cache_file, &json_str);
+                }
                 println!("{}", json_str);
             }
         }

@@ -7,14 +7,7 @@ import CripertoShell 1.0
 Scope {
     id: monitor
 
-    readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config"))
-    readonly property string qsHelperBin: {
-        var base = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ""
-        if (base && base.indexOf(".gemini") === -1 && base.indexOf("quickshell") !== -1) {
-            return base + "/bin/qs-helper"
-        }
-        return configDir + "/quickshell/bin/qs-helper"
-    }
+    readonly property string qsHelperBin: ConfigIO.qsHelperBin
 
     property string rawOutputBuffer: ""
 

@@ -10,6 +10,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import CripertoShell 1.0
 
 Singleton {
     id: root
@@ -52,7 +53,7 @@ Singleton {
         // (señal de DesktopEntries) o cuando se llamó explícitamente.
         // Cambio de tema no necesita --no-cache: el caché lleva el
         // nombre del tema y al cambiar hay miss natural.
-        var args = [root.shellRoot + "/bin/qs-helper", "icons", root.gtkIconTheme,
+        var args = [ConfigIO.qsHelperBin, "icons", root.gtkIconTheme,
                     "--cache-path", root.cachePath]
         if (forceRefresh === true) args.push("--no-cache")
         findIconsProc.command = args

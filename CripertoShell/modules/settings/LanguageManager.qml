@@ -485,7 +485,7 @@ Item {
                 }
             }
 
-            Separator {}
+            SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4 }
 
             // SECCIÓN 1: Idioma de la interfaz (Quickshell)
             ColumnLayout {
@@ -675,7 +675,7 @@ Item {
                         }
                     }
 
-            Separator {}
+            SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4 }
 
             // SECCIÓN 2: Idioma del sistema (OS)
             ColumnLayout {
@@ -935,7 +935,7 @@ Item {
                         }
                     }
 
-            Separator {}
+            SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4 }
 
             // SECCIÓN 3: Distribución del teclado (Hyprland)
             ColumnLayout {
@@ -1456,7 +1456,7 @@ Item {
                             }
                         }
 
-                        Separator {}
+                        SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4 }
 
                         // Keyboard Model Section
                         Text {
@@ -1735,7 +1735,7 @@ Item {
                         }
                     }
 
-            Separator {}
+            SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4 }
 
         // Footer / Status / Acciones
         ColumnLayout {
@@ -1968,14 +1968,6 @@ Item {
                 }
             }
         }
-    }
-
-    component Separator: Rectangle {
-        Layout.fillWidth: true
-        height: 1
-        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
-        Layout.topMargin: 4
-        Layout.bottomMargin: 4
     }
 
     ContextMenu {

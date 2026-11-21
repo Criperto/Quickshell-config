@@ -66,8 +66,7 @@ Singleton {
 
     function advance(forward) {
         // Refresh async en cada Tab — la data llega para el próximo advance.
-        clientsRefresh.running = false
-        clientsRefresh.running = true
+        OverviewState.refreshClients()
 
         if (!root.active) {
             root.list = buildList()
@@ -166,42 +165,8 @@ Singleton {
         interval: 500
         repeat: true
         running: root.active
-        onTriggered: {
-            clientsRefresh.running = false
-            clientsRefresh.running = true
-        }
+        onTriggered: OverviewState.refreshClients()
     }
 
-    Process {
-        id: clientsRefresh
-        command: ["hyprctl", "clients", "-j"]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (!text || text.trim() === "") return
-                try {
-                    var arr = JSON.parse(text)
-                    var map = ({})
-                    for (var i = 0; i < arr.length; i++) {
-                        var c = arr[i]
-                        var a = c.address
-                        if (a && !a.startsWith("0x")) a = "0x" + a
-                        map[a] = c
-                        if (c.focusHistoryID === 0 && (!HyprlandEvents.activeWindowAddress || HyprlandEvents.activeWindowAddress === "")) {
-                            HyprlandEvents.activeWindowAddress = a
-                        }
-                    }
-                    OverviewState.clientsByAddr = map
-                } catch (e) {
-                    console.warn("[TabCycle] hyprctl parse error:", e)
-                }
-            }
-        }
-    }
-
-    Component.onCompleted: clientsRefresh.running = true
-
-    Component.onDestruction: {
-        if (clientsRefresh.running) clientsRefresh.running = false
-    }
+    Component.onCompleted: OverviewState.refreshClients()
 }

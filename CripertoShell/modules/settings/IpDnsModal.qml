@@ -599,8 +599,16 @@ Item {
                     }
 
                     // Selector DHCP / Manual
-                    NetworkSegmentedPicker {
+                    SettingsSegmentedPicker {
                         active: !modalRoot.saving
+                        labelPixelSize: Theme.fontSizeBodySecondary
+                        readonly property real _h2: Theme.color2.hsvHue >= 0 ? Theme.color2.hsvHue : 0.0
+                        unselectedColor: Qt.hsva(_h2, Math.min(1, Theme.color2.hsvSaturation * 0.70), Math.min(1, Math.max(0.78, Theme.color2.hsvValue + 0.12)), 0.86)
+                        unselectedHoverColor: Qt.hsva(_h2, Theme.color2.hsvSaturation, Math.min(1, Theme.color2.hsvValue + 0.15), 1.0)
+                        containerColor: Qt.hsva(_h2, Math.min(1, Theme.color2.hsvSaturation * 0.55), Math.max(0.05, Theme.color2.hsvValue * 0.35), 0.16)
+                        containerBorderColor: Qt.hsva(_h2, Math.min(1, Theme.color2.hsvSaturation * 0.70), Theme.color2.hsvValue, 0.24)
+                        indicatorColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                        indicatorBorderColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
                         options: [
                             { value: "auto", label: I18n.t("config.wifi.ip_method_dhcp", "Automático (DHCP)") },
                             { value: "manual", label: I18n.t("config.wifi.ip_method_manual", "Manual (Estática)") }
@@ -713,7 +721,7 @@ Item {
                             }
                         }
 
-                        NetworkSwitch {
+                        SettingsSwitch {
                             checked: modalRoot.ip4IgnoreAutoDns
                             enabled: !modalRoot.saving
                             onToggled: modalRoot.ip4IgnoreAutoDns = !modalRoot.ip4IgnoreAutoDns
@@ -721,7 +729,7 @@ Item {
                     }
                 }
 
-                NetworkSeparator { visible: !modalRoot.loading }
+                SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4; visible: !modalRoot.loading }
 
                 // SECCIÓN IPv6
                 ColumnLayout {
@@ -740,8 +748,16 @@ Item {
                         }
                     }
 
-                    NetworkSegmentedPicker {
+                    SettingsSegmentedPicker {
                         active: !modalRoot.saving
+                        labelPixelSize: Theme.fontSizeBodySecondary
+                        readonly property real _h2: Theme.color2.hsvHue >= 0 ? Theme.color2.hsvHue : 0.0
+                        unselectedColor: Qt.hsva(_h2, Math.min(1, Theme.color2.hsvSaturation * 0.70), Math.min(1, Math.max(0.78, Theme.color2.hsvValue + 0.12)), 0.86)
+                        unselectedHoverColor: Qt.hsva(_h2, Theme.color2.hsvSaturation, Math.min(1, Theme.color2.hsvValue + 0.15), 1.0)
+                        containerColor: Qt.hsva(_h2, Math.min(1, Theme.color2.hsvSaturation * 0.55), Math.max(0.05, Theme.color2.hsvValue * 0.35), 0.16)
+                        containerBorderColor: Qt.hsva(_h2, Math.min(1, Theme.color2.hsvSaturation * 0.70), Theme.color2.hsvValue, 0.24)
+                        indicatorColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                        indicatorBorderColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
                         options: [
                             { value: "auto", label: I18n.t("config.wifi.ip_method_auto", "Automático") },
                             { value: "manual", label: I18n.t("config.wifi.ip_method_manual", "Manual (Estática)") },

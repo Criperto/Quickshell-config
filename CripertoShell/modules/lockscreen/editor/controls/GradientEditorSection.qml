@@ -371,23 +371,15 @@ ColumnLayout {
             Layout.fillWidth: true
             height: 30
 
-            Canvas {
+            CheckerboardCanvas {
                 id: checkerCanvas
                 x: 6; y: 4
                 width: Math.max(20, stopBarWrapper.width - 12)
                 height: 18
-                onWidthChanged: requestPaint()
-                onPaint: {
-                    var ctx = getContext("2d")
-                    ctx.clearRect(0, 0, width, height)
-                    var cell = 6
-                    for (var y = 0; y < height; y += cell) {
-                        for (var x = 0; x < width; x += cell) {
-                            ctx.fillStyle = ((Math.floor(x / cell) + Math.floor(y / cell)) % 2 === 0) ? "#4a4a52" : "#2e2e34"
-                            ctx.fillRect(x, y, cell, cell)
-                        }
-                    }
-                }
+                cellSize: 6
+                lightColor: "#4a4a52"
+                darkColor: "#2e2e34"
+                clearBeforePaint: true
             }
 
             // Previsualización lineal horizontal de los stops actuales

@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import QtQuick.Controls
 import Quickshell.Widgets
+import "NotificationClustering.js" as NotifCluster
 
 ColumnLayout {
     id: notifSection
@@ -35,308 +36,14 @@ ColumnLayout {
         }
     }
 
-    function _normalizeText(str) {
-        if (!str) return ""
-        var s = String(str).toLowerCase().trim()
-        s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        s = s.replace(/\b\d+([:.]\d+)*\b/g, " ")
-        s = s.replace(/[^\w\s]/g, " ")
-        s = s.replace(/\s+/g, " ").trim()
-        return s
-    }
-
-    function _tokenize(str) {
-        var norm = _normalizeText(str)
-        if (!norm) return []
-        var words = norm.split(" ")
-        var tokens = []
-        for (var i = 0; i < words.length; i++) {
-            var w = words[i]
-            if (w.length >= 2 && tokens.indexOf(w) === -1) {
-                tokens.push(w)
-            }
-        }
-        return tokens
-    }
-
-    function _jaccard(tokensA, tokensB) {
-        if (tokensA.length === 0 && tokensB.length === 0) return 1.0
-        if (tokensA.length === 0 || tokensB.length === 0) return 0.0
-        var intersection = 0
-        for (var i = 0; i < tokensA.length; i++) {
-            if (tokensB.indexOf(tokensA[i]) !== -1) intersection++
-        }
-        var union = tokensA.length + tokensB.length - intersection
-        return union > 0 ? (intersection / union) : 0.0
-    }
-
-    function _shouldGroup(a, b) {
-        if (!a || !b) return false
-        if (a.notifId === b.notifId) return false
-
-        // Las barras de progreso activas no se compactan
-        if ((a.progressValue !== undefined && a.progressValue !== null && a.progressValue >= 0) ||
-            (b.progressValue !== undefined && b.progressValue !== null && b.progressValue >= 0)) {
-            return false
-        }
-
-        var appA = (a.appName || "").trim().toLowerCase()
-        var appB = (b.appName || "").trim().toLowerCase()
-        var iconA = (a.appIcon || "").trim().toLowerCase()
-        var iconB = (b.appIcon || "").trim().toLowerCase()
-
-        var sameApp = false
-        if (appA !== "" && appB !== "") {
-            sameApp = (appA === appB)
-        } else if (iconA !== "" && iconB !== "") {
-            sameApp = (iconA === iconB)
-        } else if (appA === "" && appB === "") {
-            sameApp = true
-        }
-
-        if (!sameApp) return false
-
-        var isGeneric = (appA === "sistema" || appA === "system" || appA === "notify-send" ||
-                         appA === "quickshell" || appA === "" || appA === "unknown")
-
-        var normSumA = _normalizeText(a.summary)
-        var normSumB = _normalizeText(b.summary)
-        var normBodyA = _normalizeText(a.bodyPlain)
-        var normBodyB = _normalizeText(b.bodyPlain)
-
-        // Regla 1: Coincidencia exacta de resumen
-        if (normSumA !== "" && normSumA === normSumB) {
-            return true
-        }
-
-        // Regla 2: Ambos sin resumen pero cuerpo idéntico
-        if (normSumA === "" && normSumB === "" && normBodyA !== "" && normBodyA === normBodyB) {
-            return true
-        }
-
-        // Regla 3: Similitud Jaccard alta en el resumen (plantilla de mensaje)
-        var tokSumA = _tokenize(a.summary)
-        var tokSumB = _tokenize(b.summary)
-        var sumSim = _jaccard(tokSumA, tokSumB)
-        if (sumSim >= 0.60) {
-            return true
-        }
-
-        // Regla 4: Similitud compartida de resumen y cuerpo
-        var tokBodyA = _tokenize(a.bodyPlain)
-        var tokBodyB = _tokenize(b.bodyPlain)
-        var bodySim = _jaccard(tokBodyA, tokBodyB)
-        if (sumSim >= 0.35 && bodySim >= 0.50) {
-            return true
-        }
-
-        // Regla 5: Apps dedicadas no genéricas (Telegram, Discord, Slack, etc.)
-        if (!isGeneric) {
-            if (sumSim >= 0.30 || bodySim >= 0.40) {
-                return true
-            }
-            if (normSumA === "" && normSumB === "") {
-                return true
-            }
-        }
-
-        return false
-    }
-
-    function _computeGroupKey(n, fallbackIndex) {
-        var app = (n.appName || n.appIcon || "generic").trim().toLowerCase()
-        var normSum = _normalizeText(n.summary)
-        if (normSum !== "") {
-            return app + "::" + normSum
-        }
-        var normBody = _normalizeText(n.bodyPlain)
-        if (normBody !== "") {
-            return app + "::body_" + normBody.substring(0, 24).replace(/\s+/g, "_")
-        }
-        return app + "::item_" + (n.notifId !== undefined ? n.notifId : fallbackIndex)
-    }
-
     function rebuildGroupedModel() {
-        var rawCount = NotificationStore.model.count
-        if (rawCount === 0) {
-            if (groupedNotifModel.count > 0) groupedNotifModel.clear()
-            notifSection._indexCache = ({})
-            notifSection.activeExpandedGroupKey = ""
-            return
+        var result = NotifCluster.buildGroupedEntries(
+            NotificationStore.model, notifSection.activeExpandedGroupKey)
+        notifSection._indexCache = result.indexCache
+        if (notifSection.activeExpandedGroupKey !== result.keepExpandedKey) {
+            notifSection.activeExpandedGroupKey = result.keepExpandedKey
         }
-
-        var clusters = []
-        for (var i = 0; i < rawCount; i++) {
-            var n = NotificationStore.model.get(i)
-            if (!n) continue
-
-            var hasProgress = (n.progressValue !== undefined && n.progressValue !== null && n.progressValue >= 0)
-            var merged = false
-
-            if (!hasProgress) {
-                for (var c = 0; c < clusters.length; c++) {
-                    var cl = clusters[c]
-                    if (cl.hasProgress) continue
-                    if (_shouldGroup(n, cl.leader)) {
-                        cl.items.push(n)
-                        if (n.urgency === 2) cl.maxUrgency = 2
-                        merged = true
-                        break
-                    }
-                }
-            }
-
-            if (!merged) {
-                var gKey = hasProgress
-                    ? ("progress_" + n.notifId)
-                    : _computeGroupKey(n, clusters.length)
-
-                clusters.push({
-                    groupKey: gKey,
-                    hasProgress: hasProgress,
-                    leader: n,
-                    maxUrgency: (n.urgency !== undefined && n.urgency !== null) ? n.urgency : 1,
-                    items: [n]
-                })
-            }
-        }
-
-        var newEntries = []
-        var newIndexCache = {}
-
-        for (var k = 0; k < clusters.length; k++) {
-            var clr = clusters[k]
-            var leader = clr.leader
-            var count = clr.items.length
-            var isGrp = count > 1
-
-            var serializedItems = []
-            var nidList = []
-            for (var m = 0; m < count; m++) {
-                var it = clr.items[m]
-                nidList.push(it.notifId)
-                newIndexCache[it.notifId] = k
-                serializedItems.push({
-                    "notifId": it.notifId,
-                    "appName": it.appName || "",
-                    "appIcon": it.appIcon || "",
-                    "summary": it.summary || "",
-                    "bodyRaw": it.bodyRaw || "",
-                    "bodyPlain": it.bodyPlain || "",
-                    "urgency": (it.urgency !== undefined && it.urgency !== null) ? it.urgency : 1,
-                    "imgSrc": it.imgSrc || "",
-                    "progressValue": (it.progressValue !== undefined && it.progressValue !== null) ? it.progressValue : -1,
-                    "defaultIdentifier": it.defaultIdentifier || "",
-                    "actionButtons": it.actionButtons || "[]",
-                    "timestamp": it.timestamp || ""
-                })
-            }
-
-            newEntries.push({
-                "groupKey": clr.groupKey,
-                "isGroup": isGrp,
-                "count": count,
-                "latestNotifId": leader.notifId,
-                "appName": leader.appName || "",
-                "appIcon": leader.appIcon || "",
-                "summary": leader.summary || "",
-                "bodyRaw": leader.bodyRaw || "",
-                "bodyPlain": leader.bodyPlain || "",
-                "urgency": clr.maxUrgency,
-                "imgSrc": leader.imgSrc || "",
-                "progressValue": (leader.progressValue !== undefined && leader.progressValue !== null) ? leader.progressValue : -1,
-                "defaultIdentifier": leader.defaultIdentifier || "",
-                "actionButtons": leader.actionButtons || "[]",
-                "timestamp": leader.timestamp || "",
-                "itemsJson": JSON.stringify(serializedItems),
-                "nidListJson": JSON.stringify(nidList)
-            })
-        }
-
-        // Si el grupo activo se quedó sin elementos o con solo 1 elemento (ya no es grupo), resetear la clave
-        if (notifSection.activeExpandedGroupKey !== "") {
-            var groupStillExists = false
-            for (var e = 0; e < newEntries.length; e++) {
-                if (newEntries[e].groupKey === notifSection.activeExpandedGroupKey && newEntries[e].count > 1) {
-                    groupStillExists = true
-                    break
-                }
-            }
-            if (!groupStillExists) {
-                notifSection.activeExpandedGroupKey = ""
-            }
-        }
-
-        notifSection._indexCache = newIndexCache
-        _syncGroupedModel(newEntries)
-    }
-
-    function _syncGroupedModel(newEntries) {
-        if (newEntries.length === 0) {
-            groupedNotifModel.clear()
-            return
-        }
-
-        if (groupedNotifModel.count === newEntries.length) {
-            var allKeysMatch = true
-            for (var i = 0; i < newEntries.length; i++) {
-                if (groupedNotifModel.get(i).groupKey !== newEntries[i].groupKey) {
-                    allKeysMatch = false
-                    break
-                }
-            }
-            if (allKeysMatch) {
-                for (var j = 0; j < newEntries.length; j++) {
-                    var cur = groupedNotifModel.get(j)
-                    var nxt = newEntries[j]
-                    for (var key in nxt) {
-                        if (cur[key] !== nxt[key]) {
-                            groupedNotifModel.setProperty(j, key, nxt[key])
-                        }
-                    }
-                }
-                return
-            }
-        }
-
-        // Si solo se eliminaron elementos, remover con groupedNotifModel.remove() para permitir animación removeDisplaced
-        if (groupedNotifModel.count > newEntries.length && newEntries.length > 0) {
-            var newKeyMap = {}
-            for (var m = 0; m < newEntries.length; m++) {
-                newKeyMap[newEntries[m].groupKey] = true
-            }
-            for (var r = groupedNotifModel.count - 1; r >= 0; r--) {
-                if (!newKeyMap[groupedNotifModel.get(r).groupKey]) {
-                    groupedNotifModel.remove(r, 1)
-                }
-            }
-            if (groupedNotifModel.count === newEntries.length) {
-                var keysMatchAfterRemove = true
-                for (var k2 = 0; k2 < newEntries.length; k2++) {
-                    if (groupedNotifModel.get(k2).groupKey !== newEntries[k2].groupKey) {
-                        keysMatchAfterRemove = false
-                        break
-                    }
-                }
-                if (keysMatchAfterRemove) {
-                    for (var j2 = 0; j2 < newEntries.length; j2++) {
-                        var cur2 = groupedNotifModel.get(j2)
-                        var nxt2 = newEntries[j2]
-                        for (var key2 in nxt2) {
-                            if (cur2[key2] !== nxt2[key2]) {
-                                groupedNotifModel.setProperty(j2, key2, nxt2[key2])
-                            }
-                        }
-                    }
-                    return
-                }
-            }
-        }
-
-        groupedNotifModel.clear()
-        for (var k = 0; k < newEntries.length; k++) {
-            groupedNotifModel.append(newEntries[k])
-        }
+        NotifCluster.syncGroupedModel(groupedNotifModel, result.entries)
     }
 
     Connections {
@@ -893,57 +600,15 @@ ColumnLayout {
                         spacing: 6
                         opacity: Math.max(0, 1 - (Math.abs(notifDel.dragX) / (notifDel.width * 0.70)))
 
-                            Item {
-                                readonly property bool bothPresent: notifDel.itemImgSrc !== "" && notifDel.itemAppIcon !== ""
-                                Layout.preferredWidth:  bothPresent ? 30 : 22
-                                Layout.preferredHeight: bothPresent ? 30 : 22
-                                Layout.alignment: Qt.AlignVCenter
-                                visible: notifDel.itemImgSrc !== "" || notifDel.itemAppIcon !== ""
-
-                                ClippingRectangle {
-                                    width: 22; height: 22
-                                    x: 0; y: 0
-                                    radius: 6; color: "transparent"
-                                    Image {
-                                        anchors.fill: parent
-                                        source: {
-                                            var s = notifDel.itemImgSrc
-                                            if (s !== "") {
-                                                if (s.startsWith("/")) return "file://" + s
-                                                return s
-                                            }
-                                            var ic = notifDel.itemAppIcon
-                                            if (!ic || ic === "") return ""
-                                            return NotificationStore.resolveIconUrl(ic)
-                                        }
-                                        sourceSize: Qt.size(22, 22)
-                                        fillMode: Image.PreserveAspectCrop
-                                        smooth: true
-                                    }
-                                }
-
-                                Rectangle {
-                                    visible: parent.bothPresent
-                                    width: 16; height: 16
-                                    anchors.right:  parent.right
-                                    anchors.bottom: parent.bottom
-                                    radius: 4; clip: true
-                                    color: Theme.surface
-                                    border.color: Qt.rgba(0, 0, 0, 0.35)
-                                    border.width: 1
-                                    Image {
-                                        anchors.fill: parent
-                                        anchors.margins: 1
-                                        source: {
-                                            var ic = notifDel.itemAppIcon
-                                            if (!ic || ic === "") return ""
-                                            return NotificationStore.resolveIconUrl(ic)
-                                        }
-                                        sourceSize: Qt.size(16, 16)
-                                        fillMode: Image.PreserveAspectFit
-                                        smooth: true
-                                    }
-                                }
+                            NotificationIconBadge {
+                                imgSrc: notifDel.itemImgSrc
+                                appIcon: notifDel.itemAppIcon
+                                iconSize: 22
+                                badgedBoxSize: 30
+                                badgeSize: 16
+                                badgeRadius: 4
+                                asynchronous: false
+                                cache: true
                             }
 
                             Text {
@@ -1087,131 +752,39 @@ ColumnLayout {
                             }
 
                             // Progreso (si aplica)
-                            RowLayout {
+                            NotificationProgressBar {
                                 visible: notifDel.itemProgress >= 0
-                                width:   parent.width
-                                height:  14
-                                spacing: 6
-                                Item {
-                                    Layout.fillWidth: true
-                                    height: 6
-                                    Layout.alignment: Qt.AlignVCenter
-                                    Rectangle {
-                                        anchors.fill: parent; radius: 3
-                                        color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
-                                        Rectangle {
-                                            width: parent.width * Math.max(0, Math.min(100, notifDel.itemProgress)) / 100
-                                            height: parent.height; radius: parent.radius
-                                            gradient: Gradient {
-                                                orientation: Gradient.Horizontal
-                                                GradientStop { position: 0.0; color: Theme.accent }
-                                                GradientStop { position: 1.0; color: Theme.success }
-                                            }
-                                            Behavior on width {
-                                                enabled: Theme.animationsEnabled
-                                                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-                                            }
-                                        }
-                                    }
-                                }
-                                Text {
-                                    text:  notifDel.itemProgress + "%"
-                                    color: Theme.success
-                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                                }
+                                width: parent.width
+                                rowHeight: 14
+                                barHeight: 6
+                                barRadius: 3
+                                labelPixelSize: Theme.fontSizeSmall
+                                progressValue: notifDel.itemProgress
                             }
 
                             // Botones de acción
                             Flow {
-                                width:   parent.width
+                                width: parent.width
                                 spacing: 8
                                 visible: notifDel.itemBtns.length > 0 || notifDel.itemDefId !== ""
 
-                            Rectangle {
-                                visible: notifDel.itemDefId !== ""
-                                height:  24
-                                width:   openLabel.implicitWidth + 18
-                                radius:  8
-                                scale: openMa.pressed ? 0.94 : 1.0
-                                Behavior on scale {
-                                    enabled: Theme.animationsEnabled
-                                    NumberAnimation { duration: 250; easing.type: Easing.OutBack }
+                                NotificationActionButton {
+                                    visible: notifDel.itemDefId !== ""
+                                    text: I18n.t("common.actions.open")
+                                    textColor: notifSection.accentTextColor
+                                    onClicked: NotificationStore.invokeAction(notifDel.itemId, notifDel.itemDefId)
                                 }
-                                color: openMa.pressed
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
-                                    : openHov.containsMouse
-                                      ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                                      : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
-                                Behavior on color {
-                                    enabled: Theme.animationsEnabled
-                                    ColorAnimation { duration: 100 }
-                                }
-                                Rectangle { id: openFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
-                                SequentialAnimation {
-                                    id: openFlashAnim
-                                    NumberAnimation { target: openFlash; property: "opacity"; to: 0.35; duration: 60 }
-                                    NumberAnimation { target: openFlash; property: "opacity"; to: 0; duration: 200 }
-                                }
-                                Text {
-                                    id: openLabel; anchors.centerIn: parent
-                                    text: I18n.t("common.actions.open"); color: notifSection.accentTextColor
-                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
-                                }
-                                HoverHandler { id: openHov }
-                                MouseArea {
-                                    id: openMa
-                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (Theme.animationsEnabled) openFlashAnim.restart()
-                                        NotificationStore.invokeAction(notifDel.itemId, notifDel.itemDefId)
-                                    }
-                                }
-                            }
 
-                            Repeater {
-                                model: notifDel.itemBtns
-                                delegate: Rectangle {
-                                    height:  24
-                                    width:   extraLabel.implicitWidth + 18
-                                    radius:  8
-                                    scale: extraMa.pressed ? 0.94 : 1.0
-                                    Behavior on scale {
-                                        enabled: Theme.animationsEnabled
-                                        NumberAnimation { duration: 250; easing.type: Easing.OutBack }
-                                    }
-                                    color: extraMa.pressed
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
-                                        : extraHov.containsMouse
-                                          ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                                          : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled
-                                        ColorAnimation { duration: 100 }
-                                    }
-                                    Rectangle { id: extraFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
-                                    SequentialAnimation {
-                                        id: extraFlashAnim
-                                        NumberAnimation { target: extraFlash; property: "opacity"; to: 0.35; duration: 60 }
-                                        NumberAnimation { target: extraFlash; property: "opacity"; to: 0; duration: 200 }
-                                    }
-                                    Text {
-                                        id: extraLabel; anchors.centerIn: parent
-                                        text:  modelData.text || ""
-                                        color: notifSection.accentTextColor
-                                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
-                                    }
-                                    HoverHandler { id: extraHov }
-                                    MouseArea {
-                                        id: extraMa
-                                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (Theme.animationsEnabled) extraFlashAnim.restart()
-                                            NotificationStore.invokeAction(notifDel.itemId, modelData.identifier)
-                                        }
+                                Repeater {
+                                    model: notifDel.itemBtns
+                                    delegate: NotificationActionButton {
+                                        required property var modelData
+                                        text: modelData.text || ""
+                                        textColor: notifSection.accentTextColor
+                                        onClicked: NotificationStore.invokeAction(notifDel.itemId, modelData.identifier)
                                     }
                                 }
                             }
-                        }
 
                             // Botón cápsula: "+N notificaciones similares · Ver todas ⌄"
                             Rectangle {
@@ -1468,34 +1041,15 @@ ColumnLayout {
                                             }
 
                                             // Barra de progreso individual
-                                            RowLayout {
+                                            NotificationProgressBar {
                                                 visible: modelData.progressValue !== undefined && modelData.progressValue >= 0
                                                 width: parent.width
-                                                height: 12
-                                                spacing: 6
-                                                Item {
-                                                    Layout.fillWidth: true
-                                                    height: 5
-                                                    Layout.alignment: Qt.AlignVCenter
-                                                    Rectangle {
-                                                        anchors.fill: parent; radius: 2.5
-                                                        color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
-                                                        Rectangle {
-                                                            width: parent.width * Math.max(0, Math.min(100, modelData.progressValue || 0)) / 100
-                                                            height: parent.height; radius: parent.radius
-                                                            gradient: Gradient {
-                                                                orientation: Gradient.Horizontal
-                                                                GradientStop { position: 0.0; color: Theme.accent }
-                                                                GradientStop { position: 1.0; color: Theme.success }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                                Text {
-                                                    text: (modelData.progressValue || 0) + "%"
-                                                    color: Theme.success
-                                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                                                }
+                                                rowHeight: 12
+                                                barHeight: 5
+                                                barRadius: 2.5
+                                                labelPixelSize: Theme.fontSizeSmall
+                                                animateWidth: false
+                                                progressValue: modelData.progressValue !== undefined ? modelData.progressValue : -1
                                             }
 
                                             // Botones de acción individuales
@@ -1504,65 +1058,32 @@ ColumnLayout {
                                                 spacing: 6
                                                 visible: (childCard.childBtns.length > 0) || (modelData.defaultIdentifier && modelData.defaultIdentifier !== "")
 
-                                                Rectangle {
-                                                    visible: modelData.defaultIdentifier && modelData.defaultIdentifier !== ""
-                                                    height: 22
-                                                    width: childOpenLabel.implicitWidth + 14
-                                                    radius: 6
-                                                    color: childOpenMa.pressed
-                                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
-                                                        : (childOpenHov.containsMouse
-                                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                                                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24))
-                                                    Behavior on color {
-                                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                        ColorAnimation { duration: 100 }
-                                                    }
-                                                    Text {
-                                                        id: childOpenLabel
-                                                        anchors.centerIn: parent
-                                                        text: I18n.t("common.actions.open")
-                                                        color: notifSection.accentTextColor
-                                                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                                                    }
-                                                    HoverHandler { id: childOpenHov }
-                                                    MouseArea {
-                                                        id: childOpenMa
-                                                        anchors.fill: parent
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: NotificationStore.invokeAction(modelData.notifId, modelData.defaultIdentifier)
-                                                    }
+                                                NotificationActionButton {
+                                                    visible: Boolean(modelData.defaultIdentifier && modelData.defaultIdentifier !== "")
+                                                    text: I18n.t("common.actions.open")
+                                                    buttonHeight: 22
+                                                    horizontalPadding: 14
+                                                    buttonRadius: 6
+                                                    textColor: notifSection.accentTextColor
+                                                    fontPixelSize: Theme.fontSizeSmall
+                                                    animatePressScale: false
+                                                    flashOnClick: false
+                                                    onClicked: NotificationStore.invokeAction(modelData.notifId, modelData.defaultIdentifier)
                                                 }
 
                                                 Repeater {
                                                     model: childCard.childBtns
-                                                    delegate: Rectangle {
-                                                        height: 22
-                                                        width: childExtraLabel.implicitWidth + 14
-                                                        radius: 6
-                                                        color: childExtraMa.pressed
-                                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
-                                                            : (childExtraHov.containsMouse
-                                                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                                                                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24))
-                                                        Behavior on color {
-                                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                            ColorAnimation { duration: 100 }
-                                                        }
-                                                        Text {
-                                                            id: childExtraLabel
-                                                            anchors.centerIn: parent
-                                                            text: modelData.text || ""
-                                                            color: notifSection.accentTextColor
-                                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                                                        }
-                                                        HoverHandler { id: childExtraHov }
-                                                        MouseArea {
-                                                            id: childExtraMa
-                                                            anchors.fill: parent
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            onClicked: NotificationStore.invokeAction(modelData.notifId, modelData.identifier)
-                                                        }
+                                                    delegate: NotificationActionButton {
+                                                        required property var modelData
+                                                        text: modelData.text || ""
+                                                        buttonHeight: 22
+                                                        horizontalPadding: 14
+                                                        buttonRadius: 6
+                                                        textColor: notifSection.accentTextColor
+                                                        fontPixelSize: Theme.fontSizeSmall
+                                                        animatePressScale: false
+                                                        flashOnClick: false
+                                                        onClicked: NotificationStore.invokeAction(childCard.childNotifId, modelData.identifier)
                                                     }
                                                 }
                                             }

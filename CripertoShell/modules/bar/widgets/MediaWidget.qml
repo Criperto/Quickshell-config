@@ -70,104 +70,31 @@ Item {
             visible:      !mediaRef.hasCover
         }
 
-        Rectangle {
-            anchors.fill: parent
-            color: "#000000"
-            visible: mediaRef.hasCover
-            opacity: (MediaColors.adaptiveOnAccent.r
-                    + MediaColors.adaptiveOnAccent.g
-                    + MediaColors.adaptiveOnAccent.b) < 1.5 ? 0.35 : 0
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 200 }
-            }
-        }
-
-        Item {
+        MediaCoverBackdrop {
             anchors.fill: parent
             visible: mediaRef.hasCover
-
-            Rectangle {
-                anchors { top: parent.top; left: parent.left; right: parent.right }
-                height: parent.height * 0.65
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-                    GradientStop { position: 0.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.90) }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-            Rectangle {
-                anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
-                height: parent.height * 0.605
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.90) }
-                }
-            }
-            Rectangle {
-                anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
-                width: parent.width * 0.30
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.72) }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-            Rectangle {
-                anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
-                width: parent.width * 0.30
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.72) }
-                }
-            }
+            showDim: true
+            animateDim: true
         }
 
         Item {
             id: pillTextClip
-            anchors {
-                left:           parent.left
-                right:          parent.right
-                verticalCenter: parent.verticalCenter
-                leftMargin:     9
-                rightMargin:    9
-            }
-            height: pillTextA.implicitHeight
-            clip:   true
-
-            readonly property bool overflows: pillTextA.implicitWidth > pillTextClip.width
-            readonly property real gap:    32
-            readonly property real stride: pillTextA.implicitWidth + gap
-            property real offset: 0
-
             Timer {
                 id: trackChangeScrollTimer
                 interval: 7000
                 repeat: false
             }
 
-            SequentialAnimation on offset {
-                readonly property bool shouldScroll: pillTextClip.overflows && (pillMouseArea.containsMouse || trackChangeScrollTimer.running) && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                running: shouldScroll
-                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                PauseAnimation { duration: 1500 }
-                NumberAnimation {
-                    from: 0; to: -pillTextClip.stride
-                    duration: pillTextClip.stride * 14
-                    easing.type: Easing.Linear
+            MenuMarqueeText {
+                id: pillTextClip
+                anchors {
+                    left:           parent.left
+                    right:          parent.right
+                    verticalCenter: parent.verticalCenter
+                    leftMargin:     9
+                    rightMargin:    9
                 }
-                onRunningChanged: {
-                    if (!running) pillTextClip.offset = 0
-                }
-            }
-
-            Text {
-                id: pillTextA
-                x: pillTextClip.offset
-                width: (pillTextClip.overflows && !trackChangeScrollTimer.running && !pillMouseArea.containsMouse) ? pillTextClip.width : undefined
-                elide: (pillTextClip.overflows && !trackChangeScrollTimer.running && !pillMouseArea.containsMouse) ? Text.ElideRight : Text.ElideNone
+                height: implicitHeight
                 text: {
                     var t = mediaRef.player ? (mediaRef.player.trackTitle  || "") : ""
                     var a = mediaRef.player ? (mediaRef.player.trackArtist || "") : ""
@@ -175,19 +102,13 @@ Item {
                     return t || a || (mediaRef.player ? (mediaRef.player.identity || "") : "")
                 }
                 color: Theme.text
-                font  { pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0))); family: Theme.fontFamilyRounded }
-                onTextChanged: {
-                    pillTextClip.offset = 0
-                    trackChangeScrollTimer.restart()
-                }
-            }
-
-            Text {
-                x:       pillTextClip.offset + pillTextClip.stride
-                visible: pillTextClip.overflows && (pillMouseArea.containsMouse || trackChangeScrollTimer.running)
-                text:    pillTextA.text
-                color:   pillTextA.color
-                font:    pillTextA.font
+                fontFamily: Theme.fontFamilyRounded
+                pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
+                active: (pillMouseArea.containsMouse || trackChangeScrollTimer.running) && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating
+                pauseDuration: 1500
+                msPerPx: 14
+                minDuration: 0
+                onTextChanged: trackChangeScrollTimer.restart()
             }
         }
     }

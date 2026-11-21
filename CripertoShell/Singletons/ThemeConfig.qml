@@ -320,14 +320,11 @@ Singleton {
     })
 
     function _resolveShellDir() {
-        if (Quickshell.shellDir) {
-            return Quickshell.shellDir.toString().replace("file://", "");
-        }
-        return (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell";
+        return ConfigIO.shellDir;
     }
 
     function _resolveQsHelper() {
-        return _resolveShellDir() + "/bin/qs-helper";
+        return ConfigIO.qsHelperBin;
     }
 
     function getPredefinedThemePreview(themeName) {

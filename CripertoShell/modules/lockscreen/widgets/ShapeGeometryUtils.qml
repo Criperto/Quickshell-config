@@ -11,38 +11,21 @@ import QtQuick
 QtObject {
     id: utils
 
-    // 1. POLÍGONO REGULAR (N Lados con Radio de Esquinas)
-    // w, h: dimensiones del contenedor
-    // sides: cantidad de lados (mínimo 3)
-    // cornerRadius: radio de curvatura en px
-    // sw: grosor de trazo (strokeWidth) para inset seguro anti-clipping
-    function getPolygonSvg(w, h, sides, cornerRadius, sw) {
-        sides = Math.max(3, Math.round(sides || 3))
-        var halfSw = (sw || 0) / 2.0
-        var cx = w / 2.0
-        var cy = h / 2.0
-        var rx = Math.max(1.0, cx - halfSw)
-        var ry = Math.max(1.0, cy - halfSw)
+    // Helper interno: convierte arreglo de vértices en PathSvg cerrado con esquinas redondeadas G1
+    function _pointsToSvgPath(pts, cornerRadius) {
+        var N = pts ? pts.length : 0
+        if (N < 3) return ""
         var cr = Math.max(0.0, cornerRadius || 0.0)
-
-        // Vértices distribuidos en la elipse circumscrita con el vértice inicial a las 12:00 (-PI/2)
-        var pts = []
-        for (var i = 0; i < sides; i++) {
-            var angle = -Math.PI / 2.0 + i * (2.0 * Math.PI / sides)
-            pts.push({ x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) })
-        }
 
         if (cr <= 0.001) {
             var d = "M " + pts[0].x.toFixed(2) + " " + pts[0].y.toFixed(2)
-            for (var j = 1; j < sides; j++) {
+            for (var j = 1; j < N; j++) {
                 d += " L " + pts[j].x.toFixed(2) + " " + pts[j].y.toFixed(2)
             }
-            d += " Z"
-            return d
+            return d + " Z"
         }
 
         // Redondeo tangencial continuo G1 con curvas Bézier cuadráticas (Q)
-        var N = sides
         var pathStr = ""
         for (var k = 0; k < N; k++) {
             var prev = pts[(k - 1 + N) % N]
@@ -69,15 +52,75 @@ QtObject {
             var t2x = curr.x + cutDist * u2x
             var t2y = curr.y + cutDist * u2y
 
-            if (k === 0) {
-                pathStr = "M " + t1x.toFixed(2) + " " + t1y.toFixed(2)
-            } else {
-                pathStr += " L " + t1x.toFixed(2) + " " + t1y.toFixed(2)
-            }
+            pathStr += (k === 0 ? "M " : " L ") + t1x.toFixed(2) + " " + t1y.toFixed(2)
             pathStr += " Q " + curr.x.toFixed(2) + " " + curr.y.toFixed(2) + " " + t2x.toFixed(2) + " " + t2y.toFixed(2)
         }
-        pathStr += " Z"
-        return pathStr
+        return pathStr + " Z"
+    }
+
+    // 0. RECTÁNGULO CON RADIOS INDEPENDIENTES
+    function getRoundedRectSvg(w, h, rtl, rtr, rbr, rbl, sw) {
+        var halfSw = (sw || 0) / 2.0
+        var x0 = halfSw
+        var y0 = halfSw
+        var x1 = Math.max(x0, w - halfSw)
+        var y1 = Math.max(y0, h - halfSw)
+        var maxR = Math.max(0.0, Math.min((x1 - x0) / 2.0, (y1 - y0) / 2.0))
+        var tl = Math.max(0.0, Math.min(maxR, rtl || 0.0))
+        var tr = Math.max(0.0, Math.min(maxR, rtr || 0.0))
+        var br = Math.max(0.0, Math.min(maxR, rbr || 0.0))
+        var bl = Math.max(0.0, Math.min(maxR, rbl || 0.0))
+
+        function arc(r, ex, ey) {
+            if (r <= 0.001) return " L " + ex.toFixed(2) + " " + ey.toFixed(2)
+            return " A " + r.toFixed(2) + " " + r.toFixed(2) + " 0 0 1 " + ex.toFixed(2) + " " + ey.toFixed(2)
+        }
+
+        return "M " + (x0 + tl).toFixed(2) + " " + y0.toFixed(2) +
+               " L " + (x1 - tr).toFixed(2) + " " + y0.toFixed(2) +
+               arc(tr, x1, y0 + tr) +
+               " L " + x1.toFixed(2) + " " + (y1 - br).toFixed(2) +
+               arc(br, x1 - br, y1) +
+               " L " + (x0 + bl).toFixed(2) + " " + y1.toFixed(2) +
+               arc(bl, x0, y1 - bl) +
+               " L " + x0.toFixed(2) + " " + (y0 + tl).toFixed(2) +
+               arc(tl, x0 + tl, y0) +
+               " Z"
+    }
+
+    // Helper unificado para renderizadores de formas vectoriales (circle / star / triangle / polygon)
+    function getVectorShapeSvg(shapeType, w, h, cStart, cSweep, cRatio, sPoints, sRatio, sRadius, pSides, pRadius, sw) {
+        if (shapeType === "circle") {
+            return getCircleArcSvg(w, h, cStart, cSweep, cRatio, sw)
+        } else if (shapeType === "star") {
+            return getStarSvg(w, h, sPoints, sRatio, sRadius, sw)
+        } else {
+            var sides = (shapeType === "triangle") ? 3 : pSides
+            return getPolygonSvg(w, h, sides, pRadius, sw)
+        }
+    }
+
+    // 1. POLÍGONO REGULAR (N Lados con Radio de Esquinas)
+    // w, h: dimensiones del contenedor
+    // sides: cantidad de lados (mínimo 3)
+    // cornerRadius: radio de curvatura en px
+    // sw: grosor de trazo (strokeWidth) para inset seguro anti-clipping
+    function getPolygonSvg(w, h, sides, cornerRadius, sw) {
+        sides = Math.max(3, Math.round(sides || 3))
+        var halfSw = (sw || 0) / 2.0
+        var cx = w / 2.0
+        var cy = h / 2.0
+        var rx = Math.max(1.0, cx - halfSw)
+        var ry = Math.max(1.0, cy - halfSw)
+
+        // Vértices distribuidos en la elipse circumscrita con el vértice inicial a las 12:00 (-PI/2)
+        var pts = []
+        for (var i = 0; i < sides; i++) {
+            var angle = -Math.PI / 2.0 + i * (2.0 * Math.PI / sides)
+            pts.push({ x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) })
+        }
+
+        return _pointsToSvgPath(pts, cornerRadius)
     }
 
     // 2. ESTRELLA (N Puntas, Ratio Interior/Exterior y Curvatura)
@@ -96,7 +139,6 @@ QtObject {
         var cy = h / 2.0
         var Rx = Math.max(1.0, cx - halfSw)
         var Ry = Math.max(1.0, cy - halfSw)
-        var cr = Math.max(0.0, cornerRadius || 0.0)
 
         var total = points * 2
         var pts = []
@@ -107,52 +149,7 @@ QtObject {
             pts.push({ x: cx + rCurX * Math.cos(angle), y: cy + rCurY * Math.sin(angle) })
         }
 
-        if (cr <= 0.001) {
-            var d = "M " + pts[0].x.toFixed(2) + " " + pts[0].y.toFixed(2)
-            for (var j = 1; j < total; j++) {
-                d += " L " + pts[j].x.toFixed(2) + " " + pts[j].y.toFixed(2)
-            }
-            d += " Z"
-            return d
-        }
-
-        // Redondeo tangencial continuo de puntas y valles
-        var N = total
-        var pathStr = ""
-        for (var k = 0; k < N; k++) {
-            var prev = pts[(k - 1 + N) % N]
-            var curr = pts[k]
-            var next = pts[(k + 1) % N]
-
-            var v1x = prev.x - curr.x, v1y = prev.y - curr.y
-            var v2x = next.x - curr.x, v2y = next.y - curr.y
-            var l1 = Math.sqrt(v1x * v1x + v1y * v1y)
-            var l2 = Math.sqrt(v2x * v2x + v2y * v2y)
-            if (l1 === 0 || l2 === 0) continue
-
-            var u1x = v1x / l1, u1y = v1y / l1
-            var u2x = v2x / l2, u2y = v2y / l2
-
-            var dot = Math.max(-1.0, Math.min(1.0, u1x * u2x + u1y * u2y))
-            var theta = Math.acos(dot)
-            var tanHalf = theta > 0.001 ? Math.tan(theta / 2.0) : 1.0
-            var cutDist = tanHalf > 0 ? (cr / tanHalf) : 0
-            cutDist = Math.min(cutDist, Math.min(l1, l2) * 0.49)
-
-            var t1x = curr.x + cutDist * u1x
-            var t1y = curr.y + cutDist * u1y
-            var t2x = curr.x + cutDist * u2x
-            var t2y = curr.y + cutDist * u2y
-
-            if (k === 0) {
-                pathStr = "M " + t1x.toFixed(2) + " " + t1y.toFixed(2)
-            } else {
-                pathStr += " L " + t1x.toFixed(2) + " " + t1y.toFixed(2)
-            }
-            pathStr += " Q " + curr.x.toFixed(2) + " " + curr.y.toFixed(2) + " " + t2x.toFixed(2) + " " + t2y.toFixed(2)
-        }
-        pathStr += " Z"
-        return pathStr
+        return _pointsToSvgPath(pts, cornerRadius)
     }
 
     // 3. CÍRCULO / ARCO / DONA (Figma Style)

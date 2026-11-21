@@ -46,14 +46,10 @@ fn get_shell_base() -> PathBuf {
             }
         }
     }
-    let xdg_conf = env::var("XDG_CONFIG_HOME")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| {
-            let home = env::var("HOME").unwrap_or_default();
-            format!("{}/.config", home)
-        });
-    PathBuf::from(xdg_conf).join("quickshell").join("CripertoShell")
+    if let Some(xdg_conf) = crate::utils::xdg_config_home() {
+        return xdg_conf.join("quickshell").join("CripertoShell");
+    }
+    PathBuf::from("/etc/xdg/quickshell/CripertoShell")
 }
 
 fn get_dicts_dir() -> PathBuf {
@@ -86,9 +82,8 @@ fn get_system_dict_dirs() -> Vec<PathBuf> {
         PathBuf::from("/usr/share/myspell"),
         PathBuf::from("/usr/share/myspell/dicts"),
     ];
-    let home = env::var("HOME").unwrap_or_default();
-    if !home.is_empty() {
-        dirs.push(PathBuf::from(format!("{}/.local/share/hunspell", home)));
+    if let Some(home) = crate::utils::home_dir() {
+        dirs.push(home.join(".local/share/hunspell"));
     }
     dirs
 }

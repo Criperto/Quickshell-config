@@ -133,13 +133,13 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            TabPill {
+            SettingsTabPill {
                 Layout.fillWidth: true
                 label: I18n.t("config.font.tab_quickshell", "Quickshell")
                 active: root.activeTab === 0
                 onClicked: root.activeTab = 0
             }
-            TabPill {
+            SettingsTabPill {
                 Layout.fillWidth: true
                 label: I18n.t("config.font.tab_system", "Sistema (Qt / GTK)")
                 active: root.activeTab === 1
@@ -578,7 +578,7 @@ Item {
                             elide: Text.ElideRight
                         }
 
-                        StepBtn {
+                        SettingsStepButton {
                             label: "−"
                             onClicked: {
                                 var s = Math.max(0.70, Math.round((root.pendingSizeScale - 0.05) * 100) / 100);
@@ -626,7 +626,7 @@ Item {
                             }
                         }
 
-                        StepBtn {
+                        SettingsStepButton {
                             label: "+"
                             onClicked: {
                                 var s = Math.min(1.40, Math.round((root.pendingSizeScale + 0.05) * 100) / 100);
@@ -658,7 +658,7 @@ Item {
                             elide: Text.ElideRight
                         }
 
-                        StepBtn {
+                        SettingsStepButton {
                             label: "−"
                             onClicked: {
                                 if (root.activeSlot === 0)
@@ -709,7 +709,7 @@ Item {
                             }
                         }
 
-                        StepBtn {
+                        SettingsStepButton {
                             label: "+"
                             onClicked: {
                                 if (root.activeSlot === 0)
@@ -801,115 +801,6 @@ Item {
                     }
                 }
             }
-        }
-    }
-
-    // Componentes auxiliares
-    component TabPill: Rectangle {
-        id: tab
-        property string label: ""
-        property bool active: false
-        signal clicked()
-
-        implicitHeight: 36
-        radius: 10
-        color: active
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.32)
-            : tabMA.containsMouse
-                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-        border.color: active
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        border.width: 1
-        scale: tabMA.pressed ? 0.96 : (tabMA.containsMouse ? 1.02 : 1.0)
-
-        Behavior on scale {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
-        }
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 100 }
-        }
-
-        Text {
-            anchors.centerIn: parent
-            text: tab.label
-            color: tab.active ? Theme.text : Theme.muted
-            font.pixelSize: Theme.fontSizeBody
-            font.family: Theme.fontFamily
-            font.bold: tab.active
-        }
-        MouseArea {
-            id: tabMA
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: tab.clicked()
-        }
-    }
-
-    component StepBtn: Rectangle {
-        id: stp
-        property string label: ""
-        signal clicked()
-
-        implicitWidth: 30
-        implicitHeight: 30
-        radius: 8
-        color: stpMA.pressed
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-            : stpHov.hovered
-                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-        border.width: 1
-        scale: stpMA.pressed ? 0.92 : (stpHov.hovered ? 1.08 : 1.0)
-
-        Behavior on scale {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
-        }
-        HoverHandler { id: stpHov }
-
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 80 }
-        }
-
-        // Hold-repeat: 400ms pausa inicial → dispara cada 80ms mientras se mantiene
-        Timer {
-            id: holdDelayTimer
-            interval: 400
-            repeat: false
-            onTriggered: holdRepeatTimer.start()
-        }
-        Timer {
-            id: holdRepeatTimer
-            interval: 80
-            repeat: true
-            onTriggered: stp.clicked()
-        }
-
-        Text {
-            anchors.centerIn: parent
-            text: stp.label
-            color: Theme.text
-            font.pixelSize: Theme.fontSizeTitleLarge
-            font.bold: true
-            font.family: Theme.fontFamily
-        }
-        MouseArea {
-            id: stpMA
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onPressed: {
-                stp.clicked()          // disparo inmediato
-                holdDelayTimer.restart()
-            }
-            onReleased: { holdDelayTimer.stop(); holdRepeatTimer.stop() }
-            onCanceled: { holdDelayTimer.stop(); holdRepeatTimer.stop() }
         }
     }
 

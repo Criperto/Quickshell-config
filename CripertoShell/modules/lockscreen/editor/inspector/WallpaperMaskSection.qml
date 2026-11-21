@@ -347,21 +347,12 @@ ColumnLayout {
                 }
 
                 // Patrón de tablero de ajedrez
-                Canvas {
+                CheckerboardCanvas {
                     anchors.fill: parent
                     renderTarget: Canvas.FramebufferObject
-                    onPaint: {
-                        var ctx = getContext("2d")
-                        var sz = 10
-                        for (var x = 0; x < width; x += sz) {
-                            for (var y = 0; y < height; y += sz) {
-                                ctx.fillStyle = ((Math.floor(x / sz) + Math.floor(y / sz)) % 2 === 0) ? "#18181e" : "#22222a"
-                                ctx.fillRect(x, y, sz, sz)
-                            }
-                        }
-                    }
-                    onWidthChanged: requestPaint()
-                    onHeightChanged: requestPaint()
+                    cellSize: 10
+                    lightColor: "#18181e"
+                    darkColor: "#22222a"
                 }
 
                 // Imagen de la máscara

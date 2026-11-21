@@ -421,117 +421,11 @@ Item {
             Item { Layout.fillWidth: true }
 
             // Píldora dinámica con toggle health/bolt
-            Item {
-                id: pmPill
-                width:  54
+            BatteryPill {
+                width: 54
                 height: 26
-
-                property bool _isCharging: BatteryState.state === 1
-                property bool _pmShowHealth: false
-                property bool _showingHealth: _pmShowHealth || !_isCharging
-
-                Timer {
-                    id: pmHealthRevert
-                    interval: 3000
-                    repeat:   false
-                    onTriggered: pmPill._pmShowHealth = false
-                }
-
-                ClippingRectangle {
-                    anchors.fill: parent
-                    radius:       height / 2
-
-                    Rectangle {
-                        anchors.fill: parent
-                        color: BatteryState.state === 1
-                            ? Qt.hsva(Theme.color1.hsvHue,  Theme.color1.hsvSaturation,  Theme.color1.hsvValue  * 0.50, 1)
-                            : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                             ColorAnimation { duration: 400 } }
-                    }
-
-                    Rectangle {
-                        width:        Math.max(0, Math.min(parent.width, parent.width * (BatteryState.percentage / 100)))
-                        height:       parent.height
-                        anchors.left: parent.left
-                        color:        BatteryState.state === 1 ? Theme.color1 : Theme.color15
-                        Behavior on width {
-                            enabled: Theme.animationsEnabled
-                             NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                             ColorAnimation { duration: 400 } }
-                    }
-                }
-
-                // Bolt icon (solo visible cargando y NO mostrando health)
-                Image {
-                    anchors.centerIn: parent
-                    width:            14
-                    height:           14
-                    sourceSize:       Qt.size(14, 14)
-                    source:           Theme.iconsPath + "bolt.svg"
-                    opacity:          pmPill._isCharging && !pmPill._pmShowHealth ? 1 : 0
-                    visible:          opacity > 0
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                         NumberAnimation { duration: 300 } }
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization:      1.0
-                        colorizationColor: Qt.hsva(Theme.color15.hsvHue,
-                                                   Theme.color15.hsvSaturation,
-                                                   Theme.color15.hsvValue, 1)
-                    }
-                }
-
-                // Health icon + texto
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 2
-                    opacity: pmPill._showingHealth && BatteryState.healthPercentage > 0 ? 1 : 0
-                    visible: opacity > 0
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled
-                         NumberAnimation { duration: 300 } }
-
-                    Image {
-                        width:      10
-                        height:     10
-                        sourceSize: Qt.size(10, 10)
-                        source:     Theme.iconsPath + "battery_plus.svg"
-                        anchors.verticalCenter: parent.verticalCenter
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization:      1.0
-                            colorizationColor: Qt.hsva(Theme.color15.hsvHue,
-                                                       Theme.color15.hsvSaturation,
-                                                       Theme.color15.hsvValue, 1)
-                        }
-                    }
-                    Text {
-                        text:  Math.round(BatteryState.healthPercentage) + "%"
-                        color: Qt.hsva(Theme.color15.hsvHue,
-                                       Theme.color15.hsvSaturation,
-                                       Theme.color15.hsvValue, 1)
-                        font.family:    Theme.fontFamily
-                        font.pointSize: 7
-                        font.bold:      true
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                // MouseArea para toggle health (solo cuando cargando)
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape:  pmPill._isCharging ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    enabled:      pmPill._isCharging
-                    onClicked: {
-                        pmPill._pmShowHealth = true
-                        pmHealthRevert.restart()
-                    }
-                }
+                clickOnlyWhenCharging: true
+                healthFontPixelSize: 9
             }
         }
 
@@ -781,57 +675,23 @@ Item {
                                  ColorAnimation { duration: 130 } }
 
                             // Etiqueta con marquee si overflow (ej. "Balanceado")
-                            Item {
-                                id:           btnTextClip
+                            MenuMarqueeText {
                                 anchors.fill: parent
-                                anchors.leftMargin:  6
+                                anchors.leftMargin: 6
                                 anchors.rightMargin: 6
-                                clip:         true
-
-                                readonly property bool overflows: btnTextA.implicitWidth > btnTextClip.width
-                                readonly property real gap:    20
-                                readonly property real stride: btnTextA.implicitWidth + gap
-                                property real offset: 0
-
-                                SequentialAnimation on offset {
-                                    running: btnTextClip.overflows && powerMenu.visible && Theme.animationsEnabled
-                                    loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                                    PauseAnimation  { duration: 1500 }
-                                    NumberAnimation {
-                                        from: 0; to: -btnTextClip.stride
-                                        duration:    btnTextClip.stride * 14
-                                        easing.type: Easing.Linear
-                                    }
-                                    PauseAnimation  { duration: 600 }
-                                    NumberAnimation { to: 0; duration: 1 }
-                                    onRunningChanged: {
-                                        if (!running) btnTextClip.offset = 0
-                                    }
-                                }
-
-                                Text {
-                                    id: btnTextA
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    x: btnTextClip.overflows
-                                       ? btnTextClip.offset
-                                       : (btnTextClip.width - implicitWidth) / 2
-                                    text:           presetLabel
-                                    color:          active ? Theme.accent : Theme.foreground
-                                    font.family:    Theme.fontFamily
-                                    font.pointSize: 11
-                                    font.weight:    Font.Medium
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled
-                                         ColorAnimation { duration: 130 } }
-                                }
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    x:       btnTextClip.offset + btnTextClip.stride
-                                    visible: btnTextClip.overflows
-                                    text:    btnTextA.text
-                                    color:   btnTextA.color
-                                    font:    btnTextA.font
-                                }
+                                text: presetLabel
+                                color: active ? Theme.accent : Theme.foreground
+                                pointSize: 11
+                                fontWeight: Font.Medium
+                                gap: 20
+                                active: powerMenu.visible
+                                pauseDuration: 1500
+                                msPerPx: 14
+                                minDuration: 0
+                                centerWhenFits: true
+                                elideWhenInactive: false
+                                animateColor: true
+                                colorDuration: 130
                             }
 
                             MouseArea {

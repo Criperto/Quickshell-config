@@ -405,7 +405,7 @@ ShellRoot {
             property string parserAccumulator: ""
             Process {
                 id: parserProcess
-                command: [shellRoot.shellRootPath + "/bin/qs-helper", "shortcuts", "list", I18n.currentLanguage]
+                command: [ConfigIO.qsHelperBin, "shortcuts", "list", I18n.currentLanguage]
                 running: false
                 stdout: SplitParser {
                     onRead: line => {

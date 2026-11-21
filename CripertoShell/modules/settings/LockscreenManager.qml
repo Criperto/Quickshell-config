@@ -57,35 +57,6 @@ Item {
         iconSize: 16
     }
 
-    // 3. Separador de Sección (idéntico a SchemaForm / WeatherManager)
-    component FormHeader: ColumnLayout {
-        id: hf
-        property string title: ""
-        Layout.fillWidth: true
-        spacing: 0
-
-        Item { Layout.fillWidth: true; height: 12 }
-
-        Text {
-            text: hf.title
-            color: Theme.accent
-            font {
-                pixelSize: Theme.fontSizeBodySecondary
-                bold: true
-                family: Theme.fontFamily
-                capitalization: Font.AllUppercase
-                letterSpacing: 1.2
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true; height: 1
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        }
-
-        Item { Layout.fillWidth: true; height: 6 }
-    }
-
     // 4. Tarjeta Interactiva de Acción Rápida
     component ActionCard: Rectangle {
         id: card
@@ -202,120 +173,6 @@ Item {
         }
     }
 
-    // 5. Fila Booleana con Switch Líquido a la Derecha (FormBoolRow)
-    component FormBoolRow: Rectangle {
-        id: bf
-        property string title: ""
-        property string comment: ""
-        property bool checked: false
-        signal toggled()
-
-        Layout.fillWidth: true
-        implicitHeight: bf.comment !== "" ? 54 : 46
-        radius: 8
-        color: bfHov.hovered
-            ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.20)
-            : "transparent"
-        border.color: bfHov.hovered
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-        border.width: 1
-
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 150 }
-        }
-        Behavior on border.color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 150 }
-        }
-
-        HoverHandler { id: bfHov }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: bf.toggled()
-        }
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
-            spacing: 12
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-                spacing: 3
-
-                Text {
-                    text: bf.title
-                    color: Theme.text
-                    font {
-                        pixelSize: Theme.fontSizeSubheading
-                        bold: true
-                        family: Theme.fontFamily
-                    }
-                }
-
-                Text {
-                    visible: bf.comment !== ""
-                    text: bf.comment
-                    color: Theme.muted
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    font {
-                        pixelSize: Theme.fontSizeBodySecondary
-                        family: Theme.fontFamily
-                    }
-                }
-            }
-
-            // Switch líquido elástico de SchemaForm
-            Rectangle {
-                id: swRect
-                width: 40; height: 22; radius: 11
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                color: bf.checked
-                    ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
-                    : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
-
-                Behavior on color {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    ColorAnimation { duration: 200 }
-                }
-
-                Rectangle {
-                    id: swThumb
-                    width: swMouse.pressed ? 18 : 14
-                    height: 14
-                    radius: 7
-                    color: Theme.text
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: bf.checked ? parent.width - width - 4 : 4
-
-                    Behavior on x {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 220; easing.type: Easing.OutBack }
-                    }
-
-                    Behavior on width {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-                    }
-                }
-
-                MouseArea {
-                    id: swMouse
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: bf.toggled()
-                }
-            }
-        }
-    }
-
     // Layout Principal
     Flickable {
         id: scroll
@@ -362,7 +219,8 @@ Item {
             }
 
             // Sección 1: Acciones Rápidas
-            FormHeader {
+            SettingsHeader {
+                topSpacing: 12; bottomSpacing: 6; titlePixelSize: Theme.fontSizeBodySecondary
                 title: I18n.t("config.lockscreen.actions_header", "Acciones rápidas")
             }
 
@@ -394,31 +252,46 @@ Item {
             }
 
             // Sección 2: Seguridad y Autenticación
-            FormHeader {
+            SettingsHeader {
+                topSpacing: 12; bottomSpacing: 6; titlePixelSize: Theme.fontSizeBodySecondary
                 title: I18n.t("config.lockscreen.security_header", "Seguridad y Autenticación")
             }
 
-            FormBoolRow {
+            SettingsRow {
+                hoverHighlight: true
+                clickable: true
                 title: I18n.t("config.lockscreen.require_power_auth", "Requerir contraseña para acciones de energía")
                 comment: I18n.t("config.lockscreen.require_power_auth_desc", "Solicitar confirmación de contraseña antes de apagar, reiniciar, suspender o cerrar sesión")
-                checked: LockscreenConfig.requirePowerAuth
-                onToggled: LockscreenConfig.requirePowerAuth = !LockscreenConfig.requirePowerAuth
+                onClicked: LockscreenConfig.requirePowerAuth = !LockscreenConfig.requirePowerAuth
+                SettingsSwitch {
+                    elastic: true
+                    checked: LockscreenConfig.requirePowerAuth
+                    onToggled: LockscreenConfig.requirePowerAuth = !LockscreenConfig.requirePowerAuth
+                }
             }
 
             // Sección: Fondo y Apariencia
-            FormHeader {
+            SettingsHeader {
+                topSpacing: 12; bottomSpacing: 6; titlePixelSize: Theme.fontSizeBodySecondary
                 title: I18n.t("config.lockscreen.appearance_header", "Fondo y Apariencia")
             }
 
-            FormBoolRow {
+            SettingsRow {
+                hoverHighlight: true
+                clickable: true
                 title: I18n.t("config.lockscreen.blur_wallpaper", "Difuminar wallpapers")
                 comment: I18n.t("config.lockscreen.blur_wallpaper_desc", "Difumina el fondo de pantalla en el lockscreen en todos los modos (desactiva el recorte de máscara)")
-                checked: LockscreenConfig.blurWallpaper
-                onToggled: LockscreenConfig.blurWallpaper = !LockscreenConfig.blurWallpaper
+                onClicked: LockscreenConfig.blurWallpaper = !LockscreenConfig.blurWallpaper
+                SettingsSwitch {
+                    elastic: true
+                    checked: LockscreenConfig.blurWallpaper
+                    onToggled: LockscreenConfig.blurWallpaper = !LockscreenConfig.blurWallpaper
+                }
             }
 
             // Sección 3: Presets del Lockscreen
-            FormHeader {
+            SettingsHeader {
+                topSpacing: 12; bottomSpacing: 6; titlePixelSize: Theme.fontSizeBodySecondary
                 title: I18n.t("config.lockscreen.presets_header", "Presets del Lockscreen")
             }
 

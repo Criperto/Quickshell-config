@@ -31,33 +31,16 @@ fn default_alpha() -> String {
 }
 
 fn default_cache_dir() -> PathBuf {
-    if let Ok(xdg) = env::var("XDG_CACHE_HOME") {
-        if !xdg.trim().is_empty() {
-            return PathBuf::from(xdg).join("wal");
-        }
-    }
-    let home = env::var("HOME").unwrap_or_default();
-    PathBuf::from(home).join(".cache").join("wal")
+    crate::utils::xdg_cache_home()
+        .unwrap_or_else(env::temp_dir)
+        .join("wal")
 }
 
 fn default_matugen_config() -> PathBuf {
-    if let Ok(xdg) = env::var("XDG_CONFIG_HOME") {
-        if !xdg.trim().is_empty() {
-            return PathBuf::from(xdg).join("matugen").join("config.toml");
-        }
-    }
-    let home = env::var("HOME").unwrap_or_default();
-    PathBuf::from(home).join(".config").join("matugen").join("config.toml")
-}
-
-fn atomic_write(path: &Path, content: &str) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("mkdir {}: {}", parent.display(), e))?;
-    }
-    let tmp = path.with_extension(format!("tmp.{}", std::process::id()));
-    fs::write(&tmp, content).map_err(|e| format!("write {}: {}", tmp.display(), e))?;
-    fs::rename(&tmp, path).map_err(|e| format!("rename {}: {}", path.display(), e))?;
-    Ok(())
+    crate::utils::xdg_config_home()
+        .unwrap_or_else(|| PathBuf::from("/etc/xdg"))
+        .join("matugen")
+        .join("config.toml")
 }
 
 fn parse_hex_rgb(hex: &str) -> Option<(u8, u8, u8)> {
@@ -294,7 +277,7 @@ fn write_and_render(
     let colors_json_path = out_dir.join("colors.json");
     let colors_json_str = serde_json::to_string_pretty(wal_data)
         .map_err(|e| format!("serialize colors.json: {}", e))?;
-    atomic_write(&colors_json_path, &colors_json_str)?;
+    crate::utils::atomic_write(&colors_json_path, &colors_json_str)?;
 
     let mut matugen_colors_map = serde_json::Map::new();
     let mut insert_color = |name: &str, hex: &str| {
@@ -328,7 +311,7 @@ fn write_and_render(
     let matugen_json_path = out_dir.join("matugen_colors.json");
     let matugen_json_str = serde_json::to_string_pretty(&Value::Object(root_obj))
         .map_err(|e| format!("serialize matugen_colors.json: {}", e))?;
-    atomic_write(&matugen_json_path, &matugen_json_str)?;
+    crate::utils::atomic_write(&matugen_json_path, &matugen_json_str)?;
 
     if !no_render && matugen_cfg.is_file() {
         let status = Command::new("matugen")
@@ -411,32 +394,12 @@ fn detect_image_ext(path: &Path) -> Option<&'static str> {
     None
 }
 
-fn percent_decode(s: &str) -> String {
-    let bytes = s.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Ok(hex_str) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
-                if let Ok(val) = u8::from_str_radix(hex_str, 16) {
-                    out.push(val);
-                    i += 3;
-                    continue;
-                }
-            }
-        }
-        out.push(bytes[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).to_string()
-}
-
 fn run_media_accent(target: &str) {
     let json_val = if target.starts_with("http://") || target.starts_with("https://") {
         run_matugen_dry(&["web-image", target], "dark", "scheme-smart")
     } else {
         let raw_path = target.strip_prefix("file://").unwrap_or(target);
-        let decoded = percent_decode(raw_path);
+        let decoded = crate::utils::percent_decode(raw_path);
         let path = PathBuf::from(&decoded);
         let mut temp_link: Option<PathBuf> = None;
         let query_path = if let Some(ext) = detect_image_ext(&path) {
@@ -873,7 +836,7 @@ pub fn run_wallpaper_conf(args: &[String]) {
     if !out.ends_with('\n') {
         out.push('\n');
     }
-    let _ = atomic_write(&conf_path, &out);
+    let _ = crate::utils::atomic_write(&conf_path, &out);
 }
 
 #[cfg(test)]

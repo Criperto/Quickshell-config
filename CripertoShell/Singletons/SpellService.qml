@@ -14,15 +14,9 @@ Singleton {
     property var installedLanguages: []
     property int cacheRevision: 0
 
-    readonly property string baseDir: {
-        var p = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : "";
-        while (p.endsWith("/Singletons") || p.endsWith("/modules/settings") || p.endsWith("/modules")) {
-            p = p.substring(0, p.lastIndexOf("/"));
-        }
-        return p || ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell");
-    }
+    readonly property string baseDir: ConfigIO.shellDir
 
-    readonly property string qsHelperBin: baseDir + "/bin/qs-helper"
+    readonly property string qsHelperBin: ConfigIO.qsHelperBin
     readonly property string dictsStampPath: baseDir + "/languages/spellcheck/.dicts_stamp"
     readonly property string personalDictPath: baseDir + "/languages/spellcheck/personal.txt"
 

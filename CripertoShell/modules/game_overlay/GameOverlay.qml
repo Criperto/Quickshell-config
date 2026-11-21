@@ -413,52 +413,24 @@ PanelWindow {
         }
 
         // Título de la ventana activa (abajo, mismo lado que el reloj, marquee)
-        Item {
+        MenuMarqueeText {
             id: windowTitleClip
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 24
             x: w.side === "left" ? parent.width - width - 24 : 24
-            width: Math.min(windowTitleA.implicitWidth, parent.width / 2)
-            height: windowTitleA.implicitHeight
-            clip: true
+            width: Math.min(implicitWidth, parent.width / 2)
+            height: implicitHeight
             visible: w.windowTitle !== ""
-
-            readonly property bool overflows: windowTitleA.implicitWidth > (parent.width / 2)
-            readonly property real gap:    64
-            readonly property real stride: windowTitleA.implicitWidth + gap
-            property real offset: 0
-
-            SequentialAnimation on offset {
-                running: windowTitleClip.overflows && w.visible && Theme.animationsEnabled
-                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                PauseAnimation  { duration: 2000 }
-                NumberAnimation {
-                    from: 0; to: -windowTitleClip.stride
-                    duration: windowTitleClip.stride * 10
-                    easing.type: Easing.Linear
-                }
-                onRunningChanged: {
-                    if (!running) windowTitleClip.offset = 0
-                }
-            }
-
-            Text {
-                id: windowTitleA
-                x: windowTitleClip.offset
-                text: w.windowTitle
-                color: Theme.text
-                opacity: 0.75
-                font.family: Theme.fontFamily
-                font.pointSize: 18
-            }
-            Text {
-                x: windowTitleClip.offset + windowTitleClip.stride
-                visible: windowTitleClip.overflows
-                text: windowTitleA.text
-                color: windowTitleA.color
-                opacity: windowTitleA.opacity
-                font: windowTitleA.font
-            }
+            text: w.windowTitle
+            color: Theme.text
+            textOpacity: 0.75
+            pointSize: 18
+            gap: 64
+            active: w.visible
+            pauseDuration: 2000
+            msPerPx: 10
+            minDuration: 0
+            elideWhenInactive: false
         }
 
         // Sidebar (barra de íconos)

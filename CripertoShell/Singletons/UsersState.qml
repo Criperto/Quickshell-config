@@ -440,7 +440,7 @@ Singleton {
             console.log("[UsersState] openFilePicker: ya hay un picker corriendo, ignorando")
             return
         }
-        var binPath = (Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/bin/qs-helper"
+        var binPath = ConfigIO.qsHelperBin
         console.log("[UsersState] openFilePicker invoking:", binPath)
         pickerProc.command = [binPath, "file-picker", "--title", "Seleccionar imagen", "--filter", "Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.svg:*.tiff:*.avif"]
         pickerProc.running = true

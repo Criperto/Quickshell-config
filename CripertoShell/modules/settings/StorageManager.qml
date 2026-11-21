@@ -53,30 +53,6 @@ Item {
         return Theme.accent
     }
 
-    component SectionDivider: RowLayout {
-        required property string label
-        Layout.fillWidth: true
-        Layout.topMargin: 12
-        Layout.bottomMargin: 6
-        spacing: 8
-        Rectangle {
-            Layout.fillWidth: true; height: 1
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        }
-        Text {
-            text: label
-            color: Theme.muted
-            font {
-                pixelSize: 9; family: Theme.fontFamily
-                capitalization: Font.AllUppercase; letterSpacing: 1.8; bold: true
-            }
-        }
-        Rectangle {
-            Layout.fillWidth: true; height: 1
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        }
-    }
-
     Flickable {
         id: scroll
         anchors.fill: parent
@@ -164,8 +140,9 @@ Item {
             }
 
             // SectionDivider "DISCO PRINCIPAL"
-            SectionDivider {
-                label: I18n.t("config.storage.main_disk")
+            SettingsHeader {
+                centered: true; topSpacing: 12; bottomSpacing: 6
+                title: I18n.t("config.storage.main_disk")
                 visible: StorageInfo.rootDisk !== null
             }
 
@@ -290,8 +267,9 @@ Item {
             }
 
             // SectionDivider "DISCOS SECUNDARIOS"
-            SectionDivider {
-                label: I18n.t("config.storage.secondary_disks")
+            SettingsHeader {
+                centered: true; topSpacing: 12; bottomSpacing: 6
+                title: I18n.t("config.storage.secondary_disks")
                 visible: StorageInfo.secondaryDisks.length > 0
             }
 
@@ -416,11 +394,12 @@ Item {
             }
 
             // SectionDivider "DISCOS EXTRAÍBLES"
-            SectionDivider {
+            SettingsHeader {
+                centered: true; topSpacing: 12; bottomSpacing: 6
                 // Visible solo cuando tenemos datos Y hay discos para mostrar.
                 // Mientras carga (loading) o cuando está vacío sin haber
                 // terminado de cargar, no mostramos el divider.
-                label: I18n.t("config.storage.removable_disks")
+                title: I18n.t("config.storage.removable_disks")
                 visible: !StorageInfo._removableLoading
                     && StorageInfo.removableDisks.length > 0
             }
@@ -641,8 +620,9 @@ Item {
             }
 
             // SectionDivider "CARPETAS POR DEFECTO"
-            SectionDivider {
-                label: I18n.t("config.storage.default_folders")
+            SettingsHeader {
+                centered: true; topSpacing: 12; bottomSpacing: 6
+                title: I18n.t("config.storage.default_folders")
             }
 
             // Fila expandible (header)
@@ -1011,8 +991,7 @@ Item {
                 property string currentKey: ""
                 running: false
                 command: [
-                    Quickshell.shellDir.toString().replace("file://", "")
-                    + "/bin/qs-helper",
+                    ConfigIO.qsHelperBin,
                     "file-picker",
                     "--directory",
                     "--title",

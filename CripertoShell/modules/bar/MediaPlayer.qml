@@ -330,57 +330,11 @@ PanelWindow {
             sourceSize:   Qt.size(400, 400)
         }
 
-        // Dim overlay
-        Rectangle {
-            anchors.fill: parent
-            color: "#000000"
-            visible: win.hasCover
-            opacity: (MediaColors.adaptiveOnAccent.r
-                    + MediaColors.adaptiveOnAccent.g
-                    + MediaColors.adaptiveOnAccent.b) < 1.5 ? 0.35 : 0
-        }
-
-        // Viñeta
-        Item {
+        MediaCoverBackdrop {
             anchors.fill: parent
             visible: win.hasCover
-
-            Rectangle {
-                anchors { top: parent.top; left: parent.left; right: parent.right }
-                height: parent.height * 0.65
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-                    GradientStop { position: 0.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.90) }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-            Rectangle {
-                anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
-                height: parent.height * 0.605
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.90) }
-                }
-            }
-            Rectangle {
-                anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
-                width: parent.width * 0.30
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.72) }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-            Rectangle {
-                anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
-                width: parent.width * 0.30
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.72) }
-                }
-            }
+            showDim: true
+            animateDim: false
         }
 
         // TEXTO DE PÍLDORA (visible cuando está contraído)
@@ -472,45 +426,19 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 8
 
-                    Item {
-                        id: popupTitleClip
+                    MenuMarqueeText {
                         Layout.fillWidth: true
-                        height: popupTitleA.implicitHeight
-                        clip:   true
-
-                        readonly property bool overflows: popupTitleA.implicitWidth > popupTitleClip.width
-                        readonly property real gap:    48
-                        readonly property real stride: popupTitleA.implicitWidth + gap
-                        property real offset: 0
-
-                        SequentialAnimation on offset {
-                            running: popupTitleClip.overflows && MediaPlayerState.isExpanded
-                            loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                            PauseAnimation { duration: 1500 }
-                            NumberAnimation {
-                                from: 0; to: -popupTitleClip.stride
-                                duration: popupTitleClip.stride * 12
-                                easing.type: Easing.Linear
-                            }
-                        }
-
-                        Text {
-                            id: popupTitleA
-                            x:    popupTitleClip.overflows ? popupTitleClip.offset : 0
-                            text: win.hasPlayer ? (win.player.trackTitle || I18n.t("common.states.untitled")) : I18n.t("gameoverlay.multimedia.no_player", "Sin reproductor activo")
-                            color: Theme.text
-                            font  { pixelSize: 14; bold: true; family: Theme.fontFamilyRounded }
-                            onTextChanged: popupTitleClip.offset = 0
-                        }
-                        Text {
-                            x:       popupTitleClip.overflows
-                                     ? popupTitleClip.offset + popupTitleClip.stride
-                                     : 0
-                            visible: popupTitleClip.overflows
-                            text:    popupTitleA.text
-                            color:   popupTitleA.color
-                            font:    popupTitleA.font
-                        }
+                        text: win.hasPlayer ? (win.player.trackTitle || I18n.t("common.states.untitled")) : I18n.t("gameoverlay.multimedia.no_player", "Sin reproductor activo")
+                        color: Theme.text
+                        fontFamily: Theme.fontFamilyRounded
+                        pixelSize: 14
+                        bold: true
+                        gap: 48
+                        active: MediaPlayerState.isExpanded
+                        pauseDuration: 1500
+                        msPerPx: 12
+                        minDuration: 0
+                        elideWhenInactive: false
                     }
 
                     // Play / pause
@@ -586,31 +514,15 @@ PanelWindow {
                     spacing: 6
 
                     // Anterior
-                    Item {
+                    MediaIconButton {
                         width: 28; height: 28
                         Layout.alignment: Qt.AlignVCenter
-                        Image {
-                            anchors.centerIn: parent
-                            source:     Theme.iconsPath + "skip-back.svg"
-                            width:      16; height: 16
-                            sourceSize: Qt.size(32, 32)
-                            layer.enabled: win.visible
-                            layer.effect: MultiEffect {
-                                colorization:      1
-                                colorizationColor: Theme.text
-                            }
-                        }
-                        MouseArea {
-                            anchors.fill:    parent
-                            acceptedButtons: Qt.NoButton
-                            cursorShape:     Qt.PointingHandCursor
-                        }
-                        TapHandler {
-                            onTapped: if (win.player && win.player.canGoPrevious) {
-                                win.player.previous()
-                                popupProgressBar.livePosition = 0
-                                popupProgressBar.progress     = 0
-                            }
+                        iconSource: Theme.iconsPath + "skip-back.svg"
+                        effectEnabled: win.visible
+                        onClicked: if (win.player && win.player.canGoPrevious) {
+                            win.player.previous()
+                            popupProgressBar.livePosition = 0
+                            popupProgressBar.progress     = 0
                         }
                     }
 
@@ -651,19 +563,10 @@ PanelWindow {
                             }
 
                             function tick() {
-                                if (!win.player || win.player.length <= 0) {
-                                    livePosition = 0; progress = 0; return
-                                }
-                                var pos
-                                if (win.player.playbackState === MprisPlaybackState.Playing) {
-                                    var elapsed = (Date.now() / 1000.0) - _timeSnapshot
-                                    pos = Math.max(0, Math.min(win.player.length,
-                                                   _posSnapshot + elapsed))
-                                } else {
-                                    pos = _posSnapshot
-                                }
-                                livePosition = pos
-                                progress     = pos / win.player.length
+                                var res = MediaPlayerState.computeInterpolatedPosition(
+                                    win.player, _posSnapshot, _timeSnapshot, false)
+                                livePosition = res.position
+                                progress     = res.progress
                             }
 
                             Timer {
@@ -836,36 +739,20 @@ PanelWindow {
                     }
 
                     // Siguiente
-                    Item {
+                    MediaIconButton {
                         width: 28; height: 28
                         Layout.alignment: Qt.AlignVCenter
-                        Image {
-                            anchors.centerIn: parent
-                            source:     Theme.iconsPath + "skip-forward.svg"
-                            width:      16; height: 16
-                            sourceSize: Qt.size(32, 32)
-                            layer.enabled: win.visible
-                            layer.effect: MultiEffect {
-                                colorization:      1
-                                colorizationColor: Theme.text
-                            }
-                        }
-                        MouseArea {
-                            anchors.fill:    parent
-                            acceptedButtons: Qt.NoButton
-                            cursorShape:     Qt.PointingHandCursor
-                        }
-                        TapHandler {
-                            onTapped: if (win.player && win.player.canGoNext) {
-                                win.player.next()
-                                popupProgressBar.livePosition = 0
-                                popupProgressBar.progress     = 0
-                            }
+                        iconSource: Theme.iconsPath + "skip-forward.svg"
+                        effectEnabled: win.visible
+                        onClicked: if (win.player && win.player.canGoNext) {
+                            win.player.next()
+                            popupProgressBar.livePosition = 0
+                            popupProgressBar.progress     = 0
                         }
                     }
 
                     // Shuffle
-                    Item {
+                    MediaIconButton {
                         id: shuffleBtn
                         width: 24; height: 28
                         Layout.alignment: Qt.AlignVCenter
@@ -878,35 +765,16 @@ PanelWindow {
                             Theme.text.hsvHue, Theme.text.hsvSaturation,
                             Theme.text.hsvValue, 0.60)
 
-                        Image {
-                            anchors.centerIn: parent
-                            source:     Theme.iconsPath + "shuffle.svg"
-                            width:      16; height: 16
-                            sourceSize: Qt.size(32, 32)
-                            layer.enabled: win.visible
-                            layer.effect: MultiEffect {
-                                colorization:      1
-                                colorizationColor: shuffleBtn.active
-                                    ? shuffleBtn.activeColor : shuffleBtn.mutedColor
-                                Behavior on colorizationColor {
-                                    enabled: Theme.animationsEnabled
-                                    ColorAnimation { duration: 200 }
-                                }
-                            }
-                        }
-                        MouseArea {
-                            anchors.fill:    parent
-                            acceptedButtons: Qt.NoButton
-                            cursorShape:     Qt.PointingHandCursor
-                        }
-                        TapHandler {
-                            onTapped: if (win.player && win.player.shuffleSupported)
-                                          win.player.shuffle = !win.player.shuffle
-                        }
+                        iconSource: Theme.iconsPath + "shuffle.svg"
+                        iconColor: shuffleBtn.active ? shuffleBtn.activeColor : shuffleBtn.mutedColor
+                        animateColor: true
+                        effectEnabled: win.visible
+                        onClicked: if (win.player && win.player.shuffleSupported)
+                                       MediaPlayerState.toggleShuffle(win.player)
                     }
 
                     // Repeat
-                    Item {
+                    MediaIconButton {
                         id: repeatBtn
                         width: 24; height: 28
                         Layout.alignment: Qt.AlignVCenter
@@ -922,40 +790,14 @@ PanelWindow {
                             Theme.text.hsvHue, Theme.text.hsvSaturation,
                             Theme.text.hsvValue, 0.60)
 
-                        Image {
-                            anchors.centerIn: parent
-                            source: repeatBtn.isTrack
-                                    ? Theme.iconsPath + "repeat-one.svg"
-                                    : Theme.iconsPath + "repeat.svg"
-                            width:      16; height: 16
-                            sourceSize: Qt.size(32, 32)
-                            layer.enabled: win.visible
-                            layer.effect: MultiEffect {
-                                colorization:      1
-                                colorizationColor: repeatBtn.active
-                                    ? repeatBtn.activeColor : repeatBtn.mutedColor
-                                Behavior on colorizationColor {
-                                    enabled: Theme.animationsEnabled
-                                    ColorAnimation { duration: 200 }
-                                }
-                            }
-                        }
-                        MouseArea {
-                            anchors.fill:    parent
-                            acceptedButtons: Qt.NoButton
-                            cursorShape:     Qt.PointingHandCursor
-                        }
-                        TapHandler {
-                            onTapped: {
-                                if (!win.player || !win.player.loopSupported) return
-                                if (win.player.loopState === MprisLoopState.None)
-                                    win.player.loopState = MprisLoopState.Playlist
-                                else if (win.player.loopState === MprisLoopState.Playlist)
-                                    win.player.loopState = MprisLoopState.Track
-                                else
-                                    win.player.loopState = MprisLoopState.None
-                            }
-                        }
+                        iconSource: repeatBtn.isTrack
+                                ? Theme.iconsPath + "repeat-one.svg"
+                                : Theme.iconsPath + "repeat.svg"
+                        iconColor: repeatBtn.active ? repeatBtn.activeColor : repeatBtn.mutedColor
+                        animateColor: true
+                        effectEnabled: win.visible
+                        onClicked: if (win.player && win.player.loopSupported)
+                                       MediaPlayerState.cycleLoop(win.player)
                     }
                 }
             }

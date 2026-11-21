@@ -143,18 +143,10 @@ Item {
 
     // Calcular posición/progreso interpolados
     function tick() {
-        if (!hasPlayer || !mediaPlayer.lengthSupported || mediaPlayer.length <= 0) {
-            livePosition = 0; liveProgress = 0; return
-        }
-        var pos
-        if (mediaPlayer.playbackState === MprisPlaybackState.Playing) {
-            var elapsed = (Date.now() / 1000.0) - _gTimeSnapshot
-            pos = Math.max(0, Math.min(mediaPlayer.length, _gPosSnapshot + elapsed))
-        } else {
-            pos = _gPosSnapshot
-        }
-        livePosition = pos
-        liveProgress = pos / mediaPlayer.length
+        var res = MediaPlayerState.computeInterpolatedPosition(
+            mediaPlayer, _gPosSnapshot, _gTimeSnapshot, true)
+        livePosition = res.position
+        liveProgress = res.progress
     }
 
     // Timer: actualiza posición cada 500 ms
@@ -236,64 +228,13 @@ Item {
     // Extractor de color movido a GameOverlay.qml (mediaColorSource) — el Canvas
     // no puede pintar si vive dentro de un Loader con visible:false precargado.
 
-    // Shuffle / Loop
-    // Proceso reutilizable para bypass DBus cuando Quickshell no reconoce
-    // shuffleSupported/loopSupported (ej. Tidal): gdbus Set directo.
-    Process {
-        id: mprisSetProc
-        running: false
-    }
-
-    function _dbusSetShuffle(val) {
-        if (!hasPlayer || !mediaPlayer.dbusName) return
-        mprisSetProc.running = false
-        mprisSetProc.command = [
-            "gdbus", "call", "--session",
-            "--dest", mediaPlayer.dbusName,
-            "--object-path", "/org/mpris/MediaPlayer2",
-            "--method", "org.freedesktop.DBus.Properties.Set",
-            "org.mpris.MediaPlayer2.Player", "Shuffle", "<" + (val ? "true" : "false") + ">"
-        ]
-        mprisSetProc.running = true
-    }
-
-    function _dbusSetLoop(str) {
-        if (!hasPlayer || !mediaPlayer.dbusName) return
-        mprisSetProc.running = false
-        mprisSetProc.command = [
-            "gdbus", "call", "--session",
-            "--dest", mediaPlayer.dbusName,
-            "--object-path", "/org/mpris/MediaPlayer2",
-            "--method", "org.freedesktop.DBus.Properties.Set",
-            "org.mpris.MediaPlayer2.Player", "LoopStatus", "<'" + str + "'>"
-        ]
-        mprisSetProc.running = true
-    }
-
+    // Shuffle / Loop (delegado a MediaPlayerState con bypass DBus para Tidal, etc.)
     function toggleShuffle() {
-        if (!hasPlayer) return
-        if (mediaPlayer.shuffleSupported) {
-            mediaPlayer.shuffle = !mediaPlayer.shuffle
-        } else if (mediaPlayer.canControl) {
-            _dbusSetShuffle(!mediaPlayer.shuffle)
-        }
+        if (hasPlayer) MediaPlayerState.toggleShuffle(mediaPlayer)
     }
 
     function cycleLoop() {
-        if (!hasPlayer) return
-        var next
-        if      (mediaPlayer.loopState === MprisLoopState.None)     next = MprisLoopState.Playlist
-        else if (mediaPlayer.loopState === MprisLoopState.Playlist) next = MprisLoopState.Track
-        else                                                         next = MprisLoopState.None
-
-        if (mediaPlayer.loopSupported) {
-            mediaPlayer.loopState = next
-        } else if (mediaPlayer.canControl) {
-            var s = next === MprisLoopState.Playlist ? "Playlist"
-                  : next === MprisLoopState.Track    ? "Track"
-                  : "None"
-            _dbusSetLoop(s)
-        }
+        if (hasPlayer) MediaPlayerState.cycleLoop(mediaPlayer)
     }
 
     // Mover slider de progreso con teclado (±5%)
@@ -498,46 +439,10 @@ Item {
                             sourceSize:   Qt.size(400, 400)
                         }
                         // Viñeta: oscurece bordes, centro transparente
-                        Item {
+                        MediaCoverBackdrop {
                             anchors.fill: parent
                             visible: multimediaMenu.hasCover
-
-                            Rectangle {
-                                anchors { top: parent.top; left: parent.left; right: parent.right }
-                                height: parent.height * 0.65
-                                gradient: Gradient {
-                                    orientation: Gradient.Vertical
-                                    GradientStop { position: 0.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.90) }
-                                    GradientStop { position: 1.0; color: "transparent" }
-                                }
-                            }
-                            Rectangle {
-                                anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
-                                height: parent.height * 0.605
-                                gradient: Gradient {
-                                    orientation: Gradient.Vertical
-                                    GradientStop { position: 0.0; color: "transparent" }
-                                    GradientStop { position: 1.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.90) }
-                                }
-                            }
-                            Rectangle {
-                                anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
-                                width: parent.width * 0.30
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.72) }
-                                    GradientStop { position: 1.0; color: "transparent" }
-                                }
-                            }
-                            Rectangle {
-                                anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
-                                width: parent.width * 0.30
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: "transparent" }
-                                    GradientStop { position: 1.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.72) }
-                                }
-                            }
+                            showDim: false
                         }
 
                         Column {
@@ -547,52 +452,21 @@ Item {
 
 
                             // Título con marquee
-                            Item {
-                                id: mpTitleClip
-                                width:  parent.width
-                                height: mpTitleText.implicitHeight
-                                clip:   true
-
-                                readonly property bool overflows: mpTitleText.implicitWidth > mpTitleClip.width
-                                readonly property real gap:    48
-                                readonly property real stride: mpTitleText.implicitWidth + gap
-                                property real offset: 0
-
-                                SequentialAnimation on offset {
-                                    running: mpTitleClip.overflows && multimediaMenu.hasPlayer && multimediaMenu.visible && Theme.animationsEnabled
-                                    loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                                    PauseAnimation { duration: 1500 }
-                                    NumberAnimation {
-                                        from: 0; to: -mpTitleClip.stride
-                                        duration: mpTitleClip.stride * 12
-                                        easing.type: Easing.Linear
-                                    }
-                                    onRunningChanged: {
-                                        if (!running) mpTitleClip.offset = 0
-                                    }
-                                }
-
-                                Text {
-                                    id: mpTitleText
-                                    x: mpTitleClip.overflows ? mpTitleClip.offset : 0
-                                    text: multimediaMenu.hasPlayer
-                                          ? (multimediaMenu.mediaPlayer.trackTitle || I18n.t("common.states.untitled", "Sin título"))
-                                          : ""
-                                    color:          Theme.foreground
-                                    font.family:    Theme.fontFamily
-                                    font.pointSize: 13
-                                    font.weight:    Font.DemiBold
-                                    onTextChanged: mpTitleClip.offset = 0
-                                }
-                                Text {
-                                    x: mpTitleClip.overflows
-                                       ? mpTitleClip.offset + mpTitleClip.stride
-                                       : 0
-                                    visible: mpTitleClip.overflows
-                                    text:    mpTitleText.text
-                                    color:   mpTitleText.color
-                                    font:    mpTitleText.font
-                                }
+                            MenuMarqueeText {
+                                width: parent.width
+                                height: implicitHeight
+                                text: multimediaMenu.hasPlayer
+                                    ? (multimediaMenu.mediaPlayer.trackTitle || I18n.t("common.states.untitled", "Sin título"))
+                                    : ""
+                                color: Theme.foreground
+                                pointSize: 13
+                                fontWeight: Font.DemiBold
+                                gap: 48
+                                active: multimediaMenu.hasPlayer && multimediaMenu.visible
+                                pauseDuration: 1500
+                                msPerPx: 12
+                                minDuration: 0
+                                elideWhenInactive: false
                             }
 
                             // Artista

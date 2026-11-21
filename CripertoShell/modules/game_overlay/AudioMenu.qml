@@ -40,43 +40,11 @@ Item {
     property bool micMenuOpen:    false
     property int  micMenuCursor:  0
 
-    // Config leída desde audio.conf (proceso separado de game_overlay)
-    property real scrollStep:           5
-    property real maxAppBoost:          1.0
-    property bool showAppSliders:       true
-    property bool unmuteOnVolumeChange: true
-
-    FileView {
-        id: audioConfFile
-        path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/audio.conf"
-        preload: true
-        watchChanges: true
-        printErrors: true
-        blockLoading: true
-
-        function parseConf() {
-            var lines = text().split("\n")
-            for (var i = 0; i < lines.length; i++) {
-                var line = lines[i].trim()
-                if (line.startsWith(";") || line.startsWith("#") || line === "") continue
-                var eq = line.indexOf("=")
-                if (eq < 0) continue
-                var k = line.substring(0, eq).trim()
-                var v = line.substring(eq + 1).trim()
-                if (k === "scrollStep")           { var n = parseInt(v);   if (!isNaN(n)) audioMenu.scrollStep  = n }
-                if (k === "maxAppBoost")          { var f = parseFloat(v); if (!isNaN(f)) audioMenu.maxAppBoost = f }
-                if (k === "showAppSliders")       audioMenu.showAppSliders       = (v === "true")
-                if (k === "unmuteOnVolumeChange") audioMenu.unmuteOnVolumeChange = (v === "true")
-            }
-            console.log("[AudioMenu] audio.conf cargado: scrollStep=" + audioMenu.scrollStep
-                + " maxAppBoost=" + audioMenu.maxAppBoost
-                + " showAppSliders=" + audioMenu.showAppSliders
-                + " unmuteOnVolumeChange=" + audioMenu.unmuteOnVolumeChange)
-        }
-
-        onLoaded: parseConf()
-        onFileChanged: { reload(); parseConf() }
-    }
+    // Config leída desde el singleton AudioConfig
+    readonly property int  scrollStep:           AudioConfig.scrollStep
+    readonly property real maxAppBoost:          AudioConfig.maxAppBoost
+    readonly property bool showAppSliders:       AudioConfig.showAppSliders
+    readonly property bool unmuteOnVolumeChange: AudioConfig.unmuteOnVolumeChange
 
     // Listas de dispositivos (reactivas a cambios en el grafo PipeWire)
     readonly property var sinkList: Pipewire.nodes.values.filter(
@@ -418,351 +386,56 @@ Item {
             }
 
             // Selector de sink
-            Rectangle {
+            DeviceSelector {
                 id: sinkSelector
-                width:  parent.width - 24
-                height: 36
+                width: parent.width - 24
                 anchors.horizontalCenter: parent.horizontalCenter
-                radius: 8
-
-                readonly property bool kbFocused:
-                    audioMenu.inputFocused && audioMenu.keyIndex === 0
-
-                color: kbFocused
-                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
-                    : (sinkSelHov.containsMouse
-                        ? Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.08)
-                        : Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.05))
-                border.color: kbFocused ? Theme.accent : "transparent"
-                border.width: 1.5
-                Behavior on color       {
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 120 } }
-                Behavior on border.color{
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 120 } }
-
-                HoverHandler { id: sinkSelHov }
-
-                RowLayout {
-                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                    spacing: 6
-
-                    Text {
-                        Layout.fillWidth: true
-                        text:           audioMenu.nodeLabel(Pipewire.defaultAudioSink)
-                        color:          Theme.foreground
-                        font.family:    Theme.fontFamily
-                        font.pointSize: 11
-                        elide:          Text.ElideRight
-                    }
-                    Image {
-                        width: 12; height: 12
-                        sourceSize: Qt.size(12, 12)
-                        source: Theme.iconsPath + "chevron-down.svg"
-                        rotation: audioMenu.sinkMenuOpen ? 180 : 0
-                        Behavior on rotation {
-                            enabled: Theme.animationsEnabled
-                            
-                            NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
-                        }
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: Theme.muted
-                        }
-                    }
+                model: audioMenu.sinkList
+                currentNode: Pipewire.defaultAudioSink
+                menuOpen: audioMenu.sinkMenuOpen
+                headerKbFocused: audioMenu.inputFocused && audioMenu.keyIndex === 0
+                inputFocused: audioMenu.inputFocused
+                menuCursor: audioMenu.sinkMenuCursor
+                pactlCommand: "set-default-sink"
+                labelFormatter: audioMenu.nodeLabel
+                onHeaderClicked: {
+                    audioMenu.keyIndex = 0
+                    audioMenu.sinkMenuOpen = !audioMenu.sinkMenuOpen
                 }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape:  Qt.PointingHandCursor
-                    onClicked: {
-                        audioMenu.keyIndex = 0
-                        audioMenu.sinkMenuOpen = !audioMenu.sinkMenuOpen
-                    }
-                }
-            }
-
-            // Dropdown de sinks
-            Rectangle {
-                id: sinkDropdownClip
-                width:  parent.width - 24
-                anchors.horizontalCenter: parent.horizontalCenter
-                clip:   true
-                z: 10
-                radius: 8
-                color: Qt.hsva(
-                    Theme.surface.hsvHue,
-                    Theme.surface.hsvSaturation,
-                    Math.max(0.0, Math.min(1.0, Theme.surface.hsvValue + (Theme.isDark ? 0.04 : -0.04))),
-                    0.97
-                )
-                border.color: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.10)
-                border.width: 1
-                height: audioMenu.sinkMenuOpen ? sinkDropdownInner.implicitHeight : 0
-                Behavior on height {
-                    enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                Column {
-                    id: sinkDropdownInner
-                    width:         parent.width
-                    spacing:       2
-                    topPadding:    4
-                    bottomPadding: 2
-
-                    Repeater {
-                        model: audioMenu.sinkList
-
-                        delegate: Rectangle {
-                            required property var modelData
-                            required property int index
-
-                            width:  parent.width
-                            height: 30
-                            radius: 6
-
-                            readonly property bool isCurrent:
-                                Pipewire.defaultAudioSink !== null &&
-                                modelData.name === Pipewire.defaultAudioSink.name
-                            readonly property bool kbFocused:
-                                audioMenu.inputFocused && audioMenu.sinkMenuOpen &&
-                                audioMenu.sinkMenuCursor === index
-
-                            color: kbFocused
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                                : (isCurrent
-                                    ? Qt.rgba(Theme.color2.r, Theme.color2.g, Theme.color2.b, 0.12)
-                                    : (sinkItemHov.containsMouse
-                                        ? Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.07)
-                                        : "transparent"))
-                            border.color: kbFocused ? Theme.accent : "transparent"
-                            border.width: 1.5
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 100 } }
-
-                            HoverHandler { id: sinkItemHov }
-
-                            RowLayout {
-                                anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
-                                spacing: 8
-
-                                Rectangle {
-                                    width:  6; height: 6; radius: 3
-                                    color:        isCurrent ? Theme.color2 : "transparent"
-                                    border.color: isCurrent ? "transparent"
-                                        : Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.3)
-                                    border.width: 1
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text:           audioMenu.nodeLabel(modelData)
-                                    color:          isCurrent ? Theme.color2 : Theme.foreground
-                                    font.family:    Theme.fontFamily
-                                    font.pointSize: 10
-                                    font.bold:      isCurrent
-                                    elide:          Text.ElideRight
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape:  Qt.PointingHandCursor
-                                onClicked: {
-                                    if (!isCurrent) {
-                                        Quickshell.execDetached(["pactl", "set-default-sink", modelData.name])
-                                    }
-                                    audioMenu.sinkMenuOpen = false
-                                }
-                            }
-                        }
-                    }
-                }
+                onDeviceSelected: audioMenu.sinkMenuOpen = false
             }
 
             Item { width: parent.width; height: 8 }
 
             // Slider de volumen sink + botón mute
+            // Slider PipeWire sink + botón mute
             Item {
                 id: sinkVolumeRow
-                width:  parent.width - 24
+                width: parent.width - 24
                 height: 44
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 readonly property bool kbFocused:
                     audioMenu.inputFocused && audioMenu.keyIndex === 1
 
-                RowLayout {
+                VolumeSliderRow {
                     anchors.fill: parent
-                    spacing: 8
-
-                    // Porcentaje
-                    Text {
-                        text: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio)
-                            ? Math.round(Pipewire.defaultAudioSink.audio.volume * 100) + "%"
-                            : "0%"
-                        color:           Theme.foreground
-                        opacity:         0.55
-                        font.family:     Theme.fontFamily
-                        font.pointSize:  10
-                        Layout.preferredWidth: 36
-                    }
-
-                    // Track del slider
-                    Item {
-                        id: sinkSliderTrack
-                        Layout.fillWidth:    true
-                        height:              20
-                        Layout.alignment:    Qt.AlignVCenter
-
-                        property real dragVol: 0.0
-                        readonly property real vol:
-                            sinkDrag.active ? dragVol : ((Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) ? Pipewire.defaultAudioSink.audio.volume : 0)
-                        readonly property bool muted:
-                            (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio)
-                            && Pipewire.defaultAudioSink.audio.muted
-
-                        // Riel de fondo
-                        Rectangle {
-                            width: parent.width; height: 6
-                            anchors.verticalCenter: parent.verticalCenter
-                            radius: 3
-                            color: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.12)
-                        }
-                        // Riel de progreso
-                        Rectangle {
-                            width: Math.max(6, sinkSliderTrack.vol * sinkSliderTrack.width)
-                            height: 6
-                            anchors.verticalCenter: parent.verticalCenter
-                            radius: 3
-                            color: sinkSliderTrack.muted
-                                ? Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.3)
-                                : Theme.accent
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 150 } }
-                        }
-                        // Thumb
-                        Rectangle {
-                            id: sinkThumb
-                            width: 6; height: 20; radius: 3
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: sinkSliderTrack.vol * sinkSliderTrack.width - 3
-                            color: sinkVolumeRow.kbFocused
-                                ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
-                                : Theme.color2
-                            scale: sinkDrag.active ? 1.25 : 1
-                            Behavior on scale {
-                                enabled: Theme.animationsEnabled
-                                 NumberAnimation { duration: 100 } }
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 120 } }
-
-                            DragHandler {
-                                id: sinkDrag
-                                target: null
-                                xAxis.enabled: true; yAxis.enabled: false
-                                onActiveChanged: {
-                                    if (active) {
-                                        sinkSliderTrack.dragVol = (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) ? AudioConfig.clampVolume(Pipewire.defaultAudioSink.audio.volume) : 0
-                                    }
-                                }
-                                onCentroidChanged: {
-                                    if (active && Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) {
-                                        var localX = sinkSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                        var rawVol = localX / sinkSliderTrack.width
-                                        var steppedVol = AudioConfig.clampVolume(rawVol)
-                                        if (sinkSliderTrack.dragVol !== steppedVol) {
-                                            sinkSliderTrack.dragVol = steppedVol
-                                            if (audioMenu.unmuteOnVolumeChange
-                                                    && steppedVol > Pipewire.defaultAudioSink.audio.volume
-                                                    && Pipewire.defaultAudioSink.audio.muted)
-                                                Pipewire.defaultAudioSink.audio.muted = false
-                                            if (Pipewire.defaultAudioSink.audio.volume !== steppedVol)
-                                                Pipewire.defaultAudioSink.audio.volume = steppedVol
-                                        }
-                                    }
-                                }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                acceptedButtons: Qt.NoButton
-                                cursorShape: Qt.SizeHorCursor
-                            }
-                        }
-                        // Clic directo en el riel
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: (mouse) => {
-                                audioMenu.keyIndex = 1
-                                if (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) {
-                                    var newVol = AudioConfig.clampVolume(mouse.x / sinkSliderTrack.width)
-                                    if (audioMenu.unmuteOnVolumeChange
-                                            && newVol > Pipewire.defaultAudioSink.audio.volume
-                                            && Pipewire.defaultAudioSink.audio.muted)
-                                        Pipewire.defaultAudioSink.audio.muted = false
-                                    Pipewire.defaultAudioSink.audio.volume = newVol
-                                }
-                            }
-                        }
-                    }
-
-                    // Botón mute sink
-                    Rectangle {
-                        id: sinkMuteBtn
-                        width: 32; height: 32; radius: 8
-                        Layout.alignment: Qt.AlignVCenter
-
-                        readonly property bool kbFocused:
-                            audioMenu.inputFocused && audioMenu.keyIndex === 2
-                        readonly property bool muted:
-                            Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio &&
-                            Pipewire.defaultAudioSink.audio.muted
-
-                        color: muted
-                            ? Theme.color2
-                            : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                        border.color: kbFocused
-                            ? Theme.accent
-                            : (muted
-                                ? Theme.color2
-                                : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
-                        border.width: kbFocused ? 2 : 1.5
-                        Behavior on color       {
-                            enabled: Theme.animationsEnabled
-                             ColorAnimation { duration: 180 } }
-                        Behavior on border.color{
-                            enabled: Theme.animationsEnabled
-                             ColorAnimation { duration: 130 } }
-
-                        Image {
-                            anchors.centerIn: parent
-                            source: sinkMuteBtn.muted
-                                ? Theme.iconsPath + "audio-volume-muted.svg"
-                                : Theme.iconsPath + "audio-volume-medium.svg"
-                            width: 16; height: 16
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization:      1.0
-                                colorizationColor: Theme.foreground
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape:  Qt.PointingHandCursor
-                            hoverEnabled: true
-                            onEntered: audioMenu.keyIndex = 2
-                            onClicked: {
-                                var sk = Pipewire.defaultAudioSink
-                                if (sk && sk.audio) sk.audio.muted = !sk.audio.muted
-                            }
-                        }
-                    }
+                    node: Pipewire.defaultAudioSink
+                    unmuteOnChange: audioMenu.unmuteOnVolumeChange
+                    unmuteOnlyOnIncrease: true
+                    percentageWidth: 36
+                    percentageOpacity: 0.55
+                    percentagePointSize: 10
+                    percentageBold: false
+                    thumbColor: sinkVolumeRow.kbFocused
+                        ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
+                        : Theme.color2
+                    animateThumbColor: true
+                    showMuteButton: true
+                    muteKbFocused: audioMenu.inputFocused && audioMenu.keyIndex === 2
+                    muteBorderWidth: 1.5
+                    onSliderInteracted: audioMenu.keyIndex = 1
+                    onMuteHovered: audioMenu.keyIndex = 2
                 }
             }
 
@@ -818,168 +491,23 @@ Item {
             }
 
             // Selector de mic
-            Rectangle {
+            DeviceSelector {
                 id: micSelector
-                width:  parent.width - 24
-                height: 36
+                width: parent.width - 24
                 anchors.horizontalCenter: parent.horizontalCenter
-                radius: 8
-
-                readonly property bool kbFocused:
-                    audioMenu.inputFocused && audioMenu.keyIndex === 3
-
-                color: kbFocused
-                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
-                    : (micSelHov.containsMouse
-                        ? Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.08)
-                        : Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.05))
-                border.color: kbFocused ? Theme.accent : "transparent"
-                border.width: 1.5
-                Behavior on color       {
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 120 } }
-                Behavior on border.color{
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 120 } }
-
-                HoverHandler { id: micSelHov }
-
-                RowLayout {
-                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                    spacing: 6
-
-                    Text {
-                        Layout.fillWidth: true
-                        text:           audioMenu.nodeLabel(Pipewire.defaultAudioSource)
-                        color:          Theme.foreground
-                        font.family:    Theme.fontFamily
-                        font.pointSize: 11
-                        elide:          Text.ElideRight
-                    }
-                    Image {
-                        width: 12; height: 12
-                        sourceSize: Qt.size(12, 12)
-                        source: Theme.iconsPath + "chevron-down.svg"
-                        rotation: audioMenu.micMenuOpen ? 180 : 0
-                        Behavior on rotation {
-                            enabled: Theme.animationsEnabled
-                            
-                            NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
-                        }
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: Theme.muted
-                        }
-                    }
+                model: audioMenu.micList
+                currentNode: Pipewire.defaultAudioSource
+                menuOpen: audioMenu.micMenuOpen
+                headerKbFocused: audioMenu.inputFocused && audioMenu.keyIndex === 3
+                inputFocused: audioMenu.inputFocused
+                menuCursor: audioMenu.micMenuCursor
+                pactlCommand: "set-default-source"
+                labelFormatter: audioMenu.nodeLabel
+                onHeaderClicked: {
+                    audioMenu.keyIndex = 3
+                    audioMenu.micMenuOpen = !audioMenu.micMenuOpen
                 }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape:  Qt.PointingHandCursor
-                    onClicked: {
-                        audioMenu.keyIndex = 3
-                        audioMenu.micMenuOpen = !audioMenu.micMenuOpen
-                    }
-                }
-            }
-
-            // Dropdown de mics
-            Rectangle {
-                id: micDropdownClip
-                width:  parent.width - 24
-                anchors.horizontalCenter: parent.horizontalCenter
-                clip:   true
-                z: 10
-                radius: 8
-                color: Qt.hsva(
-                    Theme.surface.hsvHue,
-                    Theme.surface.hsvSaturation,
-                    Math.max(0.0, Math.min(1.0, Theme.surface.hsvValue + (Theme.isDark ? 0.04 : -0.04))),
-                    0.97
-                )
-                border.color: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.10)
-                border.width: 1
-                height: audioMenu.micMenuOpen ? micDropdownInner.implicitHeight : 0
-                Behavior on height {
-                    enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                Column {
-                    id: micDropdownInner
-                    width:         parent.width
-                    spacing:       2
-                    topPadding:    4
-                    bottomPadding: 2
-
-                    Repeater {
-                        model: audioMenu.micList
-
-                        delegate: Rectangle {
-                            required property var modelData
-                            required property int index
-
-                            width:  parent.width
-                            height: 30
-                            radius: 6
-
-                            readonly property bool isCurrent:
-                                Pipewire.defaultAudioSource !== null &&
-                                modelData.name === Pipewire.defaultAudioSource.name
-                            readonly property bool kbFocused:
-                                audioMenu.inputFocused && audioMenu.micMenuOpen &&
-                                audioMenu.micMenuCursor === index
-
-                            color: kbFocused
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                                : (isCurrent
-                                    ? Qt.rgba(Theme.color2.r, Theme.color2.g, Theme.color2.b, 0.12)
-                                    : (micItemHov.containsMouse
-                                        ? Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.07)
-                                        : "transparent"))
-                            border.color: kbFocused ? Theme.accent : "transparent"
-                            border.width: 1.5
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 100 } }
-
-                            HoverHandler { id: micItemHov }
-
-                            RowLayout {
-                                anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
-                                spacing: 8
-
-                                Rectangle {
-                                    width:  6; height: 6; radius: 3
-                                    color:        isCurrent ? Theme.color2 : "transparent"
-                                    border.color: isCurrent ? "transparent"
-                                        : Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.3)
-                                    border.width: 1
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text:           audioMenu.nodeLabel(modelData)
-                                    color:          isCurrent ? Theme.color2 : Theme.foreground
-                                    font.family:    Theme.fontFamily
-                                    font.pointSize: 10
-                                    font.bold:      isCurrent
-                                    elide:          Text.ElideRight
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape:  Qt.PointingHandCursor
-                                onClicked: {
-                                    if (!isCurrent) {
-                                        Quickshell.execDetached(["pactl", "set-default-source", modelData.name])
-                                    }
-                                    audioMenu.micMenuOpen = false
-                                }
-                            }
-                        }
-                    }
-                }
+                onDeviceSelected: audioMenu.micMenuOpen = false
             }
 
             Item { width: parent.width; height: 8 }
@@ -987,167 +515,33 @@ Item {
             // Slider PipeWire mic + botón mute
             Item {
                 id: micVolumeRow
-                width:  parent.width - 24
+                width: parent.width - 24
                 height: 44
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 readonly property bool kbFocused:
                     audioMenu.inputFocused && audioMenu.keyIndex === 4
 
-                RowLayout {
+                VolumeSliderRow {
                     anchors.fill: parent
-                    spacing: 8
-
-                    Text {
-                        text: (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio)
-                            ? Math.round(Pipewire.defaultAudioSource.audio.volume * 100) + "%"
-                            : "0%"
-                        color:           Theme.foreground
-                        opacity:         0.55
-                        font.family:     Theme.fontFamily
-                        font.pointSize:  10
-                        Layout.preferredWidth: 36
-                    }
-
-                    Item {
-                        id: micSliderTrack
-                        Layout.fillWidth:  true
-                        height:            20
-                        Layout.alignment:  Qt.AlignVCenter
-
-                        property real dragVol: 0.0
-                        readonly property real vol:
-                            micDrag.active ? dragVol : ((Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) ? Pipewire.defaultAudioSource.audio.volume : 0)
-                        readonly property bool muted:
-                            (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio)
-                            && Pipewire.defaultAudioSource.audio.muted
-
-                        Rectangle {
-                            width: parent.width; height: 6
-                            anchors.verticalCenter: parent.verticalCenter
-                            radius: 3
-                            color: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.12)
-                        }
-                        Rectangle {
-                            width: Math.max(6, micSliderTrack.vol * micSliderTrack.width)
-                            height: 6
-                            anchors.verticalCenter: parent.verticalCenter
-                            radius: 3
-                            color: micSliderTrack.muted
-                                ? Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.12)
-                                : Theme.accent
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 150 } }
-                        }
-                        Rectangle {
-                            id: micThumb
-                            width: 6; height: 20; radius: 3
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: micSliderTrack.vol * micSliderTrack.width - 3
-                            color: micVolumeRow.kbFocused
-                                ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
-                                : Theme.color2
-                            scale: micDrag.active ? 1.25 : 1
-                            Behavior on scale {
-                                enabled: Theme.animationsEnabled
-                                 NumberAnimation { duration: 100 } }
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 120 } }
-
-                            DragHandler {
-                                id: micDrag
-                                target: null
-                                xAxis.enabled: true; yAxis.enabled: false
-                                onActiveChanged: {
-                                    if (active) {
-                                        micSliderTrack.dragVol = (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) ? AudioConfig.clampVolume(Pipewire.defaultAudioSource.audio.volume) : 0
-                                    }
-                                }
-                                onCentroidChanged: {
-                                    if (active && Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) {
-                                        var localX = micSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                        var rawVol = localX / micSliderTrack.width
-                                        var steppedVol = AudioConfig.clampVolume(rawVol)
-                                        if (micSliderTrack.dragVol !== steppedVol) {
-                                            micSliderTrack.dragVol = steppedVol
-                                            if (Pipewire.defaultAudioSource.audio.volume !== steppedVol)
-                                                Pipewire.defaultAudioSource.audio.volume = steppedVol
-                                        }
-                                    }
-                                }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                acceptedButtons: Qt.NoButton
-                                cursorShape: Qt.SizeHorCursor
-                            }
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: (mouse) => {
-                                audioMenu.keyIndex = 4
-                                if (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio)
-                                    Pipewire.defaultAudioSource.audio.volume =
-                                        AudioConfig.clampVolume(mouse.x / micSliderTrack.width)
-                            }
-                        }
-                    }
-
-                    // Botón mute mic
-                    Rectangle {
-                        id: micMuteBtn
-                        width: 32; height: 32; radius: 8
-                        Layout.alignment: Qt.AlignVCenter
-
-                        readonly property bool kbFocused:
-                            audioMenu.inputFocused && audioMenu.keyIndex === 5
-                        readonly property bool muted:
-                            Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio &&
-                            Pipewire.defaultAudioSource.audio.muted
-
-                        color: muted
-                            ? Theme.color2
-                            : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                        border.color: kbFocused
-                            ? Theme.accent
-                            : (muted
-                                ? Theme.color2
-                                : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
-                        border.width: kbFocused ? 2 : 1.5
-                        Behavior on color       {
-                            enabled: Theme.animationsEnabled
-                             ColorAnimation { duration: 180 } }
-                        Behavior on border.color{
-                            enabled: Theme.animationsEnabled
-                             ColorAnimation { duration: 130 } }
-
-                        Image {
-                            anchors.centerIn: parent
-                            source: micMuteBtn.muted
-                                ? Theme.iconsPath + "microphone-off.svg"
-                                : Theme.iconsPath + "microphone.svg"
-                            width: 16; height: 16
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization:      1.0
-                                colorizationColor: Theme.foreground
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape:  Qt.PointingHandCursor
-                            hoverEnabled: true
-                            onEntered: audioMenu.keyIndex = 5
-                            onClicked: {
-                                var src = Pipewire.defaultAudioSource
-                                if (src && src.audio) src.audio.muted = !src.audio.muted
-                            }
-                        }
-                    }
+                    node: Pipewire.defaultAudioSource
+                    unmuteOnChange: false
+                    percentageWidth: 36
+                    percentageOpacity: 0.55
+                    percentagePointSize: 10
+                    percentageBold: false
+                    mutedProgressColor: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.12)
+                    thumbColor: micVolumeRow.kbFocused
+                        ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
+                        : Theme.color2
+                    animateThumbColor: true
+                    showMuteButton: true
+                    unmutedIcon: "microphone.svg"
+                    mutedIcon: "microphone-off.svg"
+                    muteKbFocused: audioMenu.inputFocused && audioMenu.keyIndex === 5
+                    muteBorderWidth: 1.5
+                    onSliderInteracted: audioMenu.keyIndex = 4
+                    onMuteHovered: audioMenu.keyIndex = 5
                 }
             }
 
@@ -1199,8 +593,6 @@ Item {
                     readonly property PwNode appNode:  modelData.source
                     readonly property bool   appMuted: appNode && appNode.audio
                                                        ? appNode.audio.muted  : false
-                    property real dragVol: 0.0
-                    readonly property real   appVol:   appDrag.active ? dragVol : (appNode && appNode.audio ? appNode.audio.volume : 0)
                     readonly property bool   kbFocused: audioMenu.inputFocused
                                                         && audioMenu.keyIndex  === 6
                                                         && audioMenu.appKeyIdx === index
@@ -1247,153 +639,35 @@ Item {
                     // Slider de volumen (idéntico a sinkVolumeRow/micVolumeRow)
                     Item {
                         id: appVolumeRow
-                        width:  parent.width - 24
+                        width: parent.width - 24
                         height: 44
                         anchors {
-                            top:              appNameRow.bottom
+                            top: appNameRow.bottom
                             horizontalCenter: parent.horizontalCenter
                         }
 
-                        RowLayout {
+                        VolumeSliderRow {
                             anchors.fill: parent
-                            spacing: 8
-
-                            // Porcentaje
-                            Text {
-                                text:           Math.round(appVol * 100) + "%"
-                                color:          Theme.foreground
-                                opacity:        0.55
-                                font.family:    Theme.fontFamily
-                                font.pointSize: 10
-                                Layout.preferredWidth: 36
+                            node: appNode
+                            maxVolume: audioMenu.maxAppBoost
+                            unmuteOnChange: false
+                            percentageWidth: 36
+                            percentageOpacity: 0.55
+                            percentagePointSize: 10
+                            percentageBold: false
+                            thumbColor: kbFocused
+                                ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
+                                : Theme.color2
+                            animateThumbColor: true
+                            showMuteButton: true
+                            muteBorderWidth: 1.5
+                            onSliderInteracted: {
+                                audioMenu.keyIndex = 6
+                                audioMenu.appKeyIdx = index
                             }
-
-                            // Track del slider
-                            Item {
-                                id: appSliderTrack
-                                Layout.fillWidth: true
-                                height:           20
-                                Layout.alignment: Qt.AlignVCenter
-
-                                // Riel fondo
-                                Rectangle {
-                                    width: parent.width; height: 6
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    radius: 3
-                                    color: Qt.rgba(Theme.foreground.r, Theme.foreground.g,
-                                                   Theme.foreground.b, 0.12)
-                                }
-                                // Riel progreso
-                                Rectangle {
-                                    width: Math.max(6, (appVol / audioMenu.maxAppBoost) * appSliderTrack.width)
-                                    height: 6
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    radius: 3
-                                    color: appMuted
-                                        ? Qt.rgba(Theme.foreground.r, Theme.foreground.g,
-                                                  Theme.foreground.b, 0.3)
-                                        : Theme.accent
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled
-                                         ColorAnimation { duration: 150 } }
-                                }
-                                // Thumb — color idéntico al de sink/mic según kbFocused
-                                Rectangle {
-                                    id: appThumb
-                                    width: 6; height: 20; radius: 3
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    x: (appVol / audioMenu.maxAppBoost) * appSliderTrack.width - 3
-                                    color: kbFocused
-                                        ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
-                                        : Theme.color2
-                                    scale: appDrag.active ? 1.25 : 1
-                                    Behavior on scale {
-                                        enabled: Theme.animationsEnabled
-                                         NumberAnimation { duration: 100 } }
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled
-                                         ColorAnimation { duration: 120 } }
-
-                                    DragHandler {
-                                        id: appDrag
-                                        target: null
-                                        xAxis.enabled: true; yAxis.enabled: false
-                                        onCentroidChanged: {
-                                            if (active && appNode && appNode.audio) {
-                                                var localX = appSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                                var rawVol = (localX / appSliderTrack.width) * audioMenu.maxAppBoost
-                                                appNode.audio.volume = AudioConfig.clampVolume(rawVol, audioMenu.maxAppBoost)
-                                            }
-                                        }
-                                    }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        acceptedButtons: Qt.NoButton
-                                        cursorShape: Qt.SizeHorCursor
-                                    }
-                                }
-                                // Clic directo en el riel
-                                MouseArea {
-                                    anchors.fill: parent
-                                    onClicked: (mouse) => {
-                                        audioMenu.keyIndex  = 6
-                                        audioMenu.appKeyIdx = index
-                                        if (appNode && appNode.audio) {
-                                            var rawVol = (mouse.x / appSliderTrack.width) * audioMenu.maxAppBoost
-                                            appNode.audio.volume = AudioConfig.clampVolume(rawVol, audioMenu.maxAppBoost)
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Botón mute — mismo estilo que sinkMuteBtn/micMuteBtn
-                            Rectangle {
-                                width: 32; height: 32; radius: 8
-                                Layout.alignment: Qt.AlignVCenter
-
-                                color: appMuted
-                                    ? Theme.color2
-                                    : Qt.rgba(Theme.accent.r, Theme.accent.g,
-                                              Theme.accent.b, 0.14)
-                                border.color: appMuted
-                                    ? Theme.color2
-                                    : Qt.rgba(Theme.accent.r, Theme.accent.g,
-                                              Theme.accent.b, 0.35)
-                                border.width: 1.5
-                                Behavior on color       {
-                                    enabled: Theme.animationsEnabled
-                                     ColorAnimation { duration: 180 } }
-                                Behavior on border.color{
-                                    enabled: Theme.animationsEnabled
-                                     ColorAnimation { duration: 130 } }
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    source: appMuted
-                                        ? Theme.iconsPath + "audio-volume-muted.svg"
-                                        : Theme.iconsPath + "audio-volume-medium.svg"
-                                    width: 16; height: 16
-                                    sourceSize: Qt.size(16, 16)
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect {
-                                        colorization:      1.0
-                                        colorizationColor: Theme.foreground
-                                    }
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape:  Qt.PointingHandCursor
-                                    hoverEnabled: true
-                                    onEntered: {
-                                        audioMenu.keyIndex  = 6
-                                        audioMenu.appKeyIdx = index
-                                    }
-                                    onClicked: {
-                                        if (appNode && appNode.audio)
-                                            appNode.audio.muted = !appNode.audio.muted
-                                    }
-                                }
+                            onMuteHovered: {
+                                audioMenu.keyIndex = 6
+                                audioMenu.appKeyIdx = index
                             }
                         }
                     }
