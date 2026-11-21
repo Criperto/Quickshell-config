@@ -20,21 +20,9 @@ Singleton {
         { key: "maxVisible",      type: "int", min: 1,   max: 20,    default: 10,
           label: I18n.t("config.notifosd.max_visible"),
           comment: I18n.t("config.notifosd.max_visible_comment") },
-        { key: "listWidth",       type: "int", min: 100, max: 1200,  default: 450,
-          label: I18n.t("config.notifosd.list_width"),
-          comment: I18n.t("config.notifosd.list_width_comment") },
-        { key: "pillSpacing",     type: "int", min: 0,   max: 40,    default: 4,
+        { key: "pillSpacing",     type: "int", min: 0,   max: 40,    default: 8,
           label: I18n.t("config.notifosd.pill_spacing"),
           comment: I18n.t("config.notifosd.pill_spacing_comment") },
-        { key: "minPillWidth",    type: "int", min: 100, max: 800,   default: 220,
-          label: I18n.t("config.notifosd.min_pill_width"),
-          comment: I18n.t("config.notifosd.min_pill_width_comment") },
-        { key: "pillPadding",     type: "int", min: 0,   max: 80,    default: 30,
-          label: I18n.t("config.notifosd.pill_padding"),
-          comment: I18n.t("config.notifosd.pill_padding_comment") },
-        { key: "pillHeight",      type: "int", min: 16,  max: 80,    default: 31,
-          label: I18n.t("config.notifosd.pill_height"),
-          comment: I18n.t("config.notifosd.pill_height_comment") },
         { key: "defaultExpireMs", type: "int", min: 100, max: 600000, default: 7000,
           widget: "spinbox", step: 500, suffix: " ms",
           label: I18n.t("config.notifosd.default_expire"),
@@ -43,6 +31,9 @@ Singleton {
           key: "autoDndEnabled", type: "bool", default: true,
           label: I18n.t("config.notifosd.auto_dnd"),
           comment: I18n.t("config.notifosd.auto_dnd_comment") },
+        { key: "dndSummaryEnabled", type: "bool", default: true,
+          label: I18n.t("config.notifosd.dnd_summary"),
+          comment: I18n.t("config.notifosd.dnd_summary_comment") },
         { key: "dndWhileRecording", type: "bool", default: false,
           label: I18n.t("config.notifosd.dnd_while_recording"),
           comment: I18n.t("config.notifosd.dnd_while_recording_comment") },
@@ -60,16 +51,13 @@ Singleton {
     ]
 
     // Properties tunables (consumers bindean acá)
-    property int maxVisible:      10
-    property int listWidth:       450
-    property int pillSpacing:     4
-    property int minPillWidth:    220
-    property int pillPadding:     30
-    property int pillHeight:      31
-    property int  defaultExpireMs: 7000
-    property bool autoDndEnabled:  true
+    property int  maxVisible:        10
+    property int  pillSpacing:       8
+    property int  defaultExpireMs:   7000
+    property bool autoDndEnabled:    true
+    property bool dndSummaryEnabled: true
     property bool dndWhileRecording: false
-    property string monitorMode:  "focused"
+    property string monitorMode:     "focused"
 
     ConfigBinder { target: root; configName: "notifosd" }
 }
