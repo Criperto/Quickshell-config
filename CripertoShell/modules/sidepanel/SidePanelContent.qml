@@ -48,8 +48,18 @@ ClippingRectangle {
         }
     }
 
-    Component.onCompleted: NotificationStore.markAllRead()
-    onVisibleChanged: if (visible) NotificationStore.markAllRead()
+    Component.onCompleted: {
+        NotificationStore.markAllRead()
+        osdDismissCheckTimer.restart()
+    }
+    onVisibleChanged: {
+        if (visible) {
+            NotificationStore.markAllRead()
+            osdDismissCheckTimer.restart()
+        } else {
+            osdDismissCheckTimer.stop()
+        }
+    }
 
     readonly property bool wifiMenuOpen: morphingWifiCard.menuOpen
     property var  wifiButtonGeom: ({ x: 16, y: 100, width: 184, height: 52 })
@@ -69,6 +79,21 @@ ClippingRectangle {
     readonly property bool morphingTrayCardElevated: morphingTrayCard.elevated
     property bool wallpaperMenuOpen: false
     readonly property bool anySubmenuOpen: wifiMenuOpen || btMenuOpen || volMenuOpen || privacyMenuOpen || recordingMenuOpen || trayMenuOpen || wallpaperMenuOpen
+    readonly property bool isNormalMenuVisible: visible && activePage === 0 && !wifiMenuOpen && !btMenuOpen && !volMenuOpen && !recordingMenuOpen && !wallpaperMenuOpen && !(trayMenuOpen && trayDetailView && trayDetailView.currentApp !== null)
+    onIsNormalMenuVisibleChanged: {
+        if (isNormalMenuVisible) osdDismissCheckTimer.restart()
+        else osdDismissCheckTimer.stop()
+    }
+    Timer {
+        id: osdDismissCheckTimer
+        interval: 32
+        repeat: false
+        onTriggered: {
+            if (panelRoot.isNormalMenuVisible) {
+                NotificationStore.clearOsd()
+            }
+        }
+    }
     readonly property real mainContentTargetOpacity: (panelRoot.wallpaperMenuOpen || (panelRoot.trayMenuOpen && trayDetailView && trayDetailView.currentApp !== null)) ? 0 : (panelRoot.activePage === 0 ? 1 : 0)
 
     property real topSectionHeight: 220
