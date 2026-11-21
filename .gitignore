@@ -7,6 +7,7 @@ clima_iconos_guia.txt
 .agents/
 battery_sim.txt
 quickshell
+Designs/
 
 # Archivos dinámicos y temporales de CripertoShell
 CripertoShell/wallpaper_searcher/state.json
