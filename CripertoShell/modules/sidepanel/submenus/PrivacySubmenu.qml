@@ -19,6 +19,74 @@ Item {
 
     implicitHeight: mainLayout.implicitHeight + 28
 
+    component PrivacySection: ColumnLayout {
+        id: secRoot
+        required property string iconName
+        required property string sectionTitle
+        required property var model
+        property string labelProp: "appName"
+
+        visible: secRoot.model.count > 0
+        Layout.fillWidth: true
+        spacing: 4
+
+        RowLayout {
+            spacing: 6
+
+            Image {
+                width: 14
+                height: 14
+                source: Theme.iconsPath + secRoot.iconName
+                sourceSize: Qt.size(14, 14)
+                layer.enabled: visible && !GamemodeService.gamemodeActive
+                layer.effect: MultiEffect {
+                    colorization: 1
+                    colorizationColor: root.contentColor
+                }
+            }
+
+            Text {
+                text: secRoot.sectionTitle
+                color: root.contentColor
+                font {
+                    family: Theme.fontFamily
+                    pixelSize: Theme.fontSizeBody
+                    bold: true
+                }
+            }
+        }
+
+        Repeater {
+            model: secRoot.model
+
+            delegate: RowLayout {
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: 8
+
+                Rectangle {
+                    width: 5
+                    height: 5
+                    radius: 3
+                    color: root.contentColor
+                    opacity: 0.7
+                    Layout.alignment: Qt.AlignVCenter
+                }
+
+                Text {
+                    text: modelData[secRoot.labelProp] ?? ""
+                    color: root.contentColor
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSizeBody
+                    }
+                }
+            }
+        }
+    }
+
     ColumnLayout {
         id: mainLayout
 
@@ -34,86 +102,22 @@ Item {
         }
 
         // Encabezado
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-
-            // Botón Volver (Chevron Left)
-            Rectangle {
-                width: 32
-                height: 32
-                radius: 10
-                color: backMa.containsPress ? Qt.rgba(0, 0, 0, 0.35) : (backMa.containsMouse ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.2))
-
-                Image {
-                    anchors.centerIn: parent
-                    width: 16
-                    height: 16
-                    source: Theme.iconsPath + "chevron-left.svg"
-                    sourceSize: Qt.size(16, 16)
-                    layer.enabled: true
-
-                    layer.effect: MultiEffect {
-                        colorization: 1
-                        colorizationColor: root.contentColor
-                    }
-
-                }
-
-                MouseArea {
-                    id: backMa
-
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.panelRoot && typeof root.panelRoot.closePrivacyMenu === "function")
-                            root.panelRoot.closePrivacyMenu();
-
-                    }
-                }
-
-                Behavior on color {
-                    enabled: Theme.animationsEnabled
-
-                    ColorAnimation {
-                        duration: 150
-                    }
-
-                }
-
+        SubmenuHeader {
+            contentColor: root.contentColor
+            backRadius: 10
+            backIconSize: 16
+            backBgColor: Qt.rgba(0, 0, 0, 0.2)
+            backHoverColor: Qt.rgba(0, 0, 0, 0.28)
+            backPressColor: Qt.rgba(0, 0, 0, 0.35)
+            animateBack: true
+            iconSource: Theme.iconsPath + "shield.svg"
+            iconSize: 18
+            title: I18n.t("applets.privacy.in_use", "Se está usando ahora:")
+            titlePixelSize: Theme.fontSizeSubheading
+            onBackClicked: {
+                if (root.panelRoot && typeof root.panelRoot.closePrivacyMenu === "function")
+                    root.panelRoot.closePrivacyMenu()
             }
-
-            // Ícono de Escudo
-            Image {
-                width: 18
-                height: 18
-                source: Theme.iconsPath + "shield.svg"
-                sourceSize: Qt.size(18, 18)
-                Layout.alignment: Qt.AlignVCenter
-                layer.enabled: true
-
-                layer.effect: MultiEffect {
-                    colorization: 1
-                    colorizationColor: root.contentColor
-                }
-
-            }
-
-            // Título
-            Text {
-                text: I18n.t("applets.privacy.in_use", "Se está usando ahora:")
-                color: root.contentColor
-                Layout.fillWidth: true
-
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Theme.fontSizeSubheading
-                    bold: true
-                }
-
-            }
-
         }
 
         // Línea divisoria
@@ -124,292 +128,29 @@ Item {
             opacity: 0.25
         }
 
-        // Sección micrófono
-        ColumnLayout {
-            visible: micApps.count > 0
-            Layout.fillWidth: true
-            spacing: 4
-
-            RowLayout {
-                spacing: 6
-
-                Image {
-                    width: 14
-                    height: 14
-                    source: Theme.iconsPath + "microphone.svg"
-                    sourceSize: Qt.size(14, 14)
-                    layer.enabled: true
-
-                    layer.effect: MultiEffect {
-                        colorization: 1
-                        colorizationColor: root.contentColor
-                    }
-
-                }
-
-                Text {
-                    text: I18n.t("applets.privacy.microphone", "Micrófono")
-                    color: root.contentColor
-
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSizeBody
-                        bold: true
-                    }
-
-                }
-
-            }
-
-            Repeater {
-                model: micApps
-
-                delegate: RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Rectangle {
-                        width: 5
-                        height: 5
-                        radius: 3
-                        color: root.contentColor
-                        opacity: 0.7
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-
-                    Text {
-                        text: model.appName
-                        color: root.contentColor
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-
-                        font {
-                            family: Theme.fontFamily
-                            pixelSize: Theme.fontSizeBody
-                        }
-
-                    }
-
-                }
-
-            }
-
+        PrivacySection {
+            iconName: "microphone.svg"
+            sectionTitle: I18n.t("applets.privacy.microphone", "Micrófono")
+            model: micApps
         }
 
-        // Sección cámara
-        ColumnLayout {
-            visible: cameraApps.count > 0
-            Layout.fillWidth: true
-            spacing: 4
-
-            RowLayout {
-                spacing: 6
-
-                Image {
-                    width: 14
-                    height: 14
-                    source: Theme.iconsPath + "camera.svg"
-                    sourceSize: Qt.size(14, 14)
-                    layer.enabled: true
-
-                    layer.effect: MultiEffect {
-                        colorization: 1
-                        colorizationColor: root.contentColor
-                    }
-
-                }
-
-                Text {
-                    text: I18n.t("applets.privacy.camera", "Cámara")
-                    color: root.contentColor
-
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSizeBody
-                        bold: true
-                    }
-
-                }
-
-            }
-
-            Repeater {
-                model: cameraApps
-
-                delegate: RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Rectangle {
-                        width: 5
-                        height: 5
-                        radius: 3
-                        color: root.contentColor
-                        opacity: 0.7
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-
-                    Text {
-                        text: model.appName
-                        color: root.contentColor
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-
-                        font {
-                            family: Theme.fontFamily
-                            pixelSize: Theme.fontSizeBody
-                        }
-
-                    }
-
-                }
-
-            }
-
+        PrivacySection {
+            iconName: "camera.svg"
+            sectionTitle: I18n.t("applets.privacy.camera", "Cámara")
+            model: cameraApps
         }
 
-        // Sección pantalla compartida / cast
-        ColumnLayout {
-            visible: castApps.count > 0
-            Layout.fillWidth: true
-            spacing: 4
-
-            RowLayout {
-                spacing: 6
-
-                Image {
-                    width: 14
-                    height: 14
-                    source: Theme.iconsPath + "cast.svg"
-                    sourceSize: Qt.size(14, 14)
-                    layer.enabled: true
-
-                    layer.effect: MultiEffect {
-                        colorization: 1
-                        colorizationColor: root.contentColor
-                    }
-
-                }
-
-                Text {
-                    text: I18n.t("applets.privacy.screen_share", "Pantalla compartida")
-                    color: root.contentColor
-
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSizeBody
-                        bold: true
-                    }
-
-                }
-
-            }
-
-            Repeater {
-                model: castApps
-
-                delegate: RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Rectangle {
-                        width: 5
-                        height: 5
-                        radius: 3
-                        color: root.contentColor
-                        opacity: 0.7
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-
-                    Text {
-                        text: model.appName
-                        color: root.contentColor
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-
-                        font {
-                            family: Theme.fontFamily
-                            pixelSize: Theme.fontSizeBody
-                        }
-
-                    }
-
-                }
-
-            }
-
+        PrivacySection {
+            iconName: "cast.svg"
+            sectionTitle: I18n.t("applets.privacy.screen_share", "Pantalla compartida")
+            model: castApps
         }
 
-        // Sección ssh
-        ColumnLayout {
-            visible: sshSessions.count > 0
-            Layout.fillWidth: true
-            spacing: 4
-
-            RowLayout {
-                spacing: 6
-
-                Image {
-                    width: 14
-                    height: 14
-                    source: Theme.iconsPath + "terminal.svg"
-                    sourceSize: Qt.size(14, 14)
-                    layer.enabled: true
-
-                    layer.effect: MultiEffect {
-                        colorization: 1
-                        colorizationColor: root.contentColor
-                    }
-
-                }
-
-                Text {
-                    text: I18n.t("applets.privacy.ssh_access", "SSH")
-                    color: root.contentColor
-
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSizeBody
-                        bold: true
-                    }
-
-                }
-
-            }
-
-            Repeater {
-                model: sshSessions
-
-                delegate: RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Rectangle {
-                        width: 5
-                        height: 5
-                        radius: 3
-                        color: root.contentColor
-                        opacity: 0.7
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-
-                    Text {
-                        text: model.sessionInfo
-                        color: root.contentColor
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-
-                        font {
-                            family: Theme.fontFamily
-                            pixelSize: Theme.fontSizeBody
-                        }
-
-                    }
-
-                }
-
-            }
-
+        PrivacySection {
+            iconName: "terminal.svg"
+            sectionTitle: I18n.t("applets.privacy.ssh_access", "SSH")
+            model: sshSessions
+            labelProp: "sessionInfo"
         }
 
         // Estado ninguna actividad

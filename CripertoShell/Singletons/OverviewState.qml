@@ -86,7 +86,12 @@ Singleton {
 
     ConfigBinder { target: root; configName: "overview" }
 
-    function open()   { root.visible = true; root.exclusiveFocus = true; clientsRefresh.running = true }
+    function refreshClients() {
+        clientsRefresh.running = false
+        clientsRefresh.running = true
+    }
+
+    function open()   { root.visible = true; root.exclusiveFocus = true; refreshClients() }
     function close()  {
         root.visible = false
         root.searchQuery = ""

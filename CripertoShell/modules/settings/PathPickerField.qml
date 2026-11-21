@@ -52,7 +52,7 @@ ColumnLayout {
         running: false
         command: {
             var cmd = [
-                Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper",
+                ConfigIO.qsHelperBin,
                 "file-picker"
             ];
             if (fieldRoot.isDirectory) {

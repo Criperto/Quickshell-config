@@ -190,58 +190,17 @@ Item {
                     }
                 }
 
-                Item {
-                    id: dateTextClip
+                MenuMarqueeText {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    Layout.preferredHeight: dateTextA.implicitHeight
-                    implicitHeight: dateTextA.implicitHeight
-                    clip: true
-
-                    readonly property bool overflows: width > 0 && dateTextA.implicitWidth > width
-                    readonly property real gap: 32
-                    readonly property real stride: dateTextA.implicitWidth + gap
-                    property real offset: 0
-
-                    onWidthChanged: if (!overflows) offset = 0
-
-                    SequentialAnimation on offset {
-                        running: dateTextClip.overflows && Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.visible && (root.Window.window ? root.Window.window.visible : false)
-                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                        PauseAnimation { duration: 2500 }
-                        NumberAnimation {
-                            from: 0; to: -dateTextClip.stride
-                            duration: dateTextClip.stride * 12
-                            easing.type: Easing.Linear
-                        }
-                        onRunningChanged: {
-                            if (!running) dateTextClip.offset = 0
-                        }
-                    }
-
-                    Text {
-                        id: dateTextA
-                        x: dateTextClip.overflows ? dateTextClip.offset : 0
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.todayFullLabel
-                        color: Theme.text
-
-                        font {
-                            family: Theme.fontFamily
-                            pixelSize: Theme.fontSizeDisplay
-                        }
-
-                        onTextChanged: dateTextClip.offset = 0
-                    }
-
-                    Text {
-                        x: dateTextClip.offset + dateTextClip.stride
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: dateTextClip.overflows
-                        text: dateTextA.text
-                        color: dateTextA.color
-                        font: dateTextA.font
-                    }
+                    Layout.preferredHeight: implicitHeight
+                    text: root.todayFullLabel
+                    color: Theme.text
+                    pixelSize: Theme.fontSizeDisplay
+                    active: root.visible && (root.Window.window ? root.Window.window.visible : false)
+                    pauseDuration: 2500
+                    msPerPx: 12
+                    minDuration: 0
 
                     MouseArea {
                         anchors.fill: parent

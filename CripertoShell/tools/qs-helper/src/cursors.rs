@@ -7,10 +7,10 @@ const MAGIC: &[u8; 4] = b"Xcur";
 const IMAGE_TYPE: u32 = 0xFFFD0002;
 
 fn get_cursor_bases() -> Vec<PathBuf> {
-    let home = env::var("HOME").unwrap_or_default();
+    let home = crate::utils::home_dir();
     let mut bases = Vec::new();
-    if !home.is_empty() {
-        let p1 = PathBuf::from(format!("{}/.local/share/icons", home));
+    if let Some(ref h) = home {
+        let p1 = h.join(".local/share/icons");
         if p1.is_dir() {
             bases.push(p1);
         }
@@ -19,8 +19,8 @@ fn get_cursor_bases() -> Vec<PathBuf> {
     if p2.is_dir() {
         bases.push(p2);
     }
-    if !home.is_empty() {
-        let p3 = PathBuf::from(format!("{}/.icons", home));
+    if let Some(ref h) = home {
+        let p3 = h.join(".icons");
         if p3.is_dir() {
             bases.push(p3);
         }
@@ -203,10 +203,8 @@ pub fn run(args: &[String]) {
     let theme = &args[0];
     let names = &args[1..];
 
-    let home = env::var("HOME").unwrap_or_default();
-    let cache_base = env::var("XDG_CACHE_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from(format!("{}/.cache", home)))
+    let cache_base = crate::utils::xdg_cache_home()
+        .unwrap_or_else(env::temp_dir)
         .join("qs-cursor-preview");
 
     let out_dir = cache_base.join(theme);

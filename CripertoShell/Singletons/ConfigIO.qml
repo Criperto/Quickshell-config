@@ -10,6 +10,18 @@ import Quickshell.Io
 pragma Singleton
 
 QtObject {
+    readonly property string shellDir: {
+        if (Quickshell.shellDir) {
+            var p = Quickshell.shellDir.toString().replace("file://", "");
+            while (p.endsWith("/Singletons") || p.endsWith("/modules/settings") || p.endsWith("/modules")) {
+                p = p.substring(0, p.lastIndexOf("/"));
+            }
+            if (p) return p;
+        }
+        return (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell";
+    }
+    readonly property string qsHelperBin: shellDir + "/bin/qs-helper"
+
     // Keyring (secret-tool)
     property bool secretToolAvailable: false
     // Cola de operaciones pendientes de keyring

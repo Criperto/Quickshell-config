@@ -278,7 +278,7 @@ Item {
     }
 
     // Procesos para interactuar con qs-helper shortcuts
-    readonly property string qsHelperBin: Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper"
+    readonly property string qsHelperBin: ConfigIO.qsHelperBin
 
     Process {
         id: listShortcutsProc

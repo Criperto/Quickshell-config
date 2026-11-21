@@ -50,72 +50,20 @@ Item {
         spacing: 12
 
         // ENCABEZADO: [chevron-left.svg] [Ícono + Título] [Switch Toggle]
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-
-            Rectangle {
-                width: 32; height: 32; radius: 8
-                clip: true
-                color: Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.12)
-
-                Image {
-                    anchors.centerIn: parent
-                    width: 18; height: 18
-                    source: Theme.iconsPath + "chevron-left.svg"
-                    sourceSize: Qt.size(18, 18)
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: root.contentTextColor
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: if (panelRoot) panelRoot.closeBtMenu()
-                }
+        SubmenuHeader {
+            contentColor: root.contentTextColor
+            backRadius: 8
+            backIconSize: 18
+            iconSource: Theme.iconsPath + (root.btEnabled ? "bluetooth.svg" : "bluetooth-off.svg")
+            iconSize: 20
+            title: I18n.t("applets.bluetooth.title", "Bluetooth")
+            titlePixelSize: Theme.fontSizeTitle
+            subtitle: {
+                if (!root.btAvailable) return I18n.t("applets.bluetooth.state_unavailable", "No disponible")
+                var raw = root.btEnabled ? I18n.t("applets.bluetooth.state_on", "Activado") : I18n.t("applets.bluetooth.state_off", "Desactivado")
+                return raw.replace(/^[·\s-]+/, "")
             }
-
-            Image {
-                width: 20; height: 20
-                Layout.alignment: Qt.AlignVCenter
-                source: Theme.iconsPath + (root.btEnabled ? "bluetooth.svg" : "bluetooth-off.svg")
-                sourceSize: Qt.size(20, 20)
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    colorization: 1.0
-                    colorizationColor: root.contentTextColor
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-                spacing: 1
-
-                Text {
-                    text: I18n.t("applets.bluetooth.title", "Bluetooth")
-                    color: root.contentTextColor
-                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                }
-
-                Text {
-                    id: headerSubLabel
-                    text: {
-                        if (!root.btAvailable) return I18n.t("applets.bluetooth.state_unavailable", "No disponible")
-                        var raw = root.btEnabled ? I18n.t("applets.bluetooth.state_on", "Activado") : I18n.t("applets.bluetooth.state_off", "Desactivado")
-                        return raw.replace(/^[·\s-]+/, "")
-                    }
-                    color: Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.78)
-                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                }
-            }
+            onBackClicked: if (panelRoot) panelRoot.closeBtMenu()
 
             // Switch ON/OFF
             Rectangle {
@@ -130,7 +78,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     x: root.btEnabled ? parent.width - width - 3 : 3
                     Behavior on x {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                     }
                 }
@@ -231,98 +179,45 @@ Item {
                                                     spacing: 1
 
                                                     // Nombre con Marquee cuando desborda
-                                                    Item {
-                                                        id: nameClip
+                                                    MenuMarqueeText {
                                                         Layout.fillWidth: true
-                                                        height: nameTextA.implicitHeight
-                                                        clip: true
-
-                                                        readonly property bool overflows: nameTextA.implicitWidth > nameClip.width
-                                                        readonly property real gap: 36
-                                                        readonly property real stride: nameTextA.implicitWidth + gap
-                                                        property real offset: 0
-
-                                                        SequentialAnimation on offset {
-                                                            running: nameClip.overflows && Theme.animationsEnabled && root.visible
-                                                            loops: Animation.Infinite
-                                                            PauseAnimation { duration: 1500 }
-                                                            NumberAnimation {
-                                                                from: 0; to: -nameClip.stride
-                                                                duration: Math.max(2000, nameClip.stride * 14)
-                                                                easing.type: Easing.Linear
-                                                            }
-                                                        }
-
-                                                        Text {
-                                                            id: nameTextA
-                                                            x: nameClip.overflows ? nameClip.offset : 0
-                                                            text: device.name
-                                                            color: device.connected ? root.activeBtColor : root.contentTextColor
-                                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: device.connected }
-                                                            onTextChanged: nameClip.offset = 0
-                                                        }
-
-                                                        Text {
-                                                            x: nameClip.overflows ? nameClip.offset + nameClip.stride : 0
-                                                            visible: nameClip.overflows
-                                                            text: nameTextA.text
-                                                            color: nameTextA.color
-                                                            font: nameTextA.font
-                                                        }
+                                                        text: device.name
+                                                        color: device.connected ? root.activeBtColor : root.contentTextColor
+                                                        pixelSize: Theme.fontSizeBody
+                                                        bold: device.connected
+                                                        gap: 36
+                                                        active: root.visible
+                                                        pauseDuration: 1500
+                                                        msPerPx: 14
+                                                        minDuration: 2000
+                                                        elideWhenInactive: false
                                                     }
 
                                                     // Subtítulo Estado/Batería con Marquesina
-                                                    Item {
-                                                        id: subClip
+                                                    MenuMarqueeText {
                                                         visible: device.connected || device.state === BluetoothDeviceState.Connecting
                                                         Layout.fillWidth: true
-                                                        height: subTextA.implicitHeight
-                                                        clip: true
-
-                                                        readonly property bool overflows: subTextA.implicitWidth > subClip.width
-                                                        readonly property real gap: 36
-                                                        readonly property real stride: subTextA.implicitWidth + gap
-                                                        property real offset: 0
-
-                                                        SequentialAnimation on offset {
-                                                            running: subClip.overflows && Theme.animationsEnabled && root.visible
-                                                            loops: Animation.Infinite
-                                                            PauseAnimation { duration: 1500 }
-                                                            NumberAnimation {
-                                                                from: 0; to: -subClip.stride
-                                                                duration: Math.max(2000, subClip.stride * 14)
-                                                                easing.type: Easing.Linear
+                                                        text: {
+                                                            if (device.state === BluetoothDeviceState.Connecting)
+                                                                return I18n.t("common.actions.connecting", "Conectando…")
+                                                            var batt = device.battery
+                                                            var hasBatt = (device.batteryAvailable && batt > 0) || (batt !== undefined && batt > 0)
+                                                            if (hasBatt) {
+                                                                var pct = (batt <= 1.0 && batt > 0) ? Math.round(batt * 100) : Math.round(batt)
+                                                                return I18n.t("common.states.connected", "Conectado") + " · " + pct + "%"
                                                             }
+                                                            return I18n.t("common.states.connected", "Conectado")
                                                         }
-
-                                                        Text {
-                                                            id: subTextA
-                                                            x: subClip.overflows ? subClip.offset : 0
-                                                            text: {
-                                                                if (device.state === BluetoothDeviceState.Connecting)
-                                                                    return I18n.t("common.actions.connecting", "Conectando…")
-                                                                var batt = device.battery
-                                                                var hasBatt = (device.batteryAvailable && batt > 0) || (batt !== undefined && batt > 0)
-                                                                if (hasBatt) {
-                                                                    var pct = (batt <= 1.0 && batt > 0) ? Math.round(batt * 100) : Math.round(batt)
-                                                                    return I18n.t("common.states.connected", "Conectado") + " · " + pct + "%"
-                                                                }
-                                                                return I18n.t("common.states.connected", "Conectado")
-                                                            }
-                                                            color: device.connected
-                                                                ? Qt.rgba(root.activeBtColor.r, root.activeBtColor.g, root.activeBtColor.b, 0.85)
-                                                                : Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.78)
-                                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
-                                                            onTextChanged: subClip.offset = 0
-                                                        }
-
-                                                        Text {
-                                                            x: subClip.overflows ? subClip.offset + subClip.stride : 0
-                                                            visible: subClip.overflows
-                                                            text: subTextA.text
-                                                            color: subTextA.color
-                                                            font: subTextA.font
-                                                        }
+                                                        color: device.connected
+                                                            ? Qt.rgba(root.activeBtColor.r, root.activeBtColor.g, root.activeBtColor.b, 0.85)
+                                                            : Qt.rgba(root.contentTextColor.r, root.contentTextColor.g, root.contentTextColor.b, 0.78)
+                                                        pixelSize: Theme.fontSizeSmall
+                                                        gap: 36
+                                                        active: root.visible
+                                                        pauseDuration: 1500
+                                                        msPerPx: 14
+                                                        minDuration: 2000
+                                                        elideWhenInactive: false
                                                     }
                                                 }
                                             }
@@ -394,62 +289,14 @@ Item {
         }
 
         // BOTÓN INFERIOR: [Gestionar Bluetooth]
-        Rectangle {
-            id: gestionBtn
-            Layout.fillWidth: true
-            height: 42
-            radius: 12
-            clip: true
-
-            readonly property color btnBaseBg: root.btEnabled ? root.contentTextColor : Theme.accent
-            readonly property color btnContentColor: root.btEnabled ? root.activeBtColor : Theme.textOn(Theme.accent)
-
-            color: root.btEnabled
-                ? (gestionMa.pressed
-                    ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.max(0, btnBaseBg.hsvValue - 0.1), 0.95)
-                    : (gestionHov.containsMouse
-                        ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.min(1, btnBaseBg.hsvValue + 0.08), 0.9)
-                        : btnBaseBg))
-                : (gestionMa.pressed
-                    ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.max(0, btnBaseBg.hsvValue - 0.12), 0.9)
-                    : (gestionHov.containsMouse
-                        ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.min(1, btnBaseBg.hsvValue + 0.08), 0.95)
-                        : btnBaseBg))
-
-            Behavior on color {
-                enabled: Theme.animationsEnabled
-                ColorAnimation { duration: 120 }
-            }
-
-            RowLayout {
-                anchors.centerIn: parent
-                spacing: 6
-
-                Image {
-                    width: 14; height: 14
-                    source: Theme.iconsPath + "settings.svg"
-                    sourceSize: Qt.size(14, 14)
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: gestionBtn.btnContentColor
-                    }
-                }
-
-                Text {
-                    text: I18n.t("applets.bluetooth.manage", "Gestionar Bluetooth")
-                    color: gestionBtn.btnContentColor
-                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: true }
-                }
-            }
-
-            HoverHandler { id: gestionHov }
-            MouseArea {
-                id: gestionMa
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: ConfigAppState.select("bluetooth")
-            }
+        SubmenuManageFooter {
+            text: I18n.t("applets.bluetooth.manage", "Gestionar Bluetooth")
+            configSection: "bluetooth"
+            baseColor: root.btEnabled ? root.contentTextColor : Theme.accent
+            contentColor: root.btEnabled ? root.activeBtColor : Theme.textOn(Theme.accent)
+            fontPixelSize: Theme.fontSizeBody
+            solidContrastMode: true
+            activeContrast: root.btEnabled
         }
     }
 }

@@ -41,299 +41,6 @@ Item {
         return list;
     }
 
-    // Local Components
-    component SectionLabel: ColumnLayout {
-        id: secLbl
-        Layout.fillWidth: true
-        property string label: ""
-        spacing: 0
-
-        Item { Layout.fillWidth: true; height: 8 }
-
-        Text {
-            text: secLbl.label
-            color: Theme.accent
-            font { pixelSize: 11; bold: true; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 1.2 }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true; height: 1
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        }
-
-        Item { Layout.fillWidth: true; height: 4 }
-    }
-
-    component FormRow: Rectangle {
-        id: row
-        property string title: ""
-        property string comment: ""
-        property bool active: true
-        Layout.fillWidth: true
-        implicitHeight: comment !== "" ? 54 : 44
-        radius: 8
-        color: "transparent"
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-        border.width: 1
-        opacity: active ? 1.0 : 0.45
-
-        default property alias content: rowContent.data
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
-            spacing: 10
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-                Text {
-                    text: row.title
-                    color: Theme.text
-                    font { pixelSize: 13; family: Theme.fontFamily }
-                }
-                Text {
-                    visible: row.comment !== ""
-                    text: row.comment
-                    color: Theme.muted
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                    font { pixelSize: 11; family: Theme.fontFamily }
-                }
-            }
-
-            RowLayout {
-                id: rowContent
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                spacing: 8
-            }
-        }
-    }
-
-    component FormSwitch: Rectangle {
-        id: sw
-        property bool checked: false
-        property bool enabled: true
-        signal toggled()
-
-        width: 38; height: 20; radius: 10
-        color: sw.checked
-            ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
-            : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-        Behavior on color {
-            enabled: Theme.animationsEnabled
-             ColorAnimation { duration: 200 } }
-
-        Rectangle {
-            width: 14; height: 14; radius: 7; color: Theme.text
-            anchors.verticalCenter: parent.verticalCenter
-            x: sw.checked ? parent.width - width - 3 : 3
-            Behavior on x {
-                enabled: Theme.animationsEnabled
-                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: sw.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            enabled: sw.enabled
-            onClicked: sw.toggled()
-        }
-    }
-
-    component SegmentedPicker: Rectangle {
-        id: picker
-        property var options: []
-        property string currentValue: ""
-        property bool active: true
-        property var supportedList: []
-        signal selected(string value)
-
-        Layout.fillWidth: true
-        implicitHeight: 32
-        radius: 10
-        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.35)
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        border.width: 1
-        clip: true
-
-        property var segmentRefs: []
-
-        readonly property var filteredOptions: {
-            if (!options) return []
-            if (supportedList.length === 0) return options
-            var list = []
-            for (var i = 0; i < options.length; i++) {
-                var opt = options[i]
-                if (supportedList.indexOf(opt.value) !== -1) {
-                    list.push(opt)
-                }
-            }
-            return list
-        }
-
-        readonly property int activeIndex: {
-            for (var i = 0; i < filteredOptions.length; i++) {
-                if (filteredOptions[i].value === currentValue) return i
-            }
-            return -1
-        }
-
-        property bool isLoaded: false
-
-        Component.onCompleted: {
-            Qt.callLater(function() {
-                picker.isLoaded = true
-            })
-        }
-
-        Rectangle {
-            id: activeIndicator
-            z: 1
-            height: parent.height - 4
-            radius: 8
-            anchors.verticalCenter: parent.verticalCenter
-            color: picker.active
-                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
-                : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.08)
-            border.color: picker.active
-                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-            border.width: 1
-
-            readonly property var activeRef: picker.segmentRefs[picker.activeIndex] ?? null
-
-            // Coordenadas ideales animadas con SpringAnimation
-            property real idealX: activeRef ? activeRef.x + enumRow.x : 2
-            property real idealWidth: activeRef ? activeRef.width : 0
-
-            Behavior on idealX {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
-                SpringAnimation {
-                    spring: 4.5
-                    damping: 0.35
-                    mass: 0.65
-                    epsilon: 0.25
-                }
-            }
-            Behavior on idealWidth {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
-                SpringAnimation {
-                    spring: 4.5
-                    damping: 0.35
-                    mass: 0.65
-                    epsilon: 0.25
-                }
-            }
-
-            // Clamping para simular aplastamiento (squash) contra las paredes laterales
-            readonly property real leftBound: 2
-            readonly property real rightBound: Math.max(leftBound, parent ? parent.width - 2 : 2)
-            readonly property real visualLeft: Math.max(leftBound, idealX)
-            readonly property real visualRight: Math.min(rightBound, idealX + idealWidth)
-
-            x: visualLeft
-            width: Math.max(0, visualRight - visualLeft)
-        }
-
-        RowLayout {
-            id: enumRow
-            anchors.fill: parent
-            anchors.margins: 2
-            spacing: 4
-
-            Repeater {
-                model: picker.filteredOptions
-                delegate: Rectangle {
-                    id: segmentBtn
-                    required property var modelData
-                    required property int index
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    color: "transparent"
-
-                    readonly property bool selected: modelData.value === picker.currentValue
-                    readonly property bool isSupported: picker.supportedList.length === 0 || picker.supportedList.indexOf(modelData.value) !== -1
-
-                    Component.onCompleted: {
-                        var refs = picker.segmentRefs.slice()
-                        refs[index] = segmentBtn
-                        picker.segmentRefs = refs
-                    }
-
-                    // Borde rojo sutil si no está soportado
-                    border.color: !isSupported
-                        ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.25)
-                        : "transparent"
-                    border.width: !isSupported ? 1 : 0
-                    radius: 6
-
-                    opacity: !isSupported ? 0.35 : 1.0
-
-                    Item {
-                        id: segmentTextClip
-                        anchors {
-                            left: parent.left
-                            right: parent.right
-                            verticalCenter: parent.verticalCenter
-                            leftMargin: 6
-                            rightMargin: 6
-                        }
-                        height: parent.height
-                        clip: true
-
-                        readonly property bool overflows: segmentLbl.implicitWidth > width
-                        readonly property real gap: 24
-                        readonly property real stride: segmentLbl.implicitWidth + gap
-                        property real offset: 0
-
-                        SequentialAnimation on offset {
-                            running: segmentTextClip.overflows
-                            loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                            PauseAnimation { duration: 1500 }
-                            NumberAnimation {
-                                from: 0; to: -segmentTextClip.stride
-                                duration: segmentTextClip.stride * 16
-                                easing.type: Easing.Linear
-                            }
-                        }
-
-                        Text {
-                            id: segmentLbl
-                            x: segmentTextClip.overflows ? segmentTextClip.offset : (parent.width - implicitWidth) / 2
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData.label
-                            color: segmentBtn.selected
-                                ? Theme.accent
-                                : Theme.muted
-                            font { pixelSize: 11; bold: segmentBtn.selected; family: Theme.fontFamily }
-                            Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 120 } }                            onTextChanged: segmentTextClip.offset = 0
-                        }
-
-                        Text {
-                            x: segmentTextClip.offset + segmentTextClip.stride
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: segmentTextClip.overflows
-                            text: segmentLbl.text
-                            color: segmentLbl.color
-                            font: segmentLbl.font
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: (picker.active && isSupported) ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        enabled: picker.active && isSupported
-                        onClicked: {
-                            picker.selected(modelData.value)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     component DeviceSelector: ColumnLayout {
         id: ds
         property string title: ""
@@ -565,367 +272,6 @@ Item {
         }
     }
 
-    component FormSpinBox: ColumnLayout {
-        id: sb
-        property string title: ""
-        property string comment: ""
-        property int value: 0
-        property int minVal: 0
-        property int maxVal: 100
-        property int stepVal: 5
-        property bool active: true
-        property string suffix: " Mbps"
-        signal valChanged(int newVal)
-
-        width: parent ? parent.width : implicitWidth
-        spacing: 4
-        opacity: active ? 1.0 : 0.45
-
-        onValueChanged: {
-            var t = value === 0 ? I18n.t("config.recording.automatic", "Automático") : value.toString()
-            if (input.text !== t) input.text = t
-        }
-
-        Timer {
-            id: delayTimer
-            interval: 400
-            repeat: false
-            onTriggered: repeatTimer.start()
-        }
-
-        Timer {
-            id: repeatTimer
-            interval: 50
-            repeat: true
-            property bool isIncrement: true
-            onTriggered: sb.adjustValue(isIncrement ? 1 : -1)
-        }
-
-        function adjustValue(delta) {
-            if (!active) return
-            var newVal = sb.value + delta * sb.stepVal
-            var clamped = Math.max(sb.minVal, Math.min(sb.maxVal, newVal))
-            sb.valChanged(clamped)
-        }
-
-        Text {
-            text: sb.title
-            color: Theme.text
-            font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
-        }
-
-        RowLayout {
-            width: parent ? parent.width : implicitWidth
-            height: 38
-            spacing: 6
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                radius: 10
-                color: Qt.hsva(Theme.surface.hsvHue,
-                               Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
-                border.color: input.activeFocus
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                border.width: 1
-                Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 150 } }
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
-                    spacing: 6
-
-                    TextInput {
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.RightButton
-                            onClicked: (mouse) => {
-                                if (mouse.button === Qt.RightButton) {
-                                    sharedContextMenu.open(parent)
-                                }
-                            }
-                        }
-                        id: input
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.text
-                        text: (input.activeFocus && sb.value === 0) ? "" : (sb.value === 0 ? I18n.t("config.recording.automatic", "Automático") : sb.value.toString())
-                        inputMethodHints: Qt.ImhDigitsOnly
-                        font { pixelSize: 12; family: Theme.fontFamilyMonospace }
-                        clip: true
-                        readOnly: !sb.active
-                        CustomTextCursor {}
-
-                        onEditingFinished: {
-                            if (!sb.active) return
-                            var parsed = parseInt(text, 10)
-                            if (isNaN(parsed) || text === "") {
-                                sb.valChanged(0)
-                                text = sb.value === 0 ? I18n.t("config.recording.automatic", "Automático") : sb.value.toString()
-                                return
-                            }
-                            var clamped = Math.max(sb.minVal, Math.min(sb.maxVal, parsed))
-                            sb.valChanged(clamped)
-                        }
-                    }
-
-                    Text {
-                        visible: sb.suffix !== "" && sb.value !== 0
-                        text: sb.suffix
-                        color: Theme.muted
-                        font { pixelSize: 11; family: Theme.fontFamily }
-                    }
-                }
-            }
-
-            Rectangle {
-                Layout.preferredWidth: 34
-                Layout.fillHeight: true
-                radius: 6
-                color: !sb.active ? "transparent" : (upMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15) : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 0.35))
-                border.color: !sb.active ? "transparent" : (upMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
-                border.width: 1
-
-                Image {
-                    anchors.centerIn: parent
-                    source: Theme.iconsPath + "chevron-down.svg"
-                    sourceSize: Qt.size(16, 16)
-                    rotation: 180
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: sb.active ? Theme.text : Theme.muted
-                    }
-                }
-                MouseArea {
-                    id: upMa
-                    anchors.fill: parent
-                    enabled: sb.active
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onPressed: {
-                        repeatTimer.isIncrement = true
-                        sb.adjustValue(1)
-                        delayTimer.start()
-                    }
-                    onReleased: {
-                        delayTimer.stop()
-                        repeatTimer.stop()
-                    }
-                }
-            }
-
-            Rectangle {
-                Layout.preferredWidth: 34
-                Layout.fillHeight: true
-                radius: 6
-                color: !sb.active ? "transparent" : (downMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15) : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 0.35))
-                border.color: !sb.active ? "transparent" : (downMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
-                border.width: 1
-
-                Image {
-                    anchors.centerIn: parent
-                    source: Theme.iconsPath + "chevron-down.svg"
-                    sourceSize: Qt.size(16, 16)
-                    rotation: 0
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: sb.active ? Theme.text : Theme.muted
-                    }
-                }
-                MouseArea {
-                    id: downMa
-                    anchors.fill: parent
-                    enabled: sb.active
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onPressed: {
-                        repeatTimer.isIncrement = false
-                        sb.adjustValue(-1)
-                        delayTimer.start()
-                    }
-                    onReleased: {
-                        delayTimer.stop()
-                        repeatTimer.stop()
-                    }
-                }
-            }
-        }
-
-        Text {
-            visible: sb.comment !== ""
-            text: sb.comment
-            color: Theme.muted
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            font { pixelSize: 11; family: Theme.fontFamily }
-        }
-    }
-
-    component FormFpsSlider: ColumnLayout {
-        id: sl
-        property string title: ""
-        property string comment: ""
-        property int value: 60
-        property int minVal: 10
-        property int maxVal: 144
-        property bool active: true
-        property string suffix: " FPS"
-        readonly property var snapValues: [60, 120, 144, 165, 240]
-        signal valChanged(int newVal)
-
-        width: parent ? parent.width : implicitWidth
-        spacing: 6
-        opacity: active ? 1.0 : 0.45
-
-        function getSnappedValue(rawVal) {
-            var rounded = Math.round(rawVal)
-            for (var i = 0; i < snapValues.length; i++) {
-                var snap = snapValues[i]
-                if (snap >= minVal && snap <= maxVal) {
-                    if (Math.abs(rounded - snap) <= 5) {
-                        return snap
-                    }
-                }
-            }
-            return rounded
-        }
-
-        RowLayout {
-            width: parent ? parent.width : implicitWidth
-            Text {
-                Layout.fillWidth: true
-                text: sl.title
-                color: Theme.text
-                font { pixelSize: 13; family: Theme.fontFamily }
-            }
-            Text {
-                text: sl.value + sl.suffix
-                color: sl.active ? Theme.accent : Theme.muted
-                font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-            }
-        }
-
-        Item {
-            id: track
-            readonly property real frac: (sl.value - sl.minVal) / Math.max(1, (sl.maxVal - sl.minVal))
-            Layout.fillWidth: true
-            Layout.preferredHeight: 32
-            Layout.topMargin: 4
-            Layout.leftMargin: 8
-            Layout.rightMargin: 8
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                height: 6
-                radius: 3
-                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
-            }
-
-            Rectangle {
-                anchors.left: parent.left
-                width: Math.max(6, track.frac * track.width)
-                anchors.verticalCenter: parent.verticalCenter
-                height: 6
-                radius: 3
-                color: sl.active ? Theme.accent : Theme.muted
-            }
-
-            Repeater {
-                model: sl.snapValues.filter(v => v >= sl.minVal && v <= sl.maxVal)
-                delegate: Item {
-                    readonly property real valFrac: (modelData - sl.minVal) / Math.max(1, (sl.maxVal - sl.minVal))
-                    x: valFrac * track.width - width/2
-                    width: 24
-                    height: parent.height
-
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 2
-                        height: 14
-                        radius: 1
-                        color: sl.value === modelData
-                            ? (sl.active ? Theme.accent : Theme.muted)
-                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
-                    }
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: -2
-                        text: modelData.toString()
-                        color: sl.value === modelData
-                            ? (sl.active ? Theme.accent : Theme.muted)
-                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
-                        font { pixelSize: 9; family: Theme.fontFamily; bold: sl.value === modelData }
-                    }
-                }
-            }
-
-            Rectangle {
-                id: knob
-                z: 2
-                width: 8; height: 18; radius: 4
-                anchors.verticalCenter: parent.verticalCenter
-                x: track.frac * track.width - width/2
-                color: sl.active ? Theme.color2 : Theme.muted
-                scale: kDrag.active ? 1.3 : (hKnob.hovered ? 1.15 : 1.0)
-                Behavior on scale { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
-                HoverHandler { id: hKnob }
-                DragHandler {
-                    id: kDrag
-                    target: null
-                    xAxis.enabled: true
-                    yAxis.enabled: false
-                    enabled: sl.active
-                    onCentroidChanged: {
-                        if (active) {
-                            var nx = Math.max(0, Math.min(track.width, centroid.position.x + knob.x + knob.width/2))
-                            var frac = nx / track.width
-                            var rawVal = sl.minVal + frac * (sl.maxVal - sl.minVal)
-                            var snappedVal = sl.getSnappedValue(rawVal)
-                            sl.valChanged(snappedVal)
-                        }
-                    }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.NoButton
-                    cursorShape: sl.active ? Qt.SizeHorCursor : Qt.ArrowCursor
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                z: 1
-                cursorShape: sl.active ? Qt.PointingHandCursor : Qt.ArrowCursor
-                enabled: sl.active
-                onClicked: mouse => {
-                    var frac = Math.max(0, Math.min(1, mouse.x / track.width))
-                    var rawVal = sl.minVal + frac * (sl.maxVal - sl.minVal)
-                    var snappedVal = sl.getSnappedValue(rawVal)
-                    sl.valChanged(snappedVal)
-                }
-            }
-        }
-
-        Text {
-            visible: sl.comment !== ""
-            text: sl.comment
-            color: Theme.muted
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            font { pixelSize: 11; family: Theme.fontFamily }
-        }
-    }
-
     // Main UI Layout
     Flickable {
         anchors.fill: parent
@@ -961,48 +307,48 @@ Item {
             }
 
             // General preferences section
-            SectionLabel { label: I18n.t("config.schema.header_general", "General") }
+            SettingsHeader { title: I18n.t("config.schema.header_general", "General") }
 
-            FormRow {
+            SettingsRow {
                 title: I18n.t("config.recording.high_quality")
                 comment: I18n.t("config.recording.high_quality_comment")
-                FormSwitch {
+                SettingsSwitch {
                     checked: RecordingConfig.highQuality
                     onToggled: RecordingConfig.highQuality = !RecordingConfig.highQuality
                 }
             }
 
-            FormRow {
+            SettingsRow {
                 title: I18n.t("config.recording.no_audio")
                 comment: I18n.t("config.recording.no_audio_comment")
-                FormSwitch {
+                SettingsSwitch {
                     checked: RecordingConfig.noAudio
                     onToggled: RecordingConfig.noAudio = !RecordingConfig.noAudio
                 }
             }
 
-            FormRow {
+            SettingsRow {
                 title: I18n.t("config.recording.use_mic")
                 comment: I18n.t("config.recording.use_mic_comment")
-                FormSwitch {
+                SettingsSwitch {
                     checked: RecordingConfig.useMic
                     onToggled: RecordingConfig.useMic = !RecordingConfig.useMic
                 }
             }
 
-            FormRow {
+            SettingsRow {
                 title: I18n.t("config.recording.show_notification")
                 comment: I18n.t("config.recording.show_notification_comment")
-                FormSwitch {
+                SettingsSwitch {
                     checked: RecordingConfig.showNotification
                     onToggled: RecordingConfig.showNotification = !RecordingConfig.showNotification
                 }
             }
 
-            FormRow {
+            SettingsRow {
                 title: I18n.t("config.recording.copy_path")
                 comment: I18n.t("config.recording.copy_path_comment")
-                FormSwitch {
+                SettingsSwitch {
                     checked: RecordingConfig.copyPath
                     onToggled: RecordingConfig.copyPath = !RecordingConfig.copyPath
                 }
@@ -1041,7 +387,7 @@ Item {
                     }
                 }
 
-                SegmentedPicker {
+                SettingsSegmentedPicker {
                     currentValue: RecordingConfig.recorderNormal
                     supportedList: {
                         var list = [];
@@ -1085,7 +431,7 @@ Item {
                     }
                 }
 
-                SegmentedPicker {
+                SettingsSegmentedPicker {
                     currentValue: RecordingConfig.recorderHd
                     supportedList: {
                         var list = [];
@@ -1109,7 +455,7 @@ Item {
             }
 
             // Codecs section
-            SectionLabel { label: I18n.t("config.recording.codecs_section") }
+            SettingsHeader { title: I18n.t("config.recording.codecs_section") }
 
             ColumnLayout {
                 Layout.fillWidth: true
@@ -1132,7 +478,7 @@ Item {
                     }
                 }
 
-                SegmentedPicker {
+                SettingsSegmentedPicker {
                     currentValue: RecordingConfig.codecNormal
                     options: [
                         { value: "aac", label: "AAC" },
@@ -1165,7 +511,7 @@ Item {
                     }
                 }
 
-                SegmentedPicker {
+                SettingsSegmentedPicker {
                     currentValue: RecordingConfig.codecHd
                     options: [
                         { value: "libopus", label: "Opus (libopus)" },
@@ -1198,7 +544,7 @@ Item {
                     }
                 }
 
-                SegmentedPicker {
+                SettingsSegmentedPicker {
                     currentValue: RecordingConfig.videoCodecNormal
                     supportedList: RecordingConfig.recorderNormal === "gpu-screen-recorder"
                         ? RecordingState.supportedGsrCodecs
@@ -1254,7 +600,7 @@ Item {
                     }
                 }
 
-                SegmentedPicker {
+                SettingsSegmentedPicker {
                     currentValue: RecordingConfig.videoCodecHd
                     supportedList: RecordingConfig.recorderHd === "gpu-screen-recorder"
                         ? RecordingState.supportedGsrCodecs
@@ -1289,7 +635,7 @@ Item {
                 }
             }
 
-            FormSpinBox {
+            SettingsSpinBox {
                 title: I18n.t("config.recording.video_bitrate_hd")
                 comment: I18n.t("config.recording.video_bitrate_hd_comment")
                 value: RecordingConfig.videoBitrateHd
@@ -1297,33 +643,37 @@ Item {
                 maxVal: 100
                 stepVal: 5
                 suffix: " Mbps"
+                zeroText: I18n.t("config.recording.automatic", "Automático")
+                contextMenu: sharedContextMenu
                 onValChanged: val => RecordingConfig.videoBitrateHd = val
             }
 
             // Fps section
-            SectionLabel { label: I18n.t("config.recording.fps_section") }
+            SettingsHeader { title: I18n.t("config.recording.fps_section") }
 
-            FormRow {
+            SettingsRow {
                 title: I18n.t("config.recording.fps_auto")
                 comment: I18n.t("config.recording.fps_auto_comment")
-                FormSwitch {
+                SettingsSwitch {
                     checked: RecordingConfig.fpsAuto
                     onToggled: RecordingConfig.fpsAuto = !RecordingConfig.fpsAuto
                 }
             }
 
-            FormFpsSlider {
+            SettingsSlider {
                 title: I18n.t("config.recording.fps_value")
                 comment: I18n.t("config.recording.fps_value_comment")
                 value: RecordingConfig.fpsValue
                 minVal: 10
                 maxVal: RecordingState.monitorFps
                 active: !RecordingConfig.fpsAuto
-                onValChanged: val => RecordingConfig.fpsValue = val
+                suffix: " FPS"
+                snapValues: [60, 120, 144, 165, 240]
+                onMoved: val => RecordingConfig.fpsValue = Math.round(val)
             }
 
             // Audio devices section
-            SectionLabel { label: I18n.t("config.recording.audio_devices_section") }
+            SettingsHeader { title: I18n.t("config.recording.audio_devices_section") }
 
             DeviceSelector {
                 title: I18n.t("config.recording.audio_sink")

@@ -419,97 +419,26 @@ ColumnLayout {
                 }
             }
 
-            // Texto Porcentaje
-            Text {
-                text: Math.round((panelRoot.volumeLevel || 0) * 100) + "%"
-                color: Qt.rgba(qsGrid._offText.r, qsGrid._offText.g, qsGrid._offText.b, 0.85)
-                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
-                Layout.preferredWidth: 38
-            }
-
-            // Slider
-            Item {
-                id: volSliderTrack
+            // Slider y porcentaje de volumen
+            VolumeSliderRow {
                 Layout.fillWidth: true
-                height: 24
-
-                property real dragVol: 0.0
-                readonly property real vol: dragHandler.active ? dragVol : (panelRoot.volumeLevel || 0)
-
-                // Riel fondo
-                Rectangle {
-                    x: 0
-                    y: (parent.height - height) / 2
-                    width: parent.width
-                    height: 8
-                    radius: 4
-                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-
-                    // Riel progreso
-                    Rectangle {
-                        width: Math.max(height, volSliderTrack.vol * parent.width)
-                        height: parent.height
-                        color: Theme.accent
-                        radius: 4
-                    }
-                }
-
-                // Thumb
-                Rectangle {
-                    id: thumb
-                    x: volSliderTrack.vol * (volSliderTrack.width - width)
-                    y: (parent.height - height) / 2
-                    width: 10
-                    height: 24
-                    radius: 5
-                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1.0, Theme.accent.hsvValue + 0.15), 0.95)
-
-                    DragHandler {
-                        id: dragHandler
-                        target: null
-                        xAxis.enabled: true
-                        yAxis.enabled: false
-                        onActiveChanged: {
-                            if (active) {
-                                volSliderTrack.dragVol = AudioConfig.clampVolume(panelRoot.volumeLevel || 0);
-                            }
-                        }
-                        onCentroidChanged: {
-                            if (active && panelRoot.sink && panelRoot.sink.audio) {
-                                var localX = volSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x;
-                                var rawVol = localX / volSliderTrack.width;
-                                var steppedVol = AudioConfig.clampVolume(rawVol);
-                                if (volSliderTrack.dragVol !== steppedVol) {
-                                    volSliderTrack.dragVol = steppedVol;
-                                    if (AudioConfig.unmuteOnVolumeChange && steppedVol > 0 && panelRoot.sink.audio.muted)
-                                        panelRoot.sink.audio.muted = false;
-                                    if (panelRoot.sink.audio.volume !== steppedVol)
-                                        panelRoot.sink.audio.volume = steppedVol;
-                                }
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.NoButton
-                        cursorShape: Qt.SizeHorCursor
-                    }
-                }
-
-                // Clic directo en el riel
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: (mouse) => {
-                        if (panelRoot.sink && panelRoot.sink.audio) {
-                            var steppedVol = AudioConfig.clampVolume(mouse.x / volSliderTrack.width);
-                            if (AudioConfig.unmuteOnVolumeChange && steppedVol > 0 && panelRoot.sink.audio.muted)
-                                panelRoot.sink.audio.muted = false;
-                            panelRoot.sink.audio.volume = steppedVol;
-                        }
-                    }
-                }
+                spacing: 10
+                node: panelRoot.sink
+                trackHeight: 24
+                railHeight: 8
+                railRadius: 4
+                thumbWidth: 10
+                thumbHeight: 24
+                thumbRadius: 5
+                clampThumbToWidth: true
+                animateThumbScale: false
+                percentageWidth: 38
+                percentageColor: Qt.rgba(qsGrid._offText.r, qsGrid._offText.g, qsGrid._offText.b, 0.85)
+                percentagePixelSize: Theme.fontSizeSubheading
+                railBgColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                progressColor: Theme.accent
+                mutedProgressColor: Theme.accent
+                thumbColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1.0, Theme.accent.hsvValue + 0.15), 0.95)
             }
 
             // Botón Chevron Mixer / Audio Submenu

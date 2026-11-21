@@ -22,7 +22,7 @@ Item {
     Process {
         id: customImagePickerProc
         command: [
-            Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper", "file-picker",
+            ConfigIO.qsHelperBin, "file-picker",
             "--title", I18n.t("config.wallpaper.select_image_title", "Seleccionar fondo de pantalla"),
             "--filter", "Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
         ]
@@ -82,383 +82,6 @@ Item {
             }
         }
         WallpaperConfig.recents = updated
-    }
-
-    // Local Components
-    component SectionLabel: ColumnLayout {
-        id: secLbl
-        Layout.fillWidth: true
-        property string label: ""
-        spacing: 0
-
-        Item { Layout.fillWidth: true; height: 8 }
-
-        Text {
-            text: secLbl.label
-            color: Theme.accent
-            font { pixelSize: 11; bold: true; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 1.2 }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true; height: 1
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        }
-
-        Item { Layout.fillWidth: true; height: 4 }
-    }
-
-    component FormRow: Rectangle {
-        id: row
-        property string title: ""
-        property string comment: ""
-        property bool active: true
-        Layout.fillWidth: true
-        implicitHeight: comment !== "" ? 54 : 44
-        radius: 8
-        color: "transparent"
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-        border.width: 1
-        opacity: active ? 1.0 : 0.45
-
-        default property alias content: rowContent.data
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
-            spacing: 10
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-                Text {
-                    text: row.title
-                    color: Theme.text
-                    font { pixelSize: 13; family: Theme.fontFamily }
-                }
-                Text {
-                    visible: row.comment !== ""
-                    text: row.comment
-                    color: Theme.muted
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                    font { pixelSize: 11; family: Theme.fontFamily }
-                }
-            }
-
-            RowLayout {
-                id: rowContent
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                spacing: 8
-            }
-        }
-    }
-
-    component FormSwitch: Rectangle {
-        id: sw
-        property bool checked: false
-        property bool enabled: true
-        signal toggled()
-
-        width: 38; height: 20; radius: 10
-        color: sw.checked
-            ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
-            : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-        Behavior on color {
-            enabled: Theme.animationsEnabled
-             ColorAnimation { duration: 200 } }
-
-        Rectangle {
-            width: 14; height: 14; radius: 7; color: Theme.text
-            anchors.verticalCenter: parent.verticalCenter
-            x: sw.checked ? parent.width - width - 3 : 3
-            Behavior on x {
-                enabled: Theme.animationsEnabled
-                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: sw.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            enabled: sw.enabled
-            onClicked: sw.toggled()
-        }
-    }
-
-    component FormSlider: ColumnLayout {
-        id: sl
-        property string title: ""
-        property string comment: ""
-        property int value: 100
-        property int minVal: 100
-        property int maxVal: 200
-        property bool active: true
-        property string suffix: "%"
-        signal valChanged(int newVal)
-
-        width: parent ? parent.width : implicitWidth
-        spacing: 6
-        opacity: active ? 1.0 : 0.45
-
-        RowLayout {
-            Layout.fillWidth: true
-            Text {
-                Layout.fillWidth: true
-                text: sl.title
-                color: Theme.text
-                font { pixelSize: 13; family: Theme.fontFamily }
-            }
-            Text {
-                text: sl.value + sl.suffix
-                color: Theme.accent
-                font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-            }
-        }
-
-        Item {
-            id: track
-            readonly property real frac: (sl.value - sl.minVal) / Math.max(1, (sl.maxVal - sl.minVal))
-            Layout.fillWidth: true
-            Layout.preferredHeight: 6
-            Layout.topMargin: 4
-            Layout.leftMargin: 3
-            Layout.rightMargin: 3
-
-            Rectangle {
-                anchors.fill: parent; radius: 3
-                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
-            }
-            Rectangle {
-                width: Math.max(height, track.frac * track.width)
-                height: parent.height; radius: 3
-                color: Theme.accent
-            }
-            Rectangle {
-                id: knob
-                z: 1
-                width: 8; height: 18; radius: 4
-                anchors.verticalCenter: parent.verticalCenter
-                x: track.frac * track.width - 4
-                color: Theme.color2
-                scale: kDrag.active ? 1.3 : (hKnob.hovered ? 1.15 : 1.0)
-                Behavior on scale {
-                    enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
-
-                HoverHandler { id: hKnob }
-                DragHandler {
-                    id: kDrag
-                    target: null
-                    xAxis.enabled: true
-                    yAxis.enabled: false
-                    enabled: sl.active
-                    onCentroidChanged: {
-                        if (active) {
-                            var nx = Math.max(0, Math.min(track.width, centroid.position.x + knob.x + 4))
-                            var frac = nx / track.width
-                            var newVal = Math.round(sl.minVal + frac * (sl.maxVal - sl.minVal))
-                            sl.valChanged(newVal)
-                        }
-                    }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.NoButton
-                    cursorShape: sl.active ? Qt.SizeHorCursor : Qt.ArrowCursor
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: sl.active ? Qt.PointingHandCursor : Qt.ArrowCursor
-                enabled: sl.active
-                onClicked: mouse => {
-                    var frac = Math.max(0, Math.min(1, mouse.x / track.width))
-                    var newVal = Math.round(sl.minVal + frac * (sl.maxVal - sl.minVal))
-                    sl.valChanged(newVal)
-                }
-            }
-        }
-
-        Text {
-            visible: sl.comment !== ""
-            text: sl.comment
-            color: Theme.muted
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            font { pixelSize: 11; family: Theme.fontFamily }
-        }
-    }
-
-    component SegmentedPicker: Rectangle {
-        id: picker
-        property var options: []
-        property string currentValue: ""
-        property bool active: true
-        signal selected(string value)
-
-        Layout.fillWidth: true
-        implicitHeight: 32
-        radius: 10
-        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.35)
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        border.width: 1
-        clip: true
-
-        property var segmentRefs: []
-
-        readonly property int activeIndex: {
-            for (var i = 0; i < options.length; i++) {
-                if (options[i].value === currentValue) return i
-            }
-            return -1
-        }
-
-        property bool isLoaded: false
-
-        Component.onCompleted: {
-            Qt.callLater(function() {
-                picker.isLoaded = true
-            })
-        }
-
-        Rectangle {
-            id: activeIndicator
-            z: 1
-            height: parent.height - 4
-            radius: 8
-            anchors.verticalCenter: parent.verticalCenter
-            color: picker.active
-                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
-                : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.08)
-            border.color: picker.active
-                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-            border.width: 1
-
-            readonly property var activeRef: picker.segmentRefs[picker.activeIndex] ?? null
-
-            // Coordenadas ideales animadas con SpringAnimation
-            property real idealX: activeRef ? activeRef.x + enumRow.x : 2
-            property real idealWidth: activeRef ? activeRef.width : 0
-
-            Behavior on idealX {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
-                SpringAnimation {
-                    spring: 4.5
-                    damping: 0.35
-                    mass: 0.65
-                    epsilon: 0.25
-                }
-            }
-            Behavior on idealWidth {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
-                SpringAnimation {
-                    spring: 4.5
-                    damping: 0.35
-                    mass: 0.65
-                    epsilon: 0.25
-                }
-            }
-
-            // Clamping para simular aplastamiento (squash) contra las paredes laterales
-            readonly property real leftBound: 2
-            readonly property real rightBound: Math.max(leftBound, parent ? parent.width - 2 : 2)
-            readonly property real visualLeft: Math.max(leftBound, idealX)
-            readonly property real visualRight: Math.min(rightBound, idealX + idealWidth)
-
-            x: visualLeft
-            width: Math.max(0, visualRight - visualLeft)
-        }
-
-        RowLayout {
-            id: enumRow
-            anchors.fill: parent
-            anchors.margins: 2
-            spacing: 4
-
-            Repeater {
-                model: picker.options
-                delegate: Rectangle {
-                    id: segmentBtn
-                    required property var modelData
-                    required property int index
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    color: "transparent"
-
-                    readonly property bool selected: modelData.value === picker.currentValue
-
-                    Component.onCompleted: {
-                        var refs = picker.segmentRefs.slice()
-                        refs[index] = segmentBtn
-                        picker.segmentRefs = refs
-                    }
-
-                    Item {
-                        id: segmentTextClip
-                        anchors {
-                            left: parent.left
-                            right: parent.right
-                            verticalCenter: parent.verticalCenter
-                            leftMargin: 6
-                            rightMargin: 6
-                        }
-                        height: parent.height
-                        clip: true
-
-                        readonly property bool overflows: segmentLbl.implicitWidth > width
-                        readonly property real gap: 24
-                        readonly property real stride: segmentLbl.implicitWidth + gap
-                        property real offset: 0
-
-                        SequentialAnimation on offset {
-                            running: segmentTextClip.overflows
-                            loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                            PauseAnimation { duration: 1500 }
-                            NumberAnimation {
-                                from: 0; to: -segmentTextClip.stride
-                                duration: segmentTextClip.stride * 16
-                                easing.type: Easing.Linear
-                            }
-                        }
-
-                        Text {
-                            id: segmentLbl
-                            x: segmentTextClip.overflows ? segmentTextClip.offset : (parent.width - implicitWidth) / 2
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData.label
-                            color: segmentBtn.selected
-                                ? Theme.accent
-                                : Theme.muted
-                            font { pixelSize: 11; bold: segmentBtn.selected; family: Theme.fontFamily }
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 120 } }
-                            onTextChanged: segmentTextClip.offset = 0
-                        }
-
-                        Text {
-                            x: segmentTextClip.offset + segmentTextClip.stride
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: segmentTextClip.overflows
-                            text: segmentLbl.text
-                            color: segmentLbl.color
-                            font: segmentLbl.font
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: picker.active ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        enabled: picker.active
-                        onClicked: {
-                            picker.selected(modelData.value)
-                        }
-                    }
-                }
-            }
-        }
     }
 
     component FormComboBox: ColumnLayout {
@@ -626,212 +249,6 @@ Item {
         }
     }
 
-    component FormSpinBox: ColumnLayout {
-        id: sb
-        property string title: ""
-        property string comment: ""
-        property int value: 250
-        property int minVal: 0
-        property int maxVal: 5000
-        property int stepVal: 50
-        property bool active: true
-        property string suffix: " ms"
-        signal valChanged(int newVal)
-
-        width: parent ? parent.width : implicitWidth
-        spacing: 4
-        opacity: active ? 1.0 : 0.45
-
-        onValueChanged: {
-            var t = value.toString()
-            if (input.text !== t) input.text = t
-        }
-
-        Timer {
-            id: delayTimer
-            interval: 400
-            repeat: false
-            onTriggered: repeatTimer.start()
-        }
-
-        Timer {
-            id: repeatTimer
-            interval: 40
-            repeat: true
-            property bool isIncrement: true
-            onTriggered: sb.adjustValue(isIncrement ? 1 : -1)
-        }
-
-        function adjustValue(delta) {
-            if (!active) return
-            var newVal = sb.value + delta * sb.stepVal
-            var clamped = Math.max(sb.minVal, Math.min(sb.maxVal, newVal))
-            sb.valChanged(clamped)
-        }
-
-        Text {
-            text: sb.title
-            color: Theme.text
-            font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
-        }
-
-        RowLayout {
-            width: parent ? parent.width : implicitWidth
-            height: 38
-            spacing: 6
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                radius: 10
-                color: Qt.hsva(Theme.surface.hsvHue,
-                               Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
-                border.color: input.activeFocus
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                border.width: 1
-                Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 150 } }
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
-                    spacing: 6
-
-                    TextInput {
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.RightButton
-                            onClicked: (mouse) => {
-                                if (mouse.button === Qt.RightButton) {
-                                    sharedContextMenu.open(parent)
-                                }
-                            }
-                        }
-                        id: input
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.text
-                        text: sb.value.toString()
-                        inputMethodHints: Qt.ImhDigitsOnly
-                        validator: IntValidator { bottom: sb.minVal; top: sb.maxVal }
-                        font { pixelSize: 12; family: Theme.fontFamilyMonospace }
-                        clip: true
-                        readOnly: !sb.active
-                        CustomTextCursor {}
-
-                        onEditingFinished: {
-                            if (!sb.active) return
-                            var parsed = parseInt(text, 10)
-                            if (isNaN(parsed)) {
-                                text = sb.value.toString()
-                                return
-                            }
-                            var clamped = Math.max(sb.minVal, Math.min(sb.maxVal, parsed))
-                            sb.valChanged(clamped)
-                        }
-                    }
-
-                    Text {
-                        visible: sb.suffix !== ""
-                        text: sb.suffix
-                        color: Theme.muted
-                        font { pixelSize: 11; family: Theme.fontFamily }
-                    }
-                }
-            }
-
-            Rectangle {
-                Layout.preferredWidth: 34
-                Layout.fillHeight: true
-                radius: 6
-                color: !sb.active ? "transparent" : (upMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15) : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 0.35))
-                border.color: !sb.active ? "transparent" : (upMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
-                border.width: 1
-                opacity: sb.active ? 1.0 : 0.45
-
-                Image {
-                    anchors.centerIn: parent
-                    source: Theme.iconsPath + "chevron-down.svg"
-                    sourceSize: Qt.size(16, 16)
-                    rotation: 180
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: sb.active ? Theme.text : Theme.muted
-                    }
-                }
-
-                MouseArea {
-                    id: upMa
-                    anchors.fill: parent
-                    enabled: sb.active
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onPressed: {
-                        repeatTimer.isIncrement = true
-                        sb.adjustValue(1)
-                        delayTimer.start()
-                    }
-                    onReleased: {
-                        delayTimer.stop()
-                        repeatTimer.stop()
-                    }
-                }
-            }
-
-            Rectangle {
-                Layout.preferredWidth: 34
-                Layout.fillHeight: true
-                radius: 6
-                color: !sb.active ? "transparent" : (downMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15) : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 0.35))
-                border.color: !sb.active ? "transparent" : (downMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
-                border.width: 1
-                opacity: sb.active ? 1.0 : 0.45
-
-                Image {
-                    anchors.centerIn: parent
-                    source: Theme.iconsPath + "chevron-down.svg"
-                    sourceSize: Qt.size(16, 16)
-                    rotation: 0
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: sb.active ? Theme.text : Theme.muted
-                    }
-                }
-
-                MouseArea {
-                    id: downMa
-                    anchors.fill: parent
-                    enabled: sb.active
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onPressed: {
-                        repeatTimer.isIncrement = false
-                        sb.adjustValue(-1)
-                        delayTimer.start()
-                    }
-                    onReleased: {
-                        delayTimer.stop()
-                        repeatTimer.stop()
-                    }
-                }
-            }
-        }
-
-        Text {
-            visible: sb.comment !== ""
-            text: sb.comment
-            color: Theme.muted
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            font { pixelSize: 11; family: Theme.fontFamily }
-        }
-    }
-
     // Main UI Layout
     Flickable {
         anchors.fill: parent
@@ -867,8 +284,8 @@ Item {
             }
 
             // Recent wallpapers section
-            SectionLabel {
-                label: root.selectedMonitorName === "all"
+            SettingsHeader {
+                title: root.selectedMonitorName === "all"
                     ? I18n.t("config.wallpaper.header_recents", "Recientes")
                     : (I18n.t("config.wallpaper.header_recents", "Recientes") + " — " + I18n.t("config.wallpaper.apply_to", "Aplicar a") + " " + root.selectedMonitorName)
             }
@@ -1037,7 +454,7 @@ Item {
             }
 
             // Monitores section
-            SectionLabel { label: I18n.t("config.displays.monitors", "MONITORES") }
+            SettingsHeader { title: I18n.t("config.displays.monitors", "MONITORES") }
 
             ColumnLayout {
                 Layout.fillWidth: true
@@ -1283,18 +700,18 @@ Item {
             }
 
             // Parallax section
-            SectionLabel {
-                label: root.selectedMonitorName === "all"
+            SettingsHeader {
+                title: root.selectedMonitorName === "all"
                     ? I18n.t("config.wallpaper.header_parallax")
                     : (I18n.t("config.wallpaper.header_parallax") + " — " + root.selectedMonitorName)
             }
 
-            FormRow {
+            SettingsRow {
                 title: root.selectedMonitorName === "all"
                     ? I18n.t("config.wallpaper.enable_parallax")
                     : (I18n.t("config.wallpaper.enable_parallax") + " (" + root.selectedMonitorName + ")")
                 comment: I18n.t("config.wallpaper.enable_parallax_comment")
-                FormSwitch {
+                SettingsSwitch {
                     checked: root.selectedMonitorName === "all"
                         ? WallpaperConfig.enableParallax
                         : WallpaperConfig.isParallaxEnabledFor(root.selectedMonitorName)
@@ -1309,7 +726,7 @@ Item {
                 }
             }
 
-            FormSlider {
+            SettingsSlider {
                 title: root.selectedMonitorName === "all"
                     ? I18n.t("config.wallpaper.zoom_percent")
                     : (I18n.t("config.wallpaper.zoom_percent") + " (" + root.selectedMonitorName + ")")
@@ -1320,11 +737,15 @@ Item {
                 value: root.selectedMonitorName === "all"
                     ? WallpaperConfig.zoomPercent
                     : WallpaperConfig.getZoomForMonitor(root.selectedMonitorName)
-                onValChanged: newVal => {
+                minVal: 100
+                maxVal: 200
+                suffix: "%"
+                onMoved: newVal => {
+                    var rounded = Math.round(newVal)
                     if (root.selectedMonitorName === "all") {
-                        WallpaperConfig.zoomPercent = newVal
+                        WallpaperConfig.zoomPercent = rounded
                     } else {
-                        WallpaperConfig.setMonitorZoom(root.selectedMonitorName, newVal)
+                        WallpaperConfig.setMonitorZoom(root.selectedMonitorName, rounded)
                     }
                 }
             }
@@ -1351,7 +772,7 @@ Item {
                     }
                 }
 
-                SegmentedPicker {
+                SettingsSegmentedPicker {
                     active: WallpaperConfig.enableParallax && !WallpaperConfig.autoVertical
                     currentValue: WallpaperConfig.autoVertical ? WallpaperConfig.effectiveAxis : WallpaperConfig.direction
                     options: [
@@ -1362,22 +783,22 @@ Item {
                 }
             }
 
-            FormRow {
+            SettingsRow {
                 title: I18n.t("config.wallpaper.auto_vertical")
                 comment: I18n.t("config.wallpaper.auto_vertical_comment")
                 active: WallpaperConfig.enableParallax
-                FormSwitch {
+                SettingsSwitch {
                     enabled: WallpaperConfig.enableParallax
                     checked: WallpaperConfig.autoVertical
                     onToggled: WallpaperConfig.autoVertical = !WallpaperConfig.autoVertical
                 }
             }
 
-            FormRow {
+            SettingsRow {
                 title: I18n.t("config.wallpaper.reverse_direction")
                 comment: I18n.t("config.wallpaper.reverse_direction_comment")
                 active: WallpaperConfig.enableParallax
-                FormSwitch {
+                SettingsSwitch {
                     enabled: WallpaperConfig.enableParallax
                     checked: WallpaperConfig.reverseDirection
                     onToggled: WallpaperConfig.reverseDirection = !WallpaperConfig.reverseDirection
@@ -1385,7 +806,7 @@ Item {
             }
 
             // Folder and sorting section
-            SectionLabel { label: I18n.t("config.wallpaper.header_folder") }
+            SettingsHeader { title: I18n.t("config.wallpaper.header_folder") }
 
             PathPickerField {
                 title: I18n.t("config.wallpaper.wallpaper_dir")
@@ -1419,7 +840,7 @@ Item {
                     }
                 }
 
-                SegmentedPicker {
+                SettingsSegmentedPicker {
                     currentValue: WallpaperConfig.sortOrder
                     options: [
                         { value: "name_asc", label: I18n.t("wallpaper.sort.name_asc") },
@@ -1433,7 +854,7 @@ Item {
             }
 
             // Transition section
-            SectionLabel { label: I18n.t("config.wallpaper.header_transition", "Efecto de transición") }
+            SettingsHeader { title: I18n.t("config.wallpaper.header_transition", "Efecto de transición") }
 
             ColumnLayout {
                 Layout.fillWidth: true
@@ -1475,7 +896,7 @@ Item {
                 }
             }
 
-            FormSpinBox {
+            SettingsSpinBox {
                 title: I18n.t("config.wallpaper.transition_duration")
                 comment: I18n.t("config.wallpaper.transition_duration_comment")
                 value: WallpaperConfig.transitionDuration
@@ -1483,17 +904,18 @@ Item {
                 maxVal: 5000
                 stepVal: 50
                 suffix: " ms"
+                contextMenu: sharedContextMenu
                 onValChanged: newVal => WallpaperConfig.transitionDuration = newVal
             }
 
-            FormSlider {
+            SettingsSlider {
                 title: I18n.t("config.wallpaper.transition_fps")
                 comment: I18n.t("config.wallpaper.transition_fps_comment")
                 value: WallpaperConfig.transitionFps
                 minVal: 0
                 maxVal: 240
                 suffix: WallpaperConfig.transitionFps === 0 ? " (VSync)" : ""
-                onValChanged: newVal => WallpaperConfig.transitionFps = newVal
+                onMoved: newVal => WallpaperConfig.transitionFps = Math.round(newVal)
             }
 
             // Footer: Restore Defaults

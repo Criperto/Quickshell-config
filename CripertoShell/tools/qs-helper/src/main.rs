@@ -6,6 +6,7 @@ mod icons;
 mod shortcuts;
 mod spell;
 mod theme;
+mod utils;
 
 use std::env;
 

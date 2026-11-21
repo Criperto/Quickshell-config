@@ -76,60 +76,11 @@ Item {
         height: topPillLayout.implicitHeight + 20
         z: 100
 
-        // 1. Capa de Blur recortada a las esquinas redondeadas
-        ClippingRectangle {
-            id: topBlurBackdrop
-            anchors.fill: parent
-            radius: 16
-            clip: true
-            color: "transparent"
-            visible: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-
-            ShaderEffectSource {
-                id: topBlurSrc
-                anchors.fill: parent
-                sourceItem: underLayer
-                sourceRect: {
-                    if (!underLayer || underLayer.width <= 0 || underLayer.height <= 0 || topFloatingPill.width <= 0 || topFloatingPill.height <= 0) {
-                        return Qt.rect(0, 0, 1, 1)
-                    }
-                    const p = topFloatingPill.mapToItem(underLayer, 0, 0)
-                    const sx = Math.max(0, Math.round(p.x))
-                    const sy = Math.max(0, Math.round(p.y))
-                    const sw = Math.max(1, Math.min(Math.round(underLayer.width - sx), Math.round(topFloatingPill.width)))
-                    const sh = Math.max(1, Math.min(Math.round(underLayer.height - sy), Math.round(topFloatingPill.height)))
-                    return Qt.rect(sx, sy, sw, sh)
-                }
-                live: !root.isResizing && Theme.animationsEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                hideSource: false
-                layer.enabled: topBlurBackdrop.visible
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                    blur: 1.0
-                    blurMax: HyprlandConfig.quickshellBlurMax
-                    saturation: 0.2
-                }
-            }
-        }
-
-        // 2. Fondo de color, bordes y sombras
-        Rectangle {
-            anchors.fill: parent
-            radius: 16
-            color: Theme.elevatedSurface(
-                Theme.surface, 0.05, -0.04,
-                (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled) ? 1.0 : 0.72)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-            border.width: 1
-
-            layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#80000000"
-                shadowBlur: 0.6
-                shadowVerticalOffset: 8
-            }
+        BlurPillBackdrop {
+            targetPill: topFloatingPill
+            sourceLayer: underLayer
+            pillRadius: 16
+            isResizing: root.isResizing
         }
 
         ColumnLayout {
@@ -304,60 +255,11 @@ Item {
         height: bottomPillLayout.implicitHeight + 16
         z: 100
 
-        // 1. Capa de Blur recortada a las esquinas redondeadas
-        ClippingRectangle {
-            id: bottomBlurBackdrop
-            anchors.fill: parent
-            radius: 20
-            clip: true
-            color: "transparent"
-            visible: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-
-            ShaderEffectSource {
-                id: bottomBlurSrc
-                anchors.fill: parent
-                sourceItem: underLayer
-                sourceRect: {
-                    if (!underLayer || underLayer.width <= 0 || underLayer.height <= 0 || bottomFloatingPill.width <= 0 || bottomFloatingPill.height <= 0) {
-                        return Qt.rect(0, 0, 1, 1)
-                    }
-                    const p = bottomFloatingPill.mapToItem(underLayer, 0, 0)
-                    const sx = Math.max(0, Math.round(p.x))
-                    const sy = Math.max(0, Math.round(p.y))
-                    const sw = Math.max(1, Math.min(Math.round(underLayer.width - sx), Math.round(bottomFloatingPill.width)))
-                    const sh = Math.max(1, Math.min(Math.round(underLayer.height - sy), Math.round(bottomFloatingPill.height)))
-                    return Qt.rect(sx, sy, sw, sh)
-                }
-                live: !root.isResizing && Theme.animationsEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                hideSource: false
-                layer.enabled: bottomBlurBackdrop.visible
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                    blur: 1.0
-                    blurMax: HyprlandConfig.quickshellBlurMax
-                    saturation: 0.2
-                }
-            }
-        }
-
-        // 2. Fondo de color, bordes y sombras
-        Rectangle {
-            anchors.fill: parent
-            radius: 20
-            color: Theme.elevatedSurface(
-                Theme.surface, 0.05, -0.04,
-                (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled) ? 1.0 : 0.72)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-            border.width: 1
-
-            layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#80000000"
-                shadowBlur: 0.6
-                shadowVerticalOffset: 8
-            }
+        BlurPillBackdrop {
+            targetPill: bottomFloatingPill
+            sourceLayer: underLayer
+            pillRadius: 20
+            isResizing: root.isResizing
         }
 
         Paginator {

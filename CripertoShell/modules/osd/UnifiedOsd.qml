@@ -11,15 +11,7 @@ Scope {
     id: root
 
     function resolveFocusedScreen(): ShellScreen {
-        var scrs = Quickshell.screens;
-        if (!scrs || scrs.length === 0) return null;
-        if (scrs.length === 1) return scrs[0];
-        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
-            for (var i = 0; i < scrs.length; i++) {
-                if (scrs[i] && scrs[i].name === Hyprland.focusedMonitor.name) return scrs[i];
-            }
-        }
-        return scrs[0];
+        return HyprlandEvents.resolveFocusedScreen();
     }
 
     property string lastActiveOsd: "volume"

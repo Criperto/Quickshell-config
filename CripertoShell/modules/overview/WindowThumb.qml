@@ -262,19 +262,14 @@ Item {
                         )
                     } else {
                         var swapCmds = [
-                            "pos=$(hyprctl cursorpos)",
-                            "cx=$(echo \"$pos\" | cut -d, -f1 | tr -d ' ')",
-                            "cy=$(echo \"$pos\" | cut -d, -f2 | tr -d ' ')",
                             "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + closerAddr + "\\\"})\"",
                             "hyprctl dispatch \"hl.dsp.window.resize({x=" + sendDW + ",y=" + sendDH + ",relative=true})\""
                         ]
                         if (origFocused) {
                             swapCmds.push("hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + origFocused + "\\\"})\"")
                         }
-                        swapCmds.push("hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\"")
                         OverviewState.exclusiveFocus = false
-                        Quickshell.execDetached(["bash", "-c", swapCmds.join("; ")])
-                        restoreFocusTimer.restart()
+                        root._execHyprBatch(swapCmds, true)
                     }
                 }
             }
@@ -285,6 +280,23 @@ Item {
         height = Qt.binding(() => initH)
     }
 
+    function _execHyprBatch(cmds, preserveCursor) {
+        var batch = []
+        if (preserveCursor) {
+            batch.push("pos=$(hyprctl cursorpos)")
+            batch.push("cx=$(echo \"$pos\" | cut -d, -f1 | tr -d ' ')")
+            batch.push("cy=$(echo \"$pos\" | cut -d, -f2 | tr -d ' ')")
+        }
+        for (var i = 0; i < cmds.length; i++) {
+            batch.push(cmds[i])
+        }
+        if (preserveCursor) {
+            batch.push("hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\"")
+        }
+        Quickshell.execDetached(["bash", "-c", batch.join("; ")])
+        restoreFocusTimer.restart()
+    }
+
     Timer {
         id: tiledReorderTimer
         property string targetAddr: ""
@@ -293,18 +305,14 @@ Item {
         interval: 50
         repeat: false
         onTriggered: {
-            var extraMove = direction2 !== ""
-                ? "; hyprctl dispatch \"hl.dsp.window.move({direction=\\\"" + direction2 + "\\\"})\""
-                : ""
-            var cmd = "pos=$(hyprctl cursorpos); " +
-                "cx=$(echo \"$pos\" | cut -d, -f1 | tr -d ' '); " +
-                "cy=$(echo \"$pos\" | cut -d, -f2 | tr -d ' '); " +
-                "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\"; " +
-                "hyprctl dispatch \"hl.dsp.window.move({direction=\\\"" + direction + "\\\"})\"" +
-                extraMove +
-                "; hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\""
-            Quickshell.execDetached(["bash", "-c", cmd])
-            restoreFocusTimer.restart()
+            var cmds = [
+                "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\"",
+                "hyprctl dispatch \"hl.dsp.window.move({direction=\\\"" + direction + "\\\"})\""
+            ]
+            if (direction2 !== "") {
+                cmds.push("hyprctl dispatch \"hl.dsp.window.move({direction=\\\"" + direction2 + "\\\"})\"")
+            }
+            root._execHyprBatch(cmds, true)
         }
     }
 
@@ -320,13 +328,9 @@ Item {
         onTriggered: {
             // Shift+click: focus sin cerrar overview → restaurar cursor para
             // que no se warpee a la ventana focuseada (queda flotando en overview).
-            var cmd = "pos=$(hyprctl cursorpos); " +
-                "cx=$(echo \"$pos\" | cut -d, -f1 | tr -d ' '); " +
-                "cy=$(echo \"$pos\" | cut -d, -f2 | tr -d ' '); " +
-                "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\"; " +
-                "hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\""
-            Quickshell.execDetached(["bash", "-c", cmd])
-            restoreFocusTimer.restart()
+            root._execHyprBatch([
+                "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\""
+            ], true)
         }
     }
 
@@ -336,14 +340,10 @@ Item {
         interval: 50
         repeat: false
         onTriggered: {
-            var cmd = "pos=$(hyprctl cursorpos); " +
-                "cx=$(echo \"$pos\" | cut -d, -f1 | tr -d ' '); " +
-                "cy=$(echo \"$pos\" | cut -d, -f2 | tr -d ' '); " +
-                "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\"; " +
-                "hyprctl dispatch \"hl.dsp.layout(\\\"togglesplit\\\")\"; " +
-                "hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\""
-            Quickshell.execDetached(["bash", "-c", cmd])
-            restoreFocusTimer.restart()
+            root._execHyprBatch([
+                "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\"",
+                "hyprctl dispatch \"hl.dsp.layout(\\\"togglesplit\\\")\""
+            ], true)
         }
     }
 
@@ -360,21 +360,13 @@ Item {
         repeat: false
         onTriggered: {
             var cmds = []
-            if (keepOpen) {
-                cmds.push("pos=$(hyprctl cursorpos)")
-                cmds.push("cx=$(echo \"$pos\" | cut -d, -f1 | tr -d ' ')")
-                cmds.push("cy=$(echo \"$pos\" | cut -d, -f2 | tr -d ' ')")
-            }
             if (!skipFocus)
                 cmds.push("hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\"")
             if (targetWorkspace >= 0)
                 cmds.push("hyprctl dispatch \"hl.dsp.window.move({workspace=" + targetWorkspace + "})\"")
             if (doFloat)
                 cmds.push("hyprctl dispatch \"hl.dsp.window.move({x=" + floatX + ",y=" + floatY + "})\"")
-            if (keepOpen)
-                cmds.push("hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\"")
-            Quickshell.execDetached(["bash", "-c", cmds.join("; ")])
-            restoreFocusTimer.restart()
+            root._execHyprBatch(cmds, keepOpen)
         }
     }
 

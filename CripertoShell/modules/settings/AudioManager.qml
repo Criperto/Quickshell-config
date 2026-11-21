@@ -130,206 +130,6 @@ Item {
 
     // Componentes auxiliares inline
 
-    component SectionLabel: RowLayout {
-        property string text: ""
-        property string icon: ""
-        Layout.fillWidth: true
-        Layout.bottomMargin: 8
-        spacing: 6
-
-        Image {
-            width: 13; height: 13
-            sourceSize: Qt.size(13, 13)
-            source: Theme.iconsPath + parent.icon
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                colorization: 1.0
-                colorizationColor: Theme.muted
-            }
-        }
-        Text {
-            text: parent.text
-            color: Theme.muted
-            font {
-                pixelSize: 9; bold: true; family: Theme.fontFamily
-                capitalization: Font.AllUppercase; letterSpacing: 1.2
-            }
-        }
-        Item { Layout.fillWidth: true }
-    }
-
-    component Separator: Rectangle {
-        Layout.fillWidth: true
-        height: 1
-        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-    }
-
-    component PrefSlider: ColumnLayout {
-        id: ps
-        property string label: ""
-        property string help: ""
-        property real value: 0
-        property real minV: 0
-        property real maxV: 100
-        property bool isInt: false
-        signal moved(real v)
-
-        spacing: 6
-
-        RowLayout {
-            Layout.fillWidth: true
-            Text {
-                Layout.fillWidth: true
-                text: ps.label
-                color: Theme.text
-                font { pixelSize: 13; family: Theme.fontFamily }
-            }
-            Text {
-                text: ps.isInt
-                    ? Math.round(ps.value).toString()
-                    : ps.value.toFixed(2)
-                color: Theme.accent
-                font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-            }
-        }
-
-        Item {
-            id: psTrack
-            Layout.fillWidth: true
-            Layout.preferredHeight: 6
-            Layout.topMargin: 4
-            Layout.leftMargin: 3
-            Layout.rightMargin: 3
-
-            readonly property real frac: (ps.value - ps.minV) /
-                                          Math.max(0.0001, ps.maxV - ps.minV)
-
-            Rectangle {
-                anchors.fill: parent; radius: 3
-                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
-            }
-            Rectangle {
-                width: Math.max(height, psTrack.frac * psTrack.width)
-                height: parent.height; radius: 3
-                color: Theme.accent
-            }
-            Rectangle {
-                id: psKnob
-                z: 1
-                width: 8; height: 18; radius: 4
-                anchors.verticalCenter: parent.verticalCenter
-                x: psTrack.frac * psTrack.width - 4
-                color: Theme.color2
-                scale: psDrag.active ? 1.3 : (hKnob.hovered ? 1.15 : 1.0)
-                Behavior on scale {
-                    enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
-
-                HoverHandler { id: hKnob }
-                DragHandler {
-                    id: psDrag
-                    target: null
-                    xAxis.enabled: true; yAxis.enabled: false
-                    onCentroidChanged: {
-                        if (!active) return
-                        var nx = Math.max(0, Math.min(psTrack.width,
-                            centroid.position.x + psKnob.x + 4))
-                        var frac = nx / psTrack.width
-                        var newVal = ps.minV + frac * (ps.maxV - ps.minV)
-                        if (ps.isInt) newVal = Math.round(newVal)
-                        ps.moved(newVal)
-                    }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.NoButton
-                    cursorShape: Qt.SizeHorCursor
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: (mouse) => {
-                    var frac = Math.max(0, Math.min(1, mouse.x / psTrack.width))
-                    var newVal = ps.minV + frac * (ps.maxV - ps.minV)
-                    if (ps.isInt) newVal = Math.round(newVal)
-                    ps.moved(newVal)
-                }
-            }
-        }
-
-        Text {
-            visible: text !== ""
-            text: ps.help
-            color: Theme.muted
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            font { pixelSize: 11; family: Theme.fontFamily }
-        }
-    }
-
-    component PrefSwitch: Rectangle {
-        id: sw
-        property string label: ""
-        property string help: ""
-        property bool checked: false
-        signal toggled()
-
-        implicitHeight: 48
-        radius: 8
-        color: "transparent"
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-        border.width: 1
-
-        RowLayout {
-            anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-            spacing: 10
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-                Text {
-                    text: sw.label
-                    color: Theme.text
-                    font { pixelSize: 13; family: Theme.fontFamily }
-                }
-                Text {
-                    visible: text !== ""
-                    text: sw.help
-                    color: Theme.muted
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                    font { pixelSize: 11; family: Theme.fontFamily }
-                }
-            }
-
-            Rectangle {
-                width: 38; height: 20; radius: 10
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                color: sw.checked
-                    ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
-                    : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-                Behavior on color {
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 200 } }
-                Rectangle {
-                    width: 14; height: 14; radius: 7; color: Theme.text
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: sw.checked ? parent.width - width - 3 : 3
-                    Behavior on x {
-                        enabled: Theme.animationsEnabled
-                         NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: sw.toggled()
-                }
-            }
-        }
-    }
-
     component PrefInput: ColumnLayout {
         id: pi
         property string label: ""
@@ -388,112 +188,6 @@ Item {
         Text {
             visible: text !== ""
             text: pi.help
-            color: Theme.muted
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            font { pixelSize: 11; family: Theme.fontFamily }
-        }
-    }
-
-    component PrefSpinBox: ColumnLayout {
-        id: psb
-        property string label: ""
-        property string help: ""
-        property int value: 0
-        property int from: 0
-        property int to: 9999
-        property int stepSize: 1
-        signal commit(int v)
-
-        spacing: 4
-
-        Text {
-            text: psb.label
-            color: Theme.muted
-            font {
-                pixelSize: 11; family: Theme.fontFamily
-                capitalization: Font.AllUppercase; letterSpacing: 0.8
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            height: 34
-            spacing: 6
-
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 34
-                radius: 8
-                color: Qt.hsva(Theme.surface.hsvHue,
-                               Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.06), 1)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                border.width: 1
-
-                Text {
-                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                    verticalAlignment: Text.AlignVCenter
-                    color: Theme.text
-                    text: psb.value
-                    font { pixelSize: 12; family: Theme.fontFamily }
-                }
-            }
-
-            // Botón −
-            Rectangle {
-                implicitWidth: 34; implicitHeight: 34
-                radius: 8
-                color: psbDecHov.hovered
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
-                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                border.width: 1
-                Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 100 } }                HoverHandler { id: psbDecHov }
-                Text {
-                    anchors.centerIn: parent
-                    text: "−"
-                    color: Theme.text
-                    font { pixelSize: 16; family: Theme.fontFamily }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        var nv = Math.max(psb.from, psb.value - psb.stepSize);
-                        psb.commit(nv);
-                    }
-                }
-            }
-
-            // Botón +
-            Rectangle {
-                implicitWidth: 34; implicitHeight: 34
-                radius: 8
-                color: psbIncHov.hovered
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
-                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                border.width: 1
-                Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 100 } }                HoverHandler { id: psbIncHov }
-                Text {
-                    anchors.centerIn: parent
-                    text: "+"
-                    color: Theme.text
-                    font { pixelSize: 16; family: Theme.fontFamily }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        var nv = Math.min(psb.to, psb.value + psb.stepSize);
-                        psb.commit(nv);
-                    }
-                }
-            }
-        }
-
-        Text {
-            visible: text !== ""
-            text: psb.help
             color: Theme.muted
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
@@ -877,7 +571,7 @@ Item {
 
             // Altavoces
 
-            SectionLabel { text: I18n.t("config.audio.speakers", "ALTAVOCES"); icon: "audio-volume-high.svg" }
+            SettingsHeader { topSpacing: 0; bottomSpacing: 4; title: I18n.t("config.audio.speakers", "ALTAVOCES"); icon: "audio-volume-high.svg" }
 
             AudioDeviceSelector {
                 currentDevice: Pipewire.defaultAudioSink
@@ -1023,12 +717,12 @@ Item {
             }
 
             Item { Layout.fillWidth: true; height: 20 }
-            Separator {}
+            SettingsHeader { lineOnly: true; lineAlpha: 0.10; topSpacing: 0; bottomSpacing: 0 }
             Item { Layout.fillWidth: true; height: 20 }
 
             // Micrófono
 
-            SectionLabel { text: I18n.t("config.audio.microphone", "MICRÓFONO"); icon: "microphone.svg" }
+            SettingsHeader { topSpacing: 0; bottomSpacing: 4; title: I18n.t("config.audio.microphone", "MICRÓFONO"); icon: "microphone.svg" }
 
             AudioDeviceSelector {
                 currentDevice: Pipewire.defaultAudioSource
@@ -1173,8 +867,9 @@ Item {
                 Layout.fillWidth: true
                 height: (appLinkTracker.linkGroups.length > 0 && AudioConfig.showAppSliders) ? 20 : 0
             }
-            Separator {
+            SettingsHeader {
                 id: appsSectionAnchor
+                lineOnly: true; lineAlpha: 0.10; topSpacing: 0; bottomSpacing: 0
                 visible: appLinkTracker.linkGroups.length > 0 && AudioConfig.showAppSliders
             }
             Item {
@@ -1182,8 +877,9 @@ Item {
                 height: (appLinkTracker.linkGroups.length > 0 && AudioConfig.showAppSliders) ? 16 : 0
             }
 
-            SectionLabel {
-                text: I18n.t("config.audio.applications", "APLICACIONES"); icon: "audio-volume-medium.svg"
+            SettingsHeader {
+                topSpacing: 0; bottomSpacing: 4
+                title: I18n.t("config.audio.applications", "APLICACIONES"); icon: "audio-volume-medium.svg"
                 visible: appLinkTracker.linkGroups.length > 0 && AudioConfig.showAppSliders
             }
 
@@ -1403,10 +1099,10 @@ Item {
             // Perfiles de dispositivo
 
             Item { Layout.fillWidth: true; height: 20 }
-            Separator {}
+            SettingsHeader { lineOnly: true; lineAlpha: 0.10; topSpacing: 0; bottomSpacing: 0 }
             Item { Layout.fillWidth: true; height: 16 }
 
-            SectionLabel { text: I18n.t("config.audio.device_profiles", "PERFILES DE DISPOSITIVO"); icon: "settings.svg" }
+            SettingsHeader { topSpacing: 0; bottomSpacing: 4; title: I18n.t("config.audio.device_profiles", "PERFILES DE DISPOSITIVO"); icon: "settings.svg" }
 
             Repeater {
                 model: root.allCards
@@ -1422,27 +1118,27 @@ Item {
             // Preferencias
 
             Item { Layout.fillWidth: true; height: 20 }
-            Separator {}
+            SettingsHeader { lineOnly: true; lineAlpha: 0.10; topSpacing: 0; bottomSpacing: 0 }
             Item { Layout.fillWidth: true; height: 20 }
 
-            SectionLabel { text: I18n.t("config.audio.preferences", "PREFERENCIAS"); icon: "settings.svg" }
+            SettingsHeader { topSpacing: 0; bottomSpacing: 4; title: I18n.t("config.audio.preferences", "PREFERENCIAS"); icon: "settings.svg" }
 
-            PrefSlider {
-                label: I18n.t("config.audio.scroll_step", "Paso de scroll (%)")
-                help: I18n.t("config.audio.scroll_step_help", "Incremento de volumen por tick de rueda o tecla de flecha")
+            SettingsSlider {
+                title: I18n.t("config.audio.scroll_step", "Paso de scroll (%)")
+                comment: I18n.t("config.audio.scroll_step_help", "Incremento de volumen por tick de rueda o tecla de flecha")
                 value: AudioConfig.scrollStep
-                minV: 1; maxV: 20; isInt: true
-                onMoved: v => AudioConfig.scrollStep = v
+                minVal: 1; maxVal: 20; isInt: true
+                onMoved: v => AudioConfig.scrollStep = Math.round(v)
                 Layout.fillWidth: true
             }
 
             Item { Layout.fillWidth: true; height: 14 }
 
-            PrefSlider {
-                label: I18n.t("config.audio.max_boost", "Boost máximo per-app")
-                help: I18n.t("config.audio.max_boost_help", "Límite superior de volumen por aplicación (1.5 = 150%)")
+            SettingsSlider {
+                title: I18n.t("config.audio.max_boost", "Boost máximo per-app")
+                comment: I18n.t("config.audio.max_boost_help", "Límite superior de volumen por aplicación (1.5 = 150%)")
                 value: AudioConfig.maxAppBoost
-                minV: 1.0; maxV: 2.0; isInt: false
+                minVal: 1.0; maxVal: 2.0; isInt: false
                 onMoved: v => AudioConfig.maxAppBoost = v
                 Layout.fillWidth: true
             }
@@ -1453,66 +1149,72 @@ Item {
                 visible: AudioConfig.osdEnabled
             }
 
-            PrefSpinBox {
+            SettingsSpinBox {
                 visible: AudioConfig.osdEnabled
-                label: I18n.t("config.audio.osd_duration_label", "DURACIÓN OSD (MS)")
-                help: I18n.t("config.audio.osd_duration_help", "Tiempo que permanece visible el OSD de volumen (500–5000)")
+                title: I18n.t("config.audio.osd_duration_label", "DURACIÓN OSD (MS)")
+                comment: I18n.t("config.audio.osd_duration_help", "Tiempo que permanece visible el OSD de volumen (500–5000)")
                 value: AudioConfig.osdDuration
-                from: 500
-                to: 5000
-                stepSize: 100
-                onCommit: v => { AudioConfig.osdDuration = v }
+                minVal: 500
+                maxVal: 5000
+                stepVal: 100
+                contextMenu: sharedContextMenu
+                onValChanged: v => { AudioConfig.osdDuration = v }
                 Layout.fillWidth: true
             }
 
             Item { Layout.fillWidth: true; height: 14 }
 
-            PrefSwitch {
-                label: AudioConfig.useConfigAppForMixer ? I18n.t("config.audio.open_mixer_config", "Abrir mixer en la configuración") : I18n.t("config.audio.open_mixer_panel", "Abrir mixer en el panel")
-                help: I18n.t("config.audio.open_mixer_help", "Abre el mixer en esta pantalla; si está desactivado, abre el panel lateral")
-                checked: AudioConfig.useConfigAppForMixer
-                onToggled: AudioConfig.useConfigAppForMixer = !AudioConfig.useConfigAppForMixer
-                Layout.fillWidth: true
+            SettingsRow {
+                title: AudioConfig.useConfigAppForMixer ? I18n.t("config.audio.open_mixer_config", "Abrir mixer en la configuración") : I18n.t("config.audio.open_mixer_panel", "Abrir mixer en el panel")
+                comment: I18n.t("config.audio.open_mixer_help", "Abre el mixer en esta pantalla; si está desactivado, abre el panel lateral")
+                SettingsSwitch {
+                    checked: AudioConfig.useConfigAppForMixer
+                    onToggled: AudioConfig.useConfigAppForMixer = !AudioConfig.useConfigAppForMixer
+                }
             }
 
             Item { Layout.fillWidth: true; height: 8 }
 
-            PrefSwitch {
-                label: I18n.t("config.audio.auto_unmute", "Auto-unmute al subir volumen")
-                help: I18n.t("config.audio.auto_unmute_help", "Quita el silencio automáticamente al aumentar el volumen")
-                checked: AudioConfig.unmuteOnVolumeChange
-                onToggled: AudioConfig.unmuteOnVolumeChange = !AudioConfig.unmuteOnVolumeChange
-                Layout.fillWidth: true
+            SettingsRow {
+                title: I18n.t("config.audio.auto_unmute", "Auto-unmute al subir volumen")
+                comment: I18n.t("config.audio.auto_unmute_help", "Quita el silencio automáticamente al aumentar el volumen")
+                SettingsSwitch {
+                    checked: AudioConfig.unmuteOnVolumeChange
+                    onToggled: AudioConfig.unmuteOnVolumeChange = !AudioConfig.unmuteOnVolumeChange
+                }
             }
 
             Item { Layout.fillWidth: true; height: 8 }
 
-            PrefSwitch {
-                label: I18n.t("config.audio.show_app_sliders", "Mostrar sliders por aplicación")
-                help: I18n.t("config.audio.show_app_sliders_help", "Controles individuales para cada app reproduciendo audio")
-                checked: AudioConfig.showAppSliders
-                onToggled: AudioConfig.showAppSliders = !AudioConfig.showAppSliders
-                Layout.fillWidth: true
+            SettingsRow {
+                title: I18n.t("config.audio.show_app_sliders", "Mostrar sliders por aplicación")
+                comment: I18n.t("config.audio.show_app_sliders_help", "Controles individuales para cada app reproduciendo audio")
+                SettingsSwitch {
+                    checked: AudioConfig.showAppSliders
+                    onToggled: AudioConfig.showAppSliders = !AudioConfig.showAppSliders
+                }
             }
 
             Item { Layout.fillWidth: true; height: 8 }
 
-            PrefSwitch {
-                label: I18n.t("config.audio.osd_enabled", "OSD de volumen activo")
-                help: I18n.t("config.audio.osd_enabled_help", "Indicador en pantalla al cambiar volumen con teclas de medios")
-                checked: AudioConfig.osdEnabled
-                onToggled: AudioConfig.osdEnabled = !AudioConfig.osdEnabled
-                Layout.fillWidth: true
+            SettingsRow {
+                title: I18n.t("config.audio.osd_enabled", "OSD de volumen activo")
+                comment: I18n.t("config.audio.osd_enabled_help", "Indicador en pantalla al cambiar volumen con teclas de medios")
+                SettingsSwitch {
+                    checked: AudioConfig.osdEnabled
+                    onToggled: AudioConfig.osdEnabled = !AudioConfig.osdEnabled
+                }
             }
 
             Item { Layout.fillWidth: true; height: 8 }
 
-            PrefSwitch {
-                label: I18n.t("config.audio.lyrics_enabled", "Letras sincronizadas")
-                help: I18n.t("config.audio.lyrics_enabled_help", "Busca letras en LRCLIB al reproducir música con portada")
-                checked: LyricsService.enabled
-                onToggled: LyricsService.enabled = !LyricsService.enabled
-                Layout.fillWidth: true
+            SettingsRow {
+                title: I18n.t("config.audio.lyrics_enabled", "Letras sincronizadas")
+                comment: I18n.t("config.audio.lyrics_enabled_help", "Busca letras en LRCLIB al reproducir música con portada")
+                SettingsSwitch {
+                    checked: LyricsService.enabled
+                    onToggled: LyricsService.enabled = !LyricsService.enabled
+                }
             }
 
             Item { Layout.fillWidth: true; height: 20 }

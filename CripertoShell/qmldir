@@ -71,16 +71,37 @@ StorageManager        1.0 modules/settings/StorageManager.qml
 AppLauncherManager    1.0 modules/settings/AppLauncherManager.qml
 WeatherManager       1.0 modules/settings/WeatherManager.qml
 LockscreenManager    1.0 modules/settings/LockscreenManager.qml
+SettingsSwitch       1.0 modules/settings/SettingsSwitch.qml
+SettingsRow          1.0 modules/settings/SettingsRow.qml
+SettingsHeader       1.0 modules/settings/SettingsHeader.qml
+SettingsSegmentedPicker 1.0 modules/settings/SettingsSegmentedPicker.qml
+SettingsSlider       1.0 modules/settings/SettingsSlider.qml
+SettingsStepButton   1.0 modules/settings/SettingsStepButton.qml
+SettingsSpinBox      1.0 modules/settings/SettingsSpinBox.qml
+SettingsTabPill      1.0 modules/settings/SettingsTabPill.qml
 MainPanel        1.0 MainPanel.qml
 Background       1.0 modules/background/Background.qml
 WallpaperSelector 1.0 modules/background/WallpaperSelector.qml
 WallpaperCard    1.0 modules/background/WallpaperCard.qml
-AppLauncher      1.0 modules/launcher/AppLauncher.qml
-Dock             1.0 modules/launcher/Dock.qml
+AppLauncher            1.0 modules/launcher/AppLauncher.qml
+LauncherMonitorTracker 1.0 modules/launcher/LauncherMonitorTracker.qml
+LauncherHighlight      1.0 modules/launcher/LauncherHighlight.qml
+LauncherResultsList    1.0 modules/launcher/LauncherResultsList.qml
+Dock                   1.0 modules/launcher/Dock.qml
 DockItemPreview  1.0 modules/launcher/DockItemPreview.qml
 MenuMarqueeText  1.0 modules/launcher/MenuMarqueeText.qml
 PolkitDialog     1.0 modules/polkit/PolkitDialog.qml
 SudoAskDialog    1.0 modules/polkit/SudoAskDialog.qml
+AuthDialogShell  1.0 modules/polkit/AuthDialogShell.qml
+BatteryPill        1.0 Services/BatteryPill.qml
+RecordingToggles   1.0 Services/RecordingToggles.qml
+MediaCoverBackdrop 1.0 Services/MediaCoverBackdrop.qml
+MediaIconButton    1.0 Services/MediaIconButton.qml
+VolumeSliderRow          1.0 Services/VolumeSliderRow.qml
+DeviceSelector           1.0 Services/DeviceSelector.qml
+NotificationIconBadge    1.0 Services/NotificationIconBadge.qml
+NotificationProgressBar  1.0 Services/NotificationProgressBar.qml
+NotificationActionButton 1.0 Services/NotificationActionButton.qml
 
 MediaPlayer        1.0 modules/bar/MediaPlayer.qml
 
@@ -105,12 +126,16 @@ MediaWidget          1.0 modules/bar/widgets/MediaWidget.qml
 ClockWidget          1.0 modules/bar/widgets/ClockWidget.qml
 SidePanel        1.0 modules/sidepanel/SidePanel.qml
 SidePanelContent 1.0 modules/sidepanel/SidePanelContent.qml
+SubmenuHeader    1.0 modules/sidepanel/components/SubmenuHeader.qml
+SubmenuManageFooter 1.0 modules/sidepanel/components/SubmenuManageFooter.qml
+BlurPillBackdrop 1.0 modules/sidepanel/submenus/wallpaper_searcher/BlurPillBackdrop.qml
 WallpaperSearcherContent 1.0 modules/sidepanel/submenus/wallpaper_searcher/WallpaperSearcherContent.qml
 BooruCard        1.0 modules/sidepanel/submenus/wallpaper_searcher/BooruCard.qml
 BooruGrid        1.0 modules/sidepanel/submenus/wallpaper_searcher/BooruGrid.qml
 Paginator        1.0 modules/sidepanel/submenus/wallpaper_searcher/Paginator.qml
 SearchInput      1.0 modules/sidepanel/submenus/wallpaper_searcher/SearchInput.qml
 SourceChips      1.0 modules/sidepanel/submenus/wallpaper_searcher/SourceChips.qml
+GameOverlaySessionState 1.0 modules/game_overlay/GameOverlaySessionState.qml
 GameOverlayApplet 1.0 modules/game_overlay/GameOverlayApplet.qml
 GameOverlay      1.0 modules/game_overlay/GameOverlay.qml
 

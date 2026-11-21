@@ -426,7 +426,7 @@ Item {
                         }
                     }
 
-                    FormSwitch {
+                    SettingsSwitch {
                         Layout.alignment: Qt.AlignVCenter
                         checked: root.btPowered
                         enabled: root.btAvailable
@@ -453,7 +453,7 @@ Item {
                 }
             }
 
-            Separator { visible: root.btAvailable && root.btPowered }
+            SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4; visible: root.btAvailable && root.btPowered }
 
             // Sección 2: configuración del adaptador (suelto)
             ColumnLayout {
@@ -571,28 +571,30 @@ Item {
                 }
 
                 // Toggles: Pairable & Discoverable
-                FormRow {
+                SettingsRow {
+                    bordered: false
                     title: I18n.t("config.bluetooth.pairable", "Emparejable")
                     comment: I18n.t("config.bluetooth.pairable_desc", "Permitir nuevos emparejamientos")
 
-                    FormSwitch {
+                    SettingsSwitch {
                         checked: root.btPairable
                         onToggled: root.togglePairable()
                     }
                 }
 
-                FormRow {
+                SettingsRow {
+                    bordered: false
                     title: I18n.t("config.bluetooth.visible", "Visible")
                     comment: I18n.t("config.bluetooth.visible_desc", "Aparecer en la búsqueda de otros equipos")
 
-                    FormSwitch {
+                    SettingsSwitch {
                         checked: root.btDiscoverable
                         onToggled: root.toggleDiscoverable()
                     }
                 }
             }
 
-            Separator { visible: root.btAvailable && root.btPowered }
+            SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4; visible: root.btAvailable && root.btPowered }
 
             // Sección 3: dispositivos guardados (suelto)
             ColumnLayout {
@@ -798,7 +800,7 @@ Item {
                 }
             }
 
-            Separator { visible: root.btAvailable && root.btPowered }
+            SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4; visible: root.btAvailable && root.btPowered }
 
             // Sección 4: dispositivos cercanos (suelto)
             ColumnLayout {
@@ -1236,108 +1238,6 @@ Item {
 
         }
 
-    }
-
-    // Local Components
-
-    component Separator: Rectangle {
-        Layout.fillWidth: true
-        height: 1
-        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
-        Layout.topMargin: 4
-        Layout.bottomMargin: 4
-    }
-
-    component FormRow: Item {
-        id: row
-
-        property string title: ""
-        property string comment: ""
-        property bool active: true
-        default property alias content: rowContent.data
-
-        Layout.fillWidth: true
-        implicitHeight: comment !== "" ? 44 : 36
-        opacity: active ? 1 : 0.45
-
-        RowLayout {
-            anchors.fill: parent
-            spacing: 10
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 1
-
-                Text {
-                    text: row.title
-                    color: Theme.text
-                    font {
-                        pixelSize: 13
-                        family: Theme.fontFamily
-                    }
-                }
-
-                Text {
-                    visible: row.comment !== ""
-                    text: row.comment
-                    color: Theme.muted
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                    font {
-                        pixelSize: 11
-                        family: Theme.fontFamily
-                    }
-                }
-            }
-
-            RowLayout {
-                id: rowContent
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                spacing: 8
-            }
-        }
-    }
-
-    component FormSwitch: Rectangle {
-        id: sw
-
-        property bool checked: false
-        property bool enabled: true
-        signal toggled()
-
-        width: 38
-        height: 20
-        radius: 10
-        color: sw.checked ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75) : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-
-        Rectangle {
-            width: 14
-            height: 14
-            radius: 7
-            color: Theme.text
-            anchors.verticalCenter: parent.verticalCenter
-            x: sw.checked ? parent.width - width - 3 : 3
-
-            Behavior on x {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation {
-                    duration: 180
-                    easing.type: Easing.OutCubic
-                }
-            }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: sw.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            enabled: sw.enabled
-            onClicked: sw.toggled()
-        }
-
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 180 }
-        }
     }
 
     ContextMenu {

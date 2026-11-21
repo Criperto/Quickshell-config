@@ -167,15 +167,19 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            TabPill {
+            SettingsTabPill {
                 Layout.fillWidth: true
                 label: I18n.t("config.datetime.tab_datetime")
+                labelPixelSize: 12
+                scaleOnHover: false
                 active: root.activeTab === 0
                 onClicked: root.activeTab = 0
             }
-            TabPill {
+            SettingsTabPill {
                 Layout.fillWidth: true
                 label: I18n.t("config.datetime.tab_timezone")
+                labelPixelSize: 12
+                scaleOnHover: false
                 active: root.activeTab === 1
                 onClicked: root.activeTab = 1
             }
@@ -530,7 +534,7 @@ Item {
                         }
 
                         // Editor (NTP off)
-                        StepBtn {
+                        SettingsStepButton {
                             visible: !root.pendingNtp
                             label: "−"
                             onClicked: {
@@ -584,7 +588,7 @@ Item {
                                 }
                             }
                         }
-                        StepBtn {
+                        SettingsStepButton {
                             visible: !root.pendingNtp
                             label: "+"
                             onClicked: {
@@ -1125,97 +1129,6 @@ Item {
                     onClicked: root.applyPending()
                 }
             }
-        }
-    }
-
-    // Componentes auxiliares
-    component TabPill: Rectangle {
-        id: tab
-        property string label: ""
-        property bool active: false
-        signal clicked()
-
-        implicitHeight: 36
-        radius: 10
-        color: active
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.32)
-            : tabMA.containsMouse
-                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-        border.color: active
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        border.width: 1
-        Behavior on color {
-            enabled: Theme.animationsEnabled
-             ColorAnimation { duration: 100 } }
-
-        Text {
-            anchors.centerIn: parent
-            text: tab.label
-            color: tab.active ? Theme.text : Theme.muted
-            font { pixelSize: 12; family: Theme.fontFamily; bold: tab.active }
-        }
-        MouseArea {
-            id: tabMA
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: tab.clicked()
-        }
-    }
-
-    component StepBtn: Rectangle {
-        id: stp
-        property string label: ""
-        signal clicked()
-
-        implicitWidth: 30
-        implicitHeight: 30
-        radius: 8
-        color: stpMA.pressed
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-            : stpHov.hovered
-                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-        scale: stpMA.pressed ? 0.94 : 1.0
-
-        HoverHandler { id: stpHov }
-
-        Behavior on scale {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
-        }
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 80 }
-        }
-
-        Timer {
-            id: holdDelayTimer
-            interval: 400; repeat: false
-            onTriggered: holdRepeatTimer.start()
-        }
-        Timer {
-            id: holdRepeatTimer
-            interval: 80; repeat: true
-            onTriggered: stp.clicked()
-        }
-
-        Text {
-            anchors.centerIn: parent
-            text: stp.label
-            color: Theme.text
-            font { pixelSize: 16; bold: true; family: Theme.fontFamily }
-        }
-        MouseArea {
-            id: stpMA
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onPressed: { stp.clicked(); holdDelayTimer.restart() }
-            onReleased: { holdDelayTimer.stop(); holdRepeatTimer.stop() }
-            onCanceled: { holdDelayTimer.stop(); holdRepeatTimer.stop() }
         }
     }
 

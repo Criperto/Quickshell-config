@@ -947,7 +947,7 @@ Item {
                 }
 
                 // Switch Maestro de WiFi (a la derecha de Olvidar)
-                NetworkSwitch {
+                SettingsSwitch {
                     visible: root.wifiAvailable
                     Layout.alignment: Qt.AlignVCenter
                     Layout.leftMargin: (root.wifiEnabled && WifiState.isConnected) ? 4 : 0
@@ -958,7 +958,7 @@ Item {
             }
 
             // Separador horizontal
-            NetworkSeparator { visible: root.wifiAvailable && root.wifiEnabled }
+            SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4; visible: root.wifiAvailable && root.wifiEnabled }
 
             // Sección 2: redes disponibles (suelto)
             ColumnLayout {
@@ -1300,7 +1300,7 @@ Item {
             }
 
             // Separador horizontal
-            NetworkSeparator { visible: root.wifiAvailable && savedModel.count > 0 }
+            SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4; visible: root.wifiAvailable && savedModel.count > 0 }
 
             // Sección 3: redes guardadas (suelto)
             ColumnLayout {
@@ -1415,7 +1415,8 @@ Item {
             }
 
             // Sección ethernet (siempre visible si hay nic o perfiles cableados)
-            NetworkSeparator {
+            SettingsHeader {
+                lineOnly: true; topSpacing: 4; bottomSpacing: 4
                 visible: root.wifiAvailable && (WifiState.ethernetAvailable || wiredProfilesModel.count > 0)
             }
 
@@ -1432,7 +1433,8 @@ Item {
             }
 
             // Sección vpn (wireguard / openvpn — auto-oculta si no hay perfiles)
-            NetworkSeparator {
+            SettingsHeader {
+                lineOnly: true; topSpacing: 4; bottomSpacing: 4
                 visible: vpnProfilesModel.count > 0
             }
 
@@ -1461,7 +1463,7 @@ Item {
             }
 
             // Separador horizontal
-            NetworkSeparator { visible: root.wifiAvailable && root.hotspotIface !== "" }
+            SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4; visible: root.wifiAvailable && root.hotspotIface !== "" }
 
             // Sección 4: zona wifi (hotspot) & p2p (suelto)
             ColumnLayout {
@@ -1513,7 +1515,7 @@ Item {
                         }
                     }
 
-                    NetworkSwitch {
+                    SettingsSwitch {
                         checked: root.hotspotActive
                         enabled: !hotspotToggleProc.running
                         onToggled: root.toggleHotspot()

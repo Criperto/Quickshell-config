@@ -421,26 +421,11 @@ WidgetWrapper {
                     fillColor: root.objShadowColor
                     strokeColor: "transparent"
                     strokeWidth: 0
-                    startX: root.radiusTopLeft; startY: 0
-                    PathLine { x: shadowInnerContainer.width - root.radiusTopRight; y: 0 }
-                    PathArc {
-                        x: shadowInnerContainer.width; y: root.radiusTopRight
-                        radiusX: root.radiusTopRight; radiusY: root.radiusTopRight
-                    }
-                    PathLine { x: shadowInnerContainer.width; y: shadowInnerContainer.height - root.radiusBottomRight }
-                    PathArc {
-                        x: shadowInnerContainer.width - root.radiusBottomRight; y: shadowInnerContainer.height
-                        radiusX: root.radiusBottomRight; radiusY: root.radiusBottomRight
-                    }
-                    PathLine { x: root.radiusBottomLeft; y: shadowInnerContainer.height }
-                    PathArc {
-                        x: 0; y: shadowInnerContainer.height - root.radiusBottomLeft
-                        radiusX: root.radiusBottomLeft; radiusY: root.radiusBottomLeft
-                    }
-                    PathLine { x: 0; y: root.radiusTopLeft }
-                    PathArc {
-                        x: root.radiusTopLeft; y: 0
-                        radiusX: root.radiusTopLeft; radiusY: root.radiusTopLeft
+                    PathSvg {
+                        path: ShapeGeometryUtils.getRoundedRectSvg(
+                            shadowInnerContainer.width, shadowInnerContainer.height,
+                            root.radiusTopLeft, root.radiusTopRight,
+                            root.radiusBottomRight, root.radiusBottomLeft, 0)
                     }
                 }
             }
@@ -602,26 +587,11 @@ WidgetWrapper {
                             fillColor: "#ffffff"
                             strokeColor: "transparent"
                             strokeWidth: 0
-                            startX: root.radiusTopLeft; startY: 0
-                            PathLine { x: stencilInnerContainer.width - root.radiusTopRight; y: 0 }
-                            PathArc {
-                                x: stencilInnerContainer.width; y: root.radiusTopRight
-                                radiusX: root.radiusTopRight; radiusY: root.radiusTopRight
-                            }
-                            PathLine { x: stencilInnerContainer.width; y: stencilInnerContainer.height - root.radiusBottomRight }
-                            PathArc {
-                                x: stencilInnerContainer.width - root.radiusBottomRight; y: stencilInnerContainer.height
-                                radiusX: root.radiusBottomRight; radiusY: root.radiusBottomRight
-                            }
-                            PathLine { x: root.radiusBottomLeft; y: stencilInnerContainer.height }
-                            PathArc {
-                                x: 0; y: stencilInnerContainer.height - root.radiusBottomLeft
-                                radiusX: root.radiusBottomLeft; radiusY: root.radiusBottomLeft
-                            }
-                            PathLine { x: 0; y: root.radiusTopLeft }
-                            PathArc {
-                                x: root.radiusTopLeft; y: 0
-                                radiusX: root.radiusTopLeft; radiusY: root.radiusTopLeft
+                            PathSvg {
+                                path: ShapeGeometryUtils.getRoundedRectSvg(
+                                    stencilInnerContainer.width, stencilInnerContainer.height,
+                                    root.radiusTopLeft, root.radiusTopRight,
+                                    root.radiusBottomRight, root.radiusBottomLeft, 0)
                             }
                         }
                     }
@@ -815,27 +785,11 @@ WidgetWrapper {
                         fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
                         strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
                         strokeWidth: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.objStrokeWidth : 0
-
-                        startX: rectGroup.hsw + rectGroup.rtl; startY: rectGroup.hsw
-                        PathLine { x: shapeContainer.width - rectGroup.hsw - rectGroup.rtr; y: rectGroup.hsw }
-                        PathArc {
-                            x: shapeContainer.width - rectGroup.hsw; y: rectGroup.hsw + rectGroup.rtr
-                            radiusX: rectGroup.rtr; radiusY: rectGroup.rtr
-                        }
-                        PathLine { x: shapeContainer.width - rectGroup.hsw; y: shapeContainer.height - rectGroup.hsw - rectGroup.rbr }
-                        PathArc {
-                            x: shapeContainer.width - rectGroup.hsw - rectGroup.rbr; y: shapeContainer.height - rectGroup.hsw
-                            radiusX: rectGroup.rbr; radiusY: rectGroup.rbr
-                        }
-                        PathLine { x: rectGroup.hsw + rectGroup.rbl; y: shapeContainer.height - rectGroup.hsw }
-                        PathArc {
-                            x: rectGroup.hsw; y: shapeContainer.height - rectGroup.hsw - rectGroup.rbl
-                            radiusX: rectGroup.rbl; radiusY: rectGroup.rbl
-                        }
-                        PathLine { x: rectGroup.hsw; y: rectGroup.hsw + rectGroup.rtl }
-                        PathArc {
-                            x: rectGroup.hsw + rectGroup.rtl; y: rectGroup.hsw
-                            radiusX: rectGroup.rtl; radiusY: rectGroup.rtl
+                        PathSvg {
+                            path: ShapeGeometryUtils.getRoundedRectSvg(
+                                shapeContainer.width, shapeContainer.height,
+                                rectGroup.rtl, rectGroup.rtr, rectGroup.rbr, rectGroup.rbl,
+                                rectGroup.hsw * 2)
                         }
                     }
                 }
@@ -869,15 +823,12 @@ WidgetWrapper {
                         fillColor: "transparent"
                         strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
                         strokeWidth: root.objStrokeWidth
-                        startX: rectGroup.hsw + rectGroup.rtl; startY: rectGroup.hsw
-                        PathLine { x: shapeContainer.width - rectGroup.hsw - rectGroup.rtr; y: rectGroup.hsw }
-                        PathArc { x: shapeContainer.width - rectGroup.hsw; y: rectGroup.hsw + rectGroup.rtr; radiusX: rectGroup.rtr; radiusY: rectGroup.rtr }
-                        PathLine { x: shapeContainer.width - rectGroup.hsw; y: shapeContainer.height - rectGroup.hsw - rectGroup.rbr }
-                        PathArc { x: shapeContainer.width - rectGroup.hsw - rectGroup.rbr; y: shapeContainer.height - rectGroup.hsw; radiusX: rectGroup.rbr; radiusY: rectGroup.rbr }
-                        PathLine { x: rectGroup.hsw + rectGroup.rbl; y: shapeContainer.height - rectGroup.hsw }
-                        PathArc { x: rectGroup.hsw; y: shapeContainer.height - rectGroup.hsw - rectGroup.rbl; radiusX: rectGroup.rbl; radiusY: rectGroup.rbl }
-                        PathLine { x: rectGroup.hsw; y: rectGroup.hsw + rectGroup.rtl }
-                        PathArc { x: rectGroup.hsw + rectGroup.rtl; y: rectGroup.hsw; radiusX: rectGroup.rtl; radiusY: rectGroup.rtl }
+                        PathSvg {
+                            path: ShapeGeometryUtils.getRoundedRectSvg(
+                                shapeContainer.width, shapeContainer.height,
+                                rectGroup.rtl, rectGroup.rtr, rectGroup.rbr, rectGroup.rbl,
+                                rectGroup.hsw * 2)
+                        }
                     }
                 }
             }

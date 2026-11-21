@@ -27,9 +27,8 @@ Scope {
     id: root
 
     // Soporte Multi-Monitor Dinámico
-    property ShellScreen targetScreen: null
-    property ShellScreen pendingTargetScreen: null
-    property real monitorOpacity: 1.0
+    property alias targetScreen: monitorTracker.targetScreen
+    property alias monitorOpacity: monitorTracker.monitorOpacity
     property bool _windowVisible: false
     readonly property bool hasFullscreenWindow: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
 
@@ -40,66 +39,25 @@ Scope {
     }
 
     function resolveFocusedScreen(): ShellScreen {
-        var scrs = Quickshell.screens;
-        if (!scrs || scrs.length === 0) return null;
-        if (scrs.length === 1) return scrs[0];
-        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
-            var found = scrs.find(s => s.name === Hyprland.focusedMonitor.name);
-            if (found) return found;
-        }
-        return scrs[0];
+        return monitorTracker.resolveFocusedScreen();
     }
 
     function isDifferentMonitor(focused: ShellScreen): bool {
-        if (!focused || !targetScreen) return false;
-        if (Quickshell.screens && Quickshell.screens.length <= 1) return false;
-        return focused.name !== targetScreen.name;
+        return monitorTracker.isDifferentMonitor(focused);
     }
 
     function migrateToMonitor(screen: ShellScreen) {
-        if (!screen) return;
-        pendingTargetScreen = screen;
-        monitorOpacity = 0.0;
-        migrateTimer.restart();
+        monitorTracker.migrateToMonitor(screen);
     }
 
-    Timer {
-        id: migrateTimer
-        interval: 100
-        repeat: false
-        onTriggered: {
-            root._windowVisible = false;
-            root.targetScreen = root.pendingTargetScreen;
-            root.pendingTargetScreen = null;
-            remapTimer.restart();
-        }
-    }
-
-    Timer {
-        id: remapTimer
-        interval: 35
-        repeat: false
-        onTriggered: {
-            if (root.active) {
-                root._windowVisible = true;
-                root.monitorOpacity = 1.0;
-                Qt.callLater(function() {
-                    if (searchInput) searchInput.forceActiveFocus();
-                });
-            }
-        }
-    }
-
-    Connections {
-        target: HyprlandEvents
-        enabled: root.active
-        function onFocusedMonChanged() {
-            if (root.active && !migrateTimer.running && !remapTimer.running) {
-                var focused = root.resolveFocusedScreen();
-                if (root.isDifferentMonitor(focused)) {
-                    root.migrateToMonitor(focused);
-                }
-            }
+    LauncherMonitorTracker {
+        id: monitorTracker
+        active: root.active
+        searchInputItem: searchInput
+        resultsListItem: resultsList
+        onHideForMigrate: root._windowVisible = false
+        onShowAfterMigrate: {
+            if (root.active) root._windowVisible = true;
         }
     }
 
@@ -671,9 +629,8 @@ Scope {
         _isClosing = false;
         active = false;
         _windowVisible = false;
-        migrateTimer.stop();
-        remapTimer.stop();
-        pendingTargetScreen = null;
+        monitorTracker.stopMigration();
+        monitorTracker.pendingTargetScreen = null;
         monitorOpacity = 1.0;
         searchInput.text = "";
         selectedIndex = 0;
@@ -1573,393 +1530,80 @@ Scope {
                         font { pixelSize: 14; family: Theme.fontFamily }
                     }
 
-                    Rectangle {
+                    LauncherHighlight {
                         id: hlRect
-                        readonly property int curIdx: resultsList.currentIndex
-                        readonly property real rowH: clipMode ? clipRowH : card.itemH
-                        readonly property real itemTop: curIdx >= 0 ? curIdx * rowH : 0
-                        readonly property real targetH: rowH
-                        readonly property real maxTargetY: Math.max(0, resultsContainer.height - targetH)
-                        readonly property real targetY: Math.max(0, Math.min(maxTargetY, itemTop - resultsList.targetContentY))
-                        readonly property real targetW: resultsList.width - launcherSb.reservedSpace
-
-                        readonly property real distY: Math.abs(targetY - y)
-                        readonly property real maxAnimatedDist: rowH * 8
-                        readonly property bool isInstantJump: distY > maxAnimatedDist || resultsList._isWrapJump
-                        readonly property real effectiveSpring: 8.5 + Math.min(1.0, (distY || 0) / 320) * 2.5
-                        readonly property real effectiveDamping: 0.65 + Math.min(1.0, (distY || 0) / 320) * 0.08
-                        readonly property bool isAtBottom: resultsList.count > 0 && curIdx >= 0 && (targetY + targetH >= Math.floor(resultsContainer.height - 4))
-                        readonly property real baseRadius: AppService.effectiveHighlightRadius
-                        readonly property real targetBottomRadius: (isAtBottom && baseRadius < AppService.effectiveExpandedRadius)
-                            ? AppService.effectiveExpandedRadius
-                            : baseRadius
-                        property real currentBottomRadius: targetBottomRadius
-
-                        y: targetY
-                        width: targetW
-                        height: targetH
-                        topLeftRadius: baseRadius
-                        topRightRadius: baseRadius
-                        bottomLeftRadius: currentBottomRadius
-                        bottomRightRadius: currentBottomRadius
-                        color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation), Math.min(1, Theme.accent.hsvValue), 0.18)
-                        visible: resultsList.count > 0 && curIdx >= 0
-
-                        Behavior on y {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump && !cardHeightAnim.running
-                            SpringAnimation {
-                                spring: (hlRect.effectiveSpring !== undefined && !isNaN(hlRect.effectiveSpring)) ? hlRect.effectiveSpring : 8.5
-                                damping: (hlRect.effectiveDamping !== undefined && !isNaN(hlRect.effectiveDamping)) ? hlRect.effectiveDamping : 0.65
-                                mass: 0.75
-                                epsilon: 0.50
-                            }
-                        }
-                        Behavior on height {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump && !cardHeightAnim.running
-                            SpringAnimation {
-                                spring: 8.5
-                                damping: 0.65
-                                mass: 0.75
-                                epsilon: 0.50
-                            }
-                        }
-                        Behavior on width {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump && !cardHeightAnim.running
-                            SpringAnimation {
-                                spring: 8.5
-                                damping: 0.65
-                                mass: 0.75
-                                epsilon: 0.50
-                            }
-                        }
-                        Behavior on currentBottomRadius {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump && !cardHeightAnim.running
-                            SpringAnimation {
-                                spring: 12.0
-                                damping: 0.70
-                                mass: 0.60
-                                epsilon: 0.25
-                            }
-                        }
-
-                        Rectangle {
-                            visible: AppService.show_highlight_indicator
-                            width: 3
-                            height: 22
-                            radius: Math.min(2, AppService.effectiveHighlightRadius)
-                            color: Theme.accent
-                            anchors {
-                                left: parent.left
-                                leftMargin: Math.round(3 + Math.max(0, AppService.effectiveHighlightRadius - 6) * 0.25)
-                                verticalCenter: parent.verticalCenter
-                            }
-                        }
+                        listView: resultsList
+                        containerHeight: resultsContainer.height
+                        scrollbarReservedSpace: resultsList.reservedSpace
+                        itemTop: curIdx >= 0 ? curIdx * (clipMode ? clipRowH : card.itemH) : 0
+                        itemHeight: clipMode ? clipRowH : card.itemH
+                        defaultRowHeight: clipMode ? clipRowH : card.itemH
+                        baseRadius: AppService.effectiveHighlightRadius
+                        expandedRadius: AppService.effectiveExpandedRadius
+                        showIndicator: AppService.show_highlight_indicator
+                        cardAnimating: cardHeightAnim.running
                     }
 
-                    ListView {
+                    LauncherResultsList {
                         id: resultsList
                         anchors.fill: parent
-                        clip: false
-                        reuseItems: true
                         model: clipMode ? clipFilteredItems : (emojiMode ? emojiFilteredItems : filteredApps)
                         currentIndex: clipMode ? clipSelectedIndex : (emojiMode ? emojiSelectedIndex : selectedIndex)
-                        interactive: false
-                        highlight: null
-                        highlightFollowsCurrentItem: false
+                        defaultRowHeight: clipMode ? clipRowH : card.itemH
+                        scrollbarSuppressed: !root._scrollbarReady
 
-                        property real targetContentY: 0
-                        property int  _prevIndex: 0
-                        property bool _isWrapJump: false
-                        property bool _modelResetting: false
-                        property bool _rapidScrolling: false
-                        property real _lastWheelTime: 0
-                        property int  _wheelBurstCount: 0
-                        property real lastGlobalX: -1
-                        property real lastGlobalY: -1
-                        property bool mouseNavActive: false
-
-                        function handleItemHover(idx, mouse, mouseAreaItem) {
-                            if (idx < 0 || idx >= resultsList.count) return
-                            var pt = mouseAreaItem.mapToItem(null, mouse.x, mouse.y)
-                            if (lastGlobalX < 0 || lastGlobalY < 0) {
-                                lastGlobalX = pt.x
-                                lastGlobalY = pt.y
-                                return
-                            }
-                            var dx = Math.abs(pt.x - lastGlobalX)
-                            var dy = Math.abs(pt.y - lastGlobalY)
-                            if (dx > 3 || dy > 3) {
-                                lastGlobalX = pt.x
-                                lastGlobalY = pt.y
-                                mouseNavActive = true
-                                if (emojiMode) {
-                                    if (emojiSelectedIndex !== idx) {
-                                        emojiSelectedIndex = idx
-                                        selectedActionIndex = 0
-                                    }
-                                } else if (clipMode) {
-                                    clipSelectedIndex = idx
-                                    clipHoveredIndex = idx
-                                } else {
-                                    selectedIndex = idx
+                        onItemHovered: function(idx) {
+                            if (emojiMode) {
+                                if (emojiSelectedIndex !== idx) {
+                                    emojiSelectedIndex = idx
                                     selectedActionIndex = 0
                                 }
-                            }
-                        }
-
-                        function registerNavKey() {
-                            resultsList.mouseNavActive = false
-                            const now = Date.now()
-                            const dt = now - resultsList._lastWheelTime
-                            resultsList._lastWheelTime = now
-                            if (dt < 90) {
-                                resultsList._wheelBurstCount++
-                                if (resultsList._wheelBurstCount >= 3) {
-                                    resultsList._rapidScrolling = true
-                                    rapidScrollTimer.restart()
-                                }
+                            } else if (clipMode) {
+                                clipSelectedIndex = idx
+                                clipHoveredIndex = idx
                             } else {
-                                resultsList._wheelBurstCount = 0
+                                selectedIndex = idx
+                                selectedActionIndex = 0
                             }
                         }
 
-                        function getItemIndexAt(absY) {
-                            if (count <= 0) return -1
-                            const rowH = clipMode ? clipRowH : card.itemH
-                            return Math.max(0, Math.min(count - 1, Math.floor(absY / rowH)))
-                        }
-
-                        function ensureIndexVisible(idx, immediate) {
-                            if (count <= 0 || idx < 0) {
-                                targetContentY = 0
-                                if (immediate) contentY = 0
-                                return
-                            }
-                            const rowH = clipMode ? clipRowH : card.itemH
-                            const itemTop = idx * rowH
-                            const itemBottom = itemTop + rowH
-                            const viewH = resultsList.height
-                            const maxScroll = Math.max(0, count * rowH - viewH)
-
-                            var newY = targetContentY
-                            if (itemBottom > targetContentY + viewH) {
-                                newY = itemBottom - viewH
-                            } else if (itemTop < targetContentY) {
-                                newY = itemTop
-                            }
-                            newY = Math.max(0, Math.min(maxScroll, newY))
-
-                            targetContentY = newY
-                            if (immediate || !Theme.animationsEnabled || _isWrapJump) {
-                                contentY = newY
+                        onWheelSelectIndex: function(idx) {
+                            if (emojiMode) {
+                                emojiSelectedIndex = idx
+                                selectedActionIndex = 0
+                            } else if (clipMode) {
+                                clipSelectedIndex = idx
+                                clipHoveredIndex = idx
                             } else {
-                                contentY = newY
+                                selectedIndex = idx
+                                selectedActionIndex = 0
                             }
                         }
 
-                        onCurrentIndexChanged: {
-                            if (count > 2 && Math.abs(currentIndex - _prevIndex) >= count - 1) {
-                                _isWrapJump = true
-                                ensureIndexVisible(currentIndex, true)
-                                Qt.callLater(() => { _isWrapJump = false })
-                            } else {
-                                ensureIndexVisible(currentIndex, false)
-                            }
-                            _prevIndex = currentIndex
-                        }
-                        onModelChanged: {
-                            _modelResetting = true
-                            _prevIndex = 0
-                            targetContentY = 0
-                            contentY = 0
-                            Qt.callLater(() => { _modelResetting = false })
-                        }
-
-                        Behavior on contentY {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !resultsList._isWrapJump
-                            SpringAnimation {
-                                spring: resultsList._rapidScrolling ? 18.0 : 9.5
-                                damping: resultsList._rapidScrolling ? 0.85 : 0.70
-                                mass: 0.65
-                                epsilon: 0.50
-                            }
-                        }
-
-                        Timer {
-                            id: rapidScrollTimer
-                            interval: 100
-                            onTriggered: {
-                                resultsList._rapidScrolling = false
-                                resultsList._wheelBurstCount = 0
-                            }
-                        }
-                    MouseArea {
-                        anchors.fill: parent
-                        propagateComposedEvents: true
-                        onWheel: (wheel) => {
-                            const now = Date.now()
-                            const dt = now - resultsList._lastWheelTime
-                            resultsList._lastWheelTime = now
-
-                            if (dt < 45) {
-                                resultsList._wheelBurstCount++
-                                if (resultsList._wheelBurstCount >= 4) {
-                                    resultsList._rapidScrolling = true
-                                    rapidScrollTimer.restart()
-                                }
-                            } else {
-                                resultsList._wheelBurstCount = 0
-                                resultsList._rapidScrolling = false
-                            }
-
-                            if (resultsList.count <= 0) { wheel.accepted = false; return }
-
-                            if (wheel.angleDelta.y !== 0) {
-                                const rowH = clipMode ? clipRowH : card.itemH
-                                const maxScroll = Math.max(0, resultsList.count * rowH - resultsList.height)
-                                const curIdx = emojiMode ? emojiSelectedIndex : (clipMode ? clipSelectedIndex : selectedIndex)
-
-                                const cursorY = Math.max(0, Math.min(resultsList.height - 1, wheel.y))
-                                var pt = resultsList.mapToItem(null, wheel.x, wheel.y)
-                                resultsList.lastGlobalX = pt.x
-                                resultsList.lastGlobalY = pt.y
-                                resultsList.mouseNavActive = true
-
-                                if (maxScroll > 0) {
-                                    const steps = Math.max(1, Math.round(Math.abs(wheel.angleDelta.y) / 120))
-                                    const scrollDelta = steps * rowH
-
-                                    if (wheel.angleDelta.y < 0) {
-                                        const oldTarget = resultsList.targetContentY
-                                        const newTarget = Math.min(maxScroll, oldTarget + scrollDelta)
-                                        if (newTarget !== oldTarget) {
-                                            resultsList.targetContentY = newTarget
-                                            resultsList.contentY = newTarget
-                                            const newIdx = resultsList.getItemIndexAt(newTarget + cursorY)
-                                            if (emojiMode) {
-                                                emojiSelectedIndex = newIdx
-                                                selectedActionIndex = 0
-                                            } else if (clipMode) {
-                                                clipSelectedIndex = newIdx
-                                                clipHoveredIndex = newIdx
-                                            } else {
-                                                selectedIndex = newIdx
-                                                selectedActionIndex = 0
-                                            }
-                                        } else {
-                                            const nextIdx = Math.min(resultsList.count - 1, curIdx + 1)
-                                            if (emojiMode) {
-                                                emojiSelectedIndex = nextIdx
-                                                selectedActionIndex = 0
-                                            } else if (clipMode) {
-                                                clipSelectedIndex = nextIdx
-                                                clipHoveredIndex = nextIdx
-                                            } else {
-                                                selectedIndex = nextIdx
-                                                selectedActionIndex = 0
-                                            }
-                                        }
+                        onHorizontalWheel: function(deltaX) {
+                            if (emojiMode) {
+                                var currentItem = (emojiFilteredItems && emojiSelectedIndex >= 0 && emojiSelectedIndex < emojiFilteredItems.length) ? emojiFilteredItems[emojiSelectedIndex] : null
+                                if (currentItem && currentItem.supportsSkinTone) {
+                                    if (deltaX < 0) {
+                                        selectedActionIndex = selectedActionIndex >= 5 ? 0 : selectedActionIndex + 1
                                     } else {
-                                        const oldTarget = resultsList.targetContentY
-                                        const newTarget = Math.max(0, oldTarget - scrollDelta)
-                                        if (newTarget !== oldTarget) {
-                                            resultsList.targetContentY = newTarget
-                                            resultsList.contentY = newTarget
-                                            const newIdx = resultsList.getItemIndexAt(newTarget + cursorY)
-                                            if (emojiMode) {
-                                                emojiSelectedIndex = newIdx
-                                                selectedActionIndex = 0
-                                            } else if (clipMode) {
-                                                clipSelectedIndex = newIdx
-                                                clipHoveredIndex = newIdx
-                                            } else {
-                                                selectedIndex = newIdx
-                                                selectedActionIndex = 0
-                                            }
-                                        } else {
-                                            const prevIdx = Math.max(0, curIdx - 1)
-                                            if (emojiMode) {
-                                                emojiSelectedIndex = prevIdx
-                                                selectedActionIndex = 0
-                                            } else if (clipMode) {
-                                                clipSelectedIndex = prevIdx
-                                                clipHoveredIndex = prevIdx
-                                            } else {
-                                                selectedIndex = prevIdx
-                                                selectedActionIndex = 0
-                                            }
-                                        }
+                                        selectedActionIndex = selectedActionIndex <= 0 ? 5 : selectedActionIndex - 1
                                     }
-                                } else {
-                                    if (wheel.angleDelta.y < 0) {
-                                        const nextIdx = curIdx >= resultsList.count - 1 ? 0 : curIdx + 1
-                                        if (emojiMode) {
-                                            emojiSelectedIndex = nextIdx
-                                            selectedActionIndex = 0
-                                        } else if (clipMode) {
-                                            clipSelectedIndex = nextIdx
-                                            clipHoveredIndex = nextIdx
+                                }
+                            } else if (!clipMode && filteredApps.length > 0) {
+                                var app = filteredApps[selectedIndex]
+                                if (app && app.id) {
+                                    var actCount = AppService.getActions(app.id).length
+                                    if (actCount > 0) {
+                                        if (deltaX < 0) {
+                                            selectedActionIndex = selectedActionIndex >= actCount ? 0 : selectedActionIndex + 1
                                         } else {
-                                            selectedIndex = nextIdx
-                                            selectedActionIndex = 0
-                                        }
-                                    } else {
-                                        const prevIdx = curIdx <= 0 ? resultsList.count - 1 : curIdx - 1
-                                        if (emojiMode) {
-                                            emojiSelectedIndex = prevIdx
-                                            selectedActionIndex = 0
-                                        } else if (clipMode) {
-                                            clipSelectedIndex = prevIdx
-                                            clipHoveredIndex = prevIdx
-                                        } else {
-                                            selectedIndex = prevIdx
-                                            selectedActionIndex = 0
+                                            selectedActionIndex = selectedActionIndex <= 0 ? actCount : selectedActionIndex - 1
                                         }
                                     }
                                 }
-                            } else if (wheel.angleDelta.x !== 0) {
-                                if (emojiMode) {
-                                    var currentItem = (emojiFilteredItems && emojiSelectedIndex >= 0 && emojiSelectedIndex < emojiFilteredItems.length) ? emojiFilteredItems[emojiSelectedIndex] : null
-                                    if (currentItem && currentItem.supportsSkinTone) {
-                                        if (wheel.angleDelta.x < 0) {
-                                            selectedActionIndex = selectedActionIndex >= 5 ? 0 : selectedActionIndex + 1
-                                        } else {
-                                            selectedActionIndex = selectedActionIndex <= 0 ? 5 : selectedActionIndex - 1
-                                        }
-                                    }
-                                } else if (!clipMode && filteredApps.length > 0) {
-                                    var app = filteredApps[selectedIndex]
-                                    if (app && app.id) {
-                                        var actCount = AppService.getActions(app.id).length
-                                        if (actCount > 0) {
-                                            if (wheel.angleDelta.x < 0) {
-                                                selectedActionIndex = selectedActionIndex >= actCount ? 0 : selectedActionIndex + 1
-                                            } else {
-                                                selectedActionIndex = selectedActionIndex <= 0 ? actCount : selectedActionIndex - 1
-                                            }
-                                        } else {
-                                            wheel.accepted = false
-                                        }
-                                    } else {
-                                        wheel.accepted = false
-                                    }
-                                } else {
-                                    wheel.accepted = false
-                                }
-                            } else {
-                                wheel.accepted = false
                             }
                         }
-                        onClicked: (mouse) => { return mouse.accepted = false }
-                    }
-                    ScrollBar.vertical: CustomScrollBar {
-                        id: launcherSb
-                        thickness: 3
-                        gap: 3
-                        thumbOpacity: 0.65
-                        interactive: false
-                        suppressed: !root._scrollbarReady
-                    }
 
                     delegate: Rectangle {
                         id: rowDelegate
@@ -1968,7 +1612,7 @@ Scope {
                         readonly property int rowIndex: index
                         readonly property bool isSel: emojiMode ? (index === emojiSelectedIndex) : (clipMode ? (index === clipSelectedIndex) : (index === selectedIndex))
                         readonly property bool isLastItem: index === resultsList.count - 1
-                        width: resultsList.width - launcherSb.reservedSpace
+                        width: resultsList.width - resultsList.reservedSpace
                         height: clipMode ? clipRowH : card.itemH
                         topLeftRadius: AppService.effectiveHighlightRadius
                         topRightRadius: AppService.effectiveHighlightRadius
@@ -2018,62 +1662,18 @@ Scope {
                                 color: Theme.accent; font { pixelSize: 13; family: Theme.fontFamily; italic: true }
                                 elide: Text.ElideRight; opacity: isSel ? 1.0 : 0.80
                             }
-                            Item {
-                                id: clipTextClipItem
+                            MenuMarqueeText {
                                 visible: modelData.isImage !== true
-                                clip: true
                                 anchors { left: parent.left; leftMargin: 16; right: clipDelBtn.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                                height: clipTextA.implicitHeight
-
-                                readonly property bool overflows: clipTextA.implicitWidth > clipTextClipItem.width
-                                readonly property real gap: 32
-                                readonly property real stride: clipTextA.implicitWidth + gap
-                                property real offset: 0
-
-                                SequentialAnimation on offset {
-                                    running: clipTextClipItem.overflows && isSel && Theme.animationsEnabled && root._windowVisible
-                                    loops: Animation.Infinite
-                                    PauseAnimation { duration: 1500 }
-                                    NumberAnimation {
-                                        from: 0; to: -clipTextClipItem.stride
-                                        duration: clipTextClipItem.stride * 12
-                                        easing.type: Easing.Linear
-                                    }
-                                }
-
-                                readonly property bool isSelected: isSel
-                                onIsSelectedChanged: {
-                                    if (!isSelected) {
-                                        offset = 0
-                                    }
-                                }
-
-                                onWidthChanged: offset = 0
-                                onOverflowsChanged: offset = 0
-
-                                Text {
-                                    id: clipTextA
-                                    x: clipTextClipItem.offset
-                                    text: modelData.display || ""
-                                    textFormat: Text.PlainText
-                                    color: isSel ? Theme.accent : Theme.text
-                                    font { pixelSize: 14; family: Theme.fontFamily }
-                                    elide: (clipTextClipItem.overflows && isSel) ? Text.ElideNone : Text.ElideRight
-                                    width: (clipTextClipItem.overflows && isSel) ? undefined : parent.width
-
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled
-                                        ColorAnimation { duration: 100 }
-                                    }
-                                }
-
-                                Text {
-                                    x: clipTextClipItem.offset + clipTextClipItem.stride
-                                    visible: clipTextClipItem.overflows && isSel
-                                    text: clipTextA.text
-                                    color: clipTextA.color
-                                    font: clipTextA.font
-                                }
+                                height: implicitHeight
+                                text: modelData.display || ""
+                                color: isSel ? Theme.accent : Theme.text
+                                pixelSize: 14
+                                active: isSel && root._windowVisible
+                                pauseDuration: 1500
+                                msPerPx: 12
+                                minDuration: 0
+                                animateColor: true
                             }
                             Item {
                                 id: clipDelBtn; z: 1
@@ -2225,62 +1825,16 @@ Scope {
 
                             }
 
-                            Item {
-                                id: appTextClipItem
-                                clip: true
+                            MenuMarqueeText {
                                 Layout.fillWidth: true
-                                height: appTextA.implicitHeight
-
-                                readonly property bool overflows: appTextA.implicitWidth > appTextClipItem.width
-                                readonly property real gap: 32
-                                readonly property real stride: appTextA.implicitWidth + gap
-                                property real offset: 0
-
-                                SequentialAnimation on offset {
-                                    running: appTextClipItem.overflows && isSel && Theme.animationsEnabled && root._windowVisible
-                                    loops: Animation.Infinite
-                                    PauseAnimation { duration: 1500 }
-                                    NumberAnimation {
-                                        from: 0; to: -appTextClipItem.stride
-                                        duration: appTextClipItem.stride * 12
-                                        easing.type: Easing.Linear
-                                    }
-                                }
-
-                                readonly property bool isSelected: isSel
-                                onIsSelectedChanged: {
-                                    if (!isSelected) offset = 0
-                                }
-                                onWidthChanged: offset = 0
-                                onOverflowsChanged: offset = 0
-
-                                Text {
-                                    id: appTextA
-                                    x: appTextClipItem.offset
-                                    text: modelData.name || ""
-                                    textFormat: Text.PlainText
-                                    color: isSel ? (modelData.isCalc ? Theme.color2 : Theme.accent) : Theme.text
-                                    elide: (appTextClipItem.overflows && isSel) ? Text.ElideNone : Text.ElideRight
-                                    width: (appTextClipItem.overflows && isSel) ? undefined : parent.width
-
-                                    font {
-                                        pixelSize: 14
-                                        family: Theme.fontFamily
-                                    }
-
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled
-                                        ColorAnimation { duration: 100 }
-                                    }
-                                }
-
-                                Text {
-                                    x: appTextClipItem.offset + appTextClipItem.stride
-                                    visible: appTextClipItem.overflows && isSel
-                                    text: appTextA.text
-                                    color: appTextA.color
-                                    font: appTextA.font
-                                }
+                                text: modelData.name || ""
+                                color: isSel ? (modelData.isCalc ? Theme.color2 : Theme.accent) : Theme.text
+                                pixelSize: 14
+                                active: isSel && root._windowVisible
+                                pauseDuration: 1500
+                                msPerPx: 12
+                                minDuration: 0
+                                animateColor: true
                             }
 
                             Row {

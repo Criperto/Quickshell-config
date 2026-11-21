@@ -14,6 +14,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import CripertoShell 1.0
 
 Singleton {
     id: root
@@ -274,35 +275,21 @@ Singleton {
     ]
 
     property var xdgDirs: []
-    readonly property string _xdgFilePath:
-        (Quickshell.env("HOME") || "") + "/.config/user-dirs.dirs"
-
     property var _xdgParsed: ({})
 
-    FileView {
-        id: xdgFile
-        path: root._xdgFilePath
-        preload: true
-        watchChanges: true
-        printErrors: false
-        onLoaded: root._parseXdg(text())
-        onFileChanged: reload()
+    Connections {
+        target: ConfigIO
+        function onXdgDirsChanged() {
+            root._syncXdgDirs()
+        }
     }
 
-    function _parseXdg(raw) {
-        var dirs = {}
+    function _syncXdgDirs(overrideDirs) {
+        var dirs = overrideDirs || ConfigIO.xdgDirs || ({})
         var home = Quickshell.env("HOME") || ""
-        var lines = (raw || "").split("\n")
-        for (var i = 0; i < lines.length; i++) {
-            var line = lines[i].trim()
-            var match = line.match(/^XDG_([A-Z_]+)_DIR\s*=\s*"([^"]+)"/)
-            if (!match) continue
-            var val = match[2].replace(/\$HOME/g, home).replace(/\$\{HOME\}/g, home)
-            dirs[match[1]] = val
-        }
         root._xdgParsed = dirs
 
-        if (!root._xdgSnapshotTaken && raw && raw.trim() !== "" && Object.keys(dirs).length > 0) {
+        if (!root._xdgSnapshotTaken && Object.keys(dirs).length > 0) {
             var orig = {}
             for (var dk in dirs) {
                 if (dirs[dk] && dirs[dk] !== home + "/" && dirs[dk] !== home) {
@@ -369,7 +356,7 @@ Singleton {
         var stored = newPath.startsWith(home)
             ? newPath.replace(home, "$HOME")
             : newPath
-        var raw = xdgFile.text()
+        var raw = ConfigIO.userDirsFile.text() || ""
         var search = "XDG_" + key + "_DIR="
         var newLine = search + "\"" + stored + "\""
         if (raw.indexOf(search) >= 0) {
@@ -377,12 +364,14 @@ Singleton {
         } else {
             raw = raw.trimEnd() + "\n" + newLine + "\n"
         }
-        xdgFile.setText(raw)
+        ConfigIO.userDirsFile.setText(raw)
         xdgUpdateKey = key
         xdgUpdatePath = newPath
         xdgUpdateProc.running = false
         xdgUpdateProc.running = true
-        root._parseXdg(raw)
+        var updatedDirs = Object.assign({}, root._xdgParsed || {})
+        updatedDirs[key] = newPath
+        root._syncXdgDirs(updatedDirs)
     }
 
     property string xdgUpdateKey: ""
@@ -780,13 +769,7 @@ Singleton {
         }
     }
 
-    Timer {
-        id: _xdgInitTimer
-        interval: 200; repeat: false; running: true
-        onTriggered: {
-            if (root.xdgDirs.length === 0) root._parseXdg(xdgFile.text())
-        }
-    }
+    Component.onCompleted: root._syncXdgDirs()
 
     Component.onDestruction: {
         if (dfProc.running)          dfProc.running          = false

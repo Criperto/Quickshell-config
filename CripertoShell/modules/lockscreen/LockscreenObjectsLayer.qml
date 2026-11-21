@@ -708,27 +708,11 @@ Item {
                         fillColor: "#ffffff"
                         strokeColor: "transparent"
                         strokeWidth: 0
-
-                        startX: stencilItem.radTL; startY: 0
-                        PathLine { x: stencilItem.width - stencilItem.radTR; y: 0 }
-                        PathArc {
-                            x: stencilItem.width; y: stencilItem.radTR
-                            radiusX: stencilItem.radTR; radiusY: stencilItem.radTR
-                        }
-                        PathLine { x: stencilItem.width; y: stencilItem.height - stencilItem.radBR }
-                        PathArc {
-                            x: stencilItem.width - stencilItem.radBR; y: stencilItem.height
-                            radiusX: stencilItem.radBR; radiusY: stencilItem.radBR
-                        }
-                        PathLine { x: stencilItem.radBL; y: stencilItem.height }
-                        PathArc {
-                            x: 0; y: stencilItem.height - stencilItem.radBL
-                            radiusX: stencilItem.radBL; radiusY: stencilItem.radBL
-                        }
-                        PathLine { x: 0; y: stencilItem.radTL }
-                        PathArc {
-                            x: stencilItem.radTL; y: 0
-                            radiusX: stencilItem.radTL; radiusY: stencilItem.radTL
+                        PathSvg {
+                            path: ShapeGeometryUtils.getRoundedRectSvg(
+                                stencilItem.width, stencilItem.height,
+                                stencilItem.radTL, stencilItem.radTR,
+                                stencilItem.radBR, stencilItem.radBL, 0)
                         }
                     }
                 }

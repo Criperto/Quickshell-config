@@ -574,16 +574,11 @@ Item {
                     strokeWidth: 0
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
-
-                    startX: sIndepRect.rTL; startY: 0
-                    PathLine { x: sIndepRect.width - sIndepRect.rTR; y: 0 }
-                    PathArc { x: sIndepRect.width; y: sIndepRect.rTR; radiusX: sIndepRect.rTR; radiusY: sIndepRect.rTR }
-                    PathLine { x: sIndepRect.width; y: sIndepRect.height - sIndepRect.rBR }
-                    PathArc { x: sIndepRect.width - sIndepRect.rBR; y: sIndepRect.height; radiusX: sIndepRect.rBR; radiusY: sIndepRect.rBR }
-                    PathLine { x: sIndepRect.rBL; y: sIndepRect.height }
-                    PathArc { x: 0; y: sIndepRect.height - sIndepRect.rBL; radiusX: sIndepRect.rBL; radiusY: sIndepRect.rBL }
-                    PathLine { x: 0; y: sIndepRect.rTL }
-                    PathArc { x: sIndepRect.rTL; y: 0; radiusX: sIndepRect.rTL; radiusY: sIndepRect.rTL }
+                    PathSvg {
+                        path: ShapeGeometryUtils.getRoundedRectSvg(
+                            sIndepRect.width, sIndepRect.height,
+                            sIndepRect.rTL, sIndepRect.rTR, sIndepRect.rBR, sIndepRect.rBL, 0)
+                    }
                 }
             }
 
@@ -605,29 +600,19 @@ Item {
 
                     PathSvg {
                         path: {
-                            if (stencilItem.sType === "circle") {
-                                var cStart = stencilItem.isMaskSelected ? stateRef.circleStart : (modelData.circleStart ?? 0.0)
-                                var cSweep = stencilItem.getMaskExpr("circleSweep") !== "" ? driverMaskCircleSweep.value : (stencilItem.isMaskSelected ? stateRef.circleSweep : (modelData.circleSweep ?? 360.0))
-                                var cRatio = stencilItem.isMaskSelected ? stateRef.circleRatio : (modelData.circleRatio ?? 0.0)
-                                return ShapeGeometryUtils.getCircleArcSvg(
-                                    sVectorShape.width, sVectorShape.height,
-                                    cStart, cSweep, cRatio, 0)
-                            } else if (stencilItem.sType === "star") {
-                                var sPoints = stencilItem.isMaskSelected ? stateRef.starPoints : (modelData.starPoints ?? 5)
-                                var sRatio = stencilItem.isMaskSelected ? stateRef.starRatio : (modelData.starRatio ?? 0.382)
-                                var sRad = stencilItem.isMaskSelected ? stateRef.starRadius : (modelData.starRadius ?? 0.0)
-                                var sR = (sRad ?? 0.0) * root.fitScale
-                                return ShapeGeometryUtils.getStarSvg(
-                                    sVectorShape.width, sVectorShape.height,
-                                    sPoints, sRatio, sR, 0)
-                            } else {
-                                var sides = (stencilItem.sType === "triangle") ? 3 : (stencilItem.isMaskSelected ? stateRef.polygonSides : (modelData.polygonSides ?? 3))
-                                var pRad = stencilItem.isMaskSelected ? stateRef.polygonRadius : (modelData.polygonRadius ?? 0.0)
-                                var pR = (pRad ?? 0.0) * root.fitScale
-                                return ShapeGeometryUtils.getPolygonSvg(
-                                    sVectorShape.width, sVectorShape.height,
-                                    sides, pR, 0)
-                            }
+                            var cStart = stencilItem.isMaskSelected ? stateRef.circleStart : (modelData.circleStart ?? 0.0)
+                            var cSweep = stencilItem.getMaskExpr("circleSweep") !== "" ? driverMaskCircleSweep.value : (stencilItem.isMaskSelected ? stateRef.circleSweep : (modelData.circleSweep ?? 360.0))
+                            var cRatio = stencilItem.isMaskSelected ? stateRef.circleRatio : (modelData.circleRatio ?? 0.0)
+                            var sPoints = stencilItem.isMaskSelected ? stateRef.starPoints : (modelData.starPoints ?? 5)
+                            var sRatio = stencilItem.isMaskSelected ? stateRef.starRatio : (modelData.starRatio ?? 0.382)
+                            var sRad = ((stencilItem.isMaskSelected ? stateRef.starRadius : (modelData.starRadius ?? 0.0)) ?? 0.0) * root.fitScale
+                            var pSides = stencilItem.isMaskSelected ? stateRef.polygonSides : (modelData.polygonSides ?? 3)
+                            var pRad = ((stencilItem.isMaskSelected ? stateRef.polygonRadius : (modelData.polygonRadius ?? 0.0)) ?? 0.0) * root.fitScale
+                            return ShapeGeometryUtils.getVectorShapeSvg(
+                                stencilItem.sType, sVectorShape.width, sVectorShape.height,
+                                cStart, cSweep, cRatio,
+                                sPoints, sRatio, sRad,
+                                pSides, pRad, 0)
                         }
                     }
                 }
@@ -733,27 +718,11 @@ Item {
                     strokeWidth: (!root.hasStrokeGradient && !root.hasFillGradient && root.strokeEnabled) ? root.scaledStrokeWidth : 0
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
-
-                    startX: independentRectShape.rTL; startY: 0
-                    PathLine { x: independentRectShape.width - independentRectShape.rTR; y: 0 }
-                    PathArc {
-                        x: independentRectShape.width; y: independentRectShape.rTR
-                        radiusX: independentRectShape.rTR; radiusY: independentRectShape.rTR
-                    }
-                    PathLine { x: independentRectShape.width; y: independentRectShape.height - independentRectShape.rBR }
-                    PathArc {
-                        x: independentRectShape.width - independentRectShape.rBR; y: independentRectShape.height
-                        radiusX: independentRectShape.rBR; radiusY: independentRectShape.rBR
-                    }
-                    PathLine { x: independentRectShape.rBL; y: independentRectShape.height }
-                    PathArc {
-                        x: 0; y: independentRectShape.height - independentRectShape.rBL
-                        radiusX: independentRectShape.rBL; radiusY: independentRectShape.rBL
-                    }
-                    PathLine { x: 0; y: independentRectShape.rTL }
-                    PathArc {
-                        x: independentRectShape.rTL; y: 0
-                        radiusX: independentRectShape.rTL; radiusY: independentRectShape.rTL
+                    PathSvg {
+                        path: ShapeGeometryUtils.getRoundedRectSvg(
+                            independentRectShape.width, independentRectShape.height,
+                            independentRectShape.rTL, independentRectShape.rTR,
+                            independentRectShape.rBR, independentRectShape.rBL, 0)
                     }
                 }
             }
@@ -773,15 +742,12 @@ Item {
                     strokeWidth: root.scaledStrokeWidth
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
-                    startX: independentRectShape.rTL; startY: 0
-                    PathLine { x: independentRectShape.width - independentRectShape.rTR; y: 0 }
-                    PathArc { x: independentRectShape.width; y: independentRectShape.rTR; radiusX: independentRectShape.rTR; radiusY: independentRectShape.rTR }
-                    PathLine { x: independentRectShape.width; y: independentRectShape.height - independentRectShape.rBR }
-                    PathArc { x: independentRectShape.width - independentRectShape.rBR; y: independentRectShape.height; radiusX: independentRectShape.rBR; radiusY: independentRectShape.rBR }
-                    PathLine { x: independentRectShape.rBL; y: independentRectShape.height }
-                    PathArc { x: 0; y: independentRectShape.height - independentRectShape.rBL; radiusX: independentRectShape.rBL; radiusY: independentRectShape.rBL }
-                    PathLine { x: 0; y: independentRectShape.rTL }
-                    PathArc { x: independentRectShape.rTL; y: 0; radiusX: independentRectShape.rTL; radiusY: independentRectShape.rTL }
+                    PathSvg {
+                        path: ShapeGeometryUtils.getRoundedRectSvg(
+                            independentRectShape.width, independentRectShape.height,
+                            independentRectShape.rTL, independentRectShape.rTR,
+                            independentRectShape.rBR, independentRectShape.rBL, 0)
+                    }
                 }
             }
 
@@ -798,6 +764,12 @@ Item {
                 layer.effect: root.hasFillGradient ? fillGradEffectComp : null
 
                 readonly property real sw: root.strokeEnabled ? root.scaledStrokeWidth : 0
+                readonly property string computedSvgPath: ShapeGeometryUtils.getVectorShapeSvg(
+                    root.shapeType, width, height,
+                    root.effCircleStart, root.effCircleSweep, root.effCircleRatio,
+                    root.effStarPoints, root.effStarRatio, (root.effStarRadius ?? 0.0) * root.fitScale,
+                    root.effPolygonSides, (root.effPolygonRadius ?? 0.0) * root.fitScale,
+                    sw)
 
                 ShapePath {
                     fillColor: root.hasFillGradient ? "#ffffff" : root.fillColor
@@ -807,27 +779,7 @@ Item {
                     capStyle: ShapePath.RoundCap
 
                     PathSvg {
-                        path: {
-                            if (root.shapeType === "circle") {
-                                return ShapeGeometryUtils.getCircleArcSvg(
-                                    vectorShape.width, vectorShape.height,
-                                    root.effCircleStart, root.effCircleSweep, root.effCircleRatio,
-                                    vectorShape.sw)
-                            } else if (root.shapeType === "star") {
-                                var starR = (root.effStarRadius ?? 0.0) * root.fitScale
-                                return ShapeGeometryUtils.getStarSvg(
-                                    vectorShape.width, vectorShape.height,
-                                    root.effStarPoints, root.effStarRatio, starR,
-                                    vectorShape.sw)
-                            } else {
-                                var sides = (root.shapeType === "triangle") ? 3 : root.effPolygonSides
-                                var polyR = (root.effPolygonRadius ?? 0.0) * root.fitScale
-                                return ShapeGeometryUtils.getPolygonSvg(
-                                    vectorShape.width, vectorShape.height,
-                                    sides, polyR,
-                                    vectorShape.sw)
-                            }
-                        }
+                        path: vectorShape.computedSvgPath
                     }
                 }
             }
@@ -848,27 +800,7 @@ Item {
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
                     PathSvg {
-                        path: {
-                            if (root.shapeType === "circle") {
-                                return ShapeGeometryUtils.getCircleArcSvg(
-                                    vectorShape.width, vectorShape.height,
-                                    root.effCircleStart, root.effCircleSweep, root.effCircleRatio,
-                                    vectorShape.sw)
-                            } else if (root.shapeType === "star") {
-                                var starR = (root.effStarRadius ?? 0.0) * root.fitScale
-                                return ShapeGeometryUtils.getStarSvg(
-                                    vectorShape.width, vectorShape.height,
-                                    root.effStarPoints, root.effStarRatio, starR,
-                                    vectorShape.sw)
-                            } else {
-                                var sides = (root.shapeType === "triangle") ? 3 : root.effPolygonSides
-                                var polyR = (root.effPolygonRadius ?? 0.0) * root.fitScale
-                                return ShapeGeometryUtils.getPolygonSvg(
-                                    vectorShape.width, vectorShape.height,
-                                    sides, polyR,
-                                    vectorShape.sw)
-                            }
-                        }
+                        path: vectorShape.computedSvgPath
                     }
                 }
             }

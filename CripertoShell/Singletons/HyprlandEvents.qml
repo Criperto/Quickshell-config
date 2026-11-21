@@ -120,6 +120,19 @@ Singleton {
 
     // Helpers unificados de Monitores y Workspaces
 
+    function resolveFocusedScreen(): ShellScreen {
+        var scrs = Quickshell.screens
+        if (!scrs || scrs.length === 0) return null
+        if (scrs.length === 1) return scrs[0]
+        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
+            var monName = Hyprland.focusedMonitor.name
+            for (var i = 0; i < scrs.length; i++) {
+                if (scrs[i] && scrs[i].name === monName) return scrs[i]
+            }
+        }
+        return scrs[0]
+    }
+
     // Resuelve el objeto HyprlandMonitor a partir de un ShellScreen o string con su nombre
     function getMonitor(screenOrName) {
         var _mv = root.monitorsVersion

@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
-use std::env;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -33,15 +32,11 @@ struct IconOutput<'a> {
 }
 
 fn get_bases() -> Vec<PathBuf> {
-    let home = env::var("HOME").unwrap_or_default();
     let mut bases = Vec::new();
-    if !home.is_empty() {
-        bases.push(PathBuf::from(format!("{}/.local/share/icons", home)));
-        bases.push(PathBuf::from(format!("{}/.icons", home)));
-        bases.push(PathBuf::from(format!(
-            "{}/.local/share/flatpak/exports/share/icons",
-            home
-        )));
+    if let Some(home) = crate::utils::home_dir() {
+        bases.push(home.join(".local/share/icons"));
+        bases.push(home.join(".icons"));
+        bases.push(home.join(".local/share/flatpak/exports/share/icons"));
     }
     bases.push(PathBuf::from("/var/lib/flatpak/exports/share/icons"));
     bases.push(PathBuf::from("/usr/local/share/icons"));
@@ -242,8 +237,9 @@ fn scan_theme(
 
 pub fn run(args: &[String]) {
     let mut theme = "hicolor".to_string();
-    let home = env::var("HOME").unwrap_or_default();
-    let mut cache_path = format!("{}/.cache/quickshell/icon-index.json", home);
+    let mut cache_path = crate::utils::xdg_cache_home()
+        .map(|d| d.join("quickshell/icon-index.json").to_string_lossy().into_owned())
+        .unwrap_or_default();
     let mut no_cache = false;
 
     let mut i = 0;

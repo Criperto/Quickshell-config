@@ -60,11 +60,16 @@ pub fn run(args: &[String]) {
         }
     }
 
-    let home = env::var("HOME").unwrap_or_default();
-    let xdg_data_home = env::var("XDG_DATA_HOME").unwrap_or_else(|_| format!("{}/.local/share", home));
+    let home = crate::utils::home_dir();
+    let home_str = home.as_ref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    let xdg_data_home_str = crate::utils::xdg_data_home()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let xdg_data_dirs = env::var("XDG_DATA_DIRS").unwrap_or_else(|_| "/usr/local/share:/usr/share".to_string());
-
-    let mut data_roots = vec![xdg_data_home.clone()];
+    let mut data_roots = Vec::new();
+    if !xdg_data_home_str.is_empty() {
+        data_roots.push(xdg_data_home_str.clone());
+    }
     for d in xdg_data_dirs.split(':') {
         let trimmed = d.trim();
         if !trimmed.is_empty() && !data_roots.contains(&trimmed.to_string()) {
@@ -73,12 +78,14 @@ pub fn run(args: &[String]) {
     }
 
     let flatpak_system = "/var/lib/flatpak/exports/share".to_string();
-    let flatpak_user = format!("{}/.local/share/flatpak/exports/share", home);
     if !data_roots.contains(&flatpak_system) {
         data_roots.push(flatpak_system);
     }
-    if !data_roots.contains(&flatpak_user) {
-        data_roots.push(flatpak_user);
+    if let Some(ref h) = home {
+        let flatpak_user = h.join(".local/share/flatpak/exports/share").to_string_lossy().into_owned();
+        if !data_roots.contains(&flatpak_user) {
+            data_roots.push(flatpak_user);
+        }
     }
 
     let mut app_dirs = Vec::new();
@@ -290,7 +297,8 @@ pub fn run(args: &[String]) {
             }
 
             let path_str = fpath.to_string_lossy().to_string();
-            let is_local = path_str.starts_with(&xdg_data_home) || (!home.is_empty() && path_str.starts_with(&home));
+            let is_local = (!xdg_data_home_str.is_empty() && path_str.starts_with(&xdg_data_home_str))
+                || (!home_str.is_empty() && path_str.starts_with(&home_str));
             let icon = entry_extra.get("Icon").filter(|s| !s.is_empty()).cloned();
             let startup_class = entry_extra.get("StartupWMClass").filter(|s| !s.is_empty()).cloned();
 

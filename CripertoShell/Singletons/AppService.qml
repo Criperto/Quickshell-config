@@ -217,7 +217,7 @@ done
                 _tmpMeta    = ({})
             }
         }
-        command: [Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper", "desktop", root.currentDesktop]
+        command: [ConfigIO.qsHelperBin, "desktop", root.currentDesktop]
         running: false
         stdout: SplitParser {
             onRead: (line) => {

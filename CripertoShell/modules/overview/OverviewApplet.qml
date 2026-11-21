@@ -43,14 +43,7 @@ Scope {
     }
 
     function resolveFocusedScreen(): ShellScreen {
-        var scrs = Quickshell.screens
-        if (!scrs || scrs.length === 0) return null
-        if (scrs.length === 1) return scrs[0]
-        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
-            var found = scrs.find(s => s.name === Hyprland.focusedMonitor.name)
-            if (found) return found
-        }
-        return scrs[0]
+        return HyprlandEvents.resolveFocusedScreen()
     }
 
     Timer {

@@ -10,11 +10,7 @@ PanelWindow {
     id: selectorWin
 
     function resolveFocusedScreen(): ShellScreen {
-        if (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
-            var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name)
-            if (found) return found
-        }
-        return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
+        return HyprlandEvents.resolveFocusedScreen()
     }
 
     property ShellScreen targetScreen: resolveFocusedScreen()

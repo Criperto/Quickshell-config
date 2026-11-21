@@ -27,13 +27,6 @@ Singleton {
     property var _cache: ({})
     property var _cacheKeys: []
 
-    function _resolveQsHelper() {
-        if (Quickshell.shellDir) {
-            return Quickshell.shellDir.toString().replace("file://", "") + "/bin/qs-helper";
-        }
-        return (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/bin/qs-helper";
-    }
-
     function _cacheSet(url, colorHex) {
         var next = Object.assign({}, root._cache);
         next[url] = colorHex;
@@ -85,7 +78,7 @@ Singleton {
 
             extractProc.running = false;
             extractProc.targetUrl = url;
-            extractProc.command = [root._resolveQsHelper(), "theme", "media-accent", url];
+            extractProc.command = [ConfigIO.qsHelperBin, "theme", "media-accent", url];
             extractProc.running = true;
         }
     }
@@ -126,21 +119,14 @@ Singleton {
         }
     }
 
-    // sRGB → linear (componente). Qt entrega r/g/b ya en 0..1.
-    function _toLinear(c) {
-        return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
-    }
-
-    // Luminancia relativa WCAG (0..1).
+    // Luminancia relativa WCAG (0..1) delegada a Theme.
     function relLuminance(c) {
-        return 0.2126 * _toLinear(c.r)
-             + 0.7152 * _toLinear(c.g)
-             + 0.0722 * _toLinear(c.b)
+        return Theme.relLuminance(c)
     }
 
     // Texto/icono adaptativo sobre un fondo dado.
     function textOn(bg) {
-        return relLuminance(bg) > lumThreshold ? "#000000" : "#ffffff"
+        return Theme.relLuminance(bg) > lumThreshold ? "#000000" : "#ffffff"
     }
 
     // Atajo: texto adaptativo sobre el accentColor actual.

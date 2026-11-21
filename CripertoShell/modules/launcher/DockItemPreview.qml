@@ -1167,6 +1167,7 @@ Scope {
                         HoverHandler { id: actHov }
 
                         MenuMarqueeText {
+                            anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
                             text: modelData.name || ""
                             color: Theme.text
                             isHovered: actHov.hovered
@@ -1211,6 +1212,7 @@ Scope {
                     }
                     HoverHandler { id: pinHov }
                     MenuMarqueeText {
+                        anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
                         text: previewRow.pinLabel
                         color: Theme.text
                         isHovered: pinHov.hovered
@@ -1244,6 +1246,7 @@ Scope {
                     }
                     HoverHandler { id: killHov }
                     MenuMarqueeText {
+                        anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
                         text: I18n.t("launcher.dock.force_close", "Forzar cierre")
                         color: "#e05555"
                         bold: true
@@ -1309,6 +1312,7 @@ Scope {
                         }
                         HoverHandler { id: winHov }
                         MenuMarqueeText {
+                            anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
                             text: (index >= 0 && index < root.windowTitles.length) ? root.windowTitles[index].title : ""
                             color: Theme.text
                             isHovered: winHov.hovered
@@ -1364,6 +1368,7 @@ Scope {
                     }
                     HoverHandler { id: launchHov }
                     MenuMarqueeText {
+                        anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
                         text: root.appName
                         color: Theme.accent
                         bold: true

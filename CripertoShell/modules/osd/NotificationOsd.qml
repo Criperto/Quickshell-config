@@ -33,14 +33,7 @@ Scope {
 
     // Soporte Multi-Monitor Dinámico
     function resolveFocusedScreen(): ShellScreen {
-        var scrs = Quickshell.screens;
-        if (!scrs || scrs.length === 0) return null;
-        if (scrs.length === 1) return scrs[0];
-        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
-            var found = scrs.find(s => s.name === Hyprland.focusedMonitor.name);
-            if (found) return found;
-        }
-        return scrs[0];
+        return HyprlandEvents.resolveFocusedScreen();
     }
 
     readonly property ShellScreen currentFocusedScreen: resolveFocusedScreen()
@@ -468,29 +461,13 @@ Scope {
                             }
 
                             // Micro-barra de progreso cuando la píldora está colapsada
-                            Rectangle {
+                            NotificationProgressBar {
                                 anchors.bottom: parent.bottom
                                 anchors.left: parent.left
                                 anchors.right: parent.right
-                                height: 3
-                                radius: 1.5
-                                clip: true
                                 visible: !del.expanded && del.progressValue >= 0
-                                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
-                                Rectangle {
-                                    height: parent.height
-                                    radius: parent.radius
-                                    width: parent.width * Math.max(0, Math.min(100, del.progressValue)) / 100
-                                    gradient: Gradient {
-                                        orientation: Gradient.Horizontal
-                                        GradientStop { position: 0.0; color: Theme.accent }
-                                        GradientStop { position: 1.0; color: Theme.success }
-                                    }
-                                    Behavior on width {
-                                        enabled: Theme.animationsEnabled
-                                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-                                    }
-                                }
+                                compact: true
+                                progressValue: del.progressValue
                             }
                         }
 
@@ -517,50 +494,14 @@ Scope {
                             RowLayout {
                                 width: parent.width;  spacing: 6
 
-                                Item {
-                                    readonly property bool bothPresent: del.imgSrc !== "" && del.appIcon !== ""
-                                    Layout.preferredWidth:  bothPresent ? 33 : 24
-                                    Layout.preferredHeight: bothPresent ? 33 : 24
-                                    Layout.alignment: Qt.AlignVCenter
-                                    visible: del.imgSrc !== "" || del.appIcon !== ""
-
-                                    // Icono principal (imgSrc si existe, si no appIcon)
-                                    // ClippingRectangle → recorta a radius (Rectangle no lo hace)
-                                    ClippingRectangle {
-                                        width: 24;  height: 24
-                                        x: 0;  y: 0
-                                        radius: 6;  color: "transparent"
-                                        Image {
-                                            anchors.fill: parent
-                                            sourceSize: Qt.size(24, 24)
-                                            asynchronous: true
-                                            cache: false
-                                            source: {
-                                                if (del.imgSrc !== "") return del.imgSrc
-                                                if (!del.appIcon || del.appIcon === "") return ""
-                                                return NotificationStore.resolveIconUrl(del.appIcon)
-                                            }
-                                        }
-                                    }
-
-                                    // Badge appIcon abajo-der (solo si ambos presentes)
-                                    Rectangle {
-                                        visible: parent.bothPresent
-                                        width: 18;  height: 18
-                                        anchors.right:  parent.right
-                                        anchors.bottom: parent.bottom
-                                        radius: 5;  clip: true
-                                        color:  Theme.surface
-                                        border.color: Qt.rgba(0, 0, 0, 0.35)
-                                        border.width: 1
-                                        Image {
-                                            anchors.fill: parent
-                                            anchors.margins: 1
-                                            source: (!del.appIcon || del.appIcon === "") ? "" : NotificationStore.resolveIconUrl(del.appIcon)
-                                            sourceSize: Qt.size(18, 18)
-                                            fillMode:   Image.PreserveAspectFit;  smooth: true
-                                        }
-                                    }
+                                NotificationIconBadge {
+                                    imgSrc: del.imgSrc
+                                    appIcon: del.appIcon
+                                    iconSize: 24
+                                    badgedBoxSize: 33
+                                    badgeSize: 18
+                                    badgeRadius: 5
+                                    imageFillMode: Image.PreserveAspectFit
                                 }
                                 Text {
                                     Layout.fillWidth: true
@@ -620,103 +561,39 @@ Scope {
                             }
 
                             // Barra de progreso
-                            RowLayout {
+                            NotificationProgressBar {
                                 visible: del.progressValue >= 0
-                                width: parent.width;  height: 14;  spacing: 6
-                                Item {
-                                    Layout.fillWidth: true;  height: 6;  Layout.alignment: Qt.AlignVCenter
-                                    Rectangle {
-                                        anchors.fill: parent;  radius: 3
-                                        color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
-                                        Rectangle {
-                                            width: parent.width * Math.max(0, Math.min(100, del.progressValue)) / 100
-                                            height: parent.height;  radius: parent.radius
-                                            gradient: Gradient {
-                                                orientation: Gradient.Horizontal
-                                                GradientStop { position: 0.0; color: Theme.accent }
-                                                GradientStop { position: 1.0; color: Theme.success }
-                                            }
-                                            Behavior on width {
-                                                enabled: Theme.animationsEnabled
-                                                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                                        }
-                                    }
-                                }
-                                Text { text: del.progressValue + "%"; color: Theme.success; Layout.alignment: Qt.AlignVCenter; font { family: Theme.fontFamily; pixelSize: 9; bold: true } }
+                                width: parent.width
+                                rowHeight: 14
+                                barHeight: 6
+                                barRadius: 3
+                                labelPixelSize: 9
+                                progressValue: del.progressValue
                             }
 
                             // Botones de acción
                             Flow {
-                                width: parent.width;  spacing: 6
+                                width: parent.width; spacing: 6
                                 visible: del.actionButtons.length > 0 || del.defaultIdentifier !== ""
 
-                                Rectangle {
+                                NotificationActionButton {
                                     visible: del.defaultIdentifier !== ""
-                                    height: 28;  width: defaultLabel.implicitWidth + 22;  radius: 8
-                                    scale: defaultMa.pressed ? 0.94 : 1.0
-                                    Behavior on scale {
-                                        enabled: Theme.animationsEnabled
-                                         NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
-                                    color: defaultMa.pressed
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
-                                        : defaultHov.containsMouse
-                                          ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                                          : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled
-                                         ColorAnimation { duration: 100 } }
-                                    Rectangle { id: defaultFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
-                                    SequentialAnimation {
-                                        id: defaultFlashAnim
-                                        NumberAnimation { target: defaultFlash; property: "opacity"; to: 0.35; duration: 60 }
-                                        NumberAnimation { target: defaultFlash; property: "opacity"; to: 0; duration: 200 }
-                                    }
-                                    Text { id: defaultLabel; anchors.centerIn: parent; text: I18n.t("common.actions.open", "Abrir"); color: Theme.accent; font { family: Theme.fontFamily; pixelSize: 12; bold: true } }
-                                    HoverHandler { id: defaultHov }
-                                    MouseArea {
-                                        id: defaultMa
-                                        anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            defaultFlashAnim.restart()
-                                            NotificationStore.invokeAction(del.nid, del.defaultIdentifier)
-                                        }
-                                    }
+                                    text: I18n.t("common.actions.open", "Abrir")
+                                    buttonHeight: 28
+                                    horizontalPadding: 22
+                                    fontPixelSize: 12
+                                    onClicked: NotificationStore.invokeAction(del.nid, del.defaultIdentifier)
                                 }
 
                                 Repeater {
                                     model: del.actionButtons
-                                    delegate: Rectangle {
-                                        property string label: modelData.text       || ""
-                                        property string actId: modelData.identifier || ""
-                                        height: 28;  width: actLabel.implicitWidth + 22;  radius: 8
-                                        scale: actMa.pressed ? 0.94 : 1.0
-                                        Behavior on scale {
-                                            enabled: Theme.animationsEnabled
-                                             NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
-                                        color: actMa.pressed
-                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
-                                            : actHov.containsMouse
-                                              ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                                              : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
-                                        Behavior on color {
-                                            enabled: Theme.animationsEnabled
-                                             ColorAnimation { duration: 100 } }
-                                        Rectangle { id: actFlashRect; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
-                                        SequentialAnimation {
-                                            id: actFlashAnim
-                                            NumberAnimation { target: actFlashRect; property: "opacity"; to: 0.35; duration: 60 }
-                                            NumberAnimation { target: actFlashRect; property: "opacity"; to: 0; duration: 200 }
-                                        }
-                                        Text { id: actLabel; anchors.centerIn: parent; text: label; color: Theme.accent; font { family: Theme.fontFamily; pixelSize: 12; bold: true } }
-                                        HoverHandler { id: actHov }
-                                        MouseArea {
-                                            id: actMa
-                                            anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                actFlashAnim.restart()
-                                                NotificationStore.invokeAction(del.nid, actId)
-                                            }
-                                        }
+                                    delegate: NotificationActionButton {
+                                        required property var modelData
+                                        text: modelData.text || ""
+                                        buttonHeight: 28
+                                        horizontalPadding: 22
+                                        fontPixelSize: 12
+                                        onClicked: NotificationStore.invokeAction(del.nid, modelData.identifier || "")
                                     }
                                 }
                             }

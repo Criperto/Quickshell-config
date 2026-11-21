@@ -97,73 +97,30 @@ Item {
         }
 
         // Encabezado
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-
-            // Botón Volver (Chevron Left)
-            Rectangle {
-                width: 32
-                height: 32
-                radius: 10
-                color: backMa.containsPress
-                    ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.22)
-                    : (backMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10))
-
-                Image {
-                    anchors.centerIn: parent
-                    width: 16
-                    height: 16
-                    source: Theme.iconsPath + "chevron-left.svg"
-                    sourceSize: Qt.size(16, 16)
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization: 1
-                        colorizationColor: Theme.text
-                    }
-                }
-
-                MouseArea {
-                    id: backMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.currentApp !== null) {
-                            root.popSubmenu()
-                        } else {
-                            if (root.panelRoot && typeof root.panelRoot.closeTrayMenu === "function") {
-                                root.panelRoot.closeTrayMenu()
-                            }
-                        }
-                    }
-                }
-
-                Behavior on color {
-                    enabled: Theme.animationsEnabled
-                    ColorAnimation { duration: 150 }
+        SubmenuHeader {
+            contentColor: Theme.text
+            backRadius: 10
+            backIconSize: 16
+            backBgColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            backHoverColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+            backPressColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.22)
+            animateBack: true
+            title: {
+                if (root.currentApp === null) {
+                    return I18n.t("applets.tray.title", "Bandeja de sistema")
+                } else if (root.navStack.length > 0) {
+                    var lastNav = root.navStack[root.navStack.length - 1]
+                    return lastNav.text || lastNav.label || root.currentApp.title
+                } else {
+                    return root.currentApp.title || root.currentApp.tooltipTitle || "Aplicación"
                 }
             }
-
-            // Título dinámico
-            Text {
-                text: {
-                    if (root.currentApp === null) {
-                        return I18n.t("applets.tray.title", "Bandeja de sistema")
-                    } else if (root.navStack.length > 0) {
-                        var lastNav = root.navStack[root.navStack.length - 1]
-                        return lastNav.text || lastNav.label || root.currentApp.title
-                    } else {
-                        return root.currentApp.title || root.currentApp.tooltipTitle || "Aplicación"
-                    }
-                }
-                color: Theme.text
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Theme.fontSizeSubheading
-                    bold: true
+            titlePixelSize: Theme.fontSizeSubheading
+            onBackClicked: {
+                if (root.currentApp !== null) {
+                    root.popSubmenu()
+                } else if (root.panelRoot && typeof root.panelRoot.closeTrayMenu === "function") {
+                    root.panelRoot.closeTrayMenu()
                 }
             }
         }

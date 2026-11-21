@@ -1,6 +1,8 @@
 pragma Singleton
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
+import Quickshell.Services.Mpris
 import QtQuick
 import CripertoShell 1.0
 
@@ -21,16 +23,7 @@ Singleton {
     property var targetScreen: null
 
     function resolveFocusedScreen(): ShellScreen {
-        var scrs = Quickshell.screens
-        if (!scrs || scrs.length === 0) return null
-        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
-            for (var i = 0; i < scrs.length; i++) {
-                if (scrs[i] && scrs[i].name === Hyprland.focusedMonitor.name) {
-                    return scrs[i]
-                }
-            }
-        }
-        return scrs[0]
+        return HyprlandEvents.resolveFocusedScreen()
     }
 
     Connections {
@@ -113,5 +106,77 @@ Singleton {
         if (!isExpanded && !isAnimating) return
         isAnimating = true
         isExpanded = false
+    }
+
+    // ── Shared MPRIS helpers (position interpolation + DBus fallback) ────────
+    Process {
+        id: _mprisSetProc
+        running: false
+    }
+
+    Component.onDestruction: {
+        _mprisSetProc.running = false
+    }
+
+    function _runDbusPlayerSet(player, propName, variantArg) {
+        if (!player || !player.dbusName) return
+        _mprisSetProc.running = false
+        _mprisSetProc.command = [
+            "gdbus", "call", "--session",
+            "--dest", player.dbusName,
+            "--object-path", "/org/mpris/MediaPlayer2",
+            "--method", "org.freedesktop.DBus.Properties.Set",
+            "org.mpris.MediaPlayer2.Player", propName, variantArg
+        ]
+        _mprisSetProc.running = true
+    }
+
+    function dbusSetShuffle(player, val) {
+        _runDbusPlayerSet(player, "Shuffle", "<" + (val ? "true" : "false") + ">")
+    }
+
+    function dbusSetLoop(player, str) {
+        _runDbusPlayerSet(player, "LoopStatus", "<'" + str + "'>")
+    }
+
+    function toggleShuffle(player) {
+        if (!player) return
+        if (player.shuffleSupported) {
+            player.shuffle = !player.shuffle
+        } else if (player.canControl) {
+            dbusSetShuffle(player, !player.shuffle)
+        }
+    }
+
+    function cycleLoop(player) {
+        if (!player) return
+        var next
+        if      (player.loopState === MprisLoopState.None)     next = MprisLoopState.Playlist
+        else if (player.loopState === MprisLoopState.Playlist) next = MprisLoopState.Track
+        else                                                   next = MprisLoopState.None
+
+        if (player.loopSupported) {
+            player.loopState = next
+        } else if (player.canControl) {
+            var s = next === MprisLoopState.Playlist ? "Playlist"
+                  : next === MprisLoopState.Track    ? "Track"
+                  : "None"
+            dbusSetLoop(player, s)
+        }
+    }
+
+    function computeInterpolatedPosition(player, posSnapshot, timeSnapshot, requireLengthSupported) {
+        var checkSupported = (requireLengthSupported !== false)
+        if (!player || (checkSupported && !player.lengthSupported) || player.length <= 0) {
+            return { position: 0, progress: 0 }
+        }
+        var pos
+        if (player.playbackState === MprisPlaybackState.Playing) {
+            var elapsed = (Date.now() / 1000.0) - timeSnapshot
+            pos = Math.max(0, Math.min(player.length, posSnapshot + elapsed))
+        } else {
+            pos = posSnapshot
+        }
+        return { position: pos, progress: pos / player.length }
     }
 }

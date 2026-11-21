@@ -148,179 +148,41 @@ ColumnLayout {
     }
 
     // 3. Color Contraseña Incorrecta
-    ColumnLayout {
-        Layout.fillWidth: true
-        spacing: 6
-
-        RowLayout {
-            Layout.fillWidth: true
-            Text {
-                text: I18n.t("lockscreen.editor.auth_feedback.fail_color", "Color Contraseña Incorrecta")
-                color: Theme.muted
-                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                Layout.fillWidth: true
-            }
-            Rectangle {
-                width: 20; height: 20; radius: 10
-                color: root.stateRef ? root.stateRef.authWrongPasswordColor : Theme.danger
-                border.color: "#ffffff"
-                border.width: 1
-            }
-        }
-
-        Flow {
-            Layout.fillWidth: true
-            spacing: 6
-
-            readonly property var failPalette: [
-                Theme.danger, "#ff5555", "#e06c75", "#f38ba8", "#ea6962", "#ff3333", Theme.accent, Theme.text
-            ]
-
-            Repeater {
-                model: parent.failPalette
-                delegate: Rectangle {
-                    width: 20; height: 20; radius: 10
-                    color: modelData
-                    border.color: (root.stateRef && root.stateRef.authWrongPasswordColor === modelData) ? "#ffffff" : Qt.rgba(1, 1, 1, 0.2)
-                    border.width: (root.stateRef && root.stateRef.authWrongPasswordColor === modelData) ? 2 : 1
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (root.stateRef) root.stateRef.authWrongPasswordColor = modelData
-                        }
-                    }
-                }
-            }
-        }
-
-        Rule9TextInput {
-            text: root.stateRef ? ("" + root.stateRef.authWrongPasswordColor) : "#ff5555"
-            placeholder: "#ff5555"
-            onTextModified: newText => {
-                if (newText.length >= 4 && newText.indexOf("#") === 0) {
-                    if (root.stateRef) root.stateRef.authWrongPasswordColor = newText
-                }
-            }
+    ColorPickerSection {
+        label: I18n.t("lockscreen.editor.auth_feedback.fail_color", "Color Contraseña Incorrecta")
+        currentColor: root.stateRef ? root.stateRef.authWrongPasswordColor : Theme.danger
+        placeholder: "#ff5555"
+        palette: [
+            Theme.danger, "#ff5555", "#e06c75", "#f38ba8", "#ea6962", "#ff3333", Theme.accent, Theme.text
+        ]
+        onColorSelected: val => {
+            if (root.stateRef) root.stateRef.authWrongPasswordColor = val
         }
     }
 
     // 4. Color Bloq Mayús
-    ColumnLayout {
-        Layout.fillWidth: true
-        spacing: 6
-
-        RowLayout {
-            Layout.fillWidth: true
-            Text {
-                text: I18n.t("lockscreen.editor.auth_feedback.caps_color", "Color Bloq Mayús")
-                color: Theme.muted
-                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                Layout.fillWidth: true
-            }
-            Rectangle {
-                width: 20; height: 20; radius: 10
-                color: root.stateRef ? root.stateRef.authCapsLockColor : Theme.warning
-                border.color: "#ffffff"
-                border.width: 1
-            }
-        }
-
-        Flow {
-            Layout.fillWidth: true
-            spacing: 6
-
-            readonly property var capsPalette: [
-                Theme.warning, "#fab387", "#f5a97f", "#e5c07b", "#fabd2f", "#eed49f", Theme.text, Theme.accent
-            ]
-
-            Repeater {
-                model: parent.capsPalette
-                delegate: Rectangle {
-                    width: 20; height: 20; radius: 10
-                    color: modelData
-                    border.color: (root.stateRef && root.stateRef.authCapsLockColor === modelData) ? "#ffffff" : Qt.rgba(1, 1, 1, 0.2)
-                    border.width: (root.stateRef && root.stateRef.authCapsLockColor === modelData) ? 2 : 1
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (root.stateRef) root.stateRef.authCapsLockColor = modelData
-                        }
-                    }
-                }
-            }
-        }
-
-        Rule9TextInput {
-            text: root.stateRef ? ("" + root.stateRef.authCapsLockColor) : "#f5a97f"
-            placeholder: "#f5a97f"
-            onTextModified: newText => {
-                if (newText.length >= 4 && newText.indexOf("#") === 0) {
-                    if (root.stateRef) root.stateRef.authCapsLockColor = newText
-                }
-            }
+    ColorPickerSection {
+        label: I18n.t("lockscreen.editor.auth_feedback.caps_color", "Color Bloq Mayús")
+        currentColor: root.stateRef ? root.stateRef.authCapsLockColor : Theme.warning
+        placeholder: "#f5a97f"
+        palette: [
+            Theme.warning, "#fab387", "#f5a97f", "#e5c07b", "#fabd2f", "#eed49f", Theme.text, Theme.accent
+        ]
+        onColorSelected: val => {
+            if (root.stateRef) root.stateRef.authCapsLockColor = val
         }
     }
 
     // 4b. Color Acción Requerida
-    ColumnLayout {
-        Layout.fillWidth: true
-        spacing: 6
-
-        RowLayout {
-            Layout.fillWidth: true
-            Text {
-                text: I18n.t("lockscreen.editor.auth_feedback.action_color", "Color Acción Requerida")
-                color: Theme.muted
-                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                Layout.fillWidth: true
-            }
-            Rectangle {
-                width: 20; height: 20; radius: 10
-                color: root.stateRef ? root.stateRef.authActionRequiredColor : Theme.warning
-                border.color: "#ffffff"
-                border.width: 1
-            }
-        }
-
-        Flow {
-            Layout.fillWidth: true
-            spacing: 6
-
-            readonly property var actionPalette: [
-                Theme.warning, "#fab387", "#f9e2af", "#eed49f", "#e5c07b", Theme.accent, Theme.text, "#89b4fa"
-            ]
-
-            Repeater {
-                model: parent.actionPalette
-                delegate: Rectangle {
-                    width: 20; height: 20; radius: 10
-                    color: modelData
-                    border.color: (root.stateRef && root.stateRef.authActionRequiredColor === modelData) ? "#ffffff" : Qt.rgba(1, 1, 1, 0.2)
-                    border.width: (root.stateRef && root.stateRef.authActionRequiredColor === modelData) ? 2 : 1
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (root.stateRef) root.stateRef.authActionRequiredColor = modelData
-                        }
-                    }
-                }
-            }
-        }
-
-        Rule9TextInput {
-            text: root.stateRef ? ("" + root.stateRef.authActionRequiredColor) : "#fab387"
-            placeholder: "#fab387"
-            onTextModified: newText => {
-                if (newText.length >= 4 && newText.indexOf("#") === 0) {
-                    if (root.stateRef) root.stateRef.authActionRequiredColor = newText
-                }
-            }
+    ColorPickerSection {
+        label: I18n.t("lockscreen.editor.auth_feedback.action_color", "Color Acción Requerida")
+        currentColor: root.stateRef ? root.stateRef.authActionRequiredColor : Theme.warning
+        placeholder: "#fab387"
+        palette: [
+            Theme.warning, "#fab387", "#f9e2af", "#eed49f", "#e5c07b", Theme.accent, Theme.text, "#89b4fa"
+        ]
+        onColorSelected: val => {
+            if (root.stateRef) root.stateRef.authActionRequiredColor = val
         }
     }
 

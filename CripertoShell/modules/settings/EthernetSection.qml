@@ -479,7 +479,7 @@ ColumnLayout {
             onClicked: ethRoot._openActiveIpModal(ethIpBtn)
         }
 
-        NetworkSwitch {
+        SettingsSwitch {
             visible: ethRoot.ethAvailable
             Layout.alignment: Qt.AlignVCenter
             checked: ethRoot.ethConnected || ethRoot.ethConnecting
