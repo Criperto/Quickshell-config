@@ -1049,17 +1049,20 @@ Singleton {
     // DND POR GRABACIÓN: Ocultar OSD y suprimir toasts mientras se graba pantalla
     readonly property bool isRecordingMuted: NotifOsdConfig.dndWhileRecording && RecordingState.recording
 
-    function clearOsd() {
-        while (_osdModel.count > 0) {
-            var nid = _osdModel.get(0).notifId
-            removeFromOsd(nid, false)
+    function clearOsd(keepActiveProgress) {
+        for (var i = _osdModel.count - 1; i >= 0; i--) {
+            var item = _osdModel.get(i)
+            if (keepActiveProgress && item.progressValue !== undefined && item.progressValue >= 0 && item.progressValue < 100) {
+                continue
+            }
+            removeFromOsd(item.notifId, false)
         }
     }
 
     onIsRecordingMutedChanged: {
         if (isRecordingMuted) {
             // Expulsar pills actualmente visibles en el OSD para que no salgan en la grabación
-            clearOsd()
+            clearOsd(false)
         }
     }
 

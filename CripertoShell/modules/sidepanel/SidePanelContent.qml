@@ -90,7 +90,7 @@ ClippingRectangle {
         repeat: false
         onTriggered: {
             if (panelRoot.isNormalMenuVisible) {
-                NotificationStore.clearOsd()
+                NotificationStore.clearOsd(true)
             }
         }
     }
