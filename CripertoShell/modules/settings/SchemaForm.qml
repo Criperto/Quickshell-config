@@ -4,6 +4,7 @@ import "."
 import "schema"
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Layouts
 import CripertoShell 1.0
