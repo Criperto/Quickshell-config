@@ -753,19 +753,35 @@ Scope {
                                         visible: active
                                         opacity: isActive ? 1.0 : 0.0
 
-                                        source: (active && contentPanel.getModuleSource(modView) !== "") ? contentPanel.getModuleSource(modView) : ""
-                                        sourceComponent: (active && contentPanel.getModuleSource(modView) === "") ? formComp : undefined
+                                        function _applySource() {
+                                            if (!active) return
+                                            var src = contentPanel.getModuleSource(modView)
+                                            if (src !== "") {
+                                                source = Qt.resolvedUrl(src)
+                                            } else {
+                                                sourceComponent = formComp
+                                            }
+                                        }
 
                                         Behavior on opacity {
-                                            enabled: Theme.animationsEnabled
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                             NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                                         }
 
+                                        Component.onCompleted: _applySource()
+
                                         onActiveChanged: {
-                                            if (!active) {
+                                            if (active) {
+                                                _applySource()
+                                            } else if (contentPanel.getModuleSource(modView) !== "") {
                                                 source = ""
+                                            } else {
                                                 sourceComponent = undefined
                                             }
+                                        }
+
+                                        onModViewChanged: {
+                                            if (active) _applySource()
                                         }
 
                                         onIsActiveChanged: {

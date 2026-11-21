@@ -38,7 +38,7 @@ Singleton {
         lsblkProc.running = false
         dfRestartTimer.restart()
         lsblkRestartTimer.restart()
-        xdgFile.reload()
+        root._syncXdgDirs()
         refreshTimeout.restart()
         // Mostrar spinner mientras llega el primer resultado del polling
         if (root.removablePolling) {
