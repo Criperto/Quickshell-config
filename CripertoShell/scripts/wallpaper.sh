@@ -43,7 +43,15 @@ if [ -z "${1:-}" ]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-QS_HELPER="$SCRIPT_DIR/../bin/qs-helper"
+SHELL_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+QS_HELPER="$SHELL_ROOT/bin/qs-helper"
+_MONITORS_JSON=""
+_get_monitors_json() {
+    if [[ -z "$_MONITORS_JSON" ]] && command -v hyprctl >/dev/null 2>&1; then
+        _MONITORS_JSON=$(hyprctl monitors -j 2>/dev/null || echo "[]")
+    fi
+    printf '%s' "${_MONITORS_JSON:-[]}"
+}
 [[ -x "$QS_HELPER" ]] || QS_HELPER="$(command -v qs-helper 2>/dev/null || echo "")"
 if [[ -z "$QS_HELPER" || ! -x "$QS_HELPER" ]]; then
     echo "[wallpaper.sh] Error: qs-helper no encontrado/ejecutable" >&2
@@ -86,7 +94,7 @@ trap cleanup_pid EXIT
 
 # Si no se especificó monitor ni --all, intentar detectar el monitor enfocado en Hyprland
 if [[ -z "$TARGET_MON" && "$TARGET_ALL" -eq 0 ]] && command -v hyprctl >/dev/null 2>&1; then
-    FOCUSED_MON=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused == true) | .name' 2>/dev/null || echo "")
+    FOCUSED_MON=$(_get_monitors_json | jq -r '.[] | select(.focused == true) | .name' 2>/dev/null || echo "")
     if [[ -n "$FOCUSED_MON" ]]; then
         TARGET_MON="$FOCUSED_MON"
     fi
@@ -175,13 +183,13 @@ fi
 SHOULD_GENERATE_PALETTE=1
 if [ "${FORCE_WALLPAPER_COLOR:-}" != "true" ] && [ -n "$TARGET_MON" ]; then
     if [ "$THEME_SRC" = "primary" ]; then
-        PRIMARY_MON=$(hyprctl monitors -j 2>/dev/null | jq -r '.[0].name' 2>/dev/null || echo "")
+        PRIMARY_MON=$(_get_monitors_json | jq -r '.[0].name' 2>/dev/null || echo "")
         if [[ -n "$PRIMARY_MON" && "$TARGET_MON" != "$PRIMARY_MON" ]]; then
             SHOULD_GENERATE_PALETTE=0
             info "Monitor $TARGET_MON no es la fuente de color ($THEME_SRC); omitiendo matugen"
         fi
     elif [ "$THEME_SRC" = "focused" ]; then
-        FOCUSED_MON=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused == true) | .name' 2>/dev/null || echo "")
+        FOCUSED_MON=$(_get_monitors_json | jq -r '.[] | select(.focused == true) | .name' 2>/dev/null || echo "")
         if [[ -n "$FOCUSED_MON" && "$TARGET_MON" != "$FOCUSED_MON" ]]; then
             SHOULD_GENERATE_PALETTE=0
             info "Monitor $TARGET_MON no es el enfocado; omitiendo matugen"
@@ -225,7 +233,7 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         info "Guardando wallpaper para monitor: $TARGET_MON"
         echo "$1" > "$CACHE_DIR/current_$TARGET_MON"
         echo "$HAS_ALPHA" > "$CACHE_DIR/has_alpha_$TARGET_MON"
-        FOCUSED_MON=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused) | .name' 2>/dev/null || echo "")
+        FOCUSED_MON=$(_get_monitors_json | jq -r '.[] | select(.focused) | .name' 2>/dev/null || echo "")
         if [[ "$TARGET_MON" == "$FOCUSED_MON" || ! -f "$CACHE_DIR/current" || -z "$FOCUSED_MON" ]]; then
             echo "$1" > "$CACHE_DIR/current"
             echo "$HAS_ALPHA" > "$CACHE_DIR/has_alpha"
@@ -235,7 +243,7 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         echo "$1" > "$CACHE_DIR/current"
         echo "$HAS_ALPHA" > "$CACHE_DIR/has_alpha"
         if command -v hyprctl >/dev/null 2>&1; then
-            MON_LIST=$(hyprctl monitors -j 2>/dev/null | jq -r '.[].name' 2>/dev/null || echo "")
+            MON_LIST=$(_get_monitors_json | jq -r '.[].name' 2>/dev/null || echo "")
             for m in $MON_LIST; do
                 [[ -n "$m" ]] && echo "$1" > "$CACHE_DIR/current_$m"
                 [[ -n "$m" ]] && echo "$HAS_ALPHA" > "$CACHE_DIR/has_alpha_$m"
@@ -250,8 +258,8 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
     if [[ -f "$REMBG_SCRIPT" ]]; then
         REMBG_MODEL=""
         REMBG_CHOKE="1.5"
-        ACTIVE_PRESET="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/CripertoShell/presets/lockscreens/active.json"
-        [[ -f "$ACTIVE_PRESET" ]] || ACTIVE_PRESET="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/CripertoShell/modules/lockscreen/presets/default.json"
+        ACTIVE_PRESET="$SHELL_ROOT/presets/lockscreens/active.json"
+        [[ -f "$ACTIVE_PRESET" ]] || ACTIVE_PRESET="$SHELL_ROOT/modules/lockscreen/presets/default.json"
         MASK_INDEX="$CACHE_DIR/masks/index.json"
 
         if [[ -f "$MASK_INDEX" ]] && command -v jq >/dev/null 2>&1; then
@@ -288,7 +296,7 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
             if [[ -n "$TARGET_MON" ]]; then
                 echo "$m_file" > "$CACHE_DIR/current_mask_$TARGET_MON"
             fi
-            FOCUSED_MON=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused) | .name' 2>/dev/null || echo "")
+            FOCUSED_MON=$(_get_monitors_json | jq -r '.[] | select(.focused) | .name' 2>/dev/null || echo "")
             if [[ "$TARGET_MON" == "$FOCUSED_MON" || ! -f "$CACHE_DIR/current_mask" || -z "$TARGET_MON" ]]; then
                 echo "$m_file" > "$CACHE_DIR/current_mask"
             fi
@@ -315,8 +323,10 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
             run_bg_rembg() {
                 local out_json
                 local mon_opt=()
+                local rembg_py="${XDG_DATA_HOME:-$HOME/.local/share}/quickshell/rembg_venv/bin/python3"
+                [[ -x "$rembg_py" ]] || rembg_py="python3"
                 [[ -n "$TARGET_MON" ]] && mon_opt=("--monitor" "$TARGET_MON")
-                out_json=$(nice -n 19 python3 "$REMBG_SCRIPT" --image "$ABS_WALL_PATH" --model "$REMBG_MODEL" --choke "$REMBG_CHOKE" "${mon_opt[@]}" 2>>"$CACHE_DIR/rembg.log" || echo "{}")
+                out_json=$(nice -n 19 "$rembg_py" "$REMBG_SCRIPT" --image "$ABS_WALL_PATH" --model "$REMBG_MODEL" --choke "$REMBG_CHOKE" "${mon_opt[@]}" 2>>"$CACHE_DIR/rembg.log" || echo "{}")
                 local bg_mask
                 bg_mask=$(echo "$out_json" | jq -r '.mask_path // empty' 2>/dev/null || echo "")
                 if [[ -n "$bg_mask" && -f "$bg_mask" ]]; then

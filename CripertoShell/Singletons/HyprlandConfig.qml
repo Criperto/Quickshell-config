@@ -11,6 +11,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
+import "LuaConfigParser.js" as LuaParser
 
 Singleton {
     id: root
@@ -1153,287 +1154,11 @@ Singleton {
         }
     }
 
-    // Conversión de Colores Hyprland ↔ Qt
-    function _hyprColorToQtHex(raw, def) {
-        if (!raw) return def || "#ffffffff";
-        var s = String(raw).trim();
-        var mRgba = s.match(/^rgba\(\s*([0-9a-fA-F]{8})\s*\)$/);
-        if (mRgba) {
-            var h = mRgba[1];
-            var rr = h.slice(0, 2), gg = h.slice(2, 4), bb = h.slice(4, 6), aa = h.slice(6, 8);
-            return ("#" + aa + rr + gg + bb).toLowerCase();
-        }
-        var mRgb6 = s.match(/^rgba\(\s*([0-9a-fA-F]{6})\s*\)$/);
-        if (mRgb6) {
-            return ("#ff" + mRgb6[1]).toLowerCase();
-        }
-        var m0x = s.match(/^0x([0-9a-fA-F]{8})$/);
-        if (m0x) {
-            return ("#" + m0x[1]).toLowerCase();
-        }
-        if (s.startsWith("#")) return s.toLowerCase();
-        return def || "#ffffffff";
-    }
-
-    function _qtHexToHyprRgba(qtHex) {
-        if (!qtHex) return "rgba(ffffffff)";
-        var clean = String(qtHex).trim().replace(/^#/, "");
-        if (clean.length === 8) {
-            var aa = clean.slice(0, 2), rr = clean.slice(2, 4), gg = clean.slice(4, 6), bb = clean.slice(6, 8);
-            return "rgba(" + (rr + gg + bb + aa).toLowerCase() + ")";
-        }
-        if (clean.length === 6) {
-            return "rgba(" + clean.toLowerCase() + "ff)";
-        }
-        return "rgba(" + clean + ")";
-    }
-
-    // Motor Lua Balanceado (Conteo de llaves, soporte de comentarios y strings)
-    function _stripLuaComment(line) {
-        var inStr = false;
-        var quoteChar = "";
-        for (var i = 0; i < line.length; i++) {
-            var c = line[i];
-            if (inStr) {
-                if (c === "\\") { i++; continue; }
-                if (c === quoteChar) inStr = false;
-            } else {
-                if (c === "\"" || c === "'") {
-                    inStr = true;
-                    quoteChar = c;
-                } else if (c === "-" && line[i + 1] === "-") {
-                    return line.slice(0, i);
-                }
-            }
-        }
-        return line;
-    }
-
-    function _findTableSpan(src, path) {
-        if (!src || !path || path.length === 0) return null;
-
-        var curStart = 0;
-        var curEnd = src.length;
-        var tableSpan = null;
-
-        for (var step = 0; step < path.length; step++) {
-            var name = path[step];
-            var sub = src.slice(curStart, curEnd);
-
-            var tableHeaderRegex;
-            if (name === "hl.config") {
-                tableHeaderRegex = /(?:hl\s*\.\s*config\s*\(\s*\{)/g;
-            } else {
-                tableHeaderRegex = new RegExp("(?:(?:^|[,;\\s])" + name + "\\s*=\\s*\\{)", "g");
-            }
-
-            var m = tableHeaderRegex.exec(sub);
-            if (!m) return null;
-
-            var openBraceIdx = curStart + m.index + m[0].lastIndexOf("{");
-            var depth = 1;
-            var inString = false;
-            var quoteChar = "";
-            var inComment = false;
-            var inBlockComment = false;
-            var closeBraceIdx = -1;
-
-            for (var i = openBraceIdx + 1; i < curEnd; i++) {
-                var ch = src[i];
-                var next = i + 1 < curEnd ? src[i + 1] : "";
-
-                if (inBlockComment) {
-                    if (ch === "]" && next === "]") {
-                        inBlockComment = false;
-                        i++;
-                    }
-                    continue;
-                }
-
-                if (inComment) {
-                    if (ch === "\n") inComment = false;
-                    continue;
-                }
-
-                if (inString) {
-                    if (ch === "\\") { i++; continue; }
-                    if (ch === quoteChar) inString = false;
-                    continue;
-                }
-
-                if (ch === "-" && next === "-") {
-                    if (i + 3 < curEnd && src[i + 2] === "[" && src[i + 3] === "[") {
-                        inBlockComment = true;
-                        i += 3;
-                    } else {
-                        inComment = true;
-                        i++;
-                    }
-                    continue;
-                }
-
-                if (ch === "\"" || ch === "'") {
-                    inString = true;
-                    quoteChar = ch;
-                    continue;
-                }
-
-                if (ch === "{") {
-                    depth++;
-                } else if (ch === "}") {
-                    depth--;
-                    if (depth === 0) {
-                        closeBraceIdx = i;
-                        break;
-                    }
-                }
-            }
-
-            if (closeBraceIdx === -1) return null;
-
-            var lineStart = src.lastIndexOf("\n", openBraceIdx);
-            var indent = "\t";
-            if (lineStart !== -1) {
-                var spaceMatch = src.slice(lineStart + 1, openBraceIdx).match(/^([ \t]*)/);
-                if (spaceMatch) indent = spaceMatch[1] + (spaceMatch[1].indexOf("\t") !== -1 ? "\t" : "    ");
-            }
-
-            tableSpan = {
-                start: openBraceIdx + 1,
-                end: closeBraceIdx,
-                indent: indent
-            };
-
-            curStart = tableSpan.start;
-            curEnd = tableSpan.end;
-        }
-
-        return tableSpan;
-    }
-
-    function _readLuaField(src, path, key, defVal) {
-        var span = _findTableSpan(src, path);
-        if (!span) return defVal;
-
-        var block = src.slice(span.start, span.end);
-        var depth = 0;
-        var inString = false;
-        var quoteChar = "";
-        var currentLine = "";
-
-        for (var i = 0; i <= block.length; i++) {
-            var ch = i < block.length ? block[i] : "\n";
-            if (ch === "\n") {
-                if (depth === 0) {
-                    var line = _stripLuaComment(currentLine);
-                    var reg = new RegExp("^\\s*" + key + "\\s*=\\s*(.*?)[,\\s]*$");
-                    var m = line.match(reg);
-                    if (m) {
-                        var val = m[1].trim();
-                        if (val.endsWith(",")) val = val.slice(0, -1).trim();
-                        if ((val.startsWith("\"") && val.endsWith("\"")) || (val.startsWith("'") && val.endsWith("'"))) {
-                            return val.slice(1, -1);
-                        }
-                        if (val === "true") return true;
-                        if (val === "false") return false;
-                        var num = Number(val);
-                        if (!isNaN(num)) return num;
-                        return val;
-                    }
-                }
-                currentLine = "";
-                continue;
-            }
-
-            currentLine += ch;
-
-            if (inString) {
-                if (ch === "\\") { i++; if (i < block.length) currentLine += block[i]; continue; }
-                if (ch === quoteChar) inString = false;
-                continue;
-            }
-            if (ch === "\"" || ch === "'") {
-                inString = true;
-                quoteChar = ch;
-                continue;
-            }
-            if (ch === "{") depth++;
-            else if (ch === "}") depth--;
-        }
-
-        return defVal;
-    }
-
-    function _writeLuaField(src, path, key, valStr) {
-        if (!path || path.length === 0) return src;
-
-        var span = _findTableSpan(src, path);
-        if (!span) {
-            var parentPath = path.slice(0, -1);
-            var subTableName = path[path.length - 1];
-            var parentSpan = _findTableSpan(src, parentPath);
-            if (!parentSpan) return src;
-
-            var parentIndent = parentSpan.indent;
-            var innerIndent = parentIndent + (parentIndent.indexOf("\t") !== -1 ? "\t" : "    ");
-            var newTableBlock = "\n" + parentIndent + subTableName + " = {\n" + innerIndent + key + " = " + valStr + ",\n" + parentIndent + "},";
-
-            return src.slice(0, parentSpan.start) + newTableBlock + src.slice(parentSpan.start);
-        }
-
-        var block = src.slice(span.start, span.end);
-        var depth = 0;
-        var inString = false;
-        var quoteChar = "";
-        var lineIdxStart = 0;
-
-        for (var i = 0; i <= block.length; i++) {
-            var ch = i < block.length ? block[i] : "\n";
-            if (ch === "\n") {
-                if (depth === 0) {
-                    var line = block.slice(lineIdxStart, i);
-                    var clean = _stripLuaComment(line);
-                    var reg = new RegExp("^([ \\t]*)" + key + "(\\s*=\\s*)(.*?)([,\\s]*)$");
-                    var m = clean.match(reg);
-                    if (m) {
-                        var globalMatchStart = span.start + lineIdxStart;
-                        var globalMatchEnd = span.start + i;
-                        var leadingSpace = m[1];
-                        var newLine = leadingSpace + key + " = " + valStr + ",";
-                        return src.slice(0, globalMatchStart) + newLine + src.slice(globalMatchEnd);
-                    }
-                }
-                lineIdxStart = i + 1;
-                continue;
-            }
-
-            if (inString) {
-                if (ch === "\\") { i++; continue; }
-                if (ch === quoteChar) inString = false;
-                continue;
-            }
-            if (ch === "\"" || ch === "'") {
-                inString = true;
-                quoteChar = ch;
-                continue;
-            }
-            if (ch === "{") depth++;
-            else if (ch === "}") depth--;
-        }
-
-        var insertIndent = span.indent;
-        var addition = "\n" + insertIndent + key + " = " + valStr + ",";
-        return src.slice(0, span.start) + addition + src.slice(span.start);
-    }
-
-    function _writeLuaFieldIfModified(src, path, key, valStr, defValStr) {
-        // If field exists in file OR value is different from default, write it
-        var existing = _readLuaField(src, path, key, undefined);
-        if (existing !== undefined || valStr !== defValStr) {
-            return _writeLuaField(src, path, key, valStr);
-        }
-        return src;
-    }
+    function _hyprColorToQtHex(raw, def) { return LuaParser.hyprColorToQtHex(raw, def) }
+    function _qtHexToHyprRgba(qtHex) { return LuaParser.qtHexToHyprRgba(qtHex) }
+    function _readLuaField(src, path, key, defVal) { return LuaParser.readLuaField(src, path, key, defVal) }
+    function _writeLuaField(src, path, key, valStr) { return LuaParser.writeLuaField(src, path, key, valStr) }
+    function _writeLuaFieldIfModified(src, path, key, valStr, defValStr) { return LuaParser.writeLuaFieldIfModified(src, path, key, valStr, defValStr) }
 
     // Vistas de Archivo de Configuración
     FileView {
@@ -2242,254 +1967,80 @@ Singleton {
         triggerReload()
     }
 
-    // Señales reactivas: General & Decoración
-    onBorderSizeChanged: writeTheme()
-    onGapsInChanged: writeTheme()
-    onGapsOutChanged: writeTheme()
-    onGapsWorkspacesChanged: writeTheme()
-    onResizeOnBorderChanged: writeTheme()
-    onExtendBorderGrabAreaChanged: writeTheme()
-    onHoverIconOnBorderChanged: writeTheme()
-    onAllowTearingChanged: writeTheme()
-    onNoFocusFallbackChanged: writeTheme()
-    onLayoutChanged: writeTheme()
-
-    onRoundingChanged: writeTheme()
-    onRoundingPowerChanged: writeTheme()
-    onActiveOpacityChanged: writeTheme()
-    onInactiveOpacityChanged: writeTheme()
-    onFullscreenOpacityChanged: writeTheme()
-    onDimInactiveChanged: writeTheme()
-    onDimStrengthChanged: writeTheme()
-    onDimSpecialChanged: writeTheme()
-    onDimAroundChanged: writeTheme()
-    onDimModalChanged: writeTheme()
-    onBorderPartOfWindowChanged: writeTheme()
-    onScreenShaderChanged: writeTheme()
-
-    // Snap
-    onSnapEnabledChanged: writeTheme()
-    onSnapWindowGapChanged: writeTheme()
-    onSnapMonitorGapChanged: writeTheme()
-    onSnapBorderOverlapChanged: writeTheme()
-    onSnapRespectGapsChanged: writeTheme()
-
-    // Sombras
-    onShadowEnabledChanged: writeTheme()
-    onShadowRangeChanged: writeTheme()
-    onShadowRenderPowerChanged: writeTheme()
-    onShadowScaleChanged: writeTheme()
-    onShadowSharpChanged: writeTheme()
-    onShadowColorChanged: writeTheme()
-
-    // Blur y Variantes
-    onBlurEnabledChanged: writeTheme()
-    onBlurVariantChanged: writeTheme()
     onBlurProportionalChanged: {
         if (blurProportional && !renderUseShaderBlurBlend) {
             renderUseShaderBlurBlend = true
         }
         writeTheme()
     }
-    onBlurSizeChanged: writeTheme()
-    onBlurPassesChanged: writeTheme()
-    onBlurNoiseChanged: writeTheme()
-    onBlurContrastChanged: writeTheme()
-    onBlurBrightnessChanged: writeTheme()
-    onBlurVibrancyChanged: writeTheme()
-    onBlurVibrancyDarknessChanged: writeTheme()
-    onBlurIgnoreOpacityChanged: writeTheme()
-    onBlurNewOptimizationsChanged: writeTheme()
-    onBlurXrayChanged: writeTheme()
-    onBlurSpecialChanged: writeTheme()
-    onBlurPopupsChanged: writeTheme()
-    onBlurPopupsIgnorealphaChanged: writeTheme()
-    onBlurInputMethodsChanged: writeTheme()
-    onBlurInputMethodsIgnorealphaChanged: writeTheme()
 
-    // Glass & Sub-variantes
-    onBlurGlassSizeChanged: writeTheme()
-    onBlurGlassRefractionChanged: writeTheme()
-    onBlurGlassRoughnessChanged: writeTheme()
-    onBlurDropsSpeedChanged: writeTheme()
-    onBlurHeatShimmerSpeedChanged: writeTheme()
+    readonly property var _themeProps: [
+        "borderSize", "gapsIn", "gapsOut", "gapsWorkspaces", "resizeOnBorder", "extendBorderGrabArea",
+        "hoverIconOnBorder", "allowTearing", "noFocusFallback", "layout",
+        "rounding", "roundingPower", "activeOpacity", "inactiveOpacity", "fullscreenOpacity",
+        "dimInactive", "dimStrength", "dimSpecial", "dimAround", "dimModal", "borderPartOfWindow", "screenShader",
+        "snapEnabled", "snapWindowGap", "snapMonitorGap", "snapBorderOverlap", "snapRespectGaps",
+        "shadowEnabled", "shadowRange", "shadowRenderPower", "shadowScale", "shadowSharp", "shadowColor",
+        "blurEnabled", "blurVariant", "blurSize", "blurPasses", "blurNoise", "blurContrast", "blurBrightness",
+        "blurVibrancy", "blurVibrancyDarkness", "blurIgnoreOpacity", "blurNewOptimizations", "blurXray",
+        "blurSpecial", "blurPopups", "blurPopupsIgnorealpha", "blurInputMethods", "blurInputMethodsIgnorealpha",
+        "blurGlassSize", "blurGlassRefraction", "blurGlassRoughness", "blurDropsSpeed", "blurHeatShimmerSpeed",
+        "blurAcrylicRefraction", "blurAcrylicBulb", "blurAcrylicClarity", "blurAcrylicAberration", "blurAcrylicTint",
+        "blurAuroraSpeed", "blurAuroraIntensity", "blurAuroraColor1", "blurAuroraColor2",
+        "blurHazeIntensity", "blurHazeIridescence",
+        "blurRippleStrength", "blurRippleRadius", "blurRippleWidth", "blurRippleDuration",
+        "blurWaterStrength", "blurWaterRadius", "blurWaterSpeed", "blurWaterDamping", "blurWaterDuration",
+        "blurFluidJarColor", "blurFluidJarSpeed", "blurFluidJarFillAmount", "blurFluidJarMass",
+        "blurFluidJarPrecision", "blurFluidJarTurbulence", "blurFluidJarDistortion",
+        "wobbleEnabled", "wobbleMesh", "wobbleStiffness", "wobbleDamping", "wobbleMass", "wobbleIntensity",
+        "glowEnabled", "glowRange", "glowRenderPower", "glowColor", "glowColorInactive",
+        "motionBlurEnabled", "motionBlurSamples",
+        "animationsEnabled", "animationsWorkspaceWraparound",
+        "preserveSplit", "smartSplit", "dwindleForceSplit", "dwindleDefaultSplitRatio", "dwindleSmartResizing", "dwindlePreciseMouseMove",
+        "masterOrientation", "masterMfact", "masterNewStatus", "masterNewOnTop", "masterSmartResizing", "masterDropAtCursor",
+        "scrollingColumnWidth", "scrollingDirection", "scrollingFocusFitMethod", "scrollingFollowFocus", "scrollingWrapFocus",
+        "disableHyprlandLogo"
+    ]
 
-    // Acrylic
-    onBlurAcrylicRefractionChanged: writeTheme()
-    onBlurAcrylicBulbChanged: writeTheme()
-    onBlurAcrylicClarityChanged: writeTheme()
-    onBlurAcrylicAberrationChanged: writeTheme()
-    onBlurAcrylicTintChanged: writeTheme()
+    readonly property var _inputProps: [
+        "kbLayout", "kbOptions", "repeatRate", "repeatDelay", "numlockByDefault", "sensitivity", "accelProfile",
+        "forceNoAccel", "leftHanded", "followMouse", "followMouseShrink", "mouseRefocus", "swallowFocusClick",
+        "focusOnClose", "specialFallthrough",
+        "naturalScroll", "tapToClick", "disableWhileTyping", "touchpadClickfinger", "touchpadTapAndDrag",
+        "touchpadMiddleButtonEmulation", "touchpadDrag3fg", "touchpadDragLock", "touchpadScrollFactor",
+        "tabletEnabled", "tabletRelativeInput", "tabletLeftHanded", "touchdeviceEnabled",
+        "workspaceSwipe", "workspaceSwipeDistance", "workspaceSwipeInvert", "workspaceSwipeCreateNew",
+        "workspaceSwipeForever", "workspaceSwipeCancelRatio", "workspaceSwipeMinSpeed", "workspaceSwipeDirectionLock", "workspaceSwipeUseR",
+        "cursorEnableHyprcursor", "cursorSyncGsettingsTheme", "cursorNoHardwareCursors", "cursorInactiveTimeout",
+        "cursorHideOnKeyPress", "cursorHideOnTouch", "cursorHideOnTablet", "cursorNoWarps",
+        "cursorWarpOnMonitorChange", "cursorWarpOnChangeWorkspace", "cursorWarpOnToggleSpecial",
+        "cursorPersistentWarps", "cursorWarpBackAfterNonMouse", "cursorZoomFactor", "cursorZoomRigid"
+    ]
 
-    // Aurora
-    onBlurAuroraSpeedChanged: writeTheme()
-    onBlurAuroraIntensityChanged: writeTheme()
-    onBlurAuroraColor1Changed: writeTheme()
-    onBlurAuroraColor2Changed: writeTheme()
+    readonly property var _windowsProps: [
+        "noUpdateNews", "noDonationNag", "enforcePermissions",
+        "xwaylandEnabled", "xwaylandZeroScaling", "xwaylandUseNearestNeighbor",
+        "layersHogKeyboardFocus", "allowNewTopLayersOverFullscreen",
+        "renderUseFp16", "renderUseShaderBlurBlend", "renderDirectScanout", "renderNewRenderScheduling", "renderCmEnabled", "renderCmAutoHdr",
+        "debugVfr",
+        "bindsWorkspaceBackAndForth", "bindsAllowWorkspaceCycles", "bindsHideSpecialOnWorkspaceChange", "bindsMovefocusCyclesFullscreen",
+        "enableAnrDialog", "anrMissedPings", "enableSwallow", "middleClickPaste", "closeSpecialOnEmpty",
+        "mouseMoveFocusesMonitor", "sessionLockXray", "focusOnActivate", "animateManualResizes",
+        "animateMouseWindowdragging", "disableSplash"
+    ]
 
-    // Haze
-    onBlurHazeIntensityChanged: writeTheme()
-    onBlurHazeIridescenceChanged: writeTheme()
+    function _connectPropList(props, fn) {
+        for (var i = 0; i < props.length; i++) {
+            var sig = props[i] + "Changed"
+            if (sig in root) root[sig].connect(fn)
+        }
+    }
 
-    // Ripple
-    onBlurRippleStrengthChanged: writeTheme()
-    onBlurRippleRadiusChanged: writeTheme()
-    onBlurRippleWidthChanged: writeTheme()
-    onBlurRippleDurationChanged: writeTheme()
-
-    // Water
-    onBlurWaterStrengthChanged: writeTheme()
-    onBlurWaterRadiusChanged: writeTheme()
-    onBlurWaterSpeedChanged: writeTheme()
-    onBlurWaterDampingChanged: writeTheme()
-    onBlurWaterDurationChanged: writeTheme()
-
-    // Fluid Jar
-    onBlurFluidJarColorChanged: writeTheme()
-    onBlurFluidJarSpeedChanged: writeTheme()
-    onBlurFluidJarFillAmountChanged: writeTheme()
-    onBlurFluidJarMassChanged: writeTheme()
-    onBlurFluidJarPrecisionChanged: writeTheme()
-    onBlurFluidJarTurbulenceChanged: writeTheme()
-    onBlurFluidJarDistortionChanged: writeTheme()
-
-    // Effects 0.57
-    onWobbleEnabledChanged: writeTheme()
-    onWobbleMeshChanged: writeTheme()
-    onWobbleStiffnessChanged: writeTheme()
-    onWobbleDampingChanged: writeTheme()
-    onWobbleMassChanged: writeTheme()
-    onWobbleIntensityChanged: writeTheme()
-
-    onGlowEnabledChanged: writeTheme()
-    onGlowRangeChanged: writeTheme()
-    onGlowRenderPowerChanged: writeTheme()
-    onGlowColorChanged: writeTheme()
-    onGlowColorInactiveChanged: writeTheme()
-
-    onMotionBlurEnabledChanged: writeTheme()
-    onMotionBlurSamplesChanged: writeTheme()
-
-    // Animaciones
-    onAnimationsEnabledChanged: writeTheme()
-    onAnimationsWorkspaceWraparoundChanged: writeTheme()
-
-    // Layouts
-    onPreserveSplitChanged: writeTheme()
-    onSmartSplitChanged: writeTheme()
-    onDwindleForceSplitChanged: writeTheme()
-    onDwindleDefaultSplitRatioChanged: writeTheme()
-    onDwindleSmartResizingChanged: writeTheme()
-    onDwindlePreciseMouseMoveChanged: writeTheme()
-
-    onMasterOrientationChanged: writeTheme()
-    onMasterMfactChanged: writeTheme()
-    onMasterNewStatusChanged: writeTheme()
-    onMasterNewOnTopChanged: writeTheme()
-    onMasterSmartResizingChanged: writeTheme()
-    onMasterDropAtCursorChanged: writeTheme()
-
-    onScrollingColumnWidthChanged: writeTheme()
-    onScrollingDirectionChanged: writeTheme()
-    onScrollingFocusFitMethodChanged: writeTheme()
-    onScrollingFollowFocusChanged: writeTheme()
-    onScrollingWrapFocusChanged: writeTheme()
-
-    onDisableHyprlandLogoChanged: writeTheme()
-
-    // Señales reactivas: Input & Cursor
-    onKbLayoutChanged: writeInput()
-    onKbOptionsChanged: writeInput()
-    onRepeatRateChanged: writeInput()
-    onRepeatDelayChanged: writeInput()
-    onNumlockByDefaultChanged: writeInput()
-    onSensitivityChanged: writeInput()
-    onAccelProfileChanged: writeInput()
-    onForceNoAccelChanged: writeInput()
-    onLeftHandedChanged: writeInput()
-    onFollowMouseChanged: writeInput()
-    onFollowMouseShrinkChanged: writeInput()
-    onMouseRefocusChanged: writeInput()
-    onSwallowFocusClickChanged: writeInput()
-    onFocusOnCloseChanged: writeInput()
-    onSpecialFallthroughChanged: writeInput()
-
-    onNaturalScrollChanged: writeInput()
-    onTapToClickChanged: writeInput()
-    onDisableWhileTypingChanged: writeInput()
-    onTouchpadClickfingerChanged: writeInput()
-    onTouchpadTapAndDragChanged: writeInput()
-    onTouchpadMiddleButtonEmulationChanged: writeInput()
-    onTouchpadDrag3fgChanged: writeInput()
-    onTouchpadDragLockChanged: writeInput()
-    onTouchpadScrollFactorChanged: writeInput()
-
-    onTabletEnabledChanged: writeInput()
-    onTabletRelativeInputChanged: writeInput()
-    onTabletLeftHandedChanged: writeInput()
-    onTouchdeviceEnabledChanged: writeInput()
-
-    onWorkspaceSwipeChanged: writeInput()
-    onWorkspaceSwipeDistanceChanged: writeInput()
-    onWorkspaceSwipeInvertChanged: writeInput()
-    onWorkspaceSwipeCreateNewChanged: writeInput()
-    onWorkspaceSwipeForeverChanged: writeInput()
-    onWorkspaceSwipeCancelRatioChanged: writeInput()
-    onWorkspaceSwipeMinSpeedChanged: writeInput()
-    onWorkspaceSwipeDirectionLockChanged: writeInput()
-    onWorkspaceSwipeUseRChanged: writeInput()
-
-    onCursorEnableHyprcursorChanged: writeInput()
-    onCursorSyncGsettingsThemeChanged: writeInput()
-    onCursorNoHardwareCursorsChanged: writeInput()
-    onCursorInactiveTimeoutChanged: writeInput()
-    onCursorHideOnKeyPressChanged: writeInput()
-    onCursorHideOnTouchChanged: writeInput()
-    onCursorHideOnTabletChanged: writeInput()
-    onCursorNoWarpsChanged: writeInput()
-    onCursorWarpOnMonitorChangeChanged: writeInput()
-    onCursorWarpOnChangeWorkspaceChanged: writeInput()
-    onCursorWarpOnToggleSpecialChanged: writeInput()
-    onCursorPersistentWarpsChanged: writeInput()
-    onCursorWarpBackAfterNonMouseChanged: writeInput()
-    onCursorZoomFactorChanged: writeInput()
-    onCursorZoomRigidChanged: writeInput()
-
-    // Señales reactivas: Windows, Render, Layers, Misc
-    onNoUpdateNewsChanged: writeWindows()
-    onNoDonationNagChanged: writeWindows()
-    onEnforcePermissionsChanged: writeWindows()
-    onXwaylandEnabledChanged: writeWindows()
-    onXwaylandZeroScalingChanged: writeWindows()
-    onXwaylandUseNearestNeighborChanged: writeWindows()
-
-    onLayersHogKeyboardFocusChanged: writeWindows()
-    onAllowNewTopLayersOverFullscreenChanged: writeWindows()
-
-    onRenderUseFp16Changed: writeWindows()
-    onRenderUseShaderBlurBlendChanged: writeWindows()
-    onRenderDirectScanoutChanged: writeWindows()
-    onRenderNewRenderSchedulingChanged: writeWindows()
-    onRenderCmEnabledChanged: writeWindows()
-    onRenderCmAutoHdrChanged: writeWindows()
-    onDebugVfrChanged: writeWindows()
-
-    onBindsWorkspaceBackAndForthChanged: writeWindows()
-    onBindsAllowWorkspaceCyclesChanged: writeWindows()
-    onBindsHideSpecialOnWorkspaceChangeChanged: writeWindows()
-    onBindsMovefocusCyclesFullscreenChanged: writeWindows()
-
-    onEnableAnrDialogChanged: writeWindows()
-    onAnrMissedPingsChanged: writeWindows()
-    onEnableSwallowChanged: writeWindows()
-    onMiddleClickPasteChanged: writeWindows()
-    onCloseSpecialOnEmptyChanged: writeWindows()
-    onMouseMoveFocusesMonitorChanged: writeWindows()
-    onSessionLockXrayChanged: writeWindows()
-    onFocusOnActivateChanged: writeWindows()
-    onAnimateManualResizesChanged: writeWindows()
-    onAnimateMouseWindowdraggingChanged: writeWindows()
-    onDisableSplashChanged: writeWindows()
+    Component.onCompleted: {
+        _connectPropList(_themeProps, writeTheme)
+        _connectPropList(_inputProps, writeInput)
+        _connectPropList(_windowsProps, writeWindows)
+    }
 
     function writeThemeAndReload() {
         writeTheme()

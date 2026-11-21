@@ -59,92 +59,49 @@ Scope {
         Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
     }
 
-    // IPC: abre mixer (qs ipc call mixer open)
-    // El IpcHandler target "mixer" está en shell.qml; delega a openMixer().
-    Scope {
-        id: mixerIpcScope
-        property string _pendingModule: ""
-
-        Timer {
-            id: mixerReopenTimer
-            interval: 290
-            repeat: false
-            onTriggered: {
-                var mid = mixerIpcScope._pendingModule
-                mixerIpcScope._pendingModule = ""
-                ConfigAppState.select(mid)
-            }
-        }
-    }
-
-    function openMixer() {
-        ConfigAppState.autoScrollTo = "apps"
+    function _showOrMoveWindow(mode, moduleId, ssid, reqPass) {
         if (!ConfigAppState.visible) {
-            ConfigAppState.select("audio")
+            if (mode === "select") ConfigAppState.select(moduleId)
+            else if (mode === "selectWifi") ConfigAppState.selectWifi(ssid, reqPass)
+            else ConfigAppState.open()
             return
         }
         var curWs = root._curWorkspaceId()
         var tl = root._findConfigToplevel()
         if (tl) {
-            ConfigAppState.select("audio")
             var tlWs = root._toplevelWorkspaceId(tl)
-            if (tlWs !== curWs) {
-                root._moveWindowToWorkspaceAndFocus(tl, curWs)
-            } else {
-                root._focusWindow(tl)
+            if (mode === "toggle" && tlWs === curWs) {
+                ConfigAppState.close()
+                return
             }
+            if (mode === "select") ConfigAppState.select(moduleId)
+            else if (mode === "selectWifi") ConfigAppState.selectWifi(ssid, reqPass)
+
+            if (tlWs !== curWs) root._moveWindowToWorkspaceAndFocus(tl, curWs)
+            else if (mode !== "toggle") root._focusWindow(tl)
             return
         }
-        // Fallback: desync si la ventana fue cerrada externamente
-        mixerIpcScope._pendingModule = "audio"
+        root._pendingModuleId = (mode === "select") ? (moduleId || "") : ""
+        root._pendingWifiSsid = (mode === "selectWifi") ? (ssid || "") : ""
+        root._pendingWifiRequiresPassword = (mode === "selectWifi") ? !!reqPass : false
         ConfigAppState.close()
-        mixerReopenTimer.restart()
+        reopenTimer.restart()
+    }
+
+    function openMixer() {
+        ConfigAppState.autoScrollTo = "apps"
+        _showOrMoveWindow("select", "audio")
     }
 
     IpcHandler {
         target: "configApp"
 
         function toggle() {
-            if (!ConfigAppState.visible) {
-                ConfigAppState.open()
-                return
-            }
-            var curWs = root._curWorkspaceId()
-            var tl = root._findConfigToplevel()
-            if (tl) {
-                var tlWs = root._toplevelWorkspaceId(tl)
-                if (tlWs === curWs) {
-                    ConfigAppState.close()
-                    return
-                }
-                // Distinto workspace: mover silenciosamente y enfocar en el actual
-                root._moveWindowToWorkspaceAndFocus(tl, curWs)
-                return
-            }
-            // Ventana cerrada externamente: recrear aquí
-            ConfigAppState.close()
-            reopenTimer.restart()
+            root._showOrMoveWindow("toggle")
         }
 
         function open() {
-            if (!ConfigAppState.visible) {
-                ConfigAppState.open()
-                return
-            }
-            var curWs = root._curWorkspaceId()
-            var tl = root._findConfigToplevel()
-            if (tl) {
-                var tlWs = root._toplevelWorkspaceId(tl)
-                if (tlWs !== curWs) {
-                    root._moveWindowToWorkspaceAndFocus(tl, curWs)
-                } else {
-                    root._focusWindow(tl)
-                }
-                return
-            }
-            // Ventana cerrada externamente: recrear aquí
-            ConfigAppState.close()
-            reopenTimer.restart()
+            root._showOrMoveWindow("open")
         }
 
         function close() {
@@ -163,48 +120,11 @@ Scope {
                 console.log("[configApp] módulos disponibles: " + ids.join(", "))
                 return
             }
-            if (!ConfigAppState.visible) {
-                ConfigAppState.select(moduleId)
-                return
-            }
-            var curWs = root._curWorkspaceId()
-            var tl = root._findConfigToplevel()
-            if (tl) {
-                ConfigAppState.select(moduleId)
-                var tlWs = root._toplevelWorkspaceId(tl)
-                if (tlWs !== curWs) {
-                    root._moveWindowToWorkspaceAndFocus(tl, curWs)
-                } else {
-                    root._focusWindow(tl)
-                }
-                return
-            }
-            root._pendingModuleId = moduleId
-            ConfigAppState.close()
-            reopenTimer.restart()
+            root._showOrMoveWindow("select", moduleId)
         }
 
         function selectWifi(ssid: string, requiresPassword: bool) {
-            if (!ConfigAppState.visible) {
-                ConfigAppState.selectWifi(ssid, requiresPassword)
-                return
-            }
-            var curWs = root._curWorkspaceId()
-            var tl = root._findConfigToplevel()
-            if (tl) {
-                ConfigAppState.selectWifi(ssid, requiresPassword)
-                var tlWs = root._toplevelWorkspaceId(tl)
-                if (tlWs !== curWs) {
-                    root._moveWindowToWorkspaceAndFocus(tl, curWs)
-                } else {
-                    root._focusWindow(tl)
-                }
-                return
-            }
-            root._pendingWifiSsid = ssid
-            root._pendingWifiRequiresPassword = requiresPassword
-            ConfigAppState.close()
-            reopenTimer.restart()
+            root._showOrMoveWindow("selectWifi", "", ssid, requiresPassword)
         }
     }
 
@@ -673,30 +593,32 @@ Scope {
                                 }
                             }
 
-                            // Mapeo de módulo → Component
-                            function getModuleComponent(viewName) {
-                                if (viewName === "WallpaperManager") return wallpaperMgrComp;
-                                if (viewName === "ThemeManager")     return themeMgrComp;
-                                if (viewName === "AboutDistro")      return distroComp;
-                                if (viewName === "AboutDotfiles")    return dotfilesComp;
-                                if (viewName === "AboutThisPC")      return thispcComp;
-                                if (viewName === "BluetoothManager") return btMgrComp;
-                                if (viewName === "WifiManager")      return wifiMgrComp;
-                                if (viewName === "AudioManager")     return audioMgrComp;
-                                if (viewName === "DisplaysManager")  return displaysMgrComp;
-                                if (viewName === "IconThemeManager") return iconThemeMgrComp;
-                                if (viewName === "FontManager")      return fontMgrComp;
-                                if (viewName === "EnergyManager")    return energyMgrComp;
-                                if (viewName === "DateTimeManager")  return dateTimeMgrComp;
-                                if (viewName === "LanguageManager")  return languageMgrComp;
-                                if (viewName === "UsersManager")     return usersMgrComp;
-                                if (viewName === "RecordingManager") return recordingMgrComp;
-                                if (viewName === "ShortcutsManager") return shortcutsMgrComp;
-                                if (viewName === "StorageManager")   return storageMgrComp;
-                                if (viewName === "AppLauncherManager") return appLauncherMgrComp;
-                                if (viewName === "WeatherManager")   return weatherMgrComp;
-                                if (viewName === "LockscreenManager") return lockscreenMgrComp;
-                                return formComp;
+                            readonly property var _moduleSourceMap: ({
+                                "WallpaperManager": "WallpaperManager.qml",
+                                "ThemeManager": "ThemeManager.qml",
+                                "AboutDistro": "AboutDistro.qml",
+                                "AboutDotfiles": "AboutDotfiles.qml",
+                                "AboutThisPC": "AboutThisPC.qml",
+                                "BluetoothManager": "BluetoothManager.qml",
+                                "WifiManager": "WifiManager.qml",
+                                "AudioManager": "AudioManager.qml",
+                                "DisplaysManager": "DisplaysManager.qml",
+                                "IconThemeManager": "IconThemeManager.qml",
+                                "FontManager": "FontManager.qml",
+                                "EnergyManager": "EnergyManager.qml",
+                                "DateTimeManager": "DateTimeManager.qml",
+                                "LanguageManager": "LanguageManager.qml",
+                                "UsersManager": "UsersManager.qml",
+                                "RecordingManager": "RecordingManager.qml",
+                                "ShortcutsManager": "ShortcutsManager.qml",
+                                "StorageManager": "StorageManager.qml",
+                                "AppLauncherManager": "AppLauncherManager.qml",
+                                "WeatherManager": "WeatherManager.qml",
+                                "LockscreenManager": "LockscreenManager.qml"
+                            })
+
+                            function getModuleSource(viewName) {
+                                return (viewName && _moduleSourceMap[viewName]) ? _moduleSourceMap[viewName] : ""
                             }
 
                             // Inicialización en Carga
@@ -831,7 +753,8 @@ Scope {
                                         visible: active
                                         opacity: isActive ? 1.0 : 0.0
 
-                                        sourceComponent: active ? (modView !== "" ? contentPanel.getModuleComponent(modView) : formComp) : undefined
+                                        source: (active && contentPanel.getModuleSource(modView) !== "") ? contentPanel.getModuleSource(modView) : ""
+                                        sourceComponent: (active && contentPanel.getModuleSource(modView) === "") ? formComp : undefined
 
                                         Behavior on opacity {
                                             enabled: Theme.animationsEnabled
@@ -840,11 +763,8 @@ Scope {
 
                                         onActiveChanged: {
                                             if (!active) {
+                                                source = ""
                                                 sourceComponent = undefined
-                                                return
-                                            }
-                                            if (!sourceComponent) {
-                                                sourceComponent = modView !== "" ? contentPanel.getModuleComponent(modView) : formComp
                                             }
                                         }
 
@@ -1319,106 +1239,10 @@ Scope {
                     }
                 }
 
-                                // Componentes para el Loader
                 Component {
                     id: formComp
                     SchemaForm {
                         moduleId: parent && parent.modId !== undefined ? parent.modId : ""
-                    }
-                }
-                Component {
-                    id: wallpaperMgrComp
-                    WallpaperManager {}
-                }
-                Component {
-                    id: themeMgrComp
-                    ThemeManager {}
-                }
-                Component {
-                    id: distroComp
-                    AboutDistro {}
-                }
-                Component {
-                    id: dotfilesComp
-                    AboutDotfiles {}
-                }
-                Component {
-                    id: thispcComp
-                    AboutThisPC {}
-                }
-                Component {
-                    id: btMgrComp
-                    BluetoothManager {}
-                }
-                Component {
-                    id: wifiMgrComp
-                    WifiManager {}
-                }
-                Component {
-                    id: audioMgrComp
-                    AudioManager {}
-                }
-                Component {
-                    id: displaysMgrComp
-                    DisplaysManager {}
-                }
-                Component {
-                    id: iconThemeMgrComp
-                    IconThemeManager {}
-                }
-                Component {
-                    id: fontMgrComp
-                    FontManager {}
-                }
-                Component {
-                    id: energyMgrComp
-                    EnergyManager {}
-                }
-                Component {
-                    id: dateTimeMgrComp
-                    DateTimeManager {}
-                }
-                Component {
-                    id: languageMgrComp
-                    LanguageManager {}
-                }
-                Component {
-                    id: usersMgrComp
-                    UsersManager {}
-                }
-                Component {
-                    id: recordingMgrComp
-                    RecordingManager {}
-                }
-                Component {
-                    id: shortcutsMgrComp
-                    ShortcutsManager {}
-                }
-                Component {
-                    id: storageMgrComp
-                    StorageManager {}
-                }
-                Component {
-                    id: appLauncherMgrComp
-                    AppLauncherManager {}
-                }
-                Component {
-                    id: weatherMgrComp
-                    WeatherManager {}
-                }
-                Component {
-                    id: lockscreenMgrComp
-                    LockscreenManager {}
-                }
-                Component {
-                    id: emptyView
-                    Item {
-                        Text {
-                            anchors.centerIn: parent
-                            text: I18n.t("config.app.select_module")
-                            color: Theme.muted
-                            font { pixelSize: Theme.fontSizeSubheading; family: Theme.fontFamily }
-                        }
                     }
                 }
             }

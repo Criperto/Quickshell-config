@@ -79,6 +79,8 @@ SettingsSlider       1.0 modules/settings/SettingsSlider.qml
 SettingsStepButton   1.0 modules/settings/SettingsStepButton.qml
 SettingsSpinBox      1.0 modules/settings/SettingsSpinBox.qml
 SettingsTabPill      1.0 modules/settings/SettingsTabPill.qml
+SettingsActionButton 1.0 modules/settings/SettingsActionButton.qml
+PathPickerField      1.0 modules/settings/PathPickerField.qml
 MainPanel        1.0 MainPanel.qml
 Background       1.0 modules/background/Background.qml
 WallpaperSelector 1.0 modules/background/WallpaperSelector.qml
@@ -88,6 +90,7 @@ LauncherMonitorTracker 1.0 modules/launcher/LauncherMonitorTracker.qml
 LauncherHighlight      1.0 modules/launcher/LauncherHighlight.qml
 LauncherResultsList    1.0 modules/launcher/LauncherResultsList.qml
 Dock                   1.0 modules/launcher/Dock.qml
+DockSlotItem           1.0 modules/launcher/DockSlotItem.qml
 DockItemPreview  1.0 modules/launcher/DockItemPreview.qml
 MenuMarqueeText  1.0 modules/launcher/MenuMarqueeText.qml
 PolkitDialog     1.0 modules/polkit/PolkitDialog.qml
@@ -117,6 +120,7 @@ WaveProgressBar      1.0 Services/WaveProgressBar.qml
 ScreencopyScheduler  1.0 Services/ScreencopyScheduler.qml
 
 ContextMenu          1.0 Services/ContextMenu.qml
+MenuRowItem          1.0 Services/MenuRowItem.qml
 CustomScrollBar      1.0 Services/CustomScrollBar.qml
 CustomTextCursor     1.0 Services/CustomTextCursor.qml
 BarOverlapController 1.0 modules/bar/BarOverlapController.qml

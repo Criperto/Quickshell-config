@@ -3,6 +3,9 @@ import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
 import ".."
+import "EditorFieldMap.js" as EditorFieldMap
+import "GroupAndHierarchyOps.js" as GroupAndHierarchyOps
+import "TransformAndAlignOps.js" as TransformAndAlignOps
 
 Item {
     id: root
@@ -868,179 +871,20 @@ Item {
     function getObjectWorldCenter(obj) {
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
-        if (!obj) return { x: Math.round(sW * 0.5), y: Math.round(sH * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
-        if (obj.groupId) {
-            var p = getObjectById(obj.groupId)
-            if (p) {
-                var pPos = getObjectWorldCenter(p)
-                var offX = (obj.groupOffsetX ?? 0) * pPos.scaleX
-                var offY = (obj.groupOffsetY ?? 0) * pPos.scaleY
-                var rad = pPos.rot * (Math.PI / 180.0)
-                var wx = pPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
-                var wy = pPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
-                var myRot = pPos.rot + (obj.rotation ?? 0.0)
-                var mySx = pPos.scaleX * ((obj.scaleX ?? 1.0) * (obj.uniformScale ?? 1.0))
-                var mySy = pPos.scaleY * ((obj.scaleY ?? 1.0) * (obj.uniformScale ?? 1.0))
-                return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy }
-            }
-        }
-        var rx = obj.posX_ratio ?? 0.5
-        var ry = obj.posY_ratio ?? 0.5
-        var rot = obj.rotation ?? 0.0
-        var sx = (obj.scaleX ?? 1.0) * (obj.uniformScale ?? 1.0)
-        var sy = (obj.scaleY ?? 1.0) * (obj.uniformScale ?? 1.0)
-        return { x: Math.round(rx * sW), y: Math.round(ry * sH), rot: rot, scaleX: sx, scaleY: sy }
+        return GroupAndHierarchyOps.getObjectWorldCenter(objects, obj, sW, sH)
     }
 
     function recalculateGroupBounds(groupId) {
-        if (!groupId) return
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
-        var grp = null
-        var children = []
-        for (var i = 0; i < objects.length; i++) {
-            if (objects[i].id === groupId) grp = objects[i]
-            if (objects[i].groupId === groupId) children.push(objects[i])
-        }
-        if (!grp || children.length === 0) return
-
-        var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
-        for (var c = 0; c < children.length; c++) {
-            var ch = children[c]
-            var offX = ch.groupOffsetX ?? 0
-            var offY = ch.groupOffsetY ?? 0
-            var fallbackW = ch.type === "group" ? (ch.groupWidth || 100) : 200
-            var fallbackH = ch.type === "group" ? (ch.groupHeight || 60) : 100
-            var w = (ch.activeContentWidth > 0 ? ch.activeContentWidth : (ch.baseWidth ?? fallbackW)) * (ch.scaleX ?? 1.0) * (ch.uniformScale ?? 1.0)
-            var h = (ch.activeContentHeight > 0 ? ch.activeContentHeight : (ch.baseHeight ?? fallbackH)) * (ch.scaleY ?? 1.0) * (ch.uniformScale ?? 1.0)
-            var chCenter = LockGeometry.anchorToVisualCenter(offX, offY, ch.pivotX ?? 0.5, ch.pivotY ?? 0.5, w, h, ch.rotation ?? 0.0)
-            var left = chCenter.x - w / 2
-            var right = chCenter.x + w / 2
-            var top = chCenter.y - h / 2
-            var bottom = chCenter.y + h / 2
-            if (left < minX) minX = left
-            if (right > maxX) maxX = right
-            if (top < minY) minY = top
-            if (bottom > maxY) maxY = bottom
-        }
-        var driftX = Math.round((minX + maxX) / 2)
-        var driftY = Math.round((minY + maxY) / 2)
-        if (driftX !== 0 || driftY !== 0) {
-            var grpRot = (grp.rotation ?? 0.0) * (Math.PI / 180.0)
-            var grpScaleX = (grp.scaleX ?? 1.0) * (grp.uniformScale ?? 1.0)
-            var grpScaleY = (grp.scaleY ?? 1.0) * (grp.uniformScale ?? 1.0)
-            var worldDriftX = (driftX * grpScaleX) * Math.cos(grpRot) - (driftY * grpScaleY) * Math.sin(grpRot)
-            var worldDriftY = (driftX * grpScaleX) * Math.sin(grpRot) + (driftY * grpScaleY) * Math.cos(grpRot)
-            grp.posX_ratio = Number((((grp.posX_ratio ?? 0.5) * sW + worldDriftX) / sW).toFixed(4))
-            grp.posY_ratio = Number((((grp.posY_ratio ?? 0.5) * sH + worldDriftY) / sH).toFixed(4))
-            if (selectedObjectId === groupId) {
-                posX_ratio = grp.posX_ratio
-                posY_ratio = grp.posY_ratio
-                posX = Math.round(posX_ratio * sW)
-                posY = Math.round(posY_ratio * sH)
-            }
-            for (var dc = 0; dc < children.length; dc++) {
-                children[dc].groupOffsetX = (children[dc].groupOffsetX ?? 0) - driftX
-                children[dc].groupOffsetY = (children[dc].groupOffsetY ?? 0) - driftY
-                if (selectedObjectId === children[dc].id) {
-                    groupOffsetX = children[dc].groupOffsetX
-                    groupOffsetY = children[dc].groupOffsetY
-                }
-            }
-            minX -= driftX
-            maxX -= driftX
-            minY -= driftY
-            maxY -= driftY
-
-            if (grp.groupId) {
-                grp.groupOffsetX = (grp.groupOffsetX ?? 0) + Math.round(worldDriftX)
-                grp.groupOffsetY = (grp.groupOffsetY ?? 0) + Math.round(worldDriftY)
-                recalculateGroupBounds(grp.groupId)
-            }
-        }
-
-        var bw = Math.max(100, Math.round((maxX - minX) + 24))
-        var bh = Math.max(60, Math.round((maxY - minY) + 24))
-        grp.baseWidth = bw
-        grp.baseHeight = bh
-        grp.groupWidth = bw
-        grp.groupHeight = bh
-        if (selectedObjectId === groupId) {
-            baseWidth = bw
-            baseHeight = bh
-        }
+        var patch = GroupAndHierarchyOps.recalculateGroupBounds(objects, groupId, sW, sH, selectedObjectId, LockGeometry)
+        if (!patch) return
+        for (var k in patch) root[k] = patch[k]
     }
 
     function applyGroupLayout(groupId, mode, gap, align) {
-        if (!groupId) return
-        var newArr = objects.slice()
-        var grpIdx = -1
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === groupId && newArr[i].type === "group") {
-                grpIdx = i
-                break
-            }
-        }
-        if (grpIdx === -1) return
-
-        var grp = Object.assign({}, newArr[grpIdx])
-        if (mode !== undefined && mode !== null) grp.layoutMode = mode
-        if (gap !== undefined && gap !== null) grp.layoutGap = gap
-        if (align !== undefined && align !== null) grp.layoutAlign = align
-        newArr[grpIdx] = grp
-
-        var effMode = grp.layoutMode || "none"
-        var effGap = grp.layoutGap !== undefined ? grp.layoutGap : 16
-        var effAlign = grp.layoutAlign || "center"
-
-        if (effMode !== "none") {
-            var childIndices = []
-            for (var c = 0; c < newArr.length; c++) {
-                if (newArr[c].groupId === groupId) {
-                    childIndices.push(c)
-                }
-            }
-
-            if (childIndices.length > 0) {
-                var totalLength = 0
-                var childSizes = []
-
-                for (var ci = 0; ci < childIndices.length; ci++) {
-                    var ch = newArr[childIndices[ci]]
-                    var cw = (ch.activeContentWidth > 0 ? ch.activeContentWidth : (ch.baseWidth || 320)) * (ch.scaleX || 1.0) * (ch.uniformScale || 1.0)
-                    var ch_h = (ch.activeContentHeight > 0 ? ch.activeContentHeight : (ch.baseHeight || 130)) * (ch.scaleY || 1.0) * (ch.uniformScale || 1.0)
-                    childSizes.push({ w: cw, h: ch_h })
-                    if (effMode === "row") {
-                        totalLength += cw + (ci > 0 ? effGap : 0)
-                    } else if (effMode === "column") {
-                        totalLength += ch_h + (ci > 0 ? effGap : 0)
-                    }
-                }
-
-                var curOffset = -totalLength / 2
-                for (var k = 0; k < childIndices.length; k++) {
-                    var idx = childIndices[k]
-                    var childItem = Object.assign({}, newArr[idx])
-                    var cSize = childSizes[k]
-
-                    if (effMode === "row") {
-                        childItem.groupOffsetX = Math.round(curOffset + cSize.w / 2)
-                        if (effAlign === "start") childItem.groupOffsetY = Math.round(-cSize.h / 2)
-                        else if (effAlign === "end") childItem.groupOffsetY = Math.round(cSize.h / 2)
-                        else childItem.groupOffsetY = 0
-                        curOffset += cSize.w + effGap
-                    } else if (effMode === "column") {
-                        childItem.groupOffsetY = Math.round(curOffset + cSize.h / 2)
-                        if (effAlign === "start") childItem.groupOffsetX = Math.round(-cSize.w / 2)
-                        else if (effAlign === "end") childItem.groupOffsetX = Math.round(cSize.w / 2)
-                        else childItem.groupOffsetX = 0
-                        curOffset += cSize.h + effGap
-                    }
-                    newArr[idx] = childItem
-                }
-            }
-        }
-
+        var newArr = GroupAndHierarchyOps.applyGroupLayout(objects, groupId, mode, gap, align)
+        if (!newArr) return
         objects = newArr
         recalculateGroupBounds(groupId)
         syncFromSelectedObject()
@@ -1049,149 +893,14 @@ Item {
 
     function groupSelectedObjects() {
         var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
-        if (targets.length === 0) return
-
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
-
-        var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
-        var targetObjs = []
-
-        for (var i = 0; i < objects.length; i++) {
-            var o = objects[i]
-            if (targets.indexOf(o.id) !== -1) {
-                targetObjs.push(o)
-                var center = getObjectWorldCenter(o)
-                var cx = center.x
-                var cy = center.y
-                var fallbackW = o.type === "group" ? (o.groupWidth || 100) : 200
-                var fallbackH = o.type === "group" ? (o.groupHeight || 60) : 100
-                var w = (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth ?? fallbackW)) * (o.scaleX ?? 1.0) * (o.uniformScale ?? 1.0)
-                var h = (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight ?? fallbackH)) * (o.scaleY ?? 1.0) * (o.uniformScale ?? 1.0)
-                var oCenter = LockGeometry.anchorToVisualCenter(cx, cy, o.pivotX ?? 0.5, o.pivotY ?? 0.5, w, h, center.rot)
-                var left = oCenter.x - w / 2
-                var right = oCenter.x + w / 2
-                var top = oCenter.y - h / 2
-                var bottom = oCenter.y + h / 2
-                if (left < minX) minX = left
-                if (right > maxX) maxX = right
-                if (top < minY) minY = top
-                if (bottom > maxY) maxY = bottom
-            }
-        }
-
-        if (targetObjs.length === 0) return
-
-        var groupCenterX = (minX + maxX) / 2
-        var groupCenterY = (minY + maxY) / 2
-        var groupW = Math.max(100, Math.round((maxX - minX) + 24))
-        var groupH = Math.max(60, Math.round((maxY - minY) + 24))
-
-        var commonParentGroupId = targetObjs.length > 0 ? targetObjs[0].groupId : null
-        for (var cp = 1; cp < targetObjs.length; cp++) {
-            if (targetObjs[cp].groupId !== commonParentGroupId) {
-                commonParentGroupId = null
-                break
-            }
-        }
-
-        var parentGrp = commonParentGroupId ? getObjectById(commonParentGroupId) : null
-        var pWorld = parentGrp ? getObjectWorldCenter(parentGrp) : null
-        var pOffX = 0
-        var pOffY = 0
-        if (pWorld) {
-            var invPRad = -pWorld.rot * (Math.PI / 180.0)
-            var pdx = groupCenterX - pWorld.x
-            var pdy = groupCenterY - pWorld.y
-            pOffX = Math.round((pdx * Math.cos(invPRad) - pdy * Math.sin(invPRad)) / Math.max(0.001, pWorld.scaleX))
-            pOffY = Math.round((pdx * Math.sin(invPRad) + pdy * Math.cos(invPRad)) / Math.max(0.001, pWorld.scaleY))
-        }
-
-        var grp = {
-            id: "group_" + Date.now(),
-            type: "group",
-            name: "Grupo " + (objects.length + 1),
-            zIndex: objects.length + 1,
-            visible: true,
-            locked: false,
-            groupId: commonParentGroupId,
-            groupOffsetX: commonParentGroupId ? pOffX : null,
-            groupOffsetY: commonParentGroupId ? pOffY : null,
-            collapsed: false,
-            childrenIds: targetObjs.map(function(to) { return to.id }),
-            isMaskGroup: false,
-            isMask: false,
-            maskTargetId: null,
-            maskTargetIds: [],
-            maskCollapsed: false,
-            maskMode: "cutout",
-            depthCutoutMode: "normal",
-            depthCutoutThreshold: 50,
-            posX_ratio: Number((groupCenterX / sW).toFixed(4)),
-            posY_ratio: Number((groupCenterY / sH).toFixed(4)),
-            baseWidth: groupW,
-            baseHeight: groupH,
-            groupWidth: groupW,
-            groupHeight: groupH,
-            scaleX: 1.0,
-            scaleY: 1.0,
-            uniformScale: 1.0,
-            rotation: 0.0,
-            pivotX: 0.5,
-            pivotY: 0.5,
-            perspectiveX: 0.0,
-            perspectiveY: 0.0,
-            perspectiveDistance: 800.0,
-            elementOpacity: 1.0,
-            parallaxFollow: false,
-            parallaxFactor: 1.0,
-            targetScreen: targetObjs[0].targetScreen ?? "all",
-            responsiveScale: false
-        }
-
-        var newArr = objects.slice()
-        for (var j = 0; j < newArr.length; j++) {
-            if (targets.indexOf(newArr[j].id) !== -1) {
-                newArr[j] = Object.assign({}, newArr[j])
-                newArr[j].groupId = grp.id
-                newArr[j].targetScreen = grp.targetScreen
-                newArr[j].responsiveScale = false
-                var cCenter = getObjectWorldCenter(newArr[j])
-                newArr[j].groupOffsetX = Math.round(cCenter.x - groupCenterX)
-                newArr[j].groupOffsetY = Math.round(cCenter.y - groupCenterY)
-            }
-            if (commonParentGroupId && newArr[j].id === commonParentGroupId) {
-                newArr[j] = Object.assign({}, newArr[j])
-                var updatedChildren = (newArr[j].childrenIds || []).filter(function(cid) {
-                    return targets.indexOf(cid) === -1
-                })
-                updatedChildren.push(grp.id)
-                newArr[j].childrenIds = updatedChildren
-            }
-        }
-        // Insertar el grupo contiguo a sus elementos hijos y reasignar zIndex coherente
-        var maxTargetIndex = -1
-        for (var idx = 0; idx < newArr.length; idx++) {
-            if (targets.indexOf(newArr[idx].id) !== -1) {
-                if (idx > maxTargetIndex) maxTargetIndex = idx
-            }
-        }
-        if (maxTargetIndex >= 0) {
-            newArr.splice(maxTargetIndex + 1, 0, grp)
-        } else {
-            newArr.push(grp)
-        }
-
-        for (var k = 0; k < newArr.length; k++) {
-            newArr[k] = Object.assign({}, newArr[k])
-            newArr[k].zIndex = k + 1
-        }
-        objects = newArr
-        if (commonParentGroupId) {
-            recalculateGroupBounds(commonParentGroupId)
-        }
-        selectedObjectId = grp.id
-        selectedObjectIds = [grp.id]
+        var res = GroupAndHierarchyOps.groupObjects(objects, targets, sW, sH, LockGeometry)
+        if (!res) return
+        objects = res.objects
+        if (res.parentGroupId) recalculateGroupBounds(res.parentGroupId)
+        selectedObjectId = res.groupId
+        selectedObjectIds = [res.groupId]
         syncFromSelectedObject()
         commitObjectsNow()
         commitAction("Agrupar")
@@ -1199,73 +908,15 @@ Item {
     }
 
     function ungroupObject(groupId) {
-        if (!groupId) return
-        var grp = getObjectById(groupId)
-        if (!grp) return
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
-        var grpX = (grp.posX_ratio ?? 0.5) * sW
-        var grpY = (grp.posY_ratio ?? 0.5) * sH
-        var grpScaleX = (grp.scaleX ?? 1.0) * (grp.uniformScale ?? 1.0)
-        var grpScaleY = (grp.scaleY ?? 1.0) * (grp.uniformScale ?? 1.0)
-        var grpRotRad = (grp.rotation ?? 0.0) * (Math.PI / 180.0)
-
-        var parentGrpId = grp.groupId
-        var parentGrp = parentGrpId ? getObjectById(parentGrpId) : null
-
-        var newArr = []
-        var releasedIds = []
-        for (var i = 0; i < objects.length; i++) {
-            var o = Object.assign({}, objects[i])
-            if (o.groupId === groupId) {
-                var unrotX = (o.groupOffsetX ?? 0) * grpScaleX
-                var unrotY = (o.groupOffsetY ?? 0) * grpScaleY
-                if (parentGrp) {
-                    o.groupId = parentGrpId
-                    var localX = (grp.groupOffsetX ?? 0) + (unrotX * Math.cos(grpRotRad) - unrotY * Math.sin(grpRotRad))
-                    var localY = (grp.groupOffsetY ?? 0) + (unrotX * Math.sin(grpRotRad) + unrotY * Math.cos(grpRotRad))
-                    o.groupOffsetX = Math.round(localX)
-                    o.groupOffsetY = Math.round(localY)
-                } else {
-                    var absX = grpX + (unrotX * Math.cos(grpRotRad) - unrotY * Math.sin(grpRotRad))
-                    var absY = grpY + (unrotX * Math.sin(grpRotRad) + unrotY * Math.cos(grpRotRad))
-                    o.posX_ratio = Number((absX / sW).toFixed(4))
-                    o.posY_ratio = Number((absY / sH).toFixed(4))
-                    o.groupId = null
-                    o.groupOffsetX = null
-                    o.groupOffsetY = null
-                }
-                o.scaleX = Number(((o.scaleX ?? 1.0) * (grp.scaleX ?? 1.0)).toFixed(3))
-                o.scaleY = Number(((o.scaleY ?? 1.0) * (grp.scaleY ?? 1.0)).toFixed(3))
-                o.uniformScale = Number(((o.uniformScale ?? 1.0) * (grp.uniformScale ?? 1.0)).toFixed(3))
-                var finalRot = (o.rotation ?? 0.0) + (grp.rotation ?? 0.0)
-                while (finalRot > 180) finalRot -= 360
-                while (finalRot < -180) finalRot += 360
-                o.rotation = Number(finalRot.toFixed(1))
-                var finalPerspX = (o.perspectiveX ?? 0.0) + (grp.perspectiveX ?? 0.0)
-                var finalPerspY = (o.perspectiveY ?? 0.0) + (grp.perspectiveY ?? 0.0)
-                o.perspectiveX = Number(finalPerspX.toFixed(1))
-                o.perspectiveY = Number(finalPerspY.toFixed(1))
-                if (grp.perspectiveDistance !== undefined && grp.perspectiveDistance !== 800) {
-                    o.perspectiveDistance = grp.perspectiveDistance
-                }
-                releasedIds.push(o.id)
-                newArr.push(o)
-            } else if (o.id === parentGrpId) {
-                var pChildren = (o.childrenIds || []).filter(function(cid) { return cid !== groupId })
-                o.childrenIds = pChildren.concat(releasedIds)
-                newArr.push(o)
-            } else if (o.id !== groupId) {
-                newArr.push(o)
-            }
-        }
-        objects = newArr
-        if (parentGrpId) {
-            recalculateGroupBounds(parentGrpId)
-        }
-        if (releasedIds.length > 0) {
-            selectedObjectId = releasedIds[0]
-            selectedObjectIds = releasedIds
+        var res = GroupAndHierarchyOps.ungroupObject(objects, groupId, sW, sH)
+        if (!res) return
+        objects = res.objects
+        if (res.parentGroupId) recalculateGroupBounds(res.parentGroupId)
+        if (res.releasedIds.length > 0) {
+            selectedObjectId = res.releasedIds[0]
+            selectedObjectIds = res.releasedIds
         } else {
             selectedObjectId = ""
             selectedObjectIds = []
@@ -2808,19 +2459,13 @@ Item {
     }
 
     function resetActiveObjectTransform() {
-        var obj = selectedObject
-        if (!obj) return
-        scaleX = 1.0
-        scaleY = 1.0
-        uniformScale = 1.0
-        rotation = 0.0
-        pivotX = 0.5
-        pivotY = 0.5
-        perspectiveX = 0.0
-        perspectiveY = 0.0
-        perspectiveDistance = 800.0
-        elementOpacity = 1.0
-        syncToSelectedObject(true)
+        if (!selectedObject) return
+        patchSelectedObject({
+            scaleX: 1.0, scaleY: 1.0, uniformScale: 1.0, rotation: 0.0,
+            pivotX: 0.5, pivotY: 0.5,
+            perspectiveX: 0.0, perspectiveY: 0.0, perspectiveDistance: 800.0,
+            elementOpacity: 1.0
+        }, true)
         commitAction("Restablecer Transformación")
     }
 
@@ -3602,52 +3247,38 @@ Item {
     /**
      * Sincroniza las propiedades reactivas del EditorState desde el objeto actualmente seleccionado.
      */
+    function patchSelectedObject(patch, immediate) {
+        if (!patch || typeof patch !== "object") return
+        var prevSync = isSyncing
+        isSyncing = true
+        for (var k in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, k) && root[k] !== undefined) {
+                root[k] = patch[k]
+            }
+        }
+        isSyncing = prevSync
+        if (selectedObject) {
+            syncToSelectedObject(immediate === true)
+        }
+    }
+
     function syncFromSelectedObject() {
         var obj = selectedObject
         if (!obj) {
             isSyncing = true
-            _lastGradientSyncId = ""
-            selectedGradientStopIndex = 0
-            activeGradientTarget = "fill"
-            groupId = ""
-            groupOffsetX = 0
-            groupOffsetY = 0
-            groupWidth = 200
-            groupHeight = 200
-            posX_ratio = 0.5
-            posY_ratio = 0.38
+            for (var k in EditorFieldMap.NO_SELECTION_DEFAULTS) {
+                root[k] = EditorFieldMap.NO_SELECTION_DEFAULTS[k]
+            }
             posX = Math.round(screenWidth / 2)
             posY = Math.round(screenHeight * 0.38)
-            baseWidth = 320
-            baseHeight = 130
-            activeContentWidth = 320
-            activeContentHeight = 130
-            pivotX = 0.5
-            pivotY = 0.5
-            useCustomShapes = false
-            glyphGroupId = ""
-            glyphDistribution = "cycle"
-            glyphSize = 14
-            glyphSpacing = 10
-            glyphOffsetY = 0.0
-            glyphOffsetX = 0.0
-            isPasswordShapesGroup = false
-            passwordInputId = ""
-            expressions = ({})
-            alias = ""
-            state = ({})
-            hitbox = ({})
-            actions = ({})
-            motion = ({})
-            selectedMotionProperty = ""
-            fadeInMs = 150
-            fadeOutMs = 150
-            fadeDelayMs = 0
+            for (var di = 0; di < EditorFieldMap.DICT_FIELDS.length; di++) {
+                root[EditorFieldMap.DICT_FIELDS[di]] = ({})
+            }
             isSyncing = false
             return
         }
+
         isSyncing = true
-        groupId = obj.groupId ?? ""
         groupOffsetX = obj.groupOffsetX ?? 0
         groupOffsetY = obj.groupOffsetY ?? 0
         if (obj.groupId) {
@@ -3678,200 +3309,8 @@ Item {
             posX = Math.round(posX_ratio * screenWidth)
             posY = Math.round(posY_ratio * screenHeight)
         }
-        baseWidth = obj.baseWidth ?? 320
-        baseHeight = obj.baseHeight ?? 130
-        shapeType = obj.shapeType ?? "rectangle"
 
-        if (obj.type === "shape" || obj.type === "media_art") {
-            activeContentWidth = obj.baseWidth ?? (shapeType === "circle" || shapeType === "star" ? 160 : (obj.type === "media_art" ? 160 : 240))
-            activeContentHeight = obj.baseHeight ?? 160
-        } else if (obj.type === "media_title" || obj.type === "media_artist" || obj.type === "media_position" || obj.type === "media_duration" || obj.type === "date") {
-            activeContentWidth = obj.baseWidth ?? (obj.type === "date" ? 260 : (obj.type === "media_position" || obj.type === "media_duration" ? 60 : 218))
-            activeContentHeight = obj.baseHeight ?? (obj.type === "date" ? 36 : (obj.type === "media_artist" || obj.type === "media_position" || obj.type === "media_duration" ? 18 : 20))
-        } else if (obj.type === "clock" || obj.type === "custom_text") {
-            activeContentWidth = obj.baseWidth ?? (obj.type === "custom_text" ? 240 : 280)
-            activeContentHeight = obj.baseHeight ?? (obj.type === "custom_text" ? 32 : 60)
-        } else if (obj.type === "weather_icon") {
-            activeContentWidth = obj.baseWidth ?? 36
-            activeContentHeight = obj.baseHeight ?? 36
-        } else if (obj.type === "weather_temp") {
-            activeContentWidth = obj.baseWidth ?? 80
-            activeContentHeight = obj.baseHeight ?? 40
-        } else {
-            activeContentWidth = 0
-            activeContentHeight = 0
-        }
-        scaleX = obj.scaleX ?? 1.0
-        scaleY = obj.scaleY ?? 1.0
-        uniformScale = obj.uniformScale ?? 1.0
-        rotation = obj.rotation ?? 0.0
-        perspectiveX = obj.perspectiveX ?? 0.0
-        perspectiveY = obj.perspectiveY ?? 0.0
-        perspectiveDistance = obj.perspectiveDistance ?? 800.0
-        elementOpacity = obj.elementOpacity ?? 1.0
-        pivotX = obj.pivotX ?? 0.5
-        pivotY = obj.pivotY ?? 0.5
-
-        radiusUniform = obj.radiusUniform ?? 16.0
-        radiusIndependent = obj.radiusIndependent ?? false
-        radiusTopLeft = obj.radiusTopLeft ?? (obj.radiusUniform ?? 16.0)
-        radiusTopRight = obj.radiusTopRight ?? (obj.radiusUniform ?? 16.0)
-        radiusBottomRight = obj.radiusBottomRight ?? (obj.radiusUniform ?? 16.0)
-        radiusBottomLeft = obj.radiusBottomLeft ?? (obj.radiusUniform ?? 16.0)
-        fillAlpha = obj.fillAlpha ?? 1.0
-        polygonSides = obj.polygonSides ?? 3
-        polygonRadius = obj.polygonRadius ?? 0.0
-        circleStart = obj.circleStart ?? 0.0
-        circleSweep = obj.circleSweep ?? 360.0
-        circleRatio = obj.circleRatio ?? 0.0
-        starPoints = obj.starPoints ?? 5
-        starRatio = obj.starRatio ?? 0.382
-        starRadius = obj.starRadius ?? 0.0
-        glyphOffsetY = obj.glyphOffsetY ?? 0.0
-        glyphOffsetX = obj.glyphOffsetX ?? 0.0
-
-        parallaxFollow = obj.parallaxFollow ?? false
-        parallaxFactor = obj.parallaxFactor ?? 1.0
-        isMaskGroup = obj.isMaskGroup ?? false
-        isMask = obj.isMask ?? false
-        maskTargetIds = obj.maskTargetIds ? obj.maskTargetIds.slice() : (obj.maskTargetId ? [obj.maskTargetId] : [])
-        maskTargetId = obj.maskTargetId ?? (maskTargetIds.length > 0 ? maskTargetIds[0] : "")
-        maskCollapsed = obj.maskCollapsed ?? false
-        maskMode = obj.maskMode ?? "cutout"
-        maskModelName = (obj.maskModelName && obj.maskModelName !== "silueta") ? obj.maskModelName : "birefnet-general"
-        invertMask = obj.invertMask ?? false
-        maskChoke = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
-        maskFeather = (obj.maskFeather !== undefined && obj.maskFeather !== null) ? Number(obj.maskFeather) : 0.0
-        depthCutoutMode = obj.depthCutoutMode || "normal"
-        depthCutoutThreshold = obj.depthCutoutThreshold !== undefined ? obj.depthCutoutThreshold : 50
-        groupLayoutMode = obj.layoutMode ?? "none"
-        groupLayoutGap = obj.layoutGap !== undefined ? obj.layoutGap : 16
-        groupLayoutAlign = obj.layoutAlign ?? "center"
-        groupWidth = obj.groupWidth ?? (obj.baseWidth ?? 200)
-        groupHeight = obj.groupHeight ?? (obj.baseHeight ?? 200)
-
-        fontChoice = obj.fontChoice ?? 0
-        useSystemFont = obj.useSystemFont ?? false
-        customFontFamily = obj.customFontFamily ?? ""
-        fontWeight = obj.fontWeight ?? Font.Bold
-        fontItalic = obj.fontItalic ?? false
-        baseFontSize = obj.baseFontSize ?? (obj.type === "password_input" ? 20 : ((obj.type === "date" || obj.type === "weather_temp") ? 32 : (obj.type === "custom_text" ? 24 : 110)))
-        timeFormat = obj.timeFormat ?? 0
-        letterSpacing = obj.letterSpacing ?? (obj.type === "password_input" ? 3.0 : 0.0)
-        textAlign = obj.textAlign ?? "center"
-        iconName = obj.iconName ?? "send.svg"
-        hoverPressEffects = obj.hoverPressEffects ?? true
-        powerAction = obj.powerAction ?? (obj.type === "power_reboot" ? "reboot" : (obj.type === "power_suspend" ? "suspend" : (obj.type === "power_logout" ? "logout" : "shutdown")))
-        mediaAction = obj.mediaAction ?? ((obj.type === "media_prev") ? "prev" : ((obj.type === "media_next") ? "next" : ((obj.type === "media_shuffle") ? "shuffle" : ((obj.type === "media_loop") ? "loop" : "play_pause"))))
-        hideWhenNoCover = obj.hideWhenNoCover ?? false
-        hideWhenNoMedia = obj.hideWhenNoMedia ?? false
-        visibleCondition = obj.visibleCondition || (obj.hideWhenNoMedia ? "hasMedia" : "")
-
-        textColorChoice = obj.textColorChoice ?? "text"
-        isCustomColor = obj.isCustomColor ?? false
-        customHex = obj.customHex ?? "#ffffff"
-        customHue = obj.customHue ?? 0.0
-        customSat = obj.customSat ?? 0.0
-        customVal = obj.customVal ?? 1.0
-
-        strokeEnabled = obj.strokeEnabled ?? false
-        strokeWidth = obj.strokeWidth ?? 2.0
-        strokeColorChoice = obj.strokeColorChoice ?? "black"
-        isCustomStrokeColor = obj.isCustomStrokeColor ?? false
-        customStrokeHex = obj.customStrokeHex ?? "#000000"
-        customStrokeHue = obj.customStrokeHue ?? 0.0
-        customStrokeSat = obj.customStrokeSat ?? 0.0
-        customStrokeVal = obj.customStrokeVal ?? 0.0
-        gradient = obj.gradient ? LockGradientUtils.clone(obj.gradient, "accent", "color4") : LockGradientUtils.createDefaultGradient("accent", "color4")
-        strokeGradient = obj.strokeGradient ? LockGradientUtils.clone(obj.strokeGradient, "accent", "text") : LockGradientUtils.createDefaultGradient("accent", "text")
-        var switchedObj = (_lastGradientSyncId !== obj.id)
-        _lastGradientSyncId = obj.id
-        if (switchedObj) {
-            selectedGradientStopIndex = 0
-            if (activeGradientTarget === "stroke" && !(strokeEnabled && strokeGradient && strokeGradient.enabled)) {
-                activeGradientTarget = "fill"
-            }
-        } else {
-            var targetG = (activeGradientTarget === "stroke") ? strokeGradient : gradient
-            var maxIdx = (targetG && LockGradientUtils.isArrayLike(targetG.stops)) ? Math.max(0, targetG.stops.length - 1) : 0
-            selectedGradientStopIndex = Math.max(0, Math.min(maxIdx, selectedGradientStopIndex))
-        }
-
-        shadowEnabled = obj.shadowEnabled ?? false
-        shadowOffsetX = obj.shadowOffsetX ?? 4.0
-        shadowOffsetY = obj.shadowOffsetY ?? 6.0
-        shadowBlur = obj.shadowBlur ?? 0.5
-        shadowColorChoice = obj.shadowColorChoice ?? "black"
-        isCustomShadowColor = obj.isCustomShadowColor ?? false
-        customShadowHex = obj.customShadowHex ?? "#000000"
-        customShadowHue = obj.customShadowHue ?? 0.0
-        customShadowSat = obj.customShadowSat ?? 0.0
-        customShadowVal = obj.customShadowVal ?? 0.0
-        customShadowAlpha = obj.customShadowAlpha ?? 0.85
-
-        blurEnabled = obj.blurEnabled ?? false
-        blurAmount = obj.blurAmount ?? 0.85
-        blurMax = obj.blurMax ?? 48.0
-        glassTintOpacity = obj.glassTintOpacity ?? 0.35
-
-        liquidGlassEnabled = obj.liquidGlassEnabled ?? false
-        liquidBezel = obj.liquidBezel ?? 18.0
-        liquidThickness = obj.liquidThickness ?? 24.0
-        liquidIor = obj.liquidIor ?? 1.5
-        liquidDispersion = obj.liquidDispersion ?? 0.06
-        liquidFrost = obj.liquidFrost ?? 1.5
-        liquidSaturation = obj.liquidSaturation ?? 1.25
-        liquidRim = obj.liquidRim ?? 0.75
-        liquidLightAngle = obj.liquidLightAngle ?? 315.0
-        liquidTintAmount = obj.liquidTintAmount ?? 0.12
-
-        targetScreen = obj.targetScreen ?? "all"
-        focusMode = obj.focusMode ?? "always"
-        responsiveScale = obj.responsiveScale ?? true
-        type = obj.type ?? "clock"
-        dateFormat = obj.dateFormat ?? 0
-        customContent = obj.customContent ?? "Quickshell Lockscreen"
-
-        useCustomShapes = obj.useCustomShapes ?? false
-        glyphGroupId = obj.glyphGroupId ?? ""
-        glyphDistribution = obj.glyphDistribution ?? "cycle"
-        glyphSize = obj.glyphSize ?? 14
-        glyphSpacing = obj.glyphSpacing ?? 10
-        isPasswordShapesGroup = obj.isPasswordShapesGroup ?? false
-        passwordInputId = obj.passwordInputId ?? ""
-
-        authWrongPasswordColor = obj.wrongPasswordColor ?? (Theme.danger ?? "#ff5555")
-        authCapsLockColor = obj.capsLockColor ?? (Theme.warning ?? "#f5a97f")
-        authActionRequiredColor = obj.actionRequiredColor ?? (Theme.warning ?? "#fab387")
-        authShakeOnFail = obj.shakeOnFail ?? true
-        authPreviewState = obj.previewState ?? "fail"
-        authWrongPasswordText = obj.wrongPasswordText ?? ""
-        authCapsLockText = obj.capsLockText ?? ""
-        authActionRequiredText = obj.actionRequiredText ?? ""
-        var targetExprs = (obj.expressions && typeof obj.expressions === "object") ? obj.expressions : ({})
-        if (JSON.stringify(expressions) !== JSON.stringify(targetExprs)) {
-            expressions = Object.assign({}, targetExprs)
-        }
-        alias = obj.alias ?? ""
-        var targetState = (obj.state && typeof obj.state === "object") ? obj.state : ({})
-        if (JSON.stringify(state) !== JSON.stringify(targetState)) {
-            state = Object.assign({}, targetState)
-        }
-        var targetHitbox = (obj.hitbox && typeof obj.hitbox === "object") ? obj.hitbox : ({})
-        if (JSON.stringify(hitbox) !== JSON.stringify(targetHitbox)) {
-            hitbox = Object.assign({}, targetHitbox)
-        }
-        var targetActions = (obj.actions && typeof obj.actions === "object") ? obj.actions : ({})
-        if (JSON.stringify(actions) !== JSON.stringify(targetActions)) {
-            actions = Object.assign({}, targetActions)
-        }
-        var targetMotion = (obj.motion && typeof obj.motion === "object") ? obj.motion : ({})
-        if (JSON.stringify(motion) !== JSON.stringify(targetMotion)) {
-            motion = Object.assign({}, targetMotion)
-        }
-        fadeInMs = obj.fadeInMs ?? 150
-        fadeOutMs = obj.fadeOutMs ?? 150
-        fadeDelayMs = obj.fadeDelayMs ?? 0
+        EditorFieldMap.syncFromObject(root, obj, Theme.danger, Theme.warning, Font.Bold, LockGradientUtils)
         isSyncing = false
     }
 
@@ -3926,250 +3365,8 @@ Item {
             obj.posX_ratio = Number(posX_ratio.toFixed(4))
             obj.posY_ratio = Number(posY_ratio.toFixed(4))
         }
-        obj.baseWidth = Math.round(baseWidth)
-        obj.baseHeight = Math.round(baseHeight)
-        obj.scaleX = Number(scaleX.toFixed(4))
-        obj.scaleY = Number(scaleY.toFixed(4))
-        obj.uniformScale = Number(uniformScale.toFixed(4))
-        obj.rotation = Number(rotation.toFixed(1))
-        obj.perspectiveX = Number(perspectiveX.toFixed(1))
-        obj.perspectiveY = Number(perspectiveY.toFixed(1))
-        obj.perspectiveDistance = Number(perspectiveDistance.toFixed(1))
-        obj.elementOpacity = Number(elementOpacity.toFixed(2))
-        obj.pivotX = Number(pivotX.toFixed(3))
-        obj.pivotY = Number(pivotY.toFixed(3))
 
-        obj.shapeType = shapeType
-        obj.radiusUniform = Number(radiusUniform.toFixed(1))
-        obj.radiusIndependent = radiusIndependent
-        obj.radiusTopLeft = Number(radiusTopLeft.toFixed(1))
-        obj.radiusTopRight = Number(radiusTopRight.toFixed(1))
-        obj.radiusBottomRight = Number(radiusBottomRight.toFixed(1))
-        obj.radiusBottomLeft = Number(radiusBottomLeft.toFixed(1))
-        obj.fillAlpha = Number(fillAlpha.toFixed(2))
-        obj.polygonSides = polygonSides
-        obj.polygonRadius = Number(polygonRadius.toFixed(1))
-        obj.circleStart = Number(circleStart.toFixed(1))
-        obj.circleSweep = Number(circleSweep.toFixed(1))
-        obj.circleRatio = Number(circleRatio.toFixed(3))
-        obj.starPoints = starPoints
-        obj.starRatio = Number(starRatio.toFixed(3))
-        obj.starRadius = Number(starRadius.toFixed(1))
-        obj.glyphOffsetY = Number(glyphOffsetY.toFixed(1))
-        obj.glyphOffsetX = Number(glyphOffsetX.toFixed(1))
-
-        obj.parallaxFollow = parallaxFollow
-        obj.parallaxFactor = Number(parallaxFactor.toFixed(2))
-        obj.isMaskGroup = isMaskGroup
-        obj.isMask = isMask
-        obj.maskTargetIds = maskTargetIds ? maskTargetIds.slice() : []
-        obj.maskTargetId = maskTargetId ? maskTargetId : (obj.maskTargetIds.length > 0 ? obj.maskTargetIds[0] : null)
-        obj.maskCollapsed = maskCollapsed
-        obj.maskMode = maskMode || "cutout"
-        obj.maskModelName = maskModelName
-        obj.invertMask = invertMask
-        obj.maskChoke = maskChoke
-        obj.maskFeather = Number((maskFeather !== undefined ? maskFeather : 0.0).toFixed(1))
-        obj.depthCutoutMode = depthCutoutMode
-        obj.depthCutoutThreshold = depthCutoutThreshold
-        obj.type = type
-
-        obj.fontChoice = fontChoice
-        obj.useSystemFont = useSystemFont
-        obj.customFontFamily = customFontFamily
-        obj.fontWeight = fontWeight
-        obj.fontItalic = fontItalic
-        obj.baseFontSize = Math.round(baseFontSize)
-        obj.timeFormat = timeFormat
-        obj.dateFormat = dateFormat
-        obj.customContent = customContent
-        obj.letterSpacing = Number(letterSpacing.toFixed(1))
-        obj.textAlign = textAlign
-        obj.iconName = iconName
-        obj.hoverPressEffects = hoverPressEffects
-        obj.powerAction = powerAction
-        obj.mediaAction = mediaAction
-        obj.hideWhenNoCover = hideWhenNoCover
-        obj.hideWhenNoMedia = hideWhenNoMedia
-        obj.visibleCondition = visibleCondition
-
-        obj.textColorChoice = textColorChoice
-        obj.isCustomColor = isCustomColor
-        obj.customHex = customHex
-        obj.customHue = Number(customHue.toFixed(3))
-        obj.customSat = Number(customSat.toFixed(3))
-        obj.customVal = Number(customVal.toFixed(3))
-
-        obj.strokeEnabled = strokeEnabled
-        obj.strokeWidth = Number(strokeWidth.toFixed(1))
-        obj.strokeColorChoice = strokeColorChoice
-        obj.isCustomStrokeColor = isCustomStrokeColor
-        obj.customStrokeHex = customStrokeHex
-        obj.customStrokeHue = Number(customStrokeHue.toFixed(3))
-        obj.customStrokeSat = Number(customStrokeSat.toFixed(3))
-        obj.customStrokeVal = Number(customStrokeVal.toFixed(3))
-        obj.gradient = LockGradientUtils.clone(gradient, "accent", "color4")
-        obj.strokeGradient = LockGradientUtils.clone(strokeGradient, "accent", "text")
-
-        obj.shadowEnabled = shadowEnabled
-        obj.shadowOffsetX = Number(shadowOffsetX.toFixed(1))
-        obj.shadowOffsetY = Number(shadowOffsetY.toFixed(1))
-        obj.shadowBlur = Number(shadowBlur.toFixed(2))
-        obj.shadowColorChoice = shadowColorChoice
-        obj.isCustomShadowColor = isCustomShadowColor
-        obj.customShadowHex = customShadowHex
-        obj.customShadowHue = Number(customShadowHue.toFixed(3))
-        obj.customShadowSat = Number(customShadowSat.toFixed(3))
-        obj.customShadowVal = Number(customShadowVal.toFixed(3))
-        obj.customShadowAlpha = Number(customShadowAlpha.toFixed(2))
-
-        obj.blurEnabled = blurEnabled
-        obj.blurAmount = Number(blurAmount.toFixed(2))
-        obj.blurMax = Number(blurMax.toFixed(1))
-        obj.glassTintOpacity = Number(glassTintOpacity.toFixed(2))
-
-        obj.liquidGlassEnabled = liquidGlassEnabled
-        obj.liquidBezel = Number(liquidBezel.toFixed(1))
-        obj.liquidThickness = Number(liquidThickness.toFixed(1))
-        obj.liquidIor = Number(liquidIor.toFixed(2))
-        obj.liquidDispersion = Number(liquidDispersion.toFixed(3))
-        obj.liquidFrost = Number(liquidFrost.toFixed(1))
-        obj.liquidSaturation = Number(liquidSaturation.toFixed(2))
-        obj.liquidRim = Number(liquidRim.toFixed(2))
-        obj.liquidLightAngle = Number(liquidLightAngle.toFixed(1))
-        obj.liquidTintAmount = Number(liquidTintAmount.toFixed(2))
-
-        obj.targetScreen = targetScreen
-        if (obj.type === "group") {
-            obj.groupWidth = Math.round(groupWidth)
-            obj.groupHeight = Math.round(groupHeight)
-            for (var c = 0; c < objects.length; c++) {
-                if (objects[c].groupId === obj.id) {
-                    objects[c].targetScreen = targetScreen
-                    objects[c].responsiveScale = responsiveScale
-                    objects[c].focusMode = focusMode
-                }
-            }
-        }
-        obj.focusMode = focusMode
-        obj.responsiveScale = responsiveScale
-
-        obj.useCustomShapes = useCustomShapes
-        obj.glyphGroupId = glyphGroupId
-        obj.glyphDistribution = glyphDistribution
-        obj.glyphSize = Math.round(glyphSize)
-        obj.glyphSpacing = Math.round(glyphSpacing)
-        obj.isPasswordShapesGroup = isPasswordShapesGroup
-        obj.passwordInputId = passwordInputId
-
-        if (obj.type === "auth_feedback") {
-            obj.wrongPasswordColor = authWrongPasswordColor
-            obj.capsLockColor = authCapsLockColor
-            obj.actionRequiredColor = authActionRequiredColor
-            obj.shakeOnFail = authShakeOnFail
-            obj.previewState = authPreviewState
-            obj.wrongPasswordText = authWrongPasswordText
-            obj.capsLockText = authCapsLockText
-            obj.actionRequiredText = authActionRequiredText
-        }
-
-        // Multi-select batch property propagation
-        if (selectedObjectIds && selectedObjectIds.length > 1) {
-            var batchProps = [
-                "uniformScale", "scaleX", "scaleY", "rotation",
-                "pivotX", "pivotY",
-                "elementOpacity", "fillAlpha",
-                "textColorChoice", "isCustomColor", "customHex",
-                "customHue", "customSat", "customVal",
-                "strokeEnabled", "strokeWidth", "strokeColorChoice",
-                "isCustomStrokeColor", "customStrokeHex",
-                "customStrokeHue", "customStrokeSat", "customStrokeVal",
-                "shadowEnabled", "shadowOffsetX", "shadowOffsetY", "shadowBlur",
-                "shadowColorChoice", "isCustomShadowColor", "customShadowHex",
-                "customShadowHue", "customShadowSat", "customShadowVal", "customShadowAlpha",
-                "blurEnabled", "blurAmount", "blurMax", "glassTintOpacity",
-                "liquidGlassEnabled", "liquidBezel", "liquidThickness", "liquidIor", "liquidDispersion",
-                "liquidFrost", "liquidSaturation", "liquidRim", "liquidLightAngle", "liquidTintAmount",
-                "gradient", "strokeGradient",
-                "timeFormat", "maskFeather",
-                "radiusUniform", "hoverPressEffects",
-                "fontChoice", "baseFontSize", "letterSpacing", "textAlign",
-                "perspectiveX", "perspectiveY", "perspectiveDistance"
-            ]
-            var otherTargets = []
-            for (var si = 0; si < objects.length; si++) {
-                var cand = objects[si]
-                if (cand.id !== selectedObjectId && cand.type !== "wallpaper_mask" && selectedObjectIds.indexOf(cand.id) !== -1) {
-                    otherTargets.push(cand)
-                }
-            }
-            if (otherTargets.length > 0) {
-                for (var bi = 0; bi < batchProps.length; bi++) {
-                    var bprop = batchProps[bi]
-                    if (obj[bprop] !== undefined) {
-                        for (var ti = 0; ti < otherTargets.length; ti++) {
-                            if (bprop === "gradient" || bprop === "strokeGradient") {
-                                otherTargets[ti][bprop] = LockGradientUtils.clone(obj[bprop])
-                            } else {
-                                otherTargets[ti][bprop] = obj[bprop]
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        if (expressions && Object.keys(expressions).length > 0) {
-            obj.expressions = Object.assign({}, expressions)
-        } else {
-            delete obj.expressions
-        }
-
-        if (alias && alias.trim() !== "") {
-            obj.alias = alias.trim()
-        } else {
-            delete obj.alias
-        }
-
-        if (state && Object.keys(state).length > 0) {
-            obj.state = Object.assign({}, state)
-        } else {
-            delete obj.state
-        }
-
-        if (hitbox && Object.keys(hitbox).length > 0) {
-            obj.hitbox = Object.assign({}, hitbox)
-        } else {
-            delete obj.hitbox
-        }
-
-        if (actions && Object.keys(actions).length > 0) {
-            obj.actions = Object.assign({}, actions)
-        } else {
-            delete obj.actions
-        }
-
-        if (motion && Object.keys(motion).length > 0) {
-            obj.motion = Object.assign({}, motion)
-        } else {
-            delete obj.motion
-        }
-
-        if (fadeInMs !== 150) {
-            obj.fadeInMs = fadeInMs
-        } else {
-            delete obj.fadeInMs
-        }
-        if (fadeOutMs !== 150) {
-            obj.fadeOutMs = fadeOutMs
-        } else {
-            delete obj.fadeOutMs
-        }
-        if (fadeDelayMs !== 0) {
-            obj.fadeDelayMs = fadeDelayMs
-        } else {
-            delete obj.fadeDelayMs
-        }
+        EditorFieldMap.syncToObject(root, obj, objects, selectedObjectId, selectedObjectIds, LockGradientUtils)
 
         if (immediate === true) {
             commitObjectsNow()
@@ -4285,130 +3482,32 @@ Item {
         pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Movimiento")
     }
 
-    onAliasChanged: syncToSelectedObject()
-    onStateChanged: syncToSelectedObject()
-    onHitboxChanged: syncToSelectedObject()
-    onActionsChanged: syncToSelectedObject()
-    onMotionChanged: syncToSelectedObject()
-    onFadeInMsChanged: syncToSelectedObject()
-    onFadeOutMsChanged: syncToSelectedObject()
-    onFadeDelayMsChanged: syncToSelectedObject()
-    onGroupWidthChanged: syncToSelectedObject()
-    onGroupHeightChanged: syncToSelectedObject()
+    function _onSyncedPropChanged() {
+        syncToSelectedObject()
+    }
 
-    onUseCustomShapesChanged: syncToSelectedObject()
-    onGlyphGroupIdChanged: syncToSelectedObject()
-    onGlyphDistributionChanged: syncToSelectedObject()
-    onGlyphSizeChanged: syncToSelectedObject()
-    onGlyphSpacingChanged: syncToSelectedObject()
+    function _connectSyncedPropertyHandlers() {
+        var props = EditorFieldMap.SYNC_WATCH_PROPS
+        for (var i = 0; i < props.length; i++) {
+            var sig = root[props[i] + "Changed"]
+            if (sig && typeof sig.connect === "function") {
+                sig.connect(root._onSyncedPropChanged)
+            }
+        }
+    }
 
-    onAuthWrongPasswordColorChanged: syncToSelectedObject()
-    onAuthCapsLockColorChanged: syncToSelectedObject()
-    onAuthShakeOnFailChanged: syncToSelectedObject()
-    onAuthPreviewStateChanged: syncToSelectedObject()
-    onAuthWrongPasswordTextChanged: syncToSelectedObject()
-    onAuthCapsLockTextChanged: syncToSelectedObject()
-
-    onScaleXChanged: syncToSelectedObject()
-    onScaleYChanged: syncToSelectedObject()
-    onUniformScaleChanged: syncToSelectedObject()
-    onRotationChanged: syncToSelectedObject()
-    onPivotXChanged: syncToSelectedObject()
-    onPivotYChanged: syncToSelectedObject()
-    onPerspectiveXChanged: syncToSelectedObject()
-    onPerspectiveYChanged: syncToSelectedObject()
-    onPerspectiveDistanceChanged: syncToSelectedObject()
-    onElementOpacityChanged: syncToSelectedObject()
-    onTypeChanged: syncToSelectedObject()
-    onTargetScreenChanged: syncToSelectedObject()
-    onFocusModeChanged: syncToSelectedObject()
-    onResponsiveScaleChanged: syncToSelectedObject()
-    onFontChoiceChanged: syncToSelectedObject()
-    onUseSystemFontChanged: syncToSelectedObject()
-    onCustomFontFamilyChanged: syncToSelectedObject()
-    onFontWeightChanged: syncToSelectedObject()
-    onFontItalicChanged: syncToSelectedObject()
-    onBaseFontSizeChanged: syncToSelectedObject()
-    onTimeFormatChanged: syncToSelectedObject()
-    onDateFormatChanged: syncToSelectedObject()
-    onCustomContentChanged: syncToSelectedObject()
-    onLetterSpacingChanged: syncToSelectedObject()
-    onTextAlignChanged: syncToSelectedObject()
-    onIconNameChanged: syncToSelectedObject()
-    onTextColorChoiceChanged: syncToSelectedObject()
-    onIsCustomColorChanged: syncToSelectedObject()
-    onCustomHexChanged: syncToSelectedObject()
-    onCustomHueChanged: syncToSelectedObject()
-    onCustomSatChanged: syncToSelectedObject()
-    onCustomValChanged: syncToSelectedObject()
-    onStrokeEnabledChanged: syncToSelectedObject()
-    onStrokeWidthChanged: syncToSelectedObject()
-    onStrokeColorChoiceChanged: syncToSelectedObject()
-    onShadowEnabledChanged: syncToSelectedObject()
-    onShadowOffsetXChanged: syncToSelectedObject()
-    onShadowOffsetYChanged: syncToSelectedObject()
-    onShadowBlurChanged: syncToSelectedObject()
-    onShadowColorChoiceChanged: syncToSelectedObject()
-    onCustomShadowHexChanged: syncToSelectedObject()
-    onCustomShadowHueChanged: syncToSelectedObject()
-    onCustomShadowSatChanged: syncToSelectedObject()
-    onCustomShadowValChanged: syncToSelectedObject()
-    onCustomShadowAlphaChanged: syncToSelectedObject()
     onBlurEnabledChanged: {
         if (blurEnabled && liquidGlassEnabled) {
             liquidGlassEnabled = false
         }
         syncToSelectedObject()
     }
-    onBlurAmountChanged: syncToSelectedObject()
-    onBlurMaxChanged: syncToSelectedObject()
-    onGlassTintOpacityChanged: syncToSelectedObject()
     onLiquidGlassEnabledChanged: {
         if (liquidGlassEnabled && blurEnabled) {
             blurEnabled = false
         }
         syncToSelectedObject()
     }
-    onLiquidBezelChanged: syncToSelectedObject()
-    onLiquidThicknessChanged: syncToSelectedObject()
-    onLiquidIorChanged: syncToSelectedObject()
-    onLiquidDispersionChanged: syncToSelectedObject()
-    onLiquidFrostChanged: syncToSelectedObject()
-    onLiquidSaturationChanged: syncToSelectedObject()
-    onLiquidRimChanged: syncToSelectedObject()
-    onLiquidLightAngleChanged: syncToSelectedObject()
-    onLiquidTintAmountChanged: syncToSelectedObject()
-    onShapeTypeChanged: syncToSelectedObject()
-    onRadiusUniformChanged: syncToSelectedObject()
-    onRadiusIndependentChanged: syncToSelectedObject()
-    onRadiusTopLeftChanged: syncToSelectedObject()
-    onRadiusTopRightChanged: syncToSelectedObject()
-    onRadiusBottomRightChanged: syncToSelectedObject()
-    onRadiusBottomLeftChanged: syncToSelectedObject()
-    onFillAlphaChanged: syncToSelectedObject()
-    onPolygonSidesChanged: syncToSelectedObject()
-    onPolygonRadiusChanged: syncToSelectedObject()
-    onCircleStartChanged: syncToSelectedObject()
-    onCircleSweepChanged: syncToSelectedObject()
-    onCircleRatioChanged: syncToSelectedObject()
-    onStarPointsChanged: syncToSelectedObject()
-    onStarRatioChanged: syncToSelectedObject()
-    onStarRadiusChanged: syncToSelectedObject()
-    onGlyphOffsetYChanged: syncToSelectedObject()
-    onGlyphOffsetXChanged: syncToSelectedObject()
-    onParallaxFollowChanged: syncToSelectedObject()
-    onParallaxFactorChanged: syncToSelectedObject()
-    onIsMaskGroupChanged: syncToSelectedObject()
-    onIsMaskChanged: syncToSelectedObject()
-    onMaskTargetIdChanged: syncToSelectedObject()
-    onMaskTargetIdsChanged: syncToSelectedObject()
-    onMaskCollapsedChanged: syncToSelectedObject()
-    onMaskModeChanged: syncToSelectedObject()
-    onDepthCutoutModeChanged: syncToSelectedObject()
-    onDepthCutoutThresholdChanged: syncToSelectedObject()
-    onMaskFeatherChanged: syncToSelectedObject()
-    onGradientChanged: syncToSelectedObject()
-    onStrokeGradientChanged: syncToSelectedObject()
 
     // Resolucción de Familias y Colores Semánticos
     readonly property string resolvedFontFamily: {
@@ -4795,169 +3894,16 @@ Item {
 
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
-
         var targetObjs = []
         var groupMap = {}
         for (var i = 0; i < objects.length; i++) {
             var o = objects[i]
-            if (targets.indexOf(o.id) !== -1 && o.type !== "wallpaper_mask") {
-                targetObjs.push(o)
-            }
-            if (o.type === "group") {
-                groupMap[o.id] = o
-            }
+            if (targets.indexOf(o.id) !== -1 && o.type !== "wallpaper_mask") targetObjs.push(o)
+            if (o.type === "group") groupMap[o.id] = o
         }
         if (targetObjs.length === 0) return
 
-        var itemsInfo = []
-        var minLeft = Infinity, maxRight = -Infinity, minTop = Infinity, maxBottom = -Infinity
-
-        for (var j = 0; j < targetObjs.length; j++) {
-            var to = targetObjs[j]
-            var w = (to.baseWidth ?? 200) * (to.scaleX ?? 1.0) * (to.uniformScale ?? 1.0)
-            var h = (to.baseHeight ?? 100) * (to.scaleY ?? 1.0) * (to.uniformScale ?? 1.0)
-            var absX = 0, absY = 0, pGrpX = 0, pGrpY = 0
-
-            if (to.groupId && groupMap[to.groupId]) {
-                var grp = groupMap[to.groupId]
-                pGrpX = (grp.posX_ratio ?? 0.5) * sW
-                pGrpY = (grp.posY_ratio ?? 0.5) * sH
-                absX = pGrpX + (to.groupOffsetX ?? 0)
-                absY = pGrpY + (to.groupOffsetY ?? 0)
-            } else {
-                absX = (to.posX_ratio ?? 0.5) * sW
-                absY = (to.posY_ratio ?? 0.5) * sH
-            }
-
-            var pX = to.pivotX ?? 0.5
-            var pY = to.pivotY ?? 0.5
-            var rot = to.rotation ?? 0.0
-            var cPos = LockGeometry.anchorToVisualCenter(absX, absY, pX, pY, w, h, rot)
-            var absCx = cPos.x
-            var absCy = cPos.y
-
-            var left = absCx - w / 2
-            var right = absCx + w / 2
-            var top = absCy - h / 2
-            var bottom = absCy + h / 2
-
-            if (left < minLeft) minLeft = left
-            if (right > maxRight) maxRight = right
-            if (top < minTop) minTop = top
-            if (bottom > maxBottom) maxBottom = bottom
-
-            itemsInfo.push({
-                id: to.id,
-                obj: to,
-                w: w,
-                h: h,
-                absX: absX,
-                absY: absY,
-                absCx: absCx,
-                absCy: absCy,
-                pGrpX: pGrpX,
-                pGrpY: pGrpY,
-                pivotX: pX,
-                pivotY: pY,
-                rotation: rot,
-                hasGroup: !!(to.groupId && groupMap[to.groupId])
-            })
-        }
-
-        var isSingle = (itemsInfo.length === 1)
-        var bboxCenterH = isSingle ? (sW / 2) : ((minLeft + maxRight) / 2)
-        var bboxCenterV = isSingle ? (sH / 2) : ((minTop + maxBottom) / 2)
-        var refLeft = isSingle ? (itemsInfo[0].w / 2 + 24) : minLeft
-        var refRight = isSingle ? (sW - itemsInfo[0].w / 2 - 24) : maxRight
-        var refTop = isSingle ? (itemsInfo[0].h / 2 + 24) : minTop
-        var refBottom = isSingle ? (sH - itemsInfo[0].h / 2 - 24) : maxBottom
-
-        var newPositions = {}
-
-        if (mode === "left") {
-            for (var a = 0; a < itemsInfo.length; a++) {
-                var itL = itemsInfo[a]
-                var targetCxL = isSingle ? refLeft : (refLeft + itL.w / 2)
-                var ancL = LockGeometry.visualCenterToAnchor(targetCxL, itL.absCy, itL.pivotX, itL.pivotY, itL.w, itL.h, itL.rotation)
-                newPositions[itL.id] = { x: ancL.x, y: ancL.y }
-            }
-        } else if (mode === "center_h") {
-            for (var b = 0; b < itemsInfo.length; b++) {
-                var itCh = itemsInfo[b]
-                var ancCh = LockGeometry.visualCenterToAnchor(bboxCenterH, itCh.absCy, itCh.pivotX, itCh.pivotY, itCh.w, itCh.h, itCh.rotation)
-                newPositions[itCh.id] = { x: ancCh.x, y: ancCh.y }
-            }
-        } else if (mode === "right") {
-            for (var c = 0; c < itemsInfo.length; c++) {
-                var itR = itemsInfo[c]
-                var targetCxR = isSingle ? refRight : (refRight - itR.w / 2)
-                var ancR = LockGeometry.visualCenterToAnchor(targetCxR, itR.absCy, itR.pivotX, itR.pivotY, itR.w, itR.h, itR.rotation)
-                newPositions[itR.id] = { x: ancR.x, y: ancR.y }
-            }
-        } else if (mode === "top") {
-            for (var d = 0; d < itemsInfo.length; d++) {
-                var itT = itemsInfo[d]
-                var targetCyT = isSingle ? refTop : (refTop + itT.h / 2)
-                var ancT = LockGeometry.visualCenterToAnchor(itT.absCx, targetCyT, itT.pivotX, itT.pivotY, itT.w, itT.h, itT.rotation)
-                newPositions[itT.id] = { x: ancT.x, y: ancT.y }
-            }
-        } else if (mode === "center_v") {
-            for (var e = 0; e < itemsInfo.length; e++) {
-                var itCv = itemsInfo[e]
-                var ancCv = LockGeometry.visualCenterToAnchor(itCv.absCx, bboxCenterV, itCv.pivotX, itCv.pivotY, itCv.w, itCv.h, itCv.rotation)
-                newPositions[itCv.id] = { x: ancCv.x, y: ancCv.y }
-            }
-        } else if (mode === "bottom") {
-            for (var f = 0; f < itemsInfo.length; f++) {
-                var itB = itemsInfo[f]
-                var targetCyB = isSingle ? refBottom : (refBottom - itB.h / 2)
-                var ancB = LockGeometry.visualCenterToAnchor(itB.absCx, targetCyB, itB.pivotX, itB.pivotY, itB.w, itB.h, itB.rotation)
-                newPositions[itB.id] = { x: ancB.x, y: ancB.y }
-            }
-        } else if (mode === "distribute_h") {
-            if (itemsInfo.length >= 3) {
-                var sortedH = itemsInfo.slice().sort(function(p, q) { return p.absCx - q.absCx })
-                var totalItemW = 0
-                for (var sh = 0; sh < sortedH.length; sh++) {
-                    totalItemW += sortedH[sh].w
-                }
-                var firstLeft = sortedH[0].absCx - sortedH[0].w / 2
-                var lastRight = sortedH[sortedH.length - 1].absCx + sortedH[sortedH.length - 1].w / 2
-                var spanH = lastRight - firstLeft
-                var gapH = (spanH - totalItemW) / (sortedH.length - 1)
-
-                var curLeft = firstLeft
-                for (var dh = 0; dh < sortedH.length; dh++) {
-                    var sItemH = sortedH[dh]
-                    var targetCx = curLeft + sItemH.w / 2
-                    var ancDistH = LockGeometry.visualCenterToAnchor(targetCx, sItemH.absCy, sItemH.pivotX, sItemH.pivotY, sItemH.w, sItemH.h, sItemH.rotation)
-                    newPositions[sItemH.id] = { x: ancDistH.x, y: ancDistH.y }
-                    curLeft += sItemH.w + gapH
-                }
-            }
-        } else if (mode === "distribute_v") {
-            if (itemsInfo.length >= 3) {
-                var sortedV = itemsInfo.slice().sort(function(p, q) { return p.absCy - q.absCy })
-                var totalItemH = 0
-                for (var sv = 0; sv < sortedV.length; sv++) {
-                    totalItemH += sortedV[sv].h
-                }
-                var firstTop = sortedV[0].absCy - sortedV[0].h / 2
-                var lastBottom = sortedV[sortedV.length - 1].absCy + sortedV[sortedV.length - 1].h / 2
-                var spanV = lastBottom - firstTop
-                var gapV = (spanV - totalItemH) / (sortedV.length - 1)
-
-                var curTop = firstTop
-                for (var dv = 0; dv < sortedV.length; dv++) {
-                    var sItemV = sortedV[dv]
-                    var targetCy = curTop + sItemV.h / 2
-                    var ancDistV = LockGeometry.visualCenterToAnchor(sItemV.absCx, targetCy, sItemV.pivotX, sItemV.pivotY, sItemV.w, sItemV.h, sItemV.rotation)
-                    newPositions[sItemV.id] = { x: ancDistV.x, y: ancDistV.y }
-                    curTop += sItemV.h + gapV
-                }
-            }
-        }
-
+        var newPositions = TransformAndAlignOps.computeAlignment(targetObjs, groupMap, mode, sW, sH, LockGeometry)
         var newArr = objects.slice()
         var affectedGroups = {}
         for (var k = 0; k < newArr.length; k++) {
@@ -4965,10 +3911,8 @@ Item {
             if (newPositions[item.id]) {
                 item = Object.assign({}, item)
                 var pos = newPositions[item.id]
-                var nRatioX = Number((pos.x / sW).toFixed(4))
-                var nRatioY = Number((pos.y / sH).toFixed(4))
-                item.posX_ratio = nRatioX
-                item.posY_ratio = nRatioY
+                item.posX_ratio = Number((pos.x / sW).toFixed(4))
+                item.posY_ratio = Number((pos.y / sH).toFixed(4))
                 if (item.groupId) {
                     affectedGroups[item.groupId] = true
                     var pGx = (groupMap[item.groupId] ? (groupMap[item.groupId].posX_ratio ?? 0.5) : 0.5) * sW
@@ -4980,9 +3924,7 @@ Item {
             }
         }
         objects = newArr
-        for (var gid in affectedGroups) {
-            recalculateGroupBounds(gid)
-        }
+        for (var gid in affectedGroups) recalculateGroupBounds(gid)
         syncFromSelectedObject()
         commitObjectsNow()
         commitAction("Alinear Objetos")
@@ -5142,5 +4084,6 @@ Item {
         root.selectedObjectId = ""
         root.selectedObjectIds = []
         root.syncFromSelectedObject()
+        root._connectSyncedPropertyHandlers()
     }
 }

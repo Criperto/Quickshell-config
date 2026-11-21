@@ -309,39 +309,28 @@ search_packages() {
         return
     fi
 
+    local _score_awk='
+    /^[a-zA-Z0-9_\-]/ {
+        pkgname = $1; sub(/^.*\//, "", pkgname)
+        ver_status = ""
+        for (i=2; i<=NF; i++) ver_status = ver_status (i>2 ? " " : "") $i
+        getline
+        if (seen[pkgname]++) next
+        pn = tolower(pkgname); q = tolower(Q)
+        score = 10
+        if (pn == q)              score = 100
+        else if (index(pn,q)==1)  score = 80
+        else if (index(pn,q)>0)   score = 60
+        printf "%03d\tdownload.svg|||%s (%s)|||%s\n", score, pkgname, ver_status, pkgname
+    }'
+
     case "$pm" in
         pacman)
-            pacman -Ss "$query" 2>/dev/null | awk -v Q="$query" '
-            /^[a-zA-Z0-9_\-]/ {
-                pkgname = $1; sub(/^.*\//, "", pkgname)
-                ver_status = ""
-                for (i=2; i<=NF; i++) ver_status = ver_status (i>2 ? " " : "") $i
-                getline
-                if (seen[pkgname]++) next
-                pn = tolower(pkgname); q = tolower(Q)
-                score = 10
-                if (pn == q)              score = 100
-                else if (index(pn,q)==1)  score = 80
-                else if (index(pn,q)>0)   score = 60
-                printf "%03d\tdownload.svg|||%s (%s)|||%s\n", score, pkgname, ver_status, pkgname
-            }' | sort -rn | cut -f2- | head -n 50
+            pacman -Ss "$query" 2>/dev/null | awk -v Q="$query" "$_score_awk" | sort -rn | cut -f2- | head -n 50
             ;;
         yay|paru)
             # Buscar en repositorios oficiales y en AUR, deduplicar por nombre
-            (pacman -Ss "$query" 2>/dev/null; "$pm" -Ss --aur "$query" 2>/dev/null) | awk -v Q="$query" '
-            /^[a-zA-Z0-9_\-]/ {
-                pkgname = $1; sub(/^.*\//, "", pkgname)
-                ver_status = ""
-                for (i=2; i<=NF; i++) ver_status = ver_status (i>2 ? " " : "") $i
-                getline
-                if (seen[pkgname]++) next
-                pn = tolower(pkgname); q = tolower(Q)
-                score = 10
-                if (pn == q)              score = 100
-                else if (index(pn,q)==1)  score = 80
-                else if (index(pn,q)>0)   score = 60
-                printf "%03d\tdownload.svg|||%s (%s)|||%s\n", score, pkgname, ver_status, pkgname
-            }' | sort -rn | cut -f2- | head -n 50
+            (pacman -Ss "$query" 2>/dev/null; "$pm" -Ss --aur "$query" 2>/dev/null) | awk -v Q="$query" "$_score_awk" | sort -rn | cut -f2- | head -n 50
             ;;
         flatpak)
             # Usar cache local (TSV: application\tname\tversion) para búsqueda instantánea
@@ -467,32 +456,24 @@ search_installed_dynamic() {
         return
     fi
 
+    local _inst_awk='
+    /^[a-zA-Z0-9_\-]+/ {
+        full_pkg = $1
+        sub(/^local\//, "", full_pkg)
+        version_status = $0
+        sub(/^[^ ]+ /, "", version_status)
+        if (getline desc > 0) {
+            sub(/^[ \t]+/, "", desc)
+            print "delete.svg::#ff6b6b|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
+        }
+    }'
+
     case "$pm" in
         pacman)
-            pacman -Qs "$query" 2>/dev/null | awk '
-            /^[a-zA-Z0-9_\-]+/ {
-                full_pkg = $1
-                sub(/^local\//, "", full_pkg)
-                version_status = $0
-                sub(/^[^ ]+ /, "", version_status)
-                if (getline desc > 0) {
-                    sub(/^[ \t]+/, "", desc)
-                    print "delete.svg::#ff6b6b|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
-                }
-            }' | head -n 50
+            pacman -Qs "$query" 2>/dev/null | awk "$_inst_awk" | head -n 50
             ;;
         yay|paru)
-            pacman -Qms "$query" 2>/dev/null | awk '
-            /^[a-zA-Z0-9_\-]+/ {
-                full_pkg = $1
-                sub(/^local\//, "", full_pkg)
-                version_status = $0
-                sub(/^[^ ]+ /, "", version_status)
-                if (getline desc > 0) {
-                    sub(/^[ \t]+/, "", desc)
-                    print "delete.svg::#ff6b6b|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
-                }
-            }' | head -n 50
+            pacman -Qms "$query" 2>/dev/null | awk "$_inst_awk" | head -n 50
             ;;
         flatpak)
             flatpak list --app --columns=application,name,version 2>/dev/null | grep -i "$query" | head -n 50 | awk -F'\t' '{
@@ -565,11 +546,7 @@ list_notifications() {
     local text="#ffffff"
 
     if [ -n "$json" ] && [ "$json" != "null" ]; then
-        dnd=$(echo "$json" | jq -r '.doNotDisturb')
-        unread=$(echo "$json" | jq -r '.unreadCount')
-        accent=$(echo "$json" | jq -r '.accentColor')
-        muted=$(echo "$json" | jq -r '.mutedColor')
-        text=$(echo "$json" | jq -r '.textColor')
+        IFS=$'\t' read -r dnd unread accent muted text < <(printf '%s' "$json" | jq -r '[.doNotDisturb, .unreadCount, .accentColor, .mutedColor, .textColor] | @tsv')
     fi
 
     local state_text
@@ -751,13 +728,7 @@ list_config_quickshell() {
         return
     fi
 
-    echo "$json" | jq -c '.[]' | while read -r item; do
-        local id icon title
-        id=$(echo "$item" | jq -r '.id')
-        icon=$(echo "$item" | jq -r '.icon')
-        title=$(echo "$item" | jq -r '.title')
-        echo "${icon}|||${title}|||${id}"
-    done
+    echo "$json" | jq -r '.[] | "\(.icon)|||\(.title)|||\(.id)"'
 
     echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_config"
 }

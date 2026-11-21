@@ -6,7 +6,10 @@
 set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-THEME_DIR=~/.local/share/themes/CripertoGTK
+XDG_DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+XDG_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
+THEME_DIR="$XDG_DATA/themes/CripertoGTK"
 
 # Asegurar que los iconos simbólicos propios del CSD existan en el tema instalado
 if [ -d "$THEME_DIR/gtk-3.0/assets" ] && [ -d "$SCRIPT_DIR/CripertoGTK/gtk-3.0/assets" ]; then
@@ -138,15 +141,15 @@ if [ ! -f "$SRC_GTK4" ] && [ -f "$THEME_DIR/gtk-4.0/gtk-dark.css" ]; then
 fi
 
 OUT_GTK3="$THEME_DIR/gtk-3.0/gtk-dark.css"
-OUT_GTK4=~/.config/gtk-4.0/gtk.css
+OUT_GTK4="$XDG_CFG/gtk-4.0/gtk.css"
 
-# Evitar que ~/.config/gtk-3.0/gtk.css (PRIORITY_USER) tape la recarga dinámica de CripertoGTK
-rm -f ~/.config/gtk-3.0/gtk.css
-# Asegurar que ~/.config/gtk-4.0/gtk.css sea archivo real (no symlink al tema) y enlazar assets para url("assets/...")
-mkdir -p ~/.config/gtk-4.0
+# Evitar que $XDG_CFG/gtk-3.0/gtk.css (PRIORITY_USER) tape la recarga dinámica de CripertoGTK
+rm -f "$XDG_CFG/gtk-3.0/gtk.css"
+# Asegurar que $XDG_CFG/gtk-4.0/gtk.css sea archivo real (no symlink al tema) y enlazar assets para url("assets/...")
+mkdir -p "$XDG_CFG/gtk-4.0"
 [ -L "$OUT_GTK4" ] && rm -f "$OUT_GTK4"
-if [ -d "$THEME_DIR/gtk-4.0/assets" ] && { [ -L ~/.config/gtk-4.0/assets ] || [ ! -e ~/.config/gtk-4.0/assets ]; }; then
-    ln -sfn "$THEME_DIR/gtk-4.0/assets" ~/.config/gtk-4.0/assets
+if [ -d "$THEME_DIR/gtk-4.0/assets" ] && { [ -L "$XDG_CFG/gtk-4.0/assets" ] || [ ! -e "$XDG_CFG/gtk-4.0/assets" ]; }; then
+    ln -sfn "$THEME_DIR/gtk-4.0/assets" "$XDG_CFG/gtk-4.0/assets"
 fi
 
 OPACITY="${1:-}"
@@ -171,13 +174,14 @@ ALPHA_CARD=$(awk -v a="$ALPHA" 'BEGIN { c = a + 0.08; printf "%.2f", (c > 1.0 ? 
 ALPHA_POPOVER=$(awk -v a="$ALPHA" 'BEGIN { p = a + 0.08; if (p > 0.90) p = 0.90; if (p < 0.20) p = 0.20; printf "%.2f", p }')
 
 # Leer colores de pywal
-C0=$(sed -n '1p' ~/.cache/wal/colors 2>/dev/null || echo "#181818")   # background oscuro
-C1=$(sed -n '2p' ~/.cache/wal/colors 2>/dev/null || echo "#e06c75")   # color1 rojo
-C2=$(sed -n '3p' ~/.cache/wal/colors 2>/dev/null || echo "#98c379")   # color2 verde
-C3=$(sed -n '4p' ~/.cache/wal/colors 2>/dev/null || echo "#e5c07b")   # color3 amarillo
-C4=$(sed -n '5p' ~/.cache/wal/colors 2>/dev/null || echo "#61afef")   # color4 accent
-C7=$(sed -n '8p' ~/.cache/wal/colors 2>/dev/null || echo "#abb2bf")   # color7 foreground
-C8=$(sed -n '9p' ~/.cache/wal/colors 2>/dev/null || echo "#282c34")   # color8 bg alt
+WAL_COLORS="$XDG_CACHE/wal/colors"
+C0=$(sed -n '1p' "$WAL_COLORS" 2>/dev/null || echo "#181818")   # background oscuro
+C1=$(sed -n '2p' "$WAL_COLORS" 2>/dev/null || echo "#e06c75")   # color1 rojo
+C2=$(sed -n '3p' "$WAL_COLORS" 2>/dev/null || echo "#98c379")   # color2 verde
+C3=$(sed -n '4p' "$WAL_COLORS" 2>/dev/null || echo "#e5c07b")   # color3 amarillo
+C4=$(sed -n '5p' "$WAL_COLORS" 2>/dev/null || echo "#61afef")   # color4 accent
+C7=$(sed -n '8p' "$WAL_COLORS" 2>/dev/null || echo "#abb2bf")   # color7 foreground
+C8=$(sed -n '9p' "$WAL_COLORS" 2>/dev/null || echo "#282c34")   # color8 bg alt
 
 # GTK3 (directo en CripertoGTK para que gsettings pueda recargar en vivo)
 sed \
@@ -1111,7 +1115,7 @@ window.background.csd.thunar {
 
 .thunar menubar > menuitem:hover {
     background-color: alpha(currentColor, 0.08);
-    color: white;
+    color: @theme_fg_color;
 }
 
 /* Barra de herramientas / ubicación */
@@ -1144,7 +1148,7 @@ window.background.csd.thunar {
 .thunar .location-button:hover {
     background-color: alpha(currentColor, 0.08);
     box-shadow: none;
-    color: white;
+    color: @theme_fg_color;
 }
 
 .thunar #location-toolbar toolbutton button:active,
@@ -1159,7 +1163,7 @@ window.background.csd.thunar {
 .thunar .location-button:checked {
     background-color: alpha(@accent_color, 0.35);
     box-shadow: none;
-    color: white;
+    color: @theme_selected_fg_color;
 }
 
 /* Barra de ruta / campo de texto de ubicación (Opción B: transparente, sutil y minimalista plano) */
@@ -2087,269 +2091,9 @@ combobox popover listview > row:selected {
     color: @accent_color;
 }
 
-/* --- Checkboxes & Radios Unificados (Ventanas, Nautilus & Popovers) --- */
-window.background.csd check,
-window.solid-csd check,
-popover check,
-popover modelbutton check,
-check {
-    min-height: 16px;
-    min-width: 16px;
-    -gtk-icon-size: 16px;
-    padding: 0;
-    margin: 3px;
-    border: 1.5px solid alpha(@theme_text_color, 0.40);
-    background-clip: border-box;
-    background-color: transparent;
-    background-image: none;
-    border-radius: 6px;
-    box-shadow: none;
-    -gtk-icon-source: none;
-    transition: all 120ms cubic-bezier(0, 0, 0.2, 1);
-}
-
-window.background.csd radio,
-window.solid-csd radio,
-popover radio,
-popover modelbutton radio,
-radio {
-    min-height: 16px;
-    min-width: 16px;
-    -gtk-icon-size: 16px;
-    padding: 0;
-    margin: 3px;
-    border: 1.5px solid alpha(@theme_text_color, 0.45);
-    background-clip: border-box;
-    background-color: transparent;
-    background-image: none;
-    border-radius: 9999px;
-    box-shadow: none;
-    -gtk-icon-source: none;
-    transition: all 120ms cubic-bezier(0, 0, 0.2, 1);
-}
-
-popover check,
-popover radio,
-popover modelbutton check,
-popover modelbutton radio {
-    transition: none;
-    margin: 0;
-    padding: 0;
-}
-
-popover check:dir(ltr),
-popover radio:dir(ltr),
-popover modelbutton check:dir(ltr),
-popover modelbutton radio:dir(ltr) {
-    margin-right: 6px;
-}
-
-popover check:dir(rtl),
-popover radio:dir(rtl),
-popover modelbutton check:dir(rtl),
-popover modelbutton radio:dir(rtl) {
-    margin-left: 6px;
-}
-
-window.background.csd check:not(:checked):not(:indeterminate):not(:disabled):hover,
-popover check:not(:checked):not(:indeterminate):not(:disabled):hover,
-popover modelbutton:hover check:not(:checked):not(:indeterminate):not(:disabled),
-check:not(:checked):not(:indeterminate):not(:disabled):hover {
-    border-color: alpha(@accent_color, 0.50);
-    background-color: transparent;
-    background-image: none;
-}
-
-window.background.csd radio:not(:checked):not(:indeterminate):not(:disabled):hover,
-popover radio:not(:checked):not(:indeterminate):not(:disabled):hover,
-popover modelbutton:hover radio:not(:checked):not(:indeterminate):not(:disabled),
-radio:not(:checked):not(:indeterminate):not(:disabled):hover {
-    border-color: alpha(@accent_color, 0.55);
-    background-color: transparent;
-    background-image: none;
-}
-
-window.background.csd check:active:not(:checked):not(:indeterminate),
-popover check:active:not(:checked):not(:indeterminate),
-check:active:not(:checked):not(:indeterminate) {
-    border-color: alpha(@accent_color, 0.75);
-}
-
-window.background.csd radio:active:not(:checked):not(:indeterminate),
-popover radio:active:not(:checked):not(:indeterminate),
-radio:active:not(:checked):not(:indeterminate) {
-    border-color: alpha(@accent_color, 0.85);
-}
-
-window.background.csd check:checked,
-window.background.csd check:indeterminate,
-popover check:checked,
-popover check:indeterminate,
-popover check:active:checked,
-popover check:active:indeterminate,
-popover modelbutton check:checked,
-popover modelbutton check:indeterminate,
-check:checked,
-check:indeterminate {
-    border-color: alpha(@accent_color, 0.75);
-    background-color: alpha(@accent_color, 0.24);
-    background-image: none;
-    color: @accent_color;
-}
-
-window.background.csd check:checked,
-popover check:checked,
-popover check:active:checked,
-popover modelbutton check:checked,
-check:checked {
-    -gtk-icon-source: -gtk-scaled(-gtk-recolor(url("assets/scalable/check-symbolic.svg")), -gtk-recolor(url("assets/scalable/check-symbolic@2.svg")));
-}
-
-window.background.csd check:indeterminate,
-popover check:indeterminate,
-popover check:active:indeterminate,
-popover modelbutton check:indeterminate,
-check:indeterminate {
-    -gtk-icon-source: -gtk-scaled(-gtk-recolor(url("assets/scalable/line-symbolic.svg")), -gtk-recolor(url("assets/scalable/line-symbolic@2.svg")));
-}
-
-window.background.csd check:checked:hover,
-window.background.csd check:indeterminate:hover,
-popover check:checked:hover,
-popover check:indeterminate:hover,
-popover modelbutton:hover check:checked,
-popover modelbutton:hover check:indeterminate,
-check:checked:hover,
-check:indeterminate:hover {
-    background-color: alpha(@accent_color, 0.35);
-    border-color: alpha(@accent_color, 0.85);
-    color: @accent_color;
-}
-
-window.background.csd check:checked:active,
-window.background.csd check:indeterminate:active,
-popover check:checked:active,
-popover check:indeterminate:active,
-popover check:active:checked:hover,
-popover modelbutton check:checked:active,
-popover modelbutton check:indeterminate:active,
-check:checked:active,
-check:indeterminate:active {
-    background-color: alpha(@accent_color, 0.45);
-    border-color: alpha(@accent_color, 0.95);
-    color: @accent_color;
-}
-
-window.background.csd check:checked:disabled,
-window.background.csd check:indeterminate:disabled,
-popover check:checked:disabled,
-popover check:indeterminate:disabled,
-popover modelbutton check:checked:disabled,
-popover modelbutton check:indeterminate:disabled,
-check:checked:disabled,
-check:indeterminate:disabled {
-    background-color: alpha(@accent_color, 0.10);
-    border-color: alpha(@accent_color, 0.20);
-    color: alpha(@accent_color, 0.20);
-}
-
-window.background.csd radio:checked,
-window.background.csd radio:indeterminate,
-popover radio:checked,
-popover radio:indeterminate,
-popover radio:active:checked,
-popover radio:active:indeterminate,
-popover modelbutton radio:checked,
-popover modelbutton radio:indeterminate,
-radio:checked,
-radio:indeterminate {
-    border-color: alpha(@accent_color, 0.85);
-    background-color: transparent;
-    color: @accent_color;
-}
-
-window.background.csd radio:checked,
-window.background.csd radio:checked:hover,
-window.background.csd radio:checked:active,
-popover radio:checked,
-popover radio:checked:hover,
-popover radio:checked:active,
-popover radio:active:checked,
-popover radio:active:checked:hover,
-popover modelbutton radio:checked,
-popover modelbutton:hover radio:checked,
-radio:checked,
-radio:checked:hover,
-radio:checked:active {
-    -gtk-icon-source: none;
-    background-image: radial-gradient(circle, @accent_color 0%, @accent_color 33%, transparent 38%);
-}
-
-window.background.csd radio:indeterminate,
-popover radio:indeterminate,
-popover modelbutton radio:indeterminate,
-radio:indeterminate {
-    -gtk-icon-source: -gtk-scaled(-gtk-recolor(url("assets/scalable/line-symbolic.svg")), -gtk-recolor(url("assets/scalable/line-symbolic@2.svg")));
-}
-
-window.background.csd radio:checked:hover,
-window.background.csd radio:indeterminate:hover,
-popover radio:checked:hover,
-popover radio:indeterminate:hover,
-popover modelbutton:hover radio:checked,
-popover modelbutton:hover radio:indeterminate,
-radio:checked:hover,
-radio:indeterminate:hover {
-    background-color: transparent;
-    border-color: alpha(@accent_color, 0.95);
-    color: @accent_color;
-}
-
-window.background.csd radio:checked:active,
-window.background.csd radio:indeterminate:active,
-popover radio:checked:active,
-popover radio:indeterminate:active,
-popover modelbutton radio:checked:active,
-popover modelbutton radio:indeterminate:active,
-radio:checked:active,
-radio:indeterminate:active {
-    background-color: transparent;
-    border-color: alpha(@accent_color, 1.0);
-    color: @accent_color;
-}
-
-window.background.csd check:disabled,
-window.background.csd radio:disabled,
-popover check:disabled,
-popover radio:disabled,
-check:disabled,
-radio:disabled {
-    border-color: alpha(@theme_text_color, 0.20);
-    color: alpha(@theme_text_color, 0.20);
-    background-color: transparent;
-    background-image: none;
-}
-
-window.background.csd radio:checked:disabled,
-popover radio:checked:disabled,
-popover modelbutton radio:checked:disabled,
-radio:checked:disabled {
-    background-color: transparent;
-    border-color: alpha(@accent_color, 0.20);
-    color: alpha(@accent_color, 0.20);
-    -gtk-icon-source: none;
-    background-image: radial-gradient(circle, alpha(@theme_text_color, 0.3) 0%, alpha(@theme_text_color, 0.3) 33%, transparent 38%);
-}
-
-window.background.csd radio:indeterminate:disabled,
-popover radio:indeterminate:disabled,
-popover modelbutton radio:indeterminate:disabled,
-radio:indeterminate:disabled {
-    background-color: transparent;
-    border-color: alpha(@accent_color, 0.20);
-    color: alpha(@accent_color, 0.20);
-}
 EOF
+
+cat "$SCRIPT_DIR/gtk4-widgets-checks.css" >> "$OUT_GTK4"
 
 # Sincronizar el tema instalado para GTK4
 if [ -d "$THEME_DIR/gtk-4.0" ]; then
@@ -2362,7 +2106,7 @@ if [ "${HOT_RELOAD:-1}" = "1" ]; then
     TARGET_GTK_THEME="CripertoGTK"
 
     # Asegurar que el tema puente autónomo exista en el usuario
-    BRIDGE_DIR=~/.local/share/themes/CripertoBridge
+    BRIDGE_DIR="$XDG_DATA/themes/CripertoBridge"
     if [ ! -f "$BRIDGE_DIR/gtk-3.0/gtk.css" ]; then
         mkdir -p "$BRIDGE_DIR/gtk-3.0" "$BRIDGE_DIR/gtk-4.0"
         printf '/* CripertoBridge GTK3 */\n' > "$BRIDGE_DIR/gtk-3.0/gtk.css"

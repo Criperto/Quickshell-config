@@ -55,9 +55,11 @@ Item {
         }
     }
 
+    property bool _singleBounceMode: false
+
     SequentialAnimation {
         id: bounceAnim
-        loops: Animation.Infinite
+        loops: root._singleBounceMode ? 1 : Animation.Infinite
         running: root.shouldBounce
 
         ParallelAnimation {
@@ -203,65 +205,34 @@ Item {
         }
 
         PauseAnimation {
-            duration: 85
+            duration: root._singleBounceMode ? 0 : 85
+        }
+
+        onFinished: {
+            if (root._singleBounceMode) {
+                root._singleBounceMode = false
+                bounceSettleAnim.restart()
+            }
         }
     }
 
     onShouldBounceChanged: {
-        if (!shouldBounce) {
+        if (shouldBounce) {
+            if (_singleBounceMode) {
+                _singleBounceMode = false
+                bounceAnim.restart()
+            }
+        } else if (!_singleBounceMode) {
             bounceAnim.stop()
-            bounceSettleAnim.restart()
-        }
-    }
-
-    SequentialAnimation {
-        id: singleBounceAnim
-        loops: 1
-        running: false
-
-        ParallelAnimation {
-            NumberAnimation { target: root; property: "_squashY"; from: 1.0; to: 0.92; duration: 45; easing.type: Easing.OutQuad }
-            NumberAnimation { target: root; property: "_squashX"; from: 1.0; to: 1.06; duration: 45; easing.type: Easing.OutQuad }
-        }
-
-        ParallelAnimation {
-            NumberAnimation { target: root; property: "_bouncePos"; from: 0; to: root._maxBounceHop; duration: 160; easing.type: Easing.OutQuad }
-            NumberAnimation { target: root; property: "_squashY"; from: 0.92; to: 1.08; duration: 110; easing.type: Easing.OutQuad }
-            NumberAnimation { target: root; property: "_squashX"; from: 1.06; to: 0.94; duration: 110; easing.type: Easing.OutQuad }
-        }
-
-        ParallelAnimation {
-            NumberAnimation { target: root; property: "_bouncePos"; from: root._maxBounceHop; to: 0; duration: 150; easing.type: Easing.InQuad }
-            NumberAnimation { target: root; property: "_squashY"; to: 1.0; duration: 110; easing.type: Easing.InQuad }
-            NumberAnimation { target: root; property: "_squashX"; to: 1.0; duration: 110; easing.type: Easing.InQuad }
-        }
-
-        ParallelAnimation {
-            NumberAnimation { target: root; property: "_squashY"; from: 1.0; to: 0.88; duration: 40; easing.type: Easing.OutQuad }
-            NumberAnimation { target: root; property: "_squashX"; from: 1.0; to: 1.10; duration: 40; easing.type: Easing.OutQuad }
-        }
-
-        ParallelAnimation {
-            NumberAnimation { target: root; property: "_bouncePos"; from: 0; to: Math.round(root._maxBounceHop * 0.30); duration: 75; easing.type: Easing.OutQuad }
-            NumberAnimation { target: root; property: "_squashY"; from: 0.88; to: 1.03; duration: 75; easing.type: Easing.OutQuad }
-            NumberAnimation { target: root; property: "_squashX"; from: 1.10; to: 0.98; duration: 75; easing.type: Easing.OutQuad }
-        }
-
-        ParallelAnimation {
-            NumberAnimation { target: root; property: "_bouncePos"; from: Math.round(root._maxBounceHop * 0.30); to: 0; duration: 75; easing.type: Easing.InQuad }
-            NumberAnimation { target: root; property: "_squashY"; to: 1.0; duration: 75; easing.type: Easing.OutCubic }
-            NumberAnimation { target: root; property: "_squashX"; to: 1.0; duration: 75; easing.type: Easing.OutCubic }
-        }
-
-        onFinished: {
             bounceSettleAnim.restart()
         }
     }
 
     function bounceOnce() {
         if (!DockConfig.effectiveMacosBounce || !Theme.animationsEnabled || GamemodeService.gamemodeActive) return
-        if (bounceAnim.running || singleBounceAnim.running) return
-        singleBounceAnim.restart()
+        if (bounceAnim.running) return
+        _singleBounceMode = true
+        bounceAnim.restart()
     }
 
     readonly property bool hasInstance: !!(item && !item.isSeparator && item.toplevels && item.toplevels.length > 0)

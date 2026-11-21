@@ -7,13 +7,17 @@
 set -eu
 THEME="${1:?theme required}"
 SIZE="${2:?size required}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/ini-helper.sh
+source "$SCRIPT_DIR/lib/ini-helper.sh"
+
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 ENVFILE="$XDG_CFG/hypr/env.lua"
 HAS_ENV_LUA=0
 
 # Escape para sed (cubre /,&,|)
-T=$(printf '%s' "$THEME" | sed -e 's/[\/&|]/\\&/g')
-S=$(printf '%s' "$SIZE"  | sed -e 's/[\/&|]/\\&/g')
+T=$(_esc_sed "$THEME")
+S=$(_esc_sed "$SIZE")
 
 if [ -f "$ENVFILE" ]; then
     HAS_ENV_LUA=1
@@ -25,20 +29,6 @@ if [ -f "$ENVFILE" ]; then
 else
     echo "INFO: $ENVFILE no existe; aplicando cursor_fallback universal XDG/GTK" >&2
 fi
-
-# Fallback universal: ~/.icons/default/index.theme
-_set_ini_key() {
-    local file="$1" section="$2" key="$3" val="$4"
-    mkdir -p "$(dirname "$file")"
-    [ -f "$file" ] || printf '[%s]\n' "$section" > "$file"
-    if grep -q "^${key}=" "$file"; then
-        sed -i "s|^${key}=.*|${key}=${val}|" "$file"
-    elif grep -q "^\[${section}\]" "$file"; then
-        sed -i "/^\[${section}\]/a ${key}=${val}" "$file"
-    else
-        printf '\n[%s]\n%s=%s\n' "$section" "$key" "$val" >> "$file"
-    fi
-}
 
 _set_ini_key "$HOME/.icons/default/index.theme" "Icon Theme" "Inherits" "$THEME"
 _set_ini_key "$HOME/.icons/default/index.theme" "Icon Theme" "Size" "$SIZE"
