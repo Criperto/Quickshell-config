@@ -235,23 +235,17 @@ Singleton {
     // Emitida al actualizar una notif existente en-lugar (progreso, body, summary, etc.)
     signal notifUpdated(int nid)
 
-    // PROP INTERNA: snapshot de model.count al activar DND
-    //
-    // Cuando doNotDisturb pasa a true, se guarda aquí la cantidad de notifs
-    // existentes en ese momento. Al desactivar DND, la diferencia entre
-    // storedModel.count y este valor es exactamente cuántas llegaron durante
-    // el silencio, y se usa para construir el mensaje del notify-send.
-    property int _dndBaseCount: 0
+    // Contador de notificaciones recibidas mientras DND está activo
+    property int _dndMissedCount: 0
 
     // HANDLER: reaccionar a cambios en doNotDisturb
     //
     //   DND false→true:
-    //     Tomar un snapshot de storedModel.count como referencia de partida.
+    //     Reiniciar contador de notifs recibidas en silencio.
     //
     //   DND true→false:
-    //     Calcular cuántas notifs llegaron = storedModel.count − _dndBaseCount.
-    //     Si hay alguna, armar el mensaje y disparar dndNotifyProcess.
-    //     Resetear _dndBaseCount = 0 para el próximo ciclo.
+    //     Si dndSummaryEnabled está activo y hubo notifs durante el silencio,
+    //     disparar dndNotifyProcess con el resumen.
     onDoNotDisturbChanged: {
         dndWriteProcess.command = [
             "sh", "-c",
@@ -260,20 +254,16 @@ Singleton {
         dndWriteProcess.running = true
 
         if (doNotDisturb) {
-            // DND se activó: guardar cantidad actual de notifs como referencia
-            _dndBaseCount = storedModel.count
-
+            _dndMissedCount = 0
         } else {
-            // DND se desactivó: calcular cuántas llegaron durante el silencio
-            var pending = storedModel.count - _dndBaseCount
+            var pending = _dndMissedCount
+            _dndMissedCount = 0
 
-            if (pending > 0) {
-                // Mensaje en singular o plural según la cantidad
+            if (NotifOsdConfig.dndSummaryEnabled && pending > 0) {
                 var msg = pending === 1
                     ? I18n.t("applets.notifications.dnd_disabled_body_singular")
                     : I18n.t("applets.notifications.dnd_disabled_body_plural").replace("%1", pending)
 
-                // Inyectar el comando y disparar el proceso
                 dndNotifyProcess.command = [
                     "notify-send",
                     "--urgency=normal",
@@ -283,9 +273,6 @@ Singleton {
                 ]
                 dndNotifyProcess.running = true
             }
-
-            // Resetear la base para el próximo ciclo
-            _dndBaseCount = 0
         }
     }
 
@@ -893,6 +880,16 @@ Singleton {
         delete _frozenOsdIds[nid]
         scheduleOsdTimer(nid, ms)
     }
+    function unfreezeOsdTimerIfExpiring(nid, fallbackMs) {
+        delete _frozenOsdIds[nid]
+        var notif = liveObjects[nid]
+        if (!notif || notif.urgency === 2 || notif.expireTimeout === 0) return
+        var usedDef = osdTimerUsedDefault(nid)
+        var ms = (fallbackMs !== undefined && fallbackMs !== null)
+            ? fallbackMs
+            : (usedDef ? Math.round(NotifOsdConfig.defaultExpireMs / 2) : 3000)
+        scheduleOsdTimer(nid, ms, usedDef)
+    }
     function osdTimerUsedDefault(nid)  { return !!_osdUsedDefault[nid] }
 
     Component {
@@ -1255,6 +1252,9 @@ Singleton {
 
         if (kind === "replay" || kind === "dismissed") return
         if (doNotDisturb || isRecordingMuted) {
+            if (doNotDisturb && kind === "new" && !notif.transient) {
+                _dndMissedCount++
+            }
             if (!!notif.transient) {
                 _removeInternal(notif.id, false, false)
             }
