@@ -1,0 +1,12 @@
+SchemaHeaderField 1.0 SchemaHeaderField.qml
+SchemaFileField 1.0 SchemaFileField.qml
+SchemaColorField 1.0 SchemaColorField.qml
+SchemaBoolField 1.0 SchemaBoolField.qml
+SchemaNumberSliderField 1.0 SchemaNumberSliderField.qml
+SchemaSpinBoxField 1.0 SchemaSpinBoxField.qml
+SchemaEnumField 1.0 SchemaEnumField.qml
+SchemaComboboxField 1.0 SchemaComboboxField.qml
+SchemaStringField 1.0 SchemaStringField.qml
+SchemaListField 1.0 SchemaListField.qml
+SchemaRangeField 1.0 SchemaRangeField.qml
+SchemaPasswordField 1.0 SchemaPasswordField.qml

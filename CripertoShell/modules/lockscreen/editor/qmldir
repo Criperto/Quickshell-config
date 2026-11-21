@@ -13,3 +13,5 @@ PresetManager 1.0 PresetManager.qml
 SmartGuidesOverlay 1.0 SmartGuidesOverlay.qml
 TransformGizmo 1.0 TransformGizmo.qml
 GradientGizmoOverlay 1.0 GradientGizmoOverlay.qml
+ShapeParamHandles 1.0 ShapeParamHandles.qml
+GizmoHudPill 1.0 GizmoHudPill.qml

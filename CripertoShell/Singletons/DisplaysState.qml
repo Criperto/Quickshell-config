@@ -10,6 +10,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
+import "HyprsunsetHelper.js" as SunsetHelper
 pragma Singleton
 
 Singleton {
@@ -581,141 +582,35 @@ Singleton {
         return addedNew;
     }
 
+    function _sunsetSnapshot() {
+        return {
+            enabled: root.sunsetEnabled,
+            scheduled: root.sunsetScheduled,
+            temp: root.sunsetTemp,
+            gamma: root.sunsetGamma,
+            startHour: root.sunsetStartHour,
+            startMin: root.sunsetStartMin,
+            endHour: root.sunsetEndHour,
+            endMin: root.sunsetEndMin,
+            nightTemp: root.sunsetNightTemp,
+            filterTemp: root.sunsetFilterTemp
+        };
+    }
+
     function _parseSunsetConf(text) {
         root._isParsing = true;
-        var enabled = false;
-        var scheduled = false;
-        var temp = 6600;
-        var gamma = 100;
-        var startHour = 21, startMin = 0;
-        var endHour = 7, endMin = 0;
-        var nightTemp = 3500;
-        var filterTemp = 3500;
-        var nightGamma = 80;
-        if (text) {
-            // Leer metadatos guardados como comentarios especiales
-            // Formato: # qs-hours: HH:MM HH:MM
-            var hoursCommentMatch = text.match(/# qs-hours:\s*(\d+):(\d+)\s+(\d+):(\d+)/);
-            if (hoursCommentMatch) {
-                startHour = parseInt(hoursCommentMatch[1], 10);
-                startMin  = parseInt(hoursCommentMatch[2], 10);
-                endHour   = parseInt(hoursCommentMatch[3], 10);
-                endMin    = parseInt(hoursCommentMatch[4], 10);
-            }
-            // Formato: # qs-filter-temp: N
-            var filterTempCommentMatch = text.match(/# qs-filter-temp:\s*(\d+)/);
-            if (filterTempCommentMatch)
-                filterTemp = parseInt(filterTempCommentMatch[1], 10);
-
-            var profileRegex = /profile\s*\{([^}]+)\}/g;
-            var match;
-            var profiles = [];
-            while ((match = profileRegex.exec(text)) !== null) {
-                var body = match[1];
-                var profile = {
-                    "time": "00:00",
-                    "identity": false,
-                    "temperature": undefined,
-                    "gamma": undefined
-                };
-                var timeMatch = body.match(/time\s*=\s*([0-9]+):([0-9]+)/);
-                if (timeMatch)
-                    profile.time = timeMatch[1] + ":" + timeMatch[2];
-
-                var identityMatch = body.match(/identity\s*=\s*(true|false)/);
-                if (identityMatch)
-                    profile.identity = (identityMatch[1] === "true");
-
-                var tempMatch = body.match(/temperature\s*=\s*([0-9]+)/);
-                if (tempMatch)
-                    profile.temperature = parseInt(tempMatch[1], 10);
-
-                var gammaMatch = body.match(/gamma\s*=\s*([0-9.]+)/);
-                if (gammaMatch) {
-                    var gFloat = parseFloat(gammaMatch[1]);
-                    if (gFloat <= 2)
-                        profile.gamma = Math.round(gFloat * 100);
-                    else
-                        profile.gamma = Math.round(gFloat);
-                }
-                profiles.push(profile);
-            }
-            if (profiles.length > 0) {
-                var isScheduled = false;
-                var nightProfile = null;
-                var dayProfile = null;
-                for (var i = 0; i < profiles.length; i++) {
-                    if (profiles[i].time !== "00:00")
-                        isScheduled = true;
-
-                    if (profiles[i].identity)
-                        dayProfile = profiles[i];
-                    else if (profiles[i].temperature !== undefined)
-                        nightProfile = profiles[i];
-                }
-                if (isScheduled && (nightProfile || dayProfile)) {
-                    scheduled = true;
-                    enabled = true;
-                    if (nightProfile) {
-                        nightTemp = nightProfile.temperature;
-                        if (nightProfile.gamma !== undefined)
-                            gamma = nightProfile.gamma;
-
-                        // Solo sobreescribir horas si NO había comentario qs-hours
-                        if (!hoursCommentMatch) {
-                            var timeParts = nightProfile.time.split(":");
-                            if (timeParts.length === 2) {
-                                startHour = parseInt(timeParts[0], 10);
-                                startMin  = parseInt(timeParts[1], 10);
-                            }
-                        }
-                    }
-                    if (dayProfile) {
-                        if (dayProfile.gamma !== undefined)
-                            gamma = dayProfile.gamma;
-
-                        if (!hoursCommentMatch) {
-                            var dayTimeParts = dayProfile.time.split(":");
-                            if (dayTimeParts.length === 2) {
-                                endHour = parseInt(dayTimeParts[0], 10);
-                                endMin  = parseInt(dayTimeParts[1], 10);
-                            }
-                        }
-                    }
-                } else if (profiles.length === 1) {
-                    var single = profiles[0];
-                    if (single.identity) {
-                        enabled = false;
-                    } else {
-                        enabled = true;
-                        if (single.temperature !== undefined) {
-                            // En modo siempre activo, el perfil único guarda filterTemp
-                            // temp (calibración) se mantiene en 6600 (identity) a menos
-                            // que haya un comentario explícito en el futuro.
-                            filterTemp = single.temperature;
-                            temp = 6600;
-                        }
-                        if (single.gamma !== undefined)
-                            gamma = single.gamma;
-                    }
-                }
-            }
-        }
-        root.sunsetEnabled = enabled;
-        root.sunsetScheduled = scheduled;
-        root.sunsetTemp = temp;
-        root.sunsetGamma = Math.max(20, gamma);
-        root.sunsetStartHour = startHour;
-        root.sunsetStartMin = startMin;
-        root.sunsetEndHour = endHour;
-        root.sunsetEndMin = endMin;
-        root.sunsetNightTemp = nightTemp;
-        root.sunsetFilterTemp = Math.max(1000, Math.min(filterTemp, temp === 6600 ? 10000 : temp));
-        // Inicializar displayTemp con el estado real al arrancar
-        root._sunsetDisplayTemp = (root.sunsetEnabled && !root.sunsetScheduled)
-            ? root.sunsetFilterTemp
-            : (root.sunsetTemp === 6600 ? 6600 : root.sunsetTemp);
-        // Capture all snapshots at the end of parsing
+        var res = SunsetHelper.parseSunsetConf(text);
+        root.sunsetEnabled = res.enabled;
+        root.sunsetScheduled = res.scheduled;
+        root.sunsetTemp = res.temp;
+        root.sunsetGamma = res.gamma;
+        root.sunsetStartHour = res.startHour;
+        root.sunsetStartMin = res.startMin;
+        root.sunsetEndHour = res.endHour;
+        root.sunsetEndMin = res.endMin;
+        root.sunsetNightTemp = res.nightTemp;
+        root.sunsetFilterTemp = res.filterTemp;
+        root._sunsetDisplayTemp = res.displayTemp;
         root._monitorsSnapshot = JSON.stringify(root.monitors);
         root._workspaceRulesSnapshot = JSON.stringify(root.workspaceRules);
         root._sunsetEnabledSnapshot = String(root.sunsetEnabled);
@@ -732,56 +627,7 @@ Singleton {
     }
 
     function buildSunsetConf() {
-        var lines = ["# Generated by Quickshell Config (DisplaysManager). Edit with care."];
-        var pad = function pad(val) {
-            var s = String(val);
-            return s.length < 2 ? "0" + s : s;
-        };
-        // Siempre persistir horas (para recuperarlas aunque el modo sea siempre activo)
-        lines.push("# qs-hours: " + pad(root.sunsetStartHour) + ":" + pad(root.sunsetStartMin) + " " + pad(root.sunsetEndHour) + ":" + pad(root.sunsetEndMin));
-        // Persistir temperatura del filtro independiente
-        lines.push("# qs-filter-temp: " + root.sunsetFilterTemp);
-        if (!root.sunsetScheduled) {
-            lines.push("profile {");
-            lines.push("    time = 00:00");
-            // En modo siempre activo: si el filtro está habilitado usar filterTemp,
-            // si no, usar sunsetTemp (calibración). Identity = sin filtro de color.
-            var activeTemp = root.sunsetEnabled ? root.sunsetFilterTemp : root.sunsetTemp;
-            if (activeTemp !== 6600)
-                lines.push("    temperature = " + activeTemp);
-            else
-                lines.push("    identity = true");
-            var g = Math.max(20, root.sunsetGamma);
-            var gFloat = (g / 100).toFixed(2);
-            lines.push("    gamma = " + gFloat);
-            lines.push("}");
-        } else {
-            var dayTime = pad(root.sunsetEndHour) + ":" + pad(root.sunsetEndMin);
-            var nightTime = pad(root.sunsetStartHour) + ":" + pad(root.sunsetStartMin);
-            // Daytime profile (calibración general)
-            lines.push("profile {");
-            lines.push("    time = " + dayTime);
-            if (root.sunsetTemp !== 6600)
-                lines.push("    temperature = " + root.sunsetTemp);
-            else
-                lines.push("    identity = true");
-            var g = Math.max(20, root.sunsetGamma);
-            var gFloat = (g / 100).toFixed(2);
-            lines.push("    gamma = " + gFloat);
-            lines.push("}");
-            // Nighttime profile
-            lines.push("profile {");
-            lines.push("    time = " + nightTime);
-            if (root.sunsetEnabled && root.sunsetNightTemp !== 6600)
-                lines.push("    temperature = " + root.sunsetNightTemp);
-            else
-                lines.push("    identity = true");
-            var ng = Math.max(20, root.sunsetGamma);
-            var ngFloat = (ng / 100).toFixed(2);
-            lines.push("    gamma = " + ngFloat);
-            lines.push("}");
-        }
-        return lines.join("\n") + "\n";
+        return SunsetHelper.buildSunsetConf(_sunsetSnapshot());
     }
 
     function _monitorToLuaCall(m) {
@@ -852,42 +698,7 @@ Singleton {
     }
 
     function applySunsetLive() {
-        var cmds = [];
-        if (!root.sunsetScheduled) {
-            // En modo siempre activo: si filtro ON usar filterTemp, si OFF usar sunsetTemp
-            var activeTemp = root.sunsetEnabled ? root.sunsetFilterTemp : root.sunsetTemp;
-            if (activeTemp !== 6600)
-                cmds.push("hyprctl hyprsunset temperature " + activeTemp);
-            else
-                cmds.push("hyprctl hyprsunset identity");
-            var g = Math.max(20, root.sunsetGamma);
-            cmds.push("hyprctl hyprsunset gamma " + g);
-        } else {
-            var now = new Date();
-            var currentMin = now.getHours() * 60 + now.getMinutes();
-            var startMin = root.sunsetStartHour * 60 + root.sunsetStartMin;
-            var endMin = root.sunsetEndHour * 60 + root.sunsetEndMin;
-            var isNight = false;
-            if (startMin > endMin)
-                isNight = (currentMin >= startMin || currentMin < endMin);
-            else
-                isNight = (currentMin >= startMin && currentMin < endMin);
-            if (isNight) {
-                if (root.sunsetEnabled && root.sunsetNightTemp !== 6600)
-                    cmds.push("hyprctl hyprsunset temperature " + root.sunsetNightTemp);
-                else
-                    cmds.push("hyprctl hyprsunset identity");
-                var ng = Math.max(20, root.sunsetGamma);
-                cmds.push("hyprctl hyprsunset gamma " + ng);
-            } else {
-                if (root.sunsetTemp !== 6600)
-                    cmds.push("hyprctl hyprsunset temperature " + root.sunsetTemp);
-                else
-                    cmds.push("hyprctl hyprsunset identity");
-                var dg = Math.max(20, root.sunsetGamma);
-                cmds.push("hyprctl hyprsunset gamma " + dg);
-            }
-        }
+        var cmds = SunsetHelper.buildLiveCommands(_sunsetSnapshot(), new Date());
         sunsetCmdProc.command = ["/bin/sh", "-c", cmds.join(" && ")];
         sunsetCmdProc.running = true;
     }
@@ -1259,16 +1070,7 @@ Singleton {
     function updateNightTempLive(value) {
         value = Math.max(1000, Math.min(10000, Math.round(value / 100) * 100));
         root.sunsetNightTemp = value;
-        var now = new Date();
-        var currentMin = now.getHours() * 60 + now.getMinutes();
-        var startMin = root.sunsetStartHour * 60 + root.sunsetStartMin;
-        var endMin = root.sunsetEndHour * 60 + root.sunsetEndMin;
-        var isNight = false;
-        if (startMin > endMin)
-            isNight = (currentMin >= startMin || currentMin < endMin);
-        else
-            isNight = (currentMin >= startMin && currentMin < endMin);
-        if (isNight) {
+        if (SunsetHelper.isInNightWindow(root.sunsetStartHour, root.sunsetStartMin, root.sunsetEndHour, root.sunsetEndMin, new Date())) {
             var args = value !== 6600 ? ["temperature", String(value)] : ["identity"];
             _runSunsetArgs(args, 80);
         }
@@ -1563,14 +1365,7 @@ Singleton {
 
         onTriggered: {
             _step++;
-            var t = _step / _totalSteps;
-            // Ease in-out cubic: suave al principio y al final
-            t = t < 0.5
-                ? 4 * t * t * t
-                : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-            var v = Math.round((_from + (_to - _from) * t) / 100) * 100;
-            v = Math.max(1000, Math.min(10000, v));
+            var v = SunsetHelper.computeTransitionTemp(_from, _to, _step, _totalSteps);
             root._sunsetDisplayTemp = v;
 
             var ipcArg = v === 6600 ? "identity" : "temperature " + v;
@@ -1579,7 +1374,6 @@ Singleton {
 
             if (_step >= _totalSteps) {
                 stop();
-                // Aterrizar exactamente en el valor destino
                 root._sunsetDisplayTemp = _to;
                 var finalArg = _to === 6600 ? "identity" : "temperature " + _to;
                 sunsetTransitionProc.command = ["/bin/sh", "-c", "hyprctl hyprsunset " + finalArg];

@@ -62,6 +62,36 @@ Item {
         textureSize: Qt.size(Math.round(layerRoot.sWidth), Math.round(layerRoot.sHeight))
     }
     readonly property var sharedWallpaperGlassSource: sharedWallpaperGlassSourceItem
+    readonly property real wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
+    readonly property real wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
+    readonly property real wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
+
+    readonly property var _widgetSpecs: ({
+        "media_art":       { file: "EditableMediaArt.qml",       dataProp: "shapeData",    hasContext: false, isClock: false },
+        "media_button":    { file: "EditableMediaButton.qml",    dataProp: "buttonData",   hasContext: false, isClock: false },
+        "shape":           { file: "EditableShape.qml",          dataProp: "shapeData",    hasContext: false, isClock: false },
+        "battery":         { file: "EditableBattery.qml",        dataProp: "batteryData",  hasContext: false, isClock: false },
+        "media":           { file: "EditableMedia.qml",          dataProp: "mediaData",    hasContext: false, isClock: false },
+        "password_input":  { file: "EditablePasswordInput.qml",  dataProp: "passwordData", hasContext: true,  isClock: false },
+        "password_submit": { file: "EditablePasswordSubmit.qml", dataProp: "submitData",   hasContext: true,  isClock: false },
+        "power_button":    { file: "EditablePowerButton.qml",    dataProp: "buttonData",   hasContext: true,  isClock: false },
+        "weather_icon":    { file: "EditableWeatherIcon.qml",    dataProp: "iconData",     hasContext: false, isClock: false },
+        "clock":           { file: "EditableClock.qml",          dataProp: "clockData",    hasContext: true,  isClock: true  }
+    })
+
+    function _resolveWidgetSpec(type) {
+        if (WidgetRegistry.isGroup(type) || WidgetRegistry.isWallpaperMask(type)) return null
+        if (WidgetRegistry.isMediaArt(type)) return _widgetSpecs.media_art
+        if (WidgetRegistry.isMediaButton(type)) return _widgetSpecs.media_button
+        if (WidgetRegistry.isShape(type)) return _widgetSpecs.shape
+        if (WidgetRegistry.isBattery(type)) return _widgetSpecs.battery
+        if (WidgetRegistry.isMedia(type)) return _widgetSpecs.media
+        if (WidgetRegistry.isPasswordInput(type)) return _widgetSpecs.password_input
+        if (WidgetRegistry.isPasswordSubmit(type)) return _widgetSpecs.password_submit
+        if (WidgetRegistry.isPowerButton(type)) return _widgetSpecs.power_button
+        if (WidgetRegistry.isWeatherIcon(type)) return _widgetSpecs.weather_icon
+        return _widgetSpecs.clock
+    }
 
     Connections {
         target: layerRoot.wallpaperItem
@@ -816,6 +846,8 @@ Item {
             id: itemContainer
             required property var modelData
             required property int index
+            readonly property bool _isWpMask: WidgetRegistry.isWallpaperMask(itemContainer.modelData.type)
+            readonly property var _widgetSpec: layerRoot._resolveWidgetSpec(itemContainer.modelData.type)
             readonly property alias itemLoaderRef: itemLoader
 
             x: 0
@@ -1243,26 +1275,56 @@ Item {
                     }
 
                     Loader {
+                        id: wpMaskLoader
+                        x: -maskBoundsWrapper.x
+                        y: -maskBoundsWrapper.y
+                        width: layerRoot.sWidth
+                        height: layerRoot.sHeight
+                        active: itemContainer.visible && itemContainer._isWpMask && !(layerRoot.isWallpaperBlurred && !layerRoot.isEditMode)
+                        sourceComponent: wallpaperMaskComp
+                    }
+
+                    Loader {
                         id: itemLoader
                         x: -maskBoundsWrapper.x
                         y: -maskBoundsWrapper.y
                         width: layerRoot.sWidth
                         height: layerRoot.sHeight
-                        active: itemContainer.visible && !WidgetRegistry.isGroup(itemContainer.modelData.type)
-                        sourceComponent: {
-                            var t = itemContainer.modelData.type
-                            if (WidgetRegistry.isGroup(t)) return null
-                            if (WidgetRegistry.isWallpaperMask(t)) return (layerRoot.isWallpaperBlurred && !layerRoot.isEditMode) ? null : wallpaperMaskComp
-                            if (WidgetRegistry.isMediaArt(t)) return mediaArtComp
-                            if (WidgetRegistry.isMediaButton(t)) return mediaButtonComp
-                            if (WidgetRegistry.isShape(t)) return shapeComp
-                            if (WidgetRegistry.isBattery(t)) return batteryComp
-                            if (WidgetRegistry.isMedia(t)) return mediaComp
-                            if (WidgetRegistry.isPasswordInput(t)) return passwordInputComp
-                            if (WidgetRegistry.isPasswordSubmit(t)) return passwordSubmitComp
-                            if (WidgetRegistry.isPowerButton(t)) return powerButtonComp
-                            if (WidgetRegistry.isWeatherIcon(t)) return weatherIconComp
-                            return clockComp
+                        active: itemContainer.visible && !WidgetRegistry.isGroup(itemContainer.modelData.type) && !itemContainer._isWpMask
+                        source: (active && itemContainer._widgetSpec) ? Qt.resolvedUrl("widgets/" + itemContainer._widgetSpec.file) : ""
+                        onLoaded: {
+                            if (item && itemContainer._widgetSpec) {
+                                item[itemContainer._widgetSpec.dataProp] = itemContainer.modelData
+                            }
+                        }
+
+                        Binding { target: itemLoader.item; property: itemContainer._widgetSpec ? itemContainer._widgetSpec.dataProp : "objectData"; value: itemContainer.modelData; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "screen"; value: layerRoot.screen; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "stateRef"; value: layerRoot.editorState; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "wallpaperItem"; value: layerRoot.wallpaperItem; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "wallpaperPath"; value: layerRoot.wallpaperPath; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "sharedWallpaperGlassSource"; value: layerRoot.sharedWallpaperGlassSource; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "screenWidth"; value: layerRoot.sWidth; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "screenHeight"; value: layerRoot.sHeight; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "monitorScaleFactor"; value: layerRoot.monitorScaleFactor; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "wallpaperParallaxX"; value: layerRoot.wallpaperParallaxX; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "wallpaperParallaxY"; value: layerRoot.wallpaperParallaxY; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "wallpaperZoomFactor"; value: layerRoot.wallpaperZoomFactor; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "parallaxEnabled"; value: layerRoot.effectiveParallaxEnabled; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "isEditMode"; value: layerRoot.isEditMode; when: itemLoader.item !== null }
+
+                        Binding { target: itemLoader.item; property: "context"; value: layerRoot.context; when: itemLoader.item !== null && Boolean(itemContainer._widgetSpec && itemContainer._widgetSpec.hasContext) }
+                        Binding { target: itemLoader.item; property: "activeWallpaperMaskPath"; value: itemContainer.activeWpMaskPath; when: itemLoader.item !== null && Boolean(itemContainer._widgetSpec && itemContainer._widgetSpec.isClock) }
+                        Binding { target: itemLoader.item; property: "depthCutoutMode"; value: itemContainer.depthCutoutMode; when: itemLoader.item !== null && Boolean(itemContainer._widgetSpec && itemContainer._widgetSpec.isClock) }
+                        Binding { target: itemLoader.item; property: "depthCutoutThreshold"; value: itemContainer.depthCutoutThreshold; when: itemLoader.item !== null && Boolean(itemContainer._widgetSpec && itemContainer._widgetSpec.isClock) }
+                        Binding { target: itemLoader.item; property: "charPassMode"; value: itemContainer.isMixedCharSplit ? "under" : "all"; when: itemLoader.item !== null && Boolean(itemContainer._widgetSpec && itemContainer._widgetSpec.isClock) }
+
+                        Connections {
+                            target: itemLoader.item
+                            ignoreUnknownSignals: true
+                            function onInputClicked() { layerRoot.inputClicked() }
+                            function onSubmitClicked() { layerRoot.submitClicked() }
+                            function onActionTriggered(act) { layerRoot.actionTriggered(act) }
                         }
                     }
                 }
@@ -1380,214 +1442,6 @@ Item {
                     }
                 }
             }
-
-            Component {
-                id: shapeComp
-                EditableShape {
-                    screen: layerRoot.screen
-                    shapeData: itemContainer.modelData
-                    stateRef: layerRoot.editorState
-                    wallpaperItem: layerRoot.wallpaperItem
-                    wallpaperPath: layerRoot.wallpaperPath
-                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
-                    screenWidth: layerRoot.sWidth
-                    screenHeight: layerRoot.sHeight
-                    monitorScaleFactor: layerRoot.monitorScaleFactor
-                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
-                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
-                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
-                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
-                    isEditMode: layerRoot.isEditMode
-                }
-            }
-
-            Component {
-                id: batteryComp
-                EditableBattery {
-                    screen: layerRoot.screen
-                    batteryData: itemContainer.modelData
-                    stateRef: layerRoot.editorState
-                    wallpaperItem: layerRoot.wallpaperItem
-                    wallpaperPath: layerRoot.wallpaperPath
-                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
-                    screenWidth: layerRoot.sWidth
-                    screenHeight: layerRoot.sHeight
-                    monitorScaleFactor: layerRoot.monitorScaleFactor
-                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
-                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
-                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
-                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
-                    isEditMode: layerRoot.isEditMode
-                }
-            }
-
-            Component {
-                id: mediaComp
-                EditableMedia {
-                    screen: layerRoot.screen
-                    mediaData: itemContainer.modelData
-                    stateRef: layerRoot.editorState
-                    wallpaperItem: layerRoot.wallpaperItem
-                    wallpaperPath: layerRoot.wallpaperPath
-                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
-                    screenWidth: layerRoot.sWidth
-                    screenHeight: layerRoot.sHeight
-                    monitorScaleFactor: layerRoot.monitorScaleFactor
-                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
-                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
-                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
-                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
-                    isEditMode: layerRoot.isEditMode
-                }
-            }
-
-            Component {
-                id: mediaArtComp
-                EditableMediaArt {
-                    screen: layerRoot.screen
-                    shapeData: itemContainer.modelData
-                    stateRef: layerRoot.editorState
-                    wallpaperItem: layerRoot.wallpaperItem
-                    wallpaperPath: layerRoot.wallpaperPath
-                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
-                    screenWidth: layerRoot.sWidth
-                    screenHeight: layerRoot.sHeight
-                    monitorScaleFactor: layerRoot.monitorScaleFactor
-                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
-                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
-                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
-                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
-                    isEditMode: layerRoot.isEditMode
-                }
-            }
-
-            Component {
-                id: mediaButtonComp
-                EditableMediaButton {
-                    buttonData: itemContainer.modelData
-                    stateRef: layerRoot.editorState
-                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
-                    screenWidth: layerRoot.sWidth
-                    screenHeight: layerRoot.sHeight
-                    monitorScaleFactor: layerRoot.monitorScaleFactor
-                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
-                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
-                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
-                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
-                    isEditMode: layerRoot.isEditMode
-                }
-            }
-
-            Component {
-                id: clockComp
-                EditableClock {
-                    screen: layerRoot.screen
-                    context: layerRoot.context
-                    clockData: itemContainer.modelData
-                    stateRef: layerRoot.editorState
-                    wallpaperItem: layerRoot.wallpaperItem
-                    wallpaperPath: layerRoot.wallpaperPath
-                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
-                    screenWidth: layerRoot.sWidth
-                    screenHeight: layerRoot.sHeight
-                    monitorScaleFactor: layerRoot.monitorScaleFactor
-                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
-                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
-                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
-                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
-                    isEditMode: layerRoot.isEditMode
-                    activeWallpaperMaskPath: itemContainer.activeWpMaskPath
-                    depthCutoutMode: itemContainer.depthCutoutMode
-                    depthCutoutThreshold: itemContainer.depthCutoutThreshold
-                    charPassMode: itemContainer.isMixedCharSplit ? "under" : "all"
-                }
-            }
-
-            Component {
-                id: passwordInputComp
-                EditablePasswordInput {
-                    screen: layerRoot.screen
-                    context: layerRoot.context
-                    passwordData: itemContainer.modelData
-                    stateRef: layerRoot.editorState
-                    wallpaperItem: layerRoot.wallpaperItem
-                    wallpaperPath: layerRoot.wallpaperPath
-                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
-                    screenWidth: layerRoot.sWidth
-                    screenHeight: layerRoot.sHeight
-                    monitorScaleFactor: layerRoot.monitorScaleFactor
-                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
-                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
-                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
-                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
-                    isEditMode: layerRoot.isEditMode
-                    onInputClicked: layerRoot.inputClicked()
-                }
-            }
-
-            Component {
-                id: passwordSubmitComp
-                EditablePasswordSubmit {
-                    screen: layerRoot.screen
-                    context: layerRoot.context
-                    submitData: itemContainer.modelData
-                    stateRef: layerRoot.editorState
-                    wallpaperItem: layerRoot.wallpaperItem
-                    wallpaperPath: layerRoot.wallpaperPath
-                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
-                    screenWidth: layerRoot.sWidth
-                    screenHeight: layerRoot.sHeight
-                    monitorScaleFactor: layerRoot.monitorScaleFactor
-                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
-                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
-                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
-                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
-                    isEditMode: layerRoot.isEditMode
-                    onSubmitClicked: layerRoot.submitClicked()
-                }
-            }
-
-            Component {
-                id: powerButtonComp
-                EditablePowerButton {
-                    screen: layerRoot.screen
-                    context: layerRoot.context
-                    buttonData: itemContainer.modelData
-                    stateRef: layerRoot.editorState
-                    wallpaperItem: layerRoot.wallpaperItem
-                    wallpaperPath: layerRoot.wallpaperPath
-                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
-                    screenWidth: layerRoot.sWidth
-                    screenHeight: layerRoot.sHeight
-                    monitorScaleFactor: layerRoot.monitorScaleFactor
-                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
-                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
-                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
-                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
-                    isEditMode: layerRoot.isEditMode
-                    onActionTriggered: act => layerRoot.actionTriggered(act)
-                }
-            }
-
-            Component {
-                id: weatherIconComp
-                EditableWeatherIcon {
-                    screen: layerRoot.screen
-                    iconData: itemContainer.modelData
-                    stateRef: layerRoot.editorState
-                    wallpaperItem: layerRoot.wallpaperItem
-                    wallpaperPath: layerRoot.wallpaperPath
-                    sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
-                    screenWidth: layerRoot.sWidth
-                    screenHeight: layerRoot.sHeight
-                    monitorScaleFactor: layerRoot.monitorScaleFactor
-                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
-                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
-                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
-                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
-                    isEditMode: layerRoot.isEditMode
-                }
-            }
         }
     }
 
@@ -1606,9 +1460,9 @@ Item {
             screenWidth: layerRoot.sWidth
             screenHeight: layerRoot.sHeight
             monitorScaleFactor: layerRoot.monitorScaleFactor
-            wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
-            wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
-            wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
+            wallpaperParallaxX: layerRoot.wallpaperParallaxX
+            wallpaperParallaxY: layerRoot.wallpaperParallaxY
+            wallpaperZoomFactor: layerRoot.wallpaperZoomFactor
             parallaxEnabled: layerRoot.effectiveParallaxEnabled
             isEditMode: layerRoot.isEditMode
             charPassMode: "over"

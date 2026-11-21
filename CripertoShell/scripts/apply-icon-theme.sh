@@ -3,74 +3,31 @@
 # Uso: apply-icon-theme.sh <NombreTema>
 set -eu
 THEME="${1:?theme required}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/ini-helper.sh
+source "$SCRIPT_DIR/lib/ini-helper.sh"
 
-# GTK 3
-mkdir -p ~/.config/gtk-3.0
-F=~/.config/gtk-3.0/settings.ini
-[ -f "$F" ] || printf '[Settings]\n' > "$F"
-if grep -q '^gtk-icon-theme-name' "$F"; then
-    sed -i "s|^gtk-icon-theme-name=.*|gtk-icon-theme-name=$THEME|" "$F"
-else
-    if grep -q '^\[Settings\]' "$F"; then
-        sed -i "/^\[Settings\]/a gtk-icon-theme-name=$THEME" "$F"
-    else
-        printf '[Settings]\ngtk-icon-theme-name=%s\n' "$THEME" >> "$F"
-    fi
-fi
+XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+XDG_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
 
-# GTK 4
-mkdir -p ~/.config/gtk-4.0
-F=~/.config/gtk-4.0/settings.ini
-[ -f "$F" ] || printf '[Settings]\n' > "$F"
-if grep -q '^gtk-icon-theme-name' "$F"; then
-    sed -i "s|^gtk-icon-theme-name=.*|gtk-icon-theme-name=$THEME|" "$F"
-else
-    if grep -q '^\[Settings\]' "$F"; then
-        sed -i "/^\[Settings\]/a gtk-icon-theme-name=$THEME" "$F"
-    else
-        printf '[Settings]\ngtk-icon-theme-name=%s\n' "$THEME" >> "$F"
-    fi
-fi
+# GTK 3 y GTK 4
+_set_ini_key "$XDG_CFG/gtk-3.0/settings.ini" "Settings" "gtk-icon-theme-name" "$THEME"
+_set_ini_key "$XDG_CFG/gtk-4.0/settings.ini" "Settings" "gtk-icon-theme-name" "$THEME"
 
 # GTK 2
-F=~/.gtkrc-2.0
-[ -f "$F" ] || : > "$F"
-if grep -q '^gtk-icon-theme-name' "$F"; then
-    sed -i "s|^gtk-icon-theme-name=.*|gtk-icon-theme-name=\"$THEME\"|" "$F"
-else
-    printf 'gtk-icon-theme-name="%s"\n' "$THEME" >> "$F"
-fi
+_set_flat_kv "$HOME/.gtkrc-2.0" "gtk-icon-theme-name" "\"$THEME\""
 
-# qt6ct
-mkdir -p ~/.config/qt6ct
-F=~/.config/qt6ct/qt6ct.conf
-if [ -f "$F" ] && grep -q '^icon_theme=' "$F"; then
-    sed -i "s|^icon_theme=.*|icon_theme=$THEME|" "$F"
-elif [ -f "$F" ] && grep -q '^\[Appearance\]' "$F"; then
-    sed -i "/^\[Appearance\]/a icon_theme=$THEME" "$F"
-elif [ -f "$F" ]; then
-    printf '\n[Appearance]\nicon_theme=%s\n' "$THEME" >> "$F"
-else
-    printf '[Appearance]\nicon_theme=%s\n' "$THEME" > "$F"
-fi
-
-# qt5ct
-mkdir -p ~/.config/qt5ct
-F=~/.config/qt5ct/qt5ct.conf
-if [ -f "$F" ] && grep -q '^icon_theme=' "$F"; then
-    sed -i "s|^icon_theme=.*|icon_theme=$THEME|" "$F"
-elif [ -f "$F" ] && grep -q '^\[Appearance\]' "$F"; then
-    sed -i "/^\[Appearance\]/a icon_theme=$THEME" "$F"
-elif [ -f "$F" ]; then
-    printf '\n[Appearance]\nicon_theme=%s\n' "$THEME" >> "$F"
-else
-    printf '[Appearance]\nicon_theme=%s\n' "$THEME" > "$F"
-fi
+# qt6ct y qt5ct
+_set_ini_key "$XDG_CFG/qt6ct/qt6ct.conf" "Appearance" "icon_theme" "$THEME"
+_set_ini_key "$XDG_CFG/qt5ct/qt5ct.conf" "Appearance" "icon_theme" "$THEME"
 
 # GSettings (GTK apps + apps que respetan XDG)
-gsettings set org.gnome.desktop.interface icon-theme "$THEME" 2>/dev/null || true
+if command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.gnome.desktop.interface icon-theme "$THEME" 2>/dev/null || true
+fi
 
 # Cache que usa IconResolver del shell
-printf '%s\n' "$THEME" > ~/.cache/qs-icon-theme.txt
+mkdir -p "$XDG_CACHE"
+printf '%s\n' "$THEME" > "$XDG_CACHE/qs-icon-theme.txt"
 
 echo "OK: tema de iconos aplicado → $THEME"

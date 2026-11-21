@@ -48,24 +48,25 @@ if [[ "$LOCK_STATE" == *"true"* ]]; then
     exit 1
 fi
 
-# ── Argumentos ────────────────────────────────────────────────────────────────
-if [[ "${1:-}" == "--restart" || "${1:-}" == "-r" ]]; then
-    cleanup_orphans() {
-        local qs_pids
-        qs_pids=$(pgrep -f "quickshell" || true)
-        ps -u "$USER" -o pid,ppid,cmd | grep -E "inotifywait.*(quickshell|rec-|video|qt6ct|dnd)|gdbus monitor.*login1|pactl subscribe|udevadm monitor.*bluetooth|nmcli monitor" | grep -v grep | while read -r p_pid p_ppid rest; do
-            local is_child=false
-            for qpid in $qs_pids; do
-                if [[ "$p_ppid" == "$qpid" ]]; then
-                    is_child=true
-                    break
-                fi
-            done
-            if ! $is_child; then
-                kill -9 "$p_pid" 2>/dev/null || true
+cleanup_orphans() {
+    local qs_pids
+    qs_pids=$(pgrep -f "quickshell" || true)
+    ps -u "$USER" -o pid,ppid,cmd | grep -E "inotifywait.*(quickshell|rec-|video|qt6ct|dnd)|gdbus monitor.*login1|pactl subscribe|udevadm monitor.*bluetooth|nmcli monitor" | grep -v grep | while read -r p_pid p_ppid rest; do
+        local is_child=false
+        for qpid in $qs_pids; do
+            if [[ "$p_ppid" == "$qpid" ]]; then
+                is_child=true
+                break
             fi
         done
-    }
+        if ! $is_child; then
+            kill -9 "$p_pid" 2>/dev/null || true
+        fi
+    done
+}
+
+# ── Argumentos ────────────────────────────────────────────────────────────────
+if [[ "${1:-}" == "--restart" || "${1:-}" == "-r" ]]; then
     echo -e "\033[0;36m\033[1m⟳ Reiniciando proceso completo de Quickshell (quickshell -c CripertoShell -d)...\033[0m"
     cleanup_orphans
     killall quickshell 2>/dev/null || true
@@ -94,22 +95,6 @@ if ! qs list 2>/dev/null | grep -qi "instance" && ! pgrep -f "quickshell" >/dev/
 fi
 
 # ── Limpiar procesos huérfanos residuales ─────────────────────────────────────
-cleanup_orphans() {
-    local qs_pids
-    qs_pids=$(pgrep -f "quickshell" || true)
-    ps -u "$USER" -o pid,ppid,cmd | grep -E "inotifywait.*(quickshell|rec-|video|qt6ct|dnd)|gdbus monitor.*login1|pactl subscribe|udevadm monitor.*bluetooth|nmcli monitor" | grep -v grep | while read -r p_pid p_ppid rest; do
-        local is_child=false
-        for qpid in $qs_pids; do
-            if [[ "$p_ppid" == "$qpid" ]]; then
-                is_child=true
-                break
-            fi
-        done
-        if ! $is_child; then
-            kill -9 "$p_pid" 2>/dev/null || true
-        fi
-    done
-}
 cleanup_orphans
 
 # ── Obtener el archivo de log actual ──────────────────────────────────────────

@@ -1,0 +1,6 @@
+DisplayTopologyCanvas 1.0 DisplayTopologyCanvas.qml
+DisplayMonitorForm 1.0 DisplayMonitorForm.qml
+DisplayGammaSection 1.0 DisplayGammaSection.qml
+DisplayHyprsunsetSection 1.0 DisplayHyprsunsetSection.qml
+DisplayWorkspacesSection 1.0 DisplayWorkspacesSection.qml
+DisplayConfirmOverlay 1.0 DisplayConfirmOverlay.qml

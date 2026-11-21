@@ -3,3 +3,4 @@ BatterySection 1.0 BatterySection.qml
 NotificationSection 1.0 NotificationSection.qml
 QuickSettingsGrid 1.0 QuickSettingsGrid.qml
 CalendarPage 1.0 CalendarPage.qml
+MorphingMenuCard 1.0 MorphingMenuCard.qml
