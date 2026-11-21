@@ -182,7 +182,10 @@ ClippingRectangle {
     
     function updatePrivacyGeom() {
         if (panelRoot.activePage !== 0) return
-        var h = Math.max(panelRoot.topSectionHeight, (privacyDetailView && privacyDetailView.implicitHeight > 0) ? privacyDetailView.implicitHeight : 0)
+        var detailH = (morphingPrivacyCard && morphingPrivacyCard.detailViewItem && morphingPrivacyCard.detailViewItem.implicitHeight > 0)
+            ? morphingPrivacyCard.detailViewItem.implicitHeight
+            : 0
+        var h = Math.max(panelRoot.topSectionHeight, detailH)
         panelRoot.privacyGeom = {
             x: 16,
             y: 16,
@@ -670,7 +673,7 @@ ClippingRectangle {
         mainContentLayer: mainContentLayer
         topSectionGroup: topSectionGroup
         collapsedX: panelRoot.recordingButtonGeom.x + mainContentLayer.x
-        collapsedY: panelRoot.recordingButtonGeom.y + mainContentLayer.y
+        collapsedY: panelRoot.recordingButtonGeom.y
         collapsedWidth: panelRoot.recordingButtonGeom.width
         collapsedHeight: panelRoot.recordingButtonGeom.height
         collapsedRadius: 16
