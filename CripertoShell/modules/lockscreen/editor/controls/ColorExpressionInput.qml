@@ -41,39 +41,43 @@ ColumnLayout {
         var isHex = raw.startsWith("#") || /^[0-9a-fA-F]{3,8}$/.test(raw)
         if (isHex) {
             var fullHex = raw.startsWith("#") ? raw : "#" + raw
+            if (!stateRef) return
             if (propertyKey === "strokeColor") {
-                if (stateRef) {
-                    stateRef.isCustomStrokeColor = true
-                    if (typeof stateRef.setCustomStrokeFromHex === "function") {
-                        stateRef.setCustomStrokeFromHex(fullHex)
-                    } else {
-                        stateRef.customStrokeHex = fullHex
-                    }
+                stateRef.isCustomStrokeColor = true
+                if (typeof stateRef.setCustomStrokeFromHex === "function") {
+                    stateRef.setCustomStrokeFromHex(fullHex)
+                } else {
+                    stateRef.customStrokeHex = fullHex
                 }
-            } else {
-                if (stateRef) {
-                    stateRef.isCustomColor = true
-                    if (typeof stateRef.setCustomFromHex === "function") {
-                        stateRef.setCustomFromHex(fullHex)
-                    } else {
-                        stateRef.customHex = fullHex
-                    }
+            } else if (propertyKey === "shadowColor") {
+                stateRef.isCustomShadowColor = true
+                if (typeof stateRef.setCustomShadowFromHex === "function") {
+                    stateRef.setCustomShadowFromHex(fullHex)
+                } else {
+                    stateRef.customShadowHex = fullHex
+                }
+            } else if (propertyKey === "textColor" || propertyKey === "fillColor") {
+                stateRef.isCustomColor = true
+                if (typeof stateRef.setCustomFromHex === "function") {
+                    stateRef.setCustomFromHex(fullHex)
+                } else {
+                    stateRef.customHex = fullHex
                 }
             }
             return
         }
 
         // Clave semántica (accent, text, color1...15, surface, background, etc.)
+        if (!stateRef) return
         if (propertyKey === "strokeColor") {
-            if (stateRef) {
-                stateRef.isCustomStrokeColor = false
-                stateRef.strokeColorChoice = raw
-            }
-        } else {
-            if (stateRef) {
-                stateRef.isCustomColor = false
-                stateRef.textColorChoice = raw
-            }
+            stateRef.isCustomStrokeColor = false
+            stateRef.strokeColorChoice = raw
+        } else if (propertyKey === "shadowColor") {
+            stateRef.isCustomShadowColor = false
+            stateRef.shadowColorChoice = raw
+        } else if (propertyKey === "textColor" || propertyKey === "fillColor") {
+            stateRef.isCustomColor = false
+            stateRef.textColorChoice = raw
         }
     }
 

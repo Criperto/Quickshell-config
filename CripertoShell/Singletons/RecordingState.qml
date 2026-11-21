@@ -217,7 +217,7 @@ Singleton {
 
     // ── Detectar FPS del monitor enfocado (Reactivo y Nativo - Cero Subprocesos) ──
     readonly property int monitorFps: {
-        var displays = DisplaysState.displays || [];
+        var displays = DisplaysState.monitors || [];
         for (var i = 0; i < displays.length; i++) {
             if (displays[i].focused && displays[i].refresh > 0)
                 return Math.round(displays[i].refresh);

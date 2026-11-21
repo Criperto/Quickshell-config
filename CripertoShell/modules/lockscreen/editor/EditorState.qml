@@ -2985,21 +2985,38 @@ Item {
             : (selectedObjectId ? [selectedObjectId] : [])
         if (toRemove.length === 0) return
 
+        var toDelete = {}
         for (var t = 0; t < toRemove.length; t++) {
-            var o = getObjectById(toRemove[t])
-            if (o && o.type === "group") {
-                ungroupObject(toRemove[t])
-            } else {
-                removeFromGroup(toRemove[t])
+            toDelete[toRemove[t]] = true
+        }
+
+        // Expand any selected groups to include all nested descendants
+        var changed = true
+        while (changed) {
+            changed = false
+            for (var d = 0; d < objects.length; d++) {
+                var candidate = objects[d]
+                if (!toDelete[candidate.id] && candidate.groupId && toDelete[candidate.groupId]) {
+                    toDelete[candidate.id] = true
+                    changed = true
+                }
+            }
+        }
+
+        // Detach deleted top-level targets from surviving parent groups
+        for (var r = 0; r < toRemove.length; r++) {
+            var objRef = getObjectById(toRemove[r])
+            if (objRef && objRef.groupId && !toDelete[objRef.groupId]) {
+                removeFromGroup(toRemove[r])
             }
         }
 
         var newArr = []
         for (var i = 0; i < objects.length; i++) {
             var obj = objects[i]
-            if (toRemove.indexOf(obj.id) === -1) {
+            if (!toDelete[obj.id]) {
                 if (obj.isMask) {
-                    var targets = obj.maskTargetIds ? obj.maskTargetIds.filter(function(tid) { return toRemove.indexOf(tid) === -1 }) : (obj.maskTargetId && toRemove.indexOf(obj.maskTargetId) === -1 ? [obj.maskTargetId] : [])
+                    var targets = obj.maskTargetIds ? obj.maskTargetIds.filter(function(tid) { return !toDelete[tid] }) : (obj.maskTargetId && !toDelete[obj.maskTargetId] ? [obj.maskTargetId] : [])
                     obj = Object.assign({}, obj)
                     obj.maskTargetIds = targets
                     obj.maskTargetId = targets.length > 0 ? targets[0] : null
@@ -4544,8 +4561,8 @@ Item {
             return
         }
 
-        var sWidth = (sW && sW > 0) ? sW : (activeScreenWidth > 0 ? activeScreenWidth : 1920)
-        var sHeight = (sH && sH > 0) ? sH : (activeScreenHeight > 0 ? activeScreenHeight : 1080)
+        var sWidth = (sW && sW > 0) ? sW : (screenWidth > 0 ? screenWidth : 1920)
+        var sHeight = (sH && sH > 0) ? sH : (screenHeight > 0 ? screenHeight : 1080)
 
         var selW = sel.type === "group" ? (sel.groupWidth || 200) : Math.max(30, (sel.activeContentWidth > 0 ? sel.activeContentWidth : (sel.baseWidth || 320)) * (sel.scaleX || 1.0) * (sel.uniformScale || 1.0))
         var selH = sel.type === "group" ? (sel.groupHeight || 200) : Math.max(30, (sel.activeContentHeight > 0 ? sel.activeContentHeight : (sel.baseHeight || 130)) * (sel.scaleY || 1.0) * (sel.uniformScale || 1.0))
@@ -4977,8 +4994,8 @@ Item {
 
     function nudgeSelectedObjects(deltaPxX, deltaPxY, sW, sH) {
         if (!selectedObjectId && (!selectedObjectIds || selectedObjectIds.length === 0)) return
-        var sWidth = (sW && sW > 0) ? sW : (activeScreenWidth > 0 ? activeScreenWidth : 1920)
-        var sHeight = (sH && sH > 0) ? sH : (activeScreenHeight > 0 ? activeScreenHeight : 1080)
+        var sWidth = (sW && sW > 0) ? sW : (screenWidth > 0 ? screenWidth : 1920)
+        var sHeight = (sH && sH > 0) ? sH : (screenHeight > 0 ? screenHeight : 1080)
 
         var targetIds = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds : [selectedObjectId]
         var newArr = objects.slice()

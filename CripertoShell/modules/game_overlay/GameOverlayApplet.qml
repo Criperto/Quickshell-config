@@ -107,14 +107,6 @@ Scope {
     property bool preloadActive: false
 
     Timer {
-        id: preloadTimer
-        interval: 1500
-        running: false
-        repeat: false
-        onTriggered: root.preloadActive = true
-    }
-
-    Timer {
         id: unloadTimer
         interval: 90000 // 90s de inactividad para liberar memoria
         running: !root.overlayVisible && !root.isWarmingUp && root.preloadActive

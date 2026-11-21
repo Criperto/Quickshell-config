@@ -43,9 +43,6 @@ MATUGEN_CFG="$MATUGEN_CONF_DIR/config.toml"
 mkdir -p "$MATUGEN_TMPL_DIR"
 
 REPO_KVCONFIG="$SCRIPT_DIR/qt/pywal.kvconfig"
-if [[ ! -f "$REPO_KVCONFIG" && -f "${REPO_KVCONFIG}.bak" ]]; then
-    REPO_KVCONFIG="${REPO_KVCONFIG}.bak"
-fi
 TEMPLATE_KVCONFIG="$MATUGEN_TMPL_DIR/pywal.kvconfig"
 if [[ -L "$TEMPLATE_KVCONFIG" || ! -f "$TEMPLATE_KVCONFIG" ]]; then
     [[ -f "$REPO_KVCONFIG" ]] && { rm -f "$TEMPLATE_KVCONFIG"; cp -f "$REPO_KVCONFIG" "$TEMPLATE_KVCONFIG"; }

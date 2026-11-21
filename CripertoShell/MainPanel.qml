@@ -374,7 +374,6 @@ PanelWindow {
     }
 
     readonly property int barCurveR: Math.min(60, Math.max(0, HyprlandConfig.rounding + Math.max(0, HyprlandConfig.gapsOut)))
-    property bool singleBar: true
 
     readonly property int barSideMargin: BarStyleConfig.barStyle === "floating"
         ? Math.round(BarStyleConfig.effectiveFloatingMargin * 1.5 + Math.max(14, BarStyleConfig.effectiveFloatingRadius + 4))
@@ -384,12 +383,6 @@ PanelWindow {
                                             Math.min(1, Theme.surface.hsvSaturation),
                                             Math.min(1, Theme.surface.hsvValue + 0.1),
                                             BarStyleConfig.effectiveBgOpacity)
-    property color transparentBgColor: Qt.hsva(
-        Theme.surface.hsvHue,
-        Math.min(1.0, Theme.surface.hsvSaturation),
-        Math.min(1.0, Theme.surface.hsvValue + 0.1),
-        0.0
-    )
 
 
 
@@ -441,15 +434,6 @@ PanelWindow {
         if (v <= 0.66) return Theme.iconsPath + "audio-volume-medium.svg"
         return Theme.iconsPath + "audio-volume-high.svg"
     }
-
-    function notifIconSource() {
-        if (NotificationStore.doNotDisturb || NotificationStore.isRecordingMuted)
-            return Theme.iconsPath + "notifications-off.svg"
-        if (NotificationStore.unreadCount > 0)
-            return Theme.iconsPath + "notifications-unread.svg"
-        return Theme.iconsPath + "notifications.svg"
-    }
-
 
     // ─────────────────────────────────────────────────────────────────────────
     // REPRODUCTOR DE MEDIOS — referencia al player activo
@@ -599,29 +583,6 @@ PanelWindow {
         }
     }
 
-    // ── ZONA IZQUIERDA — PÍLDORA DE MEDIOS ───────────────────────────────────
-    Item {
-        anchors.left: parent.left
-        anchors.right: leftContainer.right
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: 0
-        anchors.rightMargin: -5
-        clip: true
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.topMargin:    BarStyleConfig.barPosition === "bottom" ? 0 : -(BarStyleConfig.barHeight / 2)
-            anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.barHeight / 2) : 0
-            anchors.leftMargin: -15
-            radius: BarStyleConfig.barHeight / 2
-            color: mainBar.transparentBgColor
-            Behavior on color {
-                enabled: Theme.animationsEnabled
-                 ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
-        }
-    }
-
     Row {
         id: leftContainer
         anchors.left:                 parent.left
@@ -667,29 +628,6 @@ PanelWindow {
             screenScopeData: screenScope.modelData
             mediaRef: mediaRef
             modelData: modelData
-        }
-    }
-
-    // ── ZONA DERECHA ──────────────────────────────────────────────────────────
-    Item {
-        anchors.left: rightContainer.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: -5
-        anchors.rightMargin: 0
-        clip: true
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.topMargin:    BarStyleConfig.barPosition === "bottom" ? 0 : -(BarStyleConfig.barHeight / 2)
-            anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.barHeight / 2) : 0
-            anchors.rightMargin: -15
-            radius: BarStyleConfig.barHeight / 2
-            color: mainBar.transparentBgColor
-            Behavior on color {
-                enabled: Theme.animationsEnabled
-                 ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
         }
     }
 

@@ -374,19 +374,6 @@ ColumnLayout {
         return idx !== undefined ? idx : -1
     }
 
-    Timer {
-        id: _postDragGuard
-        interval: 700
-        running: false
-        repeat: false
-    }
-
-    onDraggingNidChanged: {
-        if (draggingNid === -1) {
-            _postDragGuard.restart()
-        }
-    }
-
     readonly property bool isRecordingMuted: NotifOsdConfig.dndWhileRecording && RecordingState.recording
     readonly property bool hasClearBtn: !isRecordingMuted && NotificationStore.model.count > 0
 

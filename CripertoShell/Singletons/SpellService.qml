@@ -40,9 +40,6 @@ Singleton {
     // ── Cache de palabras y sesión ───────────────────────────────────────
     property var _wordCache: ({})
     property var _sessionIgnored: ({})
-    property var _queryQueue: []
-    property var _currentQuery: null
-    property string _currentStdoutBuf: ""
     property bool _pendingRefresh: false
 
     // ── Detección de diccionarios instalados ──────────────────────────────

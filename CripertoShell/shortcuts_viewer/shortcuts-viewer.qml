@@ -509,7 +509,7 @@ ShellRoot {
                             font { pixelSize: 18; bold: true; family: Theme.fontFamilyDisplay }
                         }
                         Text {
-                            text: I18n.t("bar.widgets.recording.recording", "Listado dinámico y buscador en tiempo real")
+                            text: I18n.t("launcher.shortcuts_viewer.subtitle", "Listado dinámico y buscador en tiempo real")
                             color: Theme.muted
                             font { pixelSize: 11; family: Theme.fontFamily }
                         }
@@ -571,12 +571,6 @@ ShellRoot {
                                 selectByMouse: true
                                 activeFocusOnTab: true
                                 focus: true
-
-                                // Bloquear menú de click derecho nativo
-                                MouseArea {
-                                    anchors.fill: parent
-                                    acceptedButtons: Qt.RightButton
-                                }
 
                                 Keys.onPressed: event => {
                                      if (event.key === Qt.Key_Escape) {

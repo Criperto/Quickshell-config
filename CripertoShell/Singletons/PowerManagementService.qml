@@ -219,16 +219,14 @@ Singleton {
             // 3. Notificación de batería baja
             if (pct <= EnergyConfig.lowBatteryNotifyThreshold && !root._lowNotified) {
                 root._lowNotified = true;
-                if (typeof NotificationStore !== "undefined" && NotificationStore.addNotification) {
-                    NotificationStore.addNotification(
-                        "power",
-                        I18n.t("config.energy.low_battery_threshold"),
-                        Math.round(pct) + "% · " + I18n.t("config.energy.low_battery_notify_body", "Conectá el cargador para evitar suspensión."),
-                        "battery-caution",
-                        "",
-                        1
-                    );
-                }
+                Quickshell.execDetached([
+                    "notify-send",
+                    "-u", "normal",
+                    "-a", I18n.t("common.system", "Sistema"),
+                    "-i", "battery-caution",
+                    I18n.t("config.energy.low_battery_threshold"),
+                    Math.round(pct) + "% · " + I18n.t("config.energy.low_battery_notify_body", "Conectá el cargador para evitar suspensión.")
+                ]);
             } else if (pct > EnergyConfig.lowBatteryNotifyThreshold + 5) {
                 root._lowNotified = false;
             }
@@ -236,16 +234,14 @@ Singleton {
             // 4. Batería crítica y acción de emergencia
             if (pct <= EnergyConfig.criticalBatteryThreshold && !root._criticalNotified) {
                 root._criticalNotified = true;
-                if (typeof NotificationStore !== "undefined" && NotificationStore.addNotification) {
-                    NotificationStore.addNotification(
-                        "power",
-                        I18n.t("config.energy.critical_battery_threshold"),
-                        Math.round(pct) + "% · " + I18n.t("config.energy.critical_battery_notify_body", "Nivel crítico alcanzado."),
-                        "battery-caution",
-                        "",
-                        2
-                    );
-                }
+                Quickshell.execDetached([
+                    "notify-send",
+                    "-u", "critical",
+                    "-a", I18n.t("common.system", "Sistema"),
+                    "-i", "battery-caution",
+                    I18n.t("config.energy.critical_battery_threshold"),
+                    Math.round(pct) + "% · " + I18n.t("config.energy.critical_battery_notify_body", "Nivel crítico alcanzado.")
+                ]);
                 var act = EnergyConfig.criticalBatteryAction;
                 if (act === "suspend") {
                     root.triggerSleep();

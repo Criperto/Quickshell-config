@@ -175,7 +175,7 @@ WidgetWrapper {
         layer.enabled: root.objShadowEnabled && root.visible
         layer.effect: MultiEffect {
             shadowEnabled: root.objShadowEnabled
-            shadowColor: ColorUtils.resolveColorWithAlpha(root.objShadowColor, root.objShadowAlpha)
+            shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
             shadowBlur: root.objShadowBlur
             shadowHorizontalOffset: root.objShadowOffsetX
             shadowVerticalOffset: root.objShadowOffsetY

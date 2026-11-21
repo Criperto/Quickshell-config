@@ -33,10 +33,27 @@ struct DictInfo {
 
 fn get_shell_base() -> PathBuf {
     if let Ok(dir) = env::var("QUICKSHELL_DIR") {
-        return PathBuf::from(dir);
+        if !dir.trim().is_empty() {
+            return PathBuf::from(dir);
+        }
     }
-    let home = env::var("HOME").unwrap_or_default();
-    PathBuf::from(format!("{}/.config/quickshell", home))
+    if let Ok(exe) = env::current_exe() {
+        let resolved = fs::canonicalize(&exe).unwrap_or(exe);
+        // Binary lives at <shell_base>/bin/qs-helper (or tools/qs-helper/target/... during dev)
+        if let Some(base) = resolved.parent().and_then(|p| p.parent()) {
+            if base.join("languages").join("spellcheck").is_dir() {
+                return base.to_path_buf();
+            }
+        }
+    }
+    let xdg_conf = env::var("XDG_CONFIG_HOME")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| {
+            let home = env::var("HOME").unwrap_or_default();
+            format!("{}/.config", home)
+        });
+    PathBuf::from(xdg_conf).join("quickshell").join("CripertoShell")
 }
 
 fn get_dicts_dir() -> PathBuf {
@@ -215,5 +232,25 @@ pub fn run(args: &[String]) {
         _ => {
             eprintln!("Unknown spell command: {}", cmd);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn get_shell_base_falls_back_to_cripertoshell() {
+        let prev = env::var_os("QUICKSHELL_DIR");
+        env::remove_var("QUICKSHELL_DIR");
+        let base = get_shell_base();
+        if let Some(val) = prev {
+            env::set_var("QUICKSHELL_DIR", val);
+        }
+        assert!(
+            base.ends_with("CripertoShell"),
+            "Expected fallback path ending with CripertoShell, got {:?}",
+            base
+        );
     }
 }

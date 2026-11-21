@@ -176,7 +176,7 @@ Singleton {
     Timer {
         id: _simRecheck
         interval: 3000
-        running:  root._mode === "sim" && Theme.animationsEnabled
+        running:  root._mode === "sim"
         repeat:   true
         onTriggered: {
             _simRecheckProc.running = true

@@ -191,19 +191,19 @@ ColumnLayout {
                 label: "Tono (Hue)"
                 value: Math.round(root.stateRef.customHue * 360)
                 from: 0; to: 360; stepSize: 1; suffix: "°"
-                onValueModified: val => root.stateRef.customHue = val / 360.0
+                onValueModified: val => { root.stateRef.customHue = val / 360.0; root.stateRef.updateHexFromHsv() }
             }
             KitchenSinkSlider {
                 label: "Saturación"
                 value: Math.round(root.stateRef.customSat * 100)
                 from: 0; to: 100; stepSize: 1; suffix: "%"
-                onValueModified: val => root.stateRef.customSat = val / 100.0
+                onValueModified: val => { root.stateRef.customSat = val / 100.0; root.stateRef.updateHexFromHsv() }
             }
             KitchenSinkSlider {
                 label: "Brillo (Value)"
                 value: Math.round(root.stateRef.customVal * 100)
                 from: 0; to: 100; stepSize: 1; suffix: "%"
-                onValueModified: val => root.stateRef.customVal = val / 100.0
+                onValueModified: val => { root.stateRef.customVal = val / 100.0; root.stateRef.updateHexFromHsv() }
             }
         }
     }
@@ -307,19 +307,19 @@ ColumnLayout {
                 label: "Tono del Borde (Hue)"
                 value: Math.round(root.stateRef.customStrokeHue * 360)
                 from: 0; to: 360; stepSize: 1; suffix: "°"
-                onValueModified: val => root.stateRef.customStrokeHue = val / 360.0
+                onValueModified: val => { root.stateRef.customStrokeHue = val / 360.0; root.stateRef.updateStrokeHexFromHsv() }
             }
             KitchenSinkSlider {
                 label: "Saturación del Borde"
                 value: Math.round(root.stateRef.customStrokeSat * 100)
                 from: 0; to: 100; stepSize: 1; suffix: "%"
-                onValueModified: val => root.stateRef.customStrokeSat = val / 100.0
+                onValueModified: val => { root.stateRef.customStrokeSat = val / 100.0; root.stateRef.updateStrokeHexFromHsv() }
             }
             KitchenSinkSlider {
                 label: "Brillo del Borde (Value)"
                 value: Math.round(root.stateRef.customStrokeVal * 100)
                 from: 0; to: 100; stepSize: 1; suffix: "%"
-                onValueModified: val => root.stateRef.customStrokeVal = val / 100.0
+                onValueModified: val => { root.stateRef.customStrokeVal = val / 100.0; root.stateRef.updateStrokeHexFromHsv() }
             }
         }
     }

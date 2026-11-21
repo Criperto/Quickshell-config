@@ -248,7 +248,7 @@ Variants {
 							text: btnData.text + (btnData.keybind !== null ? " [" + String.fromCharCode(btnData.keybind).toUpperCase() + "]" : "")
 							color: buttonItem.isHovered ? Theme.accent : Theme.foreground
 							font.family: Theme.fontFamily
-							font.pointSize: Theme.fontSizeBody
+							font.pixelSize: Theme.fontSizeBody
 							font.weight: Font.Medium
 
 							Behavior on color {
@@ -352,7 +352,7 @@ Variants {
 						text: (taskManagerContainer.taskBtn ? taskManagerContainer.taskBtn.text : "") + (taskManagerContainer.taskBtn && taskManagerContainer.taskBtn.keybind !== null ? " [" + String.fromCharCode(taskManagerContainer.taskBtn.keybind).toUpperCase() + "]" : "")
 						color: taskHover.containsMouse ? Theme.color0 : Theme.foreground
 						font.family: Theme.fontFamily
-						font.pointSize: Theme.fontSizeBody
+						font.pixelSize: Theme.fontSizeBody
 						font.weight: Font.Medium
 
 						Behavior on color {

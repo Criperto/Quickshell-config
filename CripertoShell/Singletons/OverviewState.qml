@@ -79,7 +79,7 @@ Singleton {
     property real blurStrength: 0.45
     property bool dragFollowsWindowByDefault: true
     property bool resizeEnabled: false
-    property string tabCycleOrder: "xy"
+    property string tabCycleOrder: "yx"
     property bool tabCycleReverse: false
     property bool searchAutoFocusInTabCycle: false
     property bool tabCycleRestoreCursor: false
