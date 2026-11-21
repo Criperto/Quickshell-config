@@ -1849,13 +1849,13 @@ Scope {
                                         model: screenScope.visibleItems
 
                                         delegate: DockSlotItem {
-                                            screenScope: screenScope
-                                            surfaceRoot: surfaceRoot
-                                            previewMenu: previewMenu
-                                            dockHitArea: dockHitArea
-                                            itemsArea: itemsArea
-                                            cursorPosProc: cursorPosProc
-                                            dropCommitTimer: dropCommitTimer
+                                            dockScreenScope: screenScope
+                                            dockSurfaceRoot: surfaceRoot
+                                            dockPreviewMenu: previewMenu
+                                            dockHitAreaObj: dockHitArea
+                                            dockItemsAreaObj: itemsArea
+                                            dockCursorPosProc: cursorPosProc
+                                            dockDropCommitTimer: dropCommitTimer
                                         }
                                     }
                                 }
@@ -1914,10 +1914,10 @@ Scope {
 
                                     delegate: DockSlotItem {
                                         overlayMode: true
-                                        screenScope: screenScope
-                                        surfaceRoot: surfaceRoot
-                                        previewMenu: previewMenu
-                                        overlayItemsArea: overlayItemsArea
+                                        dockScreenScope: screenScope
+                                        dockSurfaceRoot: surfaceRoot
+                                        dockPreviewMenu: previewMenu
+                                        dockOverlayItemsAreaObj: overlayItemsArea
                                         cardItem: card
                                     }
                                 }

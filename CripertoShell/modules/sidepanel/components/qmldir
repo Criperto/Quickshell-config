@@ -4,3 +4,4 @@ NotificationSection 1.0 NotificationSection.qml
 QuickSettingsGrid 1.0 QuickSettingsGrid.qml
 CalendarPage 1.0 CalendarPage.qml
 MorphingMenuCard 1.0 MorphingMenuCard.qml
+PrivacySection 1.0 PrivacySection.qml

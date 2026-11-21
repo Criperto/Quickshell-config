@@ -9,32 +9,32 @@ Item {
 
     required property var modelData
     required property int index
-    required property var screenScope
-    required property var surfaceRoot
-    required property var previewMenu
+    required property var dockScreenScope
+    required property var dockSurfaceRoot
+    required property var dockPreviewMenu
 
     property bool overlayMode: false
-    property Item dockHitArea: null
-    property Item itemsArea: null
-    property Item overlayItemsArea: null
+    property Item dockHitAreaObj: null
+    property Item dockItemsAreaObj: null
+    property Item dockOverlayItemsAreaObj: null
     property Item cardItem: null
-    property var cursorPosProc: null
-    property var dropCommitTimer: null
+    property var dockCursorPosProc: null
+    property var dockDropCommitTimer: null
 
     readonly property var item: modelData
     readonly property bool isSeparator: !!(modelData && modelData.isSeparator)
     readonly property bool hasInstance: !isSeparator && item && item.toplevels && item.toplevels.length > 0
     readonly property string fallbackIcon: (!isSeparator && item && item.windowClass) ? item.windowClass : ""
 
-    readonly property bool _isDragged: screenScope.dragSourceIdx === index
+    readonly property bool _isDragged: dockScreenScope ? (dockScreenScope.dragSourceIdx === index) : false
     readonly property bool _canDrag: !isSeparator && modelData && modelData.pinned && !DockConfig.lockPinned
 
     readonly property int _visualIdx: {
-        if (!screenScope.dragActive) return index
+        if (!dockScreenScope || !dockScreenScope.dragActive) return index
         if (isSeparator || !modelData || !modelData.pinned) return index
-        if (index === screenScope.dragSourceIdx) return index
-        var src = screenScope.dragSourceIdx
-        var tgt = screenScope.dragTargetIdx
+        if (index === dockScreenScope.dragSourceIdx) return index
+        var src = dockScreenScope.dragSourceIdx
+        var tgt = dockScreenScope.dragTargetIdx
         if (src < tgt) {
             if (index > src && index <= tgt) return index - 1
         } else if (src > tgt) {
@@ -42,41 +42,45 @@ Item {
         }
         return index
     }
-    readonly property real _reflowDelta: screenScope.dragActive ? (_visualIdx - index) * screenScope._cellPitch : 0
+    readonly property real _reflowDelta: (dockScreenScope && dockScreenScope.dragActive) ? (_visualIdx - index) * dockScreenScope._cellPitch : 0
     property real _reflowOff: 0
     on_ReflowDeltaChanged: {
-        if (_isDragged || !screenScope.dragActive) {
+        if (_isDragged || !dockScreenScope || !dockScreenScope.dragActive) {
             _reflowOff = 0
             return
         }
         _reflowOff = _reflowDelta
     }
     Behavior on _reflowOff {
-        enabled: Theme.animationsEnabled && !slotRoot._isDragged && slotRoot.screenScope.dragActive
-        NumberAnimation { duration: slotRoot.screenScope._animDragHoverDuration; easing.type: Easing.OutCubic }
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !slotRoot._isDragged && !!slotRoot.dockScreenScope && slotRoot.dockScreenScope.dragActive
+        NumberAnimation { duration: slotRoot.dockScreenScope ? slotRoot.dockScreenScope._animDragHoverDuration : 160; easing.type: Easing.OutCubic }
     }
 
-    readonly property real currentScale: (screenScope._magData.scales && screenScope._magData.scales.length > index)
-        ? screenScope._magData.scales[index]
+    readonly property real currentScale: (dockScreenScope && dockScreenScope._magData && dockScreenScope._magData.scales && dockScreenScope._magData.scales.length > index)
+        ? dockScreenScope._magData.scales[index]
         : 1.0
-    readonly property real currentCenter: (screenScope._magData.centers && screenScope._magData.centers.length > index)
-        ? screenScope._magData.centers[index]
+    readonly property real currentCenter: (dockScreenScope && dockScreenScope._magData && dockScreenScope._magData.centers && dockScreenScope._magData.centers.length > index)
+        ? dockScreenScope._magData.centers[index]
         : 0
 
-    readonly property int _sepFullW: surfaceRoot.isHorizontal ? screenScope._sepSize : (screenScope._effectiveIconSize + 8)
-    readonly property int _sepFullH: surfaceRoot.isHorizontal ? (screenScope._effectiveIconSize + 8) : screenScope._sepSize
-    property real _sepAnimW: isSeparator ? (screenScope._showSep ? _sepFullW : 0) : (screenScope._effectiveIconSize + 8)
-    property real _sepAnimH: isSeparator ? (screenScope._showSep ? _sepFullH : 0) : (screenScope._effectiveIconSize + 8)
-    Behavior on _sepAnimW { enabled: !slotRoot.overlayMode && Theme.animationsEnabled && slotRoot.isSeparator; NumberAnimation { duration: slotRoot.screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
-    Behavior on _sepAnimH { enabled: !slotRoot.overlayMode && Theme.animationsEnabled && slotRoot.isSeparator; NumberAnimation { duration: slotRoot.screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+    readonly property int _sepFullW: (dockSurfaceRoot && dockSurfaceRoot.isHorizontal)
+        ? (dockScreenScope ? dockScreenScope._sepSize : 0)
+        : ((dockScreenScope ? dockScreenScope._effectiveIconSize : 40) + 8)
+    readonly property int _sepFullH: (dockSurfaceRoot && dockSurfaceRoot.isHorizontal)
+        ? ((dockScreenScope ? dockScreenScope._effectiveIconSize : 40) + 8)
+        : (dockScreenScope ? dockScreenScope._sepSize : 0)
+    property real _sepAnimW: isSeparator ? ((dockScreenScope && dockScreenScope._showSep) ? _sepFullW : 0) : ((dockScreenScope ? dockScreenScope._effectiveIconSize : 40) + 8)
+    property real _sepAnimH: isSeparator ? ((dockScreenScope && dockScreenScope._showSep) ? _sepFullH : 0) : ((dockScreenScope ? dockScreenScope._effectiveIconSize : 40) + 8)
+    Behavior on _sepAnimW { enabled: !slotRoot.overlayMode && Theme.animationsEnabled && !GamemodeService.gamemodeActive && slotRoot.isSeparator; NumberAnimation { duration: slotRoot.dockScreenScope ? slotRoot.dockScreenScope._animDragHoverDuration : 160; easing.type: Easing.OutCubic } }
+    Behavior on _sepAnimH { enabled: !slotRoot.overlayMode && Theme.animationsEnabled && !GamemodeService.gamemodeActive && slotRoot.isSeparator; NumberAnimation { duration: slotRoot.dockScreenScope ? slotRoot.dockScreenScope._animDragHoverDuration : 160; easing.type: Easing.OutCubic } }
 
-    readonly property real _sepDim: screenScope._showSep ? screenScope._sepSize : 0
-    readonly property real _baseDim: isSeparator ? _sepDim : (screenScope._effectiveIconSize + 8)
+    readonly property real _sepDim: (dockScreenScope && dockScreenScope._showSep) ? dockScreenScope._sepSize : 0
+    readonly property real _baseDim: isSeparator ? _sepDim : ((dockScreenScope ? dockScreenScope._effectiveIconSize : 40) + 8)
 
-    Layout.preferredWidth: overlayMode ? 0 : ((DockConfig.macosAnimation && !isSeparator) ? Math.round((screenScope._effectiveIconSize + 8) * currentScale) : _sepAnimW)
-    Layout.preferredHeight: overlayMode ? 0 : ((DockConfig.macosAnimation && !isSeparator) ? Math.round((screenScope._effectiveIconSize + 8) * currentScale) : _sepAnimH)
+    Layout.preferredWidth: overlayMode ? 0 : ((DockConfig.macosAnimation && !isSeparator) ? Math.round(((dockScreenScope ? dockScreenScope._effectiveIconSize : 40) + 8) * currentScale) : _sepAnimW)
+    Layout.preferredHeight: overlayMode ? 0 : ((DockConfig.macosAnimation && !isSeparator) ? Math.round(((dockScreenScope ? dockScreenScope._effectiveIconSize : 40) + 8) * currentScale) : _sepAnimH)
     Layout.alignment: {
-        switch (surfaceRoot.myPosition) {
+        switch (dockSurfaceRoot ? dockSurfaceRoot.myPosition : "bottom") {
             case "bottom": return Qt.AlignBottom
             case "top":    return Qt.AlignTop
             case "left":   return Qt.AlignLeft
@@ -85,43 +89,43 @@ Item {
         }
     }
 
-    implicitWidth: overlayMode ? (surfaceRoot.isHorizontal ? _baseDim : (screenScope._effectiveIconSize + 8)) : 0
-    implicitHeight: overlayMode ? (surfaceRoot.isHorizontal ? (screenScope._effectiveIconSize + 8) : _baseDim) : 0
+    implicitWidth: overlayMode ? ((dockSurfaceRoot && dockSurfaceRoot.isHorizontal) ? _baseDim : ((dockScreenScope ? dockScreenScope._effectiveIconSize : 40) + 8)) : 0
+    implicitHeight: overlayMode ? ((dockSurfaceRoot && dockSurfaceRoot.isHorizontal) ? ((dockScreenScope ? dockScreenScope._effectiveIconSize : 40) + 8) : _baseDim) : 0
 
     readonly property real _startOff: {
-        if (!overlayMode) return 0
-        if (screenScope._isOverflowingFloor) {
-            return screenScope._pad - screenScope._animatedScrollOffset
+        if (!overlayMode || !dockScreenScope || !dockSurfaceRoot) return 0
+        if (dockScreenScope._isOverflowingFloor) {
+            return dockScreenScope._pad - dockScreenScope._animatedScrollOffset
         }
-        var cardLen = surfaceRoot.isHorizontal ? (cardItem ? cardItem.width : 0) : (cardItem ? cardItem.height : 0)
+        var cardLen = dockSurfaceRoot.isHorizontal ? (cardItem ? cardItem.width : 0) : (cardItem ? cardItem.height : 0)
         var restLen = 0
-        if (screenScope._magData.w0) {
-            for (var w = 0; w < screenScope._magData.w0.length; w++) {
-                restLen += screenScope._magData.w0[w] + screenScope._effectiveIconSpacing
+        if (dockScreenScope._magData && dockScreenScope._magData.w0) {
+            for (var w = 0; w < dockScreenScope._magData.w0.length; w++) {
+                restLen += dockScreenScope._magData.w0[w] + dockScreenScope._effectiveIconSpacing
             }
-            if (restLen > 0) restLen -= screenScope._effectiveIconSpacing
+            if (restLen > 0) restLen -= dockScreenScope._effectiveIconSpacing
         }
-        return Math.max(screenScope._pad, (cardLen - restLen) / 2)
+        return Math.max(dockScreenScope._pad, (cardLen - restLen) / 2)
     }
 
-    x: overlayMode
-        ? (surfaceRoot.isHorizontal
+    x: (overlayMode && dockSurfaceRoot && dockScreenScope)
+        ? (dockSurfaceRoot.isHorizontal
             ? Math.round(_startOff + currentCenter - width / 2)
-            : (surfaceRoot.myPosition === "right"
-                ? (parent.width - Math.round((screenScope._baseThick + width) / 2))
-                : Math.round((screenScope._baseThick - width) / 2)))
+            : (dockSurfaceRoot.myPosition === "right"
+                ? (parent.width - Math.round((dockScreenScope._baseThick + width) / 2))
+                : Math.round((dockScreenScope._baseThick - width) / 2)))
         : 0
-    y: overlayMode
-        ? (surfaceRoot.isHorizontal
-            ? (surfaceRoot.myPosition === "top"
-                ? Math.round((screenScope._baseThick - height) / 2)
-                : (parent.height - Math.round((screenScope._baseThick + height) / 2)))
+    y: (overlayMode && dockSurfaceRoot && dockScreenScope)
+        ? (dockSurfaceRoot.isHorizontal
+            ? (dockSurfaceRoot.myPosition === "top"
+                ? Math.round((dockScreenScope._baseThick - height) / 2)
+                : (parent.height - Math.round((dockScreenScope._baseThick + height) / 2)))
             : Math.round(_startOff + currentCenter - height / 2))
         : 0
 
     transformOrigin: {
-        if (!overlayMode) return Item.Center
-        switch (surfaceRoot.myPosition) {
+        if (!overlayMode || !dockSurfaceRoot) return Item.Center
+        switch (dockSurfaceRoot.myPosition) {
             case "bottom": return Item.Bottom
             case "top":    return Item.Top
             case "left":   return Item.Left
@@ -131,35 +135,35 @@ Item {
     }
 
     visible: overlayMode
-        ? (!isSeparator || screenScope._showSep || currentScale > 0.5)
-        : (!isSeparator || screenScope._showSep || _sepAnimW > 0.5)
+        ? (!isSeparator || (dockScreenScope && dockScreenScope._showSep) || currentScale > 0.5)
+        : (!isSeparator || (dockScreenScope && dockScreenScope._showSep) || _sepAnimW > 0.5)
 
     z: _isDragged ? 100 : Math.round(currentScale * 10)
     scale: overlayMode
         ? (isSeparator ? 1.0 : (_isDragged ? currentScale * 1.08 : currentScale))
         : (_isDragged ? 1.08 : 1.0)
     Behavior on scale {
-        enabled: Theme.animationsEnabled && (!slotRoot.overlayMode || slotRoot._isDragged)
-        NumberAnimation { duration: slotRoot.screenScope._animDragHoverDuration; easing.type: Easing.OutCubic }
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (!slotRoot.overlayMode || slotRoot._isDragged)
+        NumberAnimation { duration: slotRoot.dockScreenScope ? slotRoot.dockScreenScope._animDragHoverDuration : 160; easing.type: Easing.OutCubic }
     }
 
     transform: Translate {
-        readonly property real _safeAxisDrag: (slotRoot.overlayMode && slotRoot._isDragged && slotRoot.overlayItemsArea)
-            ? Math.max(-(slotRoot.x - slotRoot.screenScope._pad), Math.min((slotRoot.overlayItemsArea.width - slotRoot.width - slotRoot.screenScope._pad) - slotRoot.x, slotRoot.screenScope.dragAxisOffset))
-            : slotRoot.screenScope.dragAxisOffset
-        readonly property real _safeVertDrag: (slotRoot.overlayMode && slotRoot._isDragged && slotRoot.overlayItemsArea)
-            ? Math.max(-(slotRoot.y - slotRoot.screenScope._pad), Math.min((slotRoot.overlayItemsArea.height - slotRoot.height - slotRoot.screenScope._pad) - slotRoot.y, slotRoot.screenScope.dragAxisOffset))
-            : slotRoot.screenScope.dragAxisOffset
-        x: slotRoot.surfaceRoot.isHorizontal
+        readonly property real _safeAxisDrag: (slotRoot.overlayMode && slotRoot._isDragged && slotRoot.dockOverlayItemsAreaObj && slotRoot.dockScreenScope)
+            ? Math.max(-(slotRoot.x - slotRoot.dockScreenScope._pad), Math.min((slotRoot.dockOverlayItemsAreaObj.width - slotRoot.width - slotRoot.dockScreenScope._pad) - slotRoot.x, slotRoot.dockScreenScope.dragAxisOffset))
+            : (slotRoot.dockScreenScope ? slotRoot.dockScreenScope.dragAxisOffset : 0)
+        readonly property real _safeVertDrag: (slotRoot.overlayMode && slotRoot._isDragged && slotRoot.dockOverlayItemsAreaObj && slotRoot.dockScreenScope)
+            ? Math.max(-(slotRoot.y - slotRoot.dockScreenScope._pad), Math.min((slotRoot.dockOverlayItemsAreaObj.height - slotRoot.height - slotRoot.dockScreenScope._pad) - slotRoot.y, slotRoot.dockScreenScope.dragAxisOffset))
+            : (slotRoot.dockScreenScope ? slotRoot.dockScreenScope.dragAxisOffset : 0)
+        x: (slotRoot.dockSurfaceRoot && slotRoot.dockSurfaceRoot.isHorizontal)
             ? (slotRoot._isDragged ? _safeAxisDrag : slotRoot._reflowOff)
-            : (slotRoot._isDragged ? slotRoot.screenScope.dragPerpOffset : 0)
-        y: slotRoot.surfaceRoot.isHorizontal
-            ? (slotRoot._isDragged ? slotRoot.screenScope.dragPerpOffset : 0)
+            : (slotRoot._isDragged && slotRoot.dockScreenScope ? slotRoot.dockScreenScope.dragPerpOffset : 0)
+        y: (slotRoot.dockSurfaceRoot && slotRoot.dockSurfaceRoot.isHorizontal)
+            ? (slotRoot._isDragged && slotRoot.dockScreenScope ? slotRoot.dockScreenScope.dragPerpOffset : 0)
             : (slotRoot._isDragged ? _safeVertDrag : slotRoot._reflowOff)
     }
 
-    readonly property var _animRegistry: overlayMode ? screenScope._overlayAnimatedIds : screenScope._animatedIds
-    readonly property bool _initVisible: !modelData || modelData.closing || modelData.pinned || isSeparator || !screenScope._settled || !!_animRegistry[modelData.appId]
+    readonly property var _animRegistry: dockScreenScope ? (overlayMode ? dockScreenScope._overlayAnimatedIds : dockScreenScope._animatedIds) : ({})
+    readonly property bool _initVisible: !modelData || modelData.closing || modelData.pinned || isSeparator || !dockScreenScope || !dockScreenScope._settled || !!_animRegistry[modelData.appId]
     property real _animScale: _initVisible ? 1.0 : 0.0
     property real _animOpacity: _initVisible ? 1.0 : 0.0
 
@@ -168,7 +172,7 @@ Item {
         target: slotRoot
         property: "_animScale"
         to: 1.0
-        duration: Math.max(60, Math.round(slotRoot.screenScope._animSpawnCloseDuration * 0.60))
+        duration: Math.max(60, Math.round((slotRoot.dockScreenScope ? slotRoot.dockScreenScope._animSpawnCloseDuration : 240) * 0.60))
         easing.type: Easing.OutBack
     }
     NumberAnimation {
@@ -176,7 +180,7 @@ Item {
         target: slotRoot
         property: "_animOpacity"
         to: 1.0
-        duration: Math.max(40, Math.round(slotRoot.screenScope._animSpawnCloseDuration * 0.45))
+        duration: Math.max(40, Math.round((slotRoot.dockScreenScope ? slotRoot.dockScreenScope._animSpawnCloseDuration : 240) * 0.45))
         easing.type: Easing.OutCubic
     }
     Timer {
@@ -195,7 +199,7 @@ Item {
         property: "_animScale"
         from: 1.0
         to: 0
-        duration: slotRoot.screenScope._animSpawnCloseDuration
+        duration: slotRoot.dockScreenScope ? slotRoot.dockScreenScope._animSpawnCloseDuration : 240
         easing.type: Easing.InBack
         onFinished: if (!slotRoot.overlayMode) _purgeDelayTimer.restart()
     }
@@ -204,7 +208,7 @@ Item {
         target: slotRoot
         property: "_animOpacity"
         to: 0
-        duration: Math.round(slotRoot.screenScope._animSpawnCloseDuration * 0.75)
+        duration: Math.round((slotRoot.dockScreenScope ? slotRoot.dockScreenScope._animSpawnCloseDuration : 240) * 0.75)
         easing.type: Easing.InCubic
     }
     Timer {
@@ -212,11 +216,11 @@ Item {
         interval: 50
         repeat: false
         onTriggered: {
-            if (!slotRoot.modelData) return
+            if (!slotRoot.modelData || !slotRoot.dockScreenScope) return
             var aid = slotRoot.modelData.appId
-            if (!slotRoot.screenScope._purgeGuard[aid]) {
-                slotRoot.screenScope._purgeGuard[aid] = true
-                slotRoot.screenScope._purgeClosing(aid)
+            if (!slotRoot.dockScreenScope._purgeGuard[aid]) {
+                slotRoot.dockScreenScope._purgeGuard[aid] = true
+                slotRoot.dockScreenScope._purgeClosing(aid)
             }
         }
     }
@@ -229,16 +233,16 @@ Item {
     }
 
     Component.onCompleted: {
-        if (!modelData || modelData.pinned || isSeparator) return
+        if (!modelData || modelData.pinned || isSeparator || !dockScreenScope) return
         if (modelData.closing) {
             _closeScaleAnim.start()
             _closeFadeAnim.start()
             return
         }
-        var reg = overlayMode ? screenScope._overlayAnimatedIds : screenScope._animatedIds
+        var reg = overlayMode ? dockScreenScope._overlayAnimatedIds : dockScreenScope._animatedIds
         if (reg[modelData.appId]) return
         reg[modelData.appId] = true
-        if (!screenScope._settled) return
+        if (!dockScreenScope._settled) return
 
         _animScale = 0.0
         _animOpacity = 0.0
@@ -246,26 +250,26 @@ Item {
     }
 
     Component.onDestruction: {
-        if (overlayMode) return
-        if (screenScope.pressedIndex === slotRoot.index) {
-            screenScope.pressedIndex = -1
+        if (overlayMode || !dockScreenScope) return
+        if (dockScreenScope.pressedIndex === slotRoot.index) {
+            dockScreenScope.pressedIndex = -1
         }
-        if (screenScope.dragSourceIdx === slotRoot.index && dropCommitTimer && !dropCommitTimer.running) {
-            screenScope._resetDragState()
+        if (dockScreenScope.dragSourceIdx === slotRoot.index && dockDropCommitTimer && !dockDropCommitTimer.running) {
+            dockScreenScope._resetDragState()
         }
     }
 
     Rectangle {
         visible: slotRoot.isSeparator && (slotRoot.overlayMode || !DockConfig.macosAnimation)
         anchors.centerIn: parent
-        width: slotRoot.surfaceRoot.isHorizontal ? 1 : Math.round((slotRoot.screenScope._effectiveIconSize + 8) * 0.55)
-        height: slotRoot.surfaceRoot.isHorizontal ? Math.round((slotRoot.screenScope._effectiveIconSize + 8) * 0.55) : 1
+        width: (slotRoot.dockSurfaceRoot && slotRoot.dockSurfaceRoot.isHorizontal) ? 1 : Math.round(((slotRoot.dockScreenScope ? slotRoot.dockScreenScope._effectiveIconSize : 40) + 8) * 0.55)
+        height: (slotRoot.dockSurfaceRoot && slotRoot.dockSurfaceRoot.isHorizontal) ? Math.round(((slotRoot.dockScreenScope ? slotRoot.dockScreenScope._effectiveIconSize : 40) + 8) * 0.55) : 1
         color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
         radius: 1
-        opacity: slotRoot.screenScope._showSep ? 1.0 : 0.0
+        opacity: (slotRoot.dockScreenScope && slotRoot.dockScreenScope._showSep) ? 1.0 : 0.0
         Behavior on opacity {
-            enabled: Theme.animationsEnabled
-            NumberAnimation { duration: slotRoot.screenScope._animDragHoverDuration; easing.type: Easing.OutCubic }
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: slotRoot.dockScreenScope ? slotRoot.dockScreenScope._animDragHoverDuration : 160; easing.type: Easing.OutCubic }
         }
     }
 
@@ -285,113 +289,115 @@ Item {
         property real _pressStartPerp: 0
 
         function _beginDrag(startX, startY) {
-            if (!slotRoot._canDrag || slotRoot.screenScope.dragActive) return
-            slotRoot.previewMenu.close()
-            slotRoot.screenScope._dragMode = true
-            slotRoot.screenScope.dragSnapping = false
-            slotRoot.screenScope.dragSourceIdx = slotRoot.index
-            slotRoot.screenScope.dragTargetIdx = slotRoot.index
-            slotRoot.screenScope.dragAxisOffset = 0
-            slotRoot.screenScope.dragPerpOffset = 0
-            var p = mapToItem(slotRoot.itemsArea, startX, startY)
-            _pressStartAxis = slotRoot.surfaceRoot.isHorizontal ? p.x : p.y
-            _pressStartPerp = slotRoot.surfaceRoot.isHorizontal ? p.y : p.x
+            if (!slotRoot._canDrag || !slotRoot.dockScreenScope || slotRoot.dockScreenScope.dragActive) return
+            if (slotRoot.dockPreviewMenu) slotRoot.dockPreviewMenu.close()
+            slotRoot.dockScreenScope._dragMode = true
+            slotRoot.dockScreenScope.dragSnapping = false
+            slotRoot.dockScreenScope.dragSourceIdx = slotRoot.index
+            slotRoot.dockScreenScope.dragTargetIdx = slotRoot.index
+            slotRoot.dockScreenScope.dragAxisOffset = 0
+            slotRoot.dockScreenScope.dragPerpOffset = 0
+            var p = mapToItem(slotRoot.dockItemsAreaObj, startX, startY)
+            _pressStartAxis = slotRoot.dockSurfaceRoot.isHorizontal ? p.x : p.y
+            _pressStartPerp = slotRoot.dockSurfaceRoot.isHorizontal ? p.y : p.x
         }
 
         onPressed: (mouse) => {
             _pressStartX = mouse.x
             _pressStartY = mouse.y
-            if (mouse.button === Qt.LeftButton) {
-                slotRoot.screenScope.pressedIndex = slotRoot.index
+            if (mouse.button === Qt.LeftButton && slotRoot.dockScreenScope) {
+                slotRoot.dockScreenScope.pressedIndex = slotRoot.index
             }
         }
 
         onPressedChanged: {
-            if (!pressed && slotRoot.screenScope.pressedIndex === slotRoot.index) {
-                slotRoot.screenScope.pressedIndex = -1
+            if (!pressed && slotRoot.dockScreenScope && slotRoot.dockScreenScope.pressedIndex === slotRoot.index) {
+                slotRoot.dockScreenScope.pressedIndex = -1
             }
         }
 
         pressAndHoldInterval: 220
         onPressAndHold: (mouse) => {
-            if (mouse.button === Qt.LeftButton && slotRoot._canDrag && !slotRoot.screenScope.dragActive) {
+            if (mouse.button === Qt.LeftButton && slotRoot._canDrag && slotRoot.dockScreenScope && !slotRoot.dockScreenScope.dragActive) {
                 _beginDrag(_pressStartX, _pressStartY)
             }
         }
 
         onPositionChanged: (mouse) => {
-            if (!slotRoot.itemsArea || !slotRoot.dockHitArea) return
-            var pArea = mapToItem(slotRoot.itemsArea, mouse.x, mouse.y)
-            var curAxis = slotRoot.surfaceRoot.isHorizontal ? pArea.x : pArea.y
-            var curPerp = slotRoot.surfaceRoot.isHorizontal ? pArea.y : pArea.x
-            slotRoot.screenScope._mouseCoordFromCenter = slotRoot.surfaceRoot.isHorizontal
-                ? (pArea.x - slotRoot.dockHitArea.width / 2)
-                : (pArea.y - slotRoot.dockHitArea.height / 2)
+            if (!slotRoot.dockItemsAreaObj || !slotRoot.dockHitAreaObj || !slotRoot.dockScreenScope || !slotRoot.dockSurfaceRoot) return
+            var pArea = mapToItem(slotRoot.dockItemsAreaObj, mouse.x, mouse.y)
+            var curAxis = slotRoot.dockSurfaceRoot.isHorizontal ? pArea.x : pArea.y
+            var curPerp = slotRoot.dockSurfaceRoot.isHorizontal ? pArea.y : pArea.x
+            slotRoot.dockScreenScope._mouseCoordFromCenter = slotRoot.dockSurfaceRoot.isHorizontal
+                ? (pArea.x - slotRoot.dockHitAreaObj.width / 2)
+                : (pArea.y - slotRoot.dockHitAreaObj.height / 2)
 
-            if (pressed && (mouse.buttons & Qt.LeftButton) && !slotRoot.screenScope.dragActive && slotRoot._canDrag) {
-                var diffAxis = slotRoot.surfaceRoot.isHorizontal ? (mouse.x - _pressStartX) : (mouse.y - _pressStartY)
+            if (pressed && (mouse.buttons & Qt.LeftButton) && !slotRoot.dockScreenScope.dragActive && slotRoot._canDrag) {
+                var diffAxis = slotRoot.dockSurfaceRoot.isHorizontal ? (mouse.x - _pressStartX) : (mouse.y - _pressStartY)
                 if (Math.abs(diffAxis) > 6) {
                     _beginDrag(_pressStartX, _pressStartY)
                 }
             }
 
-            if (slotRoot.screenScope.dragActive && slotRoot.screenScope.dragSourceIdx === slotRoot.index && !slotRoot.screenScope.dragSnapping) {
+            if (slotRoot.dockScreenScope.dragActive && slotRoot.dockScreenScope.dragSourceIdx === slotRoot.index && !slotRoot.dockScreenScope.dragSnapping) {
                 var rawDeltaAxis = curAxis - _pressStartAxis
-                var deltaAxis = slotRoot.screenScope._clampDragAxisOffset(rawDeltaAxis, slotRoot.index)
+                var deltaAxis = slotRoot.dockScreenScope._clampDragAxisOffset(rawDeltaAxis, slotRoot.index)
                 var deltaPerp = curPerp - _pressStartPerp
-                slotRoot.screenScope.dragAxisOffset = deltaAxis
-                slotRoot.screenScope.dragPerpOffset = Math.max(-18, Math.min(18, deltaPerp * 0.35))
+                slotRoot.dockScreenScope.dragAxisOffset = deltaAxis
+                slotRoot.dockScreenScope.dragPerpOffset = Math.max(-18, Math.min(18, deltaPerp * 0.35))
 
-                var slotShift = Math.round(deltaAxis / slotRoot.screenScope._cellPitch)
-                var tgt = Math.max(slotRoot.screenScope._pinnedIndexStart, Math.min(slotRoot.screenScope._pinnedIndexEnd, slotRoot.screenScope.dragSourceIdx + slotShift))
-                slotRoot.screenScope.dragTargetIdx = tgt
+                var slotShift = Math.round(deltaAxis / slotRoot.dockScreenScope._cellPitch)
+                var tgt = Math.max(slotRoot.dockScreenScope._pinnedIndexStart, Math.min(slotRoot.dockScreenScope._pinnedIndexEnd, slotRoot.dockScreenScope.dragSourceIdx + slotShift))
+                slotRoot.dockScreenScope.dragTargetIdx = tgt
             }
         }
 
         onReleased: (mouse) => {
-            if (slotRoot.screenScope.pressedIndex === slotRoot.index) {
-                slotRoot.screenScope.pressedIndex = -1
+            if (!slotRoot.dockScreenScope) return
+            if (slotRoot.dockScreenScope.pressedIndex === slotRoot.index) {
+                slotRoot.dockScreenScope.pressedIndex = -1
             }
-            if (slotRoot.screenScope.dragActive && slotRoot.screenScope.dragSourceIdx === slotRoot.index) {
-                var src = slotRoot.screenScope.dragSourceIdx
-                var tgt = slotRoot.screenScope.dragTargetIdx
-                var items = slotRoot.screenScope.dockItems
+            if (slotRoot.dockScreenScope.dragActive && slotRoot.dockScreenScope.dragSourceIdx === slotRoot.index) {
+                var src = slotRoot.dockScreenScope.dragSourceIdx
+                var tgt = slotRoot.dockScreenScope.dragTargetIdx
+                var items = slotRoot.dockScreenScope.dockItems
                 var srcId = (items[src] && items[src].appId) ? items[src].appId : ""
                 var tgtId = (items[tgt] && items[tgt].appId) ? items[tgt].appId : ""
 
-                var snapDelta = (tgt - src) * slotRoot.screenScope._cellPitch
-                slotRoot.screenScope._snapDragTo(snapDelta)
+                var snapDelta = (tgt - src) * slotRoot.dockScreenScope._cellPitch
+                slotRoot.dockScreenScope._snapDragTo(snapDelta)
 
-                if (slotRoot.dropCommitTimer) {
-                    slotRoot.dropCommitTimer.srcAppId = srcId
-                    slotRoot.dropCommitTimer.tgtAppId = tgtId
-                    slotRoot.dropCommitTimer.restart()
+                if (slotRoot.dockDropCommitTimer) {
+                    slotRoot.dockDropCommitTimer.srcAppId = srcId
+                    slotRoot.dockDropCommitTimer.tgtAppId = tgtId
+                    slotRoot.dockDropCommitTimer.restart()
                 }
             }
         }
 
         onCanceled: {
-            if (slotRoot.screenScope.pressedIndex === slotRoot.index) {
-                slotRoot.screenScope.pressedIndex = -1
+            if (!slotRoot.dockScreenScope) return
+            if (slotRoot.dockScreenScope.pressedIndex === slotRoot.index) {
+                slotRoot.dockScreenScope.pressedIndex = -1
             }
-            if (slotRoot.screenScope.dragActive && slotRoot.screenScope.dragSourceIdx === slotRoot.index) {
-                slotRoot.screenScope._resetDragState()
+            if (slotRoot.dockScreenScope.dragActive && slotRoot.dockScreenScope.dragSourceIdx === slotRoot.index) {
+                slotRoot.dockScreenScope._resetDragState()
             }
         }
 
         onClicked: (mouse) => {
-            if (slotRoot.screenScope.dragActive || slotRoot.isSeparator) return
+            if (!slotRoot.dockScreenScope || slotRoot.dockScreenScope.dragActive || slotRoot.isSeparator) return
             if (mouse.button === Qt.LeftButton) {
-                if (slotRoot.previewMenu.isMenuMode) slotRoot.previewMenu.close()
+                if (slotRoot.dockPreviewMenu && slotRoot.dockPreviewMenu.isMenuMode) slotRoot.dockPreviewMenu.close()
                 if (slotRoot.hasInstance) {
                     var addr = slotRoot.item.toplevels[0].address || ""
                     if (addr) {
                         if (!addr.startsWith("0x")) addr = "0x" + addr
-                        if (DockConfig.focusRestoreCursor && slotRoot.cursorPosProc) {
-                            slotRoot.cursorPosProc.pendingAddr = addr
-                            slotRoot.cursorPosProc.command = ["hyprctl", "cursorpos"]
-                            slotRoot.cursorPosProc.running = false
-                            slotRoot.cursorPosProc.running = true
+                        if (DockConfig.focusRestoreCursor && slotRoot.dockCursorPosProc) {
+                            slotRoot.dockCursorPosProc.pendingAddr = addr
+                            slotRoot.dockCursorPosProc.command = ["hyprctl", "cursorpos"]
+                            slotRoot.dockCursorPosProc.running = false
+                            slotRoot.dockCursorPosProc.running = true
                         } else {
                             Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
                         }
@@ -400,16 +406,16 @@ Item {
                     AppService.launch(slotRoot.item.app)
                 }
             } else if (mouse.button === Qt.MiddleButton) {
-                if (slotRoot.hasInstance) {
+                if (slotRoot.hasInstance && slotRoot.dockPreviewMenu) {
                     previewOpenTimer.stop()
                     var force = (mouse.modifiers & Qt.ShiftModifier) !== 0
                     var targetAddr = ""
 
-                    if (slotRoot.previewMenu.active && slotRoot.previewMenu.currentItem === slotRoot.item && slotRoot.previewMenu.windows.length > 0) {
-                        targetAddr = slotRoot.previewMenu.windows[0].address
-                        slotRoot.previewMenu.closeWindow(targetAddr, force)
+                    if (slotRoot.dockPreviewMenu.active && slotRoot.dockPreviewMenu.currentItem === slotRoot.item && slotRoot.dockPreviewMenu.windows.length > 0) {
+                        targetAddr = slotRoot.dockPreviewMenu.windows[0].address
+                        slotRoot.dockPreviewMenu.closeWindow(targetAddr, force)
                     } else {
-                        if (slotRoot.previewMenu.active) slotRoot.previewMenu.closeImmediate()
+                        if (slotRoot.dockPreviewMenu.active) slotRoot.dockPreviewMenu.closeImmediate()
                         var tls = slotRoot.item.toplevels || []
                         var live = ({})
                         var activeTls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
@@ -438,17 +444,17 @@ Item {
                         }
                     }
                 }
-            } else if (mouse.button === Qt.RightButton) {
-                var curId = slotRoot.previewMenu.currentItem ? (slotRoot.previewMenu.currentItem.appId || slotRoot.previewMenu.currentItem.windowClass) : null
+            } else if (mouse.button === Qt.RightButton && slotRoot.dockPreviewMenu && slotRoot.dockSurfaceRoot) {
+                var curId = slotRoot.dockPreviewMenu.currentItem ? (slotRoot.dockPreviewMenu.currentItem.appId || slotRoot.dockPreviewMenu.currentItem.windowClass) : null
                 var thisId = slotRoot.item ? (slotRoot.item.appId || slotRoot.item.windowClass) : null
-                if (slotRoot.previewMenu.isMenuMode && curId && thisId && curId === thisId) {
-                    slotRoot.previewMenu.close()
+                if (slotRoot.dockPreviewMenu.isMenuMode && curId && thisId && curId === thisId) {
+                    slotRoot.dockPreviewMenu.close()
                     return
                 }
                 var pos = slotRoot.mapToItem(null, slotRoot.width / 2, slotRoot.height / 2)
-                slotRoot.previewMenu.openMenuFor(slotRoot.item, slotRoot.screenScope.modelData,
-                                                 pos.x, pos.y, slotRoot.surfaceRoot.myPosition,
-                                                 slotRoot.screenScope._previewOffset)
+                slotRoot.dockPreviewMenu.openMenuFor(slotRoot.item, slotRoot.dockScreenScope.modelData,
+                                                 pos.x, pos.y, slotRoot.dockSurfaceRoot.myPosition,
+                                                 slotRoot.dockScreenScope._previewOffset)
             }
         }
     }
@@ -459,13 +465,13 @@ Item {
         repeat: false
         onTriggered: {
             if (!DockConfig.showWindowPreviews) return
-            if (!slotRoot.hasInstance) return
+            if (!slotRoot.hasInstance || !slotRoot.dockPreviewMenu || !slotRoot.dockScreenScope || !slotRoot.dockSurfaceRoot) return
             if (slotRoot.modelData && slotRoot.modelData.closing) return
-            if (slotRoot.previewMenu.isMenuMode) return
+            if (slotRoot.dockPreviewMenu.isMenuMode) return
             var pos = slotRoot.mapToItem(null, slotRoot.width / 2, slotRoot.height / 2)
-            slotRoot.previewMenu.openFor(slotRoot.item, slotRoot.screenScope.modelData,
-                                         pos.x, pos.y, slotRoot.surfaceRoot.myPosition,
-                                         slotRoot.screenScope._previewOffset)
+            slotRoot.dockPreviewMenu.openFor(slotRoot.item, slotRoot.dockScreenScope.modelData,
+                                         pos.x, pos.y, slotRoot.dockSurfaceRoot.myPosition,
+                                         slotRoot.dockScreenScope._previewOffset)
         }
     }
 
@@ -473,22 +479,22 @@ Item {
         id: itemHov
         enabled: !slotRoot.overlayMode
         onHoveredChanged: {
-            if (slotRoot.overlayMode) return
-            if (slotRoot.screenScope._dragMode) return
-            if (slotRoot.previewMenu.isMenuMode) return
+            if (slotRoot.overlayMode || !slotRoot.dockScreenScope || !slotRoot.dockPreviewMenu || !slotRoot.dockSurfaceRoot) return
+            if (slotRoot.dockScreenScope._dragMode) return
+            if (slotRoot.dockPreviewMenu.isMenuMode) return
 
             if (hovered) {
                 if (DockConfig.showWindowPreviews && slotRoot.hasInstance && !(slotRoot.modelData && slotRoot.modelData.closing)) {
-                    slotRoot.previewMenu.cancelClose()
+                    slotRoot.dockPreviewMenu.cancelClose()
                     previewOpenTimer.stop()
                     var pos = slotRoot.mapToItem(null, slotRoot.width / 2, slotRoot.height / 2)
-                    slotRoot.previewMenu.openFor(slotRoot.item, slotRoot.screenScope.modelData,
-                                                 pos.x, pos.y, slotRoot.surfaceRoot.myPosition,
-                                                 slotRoot.screenScope._previewOffset)
-                } else if (slotRoot.previewMenu.active) {
-                    slotRoot.previewMenu.cancelClose()
+                    slotRoot.dockPreviewMenu.openFor(slotRoot.item, slotRoot.dockScreenScope.modelData,
+                                                 pos.x, pos.y, slotRoot.dockSurfaceRoot.myPosition,
+                                                 slotRoot.dockScreenScope._previewOffset)
+                } else if (slotRoot.dockPreviewMenu.active) {
+                    slotRoot.dockPreviewMenu.cancelClose()
                     previewOpenTimer.stop()
-                    slotRoot.previewMenu.scheduleClose()
+                    slotRoot.dockPreviewMenu.scheduleClose()
                 }
             } else {
                 previewOpenTimer.stop()
@@ -507,19 +513,19 @@ Item {
         active: !slotRoot.isSeparator && (slotRoot.overlayMode || !DockConfig.macosAnimation)
         sourceComponent: DockIconVisual {
             item: slotRoot.item
-            effectiveIconSize: slotRoot.screenScope._effectiveIconSize
+            effectiveIconSize: slotRoot.dockScreenScope ? slotRoot.dockScreenScope._effectiveIconSize : 40
             isLaunching: AppService.isAppLaunching(slotRoot.item.appId, slotRoot.fallbackIcon)
             renderScale: slotRoot.overlayMode ? Math.max(2.0, DockConfig.macosScale) : 1.0
             isPressed: slotRoot.overlayMode
-                ? (slotRoot.screenScope.pressedIndex === slotRoot.index && !DockConfig.macosAnimation)
+                ? (!!slotRoot.dockScreenScope && slotRoot.dockScreenScope.pressedIndex === slotRoot.index && !DockConfig.macosAnimation)
                 : itemMa.containsPress
             closeScale: slotRoot._animScale
             closeOpacity: slotRoot._animOpacity
             fallbackIcon: slotRoot.fallbackIcon
             hovered: slotRoot.overlayMode ? false : itemHov.hovered
             showIndicators: true
-            effectivePosition: slotRoot.surfaceRoot.myPosition
-            isHorizontal: slotRoot.surfaceRoot.isHorizontal
+            effectivePosition: slotRoot.dockSurfaceRoot ? slotRoot.dockSurfaceRoot.myPosition : "bottom"
+            isHorizontal: slotRoot.dockSurfaceRoot ? slotRoot.dockSurfaceRoot.isHorizontal : true
         }
     }
 }

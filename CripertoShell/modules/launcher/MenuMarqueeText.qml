@@ -64,7 +64,6 @@ Item {
         color: labelRoot.color
         opacity: labelRoot.textOpacity
         font {
-            pixelSize: labelRoot.pixelSize
             weight: labelRoot.fontWeight
             family: labelRoot.fontFamily
         }
@@ -76,8 +75,15 @@ Item {
             : undefined
 
         Binding {
-            target: mainText.font
-            property: "pointSize"
+            target: mainText
+            property: "font.pixelSize"
+            value: labelRoot.pixelSize
+            when: labelRoot.pointSize <= 0
+        }
+
+        Binding {
+            target: mainText
+            property: "font.pointSize"
             value: labelRoot.pointSize
             when: labelRoot.pointSize > 0
         }

@@ -77,39 +77,36 @@ Item {
             animateDim: true
         }
 
-        Item {
-            id: pillTextClip
-            Timer {
-                id: trackChangeScrollTimer
-                interval: 7000
-                repeat: false
-            }
+        Timer {
+            id: trackChangeScrollTimer
+            interval: 7000
+            repeat: false
+        }
 
-            MenuMarqueeText {
-                id: pillTextClip
-                anchors {
-                    left:           parent.left
-                    right:          parent.right
-                    verticalCenter: parent.verticalCenter
-                    leftMargin:     9
-                    rightMargin:    9
-                }
-                height: implicitHeight
-                text: {
-                    var t = mediaRef.player ? (mediaRef.player.trackTitle  || "") : ""
-                    var a = mediaRef.player ? (mediaRef.player.trackArtist || "") : ""
-                    if (t && a) return t + ": " + a
-                    return t || a || (mediaRef.player ? (mediaRef.player.identity || "") : "")
-                }
-                color: Theme.text
-                fontFamily: Theme.fontFamilyRounded
-                pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
-                active: (pillMouseArea.containsMouse || trackChangeScrollTimer.running) && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating
-                pauseDuration: 1500
-                msPerPx: 14
-                minDuration: 0
-                onTextChanged: trackChangeScrollTimer.restart()
+        MenuMarqueeText {
+            id: pillTextClip
+            anchors {
+                left:           parent.left
+                right:          parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin:     9
+                rightMargin:    9
             }
+            height: implicitHeight
+            text: {
+                var t = mediaRef.player ? (mediaRef.player.trackTitle  || "") : ""
+                var a = mediaRef.player ? (mediaRef.player.trackArtist || "") : ""
+                if (t && a) return t + ": " + a
+                return t || a || (mediaRef.player ? (mediaRef.player.identity || "") : "")
+            }
+            color: Theme.text
+            fontFamily: Theme.fontFamilyRounded
+            pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
+            active: (pillMouseArea.containsMouse || trackChangeScrollTimer.running) && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating
+            pauseDuration: 1500
+            msPerPx: 14
+            minDuration: 0
+            onTextChanged: trackChangeScrollTimer.restart()
         }
     }
 
