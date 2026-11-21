@@ -52,6 +52,10 @@ ColumnLayout {
             if (NotificationStore.isBatchDismissing) return
             notifSection.rebuildGroupedModel()
         }
+        function onDataChanged() {
+            if (NotificationStore.isBatchDismissing) return
+            syncDebounceTimer.restart()
+        }
     }
 
     Connections {
@@ -545,8 +549,7 @@ ColumnLayout {
                             if (notifDel.itemIsGroup) {
                                 NotificationStore.dismissGroup(notifDel.itemNidList)
                             } else {
-                                var nidToDismiss = (model && model.notifId !== undefined) ? model.notifId : notifDel.itemId
-                                NotificationStore.dismissNotif(nidToDismiss)
+                                NotificationStore.dismissNotif(notifDel.itemId)
                             }
                         }
                     }
@@ -555,7 +558,11 @@ ColumnLayout {
                 Connections {
                     target: notifSection
                     function onClearingAllChanged() {
-                        if (notifSection.clearingAll) clearStaggerTimer.start()
+                        if (notifSection.clearingAll) {
+                            clearStaggerTimer.start()
+                        } else {
+                            notifDel.clearAnimMode = false
+                        }
                     }
                 }
                 Timer {
@@ -687,8 +694,7 @@ ColumnLayout {
                                             if (notifDel.itemIsGroup) {
                                                 NotificationStore.dismissGroup(notifDel.itemNidList)
                                             } else {
-                                                var nid = (model && model.notifId !== undefined) ? model.notifId : notifDel.itemId
-                                                NotificationStore.dismissNotif(nid)
+                                                NotificationStore.dismissNotif(notifDel.itemId)
                                             }
                                             return
                                         }

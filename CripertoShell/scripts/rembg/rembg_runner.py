@@ -224,7 +224,7 @@ class RembgNotificationHelper:
             body = self._get_generating_body()
             cancel_label = self.i18n.get("cancel_button", "Cancelar")
 
-            self.notifs.Notify(
+            new_nid = self.notifs.Notify(
                 "Quickshell",
                 self.nid,
                 "preferences-desktop-wallpaper",
@@ -234,6 +234,8 @@ class RembgNotificationHelper:
                 {"value": GLib.Variant("i", self.current_progress)},
                 0
             )
+            if new_nid:
+                self.nid = new_nid
         except Exception as e:
             log_msg(f"RembgNotificationHelper: update_progress({percent}) error: {e}")
 
@@ -267,7 +269,7 @@ class RembgNotificationHelper:
             from gi.repository import GLib
             title = self.i18n.get("success_title", "Máscara de recorte lista")
             body = self.i18n.get("success_body", "La máscara de recorte para %1 se generó con éxito").replace("%1", self.filename)
-            self.notifs.Notify(
+            new_nid = self.notifs.Notify(
                 "Quickshell",
                 self.nid,
                 "preferences-desktop-wallpaper",
@@ -277,6 +279,8 @@ class RembgNotificationHelper:
                 {"value": GLib.Variant("i", 100)},
                 2500  # Cierre automático tras 2.5s
             )
+            if new_nid:
+                self.nid = new_nid
             log_msg(f"RembgNotificationHelper: Finished SUCCESS for notif {self.nid}")
         except Exception as e:
             log_msg(f"RembgNotificationHelper: finish_success error: {e}")
@@ -311,7 +315,7 @@ class RembgNotificationHelper:
         try:
             title = self.i18n.get("failed_title", "Fallo en máscara de recorte")
             body = self.i18n.get("failed_body", "Ocurrió un error al generar la máscara de recorte")
-            self.notifs.Notify(
+            new_nid = self.notifs.Notify(
                 "Quickshell",
                 self.nid,
                 "dialog-error",
@@ -321,6 +325,8 @@ class RembgNotificationHelper:
                 {},
                 4000
             )
+            if new_nid:
+                self.nid = new_nid
             log_msg(f"RembgNotificationHelper: Finished FAILED ({error_msg})")
         except Exception as e:
             log_msg(f"RembgNotificationHelper: finish_failed error: {e}")
