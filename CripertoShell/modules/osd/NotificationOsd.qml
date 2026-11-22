@@ -28,6 +28,7 @@ Scope {
     readonly property real verticalGap: (barVisible && !BarStyleConfig.autoHide)
         ? (BarStyleConfig.effectiveExclusionZone + HyprlandConfig.gapsOut)
         : HyprlandConfig.gapsOut
+    readonly property color accentTextColor: Theme.readableOn(Theme.accent, BarStyleConfig.appletBgColor, 4.5)
 
     property int draggingNid: -1
 
@@ -217,7 +218,7 @@ Scope {
                                 property real dragX: 0
 
                                 width:  del.width
-                                height: cardContent.implicitHeight + 20
+                                height: cardContent.implicitHeight + 16
                                 radius: HyprlandConfig.rounding
                                 clip:   true
                                 opacity: Math.max(0, 1 - (Math.abs(dragX) / Math.max(1, width * 0.95)))
@@ -313,10 +314,12 @@ Scope {
                                 Column {
                                     id: cardContent
                                     anchors {
-                                        left:    parent.left
-                                        right:   parent.right
-                                        top:     parent.top
-                                        margins: 10
+                                        left:        parent.left
+                                        leftMargin:  10
+                                        right:       parent.right
+                                        rightMargin: 10
+                                        top:         parent.top
+                                        topMargin:   8
                                     }
                                     spacing: 6
 
@@ -332,14 +335,16 @@ Scope {
                                             badgedBoxSize: 30
                                             badgeSize: 16
                                             badgeRadius: 4
+                                            asynchronous: false
+                                            cache: true
                                             imageFillMode: Image.PreserveAspectFit
                                         }
 
                                         Text {
                                             Layout.fillWidth: true
                                             text:  del.appName
-                                            color: Theme.muted
-                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
+                                            color: Theme.text
+                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody }
                                             elide: Text.ElideRight
                                         }
 
@@ -360,13 +365,13 @@ Scope {
                                                 id: urgBadge
                                                 anchors.centerIn: parent
                                                 text: del.urgency === 2 ? I18n.t("applets.notifications.urgent") : I18n.t("osd.urgency_low")
-                                                color: del.urgency === 2 ? Theme.accent : Theme.muted
+                                                color: del.urgency === 2 ? root.accentTextColor : Theme.muted
                                                 font { family: Theme.fontFamily; pixelSize: Theme.fontSizeCaption; bold: true }
                                             }
                                         }
 
                                         Rectangle {
-                                            width: 22; height: 22; radius: 11
+                                            width: 20; height: 20; radius: 10
                                             Layout.alignment: Qt.AlignVCenter
                                             color: closeHov.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : "transparent"
                                             Behavior on color {
@@ -377,7 +382,7 @@ Scope {
                                                 anchors.centerIn: parent
                                                 text: "×"
                                                 color: closeHov.containsMouse ? Theme.text : Theme.muted
-                                                font { family: Theme.fontFamily; pixelSize: Math.round(16 * Theme.fontSizeScale) }
+                                                font { family: Theme.fontFamily; pixelSize: Math.round(15 * Theme.fontSizeScale) }
                                                 Behavior on color {
                                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                     ColorAnimation { duration: 80 }
@@ -390,12 +395,6 @@ Scope {
                                                 onClicked: NotificationStore.removeFromOsd(del.nid, false)
                                             }
                                         }
-                                    }
-
-                                    Rectangle {
-                                        width: parent.width
-                                        height: 1
-                                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
                                     }
 
                                     Text {
@@ -411,11 +410,10 @@ Scope {
                                         width: parent.width
                                         text: del.bodyRaw
                                         textFormat: Text.StyledText
-                                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.82)
+                                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.72)
                                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
                                         wrapMode: Text.WordWrap
                                         visible: del.bodyRaw !== ""
-                                        lineHeight: 1.35
                                         onLinkActivated: Qt.openUrlExternally(link)
                                     }
 
@@ -431,15 +429,13 @@ Scope {
 
                                     Flow {
                                         width: parent.width
-                                        spacing: 6
+                                        spacing: 8
                                         visible: del.actionButtons.length > 0 || del.defaultIdentifier !== ""
 
                                         NotificationActionButton {
                                             visible: del.defaultIdentifier !== ""
                                             text: I18n.t("common.actions.open", "Abrir")
-                                            buttonHeight: 26
-                                            horizontalPadding: 18
-                                            fontPixelSize: Theme.fontSizeBodySecondary
+                                            textColor: root.accentTextColor
                                             onClicked: NotificationStore.invokeAction(del.nid, del.defaultIdentifier)
                                         }
 
@@ -448,9 +444,7 @@ Scope {
                                             delegate: NotificationActionButton {
                                                 required property var modelData
                                                 text: modelData.text || ""
-                                                buttonHeight: 26
-                                                horizontalPadding: 18
-                                                fontPixelSize: Theme.fontSizeBodySecondary
+                                                textColor: root.accentTextColor
                                                 onClicked: NotificationStore.invokeAction(del.nid, modelData.identifier || "")
                                             }
                                         }
