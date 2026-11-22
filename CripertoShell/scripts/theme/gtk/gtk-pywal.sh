@@ -5,11 +5,17 @@
 
 set -eu
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_SELF_PATH="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || realpath "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(cd "$(dirname "$_SELF_PATH")" && pwd)"
 XDG_DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
 THEME_DIR="$XDG_DATA/themes/CripertoGTK"
+
+if [ ! -d "$THEME_DIR" ] && [ -d "$SCRIPT_DIR/CripertoGTK" ]; then
+    mkdir -p "$XDG_DATA/themes"
+    cp -a "$SCRIPT_DIR/CripertoGTK" "$THEME_DIR"
+fi
 
 # Asegurar que los iconos simbólicos propios del CSD existan en el tema instalado
 if [ -d "$THEME_DIR/gtk-3.0/assets" ] && [ -d "$SCRIPT_DIR/CripertoGTK/gtk-3.0/assets" ]; then
@@ -40,10 +46,11 @@ _resolve_active_icon_dir() {
             return 0
         fi
     done
+    return 0
 }
 
 ICON_SRC_DIR="$SCRIPT_DIR/../icons"
-ACTIVE_ICON_DIR=$(_resolve_active_icon_dir)
+ACTIVE_ICON_DIR=$(_resolve_active_icon_dir || true)
 if [ -d "$ICON_SRC_DIR" ] && [ -n "$ACTIVE_ICON_DIR" ] && [ -d "$ACTIVE_ICON_DIR/actions" ]; then
     ICONS_CHANGED=0
     sync_svg_sized() {
@@ -134,12 +141,15 @@ SRC_GTK3="$THEME_DIR/gtk-3.0/gtk-dark.css.bak"
 if [ ! -f "$SRC_GTK3" ] && [ -f "$THEME_DIR/gtk-3.0/gtk-dark.css" ]; then
     cp -n "$THEME_DIR/gtk-3.0/gtk-dark.css" "$SRC_GTK3"
 fi
+[ -f "$SRC_GTK3" ] || SRC_GTK3="$SCRIPT_DIR/CripertoGTK/gtk-3.0/gtk-dark.css.bak"
 
 SRC_GTK4="$THEME_DIR/gtk-4.0/gtk-dark.css.bak"
 if [ ! -f "$SRC_GTK4" ] && [ -f "$THEME_DIR/gtk-4.0/gtk-dark.css" ]; then
     cp -n "$THEME_DIR/gtk-4.0/gtk-dark.css" "$SRC_GTK4"
 fi
+[ -f "$SRC_GTK4" ] || SRC_GTK4="$SCRIPT_DIR/CripertoGTK/gtk-4.0/gtk-dark.css"
 
+mkdir -p "$THEME_DIR/gtk-3.0"
 OUT_GTK3="$THEME_DIR/gtk-3.0/gtk-dark.css"
 OUT_GTK4="$XDG_CFG/gtk-4.0/gtk.css"
 
@@ -159,7 +169,7 @@ HOT_RELOAD="${2:-1}"
 if [ -z "$OPACITY" ]; then
     CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/general.conf"
     if [ -f "$CONF" ]; then
-        OPACITY=$(grep -E '^[[:space:]]*panelOpacity[[:space:]]*=' "$CONF" 2>/dev/null | cut -d= -f2 | tr -d '[:space:]')
+        OPACITY=$(grep -E '^[[:space:]]*panelOpacity[[:space:]]*=' "$CONF" 2>/dev/null | cut -d= -f2 | tr -d '[:space:]' || true)
     fi
 fi
 OPACITY="${OPACITY:-80}"
@@ -2093,7 +2103,9 @@ combobox popover listview > row:selected {
 
 EOF
 
-cat "$SCRIPT_DIR/gtk4-widgets-checks.css" >> "$OUT_GTK4"
+if [ -f "$SCRIPT_DIR/gtk4-widgets-checks.css" ]; then
+    cat "$SCRIPT_DIR/gtk4-widgets-checks.css" >> "$OUT_GTK4"
+fi
 
 # Sincronizar el tema instalado para GTK4
 if [ -d "$THEME_DIR/gtk-4.0" ]; then
@@ -2126,9 +2138,11 @@ EOFB
     fi
 
     # GTK3: alternar momentáneamente a CripertoBridge y fijar siempre CripertoGTK como tema final
-    gsettings set org.gnome.desktop.interface gtk-theme "CripertoBridge" 2>/dev/null || true
-    sleep 0.08
-    gsettings set org.gnome.desktop.interface gtk-theme "$TARGET_GTK_THEME" 2>/dev/null || true
+    if command -v gsettings >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+        gsettings set org.gnome.desktop.interface gtk-theme "CripertoBridge" 2>/dev/null || true
+        sleep 0.12
+        gsettings set org.gnome.desktop.interface gtk-theme "$TARGET_GTK_THEME" 2>/dev/null || true
+    fi
 
     # Forzar a xsettingsd si está en ejecución (apps XWayland / X11)
     if pgrep -x "xsettingsd" >/dev/null 2>&1; then
