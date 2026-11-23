@@ -30,5 +30,10 @@
     "install_error": "Could not install %1",
     "test_mode": "Test mode (dry-run)",
     "cat_file_managers": "File Managers"
+  },
+  "config": {
+    "header": "Welcome",
+    "show_on_boot": "Show welcome assistant on startup",
+    "show_on_boot_comment": "If true, launches the welcome assistant on shell startup and sets to false once completed"
   }
 }

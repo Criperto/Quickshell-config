@@ -30,5 +30,10 @@
     "install_error": "%1 をインストールできませんでした",
     "test_mode": "テストモード (インストールなし)",
     "cat_file_managers": "ファイルマネージャー"
+  },
+  "config": {
+    "header": "ようこそ",
+    "show_on_boot": "起動時にウェルカムアシスタントを表示",
+    "show_on_boot_comment": "true の場合、シェル起動時にアシスタントを開き、完了後に false に設定します"
   }
 }

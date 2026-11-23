@@ -30,5 +30,10 @@
     "install_error": "%1 konnte nicht installiert werden",
     "test_mode": "Testmodus (ohne Installation)",
     "cat_file_managers": "Dateimanager"
+  },
+  "config": {
+    "header": "Willkommen",
+    "show_on_boot": "Willkommensassistent beim Start anzeigen",
+    "show_on_boot_comment": "Wenn true, wird der Assistent beim Shell-Start geöffnet und danach auf false gesetzt"
   }
 }

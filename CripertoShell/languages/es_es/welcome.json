@@ -30,5 +30,10 @@
     "install_error": "No se pudo instalar %1",
     "test_mode": "Modo test (sin instalar)",
     "cat_file_managers": "Exploradores de archivos"
+  },
+  "config": {
+    "header": "Bienvenida",
+    "show_on_boot": "Mostrar asistente de bienvenida al iniciar",
+    "show_on_boot_comment": "Si está en true, abre el asistente al iniciar el shell y pasa a false al completarse"
   }
 }

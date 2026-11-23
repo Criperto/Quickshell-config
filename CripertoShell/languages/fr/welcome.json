@@ -30,5 +30,10 @@
     "install_error": "Impossible d’installer %1",
     "test_mode": "Mode test (sans installation)",
     "cat_file_managers": "Gestionnaires de fichiers"
+  },
+  "config": {
+    "header": "Bienvenue",
+    "show_on_boot": "Afficher l’assistant de bienvenue au démarrage",
+    "show_on_boot_comment": "Si true, lance l’assistant au démarrage du shell puis passe à false une fois terminé"
   }
 }

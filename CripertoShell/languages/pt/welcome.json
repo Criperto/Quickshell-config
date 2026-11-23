@@ -30,5 +30,10 @@
     "install_error": "Não foi possível instalar %1",
     "test_mode": "Modo teste (sem instalar)",
     "cat_file_managers": "Gerenciadores de arquivos"
+  },
+  "config": {
+    "header": "Boas-vindas",
+    "show_on_boot": "Mostrar assistente de boas-vindas ao iniciar",
+    "show_on_boot_comment": "Se true, abre o assistente ao iniciar o shell e muda para false ao concluir"
   }
 }

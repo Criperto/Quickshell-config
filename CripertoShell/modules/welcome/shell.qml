@@ -42,6 +42,12 @@ ShellRoot {
     }
 
     function finishClose() {
+        if (!root.testMode) {
+            WelcomeConfig.markCompleted()
+            Quickshell.execDetached([
+                "qs", "-c", "CripertoShell", "ipc", "call", "shell", "markWelcomeDone"
+            ])
+        }
         root.restoreDesktopState()
         if (!root._isDuplicateExit) {
             Quickshell.execDetached(["rm", "-f", root.lockFile])

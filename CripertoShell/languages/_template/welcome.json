@@ -30,5 +30,10 @@
     "install_error": "",
     "test_mode": "",
     "cat_file_managers": ""
+  },
+  "config": {
+    "header": "",
+    "show_on_boot": "",
+    "show_on_boot_comment": ""
   }
 }

@@ -31,6 +31,35 @@ ShellRoot {
     // durante el idle inicial. Mapa nombre→bool.
     property var _openedApplets: ({})
     property string _blockedReloadMode: ""
+    property bool _welcomeBootChecked: false
+
+    Timer {
+        id: welcomeAutoLaunchTimer
+        interval: 500
+        repeat: false
+        onTriggered: {
+            Quickshell.execDetached(["qs", "-p", ConfigIO.shellDir + "/modules/welcome/shell.qml"]);
+        }
+    }
+
+    function _maybeLaunchWelcome() {
+        if (shellRoot._welcomeBootChecked || !WelcomeConfig.ready) return;
+        shellRoot._welcomeBootChecked = true;
+        if (WelcomeConfig.showOnBoot && Quickshell.env("QS_DISABLE_WELCOME") !== "1") {
+            welcomeAutoLaunchTimer.restart();
+        }
+    }
+
+    Connections {
+        target: WelcomeConfig
+        function onReadyChanged() {
+            shellRoot._maybeLaunchWelcome();
+        }
+    }
+
+    Component.onCompleted: {
+        shellRoot._maybeLaunchWelcome();
+    }
 
     Timer {
         id: blockedReloadNotifyTimer
@@ -288,6 +317,11 @@ ShellRoot {
             } else {
                 shellRoot._stopWelcomeMode();
             }
+        }
+
+        // Marca el asistente de bienvenida como completado en welcome.conf (showOnBoot = false).
+        function markWelcomeDone() {
+            WelcomeConfig.markCompleted();
         }
 
         // Uso: qs ipc call shell help
