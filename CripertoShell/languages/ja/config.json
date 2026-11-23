@@ -510,6 +510,7 @@
     "categories": {
         "connectivity": "接続設定",
         "system": "システム",
+        "hyprland": "Hyprland",
         "interface": "インターフェース",
         "launcher": "アプリ設定",
         "about": "情報"

@@ -61,7 +61,14 @@ function findTableSpan(src, path) {
             ? /(?:hl\s*\.\s*config\s*\(\s*\{)/g
             : new RegExp("(?:(?:^|[,;\\s])" + name + "\\s*=\\s*\\{)", "g");
 
-        var m = tableHeaderRegex.exec(sub);
+        var m = null;
+        while ((m = tableHeaderRegex.exec(sub)) !== null) {
+            var lineStartCheck = sub.lastIndexOf("\n", m.index);
+            var linePrefix = sub.slice(lineStartCheck + 1, m.index);
+            if (stripLuaComment(linePrefix) === linePrefix && linePrefix.indexOf("--") === -1) {
+                break;
+            }
+        }
         if (!m) return null;
 
         var openBraceIdx = curStart + m.index + m[0].lastIndexOf("{");
@@ -189,17 +196,45 @@ function readLuaField(src, path, key, defVal) {
 function writeLuaField(src, path, key, valStr) {
     if (!path || path.length === 0) return src;
 
+    if (path[0] === "hl.config" && !findTableSpan(src, ["hl.config"])) {
+        var sep = (src.length > 0 && !src.endsWith("\n")) ? "\n" : "";
+        src = src + sep + (src.length > 0 ? "\n" : "") + "hl.config({\n})\n";
+    }
+
     var span = findTableSpan(src, path);
     if (!span) {
-        var parentPath = path.slice(0, -1);
-        var subTableName = path[path.length - 1];
-        var parentSpan = findTableSpan(src, parentPath);
+        var prefixLen = path.length - 1;
+        var parentSpan = null;
+        while (prefixLen >= 1) {
+            parentSpan = findTableSpan(src, path.slice(0, prefixLen));
+            if (parentSpan) break;
+            prefixLen--;
+        }
         if (!parentSpan) return src;
 
-        var parentIndent = parentSpan.indent;
-        var innerIndent = parentIndent + (parentIndent.indexOf("\t") !== -1 ? "\t" : "    ");
-        var newTableBlock = "\n" + parentIndent + subTableName + " = {\n" + innerIndent + key + " = " + valStr + ",\n" + parentIndent + "},";
-        return src.slice(0, parentSpan.start) + newTableBlock + src.slice(parentSpan.start);
+        var missing = path.slice(prefixLen);
+        var indentUnit = parentSpan.indent.indexOf("\t") !== -1 ? "\t" : "    ";
+        var curIndent = parentSpan.indent;
+        var openLines = "";
+        for (var mIdx = 0; mIdx < missing.length; mIdx++) {
+            openLines += "\n" + curIndent + missing[mIdx] + " = {";
+            curIndent += indentUnit;
+        }
+        var bodyLine = "\n" + curIndent + key + " = " + valStr + ",";
+        var closeLines = "";
+        for (var cIdx = missing.length - 1; cIdx >= 0; cIdx--) {
+            curIndent = curIndent.slice(0, curIndent.length - indentUnit.length);
+            closeLines += "\n" + curIndent + "},";
+        }
+        var snippet = openLines + bodyLine + closeLines;
+        var innerSlice = src.slice(parentSpan.start, parentSpan.end);
+        if (innerSlice.indexOf("\n") === -1 && innerSlice.trim() === "") {
+            var outerIndent = parentSpan.indent.length >= indentUnit.length
+                ? parentSpan.indent.slice(0, parentSpan.indent.length - indentUnit.length)
+                : "";
+            return src.slice(0, parentSpan.start) + snippet + "\n" + outerIndent + src.slice(parentSpan.end);
+        }
+        return src.slice(0, parentSpan.start) + snippet + src.slice(parentSpan.start);
     }
 
     var block = src.slice(span.start, span.end);

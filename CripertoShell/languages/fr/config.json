@@ -510,6 +510,7 @@
     "categories": {
         "connectivity": "Connectivité",
         "system": "Système",
+        "hyprland": "Hyprland",
         "interface": "Interface",
         "launcher": "Applis",
         "about": "À propos"

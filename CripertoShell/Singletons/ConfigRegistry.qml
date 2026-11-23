@@ -86,11 +86,95 @@ QtObject {
                 "title": I18n.t("config.modules.shortcuts"),
                 "view": "ShortcutsManager",
                 "icon": "keyboard.svg"
-            }, {
-                "id": "hyprland",
-                "title": "Hyprland",
+            }]
+        }, {
+            "id": "hyprland",
+            "title": I18n.t("config.categories.hyprland", "Hyprland"),
+            "icon": "settings.svg",
+            "modules": [{
+                "id": "hyprland_general",
+                "title": I18n.t("config.hyprland.header_general", "General y Bordes"),
                 "singleton": HyprlandConfig,
-                "icon": "settings.svg"
+                "schema": HyprlandConfig.sectionSchemas.general,
+                "icon": "adjust.svg"
+            }, {
+                "id": "hyprland_snap",
+                "title": I18n.t("config.hyprland.header_snap", "Snap Magnético"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.snap,
+                "icon": "drag-indicator.svg"
+            }, {
+                "id": "hyprland_decoration",
+                "title": I18n.t("config.hyprland.header_decoration", "Decoración y Opacidad"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.decoration,
+                "icon": "wallpaper.svg"
+            }, {
+                "id": "hyprland_shadows",
+                "title": I18n.t("config.hyprland.header_shadows", "Sombras"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.shadows,
+                "icon": "visibility.svg"
+            }, {
+                "id": "hyprland_blur",
+                "title": I18n.t("config.hyprland.header_blur", "Desenfoque (Blur)"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.blur,
+                "icon": "high-quality.svg"
+            }, {
+                "id": "hyprland_effects",
+                "title": I18n.t("config.hyprland.header_effects", "Efectos de Ventana (0.57)"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.effects,
+                "icon": "toy.svg"
+            }, {
+                "id": "hyprland_animations",
+                "title": I18n.t("config.hyprland.header_animations", "Animaciones"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.animations,
+                "icon": "play.svg"
+            }, {
+                "id": "hyprland_layout",
+                "title": I18n.t("config.hyprland.header_layout", "Layouts de Mosaico"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.layout,
+                "icon": "diagram.svg"
+            }, {
+                "id": "hyprland_input",
+                "title": I18n.t("config.hyprland.header_input", "Teclado y Ratón"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.input,
+                "icon": "keyboard.svg"
+            }, {
+                "id": "hyprland_touchpad",
+                "title": I18n.t("config.hyprland.header_touchpad", "Touchpad, Tablet y Táctil"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.touchpad,
+                "icon": "mouse.svg"
+            }, {
+                "id": "hyprland_gestures",
+                "title": I18n.t("config.hyprland.header_gestures", "Gestos"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.gestures,
+                "icon": "refresh.svg"
+            }, {
+                "id": "hyprland_cursor",
+                "title": I18n.t("config.hyprland.header_cursor", "Cursor y Zoom"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.cursor,
+                "icon": "center-focus.svg"
+            }, {
+                "id": "hyprland_layers",
+                "title": I18n.t("config.hyprland.header_layers", "Capas (Layer-Shell 0.57)"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.layers,
+                "icon": "tab.svg"
+            }, {
+                "id": "hyprland_render",
+                "title": I18n.t("config.hyprland.header_render", "Renderizado, GPU y Sistema"),
+                "singleton": HyprlandConfig,
+                "schema": HyprlandConfig.sectionSchemas.render,
+                "icon": "devices.svg"
             }]
         }, {
             "id": "interface",
@@ -233,16 +317,19 @@ QtObject {
 
     function findModule(moduleId) {
         if (!moduleId) return null;
+        if (moduleId === "hyprland") return modulesById["hyprland_general"] || null;
         return modulesById[moduleId] || null;
     }
 
-    // Devuelve el schema declarado por el singleton del módulo.
+    // Devuelve el schema declarado por el módulo o su singleton.
     function schemaOf(moduleId) {
         var m = findModule(moduleId);
-        if (!m || !m.singleton || !m.singleton.schema)
-            return [];
+        if (!m) return [];
+        if (m.schema) return m.schema;
+        if (m.singleton && m.singleton.schema)
+            return m.singleton.schema;
 
-        return m.singleton.schema;
+        return [];
     }
 
     function getValue(moduleId, key) {
@@ -266,13 +353,16 @@ QtObject {
 
     function resetModule(moduleId) {
         var m = findModule(moduleId);
-        if (!m || !m.singleton || !m.singleton.schema)
+        if (!m || !m.singleton)
             return ;
 
-        var schema = m.singleton.schema;
+        var schema = m.schema || m.singleton.schema;
+        if (!schema)
+            return ;
+
         for (var i = 0; i < schema.length; i++) {
             var s = schema[i];
-            if (s.default !== undefined)
+            if (s.key && s.default !== undefined)
                 m.singleton[s.key] = s.default;
 
         }
