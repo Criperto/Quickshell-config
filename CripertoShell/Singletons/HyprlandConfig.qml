@@ -136,7 +136,7 @@ Singleton {
 
         // 4. Sombras
         shadows: [
-        { key: "shadowEnabled", type: "bool", default: true,
+        { key: "shadowEnabled", type: "bool", default: false,
           label: I18n.t("config.hyprland.shadow_enabled"),
           comment: I18n.t("config.hyprland.shadow_enabled_comment") },
         { key: "shadowRange", type: "int", min: 0, max: 60, default: 4,
@@ -961,7 +961,7 @@ Singleton {
     property string screenShader: ""
 
     // Propiedades reactivas: Sombras
-    property bool shadowEnabled: true
+    property bool shadowEnabled: false
     property int shadowRange: 4
     property int shadowRenderPower: 3
     property real shadowScale: 1.0
@@ -1375,7 +1375,7 @@ Singleton {
         _assignLua("screenShader", content, ["hl.config", "decoration"], "screen_shader", "", ov, strFn)
 
         // Shadows
-        _assignLua("shadowEnabled", content, ["hl.config", "decoration", "shadow"], "enabled", true, ov)
+        _assignLua("shadowEnabled", content, ["hl.config", "decoration", "shadow"], "enabled", false, ov)
         _assignLua("shadowRange", content, ["hl.config", "decoration", "shadow"], "range", 4, ov)
         _assignLua("shadowRenderPower", content, ["hl.config", "decoration", "shadow"], "render_power", 3, ov)
         _assignLua("shadowScale", content, ["hl.config", "decoration", "shadow"], "scale", 1.0, ov)
@@ -1789,7 +1789,7 @@ Singleton {
         content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "screen_shader", "\"" + screenShader + "\"", screenShader, "", "string")
 
         // Shadows
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "enabled", shadowEnabled, shadowEnabled, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "enabled", shadowEnabled, shadowEnabled, false, "bool")
         content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "range", shadowRange, shadowRange, 4, "number")
         content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "render_power", shadowRenderPower, shadowRenderPower, 3, "number")
         content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "scale", shadowScale.toFixed(2), shadowScale, 1.0, "number")
@@ -2178,6 +2178,31 @@ Singleton {
         onTriggered: {
             HyprlandConfig.execLua("hl.animation({ leaf = 'windowsMove', enabled = true, speed = 3, bezier = 'easeInOutExpo', style = 'slide' })")
         }
+    }
+
+    // Extrae entradas de un sectionSchema conservando metadatos, traducciones y showIf.
+    function pickSchemaEntries(sectionKey, keys, headerTitle, subheaderOverrides) {
+        var sec = root.sectionSchemas[sectionKey] || []
+        var keyMap = null
+        if (keys && keys.length > 0) {
+            keyMap = {}
+            for (var k = 0; k < keys.length; k++) keyMap[keys[k]] = true
+        }
+        var picked = []
+        for (var i = 0; i < sec.length; i++) {
+            var entry = sec[i]
+            if (keyMap && (!entry.key || !keyMap[entry.key])) continue
+            var copy = Object.assign({}, entry)
+            if (picked.length === 0 && headerTitle) {
+                copy.header = headerTitle
+                delete copy.subheader
+            }
+            if (subheaderOverrides && copy.key && subheaderOverrides[copy.key]) {
+                copy.subheader = subheaderOverrides[copy.key]
+            }
+            picked.push(copy)
+        }
+        return picked
     }
 
     Component.onDestruction: {
