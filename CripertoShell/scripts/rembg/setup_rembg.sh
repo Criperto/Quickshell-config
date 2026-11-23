@@ -3,6 +3,7 @@
 set -e
 
 XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 VENV_DIR="$XDG_DATA_HOME/quickshell/rembg_venv"
 VENV_PYTHON="$VENV_DIR/bin/python3"
 VENV_PIP="$VENV_DIR/bin/pip"
@@ -56,6 +57,7 @@ case "${1:-}" in
         "$VENV_PIP" install --upgrade rembg onnxruntime
         ;;
     *)
+        rm -f "$XDG_CACHE_HOME/qs-wallpaper/rembg.disabled"
         if ! check_venv; then
             setup_venv
         else
