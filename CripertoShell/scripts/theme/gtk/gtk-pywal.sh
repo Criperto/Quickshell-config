@@ -137,17 +137,14 @@ if [ -d "$THEME_DIR" ]; then
     fi
 fi
 
-SRC_GTK3="$THEME_DIR/gtk-3.0/gtk-dark.css.bak"
-if [ ! -f "$SRC_GTK3" ] && [ -f "$THEME_DIR/gtk-3.0/gtk-dark.css" ]; then
-    cp -n "$THEME_DIR/gtk-3.0/gtk-dark.css" "$SRC_GTK3"
-fi
-[ -f "$SRC_GTK3" ] || SRC_GTK3="$SCRIPT_DIR/CripertoGTK/gtk-3.0/gtk-dark.css.bak"
+# Plantillas base versionadas dentro de CripertoShell (Git es el control de versiones)
+SRC_GTK3="$SCRIPT_DIR/CripertoGTK/gtk-3.0/gtk-dark.css"
+SRC_GTK4="$SCRIPT_DIR/CripertoGTK/gtk-4.0/gtk-dark.css"
 
-SRC_GTK4="$THEME_DIR/gtk-4.0/gtk-dark.css.bak"
-if [ ! -f "$SRC_GTK4" ] && [ -f "$THEME_DIR/gtk-4.0/gtk-dark.css" ]; then
-    cp -n "$THEME_DIR/gtk-4.0/gtk-dark.css" "$SRC_GTK4"
+if [ ! -f "$SRC_GTK3" ] || [ ! -f "$SRC_GTK4" ]; then
+    echo "Error: plantillas base de CripertoGTK no encontradas en $SCRIPT_DIR/CripertoGTK" >&2
+    exit 1
 fi
-[ -f "$SRC_GTK4" ] || SRC_GTK4="$SCRIPT_DIR/CripertoGTK/gtk-4.0/gtk-dark.css"
 
 mkdir -p "$THEME_DIR/gtk-3.0"
 OUT_GTK3="$THEME_DIR/gtk-3.0/gtk-dark.css"
@@ -1462,10 +1459,16 @@ toolbarview,
 scrolledwindow,
 scrolledwindow > viewport,
 .nautilus-grid-view,
+.nautilus-window .nautilus-grid-view,
 .nautilus-grid-view .view,
+.nautilus-window .nautilus-grid-view .view,
 .nautilus-grid-view child.activatable,
 .nautilus-grid-view child.activatable #NautilusViewCell,
 .nautilus-list-view,
+.nautilus-window .nautilus-list-view,
+.nautilus-window .nautilus-list-view columnview.view,
+.nautilus-window .nautilus-network-view,
+.nautilus-window .nautilus-network-view columnview.view,
 columnview.view,
 columnview.view listview,
 columnview.view listview.view,
@@ -1478,6 +1481,7 @@ treeview.view,
 treeview.view > header > button,
 treeview.view > header > button:disabled,
 placesview,
+.nautilus-window placesview,
 placesview list,
 statuspage,
 statuspage > scrolledwindow,
