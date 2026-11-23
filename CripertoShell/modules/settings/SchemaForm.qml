@@ -13,8 +13,13 @@ Item {
     id: root
 
     property string moduleId
+    property var customSchema: null
+    property bool showHeader: true
+    property bool showFooterButtons: true
     readonly property var module: ConfigRegistry.findModule(moduleId)
     readonly property var schema: {
+        if (root.customSchema !== null)
+            return root.customSchema;
         if (!module) return [];
         if (module.schema)
             return module.schema;
@@ -59,6 +64,7 @@ Item {
             spacing: 14
 
             ColumnLayout {
+                visible: root.showHeader
                 Layout.fillWidth: true
                 Layout.topMargin: 2
                 Layout.bottomMargin: 6
@@ -205,9 +211,10 @@ Item {
                 }
             }
 
-            Item { Layout.fillWidth: true; height: 8 }
+            Item { visible: root.showFooterButtons; Layout.fillWidth: true; height: 8 }
 
             RowLayout {
+                visible: root.showFooterButtons
                 Layout.fillWidth: true
                 Layout.topMargin: 6
                 spacing: 12

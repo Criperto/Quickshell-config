@@ -153,9 +153,12 @@ PanelWindow {
 
         // Barra inferior de acciones:
         // - En Página 1: "Hacerlo más tarde" y "Continuar" juntos abajo a la derecha.
-        // - Desde Página 2: "Hacerlo más tarde" abajo a la izquierda; "Atrás" y "Continuar" a la derecha.
-        RowLayout {
+        // - Desde Página 2: "Hacerlo más tarde" se desliza con spring a la izquierda y "Atrás" crece con spring.
+        Item {
             id: footerBar
+            property bool _ready: false
+            Component.onCompleted: Qt.callLater(function() { footerBar._ready = true; })
+
             anchors {
                 left: parent.left
                 right: parent.right
@@ -164,12 +167,7 @@ PanelWindow {
                 rightMargin: 32
                 bottomMargin: 28
             }
-            spacing: 12
-
-            Item {
-                Layout.fillWidth: true
-                visible: previewCard.currentStep === 0
-            }
+            height: Math.max(laterBtn.implicitHeight, nextBtn.implicitHeight)
 
             SettingsActionButton {
                 id: laterBtn
@@ -178,33 +176,87 @@ PanelWindow {
                 fontSize: Theme.fontSizeBody
                 text: I18n.t("welcome.actions.later", "Hacerlo más tarde")
                 btnColor: Theme.accent
+                anchors.verticalCenter: parent.verticalCenter
+                x: previewCard.currentStep === 0
+                    ? Math.max(0, footerBar.width - nextBtn.width - 12 - width)
+                    : 0
                 onClicked: win.closeRequested()
+
+                Behavior on x {
+                    enabled: win.visible && footerBar._ready && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    SpringAnimation {
+                        spring: 8.2
+                        damping: 0.89
+                        mass: 0.48
+                        epsilon: 0.30
+                    }
+                }
             }
 
             Item {
-                Layout.fillWidth: true
-                visible: previewCard.currentStep > 0
-            }
+                id: backBtnSlot
+                property real revealScale: previewCard.currentStep > 0 ? 1.0 : 0.35
 
-            SettingsActionButton {
-                id: backBtn
-                visible: previewCard.currentStep > 0
-                implicitHeight: 36
-                horizontalPadding: 20
-                fontSize: Theme.fontSizeBody
-                text: I18n.t("welcome.actions.back", "Atrás")
-                iconSource: Theme.iconsPath + "chevron-left.svg"
-                iconSize: 14
-                btnColor: Theme.accent
-                onClicked: {
-                    if (previewCard.currentStep > 0) {
-                        previewCard.currentStep--
+                anchors {
+                    right: nextBtn.left
+                    rightMargin: 12
+                    verticalCenter: parent.verticalCenter
+                }
+                width: backBtn.implicitWidth
+                height: backBtn.implicitHeight
+                opacity: previewCard.currentStep > 0 ? 1.0 : 0.0
+                visible: opacity > 0.001
+                enabled: previewCard.currentStep > 0
+
+                transform: Scale {
+                    origin.x: backBtnSlot.width / 2
+                    origin.y: backBtnSlot.height / 2
+                    xScale: backBtnSlot.revealScale
+                    yScale: backBtnSlot.revealScale
+                }
+
+                Behavior on revealScale {
+                    enabled: win.visible && footerBar._ready && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    SpringAnimation {
+                        spring: 8.2
+                        damping: 0.88
+                        mass: 0.45
+                        epsilon: 0.01
+                    }
+                }
+
+                Behavior on opacity {
+                    enabled: win.visible && footerBar._ready && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation {
+                        duration: 150
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                SettingsActionButton {
+                    id: backBtn
+                    anchors.fill: parent
+                    implicitHeight: 36
+                    horizontalPadding: 20
+                    fontSize: Theme.fontSizeBody
+                    text: I18n.t("welcome.actions.back", "Atrás")
+                    iconSource: Theme.iconsPath + "chevron-left.svg"
+                    iconSize: 14
+                    btnColor: Theme.accent
+                    onClicked: {
+                        if (previewCard.currentStep > 0) {
+                            previewCard.currentStep--
+                        }
                     }
                 }
             }
 
             SettingsActionButton {
                 id: nextBtn
+                anchors {
+                    right: parent.right
+                    verticalCenter: parent.verticalCenter
+                }
                 implicitHeight: 36
                 horizontalPadding: 24
                 fontSize: Theme.fontSizeBody
