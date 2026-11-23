@@ -21,18 +21,17 @@ Singleton {
     // Secciones modulares para la categoría Hyprland en ConfigRegistry/SchemaForm
     readonly property var _sectionHeaders: ({
         general: I18n.t("config.hyprland.header_general", "General y Bordes"),
-        snap: I18n.t("config.hyprland.header_snap", "Snap Magnético"),
         decoration: I18n.t("config.hyprland.header_decoration", "Decoración y Opacidad"),
         shadows: I18n.t("config.hyprland.header_shadows", "Sombras"),
-        blur: I18n.t("config.hyprland.header_blur", "Desenfoque (Blur)"),
-        effects: I18n.t("config.hyprland.header_effects", "Efectos de Ventana (0.57)"),
+        blur: I18n.t("config.hyprland.header_blur", "Desenfoque"),
+        effects: I18n.t("config.hyprland.header_effects", "Efectos de Ventana"),
         animations: I18n.t("config.hyprland.header_animations", "Animaciones"),
         layout: I18n.t("config.hyprland.header_layout", "Layouts de Mosaico"),
         input: I18n.t("config.hyprland.header_input", "Teclado y Ratón"),
         touchpad: I18n.t("config.hyprland.header_touchpad", "Touchpad, Tablet y Táctil"),
         gestures: I18n.t("config.hyprland.header_gestures", "Gestos"),
         cursor: I18n.t("config.hyprland.header_cursor", "Cursor y Zoom"),
-        layers: I18n.t("config.hyprland.header_layers", "Capas (Layer-Shell 0.57)"),
+        layers: I18n.t("config.hyprland.header_layers", "Capas"),
         render: I18n.t("config.hyprland.header_render", "Renderizado, GPU y Sistema")
     })
 
@@ -69,11 +68,9 @@ Singleton {
           label: I18n.t("config.hyprland.no_focus_fallback", "Sin foco de reserva al cerrar ventana"),
           comment: I18n.t("config.hyprland.no_focus_fallback_comment", "No mover el foco a otra ventana si la ventana activa se cierra") },
 
-        ],
-
-        // 2. Magnetismo (Snap)
-        snap: [
-        { key: "snapEnabled", type: "bool", default: false,
+        // Magnetismo (Snap)
+        { subheader: I18n.t("config.hyprland.header_snap", "Snap Magnético"),
+          key: "snapEnabled", type: "bool", default: false,
           label: I18n.t("config.hyprland.snap_enabled"),
           comment: I18n.t("config.hyprland.snap_enabled_comment") },
         { key: "snapWindowGap", type: "int", min: 0, max: 50, default: 10,
@@ -175,7 +172,7 @@ Singleton {
           values: ["kawase", "frost", "acrylic", "aurora", "haze", "prism", "drops", "heat_shimmer", "ripple", "water", "fluid_jar"],
           labels: ["Dual Kawase (Estándar)", "Frost (Escarcha de Cristal)", "Acrylic (Acrílico Fluido)", "Aurora Boreal", "Haze (Niebla Iridiscente)", "Prism (Prisma Óptico)", "Drops (Gotas de Lluvia)", "Heat Shimmer (Ondas Térmicas)", "Ripple (Ondas de Impacto)", "Water (Agua Reactiva)", "Fluid Jar (Frasco de Líquido)"],
           label: I18n.t("config.hyprland.blur_variant", "Variante de shader de blur"),
-          comment: I18n.t("config.hyprland.blur_variant_comment", "Shader de desenfoque y refracción óptica introducido en Hyprland 0.57.0") },
+          comment: I18n.t("config.hyprland.blur_variant_comment", "Shader de desenfoque y refracción óptica") },
         // Sub-bloque Glass (Frost, Prism, Drops, Heat Shimmer, Aurora)
         { subheader: I18n.t("config.hyprland.sub_glass", "Parámetros de Cristal (Glass)"),
           key: "blurGlassSize", type: "int", min: 4, max: 512, default: 40,
@@ -609,7 +606,7 @@ Singleton {
           label: I18n.t("config.hyprland.mouse_refocus"),
           comment: I18n.t("config.hyprland.mouse_refocus_comment") },
         { key: "swallowFocusClick", type: "bool", default: false,
-          label: I18n.t("config.hyprland.swallow_focus_click", "Consumir clic al enfocar (0.57)"),
+          label: I18n.t("config.hyprland.swallow_focus_click", "Consumir clic al enfocar"),
           comment: I18n.t("config.hyprland.swallow_focus_click_comment", "El primer clic para cambiar de foco no activa botones ni acciones dentro de la app") },
         { key: "focusOnClose", type: "int", min: 0, max: 2, default: 0,
           label: I18n.t("config.hyprland.focus_on_close", "Comportamiento de foco al cerrar ventana"),
@@ -650,7 +647,7 @@ Singleton {
         // Tablet & Touchdevice 0.57
         { subheader: I18n.t("config.hyprland.sub_tablets", "Tabletas Digitalizadoras y Pantallas Táctiles"),
           key: "tabletEnabled", type: "bool", default: true,
-          label: I18n.t("config.hyprland.tablet_enabled", "Habilitar tabletas gráficas (0.57)"),
+          label: I18n.t("config.hyprland.tablet_enabled", "Habilitar tabletas gráficas"),
           comment: I18n.t("config.hyprland.tablet_enabled_comment", "Soporte nativo para tabletas digitalizadoras Wacom/Huion/XPPen") },
         { key: "tabletRelativeInput", type: "bool", default: false,
           showIf: "tabletEnabled",
@@ -661,7 +658,7 @@ Singleton {
           label: I18n.t("config.hyprland.tablet_left_handed", "Orientación para zurdos"),
           comment: I18n.t("config.hyprland.tablet_left_handed_comment", "Invierte la rotación de la superficie táctil de la tableta") },
         { key: "touchdeviceEnabled", type: "bool", default: true,
-          label: I18n.t("config.hyprland.touchdevice_enabled", "Habilitar pantallas táctiles (0.57)"),
+          label: I18n.t("config.hyprland.touchdevice_enabled", "Habilitar pantallas táctiles"),
           comment: I18n.t("config.hyprland.touchdevice_enabled_comment", "Soporte táctil directo para monitores touch y convertibles 2 en 1") },
 
         ],
@@ -741,7 +738,7 @@ Singleton {
               I18n.t("config.hyprland.val_prev_focus", "Al foco anterior (1)"),
               I18n.t("config.hyprland.val_forced", "Forzado (2)")
           ],
-          label: I18n.t("config.hyprland.cursor_warp_on_monitor_change", "Salto al cambiar de monitor (0.57)"),
+          label: I18n.t("config.hyprland.cursor_warp_on_monitor_change", "Salto al cambiar de monitor"),
           comment: I18n.t("config.hyprland.cursor_warp_on_monitor_change_comment", "-1 = heredar, 0 = desactivado, 1 = activado, 2 = forzar siempre") },
         { key: "cursorWarpOnChangeWorkspace", type: "int", min: 0, max: 2, default: 0,
           showIf: "!cursorNoWarps",
@@ -788,10 +785,10 @@ Singleton {
               I18n.t("config.hyprland.val_force_fp16", "Forzar FP16"),
               I18n.t("config.hyprland.val_auto", "Automático")
           ],
-          label: I18n.t("config.hyprland.render_use_fp16", "Renderizado en precisión FP16 (0.57)"),
+          label: I18n.t("config.hyprland.render_use_fp16", "Renderizado en precisión FP16"),
           comment: I18n.t("config.hyprland.render_use_fp16_comment", "0 = 8-bit, 1 = forzar FP16 (medio punto flotante), 2 = automático para HDR/CM") },
         { key: "renderUseShaderBlurBlend", type: "bool", default: false,
-          label: I18n.t("config.hyprland.render_use_shader_blur_blend", "Mezcla de blur por shader (0.57)"),
+          label: I18n.t("config.hyprland.render_use_shader_blur_blend", "Mezcla de blur por shader"),
           comment: I18n.t("config.hyprland.render_use_shader_blur_blend_comment", "Requerido para el blur proporcional y transiciones visuales avanzadas") },
         { key: "renderDirectScanout", type: "enum", widget: "segmented", default: 0,
           values: [0, 1, 2],
@@ -913,7 +910,7 @@ Singleton {
 
     // Schema unificado para compatibilidad con lectores globales y reset completo
     readonly property var schema: {
-        var order = ["general", "snap", "decoration", "shadows", "blur", "effects", "animations", "layout", "input", "touchpad", "gestures", "cursor", "layers", "render"]
+        var order = ["general", "decoration", "shadows", "blur", "effects", "animations", "layout", "input", "touchpad", "gestures", "cursor", "layers", "render"]
         var combined = []
         for (var i = 0; i < order.length; i++) {
             var secKey = order[i]

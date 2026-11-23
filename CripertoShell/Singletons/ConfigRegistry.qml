@@ -98,12 +98,6 @@ QtObject {
                 "schema": HyprlandConfig.sectionSchemas.general,
                 "icon": "adjust.svg"
             }, {
-                "id": "hyprland_snap",
-                "title": I18n.t("config.hyprland.header_snap", "Snap Magnético"),
-                "singleton": HyprlandConfig,
-                "schema": HyprlandConfig.sectionSchemas.snap,
-                "icon": "drag-indicator.svg"
-            }, {
                 "id": "hyprland_decoration",
                 "title": I18n.t("config.hyprland.header_decoration", "Decoración y Opacidad"),
                 "singleton": HyprlandConfig,
@@ -117,13 +111,13 @@ QtObject {
                 "icon": "visibility.svg"
             }, {
                 "id": "hyprland_blur",
-                "title": I18n.t("config.hyprland.header_blur", "Desenfoque (Blur)"),
+                "title": I18n.t("config.hyprland.header_blur", "Desenfoque"),
                 "singleton": HyprlandConfig,
                 "schema": HyprlandConfig.sectionSchemas.blur,
                 "icon": "high-quality.svg"
             }, {
                 "id": "hyprland_effects",
-                "title": I18n.t("config.hyprland.header_effects", "Efectos de Ventana (0.57)"),
+                "title": I18n.t("config.hyprland.header_effects", "Efectos de Ventana"),
                 "singleton": HyprlandConfig,
                 "schema": HyprlandConfig.sectionSchemas.effects,
                 "icon": "toy.svg"
@@ -165,7 +159,7 @@ QtObject {
                 "icon": "center-focus.svg"
             }, {
                 "id": "hyprland_layers",
-                "title": I18n.t("config.hyprland.header_layers", "Capas (Layer-Shell 0.57)"),
+                "title": I18n.t("config.hyprland.header_layers", "Capas"),
                 "singleton": HyprlandConfig,
                 "schema": HyprlandConfig.sectionSchemas.layers,
                 "icon": "tab.svg"
