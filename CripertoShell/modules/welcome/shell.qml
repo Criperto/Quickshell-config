@@ -19,27 +19,29 @@ ShellRoot {
     property bool showWindow: false
     property bool closing: false
     property bool _isDuplicateExit: false
-    property bool _barRestored: false
-    property bool _barHiddenApplied: false
+    property bool _restored: false
+    property bool _welcomeModeApplied: false
+    property int _selfPid: 0
     readonly property string targetScreenName: {
         var scr = HyprlandEvents.resolveFocusedScreen()
         return (scr && scr.name) ? scr.name : ""
     }
 
-    function setBarAndDockHidden(hidden) {
+    function setWelcomeMode(active, pid) {
         Quickshell.execDetached([
-            "qs", "-c", "CripertoShell", "ipc", "call", "shell", "setBarAndDockHidden", hidden ? "true" : "false"
+            "qs", "-c", "CripertoShell", "ipc", "call", "shell", "setWelcomeMode",
+            active ? "true" : "false", String(pid > 0 ? pid : 0)
         ])
     }
 
-    function restoreBarAndDock() {
-        if (root._isDuplicateExit || root._barRestored || !root._barHiddenApplied) return
-        root._barRestored = true
-        root.setBarAndDockHidden(false)
+    function restoreDesktopState() {
+        if (root._isDuplicateExit || root._restored || !root._welcomeModeApplied) return
+        root._restored = true
+        root.setWelcomeMode(false, root._selfPid)
     }
 
     function finishClose() {
-        root.restoreBarAndDock()
+        root.restoreDesktopState()
         if (!root._isDuplicateExit) {
             Quickshell.execDetached(["rm", "-f", root.lockFile])
         }
@@ -73,7 +75,7 @@ ShellRoot {
             "&& kill -0 \"$PID\" 2>/dev/null && grep -q 'welcome' \"/proc/$PID/cmdline\" 2>/dev/null; then " +
             "  echo exists; " +
             "else " +
-            "  echo \"$PPID\" > \"$L\"; echo new; " +
+            "  echo \"$PPID\" > \"$L\"; echo \"new $PPID\"; " +
             "fi"
         ]
         stdout: SplitParser {
@@ -82,9 +84,11 @@ ShellRoot {
                 if (t === "exists") {
                     root._isDuplicateExit = true
                     Qt.quit()
-                } else if (t === "new") {
-                    root._barHiddenApplied = true
-                    root.setBarAndDockHidden(true)
+                } else if (t.indexOf("new ") === 0) {
+                    var parsedPid = parseInt(t.substring(4), 10)
+                    root._selfPid = isNaN(parsedPid) ? 0 : parsedPid
+                    root._welcomeModeApplied = true
+                    root.setWelcomeMode(true, root._selfPid)
                     root.showWindow = true
                 }
             }
@@ -94,7 +98,7 @@ ShellRoot {
     Component.onDestruction: {
         closeAnimTimer.stop()
         if (!root._isDuplicateExit) {
-            root.restoreBarAndDock()
+            root.restoreDesktopState()
             Quickshell.execDetached(["rm", "-f", root.lockFile])
         }
     }

@@ -151,7 +151,6 @@ Singleton {
     property string previewPath: ""
     property bool applyingFromSelector: false
     property bool isApplying: false
-    property var savedWorkspacesByMonitor: ({})
     property var selectorItems: []
     property int recentCount: 0
     property int globalIndex: 0
@@ -182,74 +181,12 @@ Singleton {
         }
     }
 
-    // Helper: Cálculo dinámico de workspace vacío no asignado por monitor
-    function getEmptyWorkspaceForMonitor(monName, monIndex) {
-        var occupied = (typeof HyprlandEvents !== "undefined" && HyprlandEvents.getOccupiedWorkspacesMap) ? (HyprlandEvents.getOccupiedWorkspacesMap() || {}) : {};
-        var assigned = (typeof OverviewState !== "undefined" && OverviewState.workspaceMonitors) ? OverviewState.workspaceMonitors : {};
-        var connectedMonNames = {};
-        var mons = (typeof Hyprland !== "undefined" && Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : [];
-        for (var i = 0; i < mons.length; i++) {
-            if (mons[i] && mons[i].name) connectedMonNames[mons[i].name] = true;
-        }
-
-        var maxAssigned = 10;
-        for (var wsIdStr in assigned) {
-            var targetMon = assigned[wsIdStr];
-            if (connectedMonNames[targetMon]) {
-                var wId = parseInt(wsIdStr, 10);
-                if (!isNaN(wId) && wId > maxAssigned) {
-                    maxAssigned = wId;
-                }
-            }
-        }
-
-        var candidate = maxAssigned + 1 + (monIndex || 0);
-        while (occupied[candidate] || (assigned[candidate] && connectedMonNames[assigned[candidate]])) {
-            candidate++;
-        }
-        return candidate;
-    }
-
-    // Helper: Ejecución atómica de comandos Hyprland Lua
-    function execHyprlandLua(luaCode) {
-        if (!luaCode || luaCode.trim() === "") return;
-        Quickshell.execDetached(["hyprctl", "eval", luaCode]);
-    }
-
-    // Apertura y Cierre del Selector
+    // Apertura y Cierre del Selector (reutiliza DesktopHideService para ocultar ventanas)
     function openSelector() {
         if (root.selectorActive) return;
 
         root.refreshMonitorWallpapers();
-
-        var focusedMon = (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name)
-            ? Hyprland.focusedMonitor.name
-            : ((Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0].name : "");
-        root.activeSelectorMonitor = focusedMon;
-
-        // Guardar workspaces actuales de todos los monitores conectados
-        var savedWs = {};
-        var mons = (typeof Hyprland !== "undefined" && Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : [];
-        var luaParts = [
-            "hl.config({ decoration = { active_opacity = 0.0, inactive_opacity = 0.0 } })"
-        ];
-
-        for (var i = 0; i < mons.length; i++) {
-            if (mons[i] && mons[i].name) {
-                var curId = (mons[i].activeWorkspace && mons[i].activeWorkspace.id) ? mons[i].activeWorkspace.id : 1;
-                savedWs[mons[i].name] = curId;
-                var emptyWs = root.getEmptyWorkspaceForMonitor(mons[i].name, i);
-                luaParts.push("hl.dispatch(hl.dsp.focus({ monitor = '" + mons[i].name + "' }))");
-                luaParts.push("hl.dispatch(hl.dsp.focus({ workspace = " + emptyWs + " }))");
-            }
-        }
-
-        if (focusedMon !== "") {
-            luaParts.push("hl.dispatch(hl.dsp.focus({ monitor = '" + focusedMon + "' }))");
-        }
-
-        root.savedWorkspacesByMonitor = savedWs;
-        root.execHyprlandLua(luaParts.join("; "));
+        root.activeSelectorMonitor = DesktopHideService.hideWindows();
 
         deferredScanTimer.restart();
         unloadTimer.stop();
@@ -291,30 +228,7 @@ Singleton {
         interval: 180
         repeat: false
         onTriggered: {
-            if (typeof HyprlandConfig !== "undefined" && HyprlandConfig.snapWindowMove) {
-                HyprlandConfig.snapWindowMove();
-            }
-
-            var mons = (typeof Hyprland !== "undefined" && Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : [];
-            var luaParts = [
-                "hl.config({ decoration = { active_opacity = 1.0, inactive_opacity = 1.0 } })"
-            ];
-
-            for (var i = 0; i < mons.length; i++) {
-                var mName = mons[i].name;
-                if (root.savedWorkspacesByMonitor[mName]) {
-                    luaParts.push("hl.dispatch(hl.dsp.focus({ monitor = '" + mName + "' }))");
-                    luaParts.push("hl.dispatch(hl.dsp.focus({ workspace = " + root.savedWorkspacesByMonitor[mName] + " }))");
-                }
-            }
-
-            if (root.activeSelectorMonitor !== "") {
-                luaParts.push("hl.dispatch(hl.dsp.focus({ monitor = '" + root.activeSelectorMonitor + "' }))");
-            }
-
-            if (luaParts.length > 0) {
-                root.execHyprlandLua(luaParts.join("; "));
-            }
+            DesktopHideService.restoreWindows();
 
             root.selectorExiting = false;
             unloadTimer.restart();
