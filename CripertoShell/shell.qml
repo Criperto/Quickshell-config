@@ -82,8 +82,43 @@ ShellRoot {
         }
     }
 
+    Process {
+        id: welcomePidWatcher
+        property int watchedPid: 0
+        running: false
+        onExited: (code, status) => {
+            var deadPid = welcomePidWatcher.watchedPid;
+            welcomePidWatcher.watchedPid = 0;
+            if (deadPid <= 0) return;
+
+            if (BarStyleConfig.forceHidden) BarStyleConfig.forceHidden = false;
+            if (DockConfig.forceHidden) DockConfig.forceHidden = false;
+            if (DesktopHideService.windowsHidden) DesktopHideService.restoreWindows();
+
+            var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR");
+            var lockPath = runtimeDir
+                ? (runtimeDir + "/qs-welcome.lock")
+                : ("/dev/shm/qs-welcome-" + (Quickshell.env("USER") || "user") + ".lock");
+            Quickshell.execDetached([
+                "/bin/sh", "-c",
+                "L='$1'; P='$2'; if [ -f \"$L\" ] && [ \"$(cat \"$L\" 2>/dev/null)\" = \"$P\" ]; then rm -f \"$L\"; fi",
+                "_", lockPath, String(deadPid)
+            ]);
+        }
+    }
+
+    function _stopWelcomeMode() {
+        welcomePidWatcher.watchedPid = 0;
+        if (welcomePidWatcher.running) welcomePidWatcher.running = false;
+        if (BarStyleConfig.forceHidden) BarStyleConfig.forceHidden = false;
+        if (DockConfig.forceHidden) DockConfig.forceHidden = false;
+        if (DesktopHideService.windowsHidden) DesktopHideService.restoreWindows();
+    }
+
     Component.onDestruction: {
         blockedReloadNotifyProc.running = false;
+        welcomePidWatcher.watchedPid = 0;
+        welcomePidWatcher.running = false;
     }
 
     // Reload manual via IPC: qs-reload | qs-reload --hard
@@ -208,6 +243,32 @@ ShellRoot {
 
         function getBarAndDockHidden(): bool {
             return BarStyleConfig.forceHidden && DockConfig.forceHidden;
+        }
+
+        // Oculta/restaura temporalmente las ventanas reutilizando DesktopHideService (mismo patrón que WallpaperSelector).
+        function setWindowsHidden(hidden: bool) {
+            var h = (hidden === true || hidden === "true" || hidden === 1 || hidden === "1");
+            if (h) DesktopHideService.hideWindows();
+            else DesktopHideService.restoreWindows();
+        }
+
+        // Modo completo para `modules/welcome`: oculta barra, dock y ventanas, y vigila el PID para restaurar todo aunque muera por kill.
+        function setWelcomeMode(active: bool, ownerPid: int) {
+            var a = (active === true || active === "true" || active === 1 || active === "1");
+            if (a) {
+                if (!BarStyleConfig.forceHidden) BarStyleConfig.forceHidden = true;
+                if (!DockConfig.forceHidden) DockConfig.forceHidden = true;
+                DesktopHideService.hideWindows();
+                if (ownerPid > 1) {
+                    welcomePidWatcher.watchedPid = 0;
+                    welcomePidWatcher.running = false;
+                    welcomePidWatcher.watchedPid = ownerPid;
+                    welcomePidWatcher.command = ["tail", "--pid=" + String(ownerPid), "-f", "/dev/null"];
+                    welcomePidWatcher.running = true;
+                }
+            } else {
+                shellRoot._stopWelcomeMode();
+            }
         }
 
         // Uso: qs ipc call shell help

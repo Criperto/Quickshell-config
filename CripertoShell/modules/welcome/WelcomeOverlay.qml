@@ -177,8 +177,7 @@ PanelWindow {
                 horizontalPadding: 24
                 fontSize: Theme.fontSizeBody
                 text: I18n.t("welcome.actions.later", "Hacerlo más tarde")
-                btnColor: Theme.muted
-                textColor: Theme.text
+                btnColor: Theme.accent
                 onClicked: win.closeRequested()
             }
 
@@ -196,8 +195,7 @@ PanelWindow {
                 text: I18n.t("welcome.actions.back", "Atrás")
                 iconSource: Theme.iconsPath + "chevron-left.svg"
                 iconSize: 14
-                btnColor: Theme.muted
-                textColor: Theme.text
+                btnColor: Theme.accent
                 onClicked: {
                     if (previewCard.currentStep > 0) {
                         previewCard.currentStep--
