@@ -36,6 +36,7 @@ struct DesktopMeta {
     name: String,
     comment: String,
     icon: String,
+    has_dir_mime: bool,
 }
 
 fn strip_gzip_header(data: &[u8]) -> Option<&[u8]> {
@@ -387,6 +388,8 @@ fn parse_desktop_file(path: &Path, lang_prefs: &[String]) -> Option<DesktopMeta>
     let mut loc_comment_rank = usize::MAX;
     let mut icon = String::new();
     let mut no_display = false;
+    let mut hidden = false;
+    let mut has_dir_mime = false;
 
     for line_res in reader.lines() {
         let line = match line_res {
@@ -409,6 +412,10 @@ fn parse_desktop_file(path: &Path, lang_prefs: &[String]) -> Option<DesktopMeta>
             let val = v.trim();
             if key == "NoDisplay" && val.eq_ignore_ascii_case("true") {
                 no_display = true;
+            } else if key == "Hidden" && val.eq_ignore_ascii_case("true") {
+                hidden = true;
+            } else if key == "MimeType" && val.contains("inode/directory") {
+                has_dir_mime = true;
             } else if key == "Name" {
                 name = val.to_string();
             } else if key.starts_with("Name[") && key.ends_with(']') {
@@ -435,7 +442,7 @@ fn parse_desktop_file(path: &Path, lang_prefs: &[String]) -> Option<DesktopMeta>
         }
     }
 
-    if no_display && name.is_empty() {
+    if no_display || hidden || name.is_empty() {
         return None;
     }
 
@@ -449,11 +456,13 @@ fn parse_desktop_file(path: &Path, lang_prefs: &[String]) -> Option<DesktopMeta>
         name: if !loc_name.is_empty() { loc_name } else { name },
         comment: if !loc_comment.is_empty() { loc_comment } else { comment },
         icon,
+        has_dir_mime,
     })
 }
 
 fn query_installed_desktops(
     installed: &HashSet<String>,
+    appstream: &HashMap<String, AppStreamEntry>,
     lang_prefs: &[String],
 ) -> HashMap<String, DesktopMeta> {
     let mut result = HashMap::new();
@@ -467,6 +476,11 @@ fn query_installed_desktops(
             Ok(o) => o,
             Err(_) => continue,
         };
+        let preferred_id = appstream
+            .get(pkg)
+            .map(|a| a.desktop_id.as_str())
+            .unwrap_or("");
+        let mut best: Option<DesktopMeta> = None;
         let stdout = String::from_utf8_lossy(&output.stdout);
         for line in stdout.lines() {
             if let Some((_, file_path)) = line.split_once(' ') {
@@ -474,11 +488,19 @@ fn query_installed_desktops(
                 if p_str.starts_with("/usr/share/applications/") && p_str.ends_with(".desktop") {
                     let p = Path::new(p_str);
                     if let Some(meta) = parse_desktop_file(p, lang_prefs) {
-                        result.insert(pkg.clone(), meta);
-                        break;
+                        if !preferred_id.is_empty() && meta.desktop_id == preferred_id {
+                            best = Some(meta);
+                            break;
+                        }
+                        if best.is_none() || (meta.has_dir_mime && !best.as_ref().unwrap().has_dir_mime) {
+                            best = Some(meta);
+                        }
                     }
                 }
             }
+        }
+        if let Some(meta) = best {
+            result.insert(pkg.clone(), meta);
         }
     }
     result
@@ -633,6 +655,15 @@ fn friendly_name_from_pkg(pkg: &str) -> String {
         "floorp-bin" => "Floorp".to_string(),
         "falkon" => "Falkon".to_string(),
         "firefox-pure" => "Firefox Pure".to_string(),
+        "nautilus" => "Nautilus".to_string(),
+        "dolphin" => "Dolphin".to_string(),
+        "thunar" => "Thunar".to_string(),
+        "pcmanfm" => "PCManFM".to_string(),
+        "pcmanfm-qt" => "PCManFM-Qt".to_string(),
+        "nemo" => "Nemo".to_string(),
+        "yazi" => "Yazi".to_string(),
+        "lf" => "lf".to_string(),
+        "ranger" => "Ranger".to_string(),
         _ => {
             let clean = pkg.trim_end_matches("-bin");
             let mut words = Vec::new();
@@ -676,6 +707,15 @@ fn icon_candidates_for_pkg(
         "falkon" => &["falkon", "org.kde.falkon"],
         "firefox-pure" => &["firefox", "firefox-pure"],
         "vivaldi" => &["vivaldi", "vivaldi-stable"],
+        "nautilus" => &["org.gnome.nautilus", "nautilus", "system-file-manager"],
+        "dolphin" => &["org.kde.dolphin", "dolphin", "system-file-manager"],
+        "thunar" => &["org.xfce.thunar", "thunar", "system-file-manager"],
+        "pcmanfm" => &["pcmanfm", "system-file-manager"],
+        "pcmanfm-qt" => &["pcmanfm-qt", "system-file-manager"],
+        "nemo" => &["nemo", "system-file-manager"],
+        "yazi" => &["yazi", "utilities-terminal", "system-file-manager"],
+        "lf" => &["lf", "system-file-manager", "utilities-terminal"],
+        "ranger" => &["ranger", "system-file-manager", "utilities-terminal"],
         _ => &[],
     };
     for e in extra {
@@ -720,7 +760,7 @@ pub fn run(args: &[String]) {
     let installed_set = query_installed_pkgs(&pkgs);
     let repo_map = query_repo_metadata(&pkgs);
     let appstream_map = load_appstream_entries(&target_set, &lang_prefs);
-    let desktop_map = query_installed_desktops(&installed_set, &lang_prefs);
+    let desktop_map = query_installed_desktops(&installed_set, &appstream_map, &lang_prefs);
 
     let active_theme = detect_active_icon_theme();
     let icon_roots = collect_icon_roots(&active_theme);

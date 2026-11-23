@@ -28,6 +28,7 @@
     "badge_pending": "Wird installiert",
     "badge_installing": "Installiere...",
     "install_error": "%1 konnte nicht installiert werden",
-    "test_mode": "Testmodus (ohne Installation)"
+    "test_mode": "Testmodus (ohne Installation)",
+    "cat_file_managers": "Dateimanager"
   }
 }

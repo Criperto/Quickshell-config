@@ -28,6 +28,7 @@
     "badge_pending": "将安装",
     "badge_installing": "正在安装...",
     "install_error": "无法安装 %1",
-    "test_mode": "测试模式（不实际安装）"
+    "test_mode": "测试模式（不实际安装）",
+    "cat_file_managers": "文件管理器"
   }
 }

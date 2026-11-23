@@ -28,6 +28,7 @@
     "badge_pending": "Will install",
     "badge_installing": "Installing...",
     "install_error": "Could not install %1",
-    "test_mode": "Test mode (dry-run)"
+    "test_mode": "Test mode (dry-run)",
+    "cat_file_managers": "File Managers"
   }
 }
