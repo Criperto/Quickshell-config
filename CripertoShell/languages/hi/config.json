@@ -965,7 +965,8 @@
         "scheme_fruit_salad": "फ्रूट सलाद (Fruit Salad)",
         "scheme_rainbow": "इंद्रधनुष (Rainbow)",
         "scheme_neutral": "तटस्थ (Neutral)",
-        "scheme_monochrome": "मोनोक्रोम (Monochrome)"
+        "scheme_monochrome": "मोनोक्रोम (Monochrome)",
+        "scheme_smart_dynamic": "स्मार्ट (%1)"
     },
     "hyprland": {
         "title": "Hyprland",
