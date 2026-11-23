@@ -11,10 +11,23 @@
     "later": "Do it later",
     "continue": "Continue",
     "back": "Back",
-    "finish": "Finish"
+    "finish": "Finish",
+    "install": "Install",
+    "installing": "Installing..."
   },
   "shell": {
     "title": "Configure Shell",
     "subtitle": "Quickshell settings"
+  },
+  "apps": {
+    "title": "Configure Applications",
+    "subtitle": "Choose and install your main applications",
+    "cat_browsers": "Web Browsers",
+    "badge_installed": "Installed",
+    "badge_default": "Default",
+    "badge_pending": "Will install",
+    "badge_installing": "Installing...",
+    "install_error": "Could not install %1",
+    "test_mode": "Test mode (dry-run)"
   }
 }

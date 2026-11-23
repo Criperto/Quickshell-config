@@ -11,10 +11,23 @@
     "later": "Fazer depois",
     "continue": "Continuar",
     "back": "Voltar",
-    "finish": "Concluir"
+    "finish": "Concluir",
+    "install": "Instalar",
+    "installing": "Instalando..."
   },
   "shell": {
     "title": "Configurar Shell",
     "subtitle": "Ajustes do Quickshell"
+  },
+  "apps": {
+    "title": "Configurar Aplicativos",
+    "subtitle": "Escolha seus aplicativos principais",
+    "cat_browsers": "Navegadores",
+    "badge_installed": "Instalado",
+    "badge_default": "Padrão",
+    "badge_pending": "Será instalado",
+    "badge_installing": "Instalando...",
+    "install_error": "Não foi possível instalar %1",
+    "test_mode": "Modo teste (sem instalar)"
   }
 }

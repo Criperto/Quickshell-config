@@ -22,6 +22,7 @@ ShellRoot {
     property bool _restored: false
     property bool _welcomeModeApplied: false
     property int _selfPid: 0
+    readonly property bool testMode: Quickshell.env("QS_WELCOME_TEST") === "1" || Quickshell.env("QS_WELCOME_DRY_RUN") === "1"
     readonly property string targetScreenName: {
         var scr = HyprlandEvents.resolveFocusedScreen()
         return (scr && scr.name) ? scr.name : ""
@@ -109,6 +110,7 @@ ShellRoot {
             targetScreenName: root.targetScreenName
             showWindow: root.showWindow
             closing: root.closing
+            testMode: root.testMode
             onCloseRequested: root.requestClose()
         }
     }

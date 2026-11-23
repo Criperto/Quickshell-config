@@ -13,6 +13,7 @@ PanelWindow {
     property string targetScreenName: ""
     property bool showWindow: false
     property bool closing: false
+    property bool testMode: false
 
     signal closeRequested()
 
@@ -42,7 +43,9 @@ PanelWindow {
     visible: win.showWindow && win.isTargetScreen
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: (win.visible && !win.closing) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (win.visible && !win.closing && !(previewCard.currentStep === 3 && appsPage.isInstalling))
+        ? WlrKeyboardFocus.Exclusive
+        : WlrKeyboardFocus.OnDemand
     // qsf-welcome activa ignore_alpha = 0.1 en Hyprland para conservar blur en opacidades < 50%
     WlrLayershell.namespace: Theme.panelOpacity < 0.5 ? "qsf-welcome" : "qs-welcome"
     color: "transparent"
@@ -81,7 +84,7 @@ PanelWindow {
         id: previewCard
 
         property int currentStep: 0
-        readonly property int totalSteps: 3
+        readonly property int totalSteps: 4
 
         anchors.fill: parent
         anchors.margins: win.animatedGap
@@ -161,6 +164,27 @@ PanelWindow {
                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                 }
             }
+
+            WelcomeAppsPage {
+                id: appsPage
+                anchors.fill: parent
+                testMode: win.testMode
+                opacity: previewCard.currentStep === 3 ? 1.0 : 0.0
+                visible: opacity > 0.001
+                enabled: previewCard.currentStep === 3
+                onCompleted: {
+                    if (previewCard.currentStep < previewCard.totalSteps - 1) {
+                        previewCard.currentStep++
+                    } else {
+                        win.closeRequested()
+                    }
+                }
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                }
+            }
         }
 
         // Barra inferior de acciones:
@@ -188,6 +212,7 @@ PanelWindow {
                 fontSize: Theme.fontSizeBody
                 text: I18n.t("welcome.actions.later", "Hacerlo más tarde")
                 btnColor: Theme.accent
+                active: !(previewCard.currentStep === 3 && appsPage.isInstalling)
                 anchors.verticalCenter: parent.verticalCenter
                 x: previewCard.currentStep === 0
                     ? Math.max(0, footerBar.width - nextBtn.width - 12 - width)
@@ -255,6 +280,7 @@ PanelWindow {
                     iconSource: Theme.iconsPath + "chevron-left.svg"
                     iconSize: 14
                     btnColor: Theme.accent
+                    active: !(previewCard.currentStep === 3 && appsPage.isInstalling)
                     onClicked: {
                         if (previewCard.currentStep > 0) {
                             previewCard.currentStep--
@@ -265,6 +291,8 @@ PanelWindow {
 
             SettingsActionButton {
                 id: nextBtn
+                readonly property bool isAppsStep: previewCard.currentStep === 3
+                readonly property bool isFinalStep: previewCard.currentStep >= previewCard.totalSteps - 1
                 anchors {
                     right: parent.right
                     verticalCenter: parent.verticalCenter
@@ -272,14 +300,30 @@ PanelWindow {
                 implicitHeight: 36
                 horizontalPadding: 24
                 fontSize: Theme.fontSizeBody
-                text: previewCard.currentStep >= previewCard.totalSteps - 1
-                    ? I18n.t("welcome.actions.finish", "Finalizar")
-                    : I18n.t("welcome.actions.continue", "Continuar")
-                iconSource: Theme.iconsPath + (previewCard.currentStep >= previewCard.totalSteps - 1 ? "check.svg" : "chevron-right.svg")
+                active: !(isAppsStep && appsPage.isInstalling)
+                iconSpin: isAppsStep && appsPage.isInstalling
+                text: {
+                    if (isAppsStep) {
+                        if (appsPage.isInstalling) return I18n.t("welcome.actions.installing", "Instalando...")
+                        if (appsPage.hasPendingInstall) return I18n.t("welcome.actions.install", "Instalar")
+                    }
+                    return isFinalStep
+                        ? I18n.t("welcome.actions.finish", "Finalizar")
+                        : I18n.t("welcome.actions.continue", "Continuar")
+                }
+                iconSource: {
+                    if (isAppsStep) {
+                        if (appsPage.isInstalling) return Theme.iconsPath + "loading.svg"
+                        if (appsPage.hasPendingInstall) return Theme.iconsPath + "download.svg"
+                    }
+                    return Theme.iconsPath + (isFinalStep ? "check.svg" : "chevron-right.svg")
+                }
                 iconSize: 14
                 btnColor: Theme.accent
                 onClicked: {
-                    if (previewCard.currentStep < previewCard.totalSteps - 1) {
+                    if (isAppsStep) {
+                        appsPage.commitAndProceed()
+                    } else if (!isFinalStep) {
                         previewCard.currentStep++
                     } else {
                         win.closeRequested()

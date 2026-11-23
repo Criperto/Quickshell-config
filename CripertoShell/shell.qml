@@ -241,6 +241,15 @@ ShellRoot {
             if (DockConfig.forceHidden !== h) DockConfig.forceHidden = h;
         }
 
+        // Fija una app en el dock desde módulos externos (ej. WelcomeAppsPage).
+        // Uso: qs -c CripertoShell ipc call shell pinDockApp <desktopIdSinExtension>
+        function pinDockApp(appId: string): bool {
+            if (!appId || appId.trim() === "") return false;
+            var cleanId = appId.trim().replace(/\.desktop$/i, "");
+            if (DockConfig.isPinned(cleanId)) return true;
+            return DockConfig.pin(cleanId);
+        }
+
         function getBarAndDockHidden(): bool {
             return BarStyleConfig.forceHidden && DockConfig.forceHidden;
         }
