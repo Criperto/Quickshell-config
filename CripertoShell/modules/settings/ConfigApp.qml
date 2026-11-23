@@ -214,6 +214,19 @@ Scope {
         if ((module.title || "").toLowerCase().indexOf(q) !== -1) return true;
         if ((module.id || "").toLowerCase().indexOf(q) !== -1) return true;
 
+        if (module.schema && module.schema.length > 0) {
+            for (var sIdx = 0; sIdx < module.schema.length; sIdx++) {
+                var entry = module.schema[sIdx];
+                if (!entry) continue;
+                if (containsText(entry.header, q) || containsText(entry.subheader, q)
+                        || containsText(entry.label, q) || containsText(entry.comment, q)
+                        || containsText(entry.help, q) || containsText(entry.labels, q)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         var transKeys = getTranslationKeysForModule(module.id);
         for (var i = 0; i < transKeys.length; i++) {
             var tKey = transKeys[i];

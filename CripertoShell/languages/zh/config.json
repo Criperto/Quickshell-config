@@ -510,6 +510,7 @@
     "categories": {
         "connectivity": "网络与连接",
         "system": "系统设置",
+        "hyprland": "Hyprland",
         "interface": "界面外观",
         "launcher": "应用选项",
         "about": "系统关于"

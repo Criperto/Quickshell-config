@@ -115,7 +115,7 @@ Singleton {
                     var merged = []
                     var seen = ({})
                     for (var i = 0; i < d.length; i++) {
-                        var id = d[i]
+                        var id = d[i] === "hyprland" ? "hyprland_general" : d[i]
                         if (typeof id === "string" && id !== "" && !seen[id]) {
                             seen[id] = true
                             merged.push(id)
@@ -189,7 +189,7 @@ Singleton {
     function toggle() { visible = !visible }
 
     function select(moduleId) {
-        var targetId = moduleId
+        var targetId = moduleId === "hyprland" ? "hyprland_general" : moduleId
         if (targetId === "bluetooth" && !BluetoothState.available)
             targetId = "wifi"
         activeModuleId = targetId

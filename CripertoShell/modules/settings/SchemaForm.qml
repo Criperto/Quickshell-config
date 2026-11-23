@@ -16,9 +16,11 @@ Item {
     readonly property var module: ConfigRegistry.findModule(moduleId)
     readonly property var schema: {
         if (!module) return [];
+        if (module.schema)
+            return module.schema;
         if (module.singleton && module.singleton.schema)
             return module.singleton.schema;
-        return module.schema || [];
+        return [];
     }
     property bool isDragging: false
 
@@ -213,7 +215,7 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 SettingsActionButton {
-                    visible: root.moduleId === "hyprland"
+                    visible: root.moduleId === "hyprland" || root.moduleId.indexOf("hyprland_") === 0
                     text: I18n.t("config.hyprland.wiki", "Wiki de Hyprland")
                     btnColor: Theme.warning
                     implicitHeight: 32

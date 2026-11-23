@@ -510,6 +510,7 @@
     "categories": {
         "connectivity": "Подключения",
         "system": "Система",
+        "hyprland": "Hyprland",
         "interface": "Интерфейс",
         "launcher": "Приложения",
         "about": "О системе"

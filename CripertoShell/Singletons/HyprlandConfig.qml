@@ -18,11 +18,28 @@ Singleton {
 
     readonly property string homeDir: Quickshell.env("HOME") ?? ""
 
-    // Schema declarativo para SchemaForm
-    readonly property var schema: [
+    // Secciones modulares para la categoría Hyprland en ConfigRegistry/SchemaForm
+    readonly property var _sectionHeaders: ({
+        general: I18n.t("config.hyprland.header_general", "General y Bordes"),
+        snap: I18n.t("config.hyprland.header_snap", "Snap Magnético"),
+        decoration: I18n.t("config.hyprland.header_decoration", "Decoración y Opacidad"),
+        shadows: I18n.t("config.hyprland.header_shadows", "Sombras"),
+        blur: I18n.t("config.hyprland.header_blur", "Desenfoque (Blur)"),
+        effects: I18n.t("config.hyprland.header_effects", "Efectos de Ventana (0.57)"),
+        animations: I18n.t("config.hyprland.header_animations", "Animaciones"),
+        layout: I18n.t("config.hyprland.header_layout", "Layouts de Mosaico"),
+        input: I18n.t("config.hyprland.header_input", "Teclado y Ratón"),
+        touchpad: I18n.t("config.hyprland.header_touchpad", "Touchpad, Tablet y Táctil"),
+        gestures: I18n.t("config.hyprland.header_gestures", "Gestos"),
+        cursor: I18n.t("config.hyprland.header_cursor", "Cursor y Zoom"),
+        layers: I18n.t("config.hyprland.header_layers", "Capas (Layer-Shell 0.57)"),
+        render: I18n.t("config.hyprland.header_render", "Renderizado, GPU y Sistema")
+    })
+
+    readonly property var sectionSchemas: ({
         // 1. General y Bordes
-        { header: I18n.t("config.hyprland.header_general", "General y Bordes"),
-          key: "borderSize", type: "int", min: 0, max: 20, default: 0,
+        general: [
+        { key: "borderSize", type: "int", min: 0, max: 20, default: 0,
           label: I18n.t("config.hyprland.border_size"),
           comment: I18n.t("config.hyprland.border_size_comment") },
         { key: "gapsIn", type: "int", min: 0, max: 60, default: 3,
@@ -52,9 +69,11 @@ Singleton {
           label: I18n.t("config.hyprland.no_focus_fallback", "Sin foco de reserva al cerrar ventana"),
           comment: I18n.t("config.hyprland.no_focus_fallback_comment", "No mover el foco a otra ventana si la ventana activa se cierra") },
 
+        ],
+
         // 2. Magnetismo (Snap)
-        { header: I18n.t("config.hyprland.header_snap", "Snap Magnético"),
-          key: "snapEnabled", type: "bool", default: false,
+        snap: [
+        { key: "snapEnabled", type: "bool", default: false,
           label: I18n.t("config.hyprland.snap_enabled"),
           comment: I18n.t("config.hyprland.snap_enabled_comment") },
         { key: "snapWindowGap", type: "int", min: 0, max: 50, default: 10,
@@ -74,9 +93,11 @@ Singleton {
           label: I18n.t("config.hyprland.snap_respect_gaps"),
           comment: I18n.t("config.hyprland.snap_respect_gaps_comment") },
 
+        ],
+
         // 3. Decoración y Opacidad
-        { header: I18n.t("config.hyprland.header_decoration", "Decoración y Opacidad"),
-          key: "rounding", type: "int", min: 0, max: 30, default: 20,
+        decoration: [
+        { key: "rounding", type: "int", min: 0, max: 30, default: 20,
           label: I18n.t("config.hyprland.rounding"),
           comment: I18n.t("config.hyprland.rounding_comment") },
         { key: "roundingPower", type: "real", min: 1.0, max: 10.0, default: 2.0,
@@ -114,9 +135,11 @@ Singleton {
           label: I18n.t("config.hyprland.screen_shader", "Shader global de pantalla"),
           comment: I18n.t("config.hyprland.screen_shader_comment", "Archivo GLSL de post-procesado para la pantalla completa") },
 
+        ],
+
         // 4. Sombras
-        { header: I18n.t("config.hyprland.header_shadows", "Sombras"),
-          key: "shadowEnabled", type: "bool", default: true,
+        shadows: [
+        { key: "shadowEnabled", type: "bool", default: true,
           label: I18n.t("config.hyprland.shadow_enabled"),
           comment: I18n.t("config.hyprland.shadow_enabled_comment") },
         { key: "shadowRange", type: "int", min: 0, max: 60, default: 4,
@@ -140,9 +163,11 @@ Singleton {
           label: I18n.t("config.hyprland.shadow_color", "Color de sombra"),
           comment: I18n.t("config.hyprland.shadow_color_comment", "Color y transparencia RGBA aplicados a la sombra de ventanas") },
 
+        ],
+
         // 5. Desenfoque (Blur y Variantes 0.57)
-        { header: I18n.t("config.hyprland.header_blur", "Desenfoque (Blur)"),
-          key: "blurEnabled", type: "bool", default: true,
+        blur: [
+        { key: "blurEnabled", type: "bool", default: true,
           label: I18n.t("config.hyprland.blur_enabled"),
           comment: I18n.t("config.hyprland.blur_enabled_comment") },
         { key: "blurVariant", type: "enum", widget: "combobox", default: "kawase",
@@ -373,9 +398,11 @@ Singleton {
           label: I18n.t("config.hyprland.input_methods_ignorealpha"),
           comment: I18n.t("config.hyprland.input_methods_ignorealpha_comment") },
 
+        ],
+
         // 6. Efectos de Ventana (0.57)
-        { header: I18n.t("config.hyprland.header_effects", "Efectos de Ventana (0.57)"),
-          key: "wobbleEnabled", type: "bool", default: false,
+        effects: [
+        { key: "wobbleEnabled", type: "bool", default: false,
           label: I18n.t("config.hyprland.wobble_enabled", "Ventanas gelatinosas (Wobble)"),
           comment: I18n.t("config.hyprland.wobble_enabled_comment", "Efecto elástico y deformable al arrastrar o redimensionar ventanas") },
         { key: "wobbleMesh", type: "int", min: 2, max: 32, default: 12,
@@ -431,9 +458,11 @@ Singleton {
           label: I18n.t("config.hyprland.motion_blur_samples", "Muestras de desenfoque"),
           comment: I18n.t("config.hyprland.motion_blur_samples_comment", "Cantidad de pasos de integración temporal (más muestras = mayor suavidad y mayor uso de GPU)") },
 
+        ],
+
         // 7. Animaciones
-        { header: I18n.t("config.hyprland.header_animations", "Animaciones"),
-          key: "animationsEnabled", type: "bool", default: true,
+        animations: [
+        { key: "animationsEnabled", type: "bool", default: true,
           label: I18n.t("config.hyprland.animations_enabled"),
           comment: I18n.t("config.hyprland.animations_enabled_comment") },
         { key: "animationsWorkspaceWraparound", type: "bool", default: false,
@@ -441,9 +470,11 @@ Singleton {
           label: I18n.t("config.hyprland.animations_workspace_wraparound", "Animación circular de workspaces"),
           comment: I18n.t("config.hyprland.animations_workspace_wraparound_comment", "Anima la transición circular envolvente al pasar del último workspace al primero") },
 
+        ],
+
         // 8. Layouts de Mosaico
-        { header: I18n.t("config.hyprland.header_layout", "Layouts de Mosaico"),
-          key: "layout", type: "enum", default: "dwindle",
+        layout: [
+        { key: "layout", type: "enum", default: "dwindle",
           values: ["dwindle", "master", "scrolling", "monocle"],
           labels: ["Dwindle (Espiral)", "Master (Ventana Maestra)", "Scrolling (Columnas Móviles)", "Monocle (Ventana Única)"],
           label: I18n.t("config.hyprland.layout"),
@@ -534,9 +565,11 @@ Singleton {
           label: I18n.t("config.hyprland.scrolling_wrap_focus", "Navegación envolvente en extremos"),
           comment: I18n.t("config.hyprland.scrolling_wrap_focus_comment", "Volver al primer elemento al avanzar más allá del último") },
 
+        ],
+
         // 9. Teclado y Ratón
-        { header: I18n.t("config.hyprland.header_input", "Teclado y Ratón"),
-          key: "kbLayout", type: "string", default: "us,es",
+        input: [
+        { key: "kbLayout", type: "string", default: "us,es",
           label: I18n.t("config.hyprland.kb_layout"),
           comment: I18n.t("config.hyprland.kb_layout_comment") },
         { key: "kbOptions", type: "string", default: "grp:win_space_toggle",
@@ -585,9 +618,11 @@ Singleton {
           label: I18n.t("config.hyprland.special_fallthrough", "Paso de entrada en workspace especial"),
           comment: I18n.t("config.hyprland.special_fallthrough_comment", "Permite que eventos de clic sobre el fondo especial lleguen al workspace inferior") },
 
+        ],
+
         // 10. Touchpad, Tablet y Táctil
-        { header: I18n.t("config.hyprland.header_touchpad", "Touchpad, Tablet y Táctil"),
-          key: "naturalScroll", type: "bool", default: false,
+        touchpad: [
+        { key: "naturalScroll", type: "bool", default: false,
           label: I18n.t("config.hyprland.natural_scroll"),
           comment: I18n.t("config.hyprland.natural_scroll_comment") },
         { key: "tapToClick", type: "bool", default: true,
@@ -629,9 +664,11 @@ Singleton {
           label: I18n.t("config.hyprland.touchdevice_enabled", "Habilitar pantallas táctiles (0.57)"),
           comment: I18n.t("config.hyprland.touchdevice_enabled_comment", "Soporte táctil directo para monitores touch y convertibles 2 en 1") },
 
+        ],
+
         // 11. Gestos
-        { header: I18n.t("config.hyprland.header_gestures", "Gestos"),
-          key: "workspaceSwipe", type: "bool", default: true,
+        gestures: [
+        { key: "workspaceSwipe", type: "bool", default: true,
           label: I18n.t("config.hyprland.workspace_swipe"),
           comment: I18n.t("config.hyprland.workspace_swipe_comment") },
         { key: "workspaceSwipeDistance", type: "int", min: 100, max: 800, default: 300,
@@ -667,9 +704,11 @@ Singleton {
           label: I18n.t("config.hyprland.workspace_swipe_use_r"),
           comment: I18n.t("config.hyprland.workspace_swipe_use_r_comment") },
 
+        ],
+
         // 12. Cursor y Zoom
-        { header: I18n.t("config.hyprland.header_cursor", "Cursor y Zoom"),
-          key: "cursorEnableHyprcursor", type: "bool", default: true,
+        cursor: [
+        { key: "cursorEnableHyprcursor", type: "bool", default: true,
           label: I18n.t("config.hyprland.cursor_enable_hyprcursor", "Habilitar Hyprcursor"),
           comment: I18n.t("config.hyprland.cursor_enable_hyprcursor_comment", "Motor vectorial de cursores de alta resolución sin pixelado") },
         { key: "cursorSyncGsettingsTheme", type: "bool", default: true,
@@ -727,18 +766,22 @@ Singleton {
           label: I18n.t("config.hyprland.cursor_zoom_rigid", "Zoom rígido sin amortiguación"),
           comment: I18n.t("config.hyprland.cursor_zoom_rigid_comment", "Desactiva la interpolación suave de cámara durante el aumento") },
 
+        ],
+
         // 13. Capas (Layer-Shell 0.57)
-        { header: I18n.t("config.hyprland.header_layers", "Capas (Layer-Shell 0.57)"),
-          key: "layersHogKeyboardFocus", type: "bool", default: true,
+        layers: [
+        { key: "layersHogKeyboardFocus", type: "bool", default: true,
           label: I18n.t("config.hyprland.layers_hog_keyboard_focus", "Capas capturan foco exclusivo de teclado"),
           comment: I18n.t("config.hyprland.layers_hog_keyboard_focus_comment", "Evita fugas de eventos de teclado hacia ventanas detrás de menús o launchers") },
         { key: "allowNewTopLayersOverFullscreen", type: "bool", default: true,
           label: I18n.t("config.hyprland.allow_new_top_layers_over_fullscreen", "Permitir popups sobre juegos/fullscreen"),
           comment: I18n.t("config.hyprland.allow_new_top_layers_over_fullscreen_comment", "Muestra notificaciones, OSDs y launchers por encima de ventanas fullscreen") },
 
+        ],
+
         // 14. Renderizado, XWayland y Sistema
-        { header: I18n.t("config.hyprland.header_render", "Renderizado, GPU y Sistema"),
-          key: "renderUseFp16", type: "enum", widget: "segmented", default: 2,
+        render: [
+        { key: "renderUseFp16", type: "enum", widget: "segmented", default: 2,
           values: [0, 1, 2],
           labels: [
               I18n.t("config.hyprland.val_8bit", "8-bit"),
@@ -865,7 +908,28 @@ Singleton {
         { key: "taskManager", type: "string", default: "kitty --title btm btm",
           label: I18n.t("config.hyprland.task_manager"),
           comment: I18n.t("config.hyprland.task_manager_comment") }
-    ]
+        ]
+    })
+
+    // Schema unificado para compatibilidad con lectores globales y reset completo
+    readonly property var schema: {
+        var order = ["general", "snap", "decoration", "shadows", "blur", "effects", "animations", "layout", "input", "touchpad", "gestures", "cursor", "layers", "render"]
+        var combined = []
+        for (var i = 0; i < order.length; i++) {
+            var secKey = order[i]
+            var items = root.sectionSchemas[secKey] || []
+            for (var j = 0; j < items.length; j++) {
+                if (j === 0) {
+                    var copy = Object.assign({}, items[0])
+                    copy.header = root._sectionHeaders[secKey]
+                    combined.push(copy)
+                } else {
+                    combined.push(items[j])
+                }
+            }
+        }
+        return combined
+    }
 
     // Propiedades reactivas: General y Bordes
     property int borderSize: 0
@@ -1166,14 +1230,7 @@ Singleton {
         path: root.homeDir + "/.config/hypr/theme.lua"
         watchChanges: true
         preload: true
-        onLoaded: {
-            root._loading = true
-            try {
-                root.parseTheme(text())
-            } finally {
-                root._loading = false
-            }
-        }
+        onLoaded: root._reparseAll()
         onFileChanged: reload()
     }
 
@@ -1182,14 +1239,7 @@ Singleton {
         path: root.homeDir + "/.config/hypr/input.lua"
         watchChanges: true
         preload: true
-        onLoaded: {
-            root._loading = true
-            try {
-                root.parseInput(text())
-            } finally {
-                root._loading = false
-            }
-        }
+        onLoaded: root._reparseAll()
         onFileChanged: reload()
     }
 
@@ -1198,15 +1248,59 @@ Singleton {
         path: root.homeDir + "/.config/hypr/windows.lua"
         watchChanges: true
         preload: true
-        onLoaded: {
-            root._loading = true
-            try {
-                root.parseWindows(text())
-            } finally {
-                root._loading = false
-            }
-        }
+        onLoaded: root._reparseAll()
         onFileChanged: reload()
+    }
+
+    FileView {
+        id: userSettingsFile
+        path: root.homeDir + "/.config/hypr/user_settings.lua"
+        watchChanges: true
+        preload: true
+        printErrors: false
+        onLoaded: root._reparseAll()
+        onLoadFailed: root._reparseAll()
+        onFileChanged: reload()
+    }
+
+    function _reparseAll() {
+        root._loading = true
+        try {
+            var t = themeFile.text()
+            if (t) root.parseTheme(t, false)
+            var i = inputFile.text()
+            if (i) root.parseInput(i, false)
+            var w = windowsFile.text()
+            if (w) root.parseWindows(w, false)
+            var u = userSettingsFile.text()
+            if (u) {
+                root.parseTheme(u, true)
+                root.parseInput(u, true)
+                root.parseWindows(u, true)
+            }
+        } finally {
+            root._loading = false
+        }
+    }
+
+    function _assignLua(propName, content, path, key, defVal, isOverlay, transformFn) {
+        var raw = _readLuaField(content, path, key, undefined)
+        if (raw === undefined) {
+            if (isOverlay) return
+            raw = defVal
+        }
+        var finalVal = transformFn ? transformFn(raw) : raw
+        _assignIfChanged(propName, finalVal)
+    }
+
+    function _assignLuaColor(propName, content, path, key, defHex, isOverlay) {
+        var raw = _readLuaField(content, path, key, undefined)
+        if (raw === undefined) {
+            if (isOverlay) return
+            _assignIfChanged(propName, defHex)
+            return
+        }
+        _assignIfChanged(propName, _hyprColorToQtHex(raw, defHex))
     }
 
     property string _keybindUserText: ""
@@ -1245,237 +1339,247 @@ Singleton {
     }
 
     // Parseadores de Archivos Lua
-    function parseTheme(content) {
+    function parseTheme(content, isOverlay) {
         if (!content) return
+        var ov = !!isOverlay
+        var strFn = function(v) { return String(v) }
 
         // General
-        _assignIfChanged("borderSize", _readLuaField(content, ["general"], "border_size", 0))
-        _assignIfChanged("gapsIn", _readLuaField(content, ["general"], "gaps_in", 3))
-        _assignIfChanged("gapsOut", _readLuaField(content, ["general"], "gaps_out", 10))
-        _assignIfChanged("gapsWorkspaces", _readLuaField(content, ["general"], "gaps_workspaces", 50))
-        _assignIfChanged("resizeOnBorder", _readLuaField(content, ["general"], "resize_on_border", true))
-        _assignIfChanged("extendBorderGrabArea", _readLuaField(content, ["general"], "extend_border_grab_area", 15))
-        _assignIfChanged("hoverIconOnBorder", _readLuaField(content, ["general"], "hover_icon_on_border", false))
-        _assignIfChanged("allowTearing", _readLuaField(content, ["general"], "allow_tearing", true))
-        _assignIfChanged("noFocusFallback", _readLuaField(content, ["general"], "no_focus_fallback", false))
-        _assignIfChanged("layout", String(_readLuaField(content, ["general"], "layout", "dwindle")))
+        _assignLua("borderSize", content, ["hl.config", "general"], "border_size", 0, ov)
+        _assignLua("gapsIn", content, ["hl.config", "general"], "gaps_in", 3, ov)
+        _assignLua("gapsOut", content, ["hl.config", "general"], "gaps_out", 10, ov)
+        _assignLua("gapsWorkspaces", content, ["hl.config", "general"], "gaps_workspaces", 50, ov)
+        _assignLua("resizeOnBorder", content, ["hl.config", "general"], "resize_on_border", true, ov)
+        _assignLua("extendBorderGrabArea", content, ["hl.config", "general"], "extend_border_grab_area", 15, ov)
+        _assignLua("hoverIconOnBorder", content, ["hl.config", "general"], "hover_icon_on_border", false, ov)
+        _assignLua("allowTearing", content, ["hl.config", "general"], "allow_tearing", true, ov)
+        _assignLua("noFocusFallback", content, ["hl.config", "general"], "no_focus_fallback", false, ov)
+        _assignLua("layout", content, ["hl.config", "general"], "layout", "dwindle", ov, strFn)
 
         // Snap
-        _assignIfChanged("snapEnabled", _readLuaField(content, ["general", "snap"], "enabled", false))
-        _assignIfChanged("snapWindowGap", _readLuaField(content, ["general", "snap"], "window_gap", 10))
-        _assignIfChanged("snapMonitorGap", _readLuaField(content, ["general", "snap"], "monitor_gap", 10))
-        _assignIfChanged("snapBorderOverlap", _readLuaField(content, ["general", "snap"], "border_overlap", false))
-        _assignIfChanged("snapRespectGaps", _readLuaField(content, ["general", "snap"], "respect_gaps", false))
+        _assignLua("snapEnabled", content, ["hl.config", "general", "snap"], "enabled", false, ov)
+        _assignLua("snapWindowGap", content, ["hl.config", "general", "snap"], "window_gap", 10, ov)
+        _assignLua("snapMonitorGap", content, ["hl.config", "general", "snap"], "monitor_gap", 10, ov)
+        _assignLua("snapBorderOverlap", content, ["hl.config", "general", "snap"], "border_overlap", false, ov)
+        _assignLua("snapRespectGaps", content, ["hl.config", "general", "snap"], "respect_gaps", false, ov)
 
         // Decoration
-        _assignIfChanged("rounding", _readLuaField(content, ["decoration"], "rounding", 20))
-        _assignIfChanged("roundingPower", _readLuaField(content, ["decoration"], "rounding_power", 2.0))
-        _assignIfChanged("activeOpacity", _readLuaField(content, ["decoration"], "active_opacity", 1.0))
-        _assignIfChanged("inactiveOpacity", _readLuaField(content, ["decoration"], "inactive_opacity", 1.0))
-        _assignIfChanged("fullscreenOpacity", _readLuaField(content, ["decoration"], "fullscreen_opacity", 1.0))
-        _assignIfChanged("dimInactive", _readLuaField(content, ["decoration"], "dim_inactive", false))
-        _assignIfChanged("dimStrength", _readLuaField(content, ["decoration"], "dim_strength", 0.5))
-        _assignIfChanged("dimSpecial", _readLuaField(content, ["decoration"], "dim_special", 0.2))
-        _assignIfChanged("dimAround", _readLuaField(content, ["decoration"], "dim_around", 0.4))
-        _assignIfChanged("dimModal", _readLuaField(content, ["decoration"], "dim_modal", true))
-        _assignIfChanged("borderPartOfWindow", _readLuaField(content, ["decoration"], "border_part_of_window", true))
-        _assignIfChanged("screenShader", _readLuaField(content, ["decoration"], "screen_shader", ""))
+        _assignLua("rounding", content, ["hl.config", "decoration"], "rounding", 20, ov)
+        _assignLua("roundingPower", content, ["hl.config", "decoration"], "rounding_power", 2.0, ov)
+        _assignLua("activeOpacity", content, ["hl.config", "decoration"], "active_opacity", 1.0, ov)
+        _assignLua("inactiveOpacity", content, ["hl.config", "decoration"], "inactive_opacity", 1.0, ov)
+        _assignLua("fullscreenOpacity", content, ["hl.config", "decoration"], "fullscreen_opacity", 1.0, ov)
+        _assignLua("dimInactive", content, ["hl.config", "decoration"], "dim_inactive", false, ov)
+        _assignLua("dimStrength", content, ["hl.config", "decoration"], "dim_strength", 0.5, ov)
+        _assignLua("dimSpecial", content, ["hl.config", "decoration"], "dim_special", 0.2, ov)
+        _assignLua("dimAround", content, ["hl.config", "decoration"], "dim_around", 0.4, ov)
+        _assignLua("dimModal", content, ["hl.config", "decoration"], "dim_modal", true, ov)
+        _assignLua("borderPartOfWindow", content, ["hl.config", "decoration"], "border_part_of_window", true, ov)
+        _assignLua("screenShader", content, ["hl.config", "decoration"], "screen_shader", "", ov, strFn)
 
         // Shadows
-        _assignIfChanged("shadowEnabled", _readLuaField(content, ["decoration", "shadow"], "enabled", true))
-        _assignIfChanged("shadowRange", _readLuaField(content, ["decoration", "shadow"], "range", 4))
-        _assignIfChanged("shadowRenderPower", _readLuaField(content, ["decoration", "shadow"], "render_power", 3))
-        _assignIfChanged("shadowScale", _readLuaField(content, ["decoration", "shadow"], "scale", 1.0))
-        _assignIfChanged("shadowSharp", _readLuaField(content, ["decoration", "shadow"], "sharp", false))
-        _assignIfChanged("shadowColor", _hyprColorToQtHex(_readLuaField(content, ["decoration", "shadow"], "color", undefined), "#ee1a1a1a"))
+        _assignLua("shadowEnabled", content, ["hl.config", "decoration", "shadow"], "enabled", true, ov)
+        _assignLua("shadowRange", content, ["hl.config", "decoration", "shadow"], "range", 4, ov)
+        _assignLua("shadowRenderPower", content, ["hl.config", "decoration", "shadow"], "render_power", 3, ov)
+        _assignLua("shadowScale", content, ["hl.config", "decoration", "shadow"], "scale", 1.0, ov)
+        _assignLua("shadowSharp", content, ["hl.config", "decoration", "shadow"], "sharp", false, ov)
+        _assignLuaColor("shadowColor", content, ["hl.config", "decoration", "shadow"], "color", "#ee1a1a1a", ov)
 
         // Blur Base
-        _assignIfChanged("blurEnabled", _readLuaField(content, ["decoration", "blur"], "enabled", true))
-        var variantRaw = _readLuaField(content, ["decoration", "blur"], "variant", "kawase")
-        var variantMap = ["kawase", "frost", "ripple", "drops", "water", "fluid_jar", "prism", "heat_shimmer", "acrylic", "aurora", "haze"]
-        if (typeof variantRaw === "number" && variantRaw >= 0 && variantRaw < variantMap.length) {
-            variantRaw = variantMap[variantRaw]
+        _assignLua("blurEnabled", content, ["hl.config", "decoration", "blur"], "enabled", true, ov)
+        var variantRaw = _readLuaField(content, ["hl.config", "decoration", "blur"], "variant", undefined)
+        if (variantRaw !== undefined || !ov) {
+            if (variantRaw === undefined) variantRaw = "kawase"
+            var variantMap = ["kawase", "frost", "ripple", "drops", "water", "fluid_jar", "prism", "heat_shimmer", "acrylic", "aurora", "haze"]
+            if (typeof variantRaw === "number" && variantRaw >= 0 && variantRaw < variantMap.length) {
+                variantRaw = variantMap[variantRaw]
+            }
+            _assignIfChanged("blurVariant", String(variantRaw))
         }
-        _assignIfChanged("blurVariant", String(variantRaw))
-        _assignIfChanged("blurProportional", _readLuaField(content, ["decoration", "blur"], "proportional", false))
-        _assignIfChanged("blurSize", _readLuaField(content, ["decoration", "blur"], "size", 3))
-        _assignIfChanged("blurPasses", _readLuaField(content, ["decoration", "blur"], "passes", 3))
-        _assignIfChanged("blurNoise", _readLuaField(content, ["decoration", "blur"], "noise", 0.01157))
-        _assignIfChanged("blurContrast", _readLuaField(content, ["decoration", "blur"], "contrast", 0.947))
-        _assignIfChanged("blurBrightness", _readLuaField(content, ["decoration", "blur"], "brightness", 0.899))
-        _assignIfChanged("blurVibrancy", _readLuaField(content, ["decoration", "blur"], "vibrancy", 0.296))
-        _assignIfChanged("blurVibrancyDarkness", _readLuaField(content, ["decoration", "blur"], "vibrancy_darkness", 0.1))
-        _assignIfChanged("blurIgnoreOpacity", _readLuaField(content, ["decoration", "blur"], "ignore_opacity", true))
-        _assignIfChanged("blurNewOptimizations", _readLuaField(content, ["decoration", "blur"], "new_optimizations", true))
-        _assignIfChanged("blurXray", _readLuaField(content, ["decoration", "blur"], "xray", false))
-        _assignIfChanged("blurSpecial", _readLuaField(content, ["decoration", "blur"], "special", true))
-        _assignIfChanged("blurPopups", _readLuaField(content, ["decoration", "blur"], "popups", true))
-        _assignIfChanged("blurPopupsIgnorealpha", _readLuaField(content, ["decoration", "blur"], "popups_ignorealpha", 0.2))
-        _assignIfChanged("blurInputMethods", _readLuaField(content, ["decoration", "blur"], "input_methods", false))
-        _assignIfChanged("blurInputMethodsIgnorealpha", _readLuaField(content, ["decoration", "blur"], "input_methods_ignorealpha", 0.2))
+        _assignLua("blurProportional", content, ["hl.config", "decoration", "blur"], "proportional", false, ov)
+        _assignLua("blurSize", content, ["hl.config", "decoration", "blur"], "size", 3, ov)
+        _assignLua("blurPasses", content, ["hl.config", "decoration", "blur"], "passes", 3, ov)
+        _assignLua("blurNoise", content, ["hl.config", "decoration", "blur"], "noise", 0.01157, ov)
+        _assignLua("blurContrast", content, ["hl.config", "decoration", "blur"], "contrast", 0.947, ov)
+        _assignLua("blurBrightness", content, ["hl.config", "decoration", "blur"], "brightness", 0.899, ov)
+        _assignLua("blurVibrancy", content, ["hl.config", "decoration", "blur"], "vibrancy", 0.296, ov)
+        _assignLua("blurVibrancyDarkness", content, ["hl.config", "decoration", "blur"], "vibrancy_darkness", 0.1, ov)
+        _assignLua("blurIgnoreOpacity", content, ["hl.config", "decoration", "blur"], "ignore_opacity", true, ov)
+        _assignLua("blurNewOptimizations", content, ["hl.config", "decoration", "blur"], "new_optimizations", true, ov)
+        _assignLua("blurXray", content, ["hl.config", "decoration", "blur"], "xray", false, ov)
+        _assignLua("blurSpecial", content, ["hl.config", "decoration", "blur"], "special", true, ov)
+        _assignLua("blurPopups", content, ["hl.config", "decoration", "blur"], "popups", true, ov)
+        _assignLua("blurPopupsIgnorealpha", content, ["hl.config", "decoration", "blur"], "popups_ignorealpha", 0.2, ov)
+        _assignLua("blurInputMethods", content, ["hl.config", "decoration", "blur"], "input_methods", false, ov)
+        _assignLua("blurInputMethodsIgnorealpha", content, ["hl.config", "decoration", "blur"], "input_methods_ignorealpha", 0.2, ov)
 
         // Blur Glass
-        _assignIfChanged("blurGlassSize", _readLuaField(content, ["decoration", "blur", "glass"], "size", 40))
-        _assignIfChanged("blurGlassRefraction", _readLuaField(content, ["decoration", "blur", "glass"], "refraction", 20.0))
-        _assignIfChanged("blurGlassRoughness", _readLuaField(content, ["decoration", "blur", "glass"], "roughness", 1.0))
-        _assignIfChanged("blurDropsSpeed", _readLuaField(content, ["decoration", "blur", "drops"], "speed", 3.0))
-        _assignIfChanged("blurHeatShimmerSpeed", _readLuaField(content, ["decoration", "blur", "heat_shimmer"], "speed", 1.0))
+        _assignLua("blurGlassSize", content, ["hl.config", "decoration", "blur", "glass"], "size", 40, ov)
+        _assignLua("blurGlassRefraction", content, ["hl.config", "decoration", "blur", "glass"], "refraction", 20.0, ov)
+        _assignLua("blurGlassRoughness", content, ["hl.config", "decoration", "blur", "glass"], "roughness", 1.0, ov)
+        _assignLua("blurDropsSpeed", content, ["hl.config", "decoration", "blur", "drops"], "speed", 3.0, ov)
+        _assignLua("blurHeatShimmerSpeed", content, ["hl.config", "decoration", "blur", "heat_shimmer"], "speed", 1.0, ov)
 
         // Blur Acrylic
-        _assignIfChanged("blurAcrylicRefraction", _readLuaField(content, ["decoration", "blur", "acrylic"], "refraction", 24.0))
-        _assignIfChanged("blurAcrylicBulb", _readLuaField(content, ["decoration", "blur", "acrylic"], "bulb", 48))
-        _assignIfChanged("blurAcrylicClarity", _readLuaField(content, ["decoration", "blur", "acrylic"], "clarity", 0.82))
-        _assignIfChanged("blurAcrylicAberration", _readLuaField(content, ["decoration", "blur", "acrylic"], "aberration", 0.025))
-        _assignIfChanged("blurAcrylicTint", _hyprColorToQtHex(_readLuaField(content, ["decoration", "blur", "acrylic"], "tint", undefined), "#14eef5ff"))
+        _assignLua("blurAcrylicRefraction", content, ["hl.config", "decoration", "blur", "acrylic"], "refraction", 24.0, ov)
+        _assignLua("blurAcrylicBulb", content, ["hl.config", "decoration", "blur", "acrylic"], "bulb", 48, ov)
+        _assignLua("blurAcrylicClarity", content, ["hl.config", "decoration", "blur", "acrylic"], "clarity", 0.82, ov)
+        _assignLua("blurAcrylicAberration", content, ["hl.config", "decoration", "blur", "acrylic"], "aberration", 0.025, ov)
+        _assignLuaColor("blurAcrylicTint", content, ["hl.config", "decoration", "blur", "acrylic"], "tint", "#14eef5ff", ov)
 
         // Blur Aurora
-        _assignIfChanged("blurAuroraSpeed", _readLuaField(content, ["decoration", "blur", "aurora"], "speed", 1.0))
-        _assignIfChanged("blurAuroraIntensity", _readLuaField(content, ["decoration", "blur", "aurora"], "intensity", 0.35))
-        _assignIfChanged("blurAuroraColor1", _hyprColorToQtHex(_readLuaField(content, ["decoration", "blur", "aurora"], "color1", undefined), "#29f0a0ff"))
-        _assignIfChanged("blurAuroraColor2", _hyprColorToQtHex(_readLuaField(content, ["decoration", "blur", "aurora"], "color2", undefined), "#7a4dffff"))
+        _assignLua("blurAuroraSpeed", content, ["hl.config", "decoration", "blur", "aurora"], "speed", 1.0, ov)
+        _assignLua("blurAuroraIntensity", content, ["hl.config", "decoration", "blur", "aurora"], "intensity", 0.35, ov)
+        _assignLuaColor("blurAuroraColor1", content, ["hl.config", "decoration", "blur", "aurora"], "color1", "#29f0a0ff", ov)
+        _assignLuaColor("blurAuroraColor2", content, ["hl.config", "decoration", "blur", "aurora"], "color2", "#7a4dffff", ov)
 
         // Blur Haze
-        _assignIfChanged("blurHazeIntensity", _readLuaField(content, ["decoration", "blur", "haze"], "intensity", 0.35))
-        _assignIfChanged("blurHazeIridescence", _readLuaField(content, ["decoration", "blur", "haze"], "iridescence", 0.70))
+        _assignLua("blurHazeIntensity", content, ["hl.config", "decoration", "blur", "haze"], "intensity", 0.35, ov)
+        _assignLua("blurHazeIridescence", content, ["hl.config", "decoration", "blur", "haze"], "iridescence", 0.70, ov)
 
         // Blur Ripple
-        _assignIfChanged("blurRippleStrength", _readLuaField(content, ["decoration", "blur", "ripple"], "strength", 30.0))
-        _assignIfChanged("blurRippleRadius", _readLuaField(content, ["decoration", "blur", "ripple"], "radius", 400))
-        _assignIfChanged("blurRippleWidth", _readLuaField(content, ["decoration", "blur", "ripple"], "width", 32))
-        _assignIfChanged("blurRippleDuration", _readLuaField(content, ["decoration", "blur", "ripple"], "duration", 0.45))
+        _assignLua("blurRippleStrength", content, ["hl.config", "decoration", "blur", "ripple"], "strength", 30.0, ov)
+        _assignLua("blurRippleRadius", content, ["hl.config", "decoration", "blur", "ripple"], "radius", 400, ov)
+        _assignLua("blurRippleWidth", content, ["hl.config", "decoration", "blur", "ripple"], "width", 32, ov)
+        _assignLua("blurRippleDuration", content, ["hl.config", "decoration", "blur", "ripple"], "duration", 0.45, ov)
 
         // Blur Water
-        _assignIfChanged("blurWaterStrength", _readLuaField(content, ["decoration", "blur", "water"], "strength", 32.0))
-        _assignIfChanged("blurWaterRadius", _readLuaField(content, ["decoration", "blur", "water"], "radius", 20))
-        _assignIfChanged("blurWaterSpeed", _readLuaField(content, ["decoration", "blur", "water"], "speed", 0.76))
-        _assignIfChanged("blurWaterDamping", _readLuaField(content, ["decoration", "blur", "water"], "damping", 0.95))
-        _assignIfChanged("blurWaterDuration", _readLuaField(content, ["decoration", "blur", "water"], "duration", 12.0))
+        _assignLua("blurWaterStrength", content, ["hl.config", "decoration", "blur", "water"], "strength", 32.0, ov)
+        _assignLua("blurWaterRadius", content, ["hl.config", "decoration", "blur", "water"], "radius", 20, ov)
+        _assignLua("blurWaterSpeed", content, ["hl.config", "decoration", "blur", "water"], "speed", 0.76, ov)
+        _assignLua("blurWaterDamping", content, ["hl.config", "decoration", "blur", "water"], "damping", 0.95, ov)
+        _assignLua("blurWaterDuration", content, ["hl.config", "decoration", "blur", "water"], "duration", 12.0, ov)
 
         // Blur Fluid Jar
-        _assignIfChanged("blurFluidJarColor", _hyprColorToQtHex(_readLuaField(content, ["decoration", "blur", "fluid_jar"], "color", undefined), "#cc3399ff"))
-        _assignIfChanged("blurFluidJarSpeed", _readLuaField(content, ["decoration", "blur", "fluid_jar"], "speed", 3.7))
-        _assignIfChanged("blurFluidJarFillAmount", _readLuaField(content, ["decoration", "blur", "fluid_jar"], "fill_amount", 0.5))
-        _assignIfChanged("blurFluidJarMass", _readLuaField(content, ["decoration", "blur", "fluid_jar"], "mass", 1.4))
-        _assignIfChanged("blurFluidJarPrecision", _readLuaField(content, ["decoration", "blur", "fluid_jar"], "precision", 2.0))
-        _assignIfChanged("blurFluidJarTurbulence", _readLuaField(content, ["decoration", "blur", "fluid_jar"], "turbulence", 1.2))
-        _assignIfChanged("blurFluidJarDistortion", _readLuaField(content, ["decoration", "blur", "fluid_jar"], "distortion", 8.0))
+        _assignLuaColor("blurFluidJarColor", content, ["hl.config", "decoration", "blur", "fluid_jar"], "color", "#cc3399ff", ov)
+        _assignLua("blurFluidJarSpeed", content, ["hl.config", "decoration", "blur", "fluid_jar"], "speed", 3.7, ov)
+        _assignLua("blurFluidJarFillAmount", content, ["hl.config", "decoration", "blur", "fluid_jar"], "fill_amount", 0.5, ov)
+        _assignLua("blurFluidJarMass", content, ["hl.config", "decoration", "blur", "fluid_jar"], "mass", 1.4, ov)
+        _assignLua("blurFluidJarPrecision", content, ["hl.config", "decoration", "blur", "fluid_jar"], "precision", 2.0, ov)
+        _assignLua("blurFluidJarTurbulence", content, ["hl.config", "decoration", "blur", "fluid_jar"], "turbulence", 1.2, ov)
+        _assignLua("blurFluidJarDistortion", content, ["hl.config", "decoration", "blur", "fluid_jar"], "distortion", 8.0, ov)
 
         // Effects 0.57: Wobble
-        _assignIfChanged("wobbleEnabled", _readLuaField(content, ["decoration", "wobble"], "enabled", false))
-        _assignIfChanged("wobbleMesh", _readLuaField(content, ["decoration", "wobble"], "mesh", 12))
-        _assignIfChanged("wobbleStiffness", _readLuaField(content, ["decoration", "wobble"], "stiffness", 200))
-        _assignIfChanged("wobbleDamping", _readLuaField(content, ["decoration", "wobble"], "damping", 12))
-        _assignIfChanged("wobbleMass", _readLuaField(content, ["decoration", "wobble"], "mass", 1.0))
-        _assignIfChanged("wobbleIntensity", _readLuaField(content, ["decoration", "wobble"], "intensity", 0.2))
+        _assignLua("wobbleEnabled", content, ["hl.config", "decoration", "wobble"], "enabled", false, ov)
+        _assignLua("wobbleMesh", content, ["hl.config", "decoration", "wobble"], "mesh", 12, ov)
+        _assignLua("wobbleStiffness", content, ["hl.config", "decoration", "wobble"], "stiffness", 200, ov)
+        _assignLua("wobbleDamping", content, ["hl.config", "decoration", "wobble"], "damping", 12, ov)
+        _assignLua("wobbleMass", content, ["hl.config", "decoration", "wobble"], "mass", 1.0, ov)
+        _assignLua("wobbleIntensity", content, ["hl.config", "decoration", "wobble"], "intensity", 0.2, ov)
 
         // Effects 0.57: Glow
-        _assignIfChanged("glowEnabled", _readLuaField(content, ["decoration", "glow"], "enabled", false))
-        _assignIfChanged("glowRange", _readLuaField(content, ["decoration", "glow"], "range", 10))
-        _assignIfChanged("glowRenderPower", _readLuaField(content, ["decoration", "glow"], "render_power", 3))
-        _assignIfChanged("glowColor", _hyprColorToQtHex(_readLuaField(content, ["decoration", "glow"], "color", undefined), "#ee33ccff"))
-        _assignIfChanged("glowColorInactive", _hyprColorToQtHex(_readLuaField(content, ["decoration", "glow"], "color_inactive", undefined), "#ffffffff"))
+        _assignLua("glowEnabled", content, ["hl.config", "decoration", "glow"], "enabled", false, ov)
+        _assignLua("glowRange", content, ["hl.config", "decoration", "glow"], "range", 10, ov)
+        _assignLua("glowRenderPower", content, ["hl.config", "decoration", "glow"], "render_power", 3, ov)
+        _assignLuaColor("glowColor", content, ["hl.config", "decoration", "glow"], "color", "#ee33ccff", ov)
+        _assignLuaColor("glowColorInactive", content, ["hl.config", "decoration", "glow"], "color_inactive", "#ffffffff", ov)
 
         // Effects 0.57: Motion Blur
-        _assignIfChanged("motionBlurEnabled", _readLuaField(content, ["decoration", "motion_blur"], "enabled", false))
-        _assignIfChanged("motionBlurSamples", _readLuaField(content, ["decoration", "motion_blur"], "samples", 7))
+        _assignLua("motionBlurEnabled", content, ["hl.config", "decoration", "motion_blur"], "enabled", false, ov)
+        _assignLua("motionBlurSamples", content, ["hl.config", "decoration", "motion_blur"], "samples", 7, ov)
 
         // Animations
-        _assignIfChanged("animationsEnabled", _readLuaField(content, ["animations"], "enabled", true))
-        _assignIfChanged("animationsWorkspaceWraparound", _readLuaField(content, ["animations"], "workspace_wraparound", false))
+        _assignLua("animationsEnabled", content, ["hl.config", "animations"], "enabled", true, ov)
+        _assignLua("animationsWorkspaceWraparound", content, ["hl.config", "animations"], "workspace_wraparound", false, ov)
 
         // Dwindle
-        _assignIfChanged("preserveSplit", _readLuaField(content, ["dwindle"], "preserve_split", true))
-        _assignIfChanged("smartSplit", _readLuaField(content, ["dwindle"], "smart_split", false))
-        _assignIfChanged("dwindleForceSplit", _readLuaField(content, ["dwindle"], "force_split", 0))
-        _assignIfChanged("dwindleDefaultSplitRatio", _readLuaField(content, ["dwindle"], "default_split_ratio", 1.0))
-        _assignIfChanged("dwindleSmartResizing", _readLuaField(content, ["dwindle"], "smart_resizing", true))
-        _assignIfChanged("dwindlePreciseMouseMove", _readLuaField(content, ["dwindle"], "precise_mouse_move", false))
+        _assignLua("preserveSplit", content, ["hl.config", "dwindle"], "preserve_split", true, ov)
+        _assignLua("smartSplit", content, ["hl.config", "dwindle"], "smart_split", false, ov)
+        _assignLua("dwindleForceSplit", content, ["hl.config", "dwindle"], "force_split", 0, ov)
+        _assignLua("dwindleDefaultSplitRatio", content, ["hl.config", "dwindle"], "default_split_ratio", 1.0, ov)
+        _assignLua("dwindleSmartResizing", content, ["hl.config", "dwindle"], "smart_resizing", true, ov)
+        _assignLua("dwindlePreciseMouseMove", content, ["hl.config", "dwindle"], "precise_mouse_move", false, ov)
 
         // Master
-        _assignIfChanged("masterOrientation", String(_readLuaField(content, ["master"], "orientation", "left")))
-        _assignIfChanged("masterMfact", _readLuaField(content, ["master"], "mfact", 0.55))
-        _assignIfChanged("masterNewStatus", String(_readLuaField(content, ["master"], "new_status", "master")))
-        _assignIfChanged("masterNewOnTop", _readLuaField(content, ["master"], "new_on_top", false))
-        _assignIfChanged("masterSmartResizing", _readLuaField(content, ["master"], "smart_resizing", true))
-        _assignIfChanged("masterDropAtCursor", _readLuaField(content, ["master"], "drop_at_cursor", true))
+        _assignLua("masterOrientation", content, ["hl.config", "master"], "orientation", "left", ov, strFn)
+        _assignLua("masterMfact", content, ["hl.config", "master"], "mfact", 0.55, ov)
+        _assignLua("masterNewStatus", content, ["hl.config", "master"], "new_status", "master", ov, strFn)
+        _assignLua("masterNewOnTop", content, ["hl.config", "master"], "new_on_top", false, ov)
+        _assignLua("masterSmartResizing", content, ["hl.config", "master"], "smart_resizing", true, ov)
+        _assignLua("masterDropAtCursor", content, ["hl.config", "master"], "drop_at_cursor", true, ov)
 
         // Scrolling
-        _assignIfChanged("scrollingColumnWidth", _readLuaField(content, ["scrolling"], "column_width", 0.5))
-        _assignIfChanged("scrollingDirection", String(_readLuaField(content, ["scrolling"], "direction", "right")))
-        _assignIfChanged("scrollingFocusFitMethod", String(_readLuaField(content, ["scrolling"], "focus_fit_method", "center")))
-        _assignIfChanged("scrollingFollowFocus", _readLuaField(content, ["scrolling"], "follow_focus", true))
-        _assignIfChanged("scrollingWrapFocus", _readLuaField(content, ["scrolling"], "wrap_focus", true))
+        _assignLua("scrollingColumnWidth", content, ["hl.config", "scrolling"], "column_width", 0.5, ov)
+        _assignLua("scrollingDirection", content, ["hl.config", "scrolling"], "direction", "right", ov, strFn)
+        _assignLua("scrollingFocusFitMethod", content, ["hl.config", "scrolling"], "focus_fit_method", "center", ov, strFn)
+        _assignLua("scrollingFollowFocus", content, ["hl.config", "scrolling"], "follow_focus", true, ov)
+        _assignLua("scrollingWrapFocus", content, ["hl.config", "scrolling"], "wrap_focus", true, ov)
 
         // Misc in theme.lua
-        _assignIfChanged("disableHyprlandLogo", _readLuaField(content, ["misc"], "disable_hyprland_logo", true))
+        _assignLua("disableHyprlandLogo", content, ["hl.config", "misc"], "disable_hyprland_logo", true, ov)
     }
 
-    function parseInput(content) {
+    function parseInput(content, isOverlay) {
         if (!content) return
+        var ov = !!isOverlay
+        var strFn = function(v) { return String(v) }
 
         // Input
-        _assignIfChanged("kbLayout", String(_readLuaField(content, ["input"], "kb_layout", "us,es")))
-        _assignIfChanged("kbOptions", String(_readLuaField(content, ["input"], "kb_options", "grp:win_space_toggle")))
-        _assignIfChanged("followMouse", _readLuaField(content, ["input"], "follow_mouse", 1))
-        _assignIfChanged("followMouseShrink", _readLuaField(content, ["input"], "follow_mouse_shrink", 0))
-        _assignIfChanged("sensitivity", _readLuaField(content, ["input"], "sensitivity", 0.0))
-        _assignIfChanged("accelProfile", String(_readLuaField(content, ["input"], "accel_profile", "flat")))
-        _assignIfChanged("forceNoAccel", _readLuaField(content, ["input"], "force_no_accel", true))
-        _assignIfChanged("scrollFactor", _readLuaField(content, ["input"], "scroll_factor", 1.0))
-        _assignIfChanged("leftHanded", _readLuaField(content, ["input"], "left_handed", false))
-        _assignIfChanged("mouseRefocus", _readLuaField(content, ["input"], "mouse_refocus", false))
-        _assignIfChanged("numlockByDefault", _readLuaField(content, ["input"], "numlock_by_default", false))
-        _assignIfChanged("repeatRate", _readLuaField(content, ["input"], "repeat_rate", 25))
-        _assignIfChanged("repeatDelay", _readLuaField(content, ["input"], "repeat_delay", 600))
-        _assignIfChanged("swallowFocusClick", _readLuaField(content, ["input"], "swallow_focus_click", false))
-        _assignIfChanged("focusOnClose", _readLuaField(content, ["input"], "focus_on_close", 0))
-        _assignIfChanged("specialFallthrough", _readLuaField(content, ["input"], "special_fallthrough", false))
+        _assignLua("kbLayout", content, ["hl.config", "input"], "kb_layout", "us,es", ov, strFn)
+        _assignLua("kbOptions", content, ["hl.config", "input"], "kb_options", "grp:win_space_toggle", ov, strFn)
+        _assignLua("followMouse", content, ["hl.config", "input"], "follow_mouse", 1, ov)
+        _assignLua("followMouseShrink", content, ["hl.config", "input"], "follow_mouse_shrink", 0, ov)
+        _assignLua("sensitivity", content, ["hl.config", "input"], "sensitivity", 0.0, ov)
+        _assignLua("accelProfile", content, ["hl.config", "input"], "accel_profile", "flat", ov, strFn)
+        _assignLua("forceNoAccel", content, ["hl.config", "input"], "force_no_accel", true, ov)
+        _assignLua("scrollFactor", content, ["hl.config", "input"], "scroll_factor", 1.0, ov)
+        _assignLua("leftHanded", content, ["hl.config", "input"], "left_handed", false, ov)
+        _assignLua("mouseRefocus", content, ["hl.config", "input"], "mouse_refocus", false, ov)
+        _assignLua("numlockByDefault", content, ["hl.config", "input"], "numlock_by_default", false, ov)
+        _assignLua("repeatRate", content, ["hl.config", "input"], "repeat_rate", 25, ov)
+        _assignLua("repeatDelay", content, ["hl.config", "input"], "repeat_delay", 600, ov)
+        _assignLua("swallowFocusClick", content, ["hl.config", "input"], "swallow_focus_click", false, ov)
+        _assignLua("focusOnClose", content, ["hl.config", "input"], "focus_on_close", 0, ov)
+        _assignLua("specialFallthrough", content, ["hl.config", "input"], "special_fallthrough", false, ov)
 
         // Touchpad
-        _assignIfChanged("naturalScroll", _readLuaField(content, ["input", "touchpad"], "natural_scroll", false))
-        _assignIfChanged("tapToClick", _readLuaField(content, ["input", "touchpad"], "tap_to_click", true))
-        _assignIfChanged("disableWhileTyping", _readLuaField(content, ["input", "touchpad"], "disable_while_typing", true))
-        _assignIfChanged("touchpadClickfinger", _readLuaField(content, ["input", "touchpad"], "clickfinger_behavior", false))
-        _assignIfChanged("touchpadTapAndDrag", _readLuaField(content, ["input", "touchpad"], "tap_and_drag", true))
-        _assignIfChanged("touchpadMiddleButtonEmulation", _readLuaField(content, ["input", "touchpad"], "middle_button_emulation", false))
-        _assignIfChanged("touchpadDrag3fg", _readLuaField(content, ["input", "touchpad"], "drag_3fg", 0))
-        _assignIfChanged("touchpadDragLock", _readLuaField(content, ["input", "touchpad"], "drag_lock", false))
-        _assignIfChanged("touchpadScrollFactor", _readLuaField(content, ["input", "touchpad"], "scroll_factor", 1.0))
+        _assignLua("naturalScroll", content, ["hl.config", "input", "touchpad"], "natural_scroll", false, ov)
+        _assignLua("tapToClick", content, ["hl.config", "input", "touchpad"], "tap_to_click", true, ov)
+        _assignLua("disableWhileTyping", content, ["hl.config", "input", "touchpad"], "disable_while_typing", true, ov)
+        _assignLua("touchpadClickfinger", content, ["hl.config", "input", "touchpad"], "clickfinger_behavior", false, ov)
+        _assignLua("touchpadTapAndDrag", content, ["hl.config", "input", "touchpad"], "tap_and_drag", true, ov)
+        _assignLua("touchpadMiddleButtonEmulation", content, ["hl.config", "input", "touchpad"], "middle_button_emulation", false, ov)
+        _assignLua("touchpadDrag3fg", content, ["hl.config", "input", "touchpad"], "drag_3fg", 0, ov)
+        _assignLua("touchpadDragLock", content, ["hl.config", "input", "touchpad"], "drag_lock", false, ov)
+        _assignLua("touchpadScrollFactor", content, ["hl.config", "input", "touchpad"], "scroll_factor", 1.0, ov)
 
         // Tablet & Touchdevice
-        _assignIfChanged("tabletEnabled", _readLuaField(content, ["input", "tablet"], "enabled", true))
-        _assignIfChanged("tabletRelativeInput", _readLuaField(content, ["input", "tablet"], "relative_input", false))
-        _assignIfChanged("tabletLeftHanded", _readLuaField(content, ["input", "tablet"], "left_handed", false))
-        _assignIfChanged("touchdeviceEnabled", _readLuaField(content, ["input", "touchdevice"], "enabled", true))
+        _assignLua("tabletEnabled", content, ["hl.config", "input", "tablet"], "enabled", true, ov)
+        _assignLua("tabletRelativeInput", content, ["hl.config", "input", "tablet"], "relative_input", false, ov)
+        _assignLua("tabletLeftHanded", content, ["hl.config", "input", "tablet"], "left_handed", false, ov)
+        _assignLua("touchdeviceEnabled", content, ["hl.config", "input", "touchdevice"], "enabled", true, ov)
 
         // Cursor
-        var rawHw = _readLuaField(content, ["cursor"], "no_hardware_cursors", 1)
-        if (typeof rawHw === "boolean") rawHw = rawHw ? 1 : 0
-        _assignIfChanged("cursorNoHardwareCursors", rawHw)
-        _assignIfChanged("cursorEnableHyprcursor", _readLuaField(content, ["cursor"], "enable_hyprcursor", true))
-        _assignIfChanged("cursorSyncGsettingsTheme", _readLuaField(content, ["cursor"], "sync_gsettings_theme", true))
-        _assignIfChanged("cursorInactiveTimeout", _readLuaField(content, ["cursor"], "inactive_timeout", 0))
-        _assignIfChanged("cursorHideOnKeyPress", _readLuaField(content, ["cursor"], "hide_on_key_press", false))
-        _assignIfChanged("cursorHideOnTouch", _readLuaField(content, ["cursor"], "hide_on_touch", true))
-        _assignIfChanged("cursorHideOnTablet", _readLuaField(content, ["cursor"], "hide_on_tablet", false))
-        _assignIfChanged("cursorNoWarps", _readLuaField(content, ["cursor"], "no_warps", false))
-        _assignIfChanged("cursorWarpOnMonitorChange", _readLuaField(content, ["cursor"], "warp_on_monitor_change", -1))
-        _assignIfChanged("cursorWarpOnChangeWorkspace", _readLuaField(content, ["cursor"], "warp_on_change_workspace", 0))
-        _assignIfChanged("cursorWarpOnToggleSpecial", _readLuaField(content, ["cursor"], "warp_on_toggle_special", 0))
-        _assignIfChanged("cursorPersistentWarps", _readLuaField(content, ["cursor"], "persistent_warps", false))
-        _assignIfChanged("cursorWarpBackAfterNonMouse", _readLuaField(content, ["cursor"], "warp_back_after_non_mouse_input", false))
-        _assignIfChanged("cursorZoomFactor", _readLuaField(content, ["cursor"], "zoom_factor", 1.0))
-        _assignIfChanged("cursorZoomRigid", _readLuaField(content, ["cursor"], "zoom_rigid", false))
+        var rawHw = _readLuaField(content, ["hl.config", "cursor"], "no_hardware_cursors", undefined)
+        if (rawHw !== undefined || !ov) {
+            if (rawHw === undefined) rawHw = 1
+            if (typeof rawHw === "boolean") rawHw = rawHw ? 1 : 0
+            _assignIfChanged("cursorNoHardwareCursors", rawHw)
+        }
+        _assignLua("cursorEnableHyprcursor", content, ["hl.config", "cursor"], "enable_hyprcursor", true, ov)
+        _assignLua("cursorSyncGsettingsTheme", content, ["hl.config", "cursor"], "sync_gsettings_theme", true, ov)
+        _assignLua("cursorInactiveTimeout", content, ["hl.config", "cursor"], "inactive_timeout", 0, ov)
+        _assignLua("cursorHideOnKeyPress", content, ["hl.config", "cursor"], "hide_on_key_press", false, ov)
+        _assignLua("cursorHideOnTouch", content, ["hl.config", "cursor"], "hide_on_touch", true, ov)
+        _assignLua("cursorHideOnTablet", content, ["hl.config", "cursor"], "hide_on_tablet", false, ov)
+        _assignLua("cursorNoWarps", content, ["hl.config", "cursor"], "no_warps", false, ov)
+        _assignLua("cursorWarpOnMonitorChange", content, ["hl.config", "cursor"], "warp_on_monitor_change", -1, ov)
+        _assignLua("cursorWarpOnChangeWorkspace", content, ["hl.config", "cursor"], "warp_on_change_workspace", 0, ov)
+        _assignLua("cursorWarpOnToggleSpecial", content, ["hl.config", "cursor"], "warp_on_toggle_special", 0, ov)
+        _assignLua("cursorPersistentWarps", content, ["hl.config", "cursor"], "persistent_warps", false, ov)
+        _assignLua("cursorWarpBackAfterNonMouse", content, ["hl.config", "cursor"], "warp_back_after_non_mouse_input", false, ov)
+        _assignLua("cursorZoomFactor", content, ["hl.config", "cursor"], "zoom_factor", 1.0, ov)
+        _assignLua("cursorZoomRigid", content, ["hl.config", "cursor"], "zoom_rigid", false, ov)
 
         // Gestures
-        _assignIfChanged("workspaceSwipeForever", _readLuaField(content, ["gestures"], "workspace_swipe_forever", false))
-        _assignIfChanged("workspaceSwipeCancelRatio", _readLuaField(content, ["gestures"], "workspace_swipe_cancel_ratio", 0.5))
-        _assignIfChanged("workspaceSwipeMinSpeed", _readLuaField(content, ["gestures"], "workspace_swipe_min_speed_to_force", 20))
-        _assignIfChanged("workspaceSwipeDirectionLock", _readLuaField(content, ["gestures"], "workspace_swipe_direction_lock", true))
-        _assignIfChanged("workspaceSwipeUseR", _readLuaField(content, ["gestures"], "workspace_swipe_use_r", false))
-        _assignIfChanged("workspaceSwipeDistance", _readLuaField(content, ["gestures"], "workspace_swipe_distance", 300))
-        _assignIfChanged("workspaceSwipeInvert", _readLuaField(content, ["gestures"], "workspace_swipe_invert", true))
-        _assignIfChanged("workspaceSwipeCreateNew", _readLuaField(content, ["gestures"], "workspace_swipe_create_new", true))
+        _assignLua("workspaceSwipeForever", content, ["hl.config", "gestures"], "workspace_swipe_forever", false, ov)
+        _assignLua("workspaceSwipeCancelRatio", content, ["hl.config", "gestures"], "workspace_swipe_cancel_ratio", 0.5, ov)
+        _assignLua("workspaceSwipeMinSpeed", content, ["hl.config", "gestures"], "workspace_swipe_min_speed_to_force", 20, ov)
+        _assignLua("workspaceSwipeDirectionLock", content, ["hl.config", "gestures"], "workspace_swipe_direction_lock", true, ov)
+        _assignLua("workspaceSwipeUseR", content, ["hl.config", "gestures"], "workspace_swipe_use_r", false, ov)
+        _assignLua("workspaceSwipeDistance", content, ["hl.config", "gestures"], "workspace_swipe_distance", 300, ov)
+        _assignLua("workspaceSwipeInvert", content, ["hl.config", "gestures"], "workspace_swipe_invert", true, ov)
+        _assignLua("workspaceSwipeCreateNew", content, ["hl.config", "gestures"], "workspace_swipe_create_new", true, ov)
 
         var mGestureCall = content.match(/^\s*(--)?\s*hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace"/m)
         if (mGestureCall) {
@@ -1483,52 +1587,53 @@ Singleton {
         }
     }
 
-    function parseWindows(content) {
+    function parseWindows(content, isOverlay) {
         if (!content) return
+        var ov = !!isOverlay
 
         // Ecosystem
-        _assignIfChanged("noUpdateNews", _readLuaField(content, ["ecosystem"], "no_update_news", true))
-        _assignIfChanged("noDonationNag", _readLuaField(content, ["ecosystem"], "no_donation_nag", true))
-        _assignIfChanged("enforcePermissions", _readLuaField(content, ["ecosystem"], "enforce_permissions", false))
+        _assignLua("noUpdateNews", content, ["hl.config", "ecosystem"], "no_update_news", true, ov)
+        _assignLua("noDonationNag", content, ["hl.config", "ecosystem"], "no_donation_nag", true, ov)
+        _assignLua("enforcePermissions", content, ["hl.config", "ecosystem"], "enforce_permissions", false, ov)
 
         // XWayland
-        _assignIfChanged("xwaylandEnabled", _readLuaField(content, ["xwayland"], "enabled", true))
-        _assignIfChanged("xwaylandZeroScaling", _readLuaField(content, ["xwayland"], "force_zero_scaling", true))
-        _assignIfChanged("xwaylandUseNearestNeighbor", _readLuaField(content, ["xwayland"], "use_nearest_neighbor", true))
+        _assignLua("xwaylandEnabled", content, ["hl.config", "xwayland"], "enabled", true, ov)
+        _assignLua("xwaylandZeroScaling", content, ["hl.config", "xwayland"], "force_zero_scaling", true, ov)
+        _assignLua("xwaylandUseNearestNeighbor", content, ["hl.config", "xwayland"], "use_nearest_neighbor", true, ov)
 
         // Layers 0.57
-        _assignIfChanged("layersHogKeyboardFocus", _readLuaField(content, ["layers"], "layers_hog_keyboard_focus", true))
-        _assignIfChanged("allowNewTopLayersOverFullscreen", _readLuaField(content, ["layers"], "allow_new_top_layers_over_existing_fullscreen", true))
+        _assignLua("layersHogKeyboardFocus", content, ["hl.config", "layers"], "layers_hog_keyboard_focus", true, ov)
+        _assignLua("allowNewTopLayersOverFullscreen", content, ["hl.config", "layers"], "allow_new_top_layers_over_existing_fullscreen", true, ov)
 
         // Render 0.57
-        _assignIfChanged("renderUseFp16", _readLuaField(content, ["render"], "use_fp16", 2))
-        _assignIfChanged("renderUseShaderBlurBlend", _readLuaField(content, ["render"], "use_shader_blur_blend", false))
-        _assignIfChanged("renderDirectScanout", _readLuaField(content, ["render"], "direct_scanout", 0))
-        _assignIfChanged("renderNewRenderScheduling", _readLuaField(content, ["render"], "new_render_scheduling", false))
-        _assignIfChanged("renderCmEnabled", _readLuaField(content, ["render"], "cm_enabled", true))
-        _assignIfChanged("renderCmAutoHdr", _readLuaField(content, ["render"], "cm_auto_hdr", 0))
+        _assignLua("renderUseFp16", content, ["hl.config", "render"], "use_fp16", 2, ov)
+        _assignLua("renderUseShaderBlurBlend", content, ["hl.config", "render"], "use_shader_blur_blend", false, ov)
+        _assignLua("renderDirectScanout", content, ["hl.config", "render"], "direct_scanout", 0, ov)
+        _assignLua("renderNewRenderScheduling", content, ["hl.config", "render"], "new_render_scheduling", false, ov)
+        _assignLua("renderCmEnabled", content, ["hl.config", "render"], "cm_enabled", true, ov)
+        _assignLua("renderCmAutoHdr", content, ["hl.config", "render"], "cm_auto_hdr", 0, ov)
 
         // Debug VFR
-        _assignIfChanged("debugVfr", _readLuaField(content, ["debug"], "vfr", true))
+        _assignLua("debugVfr", content, ["hl.config", "debug"], "vfr", true, ov)
 
         // Binds
-        _assignIfChanged("bindsWorkspaceBackAndForth", _readLuaField(content, ["binds"], "workspace_back_and_forth", 0))
-        _assignIfChanged("bindsAllowWorkspaceCycles", _readLuaField(content, ["binds"], "allow_workspace_cycles", false))
-        _assignIfChanged("bindsHideSpecialOnWorkspaceChange", _readLuaField(content, ["binds"], "hide_special_on_workspace_change", false))
-        _assignIfChanged("bindsMovefocusCyclesFullscreen", _readLuaField(content, ["binds"], "movefocus_cycles_fullscreen", false))
+        _assignLua("bindsWorkspaceBackAndForth", content, ["hl.config", "binds"], "workspace_back_and_forth", 0, ov)
+        _assignLua("bindsAllowWorkspaceCycles", content, ["hl.config", "binds"], "allow_workspace_cycles", false, ov)
+        _assignLua("bindsHideSpecialOnWorkspaceChange", content, ["hl.config", "binds"], "hide_special_on_workspace_change", false, ov)
+        _assignLua("bindsMovefocusCyclesFullscreen", content, ["hl.config", "binds"], "movefocus_cycles_fullscreen", false, ov)
 
         // Misc
-        _assignIfChanged("enableAnrDialog", _readLuaField(content, ["misc"], "enable_anr_dialog", false))
-        _assignIfChanged("anrMissedPings", _readLuaField(content, ["misc"], "anr_missed_pings", 3))
-        _assignIfChanged("enableSwallow", _readLuaField(content, ["misc"], "enable_swallow", true))
-        _assignIfChanged("middleClickPaste", _readLuaField(content, ["misc"], "middle_click_paste", true))
-        _assignIfChanged("closeSpecialOnEmpty", _readLuaField(content, ["misc"], "close_special_on_empty", true))
-        _assignIfChanged("mouseMoveFocusesMonitor", _readLuaField(content, ["misc"], "mouse_move_focuses_monitor", true))
-        _assignIfChanged("sessionLockXray", _readLuaField(content, ["misc"], "session_lock_xray", false))
-        _assignIfChanged("focusOnActivate", _readLuaField(content, ["misc"], "focus_on_activate", false))
-        _assignIfChanged("animateManualResizes", _readLuaField(content, ["misc"], "animate_manual_resizes", false))
-        _assignIfChanged("animateMouseWindowdragging", _readLuaField(content, ["misc"], "animate_mouse_windowdragging", false))
-        _assignIfChanged("disableSplash", _readLuaField(content, ["misc"], "disable_splash_rendering", true))
+        _assignLua("enableAnrDialog", content, ["hl.config", "misc"], "enable_anr_dialog", false, ov)
+        _assignLua("anrMissedPings", content, ["hl.config", "misc"], "anr_missed_pings", 3, ov)
+        _assignLua("enableSwallow", content, ["hl.config", "misc"], "enable_swallow", true, ov)
+        _assignLua("middleClickPaste", content, ["hl.config", "misc"], "middle_click_paste", true, ov)
+        _assignLua("closeSpecialOnEmpty", content, ["hl.config", "misc"], "close_special_on_empty", true, ov)
+        _assignLua("mouseMoveFocusesMonitor", content, ["hl.config", "misc"], "mouse_move_focuses_monitor", true, ov)
+        _assignLua("sessionLockXray", content, ["hl.config", "misc"], "session_lock_xray", false, ov)
+        _assignLua("focusOnActivate", content, ["hl.config", "misc"], "focus_on_activate", false, ov)
+        _assignLua("animateManualResizes", content, ["hl.config", "misc"], "animate_manual_resizes", false, ov)
+        _assignLua("animateMouseWindowdragging", content, ["hl.config", "misc"], "animate_mouse_windowdragging", false, ov)
+        _assignLua("disableSplash", content, ["hl.config", "misc"], "disable_splash_rendering", true, ov)
     }
 
     function parseKeybindUsers() {
@@ -1566,29 +1671,17 @@ Singleton {
         }
     }
 
-    // Timers de Debounce para Escritura
-    property Timer writeThemeTimer: Timer {
+    // Timer unificado de debounce para escritura atómica en user_settings.lua
+    property Timer writeUserSettingsTimer: Timer {
         interval: 180
         repeat: false
-        onTriggered: root._performWriteTheme()
+        onTriggered: root._performWriteUserSettings()
     }
 
-    property Timer writeInputTimer: Timer {
-        interval: 180
-        repeat: false
-        onTriggered: root._performWriteInput()
-    }
-
-    property Timer writeWindowsTimer: Timer {
-        interval: 180
-        repeat: false
-        onTriggered: root._performWriteWindows()
-    }
-
-    property Timer reenableThemeWatcherTimer: Timer {
+    property Timer reenableUserSettingsWatcherTimer: Timer {
         interval: 250
         repeat: false
-        onTriggered: themeFile.watchChanges = true
+        onTriggered: userSettingsFile.watchChanges = true
     }
 
     property Timer reenableInputWatcherTimer: Timer {
@@ -1597,374 +1690,387 @@ Singleton {
         onTriggered: inputFile.watchChanges = true
     }
 
-    property Timer reenableWindowsWatcherTimer: Timer {
-        interval: 250
-        repeat: false
-        onTriggered: windowsFile.watchChanges = true
-    }
-
     function flushAllWrites() {
-        if (writeThemeTimer.running) {
-            writeThemeTimer.stop()
-            _performWriteTheme()
-        }
-        if (writeInputTimer.running) {
-            writeInputTimer.stop()
-            _performWriteInput()
-        }
-        if (writeWindowsTimer.running) {
-            writeWindowsTimer.stop()
-            _performWriteWindows()
+        if (writeUserSettingsTimer.running) {
+            writeUserSettingsTimer.stop()
+            _performWriteUserSettings()
         }
     }
 
-    // Métodos de Escritura
+    // Métodos de Escritura (coalescidos hacia user_settings.lua)
     function writeTheme() {
         if (root._loading) return
-        writeThemeTimer.restart()
-    }
-
-    function _performWriteTheme() {
-        if (root._loading) return
-        var content = themeFile.text()
-        if (!content) return
-
-        themeFile.watchChanges = false
-
-        // General
-        content = _writeLuaField(content, ["general"], "border_size", borderSize)
-        content = _writeLuaField(content, ["general"], "gaps_in", gapsIn)
-        content = _writeLuaField(content, ["general"], "gaps_out", gapsOut)
-        content = _writeLuaFieldIfModified(content, ["general"], "gaps_workspaces", gapsWorkspaces, "50")
-        content = _writeLuaField(content, ["general"], "resize_on_border", resizeOnBorder)
-        content = _writeLuaField(content, ["general"], "extend_border_grab_area", extendBorderGrabArea)
-        content = _writeLuaField(content, ["general"], "hover_icon_on_border", hoverIconOnBorder)
-        content = _writeLuaField(content, ["general"], "allow_tearing", allowTearing)
-        content = _writeLuaFieldIfModified(content, ["general"], "no_focus_fallback", noFocusFallback, "false")
-        content = _writeLuaField(content, ["general"], "layout", "\"" + layout + "\"")
-
-        // Snap
-        content = _writeLuaField(content, ["general", "snap"], "enabled", snapEnabled)
-        content = _writeLuaField(content, ["general", "snap"], "window_gap", snapWindowGap)
-        content = _writeLuaField(content, ["general", "snap"], "monitor_gap", snapMonitorGap)
-        content = _writeLuaField(content, ["general", "snap"], "border_overlap", snapBorderOverlap)
-        content = _writeLuaField(content, ["general", "snap"], "respect_gaps", snapRespectGaps)
-
-        // Decoration
-        content = _writeLuaField(content, ["decoration"], "rounding", rounding)
-        content = _writeLuaField(content, ["decoration"], "rounding_power", roundingPower.toFixed(2))
-        content = _writeLuaField(content, ["decoration"], "active_opacity", activeOpacity.toFixed(2))
-        content = _writeLuaField(content, ["decoration"], "inactive_opacity", inactiveOpacity.toFixed(2))
-        content = _writeLuaFieldIfModified(content, ["decoration"], "fullscreen_opacity", fullscreenOpacity.toFixed(2), "1.00")
-        content = _writeLuaField(content, ["decoration"], "dim_inactive", dimInactive)
-        content = _writeLuaField(content, ["decoration"], "dim_strength", dimStrength.toFixed(2))
-        content = _writeLuaField(content, ["decoration"], "dim_special", dimSpecial.toFixed(2))
-        content = _writeLuaFieldIfModified(content, ["decoration"], "dim_around", dimAround.toFixed(2), "0.40")
-        content = _writeLuaFieldIfModified(content, ["decoration"], "dim_modal", dimModal, "true")
-        content = _writeLuaFieldIfModified(content, ["decoration"], "border_part_of_window", borderPartOfWindow, "true")
-        if (screenShader !== "") {
-            content = _writeLuaField(content, ["decoration"], "screen_shader", "\"" + screenShader + "\"")
-        }
-
-        // Shadows
-        content = _writeLuaField(content, ["decoration", "shadow"], "enabled", shadowEnabled)
-        content = _writeLuaField(content, ["decoration", "shadow"], "range", shadowRange)
-        content = _writeLuaField(content, ["decoration", "shadow"], "render_power", shadowRenderPower)
-        content = _writeLuaField(content, ["decoration", "shadow"], "scale", shadowScale.toFixed(2))
-        content = _writeLuaFieldIfModified(content, ["decoration", "shadow"], "sharp", shadowSharp, "false")
-        content = _writeLuaFieldIfModified(content, ["decoration", "shadow"], "color", "\"" + _qtHexToHyprRgba(shadowColor) + "\"", "\"rgba(1a1a1aee)\"")
-
-        // Blur Base
-        content = _writeLuaField(content, ["decoration", "blur"], "enabled", blurEnabled)
-        content = _writeLuaFieldIfModified(content, ["decoration", "blur"], "variant", "\"" + blurVariant + "\"", "\"kawase\"")
-        content = _writeLuaFieldIfModified(content, ["decoration", "blur"], "proportional", blurProportional, "false")
-        content = _writeLuaField(content, ["decoration", "blur"], "size", blurSize)
-        content = _writeLuaField(content, ["decoration", "blur"], "passes", blurPasses)
-        content = _writeLuaField(content, ["decoration", "blur"], "ignore_opacity", blurIgnoreOpacity)
-        content = _writeLuaField(content, ["decoration", "blur"], "new_optimizations", blurNewOptimizations)
-        content = _writeLuaField(content, ["decoration", "blur"], "xray", blurXray)
-        content = _writeLuaField(content, ["decoration", "blur"], "noise", blurNoise.toFixed(5))
-        content = _writeLuaField(content, ["decoration", "blur"], "contrast", blurContrast.toFixed(3))
-        content = _writeLuaField(content, ["decoration", "blur"], "brightness", blurBrightness.toFixed(3))
-        content = _writeLuaField(content, ["decoration", "blur"], "vibrancy", blurVibrancy.toFixed(3))
-        content = _writeLuaField(content, ["decoration", "blur"], "vibrancy_darkness", blurVibrancyDarkness.toFixed(1))
-        content = _writeLuaField(content, ["decoration", "blur"], "special", blurSpecial)
-        content = _writeLuaField(content, ["decoration", "blur"], "popups", blurPopups)
-        content = _writeLuaField(content, ["decoration", "blur"], "popups_ignorealpha", blurPopupsIgnorealpha.toFixed(1))
-        content = _writeLuaField(content, ["decoration", "blur"], "input_methods", blurInputMethods)
-        content = _writeLuaField(content, ["decoration", "blur"], "input_methods_ignorealpha", blurInputMethodsIgnorealpha.toFixed(1))
-
-        // Blur Glass (Frost, Prism, Drops, Heat Shimmer, Aurora)
-        var usesGlass = ["frost", "prism", "drops", "heat_shimmer", "aurora"].indexOf(blurVariant) !== -1
-        if (usesGlass || _readLuaField(content, ["decoration", "blur", "glass"], "size", undefined) !== undefined) {
-            content = _writeLuaField(content, ["decoration", "blur", "glass"], "size", blurGlassSize)
-            content = _writeLuaField(content, ["decoration", "blur", "glass"], "refraction", blurGlassRefraction.toFixed(1))
-            content = _writeLuaField(content, ["decoration", "blur", "glass"], "roughness", blurGlassRoughness.toFixed(2))
-        }
-        if (blurVariant === "drops" || _readLuaField(content, ["decoration", "blur", "drops"], "speed", undefined) !== undefined) {
-            content = _writeLuaField(content, ["decoration", "blur", "drops"], "speed", blurDropsSpeed.toFixed(1))
-        }
-        if (blurVariant === "heat_shimmer" || _readLuaField(content, ["decoration", "blur", "heat_shimmer"], "speed", undefined) !== undefined) {
-            content = _writeLuaField(content, ["decoration", "blur", "heat_shimmer"], "speed", blurHeatShimmerSpeed.toFixed(1))
-        }
-
-        // Blur Acrylic
-        if (blurVariant === "acrylic" || _readLuaField(content, ["decoration", "blur", "acrylic"], "refraction", undefined) !== undefined) {
-            content = _writeLuaField(content, ["decoration", "blur", "acrylic"], "refraction", blurAcrylicRefraction.toFixed(1))
-            content = _writeLuaField(content, ["decoration", "blur", "acrylic"], "bulb", blurAcrylicBulb)
-            content = _writeLuaField(content, ["decoration", "blur", "acrylic"], "clarity", blurAcrylicClarity.toFixed(2))
-            content = _writeLuaField(content, ["decoration", "blur", "acrylic"], "aberration", blurAcrylicAberration.toFixed(3))
-            content = _writeLuaField(content, ["decoration", "blur", "acrylic"], "tint", "\"" + _qtHexToHyprRgba(blurAcrylicTint) + "\"")
-        }
-
-        // Blur Aurora
-        if (blurVariant === "aurora" || _readLuaField(content, ["decoration", "blur", "aurora"], "speed", undefined) !== undefined) {
-            content = _writeLuaField(content, ["decoration", "blur", "aurora"], "speed", blurAuroraSpeed.toFixed(1))
-            content = _writeLuaField(content, ["decoration", "blur", "aurora"], "intensity", blurAuroraIntensity.toFixed(2))
-            content = _writeLuaField(content, ["decoration", "blur", "aurora"], "color1", "\"" + _qtHexToHyprRgba(blurAuroraColor1) + "\"")
-            content = _writeLuaField(content, ["decoration", "blur", "aurora"], "color2", "\"" + _qtHexToHyprRgba(blurAuroraColor2) + "\"")
-        }
-
-        // Blur Haze
-        if (blurVariant === "haze" || _readLuaField(content, ["decoration", "blur", "haze"], "intensity", undefined) !== undefined) {
-            content = _writeLuaField(content, ["decoration", "blur", "haze"], "intensity", blurHazeIntensity.toFixed(2))
-            content = _writeLuaField(content, ["decoration", "blur", "haze"], "iridescence", blurHazeIridescence.toFixed(2))
-        }
-
-        // Blur Ripple
-        if (blurVariant === "ripple" || _readLuaField(content, ["decoration", "blur", "ripple"], "strength", undefined) !== undefined) {
-            content = _writeLuaField(content, ["decoration", "blur", "ripple"], "strength", blurRippleStrength.toFixed(1))
-            content = _writeLuaField(content, ["decoration", "blur", "ripple"], "radius", blurRippleRadius)
-            content = _writeLuaField(content, ["decoration", "blur", "ripple"], "width", blurRippleWidth)
-            content = _writeLuaField(content, ["decoration", "blur", "ripple"], "duration", blurRippleDuration.toFixed(2))
-        }
-
-        // Blur Water
-        if (blurVariant === "water" || _readLuaField(content, ["decoration", "blur", "water"], "strength", undefined) !== undefined) {
-            content = _writeLuaField(content, ["decoration", "blur", "water"], "strength", blurWaterStrength.toFixed(1))
-            content = _writeLuaField(content, ["decoration", "blur", "water"], "radius", blurWaterRadius)
-            content = _writeLuaField(content, ["decoration", "blur", "water"], "speed", blurWaterSpeed.toFixed(2))
-            content = _writeLuaField(content, ["decoration", "blur", "water"], "damping", blurWaterDamping.toFixed(2))
-            content = _writeLuaField(content, ["decoration", "blur", "water"], "duration", blurWaterDuration.toFixed(1))
-        }
-
-        // Blur Fluid Jar
-        if (blurVariant === "fluid_jar" || _readLuaField(content, ["decoration", "blur", "fluid_jar"], "speed", undefined) !== undefined) {
-            content = _writeLuaField(content, ["decoration", "blur", "fluid_jar"], "color", "\"" + _qtHexToHyprRgba(blurFluidJarColor) + "\"")
-            content = _writeLuaField(content, ["decoration", "blur", "fluid_jar"], "speed", blurFluidJarSpeed.toFixed(1))
-            content = _writeLuaField(content, ["decoration", "blur", "fluid_jar"], "fill_amount", blurFluidJarFillAmount.toFixed(2))
-            content = _writeLuaField(content, ["decoration", "blur", "fluid_jar"], "mass", blurFluidJarMass.toFixed(1))
-            content = _writeLuaField(content, ["decoration", "blur", "fluid_jar"], "precision", blurFluidJarPrecision.toFixed(1))
-            content = _writeLuaField(content, ["decoration", "blur", "fluid_jar"], "turbulence", blurFluidJarTurbulence.toFixed(1))
-            content = _writeLuaField(content, ["decoration", "blur", "fluid_jar"], "distortion", blurFluidJarDistortion.toFixed(1))
-        }
-
-        // Effects 0.57: Wobble
-        if (wobbleEnabled || _readLuaField(content, ["decoration", "wobble"], "enabled", undefined) !== undefined) {
-            content = _writeLuaField(content, ["decoration", "wobble"], "enabled", wobbleEnabled)
-            content = _writeLuaField(content, ["decoration", "wobble"], "mesh", wobbleMesh)
-            content = _writeLuaField(content, ["decoration", "wobble"], "stiffness", wobbleStiffness)
-            content = _writeLuaField(content, ["decoration", "wobble"], "damping", wobbleDamping)
-            content = _writeLuaField(content, ["decoration", "wobble"], "mass", wobbleMass.toFixed(1))
-            content = _writeLuaField(content, ["decoration", "wobble"], "intensity", wobbleIntensity.toFixed(2))
-        }
-
-        // Effects 0.57: Glow
-        if (glowEnabled || _readLuaField(content, ["decoration", "glow"], "enabled", undefined) !== undefined) {
-            content = _writeLuaField(content, ["decoration", "glow"], "enabled", glowEnabled)
-            content = _writeLuaField(content, ["decoration", "glow"], "range", glowRange)
-            content = _writeLuaField(content, ["decoration", "glow"], "render_power", glowRenderPower)
-            content = _writeLuaField(content, ["decoration", "glow"], "color", "\"" + _qtHexToHyprRgba(glowColor) + "\"")
-            content = _writeLuaField(content, ["decoration", "glow"], "color_inactive", "\"" + _qtHexToHyprRgba(glowColorInactive) + "\"")
-        }
-
-        // Effects 0.57: Motion Blur
-        if (motionBlurEnabled || _readLuaField(content, ["decoration", "motion_blur"], "enabled", undefined) !== undefined) {
-            content = _writeLuaField(content, ["decoration", "motion_blur"], "enabled", motionBlurEnabled)
-            content = _writeLuaField(content, ["decoration", "motion_blur"], "samples", motionBlurSamples)
-        }
-
-        // Animations
-        content = _writeLuaField(content, ["animations"], "enabled", animationsEnabled)
-        content = _writeLuaFieldIfModified(content, ["animations"], "workspace_wraparound", animationsWorkspaceWraparound, "false")
-
-        // Dwindle
-        content = _writeLuaField(content, ["dwindle"], "preserve_split", preserveSplit)
-        content = _writeLuaField(content, ["dwindle"], "smart_split", smartSplit)
-        content = _writeLuaField(content, ["dwindle"], "force_split", dwindleForceSplit)
-        content = _writeLuaField(content, ["dwindle"], "default_split_ratio", dwindleDefaultSplitRatio.toFixed(2))
-        content = _writeLuaFieldIfModified(content, ["dwindle"], "smart_resizing", dwindleSmartResizing, "true")
-        content = _writeLuaFieldIfModified(content, ["dwindle"], "precise_mouse_move", dwindlePreciseMouseMove, "false")
-
-        // Master
-        content = _writeLuaField(content, ["master"], "orientation", "\"" + masterOrientation + "\"")
-        content = _writeLuaField(content, ["master"], "mfact", masterMfact.toFixed(2))
-        content = _writeLuaFieldIfModified(content, ["master"], "new_status", "\"" + masterNewStatus + "\"", "\"master\"")
-        content = _writeLuaFieldIfModified(content, ["master"], "new_on_top", masterNewOnTop, "false")
-        content = _writeLuaFieldIfModified(content, ["master"], "smart_resizing", masterSmartResizing, "true")
-        content = _writeLuaFieldIfModified(content, ["master"], "drop_at_cursor", masterDropAtCursor, "true")
-
-        // Scrolling
-        if (layout === "scrolling" || _readLuaField(content, ["scrolling"], "column_width", undefined) !== undefined) {
-            content = _writeLuaField(content, ["scrolling"], "column_width", scrollingColumnWidth.toFixed(2))
-            content = _writeLuaField(content, ["scrolling"], "direction", "\"" + scrollingDirection + "\"")
-            content = _writeLuaField(content, ["scrolling"], "focus_fit_method", "\"" + scrollingFocusFitMethod + "\"")
-            content = _writeLuaField(content, ["scrolling"], "follow_focus", scrollingFollowFocus)
-            content = _writeLuaField(content, ["scrolling"], "wrap_focus", scrollingWrapFocus)
-        }
-
-        // Misc in theme.lua
-        content = _writeLuaField(content, ["misc"], "disable_hyprland_logo", disableHyprlandLogo)
-
-        themeFile.setText(content)
-        reenableThemeWatcherTimer.restart()
-        triggerReload()
+        writeUserSettingsTimer.restart()
     }
 
     function writeInput() {
         if (root._loading) return
-        writeInputTimer.restart()
-    }
-
-    function _performWriteInput() {
-        if (root._loading) return
-        var content = inputFile.text()
-        if (!content) return
-
-        inputFile.watchChanges = false
-
-        // Input
-        content = _writeLuaField(content, ["input"], "kb_layout", "\"" + kbLayout + "\"")
-        content = _writeLuaField(content, ["input"], "kb_options", "\"" + kbOptions + "\"")
-        content = _writeLuaField(content, ["input"], "follow_mouse", followMouse)
-        content = _writeLuaFieldIfModified(content, ["input"], "follow_mouse_shrink", followMouseShrink, "0")
-        content = _writeLuaField(content, ["input"], "sensitivity", sensitivity.toFixed(2))
-        content = _writeLuaField(content, ["input"], "accel_profile", "\"" + accelProfile + "\"")
-        content = _writeLuaField(content, ["input"], "force_no_accel", forceNoAccel)
-        content = _writeLuaFieldIfModified(content, ["input"], "scroll_factor", scrollFactor.toFixed(2), "1.00")
-        content = _writeLuaFieldIfModified(content, ["input"], "left_handed", leftHanded, "false")
-        content = _writeLuaFieldIfModified(content, ["input"], "mouse_refocus", mouseRefocus, "false")
-        content = _writeLuaFieldIfModified(content, ["input"], "numlock_by_default", numlockByDefault, "false")
-        content = _writeLuaFieldIfModified(content, ["input"], "repeat_rate", repeatRate, "25")
-        content = _writeLuaFieldIfModified(content, ["input"], "repeat_delay", repeatDelay, "600")
-        content = _writeLuaFieldIfModified(content, ["input"], "swallow_focus_click", swallowFocusClick, "false")
-        content = _writeLuaFieldIfModified(content, ["input"], "focus_on_close", focusOnClose, "0")
-        content = _writeLuaFieldIfModified(content, ["input"], "special_fallthrough", specialFallthrough, "false")
-
-        // Touchpad
-        content = _writeLuaField(content, ["input", "touchpad"], "natural_scroll", naturalScroll)
-        content = _writeLuaField(content, ["input", "touchpad"], "tap_to_click", tapToClick)
-        content = _writeLuaField(content, ["input", "touchpad"], "disable_while_typing", disableWhileTyping)
-        content = _writeLuaFieldIfModified(content, ["input", "touchpad"], "clickfinger_behavior", touchpadClickfinger, "false")
-        content = _writeLuaFieldIfModified(content, ["input", "touchpad"], "tap_and_drag", touchpadTapAndDrag, "true")
-        content = _writeLuaFieldIfModified(content, ["input", "touchpad"], "middle_button_emulation", touchpadMiddleButtonEmulation, "false")
-        content = _writeLuaFieldIfModified(content, ["input", "touchpad"], "drag_3fg", touchpadDrag3fg, "0")
-        content = _writeLuaFieldIfModified(content, ["input", "touchpad"], "drag_lock", touchpadDragLock, "false")
-        content = _writeLuaFieldIfModified(content, ["input", "touchpad"], "scroll_factor", touchpadScrollFactor.toFixed(2), "1.00")
-
-        // Tablet & Touchdevice
-        content = _writeLuaFieldIfModified(content, ["input", "tablet"], "enabled", tabletEnabled, "true")
-        content = _writeLuaFieldIfModified(content, ["input", "tablet"], "relative_input", tabletRelativeInput, "false")
-        content = _writeLuaFieldIfModified(content, ["input", "tablet"], "left_handed", tabletLeftHanded, "false")
-        content = _writeLuaFieldIfModified(content, ["input", "touchdevice"], "enabled", touchdeviceEnabled, "true")
-
-        // Cursor
-        content = _writeLuaField(content, ["cursor"], "no_hardware_cursors", cursorNoHardwareCursors)
-        content = _writeLuaField(content, ["cursor"], "enable_hyprcursor", cursorEnableHyprcursor)
-        content = _writeLuaField(content, ["cursor"], "sync_gsettings_theme", cursorSyncGsettingsTheme)
-        content = _writeLuaFieldIfModified(content, ["cursor"], "inactive_timeout", cursorInactiveTimeout, "0")
-        content = _writeLuaFieldIfModified(content, ["cursor"], "hide_on_key_press", cursorHideOnKeyPress, "false")
-        content = _writeLuaFieldIfModified(content, ["cursor"], "hide_on_touch", cursorHideOnTouch, "true")
-        content = _writeLuaFieldIfModified(content, ["cursor"], "hide_on_tablet", cursorHideOnTablet, "false")
-        content = _writeLuaFieldIfModified(content, ["cursor"], "no_warps", cursorNoWarps, "false")
-        content = _writeLuaFieldIfModified(content, ["cursor"], "warp_on_monitor_change", cursorWarpOnMonitorChange, "-1")
-        content = _writeLuaFieldIfModified(content, ["cursor"], "warp_on_change_workspace", cursorWarpOnChangeWorkspace, "0")
-        content = _writeLuaFieldIfModified(content, ["cursor"], "warp_on_toggle_special", cursorWarpOnToggleSpecial, "0")
-        content = _writeLuaFieldIfModified(content, ["cursor"], "persistent_warps", cursorPersistentWarps, "false")
-        content = _writeLuaFieldIfModified(content, ["cursor"], "warp_back_after_non_mouse_input", cursorWarpBackAfterNonMouse, "false")
-        content = _writeLuaFieldIfModified(content, ["cursor"], "zoom_factor", cursorZoomFactor.toFixed(1), "1.0")
-        content = _writeLuaFieldIfModified(content, ["cursor"], "zoom_rigid", cursorZoomRigid, "false")
-
-        // Gestures in input.lua
-        content = _writeLuaFieldIfModified(content, ["gestures"], "workspace_swipe_forever", workspaceSwipeForever, "false")
-        content = _writeLuaFieldIfModified(content, ["gestures"], "workspace_swipe_cancel_ratio", workspaceSwipeCancelRatio.toFixed(2), "0.50")
-        content = _writeLuaFieldIfModified(content, ["gestures"], "workspace_swipe_min_speed_to_force", workspaceSwipeMinSpeed, "20")
-        content = _writeLuaFieldIfModified(content, ["gestures"], "workspace_swipe_direction_lock", workspaceSwipeDirectionLock, "true")
-        content = _writeLuaFieldIfModified(content, ["gestures"], "workspace_swipe_use_r", workspaceSwipeUseR, "false")
-        content = _writeLuaFieldIfModified(content, ["gestures"], "workspace_swipe_distance", workspaceSwipeDistance, "300")
-        content = _writeLuaFieldIfModified(content, ["gestures"], "workspace_swipe_invert", workspaceSwipeInvert, "true")
-        content = _writeLuaFieldIfModified(content, ["gestures"], "workspace_swipe_create_new", workspaceSwipeCreateNew, "true")
-
-        // Gesture call: comment/uncomment toggle
-        content = content.replace(/^(\s*)-{0,2}\s*(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m, "$1$2")
-        if (!workspaceSwipe) {
-            content = content.replace(/^(\s*)(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m, "$1--$2")
-        }
-
-        inputFile.setText(content)
-        reenableInputWatcherTimer.restart()
-        triggerReload()
+        writeUserSettingsTimer.restart()
     }
 
     function writeWindows() {
         if (root._loading) return
-        writeWindowsTimer.restart()
+        writeUserSettingsTimer.restart()
     }
 
-    function _performWriteWindows() {
-        if (root._loading) return
-        var content = windowsFile.text()
-        if (!content) return
+    function _writeOverride(userSrc, baseSrc, path, key, valStr, currentVal, fallbackVal, kind) {
+        var existingInUser = _readLuaField(userSrc, path, key, undefined)
+        if (existingInUser !== undefined) {
+            return _writeLuaField(userSrc, path, key, valStr)
+        }
+        var baseRaw = _readLuaField(baseSrc, path, key, undefined)
+        var differs = false
+        if (kind === "color") {
+            var baseHex = _hyprColorToQtHex(baseRaw, fallbackVal).toLowerCase()
+            differs = (String(currentVal).toLowerCase() !== baseHex)
+        } else if (kind === "number") {
+            var baseNum = Number(baseRaw !== undefined ? baseRaw : fallbackVal)
+            differs = Math.abs(Number(currentVal) - baseNum) > 1e-5
+        } else if (kind === "bool") {
+            var baseBool = Boolean(baseRaw !== undefined ? baseRaw : fallbackVal)
+            differs = (Boolean(currentVal) !== baseBool)
+        } else {
+            var baseStr = String(baseRaw !== undefined ? baseRaw : fallbackVal)
+            differs = (String(currentVal) !== baseStr)
+        }
+        if (differs) {
+            return _writeLuaField(userSrc, path, key, valStr)
+        }
+        return userSrc
+    }
 
-        windowsFile.watchChanges = false
+    function _performWriteUserSettings() {
+        if (root._loading) return
+
+        var originalUser = userSettingsFile.text() || ""
+        var content = originalUser.trim() !== ""
+            ? originalUser
+            : "-- =============================================================================\n"
+              + "-- CONFIGURACIÓN Y OVERRIDES DEL USUARIO\n"
+              + "-- =============================================================================\n"
+              + "-- Este archivo es generado y actualizado por Quickshell al modificar sliders y\n"
+              + "-- preferencias en la interfaz (Centro de Control).\n"
+              + "-- Está ignorado por Git para mantener el repositorio limpio y portable.\n\n"
+              + "hl.config({\n})\n"
+
+        var themeBase = themeFile.text() || ""
+        var inputBase = inputFile.text() || ""
+        var windowsBase = windowsFile.text() || ""
+        var didWrite = false
+
+        // General
+        content = _writeOverride(content, themeBase, ["hl.config", "general"], "border_size", borderSize, borderSize, 0, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "general"], "gaps_in", gapsIn, gapsIn, 3, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "general"], "gaps_out", gapsOut, gapsOut, 10, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "general"], "gaps_workspaces", gapsWorkspaces, gapsWorkspaces, 50, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "general"], "resize_on_border", resizeOnBorder, resizeOnBorder, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "general"], "extend_border_grab_area", extendBorderGrabArea, extendBorderGrabArea, 15, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "general"], "hover_icon_on_border", hoverIconOnBorder, hoverIconOnBorder, false, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "general"], "allow_tearing", allowTearing, allowTearing, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "general"], "no_focus_fallback", noFocusFallback, noFocusFallback, false, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "general"], "layout", "\"" + layout + "\"", layout, "dwindle", "string")
+
+        // Snap
+        content = _writeOverride(content, themeBase, ["hl.config", "general", "snap"], "enabled", snapEnabled, snapEnabled, false, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "general", "snap"], "window_gap", snapWindowGap, snapWindowGap, 10, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "general", "snap"], "monitor_gap", snapMonitorGap, snapMonitorGap, 10, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "general", "snap"], "border_overlap", snapBorderOverlap, snapBorderOverlap, false, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "general", "snap"], "respect_gaps", snapRespectGaps, snapRespectGaps, false, "bool")
+
+        // Decoration
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "rounding", rounding, rounding, 20, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "rounding_power", roundingPower.toFixed(2), roundingPower, 2.0, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "active_opacity", activeOpacity.toFixed(2), activeOpacity, 1.0, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "inactive_opacity", inactiveOpacity.toFixed(2), inactiveOpacity, 1.0, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "fullscreen_opacity", fullscreenOpacity.toFixed(2), fullscreenOpacity, 1.0, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "dim_inactive", dimInactive, dimInactive, false, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "dim_strength", dimStrength.toFixed(2), dimStrength, 0.5, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "dim_special", dimSpecial.toFixed(2), dimSpecial, 0.2, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "dim_around", dimAround.toFixed(2), dimAround, 0.4, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "dim_modal", dimModal, dimModal, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "border_part_of_window", borderPartOfWindow, borderPartOfWindow, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "screen_shader", "\"" + screenShader + "\"", screenShader, "", "string")
+
+        // Shadows
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "enabled", shadowEnabled, shadowEnabled, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "range", shadowRange, shadowRange, 4, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "render_power", shadowRenderPower, shadowRenderPower, 3, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "scale", shadowScale.toFixed(2), shadowScale, 1.0, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "sharp", shadowSharp, shadowSharp, false, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "color", "\"" + _qtHexToHyprRgba(shadowColor) + "\"", shadowColor, "#ee1a1a1a", "color")
+
+        // Blur Base
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "enabled", blurEnabled, blurEnabled, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "variant", "\"" + blurVariant + "\"", blurVariant, "kawase", "string")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "proportional", blurProportional, blurProportional, false, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "size", blurSize, blurSize, 3, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "passes", blurPasses, blurPasses, 3, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "ignore_opacity", blurIgnoreOpacity, blurIgnoreOpacity, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "new_optimizations", blurNewOptimizations, blurNewOptimizations, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "xray", blurXray, blurXray, false, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "noise", blurNoise.toFixed(5), blurNoise, 0.01157, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "contrast", blurContrast.toFixed(3), blurContrast, 0.947, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "brightness", blurBrightness.toFixed(3), blurBrightness, 0.899, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "vibrancy", blurVibrancy.toFixed(3), blurVibrancy, 0.296, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "vibrancy_darkness", blurVibrancyDarkness.toFixed(1), blurVibrancyDarkness, 0.1, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "special", blurSpecial, blurSpecial, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "popups", blurPopups, blurPopups, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "popups_ignorealpha", blurPopupsIgnorealpha.toFixed(1), blurPopupsIgnorealpha, 0.2, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "input_methods", blurInputMethods, blurInputMethods, false, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "input_methods_ignorealpha", blurInputMethodsIgnorealpha.toFixed(1), blurInputMethodsIgnorealpha, 0.2, "number")
+
+        // Blur Glass (Frost, Prism, Drops, Heat Shimmer, Aurora)
+        var usesGlass = ["frost", "prism", "drops", "heat_shimmer", "aurora"].indexOf(blurVariant) !== -1
+        if (usesGlass || _readLuaField(content, ["hl.config", "decoration", "blur", "glass"], "size", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "glass"], "size", blurGlassSize, blurGlassSize, 40, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "glass"], "refraction", blurGlassRefraction.toFixed(1), blurGlassRefraction, 20.0, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "glass"], "roughness", blurGlassRoughness.toFixed(2), blurGlassRoughness, 1.0, "number")
+        }
+        if (blurVariant === "drops" || _readLuaField(content, ["hl.config", "decoration", "blur", "drops"], "speed", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "drops"], "speed", blurDropsSpeed.toFixed(1), blurDropsSpeed, 3.0, "number")
+        }
+        if (blurVariant === "heat_shimmer" || _readLuaField(content, ["hl.config", "decoration", "blur", "heat_shimmer"], "speed", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "heat_shimmer"], "speed", blurHeatShimmerSpeed.toFixed(1), blurHeatShimmerSpeed, 1.0, "number")
+        }
+
+        // Blur Acrylic
+        if (blurVariant === "acrylic" || _readLuaField(content, ["hl.config", "decoration", "blur", "acrylic"], "refraction", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "acrylic"], "refraction", blurAcrylicRefraction.toFixed(1), blurAcrylicRefraction, 24.0, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "acrylic"], "bulb", blurAcrylicBulb, blurAcrylicBulb, 48, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "acrylic"], "clarity", blurAcrylicClarity.toFixed(2), blurAcrylicClarity, 0.82, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "acrylic"], "aberration", blurAcrylicAberration.toFixed(3), blurAcrylicAberration, 0.025, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "acrylic"], "tint", "\"" + _qtHexToHyprRgba(blurAcrylicTint) + "\"", blurAcrylicTint, "#14eef5ff", "color")
+        }
+
+        // Blur Aurora
+        if (blurVariant === "aurora" || _readLuaField(content, ["hl.config", "decoration", "blur", "aurora"], "speed", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "aurora"], "speed", blurAuroraSpeed.toFixed(1), blurAuroraSpeed, 1.0, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "aurora"], "intensity", blurAuroraIntensity.toFixed(2), blurAuroraIntensity, 0.35, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "aurora"], "color1", "\"" + _qtHexToHyprRgba(blurAuroraColor1) + "\"", blurAuroraColor1, "#29f0a0ff", "color")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "aurora"], "color2", "\"" + _qtHexToHyprRgba(blurAuroraColor2) + "\"", blurAuroraColor2, "#7a4dffff", "color")
+        }
+
+        // Blur Haze
+        if (blurVariant === "haze" || _readLuaField(content, ["hl.config", "decoration", "blur", "haze"], "intensity", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "haze"], "intensity", blurHazeIntensity.toFixed(2), blurHazeIntensity, 0.35, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "haze"], "iridescence", blurHazeIridescence.toFixed(2), blurHazeIridescence, 0.70, "number")
+        }
+
+        // Blur Ripple
+        if (blurVariant === "ripple" || _readLuaField(content, ["hl.config", "decoration", "blur", "ripple"], "strength", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "ripple"], "strength", blurRippleStrength.toFixed(1), blurRippleStrength, 30.0, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "ripple"], "radius", blurRippleRadius, blurRippleRadius, 400, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "ripple"], "width", blurRippleWidth, blurRippleWidth, 32, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "ripple"], "duration", blurRippleDuration.toFixed(2), blurRippleDuration, 0.45, "number")
+        }
+
+        // Blur Water
+        if (blurVariant === "water" || _readLuaField(content, ["hl.config", "decoration", "blur", "water"], "strength", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "water"], "strength", blurWaterStrength.toFixed(1), blurWaterStrength, 32.0, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "water"], "radius", blurWaterRadius, blurWaterRadius, 20, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "water"], "speed", blurWaterSpeed.toFixed(2), blurWaterSpeed, 0.76, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "water"], "damping", blurWaterDamping.toFixed(2), blurWaterDamping, 0.95, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "water"], "duration", blurWaterDuration.toFixed(1), blurWaterDuration, 12.0, "number")
+        }
+
+        // Blur Fluid Jar
+        if (blurVariant === "fluid_jar" || _readLuaField(content, ["hl.config", "decoration", "blur", "fluid_jar"], "speed", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "color", "\"" + _qtHexToHyprRgba(blurFluidJarColor) + "\"", blurFluidJarColor, "#cc3399ff", "color")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "speed", blurFluidJarSpeed.toFixed(1), blurFluidJarSpeed, 3.7, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "fill_amount", blurFluidJarFillAmount.toFixed(2), blurFluidJarFillAmount, 0.5, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "mass", blurFluidJarMass.toFixed(1), blurFluidJarMass, 1.4, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "precision", blurFluidJarPrecision.toFixed(1), blurFluidJarPrecision, 2.0, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "turbulence", blurFluidJarTurbulence.toFixed(1), blurFluidJarTurbulence, 1.2, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "distortion", blurFluidJarDistortion.toFixed(1), blurFluidJarDistortion, 8.0, "number")
+        }
+
+        // Effects 0.57: Wobble
+        if (wobbleEnabled || _readLuaField(content, ["hl.config", "decoration", "wobble"], "enabled", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "wobble"], "enabled", wobbleEnabled, wobbleEnabled, false, "bool")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "wobble"], "mesh", wobbleMesh, wobbleMesh, 12, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "wobble"], "stiffness", wobbleStiffness, wobbleStiffness, 200, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "wobble"], "damping", wobbleDamping, wobbleDamping, 12, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "wobble"], "mass", wobbleMass.toFixed(1), wobbleMass, 1.0, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "wobble"], "intensity", wobbleIntensity.toFixed(2), wobbleIntensity, 0.2, "number")
+        }
+
+        // Effects 0.57: Glow
+        if (glowEnabled || _readLuaField(content, ["hl.config", "decoration", "glow"], "enabled", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "glow"], "enabled", glowEnabled, glowEnabled, false, "bool")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "glow"], "range", glowRange, glowRange, 10, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "glow"], "render_power", glowRenderPower, glowRenderPower, 3, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "glow"], "color", "\"" + _qtHexToHyprRgba(glowColor) + "\"", glowColor, "#ee33ccff", "color")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "glow"], "color_inactive", "\"" + _qtHexToHyprRgba(glowColorInactive) + "\"", glowColorInactive, "#ffffffff", "color")
+        }
+
+        // Effects 0.57: Motion Blur
+        if (motionBlurEnabled || _readLuaField(content, ["hl.config", "decoration", "motion_blur"], "enabled", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "motion_blur"], "enabled", motionBlurEnabled, motionBlurEnabled, false, "bool")
+            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "motion_blur"], "samples", motionBlurSamples, motionBlurSamples, 7, "number")
+        }
+
+        // Animations
+        content = _writeOverride(content, themeBase, ["hl.config", "animations"], "enabled", animationsEnabled, animationsEnabled, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "animations"], "workspace_wraparound", animationsWorkspaceWraparound, animationsWorkspaceWraparound, false, "bool")
+
+        // Dwindle
+        content = _writeOverride(content, themeBase, ["hl.config", "dwindle"], "preserve_split", preserveSplit, preserveSplit, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "dwindle"], "smart_split", smartSplit, smartSplit, false, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "dwindle"], "force_split", dwindleForceSplit, dwindleForceSplit, 0, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "dwindle"], "default_split_ratio", dwindleDefaultSplitRatio.toFixed(2), dwindleDefaultSplitRatio, 1.0, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "dwindle"], "smart_resizing", dwindleSmartResizing, dwindleSmartResizing, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "dwindle"], "precise_mouse_move", dwindlePreciseMouseMove, dwindlePreciseMouseMove, false, "bool")
+
+        // Master
+        content = _writeOverride(content, themeBase, ["hl.config", "master"], "orientation", "\"" + masterOrientation + "\"", masterOrientation, "left", "string")
+        content = _writeOverride(content, themeBase, ["hl.config", "master"], "mfact", masterMfact.toFixed(2), masterMfact, 0.55, "number")
+        content = _writeOverride(content, themeBase, ["hl.config", "master"], "new_status", "\"" + masterNewStatus + "\"", masterNewStatus, "master", "string")
+        content = _writeOverride(content, themeBase, ["hl.config", "master"], "new_on_top", masterNewOnTop, masterNewOnTop, false, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "master"], "smart_resizing", masterSmartResizing, masterSmartResizing, true, "bool")
+        content = _writeOverride(content, themeBase, ["hl.config", "master"], "drop_at_cursor", masterDropAtCursor, masterDropAtCursor, true, "bool")
+
+        // Scrolling
+        if (layout === "scrolling" || _readLuaField(content, ["hl.config", "scrolling"], "column_width", undefined) !== undefined) {
+            content = _writeOverride(content, themeBase, ["hl.config", "scrolling"], "column_width", scrollingColumnWidth.toFixed(2), scrollingColumnWidth, 0.5, "number")
+            content = _writeOverride(content, themeBase, ["hl.config", "scrolling"], "direction", "\"" + scrollingDirection + "\"", scrollingDirection, "right", "string")
+            content = _writeOverride(content, themeBase, ["hl.config", "scrolling"], "focus_fit_method", "\"" + scrollingFocusFitMethod + "\"", scrollingFocusFitMethod, "center", "string")
+            content = _writeOverride(content, themeBase, ["hl.config", "scrolling"], "follow_focus", scrollingFollowFocus, scrollingFollowFocus, true, "bool")
+            content = _writeOverride(content, themeBase, ["hl.config", "scrolling"], "wrap_focus", scrollingWrapFocus, scrollingWrapFocus, true, "bool")
+        }
+
+        // Misc in theme.lua
+        content = _writeOverride(content, themeBase, ["hl.config", "misc"], "disable_hyprland_logo", disableHyprlandLogo, disableHyprlandLogo, true, "bool")
+
+        // Input
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "kb_layout", "\"" + kbLayout + "\"", kbLayout, "us,es", "string")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "kb_options", "\"" + kbOptions + "\"", kbOptions, "grp:win_space_toggle", "string")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "follow_mouse", followMouse, followMouse, 1, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "follow_mouse_shrink", followMouseShrink, followMouseShrink, 0, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "sensitivity", sensitivity.toFixed(2), sensitivity, 0.0, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "accel_profile", "\"" + accelProfile + "\"", accelProfile, "flat", "string")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "force_no_accel", forceNoAccel, forceNoAccel, true, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "scroll_factor", scrollFactor.toFixed(2), scrollFactor, 1.0, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "left_handed", leftHanded, leftHanded, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "mouse_refocus", mouseRefocus, mouseRefocus, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "numlock_by_default", numlockByDefault, numlockByDefault, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "repeat_rate", repeatRate, repeatRate, 25, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "repeat_delay", repeatDelay, repeatDelay, 600, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "swallow_focus_click", swallowFocusClick, swallowFocusClick, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "focus_on_close", focusOnClose, focusOnClose, 0, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "input"], "special_fallthrough", specialFallthrough, specialFallthrough, false, "bool")
+
+        // Touchpad
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "natural_scroll", naturalScroll, naturalScroll, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "tap_to_click", tapToClick, tapToClick, true, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "disable_while_typing", disableWhileTyping, disableWhileTyping, true, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "clickfinger_behavior", touchpadClickfinger, touchpadClickfinger, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "tap_and_drag", touchpadTapAndDrag, touchpadTapAndDrag, true, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "middle_button_emulation", touchpadMiddleButtonEmulation, touchpadMiddleButtonEmulation, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "drag_3fg", touchpadDrag3fg, touchpadDrag3fg, 0, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "drag_lock", touchpadDragLock, touchpadDragLock, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "scroll_factor", touchpadScrollFactor.toFixed(2), touchpadScrollFactor, 1.0, "number")
+
+        // Tablet & Touchdevice
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "tablet"], "enabled", tabletEnabled, tabletEnabled, true, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "tablet"], "relative_input", tabletRelativeInput, tabletRelativeInput, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "tablet"], "left_handed", tabletLeftHanded, tabletLeftHanded, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchdevice"], "enabled", touchdeviceEnabled, touchdeviceEnabled, true, "bool")
+
+        // Cursor
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "no_hardware_cursors", cursorNoHardwareCursors, cursorNoHardwareCursors, 1, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "enable_hyprcursor", cursorEnableHyprcursor, cursorEnableHyprcursor, true, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "sync_gsettings_theme", cursorSyncGsettingsTheme, cursorSyncGsettingsTheme, true, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "inactive_timeout", cursorInactiveTimeout, cursorInactiveTimeout, 0, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "hide_on_key_press", cursorHideOnKeyPress, cursorHideOnKeyPress, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "hide_on_touch", cursorHideOnTouch, cursorHideOnTouch, true, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "hide_on_tablet", cursorHideOnTablet, cursorHideOnTablet, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "no_warps", cursorNoWarps, cursorNoWarps, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "warp_on_monitor_change", cursorWarpOnMonitorChange, cursorWarpOnMonitorChange, -1, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "warp_on_change_workspace", cursorWarpOnChangeWorkspace, cursorWarpOnChangeWorkspace, 0, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "warp_on_toggle_special", cursorWarpOnToggleSpecial, cursorWarpOnToggleSpecial, 0, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "persistent_warps", cursorPersistentWarps, cursorPersistentWarps, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "warp_back_after_non_mouse_input", cursorWarpBackAfterNonMouse, cursorWarpBackAfterNonMouse, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "zoom_factor", cursorZoomFactor.toFixed(1), cursorZoomFactor, 1.0, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "zoom_rigid", cursorZoomRigid, cursorZoomRigid, false, "bool")
+
+        // Gestures
+        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_forever", workspaceSwipeForever, workspaceSwipeForever, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_cancel_ratio", workspaceSwipeCancelRatio.toFixed(2), workspaceSwipeCancelRatio, 0.5, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_min_speed_to_force", workspaceSwipeMinSpeed, workspaceSwipeMinSpeed, 20, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_direction_lock", workspaceSwipeDirectionLock, workspaceSwipeDirectionLock, true, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_use_r", workspaceSwipeUseR, workspaceSwipeUseR, false, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_distance", workspaceSwipeDistance, workspaceSwipeDistance, 300, "number")
+        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_invert", workspaceSwipeInvert, workspaceSwipeInvert, true, "bool")
+        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_create_new", workspaceSwipeCreateNew, workspaceSwipeCreateNew, true, "bool")
+
+        if (inputBase) {
+            var mGesture = inputBase.match(/^\s*(--)?\s*hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace"/m)
+            if (mGesture && (!mGesture[1]) !== workspaceSwipe) {
+                var newInput = inputBase.replace(/^(\s*)-{0,2}\s*(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m,
+                    workspaceSwipe ? "$1$2" : "$1--$2")
+                if (newInput !== inputBase) {
+                    inputFile.watchChanges = false
+                    inputFile.setText(newInput)
+                    reenableInputWatcherTimer.restart()
+                    didWrite = true
+                }
+            }
+        }
 
         // Ecosystem
-        content = _writeLuaField(content, ["ecosystem"], "no_update_news", noUpdateNews)
-        content = _writeLuaFieldIfModified(content, ["ecosystem"], "no_donation_nag", noDonationNag, "true")
-        content = _writeLuaFieldIfModified(content, ["ecosystem"], "enforce_permissions", enforcePermissions, "false")
+        content = _writeOverride(content, windowsBase, ["hl.config", "ecosystem"], "no_update_news", noUpdateNews, noUpdateNews, true, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "ecosystem"], "no_donation_nag", noDonationNag, noDonationNag, true, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "ecosystem"], "enforce_permissions", enforcePermissions, enforcePermissions, false, "bool")
 
         // XWayland
-        content = _writeLuaFieldIfModified(content, ["xwayland"], "enabled", xwaylandEnabled, "true")
-        content = _writeLuaField(content, ["xwayland"], "force_zero_scaling", xwaylandZeroScaling)
-        content = _writeLuaFieldIfModified(content, ["xwayland"], "use_nearest_neighbor", xwaylandUseNearestNeighbor, "true")
+        content = _writeOverride(content, windowsBase, ["hl.config", "xwayland"], "enabled", xwaylandEnabled, xwaylandEnabled, true, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "xwayland"], "force_zero_scaling", xwaylandZeroScaling, xwaylandZeroScaling, true, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "xwayland"], "use_nearest_neighbor", xwaylandUseNearestNeighbor, xwaylandUseNearestNeighbor, true, "bool")
 
         // Layers 0.57
-        content = _writeLuaFieldIfModified(content, ["layers"], "layers_hog_keyboard_focus", layersHogKeyboardFocus, "true")
-        content = _writeLuaFieldIfModified(content, ["layers"], "allow_new_top_layers_over_existing_fullscreen", allowNewTopLayersOverFullscreen, "true")
+        content = _writeOverride(content, windowsBase, ["hl.config", "layers"], "layers_hog_keyboard_focus", layersHogKeyboardFocus, layersHogKeyboardFocus, true, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "layers"], "allow_new_top_layers_over_existing_fullscreen", allowNewTopLayersOverFullscreen, allowNewTopLayersOverFullscreen, true, "bool")
 
         // Render 0.57
-        content = _writeLuaFieldIfModified(content, ["render"], "use_fp16", renderUseFp16, "2")
-        content = _writeLuaFieldIfModified(content, ["render"], "use_shader_blur_blend", renderUseShaderBlurBlend, "false")
-        content = _writeLuaFieldIfModified(content, ["render"], "direct_scanout", renderDirectScanout, "0")
-        content = _writeLuaFieldIfModified(content, ["render"], "new_render_scheduling", renderNewRenderScheduling, "false")
-        content = _writeLuaFieldIfModified(content, ["render"], "cm_enabled", renderCmEnabled, "true")
-        content = _writeLuaFieldIfModified(content, ["render"], "cm_auto_hdr", renderCmAutoHdr, "0")
+        content = _writeOverride(content, windowsBase, ["hl.config", "render"], "use_fp16", renderUseFp16, renderUseFp16, 2, "number")
+        content = _writeOverride(content, windowsBase, ["hl.config", "render"], "use_shader_blur_blend", renderUseShaderBlurBlend, renderUseShaderBlurBlend, false, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "render"], "direct_scanout", renderDirectScanout, renderDirectScanout, 0, "number")
+        content = _writeOverride(content, windowsBase, ["hl.config", "render"], "new_render_scheduling", renderNewRenderScheduling, renderNewRenderScheduling, false, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "render"], "cm_enabled", renderCmEnabled, renderCmEnabled, true, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "render"], "cm_auto_hdr", renderCmAutoHdr, renderCmAutoHdr, 0, "number")
 
         // Debug VFR
-        content = _writeLuaFieldIfModified(content, ["debug"], "vfr", debugVfr, "true")
+        content = _writeOverride(content, windowsBase, ["hl.config", "debug"], "vfr", debugVfr, debugVfr, true, "bool")
 
         // Binds
-        content = _writeLuaFieldIfModified(content, ["binds"], "workspace_back_and_forth", bindsWorkspaceBackAndForth, "0")
-        content = _writeLuaFieldIfModified(content, ["binds"], "allow_workspace_cycles", bindsAllowWorkspaceCycles, "false")
-        content = _writeLuaFieldIfModified(content, ["binds"], "hide_special_on_workspace_change", bindsHideSpecialOnWorkspaceChange, "false")
-        content = _writeLuaFieldIfModified(content, ["binds"], "movefocus_cycles_fullscreen", bindsMovefocusCyclesFullscreen, "false")
+        content = _writeOverride(content, windowsBase, ["hl.config", "binds"], "workspace_back_and_forth", bindsWorkspaceBackAndForth, bindsWorkspaceBackAndForth, 0, "number")
+        content = _writeOverride(content, windowsBase, ["hl.config", "binds"], "allow_workspace_cycles", bindsAllowWorkspaceCycles, bindsAllowWorkspaceCycles, false, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "binds"], "hide_special_on_workspace_change", bindsHideSpecialOnWorkspaceChange, bindsHideSpecialOnWorkspaceChange, false, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "binds"], "movefocus_cycles_fullscreen", bindsMovefocusCyclesFullscreen, bindsMovefocusCyclesFullscreen, false, "bool")
 
         // Misc
-        content = _writeLuaField(content, ["misc"], "enable_anr_dialog", enableAnrDialog)
-        content = _writeLuaFieldIfModified(content, ["misc"], "anr_missed_pings", anrMissedPings, "3")
-        content = _writeLuaField(content, ["misc"], "enable_swallow", enableSwallow)
-        content = _writeLuaFieldIfModified(content, ["misc"], "middle_click_paste", middleClickPaste, "true")
-        content = _writeLuaFieldIfModified(content, ["misc"], "close_special_on_empty", closeSpecialOnEmpty, "true")
-        content = _writeLuaFieldIfModified(content, ["misc"], "mouse_move_focuses_monitor", mouseMoveFocusesMonitor, "true")
-        content = _writeLuaFieldIfModified(content, ["misc"], "session_lock_xray", sessionLockXray, "false")
-        content = _writeLuaFieldIfModified(content, ["misc"], "focus_on_activate", focusOnActivate, "false")
-        content = _writeLuaFieldIfModified(content, ["misc"], "animate_manual_resizes", animateManualResizes, "false")
-        content = _writeLuaFieldIfModified(content, ["misc"], "animate_mouse_windowdragging", animateMouseWindowdragging, "false")
-        content = _writeLuaFieldIfModified(content, ["misc"], "disable_splash_rendering", disableSplash, "true")
+        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "enable_anr_dialog", enableAnrDialog, enableAnrDialog, false, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "anr_missed_pings", anrMissedPings, anrMissedPings, 3, "number")
+        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "enable_swallow", enableSwallow, enableSwallow, true, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "middle_click_paste", middleClickPaste, middleClickPaste, true, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "close_special_on_empty", closeSpecialOnEmpty, closeSpecialOnEmpty, true, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "mouse_move_focuses_monitor", mouseMoveFocusesMonitor, mouseMoveFocusesMonitor, true, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "session_lock_xray", sessionLockXray, sessionLockXray, false, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "focus_on_activate", focusOnActivate, focusOnActivate, false, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "animate_manual_resizes", animateManualResizes, animateManualResizes, false, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "animate_mouse_windowdragging", animateMouseWindowdragging, animateMouseWindowdragging, false, "bool")
+        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "disable_splash_rendering", disableSplash, disableSplash, true, "bool")
 
-        windowsFile.setText(content)
-        reenableWindowsWatcherTimer.restart()
-        triggerReload()
+        if (content !== originalUser) {
+            userSettingsFile.watchChanges = false
+            userSettingsFile.setText(content)
+            reenableUserSettingsWatcherTimer.restart()
+            didWrite = true
+        }
+
+        if (didWrite) {
+            triggerReload()
+        }
     }
 
     onBlurProportionalChanged: {
