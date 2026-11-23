@@ -778,11 +778,13 @@ exec_config_hyprland() {
             ;;
         *)
             rm -f "$LOCKFILE"
+            local cfg_target=""
             if [ -f "$HOME/.config/hypr/${sel}.lua" ]; then
-                kitty nvim "$HOME/.config/hypr/${sel}.lua" &>/dev/null &
-            else
-                kitty nvim "$HOME/.config/hypr/${sel}.conf" &>/dev/null &
+                cfg_target="$HOME/.config/hypr/${sel}.lua"
+            elif [ -f "$HOME/.config/hypr/${sel}.conf" ]; then
+                cfg_target="$HOME/.config/hypr/${sel}.conf"
             fi
+            [ -n "$cfg_target" ] && nohup setsid xdg-open "$cfg_target" &>/dev/null &
             ;;
     esac
 }
