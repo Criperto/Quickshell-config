@@ -12,5 +12,9 @@
     "continue": "",
     "back": "",
     "finish": ""
+  },
+  "shell": {
+    "title": "",
+    "subtitle": ""
   }
 }

@@ -119,7 +119,10 @@ Item {
                                 expectedVal = false;
                             }
 
-                            var curVal = ConfigRegistry.getValue(root.moduleId, condKey);
+                            var effModId = (fieldDelegateWrapper.modelData && fieldDelegateWrapper.modelData.moduleId)
+                                ? fieldDelegateWrapper.modelData.moduleId
+                                : root.moduleId;
+                            var curVal = ConfigRegistry.getValue(effModId, condKey);
                             if (curVal === undefined) {
                                 for (var j = 0; j < root.schema.length; j++) {
                                     if (root.schema[j].key === condKey) {
@@ -152,7 +155,7 @@ Item {
                         onLoaded: {
                             if (item) {
                                 item.entry = { "header": fieldDelegateWrapper.modelData.header };
-                                item.moduleId = root.moduleId;
+                                item.moduleId = (fieldDelegateWrapper.modelData && fieldDelegateWrapper.modelData.moduleId) ? fieldDelegateWrapper.modelData.moduleId : root.moduleId;
                             }
                         }
                     }
@@ -164,7 +167,7 @@ Item {
                         onLoaded: {
                             if (item) {
                                 item.entry = { "subheader": fieldDelegateWrapper.modelData.subheader };
-                                item.moduleId = root.moduleId;
+                                item.moduleId = (fieldDelegateWrapper.modelData && fieldDelegateWrapper.modelData.moduleId) ? fieldDelegateWrapper.modelData.moduleId : root.moduleId;
                             }
                         }
                     }
@@ -204,7 +207,7 @@ Item {
                         onLoaded: {
                             if (item) {
                                 item.entry = fieldDelegateWrapper.modelData;
-                                item.moduleId = root.moduleId;
+                                item.moduleId = (fieldDelegateWrapper.modelData && fieldDelegateWrapper.modelData.moduleId) ? fieldDelegateWrapper.modelData.moduleId : root.moduleId;
                             }
                         }
                     }

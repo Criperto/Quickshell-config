@@ -12,5 +12,9 @@
     "continue": "Продолжить",
     "back": "Назад",
     "finish": "Готово"
+  },
+  "shell": {
+    "title": "Настройка Shell",
+    "subtitle": "Настройки Quickshell"
   }
 }

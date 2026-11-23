@@ -12,5 +12,9 @@
     "continue": "Continue",
     "back": "Back",
     "finish": "Finish"
+  },
+  "shell": {
+    "title": "Configure Shell",
+    "subtitle": "Quickshell settings"
   }
 }

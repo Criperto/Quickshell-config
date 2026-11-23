@@ -12,5 +12,9 @@
     "continue": "आगे बढ़ें",
     "back": "पीछे",
     "finish": "समाप्त"
+  },
+  "shell": {
+    "title": "Shell कॉन्फ़िगर करें",
+    "subtitle": "Quickshell सेटिंग्स"
   }
 }

@@ -81,7 +81,7 @@ PanelWindow {
         id: previewCard
 
         property int currentStep: 0
-        readonly property int totalSteps: 2
+        readonly property int totalSteps: 3
 
         anchors.fill: parent
         anchors.margins: win.animatedGap
@@ -143,6 +143,18 @@ PanelWindow {
                 opacity: previewCard.currentStep === 1 ? 1.0 : 0.0
                 visible: opacity > 0.001
                 enabled: previewCard.currentStep === 1
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                }
+            }
+
+            WelcomeShellPage {
+                anchors.fill: parent
+                opacity: previewCard.currentStep === 2 ? 1.0 : 0.0
+                visible: opacity > 0.001
+                enabled: previewCard.currentStep === 2
 
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -260,8 +272,10 @@ PanelWindow {
                 implicitHeight: 36
                 horizontalPadding: 24
                 fontSize: Theme.fontSizeBody
-                text: I18n.t("welcome.actions.continue", "Continuar")
-                iconSource: Theme.iconsPath + "chevron-right.svg"
+                text: previewCard.currentStep >= previewCard.totalSteps - 1
+                    ? I18n.t("welcome.actions.finish", "Finalizar")
+                    : I18n.t("welcome.actions.continue", "Continuar")
+                iconSource: Theme.iconsPath + (previewCard.currentStep >= previewCard.totalSteps - 1 ? "check.svg" : "chevron-right.svg")
                 iconSize: 14
                 btnColor: Theme.accent
                 onClicked: {

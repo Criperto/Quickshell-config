@@ -1,3 +1,4 @@
 WelcomeOverlay      1.0 WelcomeOverlay.qml
 WelcomeHeroPage     1.0 WelcomeHeroPage.qml
 WelcomeHyprlandPage 1.0 WelcomeHyprlandPage.qml
+WelcomeShellPage    1.0 WelcomeShellPage.qml
