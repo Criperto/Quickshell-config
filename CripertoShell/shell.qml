@@ -198,6 +198,18 @@ ShellRoot {
             DisplaysState.toggleBlueLightFilter();
         }
 
+        // Oculta/muestra temporalmente barra y dock ignorando autoHide (runtime-only; vuelve a false en reload/reinicio).
+        // Uso: qs ipc call shell setBarAndDockHidden true|false
+        function setBarAndDockHidden(hidden: bool) {
+            var h = (hidden === true || hidden === "true" || hidden === 1 || hidden === "1");
+            if (BarStyleConfig.forceHidden !== h) BarStyleConfig.forceHidden = h;
+            if (DockConfig.forceHidden !== h) DockConfig.forceHidden = h;
+        }
+
+        function getBarAndDockHidden(): bool {
+            return BarStyleConfig.forceHidden && DockConfig.forceHidden;
+        }
+
         // Uso: qs ipc call shell help
         function help(): string {
             return [
@@ -211,6 +223,8 @@ ShellRoot {
                 "│    toggleDnd             Activa/desactiva No Molestar      │",
                 "│    selectConfigModule    Abre un módulo del Config App     │",
                 "│    toggleBlueLightFilter Activa/desactiva filtro luz azul  │",
+                "│    setBarAndDockHidden   Oculta/muestra barra y dock       │",
+                "│    getBarAndDockHidden   Consulta si barra/dock ocultos    │",
                 "│    setPowerProfile       Fija perfil (power-saver/balanced)│",
                 "│    getPowerProfile       Consulta perfil de energía activo │",
                 "│    getAvailablePowerProfiles Lista perfiles soportados     │",

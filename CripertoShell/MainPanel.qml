@@ -24,12 +24,22 @@ Scope {
     required property ShellScreen modelData
 
     property bool _hovered: false
-    readonly property bool _barShown: !WallpaperConfig.selectorActive && (!BarStyleConfig.autoHide || _hovered || MediaPlayerState.isExpanded || !_anyOverlap)
+    readonly property bool _barShown: !WallpaperConfig.selectorActive && !BarStyleConfig.forceHidden && (!BarStyleConfig.autoHide || _hovered || MediaPlayerState.isExpanded || !_anyOverlap)
 
     Connections {
         target: WallpaperConfig
         function onSelectorActiveChanged() {
             if (WallpaperConfig.selectorActive) {
+                screenScope._hovered = false
+            }
+        }
+    }
+
+    Connections {
+        target: BarStyleConfig
+        function onForceHiddenChanged() {
+            if (BarStyleConfig.forceHidden) {
+                autoHideTimer.stop()
                 screenScope._hovered = false
             }
         }
@@ -119,7 +129,7 @@ Scope {
 
     PanelWindow {
         screen: screenScope.modelData
-        visible: !WallpaperConfig.selectorActive && BarStyleConfig.autoHide && !screenScope._barShown
+        visible: !WallpaperConfig.selectorActive && !BarStyleConfig.forceHidden && BarStyleConfig.autoHide && !screenScope._barShown
         anchors.top:    BarStyleConfig.barPosition !== "bottom"
         anchors.bottom: BarStyleConfig.barPosition === "bottom"
         anchors.left:   true
@@ -195,7 +205,7 @@ PanelWindow {
     anchors.right:  true
     readonly property int calculatedExclusiveZone: {
         if (_exiting) return 0
-        if (WallpaperConfig.selectorActive) return 0
+        if (WallpaperConfig.selectorActive || BarStyleConfig.forceHidden) return 0
         if (BarStyleConfig.autoHide) return 0
         return BarStyleConfig.effectiveExclusionZone
     }
@@ -225,11 +235,11 @@ PanelWindow {
         id: barInputRegion
         x: 0
         y: barRenderContainer ? (barRenderContainer.y + barRenderContainer.renderOffset) : 0
-        width: (screenScope._barShown && !mainBar._exiting && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting) ? mainBar.width : 0
-        height: (screenScope._barShown && !mainBar._exiting && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting) ? (barRenderContainer ? barRenderContainer.height : mainBar.height) : 0
+        width: (screenScope._barShown && !mainBar._exiting && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting && !BarStyleConfig.forceHidden) ? mainBar.width : 0
+        height: (screenScope._barShown && !mainBar._exiting && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting && !BarStyleConfig.forceHidden) ? (barRenderContainer ? barRenderContainer.height : mainBar.height) : 0
     }
 
-    property real _slideMargin: (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || (BarStyleConfig.autoHide && !screenScope._barShown)) ? _offscreenTarget : 0
+    property real _slideMargin: (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || BarStyleConfig.forceHidden || (BarStyleConfig.autoHide && !screenScope._barShown)) ? _offscreenTarget : 0
     Behavior on _slideMargin {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         SpringAnimation {
