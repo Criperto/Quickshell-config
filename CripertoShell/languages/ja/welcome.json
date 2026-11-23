@@ -1,0 +1,16 @@
+{
+  "hero": {
+    "title": "CripertoShell へようこそ",
+    "subtitle": "あなた好みに合わせていくつかの設定を行いましょう"
+  },
+  "hyprland": {
+    "title": "Hyprland の設定",
+    "subtitle": "Hyprland の基本設定"
+  },
+  "actions": {
+    "later": "後で設定する",
+    "continue": "続へ",
+    "back": "戻る",
+    "finish": "完了"
+  }
+}

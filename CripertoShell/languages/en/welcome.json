@@ -1,0 +1,16 @@
+{
+  "hero": {
+    "title": "Welcome to CripertoShell",
+    "subtitle": "Let’s configure a few things to make it yours"
+  },
+  "hyprland": {
+    "title": "Configure Hyprland",
+    "subtitle": "Basic Hyprland settings"
+  },
+  "actions": {
+    "later": "Do it later",
+    "continue": "Continue",
+    "back": "Back",
+    "finish": "Finish"
+  }
+}
